@@ -114,13 +114,61 @@ class TestSuggestPlacements:
         slot = _slot(0, 0, "across", 5)
         assert suggester.suggest_placements(grid, slot) == []
 
-    def test_length_exactly_6_returns_suggestions(self):
+    def test_length_6_returns_empty(self):
+        """#110: one black cannot split 6 cells into two >= 3 pieces (3 + 1 + 2)."""
         grid = _empty_grid(15)
         suggester = BlackSquareSuggester(grid_size=15)
         slot = _slot(0, 0, "across", 6)
-        results = suggester.suggest_placements(grid, slot)
-        # Position 1..4 tried; at least one should score > 0
-        assert len(results) > 0
+        assert suggester.suggest_placements(grid, slot) == []
+
+    def test_length_7_splits_only_in_the_middle(self):
+        grid = _empty_grid(15)
+        suggester = BlackSquareSuggester(grid_size=15)
+        slot = _slot(0, 0, "across", 7)
+        results = suggester.suggest_placements(grid, slot, max_suggestions=10)
+        assert [(r["left_length"], r["right_length"]) for r in results] == [(3, 3)]
+
+    def test_no_piece_shorter_than_3(self):
+        grid = _empty_grid(15)
+        suggester = BlackSquareSuggester(grid_size=15)
+        for direction in ("across", "down"):
+            for r in suggester.suggest_placements(grid, _slot(0, 0, direction, 15), max_suggestions=20):
+                assert r["left_length"] >= 3 and r["right_length"] >= 3
+
+    def test_issue_110_repro_returns_nothing(self):
+        """The issue's repro: a 6-long slot holding an A; every old suggestion stranded it."""
+        n = 15
+        g = [["." for _ in range(n)] for _ in range(n)]
+        for c in (0, 7):
+            g[3][c] = "#"
+            g[n - 4][n - 1 - c] = "#"
+        g[3][1] = "A"
+        slot = {"row": 3, "col": 1, "direction": "across", "length": 6, "pattern": "A....."}
+        assert BlackSquareSuggester(n).suggest_placements(g, slot, max_suggestions=6) == []
+
+    def test_crossing_letter_stub_is_refused(self):
+        """A black that cuts a crossing down run into a 1-2 cell stub holding a letter is dropped."""
+        n = 15
+        g = _empty_grid(n)
+        g[4][6] = _letter_cell("Q")
+        g[6][6] = _black_cell()
+        suggester = BlackSquareSuggester(n)
+        cols = [r["col"] for r in suggester.suggest_placements(g, _slot(3, 0, "across", 15), max_suggestions=20)]
+        assert 6 not in cols
+        assert cols  # other positions are still offered
+
+    def test_twin_strands_letter_is_refused(self):
+        """The 180-degree twin is checked too: its cut must not strand a letter."""
+        n = 15
+        g = _empty_grid(n)
+        # primary (3,7) has twin (11,7); a letter at (12,7) with a black at (14,7)
+        # leaves (12,7)-(13,7) a 2-cell down run holding it
+        g[12][7] = _letter_cell("Z")
+        g[14][7] = _black_cell()
+        suggester = BlackSquareSuggester(n)
+        cols = [r["col"] for r in suggester.suggest_placements(g, _slot(3, 0, "across", 15), max_suggestions=20)]
+        assert 7 not in cols
+        assert cols
 
     def test_results_sorted_by_score_descending(self):
         grid = _empty_grid(15)

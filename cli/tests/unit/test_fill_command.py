@@ -1209,3 +1209,29 @@ def test_theme_wordlist_is_folded_like_the_word_list_it_is_matched_against(tmp_p
     CliRunner().invoke(cli_module.cli, args + ["--theme-wordlist", str(theme)])
     assert seen, "the repair engine was never constructed"
     assert seen[0] == {"CAFE", "NAIVE"}
+
+
+# ---------------------------------------------------------------------------
+# #110: adaptive fill's black squares never strand a letter (real subprocess)
+# ---------------------------------------------------------------------------
+
+
+def test_adaptive_black_squares_do_not_strand_letters(tmp_path):
+    """Before #110 this grid came back with blacks at (2,3)/(4,3) plus others, cutting each
+    pair of A's in column 3 into a 2-letter down entry that `validate` rejects. The list has
+    no 7-letter word, so the fill fails and adaptive mode runs."""
+    from cli.src.core.stranding import stranded_runs
+
+    rows = [["."] * 7 for _ in range(7)]
+    for r in (0, 1, 5, 6):
+        rows[r][3] = "A"
+    lines = "CAT;50\nBAT;50\nRAT;50\nTAR;50\nART;50\nTAB;50\nCAB;50\nABC;50\n"
+    stdout, stderr, code, _ = _pf_fill(tmp_path, rows, lines, "--adaptive", "--max-adaptations", "3", "-t", "30")
+    out = last_json(stdout)
+    assert out is not None, (stdout, stderr)
+    grid = out["grid"]
+    blacks = {(r, c) for r in range(7) for c in range(7) if grid[r][c] == "#"}
+    # Every black counted as new against a grid with no other blacks: any 1-2 cell
+    # run beside one that holds a letter is a stranded entry.
+    stranded = stranded_runs(7, blacks, is_black=lambda r, c: False, has_letter=lambda r, c: grid[r][c] not in ".#")
+    assert stranded == [], grid
