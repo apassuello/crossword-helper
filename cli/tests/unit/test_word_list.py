@@ -344,7 +344,9 @@ class TestFromFileCacheFallback:
 
     def test_cache_naming_missing_module_falls_back(self, tmp_path, capsys):
         txt, cache = self._make(tmp_path, b"cno_such_module_xyz\nThing\n.")
-        with pytest.raises(ModuleNotFoundError):
+        # #43: from_cache resolves no global, so this is refused before any import
+        # is tried -- a ValueError, the type its docstring promises, not ModuleNotFoundError.
+        with pytest.raises(ValueError):
             WordList.from_cache(str(cache))
         wl = WordList.from_file(str(txt))
         assert sorted(w.text for w in wl.words) == ["BIRD", "CAT", "DOG"]
@@ -514,3 +516,80 @@ class TestFoldInEveryLoadPath:
         f.write_text("CAFÉ;50\nnaïve\nSTRAßE\n", encoding="utf-8")
         wl = WordList.from_file(str(f), use_cache=False)
         assert sorted(w.text for w in wl.words) == ["CAFE", "NAIVE"]
+
+
+class TestCacheImportRootIndependence:
+    """#43: a cache loads under either CLI import root.
+
+    The CLI runs under two package roots: ``cli/crossword`` (what the backend
+    spawns, cwd ``cli/``) imports ``src.fill.word_list``, and
+    ``python -m cli.src.cli`` from the repo root imports
+    ``cli.src.fill.word_list``. Pickle records a class by its module path, so a
+    cache holding ``ScoredWord`` instances loaded only under the root that wrote
+    it. The cache now holds builtins only.
+    """
+
+    REPO_ROOT = Path(__file__).resolve().parents[3]
+
+    def test_cache_references_no_class(self, tmp_path):
+        import pickletools
+
+        cache = tmp_path / "list.pkl"
+        WordList([("CAT", 50), "DOG"]).to_cache(str(cache))
+        opcodes = {op.name for op, _arg, _pos in pickletools.genops(cache.read_bytes())}
+        assert not opcodes & {"GLOBAL", "STACK_GLOBAL", "INST", "OBJ", "REDUCE"}
+
+    def test_cache_naming_a_class_is_refused(self, tmp_path):
+        """from_cache resolves no global at all, so a class-bearing pickle is a ValueError."""
+        import pickle
+
+        from src.fill.word_list import CACHE_VERSION
+
+        cache = tmp_path / "list.pkl"
+        word = ScoredWord("CAT", 50, 3)
+        with open(cache, "wb") as f:
+            # Valid in every respect but the class reference, so only that can refuse it.
+            pickle.dump(
+                {
+                    "words": [word],
+                    "length_index": {3: [word]},
+                    "first_letter_index": {"C": [word]},
+                    "version": CACHE_VERSION,
+                },
+                f,
+            )
+        with pytest.raises(ValueError):
+            WordList.from_cache(str(cache))
+
+    def test_round_trip_matches_a_text_load(self, tmp_path):
+        source = [("CAT", 50), ("ACT", 50), ("DOG", 70), "BIRD", ("ZEBRA", 10)]
+        built = WordList(source)
+        cache = tmp_path / "list.pkl"
+        built.to_cache(str(cache))
+        loaded = WordList.from_cache(str(cache))
+        assert loaded.words == built.words
+        assert loaded._length_index == built._length_index
+        assert loaded._first_letter_index == built._first_letter_index
+        # One object per word, shared by the indexes, as add_words builds it.
+        by_id = {id(w) for w in loaded.words}
+        assert all(id(w) in by_id for ws in loaded._length_index.values() for w in ws)
+
+    @pytest.mark.parametrize(
+        "write_root,read_root",
+        [("cli.src", "src"), ("src", "cli.src")],
+    )
+    def test_cache_written_under_one_root_loads_under_the_other(self, tmp_path, write_root, read_root):
+        import subprocess
+        import sys
+
+        cwd = {"cli.src": self.REPO_ROOT, "src": self.REPO_ROOT / "cli"}
+        cache = tmp_path / "list.pkl"
+        write = f"from {write_root}.fill.word_list import WordList; " f"WordList(['CAT', 'DOG']).to_cache({str(cache)!r})"
+        read = (
+            f"from {read_root}.fill.word_list import WordList; "
+            f"print(sorted(w.text for w in WordList.from_cache({str(cache)!r}).words))"
+        )
+        subprocess.run([sys.executable, "-c", write], cwd=cwd[write_root], check=True)
+        out = subprocess.run([sys.executable, "-c", read], cwd=cwd[read_root], capture_output=True, text=True)
+        assert out.returncode == 0, out.stderr
+        assert out.stdout.strip() == "['CAT', 'DOG']"
