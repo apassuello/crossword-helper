@@ -579,7 +579,10 @@ class CLIAdapter:
             pause_flag_dir: Dir watched for the re-pause flag (defaults to PAUSE_FLAG_DIR)
 
         Returns:
-            Dict with filled grid and metadata
+            Dict with filled grid and metadata. When the CLI exits non-zero,
+            instead ``{"success": False, "error": ..., "exit_code": N,
+            "cli_reported": bool}`` -- ``cli_reported`` is True when the message
+            is the CLI's own (_fail_fill), False when it is scraped from stderr.
 
         Raises:
             ValueError: If state file is invalid
@@ -626,19 +629,39 @@ class CLIAdapter:
             for wordlist_path in wordlist_paths:
                 args.extend(["--wordlists", wordlist_path])
 
-            # Run command (with extended timeout)
-            stdout, stderr, _ = self._run_command(
+            # Run command (with extended timeout). check_success=False because a
+            # partial fill is a normal outcome -- but it exits 0. A non-zero exit
+            # is a CLI failure (_fail_fill: `{"success": false, "error": ...}`,
+            # exit 1), and must reach the route as one, not as a result (#38).
+            stdout, stderr, returncode = self._run_command(
                 args,
                 timeout=timeout_seconds + CLI_STARTUP_BUDGET_SECONDS,
-                check_success=False,  # Partial fills are OK
+                check_success=False,
             )
+            stdout_json = self._last_json_object(stdout)
+
+            if returncode != 0:
+                # The CLI's own message when it gave one (cli_reported), else the
+                # non-JSON stderr lines (a crash, e.g. a traceback).
+                message = stdout_json.get("error") if stdout_json else None
+                cli_reported = bool(message)
+                if not message:
+                    message = "\n".join(
+                        line.strip()
+                        for line in (stderr or "").splitlines()
+                        if line.strip() and self._last_json_object(line) is None
+                    )
+                return {
+                    "success": False,
+                    "error": message or f"CLI exited with code {returncode}",
+                    "exit_code": returncode,
+                    "cli_reported": cli_reported,
+                }
 
             # Prefer the full result object from stdout (--json-output):
             # success, grid, slots_filled, total_slots, paused, ...
-            try:
-                return json.loads(stdout)
-            except json.JSONDecodeError:
-                pass
+            if stdout_json is not None:
+                return stdout_json
 
             # Fallback: read the saved grid from the output file
             with open(output_path, "r") as f:

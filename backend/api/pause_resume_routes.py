@@ -288,8 +288,9 @@ def resume_autofill():
         400: Invalid request (missing task_id, invalid grid, etc.)
         404: Saved state not found
         409: State incompatible with edits (unsolvable)
+        422: The CLI refused the resume; error.message is its own message
         504: Resume timed out
-        500: Server error
+        500: Server error, or the CLI crashed without a message
     """
     try:
         data = request.get_json(silent=True)
@@ -404,15 +405,32 @@ def resume_autofill():
             algorithm=algorithm,
         )
 
+        # Report what the CLI actually returned (#38). A failed CLI run used to come
+        # back as HTTP 200 "Resume completed" at the PRE-resume progress numbers,
+        # because the adapter dropped the exit code and this route hardcoded success
+        # and fell back to the saved state's metadata for the counts.
+        if "error" in result:
+            # 422 when the CLI refused the resume and said why (for example a
+            # timeout below a solver's floor); 500 when it crashed without a message.
+            return handle_error(
+                "RESUME_FAILED",
+                str(result["error"]),
+                422 if result.get("cli_reported") else 500,
+                details={"new_task_id": new_task_id, "original_task_id": task_id},
+            )
+
+        paused = bool(result.get("paused"))
         return (
             jsonify(
                 {
                     "success": True,
                     "new_task_id": new_task_id,
                     "original_task_id": task_id,
-                    "message": "Resume completed",
-                    "slots_filled": result.get("slots_filled", metadata.get("slots_filled", 0)),
-                    "total_slots": result.get("total_slots", metadata.get("total_slots", 0)),
+                    "message": "Resume paused" if paused else "Resume completed",
+                    "paused": paused,
+                    # No fallback to the saved metadata: stale progress is worse than none.
+                    "slots_filled": result.get("slots_filled"),
+                    "total_slots": result.get("total_slots"),
                     "result": result,
                 }
             ),
