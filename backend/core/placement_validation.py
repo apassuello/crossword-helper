@@ -20,6 +20,8 @@ route and ThemePlacer's joint-plan search (TH4).
 
 from typing import Dict, List, Tuple
 
+from cli.src.core.stranding import stranded_runs
+
 Cell = Tuple[int, int]
 
 
@@ -172,33 +174,22 @@ def check_placement(grid: List[List], placement: Dict) -> Tuple[List[str], List[
             twin_blacks.append((tr, tc))
         # 'black' twin already exists — nothing to add
 
-    # A new black square splits every white run it lands in. A piece left
-    # beside it shorter than 3 cells (the minimum cli/src/core/validator.py
-    # enforces) is refused only when it holds a letter — existing, or one of
-    # the word's own: that cuts a
-    # partly filled entry down to a stub the user cannot fix without losing
-    # letters. An empty stub is allowed — the user can still black it out
-    # (owner ruling, 2026-10-29).
-    new_blacks = set(boundary_blacks) | set(twin_blacks)
-
-    def _is_black_after(r: int, c: int) -> bool:
-        return (r, c) in new_blacks or _cell_state(grid, r, c)[0] == "black"
-
-    for br, bc in sorted(new_blacks):
-        for dr, dc in ((0, -1), (0, 1), (-1, 0), (1, 0)):
-            run = []
-            r, c = br + dr, bc + dc
-            while 0 <= r < grid_size and 0 <= c < len(grid[r]) and not _is_black_after(r, c):
-                run.append((r, c))
-                r, c = r + dr, c + dc
-            # The word's own cells count as letters: they are filled once the
-            # placement is applied.
-            if 0 < len(run) < 3 and any((r, c) in word_cells or _cell_state(grid, r, c)[0] == "letter" for r, c in run):
-                first, last = min(run), max(run)
-                conflicts.append(
-                    f"Black square at ({br + 1}, {bc + 1}) would leave a {len(run)}-letter "
-                    f"entry at ({first[0] + 1}, {first[1] + 1})-({last[0] + 1}, {last[1] + 1})"
-                )
+    # New blacks must not strand a letter in a 1-2 cell entry; empty stubs are
+    # allowed (owner ruling, 2026-10-29). The rule lives CLI-side in
+    # cli/src/core/stranding.py, shared with BlackSquareSuggester (#110). The
+    # word's own cells count as letters: they are filled once the placement is
+    # applied.
+    for (br, bc), run in stranded_runs(
+        grid_size,
+        set(boundary_blacks) | set(twin_blacks),
+        is_black=lambda r, c: _cell_state(grid, r, c)[0] == "black",
+        has_letter=lambda r, c: (r, c) in word_cells or _cell_state(grid, r, c)[0] == "letter",
+    ):
+        first, last = min(run), max(run)
+        conflicts.append(
+            f"Black square at ({br + 1}, {bc + 1}) would leave a {len(run)}-letter "
+            f"entry at ({first[0] + 1}, {first[1] + 1})-({last[0] + 1}, {last[1] + 1})"
+        )
 
     return conflicts, boundary_blacks, twin_blacks
 

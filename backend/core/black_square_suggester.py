@@ -7,6 +7,8 @@ to resolve stuck autofill situations while maintaining grid quality.
 
 from typing import Dict, List
 
+from cli.src.core.stranding import MIN_ENTRY_LENGTH, stranded_runs
+
 
 class BlackSquareSuggestion:
     """A single black square placement suggestion."""
@@ -86,18 +88,33 @@ class BlackSquareSuggester:
         """
         slot_length = problematic_slot["length"]
 
-        # Don't suggest for short slots
-        if slot_length < 6:
+        # #110: both pieces of the split slot must be legal entries (>= 3), so
+        # a slot needs at least 3 + 1 + 3 = 7 cells and the black can only go
+        # at positions 3 .. length-4. A stub here is never fillable, which is
+        # all adaptive fill (the only caller) asks of a suggestion; the
+        # -500 penalty in _score_position did not stop one on a sparse grid.
+        if slot_length < 2 * MIN_ENTRY_LENGTH + 1:
             return []
 
         candidates = []
 
-        # Try each position (skip first and last)
-        for pos in range(1, slot_length - 1):
+        for pos in range(MIN_ENTRY_LENGTH, slot_length - MIN_ENTRY_LENGTH):
             score = self._score_position(grid, problematic_slot, pos)
 
             if score > 0:  # Only include viable positions
                 suggestion = self._create_suggestion(grid, problematic_slot, pos, score)
+                # #110: neither the black nor its twin may strand a letter in a
+                # 1-2 cell run, across or down -- the rule theme placement
+                # applies (cli/src/core/stranding.py). Empty stubs on the
+                # crossing runs are allowed, as there.
+                sym = suggestion.symmetric_position
+                if stranded_runs(
+                    self.grid_size,
+                    {(suggestion.row, suggestion.col), (sym["row"], sym["col"])},
+                    is_black=lambda r, c: self._is_black(grid, r, c),
+                    has_letter=lambda r, c: self._has_letter(grid, r, c),
+                ):
+                    continue
                 candidates.append(suggestion)
 
         # Sort by score descending
@@ -222,6 +239,16 @@ class BlackSquareSuggester:
         else:
             # String format
             return cell in ["", "."]
+
+    def _has_letter(self, grid: List[List], row: int, col: int) -> bool:
+        """Check if a white cell holds a letter (either cell format)."""
+        cell = grid[row][col]
+        if isinstance(cell, dict):
+            if cell.get("isBlack", False):
+                return False
+            letter = (cell.get("letter") or "").strip()
+            return bool(letter) and letter != "."
+        return cell not in ("", ".", "#", None)
 
     def _is_black(self, grid: List[List], row: int, col: int) -> bool:
         """Check if cell is a black square."""
