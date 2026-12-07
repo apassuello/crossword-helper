@@ -135,6 +135,80 @@ def _load_wordlist_words(wordlist_files) -> list:
     return all_words
 
 
+def _save_degenerate_pause_state(
+    state_manager,
+    task_id: str,
+    paused_grid,
+    *,
+    algorithm: str,
+    slots_filled: int,
+    total_slots: int,
+    wordlists: list,
+    min_score: int,
+    timeout: int,
+    clues_carry: dict,
+    pause_controller=None,
+):
+    """Persist a paused repair/beam/hybrid run as a degenerate CSP envelope.
+
+    Those engines stop gracefully but save nothing themselves, so the CLI writes
+    an empty-domain CSPState carrying the paused grid; resume re-seeds the
+    recorded algorithm from that grid (DD3/DD6). Shared by `fill` and the resume
+    path: resume used to have no such save at all, so re-pausing a resumed
+    repair, beam or hybrid fill reported paused and left nothing to resume (#124).
+
+    Pause-flag lifecycle (#21.2): whoever durably writes the paused state clears
+    the flag immediately afterwards -- here, after save_csp_state returns, never
+    before it. Clearing earlier would consume the pause request while the state
+    was still unwritten, and a save that then raised would leave the user a pause
+    that did nothing and nothing to resume from.
+
+    Returns the path the state was written to.
+    """
+    from datetime import datetime
+
+    from .fill.state_manager import CSPState
+
+    degenerate = CSPState(
+        grid_dict=paused_grid.to_dict(),
+        domains={},
+        constraints={},
+        used_words=[],
+        slot_id_map={},
+        slot_list=[],
+        slots_sorted=[],
+        current_slot_index=0,
+        iteration_count=0,
+        locked_slots=[],
+        timestamp=datetime.now().isoformat(),
+    )
+    metadata = {
+        "algorithm": algorithm,
+        "slots_filled": slots_filled,
+        "total_slots": total_slots,
+        "grid_size": [paused_grid.size, paused_grid.size],
+        # Parity with the CSP path's own _handle_pause (autofill.py) so a resume
+        # with no -w finds its wordlists the same way a CSP pause does;
+        # min_score/timeout for full parity.
+        "wordlists": list(wordlists),
+        "min_score": min_score,
+        "timeout": timeout,
+    }
+    # Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5: the carried
+    # clues ride in the state's metadata; absent stays absent.
+    if "clues" in clues_carry:
+        metadata["clues"] = clues_carry["clues"]
+    state_path = state_manager.save_csp_state(
+        task_id=task_id,
+        csp_state=degenerate,
+        metadata=metadata,
+        compress=True,
+    )
+    if pause_controller:
+        pause_controller.clear_pause()
+    return state_path
+
+
 def _execute_resume(
     state_file: str,
     output: Optional[str],
@@ -170,6 +244,7 @@ def _execute_resume(
     caller explicitly chose one (algorithm_explicit=True).
     """
     from .core.progress import ProgressReporter
+    from .fill.autofill import FillResult
     from .fill.beam_search_autofill import BeamSearchAutofill
     from .fill.hybrid_autofill import HybridAutofill
     from .fill.iterative_repair import IterativeRepair
@@ -343,6 +418,9 @@ def _execute_resume(
                     pattern_matcher,
                     min_score=min_score,
                     progress_reporter=progress,
+                    # Every sibling branch passes one; without it a resumed repair
+                    # fill could never be paused again (#28).
+                    pause_controller=pause_controller,
                 )
             elif chosen_algorithm == "hybrid":
                 autofill = HybridAutofill(
@@ -375,26 +453,58 @@ def _execute_resume(
     except ValueError as e:
         _fail_fill(str(e), json_output)
     finally:
+        # A real pause's flag is cleared by whoever durably wrote its state (CSP in
+        # _handle_pause, the others in _save_degenerate_pause_state below), so this
+        # only covers non-paused exits. `result is None` is a pause, not a stale
+        # flag: IterativeRepair.fill() returns None when a pause lands before its
+        # first restart completes -- the same None-guard as fill's DD6 block.
         if pause_controller:
             pause_controller.clear_running()
-            if result is None or not result.paused:
+            if not (result is None or result.paused):
                 pause_controller.clear_pause()
 
-    # --- 5. Save + report ---------------------------------------------------
-    # An engine may return None: IterativeRepair.fill() breaks out of its restart
-    # loop on a pause request with `best_result` still None. Unreachable today
-    # only because #28 leaves this path building IterativeRepair without a
-    # pause_controller, so its pause hook cannot fire -- fixing #28 opens it, and
-    # `result.grid` below would raise AttributeError. That is the failure
-    # hybrid_autofill.py records as CI run 32241543802.
-    if result is None:
-        _fail_fill(
-            "the fill engine returned no result",
-            json_output,
-            hint="This happens when a pause is requested before the first restart "
-            "completes. Nothing was written; re-run resume to try again.",
+    # --- 5. Paused again: persist the state ---------------------------------
+    # CSP engines (trie/regex) saved a real CSPState in _handle_pause and carry
+    # its path on the result. repair, beam and hybrid save nothing themselves --
+    # the beam orchestrator's own writer is disabled (task_id dropped in
+    # BeamSearchAutofill) -- so the resumed run saves the same degenerate envelope
+    # `fill` does. Without this a resumed run that was paused again reported
+    # paused and left nothing to resume (#124).
+    paused = bool(pause_controller) and (result is None or result.paused)
+    if paused and result is None:
+        # Paused before any work happened: zero new progress off the loaded grid.
+        total_slots = len(grid.get_word_slots())
+        result = FillResult(
+            success=False,
+            grid=grid,
+            time_elapsed=0.0,
+            slots_filled=total_slots - len(grid.get_empty_slots()),
+            total_slots=total_slots,
+            problematic_slots=[],
+            iterations=0,
+            paused=True,
+        )
+    if paused and chosen_algorithm not in ("trie", "regex"):
+        result.state_path = str(
+            _save_degenerate_pause_state(
+                state_manager,
+                task_id,
+                result.grid,
+                algorithm=chosen_algorithm,
+                slots_filled=result.slots_filled,
+                total_slots=result.total_slots,
+                wordlists=wordlist_files,
+                min_score=min_score,
+                timeout=timeout,
+                clues_carry=clues_carry,
+                pause_controller=pause_controller,
+            )
         )
 
+    if result is None:  # defensive: only a pause returns None, handled above
+        _fail_fill("the fill engine returned no result", json_output)
+
+    # --- 6. Save + report ---------------------------------------------------
     # Never silently overwrite the state file with a grid: default output is a
     # sibling file named after the task id.
     output_file = output or f"resumed_{task_id}.json"
@@ -1119,6 +1229,13 @@ def fill(
         empty_slots = grid.get_empty_slots()
         if not empty_slots:
             # Nothing to fill; the `finally` below clears the pause/running markers.
+            # Still write the output file, by the same rule as the normal save
+            # below: `fill --resume` of a full grid with -o used to return here
+            # having written nothing, so the caller's -o never existed (#124).
+            filled_output_file = output if json_output else (output or grid_file)
+            if filled_output_file:
+                with open(filled_output_file, "w") as f:
+                    json.dump(carry_clues(clues_carry, grid.to_dict()), f, indent=2)
             if json_output:
                 all_slots = grid.get_word_slots()
                 click.echo(
@@ -1287,58 +1404,20 @@ def fill(
         # result; the degenerate save below produces it locally for the others.
         paused_state_path = getattr(result, "state_path", None) if result is not None else None
         if algorithm not in ("regex", "trie"):
-            from datetime import datetime
-
-            from .fill.state_manager import CSPState
-
-            degenerate = CSPState(
-                grid_dict=paused_grid.to_dict(),
-                domains={},
-                constraints={},
-                used_words=[],
-                slot_id_map={},
-                slot_list=[],
-                slots_sorted=[],
-                current_slot_index=0,
-                iteration_count=0,
-                locked_slots=[],
-                timestamp=datetime.now().isoformat(),
-            )
-            degenerate_metadata = {
-                "algorithm": algorithm,
-                "slots_filled": slots_filled,
-                "total_slots": total_slots,
-                "grid_size": [grid.size, grid.size],
-                # Parity with the CSP path's own _handle_pause (autofill.py) so a
-                # `fill --resume` with no -w on a repair/beam/hybrid pause finds
-                # its wordlists the same way a CSP pause does (cli.py:674 falls
-                # back to metadata["wordlists"]); min_score/timeout for full parity.
-                "wordlists": [str(w) for w in wordlists],
-                "min_score": min_score,
-                "timeout": timeout,
-            }
-            # Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5: the
-            # carried clues ride in the state's metadata; absent stays absent.
-            if "clues" in clues_carry:
-                degenerate_metadata["clues"] = clues_carry["clues"]
-            state_path = state_manager.save_csp_state(
-                task_id=task_id,
-                csp_state=degenerate,
-                metadata=degenerate_metadata,
-                compress=True,
+            state_path = _save_degenerate_pause_state(
+                state_manager,
+                task_id,
+                paused_grid,
+                algorithm=algorithm,
+                slots_filled=slots_filled,
+                total_slots=total_slots,
+                wordlists=[str(w) for w in wordlists],
+                min_score=min_score,
+                timeout=timeout,
+                clues_carry=clues_carry,
+                pause_controller=pause_controller,
             )
             paused_state_path = str(state_path)
-
-            # Pause-flag lifecycle (#21.2): whoever durably writes the paused state
-            # clears the flag immediately afterwards. CSP does it engine-side in
-            # Autofill._handle_pause; repair/beam/hybrid are written here, so the
-            # clear belongs here too — after save_csp_state returns, never in the
-            # `finally` above, which runs BEFORE this block. Clearing there would
-            # consume the pause request while the state was still unwritten, and a
-            # save that then raised would leave the user a pause that did nothing
-            # and nothing to resume from.
-            if pause_controller:
-                pause_controller.clear_pause()
 
             if progress:
                 pct = int((slots_filled / total_slots) * 100) if total_slots > 0 else 0
