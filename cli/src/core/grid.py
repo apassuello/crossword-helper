@@ -393,6 +393,13 @@ class Grid:
         for row in range(size):
             for col in range(size):
                 cell = grid_data[row][col]
+                # #67: reject what the branches below would crash on (non-strings
+                # at .isalpha(), multi-letter strings at ord()) with the ValueError
+                # this method's docstring promises, naming the cell.
+                if not isinstance(cell, str):
+                    raise ValueError(f"Grid cell ({row}, {col}) must be a string, got {cell!r}")
+                if len(cell) > 1 or (cell.isalpha() and not ("A" <= cell.upper() <= "Z")):
+                    raise ValueError(f"Grid cell ({row}, {col}) must be a single letter A-Z, '#', '.' or '', got {cell!r}")
                 if cell == "#":
                     grid.cells[row, col] = BLACK_SQUARE
                 elif cell == ".":

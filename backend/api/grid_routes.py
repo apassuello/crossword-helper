@@ -214,11 +214,19 @@ def validate_grid():
         grid = data["grid"]
         grid_size = data.get("grid_size", 15)
 
+        # #66: shape errors are the client's, not ours. Without this, size 0 hit
+        # ZeroDivisionError and an empty grid IndexError, both as a 500. A
+        # size/grid mismatch is still reported as valid=false (200) below.
+        if isinstance(grid_size, bool) or not isinstance(grid_size, int) or grid_size <= 0:
+            return jsonify({"error": f"grid_size must be a positive integer, got {grid_size!r}"}), 400
+        if not isinstance(grid, list) or not grid or not all(isinstance(row, list) for row in grid):
+            return jsonify({"error": "grid must be a non-empty 2D array"}), 400
+
         # Validate grid structure
         validation = validate_grid_for_black_squares(grid, grid_size)
 
         # Structural checks (connectivity + short-word scan, D1:C) — requires CLI-string
-        # cells (Grid.from_dict calls cell.isalpha()). Guard the ENTIRE block in a broad
+        # cells (Grid.from_dict raises ValueError on any other cell). Guard the ENTIRE block in a broad
         # except: malformed or non-CLI-string input is not an internal error, so degrade
         # to an empty structural result instead of falling through to the 500 handler
         # below. Always preserves HTTP 200.
