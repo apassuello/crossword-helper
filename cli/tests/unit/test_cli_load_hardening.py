@@ -33,7 +33,7 @@ def _last_json(stdout):
 # --- #67: Grid.from_dict raises ValueError on bad cells ----------------------
 
 
-@pytest.mark.parametrize("bad", [1, None, True, 2.5, {"letter": "A"}, "AB", "##", "É"])
+@pytest.mark.parametrize("bad", [1, None, True, 2.5, {"letter": "A"}, "AB", "##", "É", "ß", "ﬀ"])
 def test_from_dict_rejects_bad_cell_with_value_error_naming_the_cell(bad):
     data = {"size": 3, "grid": [[".", ".", "."], [".", bad, "."], [".", ".", "."]]}
     with pytest.raises(ValueError, match=r"\(1, 1\)"):
