@@ -213,22 +213,42 @@ export function planClean(prev, sentLetters, cleanedLetters) {
 }
 
 /**
- * novice-readiness spec 0.2.7 §3.5 (G5, PD-4A): apply Clean's response. Only
- * the cells in `blanks` (from `planClean`) are written, each as a new object
- * with the server's letter (always '' for a blank), `isError`, `isAutofilled`
- * and `isBlocked` cleared. Every other cell is `prevGrid`'s own object, its
+ * novice-readiness spec 0.2.27 §3.5 (G5 step 2, #79): apply Clean's response. The
+ * cells in `blanks` (from `planClean`) are written, each as a new object with the
+ * server's letter (always '' for a blank), `isError`, `isAutofilled` and
+ * `isBlocked` cleared. `isError` is also cleared on every cell of each across and
+ * down run that holds a blanked cell: that run lost a letter, so it is no longer
+ * the word Verify flagged. Every other cell is `prevGrid`'s own object, its
  * `isError` as it was. `isBlack` never changes: `cleanedGrid`'s is not applied.
  */
 export function writeCleanedGrid(prevGrid, cleanedGrid, blanks) {
-  const updates = blanks.map(([r, c]) => [
-    r,
-    c,
-    written(prevGrid[r][c], {
-      letter: cleanedGrid[r][c].letter || '',
-      isError: false,
-    }),
-  ]);
-  return updates.length ? withCells(prevGrid, updates) : prevGrid;
+  if (!blanks.length) return prevGrid;
+  const size = prevGrid.length;
+  const blanked = new Set(blanks.map(([r, c]) => `${r},${c}`));
+  const unflag = new Set();
+  const walk = (r, c, dr, dc) => {
+    for (let rr = r, cc = c; rr >= 0 && cc >= 0 && rr < size && cc < size; rr += dr, cc += dc) {
+      if (prevGrid[rr][cc].isBlack) break;
+      unflag.add(`${rr},${cc}`);
+    }
+  };
+  for (const [r, c] of blanks) {
+    walk(r, c, 0, 1);
+    walk(r, c, 0, -1);
+    walk(r, c, 1, 0);
+    walk(r, c, -1, 0);
+  }
+  const updates = [];
+  for (const key of unflag) {
+    const [r, c] = key.split(',').map(Number);
+    const cell = prevGrid[r][c];
+    if (blanked.has(key)) {
+      updates.push([r, c, written(cell, { letter: cleanedGrid[r][c].letter || '', isError: false })]);
+    } else if (cell.isError) {
+      updates.push([r, c, { ...cell, isError: false }]);
+    }
+  }
+  return withCells(prevGrid, updates);
 }
 
 /** novice-readiness spec 0.2.7 §3.5 (G5 step 3, #63): a new grid with `isError` false everywhere. */

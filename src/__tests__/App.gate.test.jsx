@@ -268,7 +268,7 @@ describe('App D1 gate: async Verify and Clean', () => {
     // novice-readiness spec 0.2.7 §3.5 (G5): Clean asks before it blanks; accepting writes.
     await user.click(await screen.findByRole('button', { name: 'Clean' }));
     await waitFor(() => expect(letters(container)).toEqual([]));
-    expect(screen.getByText('Removed 1 invalid word')).toBeInTheDocument();
+    expect(screen.getByText('Removed 1 letter from invalid words')).toBeInTheDocument();
   });
 
   it('Clean resolving after Start (removed_count 1): no letter removed, no toast', async () => {

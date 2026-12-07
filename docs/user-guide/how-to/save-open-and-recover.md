@@ -52,8 +52,8 @@ In the same list, click `Delete`. The app asks `Delete "<name>"?`; click `Delete
 ### 4. Recover after a reload
 
 When you reload the page, the app reopens your most recent save and shows a banner: `Restored "<name>" (saved
-<time>)`, with `Start blank` and a dismiss `×`. `Start blank` only dismisses the banner and opens the Grid tool;
-it does not clear the grid. To get an empty grid, click `11×11`, `15×15` or `21×21` under `New grid` and confirm
+<time>)`, with `New grid…` and a dismiss `×`. `New grid…` dismisses the banner and opens the Grid tool;
+it does not clear the grid by itself. To get an empty grid, click `11×11`, `15×15` or `21×21` under `New grid` and confirm
 with `Replace`.
 
 ![The Restored banner above the grid after a reload](../images/restore-banner.png)

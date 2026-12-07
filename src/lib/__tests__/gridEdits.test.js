@@ -422,9 +422,10 @@ describe('writeImportedGrid', () => {
   });
 });
 
-// novice-readiness spec 0.2.7 §3.5 (G5, S1): Clean writes only the planned blanks.
+// novice-readiness spec 0.2.27 §3.5 (G5, S1, #79): Clean writes only the planned blanks, and
+// clears the red marks on every run that lost a letter.
 describe('writeCleanedGrid', () => {
-  it('blanks only the listed cells; every other cell keeps its own object and isError (PD-4A)', () => {
+  it('blanks only the listed cells and unflags the runs through them; other cells keep their object', () => {
     const prev = freeze(
       mk(3, {
         '0,0': { letter: 'C', isError: true },
@@ -442,10 +443,35 @@ describe('writeCleanedGrid', () => {
       isBlocked: false,
     });
     expect(out[0][2]).not.toBe(prev[0][2]);
-    for (const [r, c] of [[0, 0], [0, 1], [1, 1], [2, 2]]) {
+    // (0,0) and (0,1) share row 0's across run with the blank, so their red marks clear (#79),
+    // letters and provenance kept. (1,1) is on neither run through (0,2) and is untouched.
+    expect(out[0][0]).toMatchObject({ letter: 'C', isError: false });
+    expect(out[0][1]).toMatchObject({ letter: 'A', isError: false, isAutofilled: true, isBlocked: true });
+    for (const [r, c] of [[1, 1], [2, 2]]) {
       expect(out[r][c]).toBe(prev[r][c]);
     }
-    expect(out[0][1].isError).toBe(true);
+    expect(out[1][1].isError).toBe(true);
+  });
+
+  it('a black square ends the run: flags past it stay (#79)', () => {
+    const prev = freeze(
+      mk(3, {
+        '0,0': { letter: 'A', isError: true },
+        '0,1': { isBlack: true },
+        '0,2': { letter: 'B', isError: true },
+        '2,0': { letter: 'C', isError: true },
+        '1,0': { isBlack: true },
+      })
+    );
+    const out = writeCleanedGrid(prev, mk(3), [[0, 0]]);
+    expect(out[0][0]).toMatchObject({ letter: '', isError: false });
+    expect(out[0][2]).toBe(prev[0][2]);
+    expect(out[2][0]).toBe(prev[2][0]);
+  });
+
+  it('no blanks returns the same grid', () => {
+    const prev = freeze(mk(2, { '0,0': { letter: 'A', isError: true } }));
+    expect(writeCleanedGrid(prev, mk(2), [])).toBe(prev);
   });
 
   it('isBlack never changes: the response isBlack is not applied', () => {
