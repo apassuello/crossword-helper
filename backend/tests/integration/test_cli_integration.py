@@ -191,8 +191,9 @@ class TestCLIAdapterIntegration:
             assert isinstance(result["grid"], list), "Grid should be a list"
 
         except subprocess.CalledProcessError as e:
-            # If this fails with AttributeError in stderr, the transformation bug exists
-            if "AttributeError" in e.stderr:
+            # AttributeError (before #67) or a non-string cell rejection (since)
+            # in the output means the transformation bug exists
+            if "AttributeError" in e.stderr or "must be a string" in (e.stdout or "") + e.stderr:
                 pytest.fail("CLI crashed with AttributeError - this indicates grid format bug!\n" f"Stderr: {e.stderr}")
             raise
 
@@ -400,10 +401,14 @@ class TestGridFormatBugRegression:
                 cwd=cli_adapter.cli_path.parent,
             )
 
-            # Should not crash with AttributeError
+            # Should not crash with AttributeError, nor (since #67) reject a cell
+            # as a non-string -- the clean form the same format bug now takes.
             assert (
                 "AttributeError" not in result.stderr
             ), f"CLI crashed with AttributeError - grid format is wrong!\nStderr: {result.stderr}"
+            assert (
+                "must be a string" not in result.stdout + result.stderr
+            ), f"CLI rejected a cell as non-string - grid format is wrong!\nOutput: {result.stdout}{result.stderr}"
 
         finally:
             Path(temp_path).unlink(missing_ok=True)

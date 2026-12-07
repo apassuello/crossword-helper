@@ -133,6 +133,8 @@ def test_cli_can_parse_11x11_grid(tmp_path):
 
         # Should NOT crash with AttributeError
         assert "AttributeError" not in result.stderr, f"CLI crashed parsing 11x11 grid: {result.stderr}"
+        # Since #67 the same format bug is a clean non-string-cell rejection
+        assert "must be a string" not in result.stdout, f"CLI rejected a 11x11 cell: {result.stdout}"
 
         # Should load the grid successfully
         assert (
@@ -176,6 +178,8 @@ def test_cli_can_parse_15x15_grid(tmp_path):
         )
 
         assert "AttributeError" not in result.stderr, f"CLI crashed parsing 15x15 grid: {result.stderr}"
+        # Since #67 the same format bug is a clean non-string-cell rejection
+        assert "must be a string" not in result.stdout, f"CLI rejected a 15x15 cell: {result.stdout}"
 
     except subprocess.TimeoutExpired:
         pass
@@ -213,6 +217,8 @@ def test_cli_can_parse_21x21_grid(tmp_path):
         )
 
         assert "AttributeError" not in result.stderr, f"CLI crashed parsing 21x21 grid: {result.stderr}"
+        # Since #67 the same format bug is a clean non-string-cell rejection
+        assert "must be a string" not in result.stdout, f"CLI rejected a 21x21 cell: {result.stdout}"
 
     except subprocess.TimeoutExpired:
         pass
@@ -226,14 +232,13 @@ def test_cli_can_parse_21x21_grid(tmp_path):
 @pytest.mark.slow
 def test_bug_regression_frontend_dict_causes_crash(tmp_path):
     """
-    REGRESSION TEST: Verify that passing frontend dict format to CLI crashes.
-
-    This test SHOULD FAIL if the bug is present (i.e., if the backend passes
-    frontend format directly to CLI without transformation).
+    REGRESSION TEST: Verify that the CLI rejects frontend dict format.
 
     The bug: Backend sends {"letter": "A", "isBlack": false}
     The CLI expects: "A" (string)
-    The error: AttributeError: 'dict' object has no attribute 'isalpha'
+    Before #67 the CLI crashed with AttributeError ('dict' object has no
+    attribute 'isalpha'). It now exits 1 with a JSON error naming the cell,
+    so a backend that skips the transformation still fails loudly.
     """
     # Get frontend format WITHOUT transformation
     frontend_data = get_11x11_empty_frontend()
@@ -243,7 +248,7 @@ def test_bug_regression_frontend_dict_causes_crash(tmp_path):
     with open(grid_file, "w") as f:
         json.dump(frontend_data, f)
 
-    # This SHOULD crash with AttributeError
+    # This SHOULD be rejected
     result = subprocess.run(
         [
             "python",
@@ -261,11 +266,12 @@ def test_bug_regression_frontend_dict_causes_crash(tmp_path):
         timeout=5,
     )
 
-    # Verify the bug manifests
-    assert (
-        "AttributeError" in result.stderr
-    ), "Expected AttributeError when passing frontend dict format to CLI (this is the bug)"
-    assert "'dict' object has no attribute" in result.stderr, "Expected specific error message about dict not having attribute"
+    # Verify the CLI rejects it cleanly: exit 1, JSON error naming the cell, no traceback
+    assert result.returncode == 1, (result.stdout, result.stderr)
+    assert "Traceback" not in result.stderr, result.stderr
+    error = json.loads(result.stdout.strip().splitlines()[-1])
+    assert error["success"] is False
+    assert "Grid cell (0, 0) must be a string" in error["error"]
 
 
 # ============================================================================
