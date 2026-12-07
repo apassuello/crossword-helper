@@ -223,6 +223,34 @@ jobs:
     - name: Run the slow suite (real subprocess, real word list)
       run: pytest -m slow -v
 
+  # Frontend suite and production build (#60). Before this job no workflow
+  # installed Node, so neither `npx vitest run` nor `npm run build` -- both
+  # pre-push checks in .claude/CLAUDE.md -- ran in CI. `vitest run` is the
+  # single-run form regardless of the `CI` variable (#56: `npm test` is watch
+  # mode locally). No path arguments, for the same reason as the jobs above:
+  # vitest's own include globs describe the suite, so a new test file cannot
+  # be orphaned by a list here.
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Run frontend tests
+      run: npx vitest run
+
+    - name: Build
+      run: npm run build
+
   # Performance job removed - benchmarks are manual scripts, not automated tests
   # Run manually when needed: python cli/tests/performance/benchmark_algorithms.py
   # See cli/tests/performance/README.md for details
