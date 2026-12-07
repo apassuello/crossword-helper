@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.26** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.27** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -543,7 +543,7 @@ scope here.
 - Confirming a name renames the document's own entry. A name already used by a *different* entry asks to
   replace that entry. The default name is `<size>×<size> <YYYY-MM-DD HH:MM>`.
 - On load, the newest save is restored, with the banner `Restored "<name>" (saved <time>)` and a
-  "Start blank" action (which opens New grid, §3.2).
+  "New grid…" action (which opens New grid, §3.2; labelled "Start blank" before 0.2.27, #105).
 - **Saves during a run (S2).** While `autofill.state` is `submitting` or `running`, the Save button and
   autosave write the Start snapshot, not the live grid, so a reload mid-run restores the grid as it was
   at Start.
@@ -615,8 +615,9 @@ scope here.
      cleaned result. If `N > 0`, an in-panel confirm (the §3.2 component, no browser dialog) asks
      `Clean will remove N letters` (`1 letter` when `N` is 1) with "Clean" and "Cancel". Cancel leaves
      the grid, `isError` flags and toasts exactly as they were. On accept, the cleaned letters apply,
-     `isError` is cleared on the cells Clean emptied, and the toast is today's removed-count toast (the
-     server's `message`).
+     `isError` is cleared on every cell of each across and down run that holds a cell Clean emptied
+     (0.2.27, #79), and the toast is `Removed N letters from invalid words` (`1 letter` when `N` is 1),
+     counted from the same `N` as the confirm (0.2.27, #78).
   3. If `N === 0` after step 1, no confirm is shown and the #63 rule applies: `isError` is cleared on
      every cell. The toast is `Grid is clean — all words are valid!` only when `removed_count === 0`;
      when the server wanted to remove only theme-locked letters it reads
@@ -998,7 +999,7 @@ invent them silently. Ids are the plan's (`PD-<phase>-…`).
 | PD-6-G6 | §3.4 | Status and retry after a failed explicit Save | Status `error`; the 30 s autosave re-arm continues; no second toast. |
 | PD-6-G7 | §3.4 | Empty or blank name in the Save prompt | Confirm disabled. |
 | PD-6-G8 | §3.4 | Wording of the name-collision confirm | `Replace the saved grid named "<name>"?` with "Replace" and "Cancel". |
-| PD-6-G9 | §3.4 | What "Start blank" does | Opens the Grid tool, where New grid is; the §3.2 confirm then applies. |
+| PD-6-G9 | §3.4 | What "Start blank" ("New grid…" since 0.2.27) does | Opens the Grid tool, where New grid is; the §3.2 confirm then applies. |
 | ★ PD-6-G10 | §3.5 | Where Clean's confirm renders (Clean is in the top bar; any tool may be open) | Above the grid, whatever tool is open. |
 | PD-6-G11 | §3.5 | What "any grid change" means for dismissing Clean's confirm | A change to letters, black squares, theme locks or provenance (`contentSigOf`); not `isError`, so Verify landing does not dismiss it. |
 | ★ PD-6-G12 | §2.3, §3.5, §3.8 | A Verify, Clean or theme-apply (0.2.8) response landing after the document was replaced (New grid, Open saved) | Dropped: it writes nothing when `docId` changed since its request. |
@@ -1228,3 +1229,10 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   0.2.25 added the Clues panel's writers to its list (clue-authoring spec section 4.4 disables them during a run).
   Owner ruling on Task 11's review. Beat: leaving the row as it was, literally true but never asking the tester
   to check the clues.
+- 0.2.27 (2026-12-07): three §3.5 and §3.4 fixes from open issues, made by Claude on Arthur's request to tackle
+  open issues; awaiting owner review. #79: after Clean, crossing slots kept their red marks though they had lost a
+  letter; `isError` now clears on every run through an emptied cell. Beat: clearing it on every cell, which would
+  also hide flags on words Clean left whole. #78: the toast was the server's count, which includes theme-locked
+  letters the client keeps, so it disagreed with the confirm; it is now built from the confirm's `N`. #105: the
+  banner's "Start blank" never blanked (PD-6-G9 rules that it creates nothing); the label becomes "New grid…".
+  Beat: making it create a blank grid, which would reverse PD-6-G9.

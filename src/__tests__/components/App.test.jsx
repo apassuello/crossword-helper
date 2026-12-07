@@ -9,7 +9,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import App from '../../App';
+import App, { calculateGridStats, cleanedToast } from '../../App';
 import { ToastProvider } from '../../components/bench/Toast';
 import { localNumber } from '../../hooks/useNumbering';
 import storage from '../../lib/storage';
@@ -984,7 +984,7 @@ describe('App restore on load (§3.4)', () => {
     expect(probe.saveArgs.isDirty).toBe(false);
   });
 
-  it('Start blank closes the banner and shows the Grid panel with the New grid buttons', async () => {
+  it('New grid… closes the banner and shows the Grid panel with the New grid buttons', async () => {
     restoreFrom(entryOf(15, { '2,3': { letter: 'Q' } }));
     const user = userEvent.setup();
     const { container } = renderApp();
@@ -992,7 +992,7 @@ describe('App restore on load (§3.4)', () => {
     await user.click(screen.getByRole('button', { name: /^import$/i })); // leave the Grid tool
     expect(screen.queryByRole('button', { name: '11×11' })).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Start blank' }));
+    await user.click(screen.getByRole('button', { name: 'New grid…' }));
 
     expect(screen.queryByText(/^Restored /)).toBeNull();
     expect(screen.getByRole('button', { name: '11×11' })).toBeInTheDocument();
@@ -1554,7 +1554,7 @@ describe('App Verify and Clean (§3.5 G5, §2.3 S1, #63)', () => {
     expect(await screen.findByText('Clean will remove 1 letter')).toBeInTheDocument();
   });
 
-  it('Clean, N > 0, accept: the letters blank, the locked letter stays, the toast is the server message', async () => {
+  it('Clean, N > 0, accept: the letters blank, the locked letter stays, the toast counts the blanks (#78)', async () => {
     const { user, container } = await boot();
     await typeCat(user, container);
     await lockAt(user, container, 0, 1);
@@ -1565,7 +1565,9 @@ describe('App Verify and Clean (§3.5 G5, §2.3 S1, #63)', () => {
     expect(confirmText()).toBeNull();
     expect(gridNow()[0].slice(0, 3).map((x) => x.letter)).toEqual(['C', 'A', '']);
     expect(gridNow()[0][1].isThemeLocked).toBe(true);
-    expect(await screen.findByText(SERVER_MESSAGE)).toBeInTheDocument();
+    // the server counted 2 (the locked A too); the toast matches the confirm's 1
+    expect(await screen.findByText('Removed 1 letter from invalid words')).toBeInTheDocument();
+    expect(screen.queryByText(SERVER_MESSAGE)).toBeNull();
   });
 
   it('Clean in flight, the user types: only cells still holding the sent letter are offered', async () => {
@@ -1813,5 +1815,25 @@ describe('App import: confirm, numbering, run discard (§3.2)', () => {
 
     expect(screen.queryByText(REPLACE)).toBeNull();
     await waitFor(() => expect(letters(container)).toEqual(['C', 'A', 'T']), { timeout: 3000 });
+  });
+});
+
+// #64: an all-black grid has no white cells; the fill percentage is 0.0, not NaN.
+describe('calculateGridStats', () => {
+  const g = (black) =>
+    Array.from({ length: 3 }, () => Array.from({ length: 3 }, () => ({ letter: '', isBlack: black })));
+  it('all-black grid reads 0.0% filled', () => {
+    expect(calculateGridStats(g(true)).fillPercent).toBe('0.0');
+  });
+  it('empty white grid reads 0.0% filled', () => {
+    expect(calculateGridStats(g(false)).fillPercent).toBe('0.0');
+  });
+});
+
+// #78: the Clean toast's wording, singular and plural.
+describe('cleanedToast', () => {
+  it('pluralises', () => {
+    expect(cleanedToast(1)).toBe('Removed 1 letter from invalid words');
+    expect(cleanedToast(5)).toBe('Removed 5 letters from invalid words');
   });
 });

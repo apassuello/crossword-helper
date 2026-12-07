@@ -1,6 +1,6 @@
 /**
  * novice-readiness spec 0.2.7 §3.4 (PD-6-G2, PD-6-G9): the restore banner. Presentational:
- * App decides when it shows and what "Start blank" does.
+ * App decides when it shows and what "New grid…" does.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -27,9 +27,9 @@ describe('RestoreBanner', () => {
     expect(screen.getByText(/^Restored "15×15 2026-10-01 08:05" \(saved /)).toBeInTheDocument();
   });
 
-  it('Start blank calls onStartBlank only', async () => {
+  it('New grid… calls onStartBlank only', async () => {
     const props = renderBanner();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Start blank' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'New grid…' }));
     expect(props.onStartBlank).toHaveBeenCalledTimes(1);
     expect(props.onDismiss).not.toHaveBeenCalled();
   });

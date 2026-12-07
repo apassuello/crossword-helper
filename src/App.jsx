@@ -715,7 +715,7 @@ function App() {
     })));
 
     try {
-      const { grid: cleanedGrid, removed_count, message } = await api.cleanGrid({
+      const { grid: cleanedGrid, removed_count } = await api.cleanGrid({
         grid: sent,
         size: gridSize,
         wordlists: validationWordlists(autofillWordlists)
@@ -742,7 +742,7 @@ function App() {
 
       if (blanks.length > 0) {
         // novice-readiness spec 0.2.7 §3.5 (G5 step 2, PD-6-G10): ask first; nothing is written yet.
-        setPendingClean({ blanks, cleaned, message, sig: liveSigRef.current, listsKey: requestLists });
+        setPendingClean({ blanks, cleaned, sig: liveSigRef.current, listsKey: requestLists });
         return;
       }
 
@@ -762,11 +762,13 @@ function App() {
 
   const acceptClean = useCallback(() => {
     if (editingPausedRef.current || !pendingClean) return;
-    const { blanks, cleaned, message } = pendingClean;
+    const { blanks, cleaned } = pendingClean;
     setPendingClean(null);
     recordStep(gridRef.current, cluesRef.current);
     setGrid(prev => writeCleanedGrid(prev, cleaned, blanks));
-    pushToast({ kind: 'info', message });
+    // spec 0.2.27 §3.5 step 2 (#78): the toast counts the same `blanks` the confirm did, not the
+    // server's message, which also counts theme-locked letters the client keeps (step 1).
+    pushToast({ kind: 'info', message: cleanedToast(blanks.length) });
   }, [pendingClean, pushToast, recordStep]);
 
   // novice-readiness spec 0.2.8 §3.8 (F1, F4, PD-6-G12): a reply for a replaced document is
@@ -1090,7 +1092,7 @@ function App() {
   );
 }
 
-function calculateGridStats(grid) {
+export function calculateGridStats(grid) {
   let blackSquares = 0;
   let filledCells = 0;
   let totalCells = grid.length * grid.length;
@@ -1107,8 +1109,16 @@ function calculateGridStats(grid) {
     blackSquares,
     blackSquarePercent: ((blackSquares / totalCells) * 100).toFixed(1),
     filledCells,
-    fillPercent: ((filledCells / (totalCells - blackSquares)) * 100).toFixed(1)
+    // #64: an all-black grid has no white cells, so 0/0 would render "NaN%".
+    fillPercent: totalCells === blackSquares
+      ? '0.0'
+      : ((filledCells / (totalCells - blackSquares)) * 100).toFixed(1)
   };
+}
+
+/** spec 0.2.27 §3.5 step 2 (#78): Clean's toast, counted from the cells it actually blanked. */
+export function cleanedToast(n) {
+  return `Removed ${n} letter${n === 1 ? '' : 's'} from invalid words`;
 }
 
 export default App;
