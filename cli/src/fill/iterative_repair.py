@@ -289,6 +289,11 @@ class IterativeRepair:
         if self._pause_requested and best_result is not None:
             best_result.paused = True
 
+        # #59: each attempt resets self.start_time, so an attempt's time_elapsed
+        # covers that attempt only. Report the whole run.
+        if best_result is not None:
+            best_result.time_elapsed = time.time() - overall_start
+
         return best_result
 
     def _region_fill_attempt(

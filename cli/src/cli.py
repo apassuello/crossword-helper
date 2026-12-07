@@ -50,13 +50,22 @@ def _load_grid_or_exit(grid_file: str, allow_nonstandard: bool = False, json_out
     Returns:
         (data, grid) tuple on success; exits with code 1 on failure
     """
-    with open(grid_file, "r") as f:
-        data = json.load(f)
-
     try:
+        # #68: the read and parse sit inside the try, so an unreadable file
+        # (OSError) or malformed JSON (JSONDecodeError, a ValueError) gets the
+        # same clean exit as an invalid grid.
+        with open(grid_file, "r") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            raise ValueError(f"Grid file must contain a JSON object, got {type(data).__name__}")
         grid = Grid.from_dict(data, strict_size=not allow_nonstandard)
-    except ValueError as e:
-        message = str(e)
+    except (OSError, ValueError) as e:
+        if isinstance(e, json.JSONDecodeError):
+            message = f"{grid_file} is not valid JSON: {e}"
+        elif isinstance(e, OSError):
+            message = f"Cannot read {grid_file}: {e.strerror or e}"
+        else:
+            message = str(e)
         hint = None
         if "strict_size" in message:
             # Non-standard size error — point at the CLI flag, not the internal API
@@ -1229,7 +1238,8 @@ def fill(
             with click.progressbar(length=100, label="Progress") as bar:
                 result = _run_fill()
                 # Update progress bar
-                if result.total_slots > 0:
+                # #39: None is the DD6 paused-before-work outcome, classified below.
+                if result is not None and result.total_slots > 0:
                     progress_pct = int((result.slots_filled / result.total_slots) * 100)
                     bar.update(progress_pct)
         # novice-readiness spec 0.2.4 §2.1 (D3): decided here so the one `finally`
@@ -2542,10 +2552,14 @@ def import_nyt(nyt_file: str, output: Optional[str], filled: bool, verify: bool,
     # (number/validate/show/export/fill) need --allow-nonstandard to open them.
     nonstandard_size = result.size not in (11, 15, 21)
 
+    # #69: a failed self-verification is a failed import -- top-level
+    # success false, exit 1, and no output file. --no-verify skips the check.
+    verification_failed = result.verification is not None and not result.verification.success
+
     if json_output:
         grid_obj = result.filled_grid if filled else result.empty_grid
         output_data = {
-            "success": True,
+            "success": not verification_failed,
             "size": result.size,
             "nonstandard_size": nonstandard_size,
             "grid": grid_obj.to_dict()["grid"],
@@ -2643,6 +2657,14 @@ def import_nyt(nyt_file: str, output: Optional[str], filled: bool, verify: bool,
                 click.echo(f"\nWords placed: {v.words_placed}/{v.total_words}")
 
         click.echo(f"\n{'='*60}\n")
+
+    if verification_failed:
+        if not json_output:
+            msg = "Error: verification failed"
+            if output:
+                msg += f"; not writing {output}"
+            click.echo(click.style(msg, fg="red"), err=True)
+        sys.exit(1)
 
     # Save grid if output specified
     if output:
