@@ -398,7 +398,7 @@ class Grid:
                 # this method's docstring promises, naming the cell.
                 if not isinstance(cell, str):
                     raise ValueError(f"Grid cell ({row}, {col}) must be a string, got {cell!r}")
-                if len(cell) > 1 or (cell.isalpha() and not ("A" <= cell.upper() <= "Z")):
+                if len(cell) > 1 or (cell.isalpha() and not cell.isascii()):
                     raise ValueError(f"Grid cell ({row}, {col}) must be a single letter A-Z, '#', '.' or '', got {cell!r}")
                 if cell == "#":
                     grid.cells[row, col] = BLACK_SQUARE
