@@ -45,11 +45,18 @@ class AdaptiveAutofill:
     """
     Adaptive autofill that automatically places black squares when stuck.
 
-    Detection Strategy:
-    - Monitor backtrack count per slot
-    - If a slot is backtracked > threshold, it's problematic
-    - Pause, suggest black square for that slot
-    - Apply best suggestion, resume
+    Detection strategy -- after a failed attempt, pick the slot to adapt
+    (_find_problematic_slot), suggest a black square for it, apply the best
+    suggestion and fill again:
+    1. The slots the failed attempt reported in FillResult.problematic_slots.
+       Every engine populates these, so this is what drives adaptation for
+       repair, beam and hybrid.
+    2. Slots whose backtrack count reached adaptation_threshold. Fed by the
+       on_backtrack hook, which only the classic CSP Autofill (regex/trie)
+       has: for repair, beam and hybrid the hook is never attached and this
+       tier never fires (#37). The threshold is not exposed as a CLI flag, so
+       it is always the default of 100.
+    3. The most constrained empty slot.
 
     Limits:
     - Adaptation cap defaults to 3 (configurable via the `max_adaptations` option;
@@ -384,7 +391,8 @@ class AdaptiveAutofill:
         1. Slots the last fill attempt reported as problematic (unfilled or
            invalid words) — this is what makes adaptation work with the
            repair algorithm, which fills every cell even on failure
-        2. Slots with high backtrack counts (marked with -1)
+        2. Slots with high backtrack counts (marked with -1) -- regex/trie
+           only; no other engine calls on_backtrack (#37)
         3. The most constrained empty slot
 
         Only slots with length >= min_slot_length are considered.
