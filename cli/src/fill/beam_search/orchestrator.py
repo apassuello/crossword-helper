@@ -105,6 +105,7 @@ class BeamSearchOrchestrator:
         self.iterations = 0
         self.deadline = None  # Absolute epoch deadline, set by fill()
         self.paused_state_path = None  # Set when a pause saves state
+        self._pause_seen = False  # sticky; see _pause_requested
         self.wordlist_paths = []  # Original wordlist file paths (for resume)
         # Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5: the grid file's
         # `clues`, stored verbatim in a pause state's metadata and never read by the
@@ -190,6 +191,19 @@ class BeamSearchOrchestrator:
         """True if the fill deadline (set by fill/_resume_fill) has passed."""
         return self.deadline is not None and time.time() >= self.deadline
 
+    def _pause_requested(self) -> bool:
+        """True once a pause has been requested during this run (sticky).
+
+        Passed as the ``interrupt`` predicate into slot selection, beam
+        expansion and value ordering, so a pause cuts short the one iteration
+        that can outlast a whole run (LCV on an open grid) instead of waiting
+        for it to end (#26). Sticky so every layer that bailed on it agrees with
+        the loop that then pauses. should_pause() rate-limits its own stat.
+        """
+        if not self._pause_seen and self.pause_controller is not None and self.pause_controller.should_pause():
+            self._pause_seen = True
+        return self._pause_seen
+
     def _get_beam_signature(self, beam: List[BeamState]) -> str:
         """
         Create signature representing current beam configuration.
@@ -241,6 +255,7 @@ class BeamSearchOrchestrator:
             return self._resume_fill(resume_state, timeout)
 
         self.start_time = time.time()
+        self._pause_seen = False
         # Hard deadline enforced inside slot selection, beam expansion, and
         # backtracking — per-iteration cost scales with beam width x branching
         # factor and is unbounded on open grids, so checking only between
@@ -325,18 +340,17 @@ class BeamSearchOrchestrator:
             # and a beam iteration's cost is unbounded (it scores candidates
             # across the whole beam for one slot), so that let an expensive
             # iteration blow straight through a pause request (#26).
-            if self.pause_controller:
-                if self.pause_controller.should_pause():
-                    logger.info(f"Pause requested at iteration {self.iterations}")
-                    # Save state before pausing
-                    self._save_state_and_pause(beam, filled_slots, slot_idx, all_slots, total_slots)
-                    # Return partial result with paused status
-                    best_state = max(beam, key=lambda s: (s.slots_filled, s.score))
-                    result = self._create_result(best_state, all_slots, total_slots, success=False)
-                    result.paused = True  # Mark as paused
-                    if self.paused_state_path:
-                        result.state_path = str(self.paused_state_path)
-                    return result
+            if self._pause_requested():
+                logger.info(f"Pause requested at iteration {self.iterations}")
+                # Save state before pausing
+                self._save_state_and_pause(beam, filled_slots, slot_idx, all_slots, total_slots)
+                # Return partial result with paused status
+                best_state = max(beam, key=lambda s: (s.slots_filled, s.score))
+                result = self._create_result(best_state, all_slots, total_slots, success=False)
+                result.paused = True  # Mark as paused
+                if self.paused_state_path:
+                    result.state_path = str(self.paused_state_path)
+                return result
 
             # Check timeout
             if self._deadline_exceeded():
@@ -353,7 +367,10 @@ class BeamSearchOrchestrator:
                 beam[0],
                 recently_failed=self.recently_failed,
                 deadline=self.deadline,
+                interrupt=self._pause_requested,
             )
+            if self._pause_requested():
+                continue  # the top-of-loop check pauses with the beam as it stands
             if slot is None or self._deadline_exceeded():
                 break
 
@@ -371,12 +388,21 @@ class BeamSearchOrchestrator:
                 )
 
             # Expand beam
-            expanded_beam = self.beam_manager.expand_beam(beam, slot, self.candidates_per_slot, deadline=self.deadline)
+            expanded_beam = self.beam_manager.expand_beam(
+                beam, slot, self.candidates_per_slot, deadline=self.deadline, interrupt=self._pause_requested
+            )
 
             # Backtracking if needed (only if we have successfully filled slots
             # to backtrack from, and only within the time budget)
             if not expanded_beam and len(filled_slots) > 0 and not self._deadline_exceeded():
                 expanded_beam = self._try_backtracking(beam, slot)
+
+            # Pause landed mid-iteration and cut the expansion short: discard
+            # the partial expansion and let the top-of-loop check pause with the
+            # pre-iteration beam, which is a consistent state (#26).
+            if self._pause_requested():
+                filled_slots.discard(slot_id)
+                continue
 
             # Out of time: keep the best states we have and stop
             if self._deadline_exceeded():
@@ -792,21 +818,25 @@ class BeamSearchOrchestrator:
 
             # Try expanding from backjumped state
             expanded = self.beam_manager.expand_beam(
-                backjumped_beam, slot, self.candidates_per_slot * 10, deadline=self.deadline
+                backjumped_beam, slot, self.candidates_per_slot * 10, deadline=self.deadline, interrupt=self._pause_requested
             )
             if expanded:
                 logger.debug("  ✓ Success with conflict-directed backjumping")
                 return expanded
 
         # Try 2: More candidates (2x)
-        expanded = self.beam_manager.expand_beam(beam, slot, self.candidates_per_slot * 2, deadline=self.deadline)
+        expanded = self.beam_manager.expand_beam(
+            beam, slot, self.candidates_per_slot * 2, deadline=self.deadline, interrupt=self._pause_requested
+        )
         if expanded:
             logger.debug("  ✓ Success with 2x candidates")
             return expanded
 
         # Try 3: Even more candidates (5x)
         logger.debug("  Trying 5x candidates...")
-        expanded = self.beam_manager.expand_beam(beam, slot, self.candidates_per_slot * 5, deadline=self.deadline)
+        expanded = self.beam_manager.expand_beam(
+            beam, slot, self.candidates_per_slot * 5, deadline=self.deadline, interrupt=self._pause_requested
+        )
         if expanded:
             logger.debug("  ✓ Success with 5x candidates")
             return expanded
@@ -815,7 +845,9 @@ class BeamSearchOrchestrator:
         logger.debug("  Trying min_score=0...")
         old_min_score = self.min_score
         self.min_score = 0
-        expanded = self.beam_manager.expand_beam(beam, slot, self.candidates_per_slot * 10, deadline=self.deadline)
+        expanded = self.beam_manager.expand_beam(
+            beam, slot, self.candidates_per_slot * 10, deadline=self.deadline, interrupt=self._pause_requested
+        )
         self.min_score = old_min_score
         if expanded:
             logger.debug("  ✓ Success with no score filter")
@@ -826,7 +858,7 @@ class BeamSearchOrchestrator:
         backtracked_beam = self._backtrack_beam_states(beam, depth=1)
         if backtracked_beam:
             expanded = self.beam_manager.expand_beam(
-                backtracked_beam, slot, self.candidates_per_slot * 10, deadline=self.deadline
+                backtracked_beam, slot, self.candidates_per_slot * 10, deadline=self.deadline, interrupt=self._pause_requested
             )
             if expanded:
                 logger.debug("  ✓ Success with chronological backtracking (depth=1)")
@@ -842,7 +874,7 @@ class BeamSearchOrchestrator:
         backtracked_beam = self._backtrack_beam_states(beam, depth=2)
         if backtracked_beam:
             expanded = self.beam_manager.expand_beam(
-                backtracked_beam, slot, self.candidates_per_slot * 15, deadline=self.deadline
+                backtracked_beam, slot, self.candidates_per_slot * 15, deadline=self.deadline, interrupt=self._pause_requested
             )
             if expanded:
                 logger.debug("  ✓ Success with chronological backtracking (depth=2)")
@@ -853,7 +885,7 @@ class BeamSearchOrchestrator:
         backtracked_beam = self._backtrack_beam_states(beam, depth=3)
         if backtracked_beam:
             expanded = self.beam_manager.expand_beam(
-                backtracked_beam, slot, self.candidates_per_slot * 20, deadline=self.deadline
+                backtracked_beam, slot, self.candidates_per_slot * 20, deadline=self.deadline, interrupt=self._pause_requested
             )
             if expanded:
                 logger.debug("  ✓ Success with deep backtracking (depth=3)")
@@ -886,6 +918,7 @@ class BeamSearchOrchestrator:
         # Restore tracking state
         self.iterations = resume_state.iterations
         self.start_time = time.time()  # Fresh timeout
+        self._pause_seen = False
         self.deadline = self.start_time + timeout
 
         # Restore failure tracking
@@ -929,18 +962,17 @@ class BeamSearchOrchestrator:
             # and a beam iteration's cost is unbounded (it scores candidates
             # across the whole beam for one slot), so that let an expensive
             # iteration blow straight through a pause request (#26).
-            if self.pause_controller:
-                if self.pause_controller.should_pause():
-                    logger.info(f"Pause requested at iteration {self.iterations}")
-                    # Save state before pausing
-                    self._save_state_and_pause(beam, filled_slots, slot_idx, all_slots, total_slots)
-                    # Return partial result with paused status
-                    best_state = max(beam, key=lambda s: (s.slots_filled, s.score))
-                    result = self._create_result(best_state, all_slots, total_slots, success=False)
-                    result.paused = True  # Mark as paused
-                    if self.paused_state_path:
-                        result.state_path = str(self.paused_state_path)
-                    return result
+            if self._pause_requested():
+                logger.info(f"Pause requested at iteration {self.iterations}")
+                # Save state before pausing
+                self._save_state_and_pause(beam, filled_slots, slot_idx, all_slots, total_slots)
+                # Return partial result with paused status
+                best_state = max(beam, key=lambda s: (s.slots_filled, s.score))
+                result = self._create_result(best_state, all_slots, total_slots, success=False)
+                result.paused = True  # Mark as paused
+                if self.paused_state_path:
+                    result.state_path = str(self.paused_state_path)
+                return result
 
             # Check timeout
             if self._deadline_exceeded():
@@ -957,7 +989,10 @@ class BeamSearchOrchestrator:
                 beam[0],
                 recently_failed=self.recently_failed,
                 deadline=self.deadline,
+                interrupt=self._pause_requested,
             )
+            if self._pause_requested():
+                continue  # the top-of-loop check pauses with the beam as it stands
             if slot is None or self._deadline_exceeded():
                 break
 
@@ -975,12 +1010,21 @@ class BeamSearchOrchestrator:
                 )
 
             # Expand beam
-            expanded_beam = self.beam_manager.expand_beam(beam, slot, self.candidates_per_slot, deadline=self.deadline)
+            expanded_beam = self.beam_manager.expand_beam(
+                beam, slot, self.candidates_per_slot, deadline=self.deadline, interrupt=self._pause_requested
+            )
 
             # Backtracking if needed (only if we have successfully filled slots
             # to backtrack from, and only within the time budget)
             if not expanded_beam and len(filled_slots) > 0 and not self._deadline_exceeded():
                 expanded_beam = self._try_backtracking(beam, slot)
+
+            # Pause landed mid-iteration and cut the expansion short: discard
+            # the partial expansion and let the top-of-loop check pause with the
+            # pre-iteration beam, which is a consistent state (#26).
+            if self._pause_requested():
+                filled_slots.discard(slot_id)
+                continue
 
             # Out of time: keep the best states we have and stop
             if self._deadline_exceeded():

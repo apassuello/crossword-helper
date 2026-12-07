@@ -8,7 +8,7 @@ and adaptive width adjustment.
 import logging
 import time
 from abc import ABC, abstractmethod
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from ..state import BeamState
 
@@ -98,6 +98,7 @@ class BeamManager(BeamManagementStrategy):
         slot: Dict,
         candidates_per_slot: int,
         deadline: Optional[float] = None,
+        interrupt: Optional[Callable[[], bool]] = None,
     ) -> List[BeamState]:
         """
         Expand beam by trying top-K candidates in each state.
@@ -108,6 +109,10 @@ class BeamManager(BeamManagementStrategy):
             candidates_per_slot: How many words to try per state
             deadline: Optional absolute epoch deadline — expansion stops and
                       returns whatever it has when the deadline passes
+            interrupt: Optional predicate (the orchestrator's pause check) that
+                      stops expansion the same way the deadline does. One
+                      expansion can outlast a whole run on an open grid, so a
+                      pause checked only between iterations is never seen (#26).
 
         Returns:
             Expanded beam (potentially beam_width * candidates_per_slot states)
@@ -124,6 +129,12 @@ class BeamManager(BeamManagementStrategy):
         # expensive step: it does pattern searches per candidate per crossing)
         if self.value_ordering is not None:
             self.value_ordering.deadline = deadline
+            self.value_ordering.interrupt = interrupt
+
+        def out_of_time() -> bool:
+            if deadline is not None and time.time() >= deadline:
+                return True
+            return interrupt is not None and interrupt()
 
         # DEBUG: Track why expansion might fail
         total_skipped_duplicate = 0
@@ -143,7 +154,7 @@ class BeamManager(BeamManagementStrategy):
 
         for beam_idx, state in enumerate(beam):
             # Respect the time budget: stop expanding, return what we have
-            if deadline is not None and time.time() >= deadline:
+            if out_of_time():
                 break
 
             # THEME PRESERVATION FIX: Check if slot already has an assigned word
@@ -211,7 +222,7 @@ class BeamManager(BeamManagementStrategy):
             # Try each candidate
             for word, word_score in candidates:
                 # Respect the time budget (viability checks do pattern searches)
-                if deadline is not None and time.time() >= deadline:
+                if out_of_time():
                     break
 
                 # Skip if word already used
