@@ -9,7 +9,7 @@ and other heuristics.
 import logging
 import time
 from abc import ABC, abstractmethod
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from ....core.grid import Grid
 from ..state import BeamState
@@ -56,6 +56,7 @@ class MRVSlotSelector(SlotSelectionStrategy):
         state: BeamState,
         recently_failed: Optional[List[Tuple]] = None,
         deadline: Optional[float] = None,
+        interrupt: Optional[Callable[[], bool]] = None,
     ) -> Optional[Dict]:
         """
         Select next slot using Dynamic MRV with intelligent tie-breaking.
@@ -71,6 +72,8 @@ class MRVSlotSelector(SlotSelectionStrategy):
             unfilled_slots: List of slots not yet filled
             state: Current beam state for domain evaluation
             recently_failed: Optional list of recently failed slot_ids (for deprioritization)
+            deadline: Optional absolute epoch deadline; scanning stops early once passed
+            interrupt: Optional predicate (pause check) honoured like the deadline (#26)
 
         Returns:
             Selected slot or None if no slots available
@@ -87,7 +90,7 @@ class MRVSlotSelector(SlotSelectionStrategy):
             # Respect the time budget: domain counting does a pattern search
             # per slot. Once we have at least one candidate, stop scanning and
             # pick from what we have so the caller can wind down quickly.
-            if deadline is not None and candidates and time.time() >= deadline:
+            if candidates and ((deadline is not None and time.time() >= deadline) or (interrupt is not None and interrupt())):
                 break
 
             # Get current pattern for this slot

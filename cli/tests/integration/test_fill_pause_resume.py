@@ -45,10 +45,11 @@ def _write_pause_grid(path: Path, algorithm: str, size: int) -> Path:
     - csp (regex/trie) polls every 100 backtracking descents and repair loops on
       conflicts: a fully-open grid (all length-`size` slots) churns indefinitely,
       so both reach their hook well before finishing.
-    - beam polls every 10 slot-expansions, and a single length-`size` expansion on
-      an open grid is so expensive it never advances 10 iterations. Short slots
-      (3×3 open blocks) make each expansion cheap, so iterations climb to the poll,
-      while the ~96 slots guarantee it cannot solve before pausing.
+    - beam/hybrid: short slots (3×3 open blocks) keep each expansion cheap while
+      the ~96 slots guarantee the run cannot solve before pausing. (This shape
+      dates from when beam polled only every 10 iterations; it now polls every
+      iteration and inside expansion too (#26) -- the blank-grid case is pinned
+      by test_beam_pause_latency.py.)
     """
     if algorithm in ("beam", "hybrid"):
         grid = [["#" if (r % 4 == 3 or c % 4 == 3) else "." for c in range(size)] for r in range(size)]

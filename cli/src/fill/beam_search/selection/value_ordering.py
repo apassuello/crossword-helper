@@ -9,7 +9,7 @@ import logging
 import random
 import time
 from abc import ABC, abstractmethod
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 from ....core.grid import Grid
 from ..state import BeamState
@@ -23,6 +23,15 @@ class ValueOrderingStrategy(ABC):
     # Optional absolute epoch deadline. Set by BeamManager before each
     # expansion; strategies with expensive per-candidate work (LCV) honor it.
     deadline: Optional[float] = None
+    # Optional stop predicate (the orchestrator's pause check), honoured exactly
+    # like the deadline: LCV can outlast a whole run on an open grid, so a pause
+    # seen only between beam iterations is never seen at all (#26).
+    interrupt: Optional[Callable[[], bool]] = None
+
+    def _out_of_time(self) -> bool:
+        if self.deadline is not None and time.time() >= self.deadline:
+            return True
+        return self.interrupt is not None and self.interrupt()
 
     @abstractmethod
     def order_values(self, slot: Dict, candidates: List[Tuple[str, int]], state: BeamState) -> List[Tuple[str, int]]:
@@ -86,13 +95,12 @@ class LCVValueOrdering(ValueOrderingStrategy):
             return sorted(candidates, key=lambda x: -x[1])
 
         lcv_scored = []
-        deadline = self.deadline
         for word, quality_score in candidates:
             # Respect the time budget: LCV does a pattern search per candidate
             # per crossing slot, so cost scales with the number of crossings
             # and grid openness. When the deadline passes, fall back to
             # quality ordering for the rest.
-            if deadline is not None and time.time() >= deadline:
+            if self._out_of_time():
                 break
 
             # Skip already used words
@@ -131,7 +139,7 @@ class LCVValueOrdering(ValueOrderingStrategy):
             lcv_scored.append((word, quality_score, total_remaining))
 
         if not lcv_scored:
-            if deadline is not None and time.time() >= deadline:
+            if self._out_of_time():
                 # Deadline hit before any candidate could be LCV-scored:
                 # fall back to plain quality ordering instead of reporting
                 # "no candidates" (which would falsely kill the beam state).
@@ -283,6 +291,7 @@ class CompositeValueOrdering(ValueOrderingStrategy):
         for strategy in self.strategies:
             # Propagate the current deadline to child strategies
             strategy.deadline = self.deadline
+            strategy.interrupt = self.interrupt
             result = strategy.order_values(slot, result, state)
         return result
 
