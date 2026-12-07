@@ -241,6 +241,47 @@ class TestResumeAutofill:
         mock_state_manager.save_csp_state.assert_called_once()
         mock_adapter.fill_with_resume.assert_called_once()
 
+    @pytest.mark.parametrize("cli_reported, status", [(True, 422), (False, 500)])
+    def test_resume_cli_failure_is_not_reported_as_success(
+        self, client, mock_state_manager, mock_adapter, cli_reported, status
+    ):
+        """#38: a failed CLI run must not come back as 200 "Resume completed" at the
+        saved state's pre-resume progress numbers."""
+        mock_state_manager.load_csp_state.return_value = (_make_saved_state(), _make_metadata())
+        mock_adapter.fill_with_resume.return_value = {
+            "success": False,
+            "error": "timeout must be >=10 seconds, got 5",
+            "exit_code": 1,
+            "cli_reported": cli_reported,
+        }
+
+        resp = client.post("/api/fill/resume", json={"task_id": "task_fail"})
+        data = resp.get_json()
+
+        assert resp.status_code == status, resp_diag(resp)
+        assert data["error"]["code"] == "RESUME_FAILED"
+        assert data["error"]["message"] == "timeout must be >=10 seconds, got 5"
+        assert data["error"]["details"]["original_task_id"] == "task_fail"
+        assert "slots_filled" not in data
+
+    def test_resume_repaused_says_so(self, client, mock_state_manager, mock_adapter):
+        mock_state_manager.load_csp_state.return_value = (_make_saved_state(), _make_metadata())
+        mock_adapter.fill_with_resume.return_value = {
+            "success": False,
+            "paused": True,
+            "slots_filled": 5,
+            "total_slots": 40,
+            "state_path": "/tmp/crossword_states/x.json.gz",
+        }
+
+        resp = client.post("/api/fill/resume", json={"task_id": "task_p"})
+        data = resp.get_json()
+
+        assert resp.status_code == 200, resp_diag(resp)
+        assert data["paused"] is True
+        assert data["message"] == "Resume paused"
+        assert data["slots_filled"] == 5
+
     def test_resume_actually_runs_cli_resume(self, client, mock_state_manager, mock_adapter):
         """Regression (headline): /api/fill/resume must actually RUN the
         resumed fill via the CLI, from the shared /tmp/crossword_states

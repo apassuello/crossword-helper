@@ -848,6 +848,12 @@ paths:
                     type: string
                   details:
                     type: string
+        '422':
+          description: The CLI refused the resume (for example a timeout below a solver's floor); error.message is the CLI's own message
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -2236,10 +2242,20 @@ components:
           type: string
         message:
           type: string
+          description: '"Resume completed", or "Resume paused" when the resumed run was paused again'
+        paused:
+          type: boolean
+          description: True when the resumed run was paused again; result.state_path holds its new state
         slots_filled:
           type: integer
+          nullable: true
+          description: From the resumed run's result; null if the CLI did not report it
         total_slots:
           type: integer
+          nullable: true
+        result:
+          type: object
+          description: The CLI's JSON result for the resumed run
 
     SavedStateInfo:
       type: object

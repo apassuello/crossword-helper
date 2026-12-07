@@ -618,6 +618,47 @@ class TestFillWithResume:
         call_kwargs = mock_run.call_args[1]
         assert call_kwargs["timeout"] == 100 + CLI_STARTUP_BUDGET_SECONDS
 
+    @patch("subprocess.run")
+    def test_nonzero_exit_with_cli_error_is_a_failure(self, mock_run, adapter, tmp_path):
+        """#38: the CLI's `{"success": false, "error": ...}` on exit 1 comes back as
+        a failure carrying the CLI's own message, not as a result."""
+        state_file = tmp_path / "state.gz"
+        state_file.touch()
+        mock_run.return_value = _make_completed_process(
+            stdout='{"success": false, "error": "timeout must be \u226510 seconds, got 5"}\n', returncode=1
+        )
+
+        result = adapter.fill_with_resume("t", str(state_file), ["w.txt"], timeout_seconds=5)
+
+        assert result["success"] is False
+        assert result["error"].startswith("timeout must be")
+        assert result["exit_code"] == 1
+        assert result["cli_reported"] is True
+
+    @patch("subprocess.run")
+    def test_nonzero_exit_without_json_uses_stderr(self, mock_run, adapter, tmp_path):
+        state_file = tmp_path / "state.gz"
+        state_file.touch()
+        mock_run.return_value = _make_completed_process(
+            stdout="", stderr='{"progress": 20}\nTraceback (most recent call last):\nBoom\n', returncode=1
+        )
+
+        result = adapter.fill_with_resume("t", str(state_file), ["w.txt"])
+
+        assert result["success"] is False
+        assert result["cli_reported"] is False
+        assert "Boom" in result["error"] and "progress" not in result["error"]
+
+    @patch("subprocess.run")
+    def test_zero_exit_partial_fill_is_returned_as_is(self, mock_run, adapter, tmp_path):
+        """A partial fill exits 0 with success false and no error: a result, not a failure."""
+        state_file = tmp_path / "state.gz"
+        state_file.touch()
+        payload = {"success": False, "slots_filled": 3, "total_slots": 10, "paused": False}
+        mock_run.return_value = _make_completed_process(stdout=json.dumps(payload) + "\n")
+
+        assert adapter.fill_with_resume("t", str(state_file), ["w.txt"]) == payload
+
 
 # ===========================================================================
 # normalize()
