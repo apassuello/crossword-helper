@@ -4,6 +4,7 @@ BeamSearchOrchestrator - Main coordinator for beam search.
 This module coordinates all beam search components to fill crossword grids.
 """
 
+import hashlib
 import json
 import logging
 import time
@@ -189,7 +190,7 @@ class BeamSearchOrchestrator:
         """True if the fill deadline (set by fill/_resume_fill) has passed."""
         return self.deadline is not None and time.time() >= self.deadline
 
-    def _get_beam_signature(self, beam: List[BeamState]) -> int:
+    def _get_beam_signature(self, beam: List[BeamState]) -> str:
         """
         Create signature representing current beam configuration.
 
@@ -197,18 +198,22 @@ class BeamSearchOrchestrator:
         unique (beam, slot) combinations. This prevents retrying the same slot
         with the same beam constraints.
 
+        The signature is a SHA-1 hex digest over the sorted ``(slot_id, word)``
+        pairs, not ``hash()``: the words are ``str``, so ``hash()`` changes with
+        ``PYTHONHASHSEED`` from one process to the next, and the signature keys
+        ``slot_attempt_history``, which a pause state persists. A cross-process
+        resume then never matched a saved key and retried exhausted
+        combinations until the timeout (#70).
+
         Args:
             beam: Current beam states
 
         Returns:
-            Hash of beam configuration
+            Stable hex digest of the beam configuration
         """
-        if not beam:
-            return hash(frozenset())
-
-        # Use first beam state's assignments as signature
-        assignments = frozenset(beam[0].slot_assignments.items())
-        return hash(assignments)
+        assignments = sorted(beam[0].slot_assignments.items()) if beam else []
+        payload = json.dumps([[list(slot_id), word] for slot_id, word in assignments])
+        return hashlib.sha1(payload.encode("utf-8")).hexdigest()
 
     def fill(self, timeout: int = 300, resume_state=None):
         """
@@ -700,13 +705,15 @@ class BeamSearchOrchestrator:
             # Create new state with last 'depth' assignments removed
             new_state = state.clone()
 
-            # Get last N assignments to remove (chronological order)
-            sorted_assignments = sorted(
-                state.slot_assignments.items(),
-                key=lambda x: x,  # Chronological order by slot_id
-            )[-depth:]
+            # Last N assignments in the order they were placed. slot_assignments
+            # is a plain dict, so insertion order IS placement order (clone()
+            # and the state_manager round trip both preserve it). Sorting by
+            # slot_id instead undid the last N slots in reading order, which
+            # differs from placement order whenever MRV picks slots out of
+            # reading order -- the usual case (#71).
+            recent_assignments = list(state.slot_assignments.items())[-depth:]
 
-            for slot_id, word in sorted_assignments:
+            for slot_id, word in recent_assignments:
                 row, col, direction = slot_id
                 word_length = len(word)
 
