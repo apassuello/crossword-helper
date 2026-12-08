@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.2.0**
+**Version 3.2.1**
 
 ---
 
@@ -184,8 +184,8 @@ crossword fill [GRID_FILE] -w/--wordlists PATH [...] [OPTIONS]
 | `--partial-fill` | flag | off | Stop when stuck instead of aggressive backtracking, keeping ≥80% valid words |
 | `--cleanup` | flag | off | After fill, remove invalid words while keeping letters shared with valid crossings |
 | `--task-id` | string | none | Enables `crossword pause TASK_ID` on this run |
-| `--state-dir` | Path | `/tmp/crossword_states` (StateManager default) | Directory for saved solver state |
-| `--pause-flag-dir` | Path | `/tmp` (PauseController default) | Directory watched for the pause flag file |
+| `--state-dir` | Path | `$CROSSWORD_STATE_DIR`, else `/tmp/crossword_states` (StateManager default) | Directory for saved solver state |
+| `--pause-flag-dir` | Path | `$CROSSWORD_PAUSE_FLAG_DIR`, else `/tmp` (PauseController default) | Directory watched for the pause flag file |
 | `--lock-filled/--no-lock-filled` | flag | `--lock-filled` | Which input letters the fill may never change; see [Grid File Format](#grid-file-format). Not applied on `--resume` |
 | `--resume` | Path (or bare task id) | none | Continues a paused fill; see the resolution note below |
 
@@ -577,7 +577,7 @@ Exit code `1` on this failure (verified live).
 | Option | Type | Default | Notes |
 |---|---|---|---|
 | `--json-output` | flag | off | — |
-| `--pause-flag-dir` | Path | `/tmp` | Must match the `--pause-flag-dir` the running `fill` used |
+| `--pause-flag-dir` | Path | `$CROSSWORD_PAUSE_FLAG_DIR`, else `/tmp` | Must match the `--pause-flag-dir` the running `fill` used |
 
 `pause` takes **no** `--state-dir`. It only writes a pause flag and reads the
 running marker; the `fill` process is what saves state, into its own
@@ -613,8 +613,8 @@ lookup.
 | `--timeout`, `-t` | int | `300` | — |
 | `--min-score` | int | `30` | — |
 | `--wordlists`, `-w` | Path, multiple | wordlists recorded in the saved state | — |
-| `--state-dir` | Path | `/tmp/crossword_states` | Must match the `--state-dir` the paused `fill` used |
-| `--pause-flag-dir` | Path | `/tmp` | Must match the `--pause-flag-dir` the paused `fill` used |
+| `--state-dir` | Path | `$CROSSWORD_STATE_DIR`, else `/tmp/crossword_states` | Must match the `--state-dir` the paused `fill` used |
+| `--pause-flag-dir` | Path | `$CROSSWORD_PAUSE_FLAG_DIR`, else `/tmp` | Must match the `--pause-flag-dir` the paused `fill` used |
 
 ```bash
 crossword resume mytask
@@ -652,7 +652,7 @@ crossword list-states [--json-output] [--sort-by {timestamp|progress|size}] [--m
 | `--json-output` | flag | off | — |
 | `--sort-by` | Choice `timestamp`\|`progress`\|`size` | `timestamp` | — |
 | `--max-age-days` | int | none (all ages) | — |
-| `--state-dir` | Path | `/tmp/crossword_states` | Must match the `--state-dir` the `fill` used |
+| `--state-dir` | Path | `$CROSSWORD_STATE_DIR`, else `/tmp/crossword_states` | Must match the `--state-dir` the `fill` used |
 
 `list-states` takes **no** `--pause-flag-dir`: it reads the state store only
 and never consults a pause flag.
@@ -816,11 +816,12 @@ implements and has been removed rather than corrected.
 **[SPEC]**
 1. Start a fill with a task id: `crossword fill grid.json -w list.txt --task-id mytask`.
 2. From another terminal: `crossword pause mytask`. This creates
-   `/tmp/crossword_pause_{task_id}.flag`; the running fill polls for it via
+   `/tmp/crossword_pause_{task_id}.flag` (the directory is
+   `$CROSSWORD_PAUSE_FLAG_DIR` when set); the running fill polls for it via
    `PauseController` and, on the next checkpoint, serializes its state and
    exits.
 3. State is written to `/tmp/crossword_states/{task_id}.json.gz` (or
-   `.json` if uncompressed) — **not** the `/tmp/autofill_state_{task_id}.json`
+   `.json` if uncompressed; the directory is `$CROSSWORD_STATE_DIR` when set) — **not** the `/tmp/autofill_state_{task_id}.json`
    path an earlier version of this document described; that path does not
    exist anywhere in `state_manager.py` or `pause_controller.py`.
 4. `crossword list-states` shows what's saved.
@@ -834,19 +835,18 @@ into any pause state they save. With `--resume`, the saved state is authoritativ
 also given are not read. A state with no `clues` gives output with none.
 
 **[SPEC]** `fill` takes `--state-dir` and `--pause-flag-dir` options (verified
-in `python -m cli.src.cli fill --help` and `the `--state-dir` / `--pause-flag-dir` option declarations in `cli.py``), which override
-`StateManager`'s default (`/tmp/crossword_states`) and `PauseController`'s
-default (`/tmp`) for that invocation. `grep -rn "environ\|getenv" cli/src/`
-still returns no matches — the CLI itself has no environment-variable
-override, only the flags above. The backend does add one, one layer up: every
-backend-spawned `fill` passes `--state-dir` / `--pause-flag-dir` sourced from
-`backend/core/state_paths.py:21-22`, which reads `CROSSWORD_STATE_DIR` /
-`CROSSWORD_PAUSE_FLAG_DIR` (falling back to the same `/tmp` defaults). Both
-flags are load-bearing on every backend-spawned fill
-(`backend/api/routes.py`'s `--state-dir` argv construction, `backend/core/cli_adapter.py:492-495`) —
-the backend and a CLI invocation without the flags only agree on where state
-lives because the env vars are usually unset, not because the paths are
-hardcoded to match.
+in `python -m cli.src.cli fill --help` and the `--state-dir` / `--pause-flag-dir` option declarations in `cli.py`), which override
+`StateManager`'s and `PauseController`'s defaults for that invocation. With no
+flag, those defaults read the same environment variables as the backend:
+`CROSSWORD_STATE_DIR` (else `/tmp/crossword_states`) and
+`CROSSWORD_PAUSE_FLAG_DIR` (else `/tmp`), in `StateManager.__init__` and
+`PauseController.__init__`. The backend reads them in
+`backend/core/state_paths.py` (`STATE_DIR`, `PAUSE_FLAG_DIR`) and passes them
+as flags on every backend-spawned `fill` (`backend/api/routes.py`'s
+`--state-dir` argv construction and `CLIAdapter.fill_with_resume`), so a CLI
+`pause` or `resume` run in the same environment finds the backend's state
+without flags. Before audit S6 the CLI read no environment variable, and the
+two agreed only while both variables were unset.
 
 ---
 
@@ -896,6 +896,10 @@ invocation) was not re-verified for this rewrite — see
 ---
 
 ## Changelog
+
+- **3.2.1** — Audit S6: `StateManager` and `PauseController` defaults read
+  `CROSSWORD_STATE_DIR` / `CROSSWORD_PAUSE_FLAG_DIR`, as the backend does; the
+  paragraph saying the CLI reads no environment variable is replaced.
 
 - **3.2.0** — Added `parse-wordlist` (basics-first plan, Task 7). Removed the
   hand-written command count from the overview and the command table; `--help`
