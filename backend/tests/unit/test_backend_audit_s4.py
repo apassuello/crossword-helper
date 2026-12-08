@@ -319,3 +319,14 @@ def test_adapter_analyze_unparseable_output_is_a_server_error(monkeypatch):
     monkeypatch.setattr(CLIAdapter, "_run_command", lambda self, args, timeout=None, check_success=True: ("not json", "", 0))
     with pytest.raises(RuntimeError):
         CLIAdapter().analyze_constraints({"size": 3, "grid": [["."] * 3] * 3}, ["x.txt"])
+
+
+def test_delete_by_suffixed_name_drops_metadata_under_either_spelling(client, wl_dir):
+    r = client.post("/api/wordlists/custom/x", json={"words": ["CAT"], "metadata": {"description": "old"}})
+    assert r.status_code == 201
+    r = client.delete("/api/wordlists/custom/x.txt")
+    assert r.status_code == 200
+    metadata = json.loads((wl_dir / "metadata.json").read_text())["wordlists"]
+    assert "custom/x" not in metadata and "custom/x.txt" not in metadata
+    client.post("/api/wordlists/custom/x", json={"words": ["DOG"]})
+    assert client.get("/api/wordlists/custom/x").get_json()["metadata"].get("description") != "old"
