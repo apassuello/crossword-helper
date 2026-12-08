@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from backend.api.validators import normalize_grid_to_cli
 from backend.app import create_app
 from backend.core.cli_adapter import CLIAdapter, get_adapter
 from backend.tests.fixtures import (
@@ -53,27 +54,8 @@ class TestGridFormatTransformation:
     """Test transformation from frontend format to CLI format."""
 
     def _transform_grid(self, frontend_grid):
-        """
-        Apply the same transformation logic as routes.py.
-
-        This is the CRITICAL transformation that was buggy.
-        """
-        cli_grid = []
-        for row in frontend_grid:
-            cli_row = []
-            for cell in row:
-                if isinstance(cell, dict):
-                    if cell.get("isBlack", False):
-                        cli_row.append("#")
-                    elif cell.get("letter", ""):
-                        cli_row.append(cell["letter"].upper())
-                    else:
-                        cli_row.append(".")
-                else:
-                    # Already in CLI format (string)
-                    cli_row.append(cell)
-            cli_grid.append(cli_row)
-        return cli_grid
+        """The routes' own converter (audit S6-4: this used to be a copy of it)."""
+        return normalize_grid_to_cli(frontend_grid)
 
     @pytest.mark.parametrize("test_name,frontend_data,expected_cli_data", TRANSFORMATION_TEST_CASES)
     def test_grid_transformation(self, test_name, frontend_data, expected_cli_data):

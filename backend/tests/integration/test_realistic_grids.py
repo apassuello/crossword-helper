@@ -306,3 +306,16 @@ def test_validate_grid_dimensions():
 
         for i, row in enumerate(grid_data["grid"]):
             assert len(row) == expected_size, f"Row {i} has {len(row)} cells, expected {expected_size}"
+
+
+# Audit S6-7 (docs/dev/audit/ledger.md): a "realistic" grid the CLI's own validator rejects
+# cannot tell a fill that worked from one that could never work. The demo_11x11_* and
+# demo_21x21_EMPTY files fail it too; they are parked as S6-P1 in the ledger, not pinned here.
+@pytest.mark.parametrize("name", ["15x15_empty_cli", "15x15_my_puzzle_cli"])
+def test_realistic_grid_is_valid_for_the_cli(name):
+    from backend.tests.fixtures.realistic_grid_fixtures import get_all_realistic_grids
+    from cli.src.core.grid import Grid
+    from cli.src.core.validator import GridValidator
+
+    valid, errors = GridValidator.validate_all(Grid.from_dict(get_all_realistic_grids()[name]))
+    assert valid, errors

@@ -52,11 +52,11 @@ outside the spec, as intended).
 | S0-2 | S8 | med | Runtime Python deps carry advisories: `flask-cors 4.0.0`, `requests 2.31.0`. Fix versions must still install on the 3.9 floor. | `pip-audit -r requirements.txt` | open |
 | S0-3 | S8 | low | npm advisories are dev-only (`npm audit --omit=dev` is clean), but include `vite`, whose dev server `npm run dev` runs. Fix is a major bump. | `npm audit` | open |
 | S0-4 | S5/S8 | low | No frontend linter: no ESLint config or script, nothing in CI. | `ls eslint.config.* .eslintrc*`; `package.json` `scripts` | open |
-| S0-5 | S6 | low | `test_cors_headers_present` asserts nothing about CORS; its header read is a bare expression (B018). Vacuous test. | `backend/tests/test_api.py`, `ruff check --select B018 backend/tests/test_api.py` | open |
-| S0-6 | S6 | low | `test_temp_file_removed_after_non_json` uses `pytest.raises(Exception)` (B017), so any error passes. | `backend/tests/unit/test_cli_adapter.py`, `ruff check --select B017 backend/tests` | open |
+| S0-5 | S6 | low | `test_cors_headers_present` asserts nothing about CORS; its header read is a bare expression (B018). Vacuous test. | `backend/tests/test_api.py`, `ruff check --select B018 backend/tests/test_api.py` | fixed in S6: asserts the allow header for the dev origin and its absence for another |
+| S0-6 | S6 | low | `test_temp_file_removed_after_non_json` uses `pytest.raises(Exception)` (B017), so any error passes. | `backend/tests/unit/test_cli_adapter.py`, `ruff check --select B017 backend/tests` | fixed in S6: `pytest.raises(ClueCheckOutputError)` |
 | S0-7 | S2 | low | The crosswordese set literal lists `"ELI"` twice (B033). Harmless, but shows the list is not reviewed as data. | `ruff check --select B033 cli/src/fill/crosswordese.py` | open |
 | S0-8 | S2 | low | `IterativeRepair._region_fill_attempt` takes `restart_num` and never reads it; callers pass it as if it varied the attempt. | `vulture cli/src --min-confidence 80` | open |
-| S0-9 | S6 | `[?]` | Root `conftest.py` `_disable_subprocess_coverage` says that disabling child coverage loses only "subprocess double-counting of paths those tests already cover". In-process coverage leaves `cli/src/cli.py` command bodies and `cli/src/core/scoring.py` largely unmeasured, which suggests more is lost. Verify by measuring once with child coverage on before acting. | `pytest --cov=cli/src --cov-report=json`, compare against a run with the fixture disabled | open |
+| S0-9 | S6 | `[?]` | Root `conftest.py` `_disable_subprocess_coverage` says that disabling child coverage loses only "subprocess double-counting of paths those tests already cover". In-process coverage leaves `cli/src/cli.py` command bodies and `cli/src/core/scoring.py` largely unmeasured, which suggests more is lost. Verify by measuring once with child coverage on before acting. | `pytest --cov=cli/src --cov-report=json`, compare against a run with the fixture disabled | fixed in S6: measured, the claim was false; `conftest.py` docstring corrected (see S6 note) |
 
 **Rejected in Step 0**
 
@@ -182,3 +182,35 @@ other two turn on intent, not code.
 | S5-4 | low | HTML export and the saved `numbering` field read `useNumbering`'s map, which moves only on a successful server reconcile; after a failed renumber it named the previous layout's cells. Both now derive it from the grid's own cell numbers (`numberingMapFromGrid`). | `src/__tests__/components/ExportPanel.audit-s5.test.jsx` | fix |
 | S5-5 | `[?]` | After Delete of the open grid's own entry, the label reads "unsaved changes" but leaving the page writes nothing: `forget()` sets status `dirty` without `isDirty`, and the pagehide handler checks `isDirty`. Spec 0.2.8 §3.4 has two rules that disagree here: Q1 says the delete arms no autosave, Q3 says leaving saves a document with unsaved changes. Saving on leave would recreate the entry the user just deleted. **Default if unruled:** keep current behaviour (it cannot undo a delete). Review 2027-01-08. | probe: `forget()`, then a `pagehide` event; `storage.saveSync` is not called | owner's call; duplicates #82 (open), decide there |
 | S5-6 | — | Export panel is not paused during an autofill run. | spec 0.2.x has no rule on export during a run | rejected: export is an explicit read of the grid on screen and writes nothing, so exporting mid-run gives what the user sees. Save writes the Start snapshot because reload restores it; export has no such contract |
+
+
+### S6: tests and fixtures
+
+**[NOTE]** Reviewer: `/code-review high --max-findings 10` over the test infrastructure (root and
+backend `conftest.py`, `pytest.ini`, `backend/tests/fixtures/`, `src/__tests__/setupTests.js`,
+`src/__tests__/fixtures/`, `importExportHelpers.js`, `vite.config.js`). All ten reproduced; each fix
+is pinned by a test that fails on the code before it, or for S6-4 by a mutation (drop `.upper()` in
+`normalize_grid_to_cli`: the new cases fail, the old copies all passed). S0-9 was measured by running
+`pytest -n auto --cov=cli/src --cov-report=json` with the root fixture as is and with it off, and
+diffing `executed_lines`: the lines only a spawned CLI covers are mostly `cli/src/cli.py` command
+bodies, not double-counting. The reviewer cut four lower-ranked items at the cap; they are S6-P2.
+
+| id | sev | finding | reproduce | status |
+|----|-----|---------|-----------|--------|
+| S6-1 | med | The default MSW `POST /wordlists/:name` was listed before `/wordlists/search` and `/wordlists/import`, so it answered both, as a list named "search" or "import". | `src/__tests__/fixtures/apiMocks.test.js` | fix |
+| S6-2 | med | MSW ran with `onUnhandledRequest: 'warn'`, so an unmocked request went to the network and failed, and an error-path test passed on that failure. `POST /api/clues/check` and `/api/theme/short-entries` had no default mock. Now `'error'`, with both mocks added. | `npx vitest run` prints no `[MSW]` line | fix |
+| S6-3 | med | `run_cli_until_output` mixed `select` on the pipe with a buffered `readline`, so a line read in with an earlier one was never seen and the helper timed out on text the process had printed. Now reads the raw fd. | `backend/tests/integration/test_conftest_helpers.py` | fix |
+| S6-4 | med | No test called the routes' converter `normalize_grid_to_cli`: the transformation cases ran copies of it, and `validate_transformation` converted with the fixture file's own inverse, so it could only pass. All three now call the real one; two cases that pinned the copy's behaviour (empty grid, `"!"`) now pin the real contract. | mutation above | fix |
+| S6-5 | low | `sse_parser` and `collect_sse_messages` skipped a `data:` line that was not JSON, so "every SSE message is valid JSON" passed on one good message. One shared parser now raises. | `test_conftest_helpers.py` | fix |
+| S6-6 | low | The wordlist mocks used `:name`, which stops at `/`; Flask's route is `<path:name>`, and the mock's own list offers `custom/my_words`. Now `:name+`. | `apiMocks.test.js` | fix |
+| S6-7 | low | The generated 15x15 "empty" fixture fails the CLI validator (an isolated cell, one-letter entries), so a fill on it could never complete; `get_all_realistic_grids` loaded a `sarahs_puzzle.json` that does not exist. Now `data/grids/example_15x15.json`, and the sarahs loaders are gone. | `test_realistic_grid_is_valid_for_the_cli` | fix |
+| S6-8 | med | Tests used the machine-wide state and pause-flag dirs (`/tmp/crossword_states`, `/tmp`), so runs left states a dev server lists, and could delete real ones. The root `conftest.py` now sets both env vars to a per-run temp dir. Two tests that relied on the defaults agreeing now name `state_paths`. `progress_queues` is not cleared between tests: a fill thread from an earlier test can still be writing to it, and no failure was seen. | `backend/tests/unit/test_state_dirs_isolated.py` | fix |
+| S6-9 | low | `MockEventSource.sendMessage`/`sendError` reached closed streams, so a test could not tell a leaked stream from a closed one. | `src/__tests__/setupTests.test.js` | fix |
+| S6-10 | low | The shared `localStorage` mock was reset with `mockClear`, which keeps a test's `mockImplementation`, so a store leaked into later tests in the file. Now `mockReset`. | `setupTests.test.js` | fix |
+
+**Parked**
+
+| id | slice | sev | finding | reproduce | status |
+|----|-------|-----|---------|-----------|--------|
+| S6-P1 | S6 follow-up | low | `demo_11x11_EMPTY.json`, `demo_11x11_FILLED.json`, `test_grid_11x11.json` and `demo_21x21_EMPTY.json` under `tests/fixtures/test_data/grids/` fail `GridValidator.validate_all`. Used for parsing and conversion tests, where validity does not matter; a fill test on them could not complete. | `GridValidator.validate_all(Grid.from_dict(...))` per file | open |
+| S6-P2 | S6 follow-up | low | Cut at the reviewer's cap, not verified: `EMPTY_5X5_FRONTEND` rows repeat one dict and module fixtures share objects; `completedGrid` (frontend) has only 2-letter runs; `inAct` waits a fixed 25ms; hand-written timings in the root `conftest.py`, `vite.config.js` and `apiMocks.js`; markers registered in both `pytest.ini` and `backend/tests/conftest.py`. | per item | open |

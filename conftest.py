@@ -1,8 +1,22 @@
 """Root conftest: test-wide fixtures that must apply before anything spawns a child."""
 
+import atexit
 import os
+import shutil
+import tempfile
 
 import pytest
+
+# Solver states and pause flags go to a directory of this run's own, set before anything imports
+# backend.core.state_paths (which reads these once, at import). The defaults are machine-wide
+# (/tmp/crossword_states, /tmp), so a test run left states where a running dev server lists them,
+# and a state-cleanup test could delete a real paused fill (audit S6-8). A value already in the
+# environment is kept. Each xdist worker imports this file and gets its own directory.
+if "CROSSWORD_STATE_DIR" not in os.environ or "CROSSWORD_PAUSE_FLAG_DIR" not in os.environ:
+    _run_dir = tempfile.mkdtemp(prefix="crossword-tests-")
+    atexit.register(shutil.rmtree, _run_dir, ignore_errors=True)
+    os.environ.setdefault("CROSSWORD_STATE_DIR", os.path.join(_run_dir, "states"))
+    os.environ.setdefault("CROSSWORD_PAUSE_FLAG_DIR", os.path.join(_run_dir, "pause_flags"))
 
 # pytest-cov bootstraps coverage inside subprocesses through these variables: its
 # .pth file runs at interpreter startup and activates only when COV_CORE_SOURCE is
@@ -33,10 +47,14 @@ def _disable_subprocess_coverage():
     backend/api/routes.py), not only by tests, so this clears the environment for
     the whole session rather than passing env= at each of the call sites.
 
-    The cost is honest and deliberate: lines executed only inside a spawned CLI
-    stop counting toward the coverage total. Coverage of cli/ comes overwhelmingly
-    from tests that import the modules directly; what is lost is subprocess
-    double-counting of paths those tests already cover.
+    The cost is deliberate: lines executed only inside a spawned CLI stop counting
+    toward the coverage total. That is not only double-counting. Most of it is
+    ``cli/src/cli.py`` command bodies that no in-process test reaches, plus fill paths
+    (adaptive, iterative repair, the beam orchestrator) that only a CLI run drives
+    (audit S0-9, docs/dev/audit/ledger.md). To see what is lost, run
+    ``pytest --cov=cli/src --cov-report=json`` once as is and once with ``saved``
+    below set to ``{}``, then diff each file's ``executed_lines``. A CLI path that
+    needs to count for Codecov needs an in-process ``CliRunner`` test.
     """
     saved = {var: os.environ.pop(var) for var in _SUBPROCESS_COVERAGE_VARS if var in os.environ}
     yield

@@ -159,7 +159,11 @@ class TestPauseResumeAPI:
 
         # Simulate a live CLI fill for this task id (running marker with a
         # live pid) — pause requests are only accepted for running tasks
-        controller = PauseController(task_id=task_id)
+        # The backend's own pause-flag dir, not PauseController's /tmp default: the two only
+        # agreed because the suite used the machine-wide defaults (audit S6-8).
+        from backend.core.state_paths import PAUSE_FLAG_DIR
+
+        controller = PauseController(task_id=task_id, pause_dir=PAUSE_FLAG_DIR)
         controller.mark_running()
         try:
             response = client.post(f"/api/fill/pause/{task_id}")
