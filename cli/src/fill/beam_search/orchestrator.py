@@ -308,7 +308,10 @@ class BeamSearchOrchestrator:
             slots_filled=0,
             total_slots=total_slots,
             score=100.0 * theme_slot_count,
-            used_words=theme_words.copy(),
+            # Every word complete on the starting grid is taken, not only the
+            # theme entries: a resumed or partly typed grid already holds words
+            # that no remaining slot may repeat.
+            used_words=theme_words | initial_grid.get_filled_words(),
             slot_assignments=theme_slot_assignments.copy(),
         )
         beam = [initial_state.clone() for _ in range(self.beam_width)]

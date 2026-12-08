@@ -83,6 +83,29 @@ def test_degenerate_save_records_metadata_and_carries_clues_as_given(tmp_path, c
     assert not pc.should_pause(), "the flag is consumed once the state is durable (#21.2)"
 
 
+def test_degenerate_save_lists_the_words_already_on_the_grid(tmp_path):
+    """An exact (trie/regex) resume of this envelope restores used_words from it,
+    so the paused grid's complete words must be there (Greptile P1, PR 133)."""
+    grid = Grid.from_dict({"size": 3, "grid": [["."] * 3 for _ in range(3)]}, strict_size=False)
+    grid.place_word("CAT", 0, 0, "across")
+    grid.place_word("ACE", 2, 0, "across")
+
+    path = _save_degenerate_pause_state(
+        StateManager(storage_dir=tmp_path),
+        "t",
+        grid,
+        algorithm="beam",
+        slots_filled=0,
+        total_slots=10,
+        wordlists=[],
+        min_score=30,
+        timeout=60,
+        clues_carry={},
+    )
+
+    assert _read_envelope(Path(path))["state_data"]["used_words"] == ["ACE", "CAT"]
+
+
 # --- resume command: re-pause saves state (#28, #124) -------------------------
 
 
