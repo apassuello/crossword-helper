@@ -230,7 +230,8 @@ def _execute_resume(
     1. If state_file is an existing file, THAT file is loaded (it must be a
        valid state file — its content is never silently ignored).
     2. Otherwise state_file is treated as a task id and looked up in
-       --state-dir, or /tmp/crossword_states when that is not given.
+       --state-dir, or StateManager's default ($CROSSWORD_STATE_DIR, else
+       /tmp/crossword_states) when that is not given.
 
     state_dir and pause_flag_dir must be threaded through rather than left to
     the library defaults: `fill` accepts both flags, so a fill run against a
@@ -2468,7 +2469,8 @@ def resume(
     in the state directory. An explicit existing file path always wins.
 
     Pass the same --state-dir and --pause-flag-dir the paused fill used. They
-    default to the library defaults (/tmp/crossword_states and /tmp), which is
+    default to $CROSSWORD_STATE_DIR and $CROSSWORD_PAUSE_FLAG_DIR, else
+    /tmp/crossword_states and /tmp, which is
     also what `fill` defaults to, so a run that took no directory flags needs
     none here either.
 

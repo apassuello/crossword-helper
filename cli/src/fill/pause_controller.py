@@ -30,12 +30,13 @@ class PauseController:
 
         Args:
             task_id: Unique task identifier
-            pause_dir: Directory for pause flag files (default: /tmp)
+            pause_dir: Directory for pause flag files. Defaults to $CROSSWORD_PAUSE_FLAG_DIR,
+                else /tmp: the same variable and default as backend/core/state_paths.py.
         """
         self.task_id = task_id
 
         if pause_dir is None:
-            pause_dir = Path("/tmp")
+            pause_dir = Path(os.environ.get("CROSSWORD_PAUSE_FLAG_DIR", "/tmp"))
 
         self.pause_dir = Path(pause_dir)
         self.pause_dir.mkdir(parents=True, exist_ok=True)

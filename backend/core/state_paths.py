@@ -12,7 +12,9 @@ Defaults:
   bare CLI fill saved without the web API and the CLI re-splitting the store.
 - PAUSE_FLAG_DIR defaults to /tmp — matching PauseController's default — now
   single-sourced rather than accidentally agreeing.
-Both are env-overridable so tests can point them at a tmp dir.
+Both are env-overridable, and the CLI's two defaults read the same variables, so one
+setting moves the backend and every bare CLI run together. The test suite's root
+conftest.py sets both to a per-run temp dir (audit S6-8).
 """
 
 import os

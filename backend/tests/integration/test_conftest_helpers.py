@@ -42,3 +42,12 @@ def test_parse_sse_messages_fails_on_a_data_line_that_is_not_json():
 
 def test_sse_parser_fixture_is_the_same_parser(sse_parser):
     assert sse_parser is parse_sse_messages
+
+
+def test_parse_sse_messages_reads_a_data_line_without_the_optional_space():
+    assert parse_sse_messages(b'data:{"status": "complete"}\n\n') == [{"status": "complete"}]
+
+
+def test_parse_sse_messages_fails_on_a_non_json_line_without_the_space():
+    with pytest.raises(json.JSONDecodeError):
+        parse_sse_messages(b"data:not-json\n\n")
