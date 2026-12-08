@@ -117,8 +117,12 @@ check_cited_paths() {
         [ -z "$span" ] && continue
         inner="${span#\`}"; inner="${inner%\`}"
         if [[ "$inner" =~ $anchor ]]; then
-          base=$(basename -- "$inner")
-          if ! git ls-files -- "*/$base" "$base" | grep -q .; then
+          # Suffix match, not basename (audit S8-6): `fill/autofill.py` still
+          # resolves to cli/src/fill/autofill.py, but a citation whose
+          # directories are wrong -- a moved file -- no longer passes because
+          # its filename survives somewhere else.
+          inner="${inner#./}"
+          if [ -z "$(git ls-files -- "$inner" "*/$inner")" ]; then
             echo "  DEAD PATH  $f: $inner"
             echo "deadpath" >> "$MARKER"
           fi
@@ -150,7 +154,12 @@ check_cited_identifiers() {
         inner="${span#\`}"; inner="${inner%\`}"
         if [[ "$inner" =~ $anchor ]]; then
           [[ "$inner" =~ $sha_anchor ]] && continue   # E4: commit-SHA-shaped token
-          if ! git grep -F -q -- "$inner" -- ':!*.md'; then
+          # -w (audit S8-7): a fixed-string match without it let a deleted
+          # name resolve through any surviving name that contains it. The
+          # generated user-guide site is out of scope: it is rendered from
+          # the Markdown being checked, so a citation found only there is
+          # finding itself (the SELF-REFERENCE TRAP above, one layer out).
+          if ! git grep -w -F -q -- "$inner" -- ':!*.md' ':!docs/user-guide/site/'; then
             echo "  DEAD ID    $f: $inner"
             echo "deadid" >> "$MARKER"
           fi
@@ -180,6 +189,8 @@ run_selftest() {
   fixture="$tmpdir/fixture.md"
   cat > "$fixture" <<EOF
 Live path: \`cli/src/fill/autofill.py\`
+Live path by suffix: \`fill/autofill.py\`
+Wrong-directory path whose basename lives elsewhere: \`cli/src/core/autofill.py\`
 Dead path: \`cli/src/fill/inverted_index.py\`
 Allowed dead path: \`cli/src/fill/inverted_index.py\` <!-- docs-check: allow (selftest) -->
 Glob, not a path: \`*.py\`
@@ -196,13 +207,13 @@ EOF
   flagged=$(grep -c '^deadpath$' "$MARKER" 2>/dev/null)
   flagged=${flagged:-0}
 
-  if [ "$flagged" -ne 2 ]; then
-    echo "SELFTEST FAILED: expected 2 flags (dead path + untracked-on-disk path), got $flagged"
+  if [ "$flagged" -ne 3 ] || ! grep -q "DEAD PATH.*cli/src/core/autofill.py\$" "$tmpdir/out.log"; then
+    echo "SELFTEST FAILED: expected 3 flags (dead, wrong-directory and untracked-on-disk paths), got $flagged"
     echo "--- output ---"
     cat "$tmpdir/out.log"
     rc=1
   else
-    echo "SELFTEST OK: check_cited_paths flags dead/untracked-on-disk paths; passes live/glob/command/allowed/fenced"
+    echo "SELFTEST OK: check_cited_paths flags dead/wrong-directory/untracked-on-disk paths; passes live/suffix/glob/command/allowed/fenced"
   fi
   return $rc
 }
@@ -231,11 +242,16 @@ run_selftest_identifiers() {
   # never written contiguously.
   ghost_id="hamming_distance_at_cross""ings"
   local multiword_frag="undefined_selftest_""phrase"
+  # Audit S8-7: a strict prefix of a live name (normalize_grid_to_cli) must
+  # flag; without -w it resolved through the longer name. Split for the same
+  # self-reference reason.
+  local substring_id="normalize_grid""_to"
   fixture="$tmpdir/fixture.md"
   cat > "$fixture" <<EOF
 Live identifier: \`canonical_words\`
 Positive control, must flag (removed from source, survives only in a stale
 gitignored .pyc): \`${ghost_id}\`
+Substring of a live name, must flag: \`${substring_id}\`
 SHA-shaped token, dropped by E4: \`cd75876\`
 Config key resolved via whole-tree scope (E5): \`testpaths\`
 Allowed dead identifier: \`${ghost_id}\` <!-- docs-check: allow (selftest) -->
@@ -258,16 +274,17 @@ EOF
   # backend" instead of the whole tree) can trade one false negative for
   # another and still land on flagged==1, passing for the wrong reason. Assert
   # WHICH identifier flagged, not just how many did.
-  if [ "$flagged" -ne 1 ] \
+  if [ "$flagged" -ne 2 ] \
      || ! grep -q "DEAD ID.*${ghost_id}\$" "$tmpdir/out.log" \
+     || ! grep -q "DEAD ID.*${substring_id}\$" "$tmpdir/out.log" \
      || grep -q "DEAD ID.*testpaths\$" "$tmpdir/out.log" \
      || grep -q "DEAD ID.*${multiword_frag}" "$tmpdir/out.log"; then
-    echo "SELFTEST FAILED: expected exactly 1 flag, naming the positive control ($ghost_id); got $flagged"
+    echo "SELFTEST FAILED: expected exactly 2 flags, naming $ghost_id and $substring_id; got $flagged"
     echo "--- output ---"
     cat "$tmpdir/out.log"
     rc=1
   else
-    echo "SELFTEST OK: check_cited_identifiers flags the positive control; passes live/sha/config/allowed/fenced/multi-word"
+    echo "SELFTEST OK: check_cited_identifiers flags the positive control and a substring of a live name; passes live/sha/config/allowed/fenced/multi-word"
   fi
   return $rc
 }
@@ -317,7 +334,7 @@ live_code() {
       # That made the whole function an include list one layer below the one this
       # comment claims to have abolished: a .sh, .ts or .rs file matched neither
       # arm, failed the shebang test, and was never scanned. Measured cost: the
-      # guard's own source violated it -- scripts/docs-check.sh:26 quotes the
+      # guard's own source violated it -- the comment block above this function quotes the
       # "454k words" figure, matches BANNED, and passed for as long as the include  # docs-check: allow (names the banned figure to explain the rule)
       # list existed. Inverting is a strict superset, 209 files -> 326.
       *.md|*.pdf|*.png|*.jpg|*.jpeg|*.gif|*.ico|*.pkl|*.lock|*.woff|*.woff2|*.ttf) ;;
@@ -334,7 +351,12 @@ while IFS= read -r f; do
     case "$link" in http*|mailto:*|'#'*) continue ;; esac
     target="${link%%#*}"
     [ -z "$target" ] && continue
-    if [ ! -e "$dir/$target" ] && [ ! -e "$target" ]; then
+    # Resolved from the doc's own directory only, and against git's index,
+    # not the disk (audit S8-5). GitHub resolves a relative link from the
+    # doc's directory, so a root-relative fallback passed links that 404 on
+    # the rendered page; and a filesystem test passed links into gitignored
+    # or untracked files that no clone has. git normalises `..` in pathspecs.
+    if [ -z "$(git ls-files -- "$dir/$target")" ]; then
       echo "  DEAD LINK  $f -> $link"
       echo "dead" >> "$MARKER"
     fi

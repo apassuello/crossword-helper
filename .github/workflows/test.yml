@@ -1,10 +1,13 @@
 name: Tests & Coverage
 
+# pull_request has no branch filter (audit S8-3): .pre-commit-config.yaml's
+# pre-push stage runs only the unit suites because "CI is the gate ... on every
+# pull request", and a base-branch filter made that false for any PR not aimed
+# at main -- a stacked PR ran no jobs at all. (`develop` never existed.)
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main ]
   pull_request:
-    branches: [ main, develop ]
 
 jobs:
   test:
@@ -103,6 +106,14 @@ jobs:
         name: coverage-report
         path: htmlcov/
 
+  # Runs the commit-stage hooks of .pre-commit-config.yaml over every file
+  # (audit S0-1, S8-4, S8-9). This job used to install unpinned black/isort/
+  # flake8/mypy and run them with `|| true`, over `backend/ cli/` only, so it
+  # gated nothing but syntax errors in two directories; ruff never ran and
+  # mypy was installed and never invoked. pre-commit is the single home of the
+  # tool versions, `--all-files` closes the "hooks only see the diff" hole
+  # (.claude/CLAUDE.md), and the hooks' `types: [python]` finds extensionless
+  # scripts by shebang, so no path list here can orphan a new directory.
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -114,23 +125,21 @@ jobs:
       with:
         python-version: '3.12'
 
-    - name: Install linting tools
+    - name: Cache pre-commit environments
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pre-commit
+        key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+
+    # The local hooks need the repo's own Python deps (the user-guide hook
+    # imports Markdown).
+    - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install flake8 black isort mypy
+        pip install -r requirements.txt
 
-    - name: Run flake8
-      run: |
-        flake8 backend/ cli/ --count --select=E9,F63,F7,F82 --show-source --statistics
-        flake8 backend/ cli/ --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
-
-    - name: Check code formatting with black
-      run: |
-        black --check backend/ cli/ || true
-
-    - name: Check import sorting with isort
-      run: |
-        isort --check-only backend/ cli/ || true
+    - name: Run the commit-stage hooks over the whole tree
+      run: pre-commit run --all-files --show-diff-on-failure
 
   guards:
     runs-on: ubuntu-latest
@@ -158,6 +167,12 @@ jobs:
     - name: Check documentation
       run: ./scripts/docs-check.sh
 
+    # The predicates' own fixtures (dead, wrong-directory and untracked paths,
+    # a deleted name, a substring of a live name). Nothing ran this before
+    # audit S8-11, so a predicate could be broken and docs-check stay green.
+    - name: Self-test the documentation predicates
+      run: ./scripts/docs-check.sh --selftest
+
     # docs/user-guide/site/ is built from the Markdown guide and committed, so a
     # reader can open it from a clone. Fails if the two have drifted apart.
     - name: Set up Python 3.12
@@ -167,7 +182,8 @@ jobs:
 
     - name: Check the HTML user guide matches the Markdown
       run: |
-        python -m pip install "$(grep -i '^markdown' requirements.txt)"
+        grep -i '^markdown' requirements.txt > "$RUNNER_TEMP/markdown-req.txt"
+        python -m pip install -r "$RUNNER_TEMP/markdown-req.txt"
         python scripts/build_user_guide.py --check
 
   slow-tests:

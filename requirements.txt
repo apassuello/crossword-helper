@@ -1,7 +1,6 @@
 # Web Framework
 Flask==3.0.0
-flask-cors==4.0.0
-requests==2.31.0
+flask-cors==6.0.5
 
 # CLI Framework
 click==8.1.7
@@ -11,7 +10,14 @@ rich==13.7.0
 numpy>=1.24.0
 
 # Docs: builds the HTML user guide (scripts/build_user_guide.py)
-Markdown>=3.5
+# Pinned: the committed site is byte-compared against a fresh build
+# (build_user_guide.py --check), so a new Markdown release would fail every
+# PR's docs job without anyone touching the guide. Bump it with a rebuild.
+# The pin needs Python 3.11+; older interpreters (the 3.9 floor) get a
+# floor-compatible Markdown and can build the guide but not --check it
+# byte-for-byte. CI's docs job runs on 3.12.
+Markdown==3.11.4; python_version >= "3.11"
+Markdown>=3.5; python_version < "3.11"
 
 # Testing
 pytest==7.4.3
@@ -20,10 +26,10 @@ pytest-xdist==3.5.0
 pytest-mock==3.12.0
 pytest-asyncio==0.23.2
 
-# Code Quality
+# Code Quality. black, isort, ruff and flake8 are NOT listed: their versions
+# live in .pre-commit-config.yaml, which installs them in its own environments
+# and is what both the commit hook and CI's lint job run. A second, looser
+# pin here let a local `black .` disagree with the hook (audit S8-9).
+# Run them with `pre-commit run --all-files`.
 pre-commit>=4.0
-black>=24.0
-isort>=5.0
-ruff>=0.4
-flake8>=7.0
 PyYAML>=6.0

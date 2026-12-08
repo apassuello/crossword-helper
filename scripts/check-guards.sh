@@ -177,7 +177,10 @@ in_api_url_scope() {
 }
 
 if [ "$mode" = "staged" ]; then
-  staged_files=$(git diff --cached --name-only --diff-filter=ACM)
+  # R is in the filter: git detects renames by default, so without it a
+  # `git mv` plus an edit leaves the destination out of the list and Guards 1
+  # and 2 never see it (audit S8-2, docs/dev/audit/ledger.md).
+  staged_files=$(git diff --cached --name-only --diff-filter=ACMR)
 
   # Nothing staged → nothing to check.
   if [ -z "$staged_files" ]; then
@@ -196,12 +199,19 @@ if [ "$mode" = "staged" ]; then
   #     they cannot be committed here regardless.
   # This mirrors the URL guard's src/api/ exclusion: each guard skips the one
   # place its target strings legitimately live.
+  # No pipe into `grep -q` here or in Guard 2 (audit S8-1): grep -q exits on
+  # the first match, the writer still holding more than a pipe buffer dies of
+  # SIGPIPE, and under pipefail the `if` reads that as "no match". A staged
+  # file over ~64 KB with a pattern near its top passed every time.
   if [ -f .scrub-patterns ]; then
+    blob_tmp=$(mktemp "${TMPDIR:-/tmp}/check-guards-blob.XXXXXXXX")
+    trap 'rm -f "$blob_tmp"' EXIT
     while IFS= read -r file; do
       [ -z "$file" ] && continue
       [ "$file" = ".gitignore" ] && continue
       case "$file" in data/wordlists/*) continue ;; esac
-      if git show ":$file" 2>/dev/null | grep -Fqf .scrub-patterns; then
+      git show ":$file" > "$blob_tmp" 2>/dev/null || continue
+      if grep -Fqf .scrub-patterns -- "$blob_tmp"; then
         echo "SCRUB GUARD: staged file '$file' contains a personal-content scrub pattern (.scrub-patterns)." >&2
         violations=1
       fi
@@ -214,7 +224,7 @@ if [ "$mode" = "staged" ]; then
     in_api_url_scope "$file" || continue
     content=$(git show ":$file" 2>/dev/null || true)
     for term in "${api_url_terms[@]}"; do
-      if printf '%s' "$content" | grep -Fq "$term"; then
+      if grep -Fq -- "$term" <<< "$content"; then
         echo "API-URL GUARD: staged file '$file' contains '$term' — endpoint access must live in src/api/." >&2
         violations=1
       fi
