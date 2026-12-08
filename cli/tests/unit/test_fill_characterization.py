@@ -102,23 +102,17 @@ def test_ch2_unlocked_unfillable_letter_is_replaced_by_repair_and_hybrid(tmp_pat
     assert grid == [["C", "A", "T"], ["O", "R", "E"], ["W", "E", "D"]]
 
 
-def test_ch2b_unlocked_letter_with_a_word_through_it_is_rewritten_by_beam(tmp_path):
-    """CH2b, observed 2026-10-24: `O` at (0,0), `"locked": []`, list L6, beam.
+@pytest.mark.parametrize("algorithm", ["regex", "trie", "beam"])
+def test_ch2b_unlocked_letter_with_a_word_through_it_is_kept(tmp_path, algorithm):
+    """CH2b: `O` at (0,0), `"locked": []`, list L6. `O` fits ORE, but no complete fill of
+    L6 starts with it. regex, trie and beam keep `O` and fill nothing, as in CH2.
 
-    `O` fits ORE but no complete fill of L6 starts with it, so beam rewrites (0,0): row 0
-    came back `CAT` and `COW` in two runs, so only "not `O`" and "complete" are pinned.
-    This is what CH2's `Q` could not show: beam keeps an unlocked letter only when no word
-    passes through that cell. Spec 0.2.6 §2.3 `[NOTE]`.
+    Re-observed 2026-12-08 for beam. From 2026-10-24 it came back as a complete fill (row 0
+    `CAT` or `COW`), with `O` rewritten. That was not a beam rule. LCV value ordering tried
+    each candidate on the beam state's own grid and undid it with `remove_word`, which
+    clears unlocked cells, so scoring ORE erased the user's `O` before any word was
+    chosen. Fixed with an exact snapshot/restore (novice-readiness spec 0.2.29).
     """
-    grid = _fill(tmp_path, _seeded("O"), L6, "beam", _timeout("beam"), locked=[])
-    assert grid[0][0] != "O"
-    assert all(cell != "." for row in grid for cell in row)
-
-
-@pytest.mark.parametrize("algorithm", ["regex", "trie"])
-def test_ch2b_control_regex_and_trie_keep_the_same_unlocked_letter(tmp_path, algorithm):
-    """CH2b control: the same row under regex/trie keeps `O` and fills nothing, so the
-    beam row above discriminates the algorithms rather than passing on any outcome."""
     grid = _fill(tmp_path, _seeded("O"), L6, algorithm, _timeout(algorithm), locked=[])
     assert grid == _seeded("O")
 

@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.28** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.29** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -328,10 +328,10 @@ before relying on case 3 (b) outside repair and hybrid.
 - **Theme entries (`getThemeEntries`).** The UI sends a theme entry (`--theme-entries`) only for a
   theme-locked run that fills a whole slot. A partial theme-locked run goes only in the lock list.
 - **[NOTE]** Observed (Task 2.11, CH1/CH2/CH2b, pinned by `cli/tests/unit/test_fill_characterization.py`):
-  repair and hybrid may rewrite an unlocked pre-placed letter, which is intended under G12. Beam rewrites it
-  when some word passes through that cell (CH2b: `O` fits `ORE`, no complete fill keeps it) and keeps it,
-  filling nothing, when none does (CH2). Regex and trie keep it as a fixed constraint and fill nothing when it
-  fits no word. No red cell shows in the fill-nothing cases, because `stuck_cells` covers locked cells only.
+  repair and hybrid may rewrite an unlocked pre-placed letter, which is intended under G12. Regex, trie and
+  beam keep it as a fixed constraint and fill nothing when no complete fill keeps it, whether it fits no word
+  (CH2) or fits one (CH2b: `O` fits `ORE`). Until 0.2.29 beam rewrote it in CH2b, because a scoring step erased
+  it. No red cell shows in the fill-nothing cases, because `stuck_cells` covers locked cells only.
   This is a known limitation (owner ruling 2026-10-23, re-affirmed 2026-10-24 with the corrected beam
   premise), tracked as issue #75. This spec adds no mechanism.
 - **Document id (M1).** The machine receives the document id as an argument to `start` and stores it
@@ -1246,3 +1246,8 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   Apply All appends it to PD-6-G19's summary. A 2-cell entry is named `(r, c)-(r, c)`. A failed check drops only
   the warning. Beat: B (auto-blacking the stubs, which changes what apply writes)
   and C (documenting it only).
+- 0.2.29 (2026-12-08): §2.3's `[NOTE]` on unlocked pre-placed letters. Beam now keeps the letter in CH2b, as regex
+  and trie do. The 0.2.6 rewrite was a bug, not a beam rule: LCV value ordering tried candidates on the beam
+  state's own grid and undid them with `remove_word`, which clears unlocked cells. Fixed in the PR that stops a
+  fill from repeating a word completed by crossings, made by Claude on Arthur's request; awaiting owner review.
+  #75's limitation now covers beam in CH2b too.

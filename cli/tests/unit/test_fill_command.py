@@ -633,17 +633,38 @@ def test_pc9_subprocess_keeps_locked_letter(tmp_path, extra, timeout):
 
 
 @pytest.mark.slow
-def test_pc9_control_unlocked_letter_is_rewritten_by_beam(tmp_path):
-    """Same fixture with `"locked": []`: beam rewrites (0,0). Shows pc9's fixture
-    can tell a kept lock from a letter nothing happened to change."""
-    grid_path, words = _g33_letter_at_origin(tmp_path, "O", locked=[])
-    stdout, stderr, code = run_fill(
-        [str(grid_path), "-w", str(words), "--allow-nonstandard", "--json-output", "--timeout", "10"] + ["--algorithm", "beam"]
-    )
-    assert code == 0, (stdout, stderr)
-    result = last_json(stdout)
-    assert result is not None, (stdout, stderr)
-    assert result["grid"][0][0] != "O"
+@pytest.mark.parametrize("engine", ["repair", "hybrid"])
+def test_pc9_control_the_lock_is_what_keeps_the_letter(engine):
+    """Shows a lock changes what a solver does, which pc9's rows above cannot show alone.
+
+    pc9's `O` fits ORE, and since the beam LCV fix (novice-readiness spec 0.2.29) no solver
+    rewrites an unlocked letter that fits a word (CH2b). So an unlocked `O` comes back as
+    `O` too, and pc9 pins the CLI's lock path end to end without showing that the lock
+    kept it. This control used to be beam rewriting an unlocked `O`, which was the LCV
+    leak. The letter repair and hybrid still rewrite is CH2's `Q`, which fits no word.
+    The CLI's pre-flight blocks a locked `Q` before any solver runs, so the pair runs the
+    solver directly: unlocked `Q` becomes `C`, locked `Q` stays.
+    """
+    from cli.src.core.grid import Grid
+    from cli.src.fill.hybrid_autofill import HybridAutofill
+    from cli.src.fill.iterative_repair import IterativeRepair
+    from cli.src.fill.trie_pattern_matcher import TriePatternMatcher
+    from cli.src.fill.word_list import WordList
+
+    wl = WordList([(w, 50) for w in ("CAT", "ORE", "WED", "COW", "ARE", "TED")])
+    pm = TriePatternMatcher(wl)
+    make, timeout = {
+        "repair": (lambda g: IterativeRepair(g, wl, pm, min_score=0), 10),
+        "hybrid": (lambda g: HybridAutofill(g, wl, pm, min_score=0), 30),
+    }[engine]
+
+    kept = {}
+    for lock in (False, True):
+        grid = Grid(3, validate_size=False)
+        grid.set_letter(0, 0, "Q", lock=lock)
+        kept[lock] = make(grid).fill(timeout=timeout).grid.get_cell(0, 0)
+
+    assert kept == {False: "C", True: "Q"}
 
 
 @pytest.mark.slow

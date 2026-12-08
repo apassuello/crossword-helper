@@ -10,6 +10,8 @@ The fixture makes the duplicate the tempting choice: row 0 holds ABC, row 2 is
 the one empty slot, and the word list scores ABC above XYZ.
 """
 
+import json
+from collections import Counter
 from datetime import datetime
 
 import pytest
@@ -19,6 +21,7 @@ from cli.src.fill.autofill import Autofill
 from cli.src.fill.beam_search_autofill import BeamSearchAutofill
 from cli.src.fill.hybrid_autofill import HybridAutofill
 from cli.src.fill.iterative_repair import IterativeRepair
+from cli.src.fill.pattern_matcher import PatternMatcher
 from cli.src.fill.state_manager import CSPState, StateManager
 from cli.src.fill.trie_pattern_matcher import TriePatternMatcher
 from cli.src.fill.word_list import WordList
@@ -43,7 +46,8 @@ def _words(*entries):
 ENGINES = {
     "beam": lambda g, wl, pm: BeamSearchAutofill(g, wl, pm, min_score=0),
     "trie": lambda g, wl, pm: Autofill(g, wl, pm, 10, 0, "trie"),
-    "regex": lambda g, wl, pm: Autofill(g, wl, pm, 10, 0, "regex"),
+    # Its own matcher: Autofill uses whatever matcher it is given, whatever the algorithm.
+    "regex": lambda g, wl, pm: Autofill(g, wl, PatternMatcher(wl), 10, 0, "regex"),
     "repair": lambda g, wl, pm: IterativeRepair(g, wl, pm, min_score=0),
     "hybrid": lambda g, wl, pm: HybridAutofill(g, wl, pm, min_score=0),
 }
@@ -93,23 +97,97 @@ def _grid_11() -> Grid:
 
 
 def test_csp_resume_counts_grid_words_missing_from_an_old_state(tmp_path):
-    """A state saved before this fix lists only the words the search placed."""
+    """A state saved before this fix lists only the words the search placed.
+
+    The state carries a search order, so _resume_fill continues the search from
+    it instead of starting a fresh fill (which would reseed used_words itself):
+    only the union in _resume_fill keeps ABC out of the remaining slot.
+    """
     wl, pm = _words(("ABC", 90), ("XYZ", 40))
     autofill = Autofill(_grid_11(), wl, pm, 10, 0, "trie", state_manager=StateManager(storage_dir=tmp_path))
+    remaining = {"row": 10, "col": 8, "length": 3, "direction": "across"}
     old_state = CSPState(
         grid_dict=_grid_11().to_dict(),
-        domains={},
+        domains={0: ["ABC", "XYZ"]},
         constraints={},
         used_words=[],
-        slot_id_map={},
-        slot_list=[],
-        slots_sorted=[],
+        slot_id_map={json.dumps([10, 8, "across"]): 0},
+        slot_list=[remaining],
+        slots_sorted=[0],
         current_slot_index=0,
         iteration_count=0,
         locked_slots=[],
         timestamp=datetime.now().isoformat(),
     )
-    autofill.fill(timeout=10, resume_state=old_state)
+    result = autofill.fill(timeout=10, resume_state=old_state)
 
-    assert "ABC" in autofill.used_words
-    assert autofill.grid.get_pattern_for_slot({"row": 10, "col": 8, "length": 3, "direction": "across"}) != "ABC"
+    assert result.success
+    assert autofill.grid.get_pattern_for_slot(remaining) == "XYZ"
+
+
+# --- words completed by crossings (Greptile P1 on PR 141) ---------------------
+#
+# ABC stands alone in row 0; DEF / GHI / ??? is a 3x3 block whose bottom row is
+# completed only by its three downs. DGA, EHB and FIC outscore DGX, EHY and FIZ,
+# so a fill that places the downs first completes the bottom row as ABC unless it
+# checks the words its crossings complete.
+BLOCK = ["ABC#DEF", "####GHI", "####...", "#######", "#######", "#######", "#######"]
+BLOCK_WORDS = [("ABC", 90), ("XYZ", 30), ("DEF", 50), ("GHI", 50)]
+BLOCK_WORDS += [("DGA", 90), ("EHB", 90), ("FIC", 90), ("DGX", 30), ("EHY", 30), ("FIZ", 30)]
+
+
+def _block() -> Grid:
+    return Grid.from_dict({"size": 7, "grid": [list(r) for r in BLOCK]}, strict_size=False)
+
+
+def _all_words(grid: Grid):
+    return [grid.get_pattern_for_slot(s) for s in grid.get_word_slots()]
+
+
+def test_get_crossing_slots_finds_each_perpendicular_run():
+    grid = _block()
+    bottom = {"row": 2, "col": 4, "length": 3, "direction": "across"}
+    assert grid.get_crossing_slots(bottom) == [{"direction": "down", "row": 0, "col": c, "length": 3} for c in (4, 5, 6)]
+    # ABC's cells sit on 1-cell down runs: nothing of length >= 3 crosses it
+    assert grid.get_crossing_slots({"row": 0, "col": 0, "length": 3, "direction": "across"}) == []
+
+
+@pytest.mark.parametrize("algorithm", sorted(ENGINES))
+def test_a_crossing_completed_word_is_never_a_repeat(algorithm):
+    wl, pm = _words(*BLOCK_WORDS)
+    result = ENGINES[algorithm](_block(), wl, pm).fill(timeout=_timeout(algorithm))
+
+    words = _all_words(result.grid)
+    assert words[3] == "XYZ"  # the bottom row of the block, completed by its downs
+    assert [w for w, n in Counter(words).items() if n > 1] == []
+
+
+@pytest.mark.parametrize("algorithm", ["trie", "regex"])
+def test_csp_downs_first_rejects_the_completing_word_and_its_non_word(algorithm):
+    """CSP orders the three downs before the row, so the row is only ever
+    completed by a crossing: FIC would repeat ABC, FIZ after DGA/EHB spells ABZ."""
+    wl, pm = _words(*BLOCK_WORDS)
+    autofill = ENGINES[algorithm](_block(), wl, pm)
+    result = autofill.fill(timeout=10)
+
+    assert result.success
+    assert _all_words(result.grid)[3] == "XYZ"
+
+
+def test_beam_expansion_drops_a_candidate_whose_crossing_repeats_a_word():
+    wl, pm = _words(*BLOCK_WORDS)
+    engine = BeamSearchAutofill(_block(), wl, pm, min_score=0)
+    orch = engine.orchestrator if hasattr(engine, "orchestrator") else engine
+    grid = _block()
+    grid.place_word("DGA", 0, 4, "down")
+    grid.place_word("EHB", 0, 5, "down")
+    from cli.src.fill.beam_search.state import BeamState
+
+    state = BeamState(grid=grid, slots_filled=2, total_slots=4, score=0.0, used_words={"ABC", "DEF", "GHI", "DGA", "EHB"})
+    last_down = {"row": 0, "col": 6, "length": 3, "direction": "down"}
+
+    expanded = orch.beam_manager.expand_beam([state], last_down, 10)
+
+    placed = sorted(s.grid.get_pattern_for_slot(last_down) for s in expanded)
+    assert "FIC" not in placed  # completes the bottom row as ABC, already on the grid
+    assert "FIZ" not in placed  # completes it as ABZ, not a word

@@ -10,6 +10,7 @@ import time
 from abc import ABC, abstractmethod
 from typing import Callable, Dict, List, Optional
 
+from ...repeats import bad_completion, completed_words, in_word_list, open_crossings
 from ..state import BeamState
 
 logger = logging.getLogger(__name__)
@@ -231,6 +232,9 @@ class BeamManager(BeamManagementStrategy):
             # regardless of how many candidates matched.
             offset = beam_idx * offset_per_beam
             start_idx = offset
+            # Crossings this slot could complete; their words get checked per candidate
+            was_open = open_crossings(state.grid, slot)
+            is_word = in_word_list(self.pattern_matcher)
             end_idx = offset + candidates_per_slot
             candidates = all_candidates[start_idx:end_idx]
 
@@ -265,8 +269,15 @@ class BeamManager(BeamManagementStrategy):
                     # Word conflicts with locked cells (theme words) - skip it
                     continue
 
+                # A crossing completed by this word must be a word, and a new one
+                crossing_words = completed_words(new_state.grid, was_open)
+                if bad_completion(word, crossing_words, state.used_words, is_word):
+                    total_skipped_duplicate += 1
+                    continue
+
                 # Update metadata
                 new_state.used_words.add(word)
+                new_state.used_words.update(w for _s, w in crossing_words)
                 slot_id = (slot["row"], slot["col"], slot["direction"])
                 new_state.slot_assignments[slot_id] = word
 

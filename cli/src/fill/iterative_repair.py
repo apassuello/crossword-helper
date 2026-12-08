@@ -21,6 +21,7 @@ if TYPE_CHECKING:
 
 from ..core.grid import Grid
 from .pattern_matcher import PatternMatcher
+from .repeats import bad_completion, completed_words, in_word_list, open_crossings
 from .word_list import WordList
 
 
@@ -696,13 +697,21 @@ class IterativeRepair:
                     pos = (slot["row"] + i, slot["col"])
                 saved_cells[pos] = self.grid.cells[pos]
 
+            was_open = open_crossings(self.grid, slot)
             try:
                 self.grid.place_word(word, slot["row"], slot["col"], slot["direction"])
             except ValueError:
                 continue
+            # A crossing this word completes must be a word, and a new one: the
+            # forward check validates its letters but not whether it repeats.
+            crossing = completed_words(self.grid, was_open)
+            crossing_words = {w for _s, w in crossing}
 
-            if self._forward_check(slot, all_slots, used_words | {word}):
+            if not bad_completion(word, crossing, used_words, in_word_list(self.pattern_matcher)) and self._forward_check(
+                slot, all_slots, used_words | {word}
+            ):
                 used_words.add(word)
+                used_words.update(crossing_words)
                 if self._csp_backtrack(slots, 0, used_words, all_slots, timeout, randomize):
                     return True
                 if self._pause_requested:
@@ -712,6 +721,7 @@ class IterativeRepair:
                     # would delay the pause, and unwinding would discard progress.
                     return False
                 used_words.discard(word)
+                used_words.difference_update(crossing_words)
 
             for pos, val in saved_cells.items():
                 # Restores saved_cells, taken before place_word (novice-readiness spec 0.2.4 §2.1 (D3))

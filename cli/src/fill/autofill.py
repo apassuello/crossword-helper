@@ -18,6 +18,7 @@ from ..core.clues import store_carried_clues
 from ..core.grid import Grid
 from .pattern_matcher import PatternMatcher
 from .pause_controller import PauseController, PausedException
+from .repeats import bad_completion, completed_words, in_word_list, open_crossings
 from .state_manager import CSPState, StateManager
 from .trie_pattern_matcher import TriePatternMatcher
 from .word_list import WordList
@@ -1042,6 +1043,17 @@ class Autofill:
 
         return True
 
+    def _release_crossings(self, crossing_words) -> None:
+        """Free the crossing words a backtracked placement completed.
+
+        Only those whose slot is open again after the restore. A crossing the
+        restore leaves complete (one whose letter at this slot was already there)
+        still holds its word on the grid, so the word stays taken.
+        """
+        for crossing, w in crossing_words:
+            if "?" in self.grid.get_pattern_for_slot(crossing):
+                self.used_words.discard(w)
+
     def _backtrack(self, slots: List[Dict], current_index: int) -> bool:
         """
         Recursive backtracking algorithm.
@@ -1104,6 +1116,8 @@ class Autofill:
                 continue
 
             # Place word
+            was_open = open_crossings(self.grid, slot)
+            saved = self.grid.snapshot_slot(slot)
             try:
                 self.grid.place_word(word, slot["row"], slot["col"], slot["direction"])
             except ValueError:
@@ -1111,7 +1125,14 @@ class Autofill:
                 # (novice-readiness spec 0.2.4 §2.1 (C13)). place_word writes nothing
                 # before it raises, so there is nothing to undo; no backtrack event.
                 continue
+            crossing_words = completed_words(self.grid, was_open)
+            if bad_completion(word, crossing_words, self.used_words, in_word_list(self.pattern_matcher)):
+                # A crossing this word completes is no word, or repeats one. Undo
+                # exactly: remove_word would keep the letters that crossing uses.
+                self.grid.restore_cells(saved)
+                continue
             self.used_words.add(word)
+            self.used_words.update(w for _s, w in crossing_words)
 
             # Forward check
             if self._forward_check(slot):
@@ -1129,9 +1150,11 @@ class Autofill:
                 if self._backtrack(slots, current_index + 1):
                     return True  # Success!
 
-            # Backtrack
-            self.grid.remove_word(slot["row"], slot["col"], slot["length"], slot["direction"])
+            # Backtrack: restore the slot's cells exactly (remove_word would keep a
+            # letter this word gave a crossing it completed)
+            self.grid.restore_cells(saved)
             self.used_words.remove(word)
+            self._release_crossings(crossing_words)
 
             if self.on_backtrack:
                 slot_key = f"{slot['row']},{slot['col']},{slot['direction']}"
@@ -1253,6 +1276,8 @@ class Autofill:
                 continue
 
             # Place word
+            was_open = open_crossings(self.grid, slot)
+            saved = self.grid.snapshot_slot(slot)
             try:
                 self.grid.place_word(word, slot["row"], slot["col"], slot["direction"])
             except ValueError:
@@ -1260,7 +1285,14 @@ class Autofill:
                 # (novice-readiness spec 0.2.4 §2.1 (C13)). place_word writes nothing
                 # before it raises, so there is nothing to undo; no backtrack event.
                 continue
+            crossing_words = completed_words(self.grid, was_open)
+            if bad_completion(word, crossing_words, self.used_words, in_word_list(self.pattern_matcher)):
+                # A crossing this word completes is no word, or repeats one. Undo
+                # exactly: remove_word would keep the letters that crossing uses.
+                self.grid.restore_cells(saved)
+                continue
             self.used_words.add(word)
+            self.used_words.update(w for _s, w in crossing_words)
 
             # Save domains (for backtracking)
             saved_domains = {k: v.copy() for k, v in self.domains.items()}
@@ -1285,8 +1317,9 @@ class Autofill:
 
             # Backtrack: restore domains and remove word
             self.domains = saved_domains
-            self.grid.remove_word(slot["row"], slot["col"], slot["length"], slot["direction"])
+            self.grid.restore_cells(saved)
             self.used_words.remove(word)
+            self._release_crossings(crossing_words)
 
             if self.on_backtrack:
                 slot_key = f"{slot['row']},{slot['col']},{slot['direction']}"
