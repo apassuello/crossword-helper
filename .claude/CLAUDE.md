@@ -162,16 +162,15 @@ Python nulls `__hash__` only for a class that defines `__eq__` **in its own body
 unfrozen classes as well as frozen ones. The second recurs at C4's `FillabilityReport` under
 decision 16's family rule.
 
-❌ Passing a numpy-sourced `blacks` or `size` to `SlotModel.from_blacks` → ✅ coerce to `int` at
-the construction site
-Why: `from_blacks` never coerces, so `numpy.int64` reaches the model. `to_dict`'s docstring
-promises "ints and strings only -- no ... NumPy scalars" and **enforces nothing**: it returns
-normally with `size` and every element of `blacks` still `numpy.int64` (`slots[*].row/col/length`
-survive as plain `int`, being products of Python arithmetic). The contract breaks *silently*; the
-`TypeError` — `Object of type int64 is not JSON serializable` — surfaces a layer later, in
-`json.dumps`, at whatever call site serialises the model. A silent breach is the worse failure, so
-do not expect `to_dict` to raise and tell you. Unreachable through `from_grid`, which is why it has
-not fired yet. Measured on `from_blacks(np.int64(5), np.array([3,8,15,21]))`.
+❌ Letting a `to_dict` promise ("ints and strings only") rest on every caller passing plain values
+→ ✅ coerce at the constructor that makes the promise, as `SlotModel.from_blacks` now does
+Why: `from_blacks` used to store its inputs as given, so a `numpy.int64` size or black index
+reached the model, and a NumPy size made every cell index NumPy too. `to_dict` returned normally;
+the `TypeError` (`Object of type int64 is not JSON serializable`) surfaced a layer later, in
+`json.dumps`, and dataclass `==` still called the model equal to the int-built one. This file told
+callers to coerce at the construction site, and its record of which fields broke was itself
+incomplete. Fixed in audit S3 (`docs/dev/audit/ledger.md`, S3-6) by coercing inside
+`from_blacks`; `test_from_blacks_stores_plain_ints` holds it.
 
 ❌ Sweeping for references with `git grep` or recursive `grep` and reading a null as "unreferenced"
 → ✅ search `data/research/` and `.handoff/` by explicit path as well; `scripts/check-guards.sh`

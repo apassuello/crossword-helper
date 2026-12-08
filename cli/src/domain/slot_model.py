@@ -26,11 +26,19 @@ each nested Slot.cells -- back to a tuple so dataclass equality holds.
 
 from __future__ import annotations
 
+import numbers
 from dataclasses import dataclass
 from typing import Iterable
 
 from ..core.cell_types import WILDCARD
 from ..core.grid import Grid
+
+
+def _as_int(value: object, what: str) -> int:
+    """``value`` as a plain int; ValueError for a bool or a non-integer (NumPy integers pass)."""
+    if isinstance(value, bool) or not isinstance(value, numbers.Integral):
+        raise ValueError(f"{what} must be an integer, got {value!r}")
+    return int(value)
 
 
 @dataclass(frozen=True)
@@ -77,12 +85,20 @@ class SlotModel:
         duplicates collapse and the stored order is ascending regardless of
         input order.
 
+        size and every index are stored as plain ``int``: a NumPy integer is
+        converted here, so ``to_dict`` holds its "ints and strings only"
+        promise (audit S3-6). Before, a ``numpy.int64`` size made every cell
+        index ``numpy.int64`` too, and ``json.dumps`` failed a layer later.
+
         Raises:
-            ValueError: if a black index falls outside range(size * size).
+            ValueError: if size or a black index is not an integer (a bool is
+                not), or an index falls outside range(size * size).
         """
+        size = _as_int(size, "size")
         num_cells = size * size
         black_set = set()
         for cell in blacks:
+            cell = _as_int(cell, "black cell index")
             if not (0 <= cell < num_cells):
                 raise ValueError(f"black cell index {cell} out of range for a {size}x{size} grid (0..{num_cells - 1})")
             black_set.add(cell)

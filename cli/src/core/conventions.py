@@ -11,6 +11,11 @@ from typing import Dict, List, Tuple
 from ..fill.word_list import fold_letters
 
 
+def _letters_only(text: str) -> str:
+    """Letters only, folded by ``fold_letters``, uppercased (spec 0.2.12 section 4)."""
+    return "".join(ch for ch in fold_letters(text) if ch.isalpha()).upper()
+
+
 class ConventionHelper:
     """Normalizes crossword entries according to standard conventions."""
 
@@ -84,7 +89,10 @@ class ConventionHelper:
         # Try each rule in order
         for rule_name, rule in self.RULES.items():
             if re.search(rule["pattern"], text):
-                normalized = rule["transform"](text)
+                # Then the default rule's fold: a named rule removes only its own
+                # character, so other punctuation and accents stayed and the
+                # entry could not be placed (audit S3-3).
+                normalized = _letters_only(rule["transform"](text))
                 return (
                     normalized,
                     {
@@ -101,7 +109,7 @@ class ConventionHelper:
         # item 1 folds them (fold_letters), uppercased; no letter gives "". Letters
         # with no NFKD decomposition (ae, o-slash, oe, sharp s) survive the fold and
         # are kept; str.upper() turns sharp s into SS.
-        normalized = "".join(ch for ch in fold_letters(text) if ch.isalpha()).upper()
+        normalized = _letters_only(text)
         return (
             normalized,
             {
@@ -140,7 +148,7 @@ class ConventionHelper:
 
         # Titles with articles: suggest alternative without article
         if re.match(r"^(La|Le|The|A|An) ", text):
-            without_article = re.sub(r"^(La|Le|The|A|An) ", "", text).replace(" ", "").upper()
+            without_article = _letters_only(re.sub(r"^(La|Le|The|A|An) ", "", text))
             if without_article != normalized:
                 alternatives.append(
                     {
