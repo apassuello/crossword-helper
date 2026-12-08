@@ -221,6 +221,28 @@ bodies, not double-counting. The reviewer cut four lower-ranked items at the cap
 | S6-P2 | S6 follow-up | low | Cut at the reviewer's cap, not verified: `EMPTY_5X5_FRONTEND` rows repeat one dict and module fixtures share objects; `completedGrid` (frontend) has only 2-letter runs; `inAct` waits a fixed 25ms; hand-written timings in the root `conftest.py`, `vite.config.js` and `apiMocks.js`; markers registered in both `pytest.ini` and `backend/tests/conftest.py`. | per item | open |
 | S6-P3 | S6 follow-up | nit | The 2026-12-12 review of PR 160 (nit 8): `test_cli_integration.py`'s `finally` built `PauseController`s, which can raise during teardown; they are now built before the fill and the `finally` only reads `pause_file`/`running_file`. A teardown-only change with no failing-first test: accepted as an exception to the review-fix pass's test-first rule (rule 5) by the owner's ruling (5a, 2026-12-13). | read `backend/tests/integration/test_cli_integration.py` | accepted |
 
+### S7: docs
+
+**[NOTE]** Reviewer: `/code-review high --max-findings 10` over the living docs (README,
+CONTRIBUTING, `docs/ARCHITECTURE.md`, `docs/ALGORITHM_DEEP_DIVE.md`, `docs/api/`,
+`docs/specs/CLI_SPEC.md`, `docs/ops/TESTING.md`, `docs/dev/DEVELOPMENT.md`, `docs/user-guide/`),
+each claim read against the code beside it. All ten reproduced; each fix rewrites the claim from the
+code, and the reproduce column names what was read or run. Plans, specs under `docs/superpowers/`,
+QA run logs and research reports are historical records and were not reviewed.
+
+| id | sev | finding | reproduce | status |
+|----|-----|---------|-----------|--------|
+| S7-1 | med | CLI_SPEC called `resume` on a beam state "an exact `BeamSearchAutofill` resume", and ARCHITECTURE said every resume continues "from the exact algorithmic position". Only a CSP state resumed with `trie` or `regex` does; everything else is a fresh fill on the saved grid (#36). | `exact_resume` in `_execute_resume`, `resume_exact` in `fill` | fix |
+| S7-2 | low | ARCHITECTURE's pause note still described CSP's `iterations % 20` gate, a resumed repair fill without a pause controller (#28) and beam's one-iteration bound (#26) as open; all three were fixed and both issues are closed. ALGORITHM_DEEP_DIVE repeated the beam claim. | comment above `should_pause()` in `autofill.py`; `interrupt=self._pause_requested` in `orchestrator.py` | fix |
+| S7-3 | med | `openapi.yaml`'s `AutofillRequest`: `algorithm` enum lacked `repair` and `hybrid` (the UI sends both) and defaulted to `trie` where `/fill/with-progress` runs `repair`; `size` was an enum where the validator takes 3 to 50; `timeout` had no bounds where the validator takes 10 to 1800; four with-progress fields were missing. | `validate_fill_request`; `data.get("algorithm", ...)` in each fill route | fix |
+| S7-4 | med | ARCHITECTURE said the backend has "no business logic"; API_REFERENCE listed only the wordlist routes as in-process. Theme placement, black-square suggestion, `/grid/validate` and the edit merge run in Flask. Both docs now list them as known deviations. | imports in `backend/api/theme_routes.py`, `grid_routes.py`, `pause_resume_routes.py` | fix (docs); code side tracked in #18 and #140, the rest recorded without an issue |
+| S7-5 | low | DEVELOPMENT said `run.py` hardcodes `debug=True` and that a port clash needs an edit to `run.py`/`vite.config.js`; debug is off unless `FLASK_DEBUG=1`, and both read `PORT`. | `app.run(...)` in `run.py`; `vite.config.js` proxy target | fix |
+| S7-6 | low | ALGORITHM_DEEP_DIVE said export "Supports HTML output only" and README said "HTML format"; the CLI exports json too and the panel offers JSON, HTML and Text. | `python -m cli.src.cli export --help` | fix |
+| S7-7 | low | ARCHITECTURE and CLI_SPEC gave theme-entry locking no condition; with `regex` or `trie`, `fill` ignores `--theme-entries` with a warning. | the "were IGNORED" warning in `cli.py` | fix |
+| S7-8 | low | The user guide's example import errors were not the app's wording; the guide says its messages are quoted from the app. Site rebuilt. | `python -m cli.src.cli import-grid <file>` on a short row and on a cell `"x"` | fix |
+| S7-9 | nit | Line citations to a `Grid.load` that does not exist, a drifted `orchestrator.py` range and `cli_adapter.py:492-495` (an unrelated helper). Now cited by name. | `grep -n "def load" cli/src/core/grid.py` | fix |
+| S7-10 | nit | Hand-written counts: "7 blueprints" (`backend/app.py` registers more), "44k curated words"; DEVELOPMENT listed Axios, which nothing uses. Counts replaced by the command that gives them; changelog entries left as history. | `grep -c register_blueprint backend/app.py`; `grep -c axios package.json` | fix |
+
 ### S8: CI, hooks, dependencies
 
 **[NOTE]** Reviewer: `/code-review high --max-findings 10` over `.github/workflows/test.yml`,
