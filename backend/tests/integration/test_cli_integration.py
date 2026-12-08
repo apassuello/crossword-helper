@@ -28,6 +28,8 @@ from backend.tests.fixtures import (
     PATTERN_3X3_FRONTEND,
     TRANSFORMATION_TEST_CASES,
 )
+from cli.src.fill.pause_controller import PauseController
+from cli.src.fill.state_manager import StateManager
 
 
 @pytest.fixture
@@ -534,7 +536,7 @@ class TestResumeCLIInvocationReal:
 
     Really runs the CLI:
     1. `fill <grid> --task-id X --json-output` as a subprocess
-    2. `pause X` while it runs (state saved to /tmp/crossword_states)
+    2. `pause X` while it runs (state saved to StateManager's default dir)
     3. CLIAdapter.fill_with_resume() against the saved state — the exact
        invocation the /api/fill/resume route uses
     """
@@ -584,7 +586,7 @@ class TestResumeCLIInvocationReal:
 
         task_id = f"itest_resume_{Path(tmp_path).name}"
         resume_task_id = f"{task_id}_r"
-        state_dir = Path("/tmp/crossword_states")
+        state_dir = StateManager().storage_dir  # the bare CLI fill below uses this default
 
         # The repo's standard 11x11 pattern: trie searches it for over a minute
         # (measured 2026-12-08), so the pause lands mid-run. Copied into tmp_path
@@ -718,10 +720,10 @@ class TestResumeCLIInvocationReal:
             for candidate in [
                 state_dir / f"{task_id}.json.gz",
                 state_dir / f"{task_id}.json",
-                Path(f"/tmp/crossword_pause_{task_id}.flag"),
-                Path(f"/tmp/crossword_running_{task_id}.pid"),
-                Path(f"/tmp/crossword_pause_{resume_task_id}.flag"),
-                Path(f"/tmp/crossword_running_{resume_task_id}.pid"),
+                PauseController(task_id=task_id).pause_file,
+                PauseController(task_id=task_id).running_file,
+                PauseController(task_id=resume_task_id).pause_file,
+                PauseController(task_id=resume_task_id).running_file,
                 cli_path.parent / f"resumed_{resume_task_id}.json",
             ]:
                 try:

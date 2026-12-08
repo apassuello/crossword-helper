@@ -232,7 +232,7 @@ class TestStateFileLoading:
 
 
 class TestResumeCommand:
-    """CLI-level resume regressions (uses the real /tmp/crossword_states dir)."""
+    """CLI-level resume regressions (uses StateManager's default dir, which the suite points at a temp dir)."""
 
     @pytest.fixture
     def stored_state(self, wordlist_file):
@@ -403,7 +403,7 @@ class TestPauseCommand:
         assert result["success"] is False
         assert "not running" in result["error"]
         # No orphaned flag file left behind
-        assert not Path(f"/tmp/crossword_pause_{task_id}.flag").exists()
+        assert not PauseController(task_id=task_id).pause_file.exists()
 
     def test_pause_running_task_succeeds(self, temp_dir):
         """A live pid marker makes pause succeed and write the flag."""

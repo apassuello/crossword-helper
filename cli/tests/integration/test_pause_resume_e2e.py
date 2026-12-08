@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from cli.src.core.grid import Grid
+from cli.src.fill.pause_controller import PauseController
 from cli.src.fill.state_manager import StateManager
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -61,8 +62,8 @@ class TestPauseResumeEndToEnd:
         _make_grid_15(grid_path)
 
         state_manager = StateManager()
-        state_file = Path("/tmp/crossword_states") / f"{task_id}.json.gz"
-        running_marker = Path(f"/tmp/crossword_running_{task_id}.pid")
+        state_file = StateManager().storage_dir / f"{task_id}.json.gz"
+        running_marker = PauseController(task_id=task_id).running_file
 
         proc = subprocess.Popen(
             _cli_cmd(
@@ -117,7 +118,7 @@ class TestPauseResumeEndToEnd:
             assert state_file.exists(), "no state file written on pause"
             with open(state_file, "rb") as f:
                 assert f.read(2) == b"\x1f\x8b", "state file is not gzipped"
-            assert not Path(f"/tmp/crossword_pause_{task_id}.flag").exists()
+            assert not PauseController(task_id=task_id).pause_file.exists()
             assert not running_marker.exists()
 
             # The partial grid was saved too
@@ -153,7 +154,7 @@ class TestPauseResumeEndToEnd:
                 proc.kill()
             state_manager.delete_state(task_id)
             for leftover in (
-                Path(f"/tmp/crossword_pause_{task_id}.flag"),
+                PauseController(task_id=task_id).pause_file,
                 running_marker,
             ):
                 if leftover.exists():
@@ -184,9 +185,9 @@ class TestPauseResumeEndToEnd:
 
         # If any of these appear, a command fell back to the library default.
         default_leaks = (
-            Path("/tmp/crossword_states") / f"{task_id}.json.gz",
-            Path(f"/tmp/crossword_running_{task_id}.pid"),
-            Path(f"/tmp/crossword_pause_{task_id}.flag"),
+            StateManager().storage_dir / f"{task_id}.json.gz",
+            PauseController(task_id=task_id).running_file,
+            PauseController(task_id=task_id).pause_file,
         )
 
         proc = subprocess.Popen(

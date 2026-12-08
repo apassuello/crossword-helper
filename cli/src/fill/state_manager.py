@@ -140,10 +140,12 @@ class StateManager:
         Initialize state manager.
 
         Args:
-            storage_dir: Directory for state files (defaults to /tmp/crossword_states)
+            storage_dir: Directory for state files. Defaults to $CROSSWORD_STATE_DIR, else
+                /tmp/crossword_states: the same variable and default as the backend's
+                backend/core/state_paths.py, so one setting moves both.
         """
         if storage_dir is None:
-            storage_dir = Path("/tmp/crossword_states")
+            storage_dir = Path(os.environ.get("CROSSWORD_STATE_DIR", "/tmp/crossword_states"))
 
         self.storage_dir = Path(storage_dir)
         self.storage_dir.mkdir(parents=True, exist_ok=True)
