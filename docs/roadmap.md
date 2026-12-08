@@ -1,0 +1,139 @@
+# Roadmap: construction workflow
+
+**Status (2026-12-08): proposed by Claude, not ruled by the owner.** The goal is the owner's, signed. The
+milestones, their order and every item under them are a first attempt. Nothing here is started.
+
+**What this document answers**
+
+- What is the goal, and when is it met?
+- Which milestones lead there, and what can the constructor do after each?
+- What does each milestone hold, as far as that is known today?
+- What is left for after the goal?
+
+Scope, context, options and components are in the
+[construction-workflow design](superpowers/specs/2026-12-08-construction-workflow-design.md). The reason for the
+order is [ADR-0005](adr/0005-milestones-follow-the-workflow.md).
+
+## Goal
+
+**[SPEC]**
+
+A theme idea becomes a puzzle ready to submit without leaving the app, at 15x15 and 21x21, and at every stage
+on the way the app either does the work or helps the constructor do it
+([ADR-0001](adr/0001-one-workflow-from-theme-idea-to-ready-to-submit.md),
+[ADR-0002](adr/0002-automate-where-guaranteed-assist-otherwise.md)).
+
+The goal is met when milestones 1 to 5 are done. Each milestone holds at both sizes.
+
+## Milestones
+
+**[NOTE]** Proposed by Claude; see the status line at the top.
+
+The items are capabilities, named as in the design's options section. An item marked "extent open" is in the
+milestone, but how far it goes is not yet specified. The options tables also mark smaller rows with a
+milestone and "extent open"; those belong to that milestone and are not repeated here. Until its milestone
+lands, a stage works as it does today.
+
+### Milestone 1: A theme set
+
+Stages: target and constraints; theme and theme entries.
+
+Afterwards you can go from an idea to a set of theme entries whose lengths pair, with the venue's limits chosen.
+
+- [ ] Venue profile: the limits every later check reads. Today two checks each hard-code their own; both read
+      the profile instead.
+- [ ] Theme workbench: hold more candidates than needed, see each one's normalised form and length, see which
+      pair by length and which are orphans, prune, and hand the set to placement. Today the app only loads a
+      finished list from a file. The set and the profile are saved with the grid.
+- [ ] Revealer, title and an optional unpaired centre entry, kept with the set.
+- [ ] Theme helpers: candidates by pattern from the word lists, alternates of a needed length, the theme's size
+      against the guidelines. Extent open.
+
+### Milestone 2: A grid you can trust
+
+Stages: placing theme entries; black squares; testing the grid.
+
+Afterwards you can place the theme and build the blocks while the app shows at once what can no longer be
+filled.
+
+- [ ] Placement suggestions moved into the CLI, where the project rule puts crossword logic. Today they live in
+      the backend.
+- [ ] Placements that are proven unfillable are rejected; a placed entry's partner slot follows; theme
+      entries are protected from edits.
+- [ ] Forced blocks: the blocks that the ends of theme entries force, with their partners.
+- [ ] A live signal on every edit: a proof that no fill exists, naming the dead slots, and a plain "not
+      decided" when it could not tell in time. The proof exists in the CLI and is used only before an autofill
+      run. Wiring it wider meets an earlier ruling; see the design's
+      "Not yet specified".
+- [ ] Option counts drawn on the grid, and a jump to the most constrained slot.
+- [ ] Live counts against the venue profile.
+- [ ] Repair moves: swap two theme entries of equal length, flip the grid.
+
+### Milestone 3: Fill with help
+
+Stages: filling; review of the full grid.
+
+Afterwards you can fill region by region from ranked candidates, and be led out of a dead end.
+
+- [ ] Candidates for a slot, ranked by quality and by what each leaves the crossing slots; candidates proven
+      dead removed; letters every candidate shares shown; what a choice would force elsewhere shown.
+- [ ] Autofill in small leaps: one region on request, several alternatives, accept or reject
+      ([ADR-0004](adr/0004-autofill-is-a-helper-inside-stages.md)).
+- [ ] Word verdicts that last: reject a word for good, approve one, change a score.
+- [ ] A guided walkback from a dead end that names the slots causing it.
+- [ ] Review list: every entry with its score, worst first; duplicates and shared word parts; obscure entries
+      that cross.
+- [ ] Work on the fill algorithms. Extent open.
+
+### Milestone 4: Ready to submit
+
+Stages: clues; checks and test-solving; submission.
+
+Afterwards you can run one final report, test-solve in the app, and export the venue's format.
+
+- [ ] Clue checks: every entry clued, no clue contains its answer.
+- [ ] A fact-check list: the clues that hold something to verify.
+- [ ] One pre-submission report: every automatic check and the grid's statistics against the venue profile.
+- [ ] Test-solving: a solve mode in the app, a file or page for a test-solver, or both. Which: open.
+- [ ] Export in the format the venue asks for. Which format: open.
+- [ ] A "ready to submit" state: the report passes.
+
+### Milestone 5: Grids from patterns
+
+Stage: black squares, by the two ways the app does not have
+([ADR-0003](adr/0003-three-ways-to-do-the-black-squares-stage.md)).
+
+Afterwards you can start from a grid that fits the theme instead of placing every block.
+
+- [ ] A pattern library, matched to the lengths of the theme entries. Source and licence: open.
+- [ ] A pattern search of our own around the placed theme entries.
+
+## What each milestone leans on
+
+| Milestone | Leans on |
+|---|---|
+| 1 | Entry normalising, which exists in the CLI; limits from the craft sources, which disagree by venue |
+| 2 | The fillability proof and the grid model of the September redesign, which are built; milestone 1's profile |
+| 3 | Milestone 2's signal; the word lists and their scores |
+| 4 | Milestone 1's profile; the existing clue feature; the venue's format sheet, not read yet |
+| 5 | A pattern library and its licence; milestone 2 |
+
+Speed at 21x21 is unmeasured for the proof and for autofill. It is measured in the first milestone that uses
+them.
+
+## Future Considerations
+
+Beyond the goal, or not decided to be inside it:
+
+- Clue suggestions, which need a language model or outside data.
+- Lookups that need outside data: whether a theme or entry has run before, how a word was clued before,
+  definitions, statistics of published grids. The default is a link out.
+- Block suggestions for a stuck area. Their panel was removed from the interface on purpose (issue #16); the
+  backend part remains.
+- Symmetry kinds other than 180-degree rotation.
+- Named snapshots of a puzzle, notes kept per puzzle or per section, and a view of where you are in the
+  workflow.
+- Themeless puzzles ("deferred").
+
+The design's options tables mark further rows "later". The tables are the full list; this section names the
+larger ones.
