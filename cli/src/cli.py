@@ -341,9 +341,10 @@ def _execute_resume(
         pause_controller.clear_pause()
         pause_controller.mark_running()
 
-    exact_resume = (state_type == "csp" and chosen_algorithm in ("trie", "regex")) or (
-        state_type == "beam" and chosen_algorithm == "beam"
-    )
+    # Only a CSP state resumes at its exact position. A beam-type state (written
+    # only by the orchestrator's removed native writer, or built by hand) is
+    # re-seeded from its best grid like any other algorithm mismatch (#36).
+    exact_resume = state_type == "csp" and chosen_algorithm in ("trie", "regex")
 
     if state_type == "csp":
         grid = Grid.from_dict(state_obj.grid_dict, strict_size=False)
@@ -359,8 +360,8 @@ def _execute_resume(
             + (
                 ""
                 if exact_resume
-                else " (fresh fill from the saved grid — exact "
-                f"{state_type} position only resumes with a matching algorithm)"
+                else " (fresh fill from the saved grid — only a CSP state "
+                "resumes at its exact position, with trie or regex)"
             )
         )
         click.echo(f"  Timeout: {timeout}s\n")
@@ -384,20 +385,6 @@ def _execute_resume(
             autofill.wordlist_paths = wordlist_files
             autofill.carried_clues = engine_clues(clues_carry)
             result = autofill.fill(timeout=timeout, resume_state=state_obj, task_id=task_id)
-        elif exact_resume and state_type == "beam":
-            autofill = BeamSearchAutofill(
-                grid,
-                word_list,
-                pattern_matcher,
-                beam_width=max(1, len(state_obj.beam)),
-                min_score=min_score,
-                progress_reporter=progress,
-                pause_controller=pause_controller,
-                task_id=task_id,
-            )
-            autofill.wordlist_paths = wordlist_files
-            autofill.carried_clues = engine_clues(clues_carry)
-            result = autofill.fill(timeout=timeout, resume_state=state_obj)
         else:
             # Algorithm mismatch: run the requested algorithm fresh on the
             # saved (partially filled) grid — progress is kept, position isn't

@@ -9,7 +9,6 @@ import pytest
 from src.core.grid import Grid
 from src.fill.beam_search_autofill import BeamSearchAutofill, BeamState
 from src.fill.pattern_matcher import PatternMatcher
-from src.fill.state_manager import StateManager
 from src.fill.trie_pattern_matcher import TriePatternMatcher
 from src.fill.word_list import WordList
 
@@ -390,50 +389,6 @@ class TestBeamSearchAutofill:
         assert elapsed < 3.0, (
             f"pause should be observed within about one slow iteration, got {elapsed:.2f}s — "
             "the iteration-count gate is letting expensive iterations run past the pause request"
-        )
-
-    def test_resume_fill_pause_checked_every_iteration_not_every_ten(self, small_grid, word_list, pattern_matcher_regex):
-        """Same defect, inside _resume_fill (orchestrator.py, the loop at ~903-909).
-
-        Identical gate, identical mechanism, separate code path — a fix touching
-        only fill() leaves this loop silently broken. The resume_state is built the
-        same way _save_state_and_pause captures one (StateManager.capture_beam_search_state),
-        describing a search that has just started (no slots filled yet).
-        """
-        assert len(small_grid.get_empty_slots()) >= 10
-
-        autofill = BeamSearchAutofill(
-            small_grid,
-            word_list,
-            pattern_matcher_regex,
-            beam_width=2,
-            pause_controller=_AlwaysPauseController(),
-        )
-
-        all_slots = autofill.grid.get_empty_slots()
-        initial_state = BeamState(
-            grid=autofill.grid.clone(),
-            slots_filled=0,
-            total_slots=len(all_slots),
-            score=0.0,
-            used_words=set(),
-            slot_assignments={},
-        )
-        beam = [initial_state.clone() for _ in range(autofill.beam_width)]
-        resume_state = StateManager.capture_beam_search_state(autofill, beam, set(), 0)
-
-        sleep_interval = 0.4
-        with _patch_slow_expand_beam(autofill, sleep_interval):
-            start = time.time()
-            result = autofill.fill(timeout=30, resume_state=resume_state)
-            elapsed = time.time() - start
-
-        assert result.paused is True, "should_pause() was True from the start; _resume_fill() must report paused"
-        # Fixed ceiling -- see test_fill_pause_checked_every_iteration_not_every_ten
-        # above for why this is not a multiple of sleep_interval.
-        assert elapsed < 3.0, (
-            f"resume path should observe pause within about one slow iteration, got {elapsed:.2f}s — "
-            "the resume loop's iteration-count gate is letting expensive iterations run past the pause request"
         )
 
     def test_fill_no_duplicate_words(self, small_grid, word_list, pattern_matcher_trie):

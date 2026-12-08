@@ -393,7 +393,8 @@ panel pattern (an `editingPaused` prop). Number buttons still select: selecting 
     pair: the CSP state and the CLI's state for other algorithms, through `resume` and through `fill --resume`;
     a beam-type state through `resume` only (`fill --resume` loads with `load_csp_state`, which refuses a beam
     state). If no beam-type state file survives a CLI `fill --algorithm beam` pause, the beam row builds one with
-    `save_beam_search_state`, and the orchestrator's save site is tested at unit level.
+    `save_beam_search_state`. (The orchestrator's own save site, once tested here at unit level, was removed as
+    unreachable in #36, 2026-12-08; a beam-type state now resumes as a fresh fill from its best grid.)
 - **Route shapes:** non-JSON output → 500 `INTERNAL_ERROR`; timeout → 504 `TIMEOUT` (adapter mocked).
 
 ### 6.2 Frontend (vitest)

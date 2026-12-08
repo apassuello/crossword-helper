@@ -689,19 +689,15 @@ def test_resume_degenerate_reseed_preserves_structure(tmp_path):
 @pytest.mark.parametrize("algorithm", ["beam", "hybrid"])
 def test_no_orphaned_beam_state_in_default_dir(tmp_path, algorithm):
     """
-    #26 finding 2 — the orchestrator's native beam-state writer must stay inert.
+    #26 finding 2 — a paused beam or hybrid run writes nothing outside --state-dir.
 
-    It builds a bare StateManager(), so it ignores --state-dir and always writes
-    `<task_id>.json.gz` under the default store. The CLI's canonical degenerate
-    save writes the same basename immediately afterwards, so the beam file is
-    either orphaned in the default dir (--state-dir set, as here) or overwritten
-    outright (--state-dir omitted). Nothing reads it either way.
-
-    Pinned end-to-end because the guard lives in a constructor argument
-    (BeamSearchAutofill passes task_id=None to the orchestrator) and a future
-    "fix" that re-forwards it would be invisible to any CLI-level assertion.
-    Hybrid is included because its phase-1 solver is built through the same
-    wrapper (hybrid_autofill.py:138).
+    The orchestrator used to have a native beam-state writer that built a bare
+    StateManager(), so it ignored --state-dir and wrote `<task_id>.json.gz` under
+    the default store, orphaned there or overwritten by the CLI's degenerate save.
+    It was kept inert by dropping task_id in BeamSearchAutofill, then removed
+    outright in #36. This pins the outcome end-to-end so a reintroduced writer
+    shows up here. Hybrid is included because its phase-1 solver is a
+    BeamSearchAutofill.
     """
     task_id = f"orph{algorithm}{uuid.uuid4().hex[:8]}"
     default_store = StateManager().storage_dir
