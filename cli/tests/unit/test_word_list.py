@@ -593,3 +593,35 @@ class TestCacheImportRootIndependence:
         out = subprocess.run([sys.executable, "-c", read], cwd=cwd[read_root], capture_output=True, text=True)
         assert out.returncode == 0, out.stderr
         assert out.stdout.strip() == "['CAT', 'DOG']"
+
+    @pytest.mark.parametrize(
+        "layout",
+        [
+            # words entries are not (text, score) pairs: unpacking raises TypeError
+            {"words": [1, 2], "length_index": {}, "first_letter_index": {}},
+            # an index names a position past the end of words: IndexError
+            {"words": [("CAT", 50)], "length_index": {3: [5]}, "first_letter_index": {}},
+            # an index is not a dict: .items() raises AttributeError
+            {"words": [("CAT", 50)], "length_index": [3], "first_letter_index": {}},
+        ],
+        ids=["words-not-pairs", "index-out-of-range", "index-not-a-dict"],
+    )
+    def test_current_version_with_a_malformed_layout_is_refused(self, tmp_path, capsys, layout):
+        """A cache with the right version but the wrong shape is a ValueError, and from_file falls back."""
+        import pickle
+
+        from src.fill.word_list import CACHE_VERSION
+
+        txt = tmp_path / "list.txt"
+        txt.write_text("CAT\nDOG\n")
+        cache = tmp_path / "list.pkl"
+        with open(cache, "wb") as f:
+            pickle.dump({**layout, "version": CACHE_VERSION}, f)
+        with pytest.raises(ValueError, match="unexpected layout"):
+            WordList.from_cache(str(cache))
+
+        os.utime(txt, (1_000_000, 1_000_000))
+        os.utime(cache, (1_000_010, 1_000_010))
+        wl = WordList.from_file(str(txt))
+        assert sorted(w.text for w in wl.words) == ["CAT", "DOG"]
+        assert str(cache.resolve()) in capsys.readouterr().err
