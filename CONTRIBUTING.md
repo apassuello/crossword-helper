@@ -19,7 +19,7 @@ Read `[NOTE]` only if additional context is needed.
 pip install -r requirements.txt
 npm install
 pre-commit install          # wires ALL THREE stages: formatting + guards on
-                            # commit, pytest + vitest on push, partial-closure
+                            # commit, unit pytest + vitest on push, partial-closure
                             # trailer check on the commit message
 ```
 
@@ -404,10 +404,13 @@ thing under test.
 - Branch: `type/short-description`.
 - Commit: `type(scope): imperative description` — e.g. `fix(ci): widen CLI subprocess timeout`.
 - Types in use: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
-- Before pushing: `pytest`, `npm run build`, and let pre-commit run (do not `--no-verify`).
-- CI runs only on pushes to `main`/`develop` and on pull requests (`.github/workflows/test.yml`'s
-  `on:` block). A push to a feature branch runs nothing remotely, so the pre-push hook is the only
-  whole-tree gate before a PR opens.
+- Before pushing: let pre-commit run (do not `--no-verify`). The pre-push stage is a fast
+  pre-check, not the gate: the unit tests in parallel (`pytest -n auto --dist loadgroup
+  backend/tests/unit cli/tests/unit`) and, when frontend files changed, `npx vitest run`.
+  Run `pytest` and `npm run build` yourself when the change reaches past the unit tests.
+- CI is the gate. It runs only on pushes to `main`/`develop` and on pull requests
+  (`.github/workflows/test.yml`'s `on:` block): the full default suite, the slow suite, vitest
+  and the build. A feature branch is fully checked once its PR is open, not when it is pushed.
 - A red matrix run may be one failure and some cancellations: `test.yml` sets no `fail-fast`, so
   the default cancels the sibling jobs. Read each job's `conclusion` (`failure` vs `cancelled`).
   `gh run view --log-failed` refuses while any job is still running;

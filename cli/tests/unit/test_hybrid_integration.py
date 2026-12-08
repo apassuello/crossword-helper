@@ -17,6 +17,68 @@ from src.fill.word_list import WordList
 # pinned only so both solvers start from the same RNG position.
 _COMPARISON_SEED = 20260817
 
+# The fixture word list both test classes fill from.
+_WORDS = [
+    # 3-letter words
+    "CAT",
+    "COT",
+    "CUT",
+    "BAT",
+    "BOT",
+    "BUT",
+    "RAT",
+    "ROT",
+    "RUT",
+    "MAT",
+    "MOT",
+    "MUT",
+    "ACE",
+    "ACT",
+    "ART",
+    "ARC",
+    "ARM",
+    "ARE",
+    "TEA",
+    "TEN",
+    "TAN",
+    "TAR",
+    "TAX",
+    "TUB",
+    # 4-letter words
+    "CATS",
+    "BATS",
+    "RATS",
+    "MATS",
+    "ARTS",
+    "TEAR",
+    "BEAR",
+    "DEAR",
+    "FEAR",
+    "HEAR",
+    "CART",
+    "DART",
+    "PART",
+    "TART",
+    "WART",
+    # 5-letter words
+    "APPLE",
+    "AMPLE",
+    "MAPLE",
+    "TABLE",
+    "CABLE",
+    "CABIN",
+    "CAPER",
+    "TAPER",
+    "PAPER",
+    # 7-letter words
+    "CABBAGE",
+    "BAGGAGE",
+    "PACKAGE",
+    # 11-letter words
+    "ABRACADABRA",
+    "HOCUSPOCUS",
+]
+
 
 class TestHybridIntegration:
     """Test HybridAutofill integration."""
@@ -24,67 +86,7 @@ class TestHybridIntegration:
     @pytest.fixture
     def word_list(self):
         """Create a sample word list for testing."""
-        words = [
-            # 3-letter words
-            "CAT",
-            "COT",
-            "CUT",
-            "BAT",
-            "BOT",
-            "BUT",
-            "RAT",
-            "ROT",
-            "RUT",
-            "MAT",
-            "MOT",
-            "MUT",
-            "ACE",
-            "ACT",
-            "ART",
-            "ARC",
-            "ARM",
-            "ARE",
-            "TEA",
-            "TEN",
-            "TAN",
-            "TAR",
-            "TAX",
-            "TUB",
-            # 4-letter words
-            "CATS",
-            "BATS",
-            "RATS",
-            "MATS",
-            "ARTS",
-            "TEAR",
-            "BEAR",
-            "DEAR",
-            "FEAR",
-            "HEAR",
-            "CART",
-            "DART",
-            "PART",
-            "TART",
-            "WART",
-            # 5-letter words
-            "APPLE",
-            "AMPLE",
-            "MAPLE",
-            "TABLE",
-            "CABLE",
-            "CABIN",
-            "CAPER",
-            "TAPER",
-            "PAPER",
-            # 7-letter words
-            "CABBAGE",
-            "BAGGAGE",
-            "PACKAGE",
-            # 11-letter words
-            "ABRACADABRA",
-            "HOCUSPOCUS",
-        ]
-        return WordList(words)
+        return WordList(_WORDS)
 
     @pytest.fixture
     def small_grid(self):
@@ -137,36 +139,6 @@ class TestHybridIntegration:
         with pytest.raises(ValueError, match="must be ≤1.0"):
             hybrid.fill(timeout=60, beam_timeout_ratio=0.8, repair_timeout_ratio=0.5)
 
-    def test_fill_result_structure(self, small_grid, word_list, pattern_matcher_trie):
-        """Test that fill returns proper FillResult."""
-        hybrid = HybridAutofill(
-            small_grid,
-            word_list,
-            pattern_matcher_trie,
-            beam_width=2,
-            max_repair_iterations=50,
-        )
-
-        result = hybrid.fill(timeout=30)
-
-        # Check result structure
-        assert hasattr(result, "success")
-        assert hasattr(result, "grid")
-        assert hasattr(result, "time_elapsed")
-        assert hasattr(result, "slots_filled")
-        assert hasattr(result, "total_slots")
-        assert hasattr(result, "problematic_slots")
-        assert hasattr(result, "iterations")
-
-        # Check types
-        assert isinstance(result.success, bool)
-        assert isinstance(result.grid, Grid)
-        assert isinstance(result.time_elapsed, float)
-        assert isinstance(result.slots_filled, int)
-        assert isinstance(result.total_slots, int)
-        assert isinstance(result.problematic_slots, list)
-        assert isinstance(result.iterations, int)
-
     def test_fill_already_complete_grid(self, word_list, pattern_matcher_trie):
         """Test filling an already complete grid."""
         grid = Grid(11)
@@ -182,109 +154,6 @@ class TestHybridIntegration:
         assert result.success is True
         assert result.slots_filled == 0
         assert result.total_slots == 0
-
-    def test_fill_respects_timeout(self, small_grid, word_list, pattern_matcher_trie):
-        """Test that fill respects timeout."""
-        hybrid = HybridAutofill(small_grid, word_list, pattern_matcher_trie, beam_width=2)
-
-        timeout = 30
-        start = time.time()
-        hybrid.fill(timeout=timeout)
-        elapsed = time.time() - start
-
-        # Should not exceed timeout by more than 20% (some overhead expected)
-        assert elapsed <= timeout * 1.2
-
-    def test_fill_no_duplicate_words(self, small_grid, word_list, pattern_matcher_trie):
-        """Test that fill doesn't use duplicate words."""
-        hybrid = HybridAutofill(small_grid, word_list, pattern_matcher_trie, beam_width=2)
-
-        result = hybrid.fill(timeout=30)
-
-        # Extract all words from result grid
-        words_in_grid = []
-        for slot in result.grid.get_word_slots():
-            pattern = result.grid.get_pattern_for_slot(slot)
-            if "?" not in pattern:  # Only filled slots
-                words_in_grid.append(pattern)
-
-        # Check for duplicates
-        assert len(words_in_grid) == len(set(words_in_grid)), f"Found duplicate words: {words_in_grid}"
-
-    def test_repair_receives_cloned_grid_not_beam_grid(self, small_grid, word_list, pattern_matcher_trie, monkeypatch):
-        """Phase 2 (IterativeRepair) must be handed an independently-owned clone of the
-        phase-1 beam grid, not the beam grid object itself.
-
-        `small_grid` (11x11, one black square) against the tiny fixture word list can't be
-        completed by beam search alone, so phase 2 is guaranteed to run.
-
-        Intercepts the boundary two ways, since `beam_result` is never exposed by
-        `HybridAutofill.fill()`:
-        - wraps `BeamSearchAutofill.fill` to capture the `FillResult.grid` phase 1 produced
-          (and a snapshot of its cells taken right after phase 1 finishes)
-        - wraps `IterativeRepair.__init__` to capture the grid object phase 2 receives
-
-        If phase 2 is holding the same object beam search returned, mutating it in place
-        (as `IterativeRepair.fill` does) changes `beam_grid.cells` out from under phase 1's
-        result -- exactly the aliasing bug in #13.
-        """
-        captured = {}
-
-        original_beam_fill = BeamSearchAutofill.fill
-
-        def capturing_beam_fill(self, *args, **kwargs):
-            result = original_beam_fill(self, *args, **kwargs)
-            captured["beam_grid"] = result.grid
-            captured["beam_cells_snapshot"] = result.grid.cells.copy()
-            return result
-
-        monkeypatch.setattr(BeamSearchAutofill, "fill", capturing_beam_fill)
-
-        original_repair_init = IterativeRepair.__init__
-
-        def capturing_repair_init(self, grid_arg, *args, **kwargs):
-            captured["repair_grid"] = grid_arg
-            original_repair_init(self, grid_arg, *args, **kwargs)
-
-        monkeypatch.setattr(IterativeRepair, "__init__", capturing_repair_init)
-
-        hybrid = HybridAutofill(
-            small_grid,
-            word_list,
-            pattern_matcher_trie,
-            beam_width=2,
-            max_repair_iterations=50,
-        )
-        hybrid.fill(timeout=30)
-
-        assert "beam_grid" in captured, "beam search never ran -- test setup invalid"
-        assert "repair_grid" in captured, "phase 2 (repair) never ran -- test setup invalid, beam must have succeeded outright"
-
-        assert captured["repair_grid"] is not captured["beam_grid"], (
-            "IterativeRepair received the SAME grid object BeamSearchAutofill returned; "
-            "phase 2 must receive an independently-owned clone (see Grid.clone())"
-        )
-        assert (captured["beam_grid"].cells == captured["beam_cells_snapshot"]).all(), (
-            "beam_result.grid was mutated by phase 2 -- the grid handed to IterativeRepair "
-            "aliases the beam-phase grid instead of being an independent clone"
-        )
-
-    def test_fill_result_slots_filled_matches_grid_state(self, small_grid, word_list, pattern_matcher_trie):
-        """Self-consistency guard: `slots_filled` must agree with what the returned grid
-        actually contains, i.e. it can't be a stale count from a phase whose grid was later
-        mutated by the other phase (the aliasing bug this task fixes).
-        """
-        hybrid = HybridAutofill(
-            small_grid,
-            word_list,
-            pattern_matcher_trie,
-            beam_width=2,
-            max_repair_iterations=50,
-        )
-
-        result = hybrid.fill(timeout=30)
-
-        assert result.slots_filled == len(result.grid.get_word_slots()) - len(result.grid.get_empty_slots())
 
     def test_hybrid_vs_beam_alone(self, word_list, pattern_matcher_trie):
         """Test that hybrid performs at least as well as beam alone."""
@@ -373,6 +242,125 @@ class TestHybridIntegration:
         # Should make some progress
         assert result.slots_filled > 0, f"Expected some slots filled, got {result.slots_filled}"
         assert result.time_elapsed < 30.0
+
+
+# One hybrid fill shared by the five tests below.
+#
+# HybridAutofill.fill refuses a timeout under 30s, and this grid (11x11, one
+# black square) can never be completed from a three-word list, so every fill
+# on it runs the full 30s. These five tests each ran their own identical fill,
+# which made this file 3 of the default suite's 7 serial minutes and kept the
+# pre-push gate past the point where pushes got skipped. They only read the
+# result, so one fill serves all of them.
+#
+# xdist_group keeps the class on one worker under `--dist loadgroup` (the
+# pre-push hook and CI's unit step), so the fill runs once per run there too.
+# Under plain `--dist load` each worker that draws one of these tests builds
+# its own copy: correct, just slower.
+@pytest.mark.xdist_group("hybrid_unfillable_fill")
+class TestHybridUnfillableFill:
+    """Properties of one 30s hybrid fill on a grid that cannot be completed."""
+
+    @pytest.fixture(scope="class")
+    def fill_run(self):
+        """Run the fill once, timing it and capturing the phase-1/phase-2 handoff.
+
+        Intercepts the boundary two ways, since `beam_result` is never exposed by
+        `HybridAutofill.fill()`:
+        - wraps `BeamSearchAutofill.fill` to capture the `FillResult.grid` phase 1 produced
+          (and a snapshot of its cells taken right after phase 1 finishes)
+        - wraps `IterativeRepair.__init__` to capture the grid object phase 2 receives
+
+        Both wrappers delegate to the originals, so the fill itself is unchanged.
+        """
+        word_list = WordList(_WORDS)
+        grid = Grid(11)
+        grid.set_black_square(5, 5)
+        captured = {}
+
+        original_beam_fill = BeamSearchAutofill.fill
+        original_repair_init = IterativeRepair.__init__
+
+        def capturing_beam_fill(self, *args, **kwargs):
+            result = original_beam_fill(self, *args, **kwargs)
+            captured["beam_grid"] = result.grid
+            captured["beam_cells_snapshot"] = result.grid.cells.copy()
+            return result
+
+        def capturing_repair_init(self, grid_arg, *args, **kwargs):
+            captured["repair_grid"] = grid_arg
+            original_repair_init(self, grid_arg, *args, **kwargs)
+
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(BeamSearchAutofill, "fill", capturing_beam_fill)
+            mp.setattr(IterativeRepair, "__init__", capturing_repair_init)
+            hybrid = HybridAutofill(
+                grid,
+                word_list,
+                TriePatternMatcher(word_list),
+                beam_width=2,
+                max_repair_iterations=50,
+            )
+            start = time.time()
+            captured["result"] = hybrid.fill(timeout=30)
+            captured["elapsed"] = time.time() - start
+        return captured
+
+    def test_fill_result_structure(self, fill_run):
+        """Test that fill returns proper FillResult."""
+        result = fill_run["result"]
+
+        assert isinstance(result.success, bool)
+        assert isinstance(result.grid, Grid)
+        assert isinstance(result.time_elapsed, float)
+        assert isinstance(result.slots_filled, int)
+        assert isinstance(result.total_slots, int)
+        assert isinstance(result.problematic_slots, list)
+        assert isinstance(result.iterations, int)
+
+    def test_fill_respects_timeout(self, fill_run):
+        """Should not exceed the 30s timeout by more than 20% (some overhead expected)."""
+        assert fill_run["elapsed"] <= 30 * 1.2
+
+    def test_fill_no_duplicate_words(self, fill_run):
+        """Test that fill doesn't use duplicate words."""
+        result_grid = fill_run["result"].grid
+        words_in_grid = []
+        for slot in result_grid.get_word_slots():
+            pattern = result_grid.get_pattern_for_slot(slot)
+            if "?" not in pattern:  # Only filled slots
+                words_in_grid.append(pattern)
+
+        assert len(words_in_grid) == len(set(words_in_grid)), f"Found duplicate words: {words_in_grid}"
+
+    def test_repair_receives_cloned_grid_not_beam_grid(self, fill_run):
+        """Phase 2 (IterativeRepair) must be handed an independently-owned clone of the
+        phase-1 beam grid, not the beam grid object itself.
+
+        Beam search alone can't complete this grid, so phase 2 is guaranteed to run.
+        If phase 2 is holding the same object beam search returned, mutating it in place
+        (as `IterativeRepair.fill` does) changes `beam_grid.cells` out from under phase 1's
+        result -- exactly the aliasing bug in #13.
+        """
+        assert "beam_grid" in fill_run, "beam search never ran -- test setup invalid"
+        assert "repair_grid" in fill_run, "phase 2 (repair) never ran -- test setup invalid, beam must have succeeded outright"
+
+        assert fill_run["repair_grid"] is not fill_run["beam_grid"], (
+            "IterativeRepair received the SAME grid object BeamSearchAutofill returned; "
+            "phase 2 must receive an independently-owned clone (see Grid.clone())"
+        )
+        assert (fill_run["beam_grid"].cells == fill_run["beam_cells_snapshot"]).all(), (
+            "beam_result.grid was mutated by phase 2 -- the grid handed to IterativeRepair "
+            "aliases the beam-phase grid instead of being an independent clone"
+        )
+
+    def test_fill_result_slots_filled_matches_grid_state(self, fill_run):
+        """Self-consistency guard: `slots_filled` must agree with what the returned grid
+        actually contains, i.e. it can't be a stale count from a phase whose grid was later
+        mutated by the other phase (the aliasing bug in #13).
+        """
+        result = fill_run["result"]
+        assert result.slots_filled == len(result.grid.get_word_slots()) - len(result.grid.get_empty_slots())
 
 
 class TestBeamTimeoutScaling:

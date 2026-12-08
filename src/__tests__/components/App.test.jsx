@@ -972,12 +972,25 @@ describe('App restore on load (§3.4)', () => {
     // The mount's numbering reconcile (150 ms debounce) lands on the restored grid and
     // rewrites every `number` (the MSW handler answers with `numbered`, so all become null).
     // contentSigOf excludes `number`, so the banner must survive it.
-    const numberGrid = vi.spyOn(api, 'numberGrid');
+    //
+    // The reconcile is held back until the 99 has been read. Left to run, it could land
+    // before findByText returned under a loaded runner, and the 99 assertion read null
+    // (seen failing at random in cloud pushes, 2026-12-08).
+    let releaseReconcile;
+    const reconcileGate = new Promise((resolve) => {
+      releaseReconcile = resolve;
+    });
+    const realNumberGrid = api.numberGrid;
+    const numberGrid = vi.spyOn(api, 'numberGrid').mockImplementation(async (...args) => {
+      await reconcileGate;
+      return realNumberGrid(...args);
+    });
     restoreFrom(entryOf(15, { '2,3': { letter: 'Q' }, '0,0': { number: 99 } }));
     renderApp();
     await screen.findByText(/^Restored "Mine"/);
     expect(probe.panelProps.grid[0][0].number).toBe(99);
     await waitFor(() => expect(numberGrid).toHaveBeenCalled());
+    releaseReconcile();
     await waitFor(() => expect(probe.panelProps.grid[0][0].number).not.toBe(99));
     await act(async () => {});
     expect(screen.getByText(/^Restored "Mine"/)).toBeInTheDocument();

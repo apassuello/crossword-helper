@@ -87,10 +87,26 @@ repos:
       # both suites rather than neither. The shared extension set mirrors
       # scripts/docs-check.sh:66 -- change one, change the other.
       #
-      # No path arguments to pytest: pytest.ini's testpaths and -m "not slow"
-      # describe the intent. -q is deliberate (addopts carries -v; -v -q net
-      # to normal, and without -q collection alone prints 5032 lines). No -x:
-      # across the full suite a first failure would mask everything after it.
+      # pytest-push is a FAST PRE-CHECK, not the gate (owner ruling, 2026-12-08).
+      # CI is the gate: test.yml runs the full default suite, the slow suite and
+      # vitest on every pull request. Running the whole default suite here took
+      # 7 min serial in a 4-core container (`time pytest -q`, 2026-12-08), plus
+      # 2-3 min of vitest (`time npx vitest run`), which together ran past
+      # what an agent's command may take, so cloud pushes were killed mid-hook or
+      # sent through with SKIP=pytest-push -- a gate that is routinely skipped
+      # checks nothing.
+      #
+      # So this runs the unit directories only, in parallel: the same test
+      # selection as test.yml's "Run unit tests" step (that step adds -v and
+      # coverage), so a push that passes here has passed that step's tests. The integration tests and the root tests/ directory run in
+      # CI's next step, which is an exclusion and cannot orphan a new file.
+      # --dist loadgroup keeps an xdist_group (the shared 30s hybrid fill in
+      # test_hybrid_integration.py) on one worker so it runs once.
+      # -q is deliberate (addopts carries -v; -v -q net to normal). No -x: a
+      # first failure would mask everything after it.
+      #
+      # The full local run is still `pytest`, and `pytest -m slow` for the rest.
+      #
       # First in the stage: the two suites below are only about the pushed
       # commit when it is the checked-out HEAD (scripts/pre-push-head-guard.sh).
       - id: push-head-guard
@@ -103,8 +119,8 @@ repos:
         stages: [pre-push]
 
       - id: pytest-push
-        name: full pytest suite (pre-push)
-        entry: pytest -q
+        name: pytest unit tests, parallel (pre-push)
+        entry: pytest -q -n auto --dist loadgroup backend/tests/unit cli/tests/unit
         language: system
         pass_filenames: false
         stages: [pre-push]
