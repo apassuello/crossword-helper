@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.2.1**
+**Version 3.3.0**
 
 ---
 
@@ -209,12 +209,15 @@ calls `load_csp_state` directly (in `cli.py`'s resume path), which rejects a bea
 state with `ValueError: Wrong algorithm: beam (expected 'csp')` — surfaced
 cleanly via `_fail_fill`, not a crash, but `fill --resume` cannot continue a
 beam-search pause at all. `resume` dispatches on the saved algorithm
-(`state_manager.load_state_by_task_id`) and handles `state_type == "beam"`
-with an exact `BeamSearchAutofill` resume (`cli.py:262-274`). Resuming a
-paused beam-search run requires the `resume` command.
+(`state_manager.load_state_by_task_id`) and accepts a `state_type == "beam"`
+state, but it does not continue a beam search in place: `_execute_resume`
+continues at the exact position only for a CSP state resumed with `trie` or
+`regex` (`exact_resume`), and re-seeds every other case, a beam state included,
+as a fresh fill from the saved grid (#36). It says so in its output. Resuming
+a paused beam-search run requires the `resume` command.
 
-**[SPEC] Resume continues from the saved position, and falls back when that
-position is a dead end.** `fill --resume` first continues the CSP search from
+**[SPEC] A CSP resume continues from the saved position, and falls back when
+that position is a dead end.** `fill --resume` first continues the CSP search from
 `current_slot_index` into the saved slot order — exact-position continuation.
 If the saved partial assignment was already contradictory when the pause
 landed, that search fails without filling a single additional slot; the resume
@@ -896,6 +899,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.3.0** — Audit S7: `resume` re-seeds a beam state as a fresh fill (it was described as an exact beam resume); dead `cli.py` and `cli_adapter.py` line citations replaced by names.
 - **3.2.1** — Audit S6: `StateManager` and `PauseController` defaults read
   `CROSSWORD_STATE_DIR` / `CROSSWORD_PAUSE_FLAG_DIR`, as the backend does; the
   paragraph saying the CLI reads no environment variable is replaced.
