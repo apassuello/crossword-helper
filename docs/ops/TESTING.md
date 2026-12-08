@@ -325,9 +325,12 @@ contents in this doc, since copies drift. Read the files themselves:
   A previous revision of this bullet named three jobs and omitted two, including the
   one that runs the slow suite.
 - **`.pre-commit-config.yaml`** — **list the hooks:** `grep -n 'id:' .pre-commit-config.yaml`.
-  Hooks run at **two** stages: formatting and guards at commit, and the **test suites at
-  `pre-push`**. A previous revision of this bullet called the file lint-only and stated
-  there were no test-running hooks; that stopped being true when the pre-push gate landed.
+  Hooks run at **three** stages: formatting and guards at commit, the partial-closure check
+  on the commit message, and a **fast test pre-check at `pre-push`** (the unit tests in
+  parallel, and vitest when frontend files changed). The pre-push stage is not the gate:
+  CI is, and it runs the full default suite, the slow suite and vitest on every pull
+  request. The comment above `pytest-push` in that file records why. A previous revision
+  of this bullet called the file lint-only and stated there were no test-running hooks.
 - **`scripts/docs-check.sh`** — the guard that keeps *this* document honest.
   Its header lists what it checks; do not paraphrase the list here, because a
   previous revision of this bullet named two checks for weeks after the script

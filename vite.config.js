@@ -23,6 +23,12 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['src/__tests__/setupTests.js'],
     globals: true,
+    // The App.*.test.jsx files render the whole App and take about 3s per
+    // test when their file runs alone. With every file running in parallel on
+    // 4 cores, App.cluesImport's "leaves no clues" test hit vitest's 5s
+    // default and failed, then passed on its own (2026-12-08). 15s leaves
+    // room for that contention; a test that is really hung still fails.
+    testTimeout: 15000,
     exclude: [...configDefaults.exclude, '.claude/**'],
   },
 });
