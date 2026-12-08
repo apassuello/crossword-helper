@@ -275,6 +275,18 @@ def apply_placement():
         required_fields = ["word", "row", "col", "direction"]
         if not all(field in placement for field in required_fields):
             return jsonify({"error": "Incomplete placement data"}), 400
+        # Types first, so a bad value is a 400 and not a 500 from inside the check.
+        if (
+            not isinstance(placement["word"], str)
+            or not isinstance(placement["row"], int)
+            or isinstance(placement["row"], bool)
+            or not isinstance(placement["col"], int)
+            or isinstance(placement["col"], bool)
+            or placement["direction"] not in ("across", "down")
+            or not isinstance(grid, list)
+            or not all(isinstance(r, list) for r in grid)
+        ):
+            return jsonify({"error": "Invalid placement data"}), 400
 
         # Single source of truth for conflict detection (cell/intersection
         # conflicts and 180-degree rotational-symmetry boundary conflicts) and

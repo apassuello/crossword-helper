@@ -764,7 +764,9 @@ class TestAnalyzeConstraints:
     @patch("subprocess.run")
     def test_invalid_json_raises(self, mock_run, adapter):
         mock_run.return_value = _make_completed_process(stdout="NOT JSON")
-        with pytest.raises(ValueError, match="Failed to parse"):
+        # RuntimeError, not ValueError: the routes answer ValueError (a request
+        # the CLI rejected) with 400, and unreadable output is a server fault (audit S4).
+        with pytest.raises(RuntimeError, match="Failed to parse"):
             adapter.analyze_constraints(self.GRID, ["words.txt"])
 
     @patch("subprocess.run")
@@ -812,7 +814,9 @@ class TestAnalyzePlacementImpact:
     @patch("subprocess.run")
     def test_invalid_json_raises(self, mock_run, adapter):
         mock_run.return_value = _make_completed_process(stdout="NOT JSON")
-        with pytest.raises(ValueError, match="Failed to parse"):
+        # RuntimeError, not ValueError: the routes answer ValueError (a request
+        # the CLI rejected) with 400, and unreadable output is a server fault (audit S4).
+        with pytest.raises(RuntimeError, match="Failed to parse"):
             adapter.analyze_placement_impact(self.GRID, "CATCH", self.SLOT, ["words.txt"])
 
     @patch("subprocess.run")

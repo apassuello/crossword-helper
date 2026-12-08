@@ -157,16 +157,27 @@ def apply_black_squares():
         primary = data["primary"]
         symmetric = data["symmetric"]
 
-        # Apply black squares
+        # Check both positions before changing anything: an out-of-range one
+        # used to be skipped while the reply still said applied, and a
+        # malformed one was a 500 (audit S4-9; openapi documents 400).
         positions = [primary, symmetric]
+        if not isinstance(grid, list) or not all(isinstance(r, list) for r in grid):
+            return handle_error("INVALID_REQUEST", "grid must be a list of rows", 400)
+        for pos in positions:
+            row = pos.get("row") if isinstance(pos, dict) else None
+            col = pos.get("col") if isinstance(pos, dict) else None
+            if (
+                not isinstance(row, int)
+                or isinstance(row, bool)
+                or not isinstance(col, int)
+                or isinstance(col, bool)
+                or not (0 <= row < len(grid) and 0 <= col < len(grid[row]))
+            ):
+                return handle_error("INVALID_REQUEST", f"Position {pos!r} is not a cell of the grid", 400)
 
         for pos in positions:
             row = pos["row"]
             col = pos["col"]
-
-            if not (0 <= row < len(grid) and 0 <= col < len(grid[row])):
-                continue
-
             cell = grid[row][col]
             if isinstance(cell, dict):
                 cell["isBlack"] = True
