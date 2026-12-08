@@ -121,6 +121,10 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
   const liveGridRef = useRef(grid);
   liveGridRef.current = grid;
   const listSigRef = useRef(null);
+  // #111: the document showing now, so a short-entries warning that lands after a switch to
+  // another document is dropped rather than shown with the old grid's coordinates.
+  const docIdRef = useRef(docId);
+  docIdRef.current = docId;
   const requestTokenRef = useRef(0);
 
   // novice-readiness spec 0.2.8 §3.8 (F1), 0.2.19: Apply All stops sending once the panel
@@ -318,7 +322,8 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
       if (appliedBlackSquares(applied) === null) return;
 
       const shortText = await shortEntriesFor(applied.grid || data.grid, data.added_black_squares);
-      toast.success(`Applied ${suggestion.word} to grid${shortText ? `.${shortText}` : ''}`);
+      const showShort = shortText && docIdRef.current === requestDocId;
+      toast.success(`Applied ${suggestion.word} to grid${showShort ? `.${shortText}` : ''}`);
 
     } catch (error) {
       console.error('Error applying placement:', error);
@@ -340,7 +345,15 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
 
     // Apply All is one undo step (novice-readiness spec 0.2.18 §3.9): the host opens its batch
     // before the first request and it closes on every path out, the early returns included.
+    // The batch covers grid writes only, so it closes before the read-only short-entries check
+    // (#111): endBatch runs once, there or in `finally` on every earlier exit.
     const batchToken = onBatchBegin?.();
+    let batchOpen = true;
+    const endBatch = () => {
+      if (!batchOpen) return;
+      batchOpen = false;
+      onBatchEnd?.(batchToken);
+    };
     try {
       setApplyingAll(true);
       let successCount = 0;
@@ -429,8 +442,7 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
       }
 
       if (!mountedRef.current) return; // panel closed: no summary for a run the user closed (F1); the unmount dismissed its toast
-      setApplyingAll(false);
-      runningRef.current = false;
+      endBatch();
 
       // Show results: novice-readiness spec 0.2.7 §3.8 (TH3, PD-6-G19). N counts only
       // the words this action applied; every skipped word is listed with its reason.
@@ -440,8 +452,13 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
         addedBlackSquares > 0
           ? ` (added ${addedBlackSquares} black square${addedBlackSquares === 1 ? '' : 's'})`
           : '';
-      const shortText = successCount > 0 ? await shortEntriesFor(keptGrid, batchBlacks) : '';
-      if (!mountedRef.current) return;
+      // runningRef stays set across this check: the loading toast is still showing, and a close
+      // now must dismiss it (#111).
+      const checked = successCount > 0 ? await shortEntriesFor(keptGrid, batchBlacks) : '';
+      if (!mountedRef.current) return; // the unmount dismissed the loading toast
+      const shortText = docIdRef.current === requestDocId ? checked : '';
+      setApplyingAll(false);
+      runningRef.current = false;
       if (successCount > 0) {
         toast.success(`Applied ${successCount} theme words successfully${addedText}!${shortText}${skippedText}`, {
           id: 'apply-all',
@@ -450,7 +467,7 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
         toast.error(`Could not apply any theme words${skippedText}`, { id: 'apply-all' });
       }
     } finally {
-      onBatchEnd?.(batchToken);
+      endBatch();
     }
   };
 
