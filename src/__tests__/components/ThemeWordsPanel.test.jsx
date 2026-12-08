@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
-import ThemeWordsPanel, { SUGGESTION_REFETCH_DEBOUNCE_MS } from '../../components/ThemeWordsPanel';
+import ThemeWordsPanel, { SUGGESTION_REFETCH_DEBOUNCE_MS, shortEntriesText } from '../../components/ThemeWordsPanel';
 import { api } from '../../api/client';
 import { createEmptyGrid, emptyGrid15x15 } from '../fixtures/gridFixtures';
 import { http, HttpResponse } from 'msw';
@@ -921,6 +921,27 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     ]);
   });
 
+  // #111 (option A): the summary names the empty short entries the applies left that are still
+  // open at the end. ALPHA's reply leaves (8, 4) and (2, 1); BETA's reply has filled (2, 1)
+  // (gridWith(2) writes row 1, col 0) and repeats (8, 4), which is listed once.
+  it('the summary lists the short entries still open at the end, each once', async () => {
+    let applied = 0;
+    server.use(
+      http.post('/api/theme/apply-placement', async () => {
+        applied += 1;
+        return HttpResponse.json({
+          grid: gridWith(applied),
+          short_entries: applied === 1 ? [[[7, 3]], [[1, 0]]] : [[[7, 3]]],
+        });
+      })
+    );
+    await showList(['ALPHA', 'BETA']);
+    await clickApplyAll();
+    expect(await summaries(toast.success)).toEqual([
+      'Applied 2 theme words successfully! Left 1 entry shorter than 3 letters at (8, 4): black it out before filling.',
+    ]);
+  });
+
   // spec 0.2.24 §3.8 (#106): hovering a suggestion previews nothing, so the help text says so by
   // not promising it.
   it('the suggestions help text names the Apply button and promises no hover preview', async () => {
@@ -1238,6 +1259,20 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Applied ALPHA to grid'));
     });
 
+    it('single Apply: the toast names the short entries the reply reports (#111)', async () => {
+      const onApply = vi.fn().mockReturnValue(APPLIED);
+      const applySpy = await setup(['ALPHA'], onApply);
+      applySpy.mockImplementation(async () => ({ grid: gridWith(1), short_entries: [[[7, 3]], [[7, 11]]] }));
+      await act(async () => {
+        screen.getByRole('button', { name: /apply this placement/i }).click();
+      });
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(
+          'Applied ALPHA to grid. Left 2 entries shorter than 3 letters at (8, 4), (8, 12): black them out before filling.'
+        )
+      );
+    });
+
     it('Apply All: the dropped word is not counted, the loop stops, and no summary toast shows', async () => {
       const onApply = vi.fn().mockReturnValueOnce(APPLIED).mockReturnValue(false);
       const applySpy = await setup(['ALPHA', 'BETA', 'GAMMA'], onApply);
@@ -1443,5 +1478,21 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     await waitFor(() => expect(api.themeApplyPlacement).toHaveBeenCalledTimes(1));
     expect(onBatchBegin).not.toHaveBeenCalled();
     expect(onBatchEnd).not.toHaveBeenCalled();
+  });
+});
+
+// #111 (option A): the text both apply toasts append for the reply's short_entries.
+describe('shortEntriesText', () => {
+  it('is empty with no entries', () => {
+    expect(shortEntriesText(undefined)).toBe('');
+    expect(shortEntriesText([])).toBe('');
+  });
+  it('names each entry by its first cell, 1-based, singular and plural', () => {
+    expect(shortEntriesText([[[7, 3]]])).toBe(
+      ' Left 1 entry shorter than 3 letters at (8, 4): black it out before filling.'
+    );
+    expect(shortEntriesText([[[7, 3]], [[0, 13], [0, 14]]])).toBe(
+      ' Left 2 entries shorter than 3 letters at (8, 4), (1, 14): black them out before filling.'
+    );
   });
 });

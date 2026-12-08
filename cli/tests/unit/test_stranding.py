@@ -42,3 +42,14 @@ def test_existing_black_ends_the_run_and_crossing_direction_counts():
     is_black, has_letter = _fns(rows)
     # black at (2,2): the run up is (1,2) only (stopped by (0,2)), and it holds A
     assert stranded_runs(5, {(2, 2)}, is_black, has_letter) == [((2, 2), [(1, 2)])]
+
+
+def test_empty_short_entries_dedupes_and_skips_lettered():
+    from cli.src.core.stranding import empty_short_entries
+
+    rows = [".....", ".....", ".....", ".....", "B...."]
+    is_black, has_letter = _fns(rows)
+    # (0,1) and (0,3) leave (0,2) between them (reported from both sides, listed once),
+    # (0,0) and (0,4) as 1-cell runs; (3,0)'s down run (4,0) holds B, so it is not listed
+    out = empty_short_entries(5, {(0, 1), (0, 3), (3, 0)}, is_black, has_letter)
+    assert out == [[(0, 0)], [(0, 2)], [(0, 4)]]
