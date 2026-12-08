@@ -773,7 +773,7 @@ function App() {
 
   // novice-readiness spec 0.2.8 §3.8 (F1, F4, PD-6-G12): a reply for a replaced document is
   // dropped, as Verify and Clean do; the rest is merged against the grid it was sent from.
-  // Returns { applied: true, addedBlackSquares } when it wrote the grid, false when a gate
+  // Returns { applied: true, addedBlackSquares, grid } when it wrote the grid, false when a gate
   // dropped the reply. addedBlackSquares (spec 0.2.24 §3.8, #104) counts the server's added
   // black squares this merge writes, so a listed cell the user changed in flight is left out.
   const handleThemeWordApplied = useCallback((updatedGrid, placement, { sentGrid, docId: requestDocId, addedBlackSquares = [] }) => {
@@ -789,7 +789,10 @@ function App() {
 
     const addedText = added > 0 ? ` (added ${added} black square${added === 1 ? '' : 's'})` : '';
     pushToast({ kind: 'info', message: `Applied "${placement.word}" to grid!${addedText}` });
-    return { applied: true, addedBlackSquares: added };
+    // #111: the merged grid, as this call computes it from the live grid, so the panel judges the
+    // short entries the reply reports against what App keeps (a square the user blacked out in
+    // flight is no longer one to report).
+    return { applied: true, addedBlackSquares: added, grid: writeAppliedTheme(gridRef.current, updatedGrid, sentGrid) };
   }, [pushToast, recordStep]);
 
   const handleGridImport = useCallback((importedData) => {
