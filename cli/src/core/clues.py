@@ -107,7 +107,8 @@ def clue_statuses(grid: Grid, clues: Dict[str, Dict[str, str]]) -> Dict[str, str
     """Status (ok, stale, orphaned) of each clue key; `clues` must be validated.
 
     Entries come from get_word_slots(min_length=2) with `.` read as `?`
-    (spec 3.2). get_clue_positions is not used: it hides 2-letter entries.
+    (spec 3.2). get_clue_positions is not used. It hid 2-letter entries until
+    audit S3 (ledger row S3-5), and it carries no pattern, which this needs.
     """
     entries = {(s["row"], s["col"], s["direction"]): s["pattern"].replace(".", "?") for s in grid.get_word_slots(min_length=2)}
     statuses = {}
