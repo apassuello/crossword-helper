@@ -548,3 +548,14 @@ class TestThemePlacementEdgeCases:
     def test_short_entries_rejects_missing_fields(self, app_client):
         response = app_client.post("/api/theme/short-entries", json={"grid": []})
         assert response.status_code == 400
+
+    def test_short_entries_internal_error_is_a_500(self, app_client, monkeypatch):
+        """An unexpected failure in the check is reported as INTERNAL_ERROR, not raised."""
+
+        def boom(*_args):
+            raise RuntimeError("check failed")
+
+        monkeypatch.setattr("backend.api.theme_routes.short_entries_left", boom)
+        response = app_client.post("/api/theme/short-entries", json={"grid": [], "black_squares": []})
+        assert response.status_code == 500
+        assert "check failed" in response.get_data(as_text=True)
