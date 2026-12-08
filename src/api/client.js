@@ -139,6 +139,16 @@ export const api = {
     return post('/api/clues/check', clean({ size, grid, clues }));
   },
 
+  // #114: the CLI owns the grid file. Import sends the file's text unparsed; export returns
+  // `{ content }`, the file's text as the CLI wrote it.
+  importGrid({ text }) {
+    return post('/api/grid/import', { text });
+  },
+
+  exportGrid({ size, grid, clues }) {
+    return post('/api/grid/export', clean({ size, grid, clues }));
+  },
+
   validateGrid({ grid, gridSize }) {
     return post('/api/grid/validate', clean({ grid, grid_size: gridSize }));
   },

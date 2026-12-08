@@ -2,34 +2,61 @@ import React, { useState } from 'react';
 // PDF, .puz and Include-clues are not rendered (novice-readiness spec 0.2.7 §3.1 (G10)).
 import './ExportPanel.scss';
 import ProgressIndicator from './ProgressIndicator';
+import { api } from '../api/client';
 
 function ExportPanel({ grid, gridSize, numbering, clues }) {
   const [exportFormat, setExportFormat] = useState('json');
   const [preview, setPreview] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [error, setError] = useState(null);
+
+  const buildGridData = () => ({
+    size: gridSize,
+    grid: grid.map(row => row.map(cell =>
+      cell.isBlack ? '#' : (cell.letter || '.')
+    )),
+    numbering: numbering,
+    // Decision 7 (clue-authoring spec 0.1.4, section 1), section 3.5 "browser export": the file
+    // always carries the clues, `{}` when there are none.
+    clues: clues || {}
+  });
+
+  /**
+   * The JSON grid file's text, written by the CLI (#114): the browser does not serialize the
+   * format. Resolves to null after showing the error when the export is refused or fails.
+   */
+  const fetchJsonFile = async (gridData) => {
+    try {
+      const { content } = await api.exportGrid({
+        size: gridData.size,
+        grid: gridData.grid,
+        clues: gridData.clues,
+      });
+      return content;
+    } catch (err) {
+      const message = err && err.message;
+      setError(err && err.status === 400 ? message : `Could not export the grid: ${message}.`);
+      return null;
+    }
+  };
 
   const handleExport = async () => {
     if (!grid || isExporting) return;
 
     setIsExporting(true);
+    setError(null);
+    const gridData = buildGridData();
 
-    const gridData = {
-      size: gridSize,
-      grid: grid.map(row => row.map(cell =>
-        cell.isBlack ? '#' : (cell.letter || '.')
-      )),
-      numbering: numbering,
-      // Decision 7 (clue-authoring spec 0.1.4, section 1), section 3.5 "browser export": the file
-      // always carries the clues, `{}` when there are none.
-      clues: clues || {}
-    };
+    if (exportFormat === 'json') {
+      const json = await fetchJsonFile(gridData);
+      if (json !== null) downloadFile('crossword.json', json, 'application/json');
+      setIsExporting(false);
+      return;
+    }
 
     // Add a small delay to show the progress indicator
     setTimeout(() => {
-      if (exportFormat === 'json') {
-        const json = JSON.stringify(gridData, null, 2);
-        downloadFile('crossword.json', json, 'application/json');
-      } else if (exportFormat === 'html') {
+      if (exportFormat === 'html') {
         const html = generateHTML(gridData);
         downloadFile('crossword.html', html, 'text/html');
       } else if (exportFormat === 'text') {
@@ -122,22 +149,15 @@ function ExportPanel({ grid, gridSize, numbering, clues }) {
     return text;
   };
 
-  const handlePreview = () => {
+  const handlePreview = async () => {
     if (!grid) return;
 
-    const gridData = {
-      size: gridSize,
-      grid: grid.map(row => row.map(cell =>
-        cell.isBlack ? '#' : (cell.letter || '.')
-      )),
-      numbering: numbering,
-      // Decision 7 (clue-authoring spec 0.1.4, section 1), section 3.5 "browser export": the file
-      // always carries the clues, `{}` when there are none.
-      clues: clues || {}
-    };
+    setError(null);
+    const gridData = buildGridData();
 
     if (exportFormat === 'json') {
-      setPreview(JSON.stringify(gridData, null, 2));
+      const json = await fetchJsonFile(gridData);
+      setPreview(json);
     } else if (exportFormat === 'text') {
       setPreview(generateText(gridData));
     } else {
@@ -181,6 +201,12 @@ function ExportPanel({ grid, gridSize, numbering, clues }) {
             size="medium"
             color="primary"
           />
+        </div>
+      )}
+
+      {error && (
+        <div className="error-message" role="alert">
+          <strong>Error:</strong> {error}
         </div>
       )}
 

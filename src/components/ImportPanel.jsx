@@ -3,7 +3,6 @@ import './ImportPanel.scss';
 import ProgressIndicator from './ProgressIndicator';
 import InlineConfirm from './bench/InlineConfirm';
 import { api } from '../api/client';
-import { IMPORT_MIN_SIZE, IMPORT_MAX_SIZE } from '../lib/gridSizes';
 
 // novice-readiness spec 0.2.8 §3.2 Import (Q2): same text as New grid and Open saved.
 const REPLACE_MESSAGE = 'Replace the current grid? Unsaved changes are lost.';
@@ -22,6 +21,9 @@ function ImportPanel({
   const [isProcessing, setIsProcessing] = useState(false);
   const [confirmingReplace, setConfirmingReplace] = useState(false);
   const fileInputRef = useRef(null);
+  // Counts file checks; a reply that is not the latest check's is dropped, so an older, slower
+  // check can never replace a newer preview or error.
+  const checkSeq = useRef(0);
 
   /**
    * Convert CLI grid format to frontend format
@@ -58,61 +60,29 @@ function ImportPanel({
   };
 
   /**
-   * Validate and parse imported JSON
+   * Check a grid file's text with the CLI and show its preview (#114). The browser parses and
+   * validates nothing: `api.importGrid` returns the CLI's normalized `{size, grid}` and, when the
+   * file has the key, its `clues` unchecked; those are checked after the confirm (spec 3.5).
    */
-  const validateImportedData = (data) => {
-    // Check required fields
-    if (!data.size || !data.grid) {
-      throw new Error('Invalid grid data: missing "size" or "grid" fields');
+  const checkFileText = async (text) => {
+    const seq = ++checkSeq.current;
+    try {
+      const reply = await api.importGrid({ text });
+      if (seq !== checkSeq.current) return;
+      const data = { size: reply.size, grid: reply.grid, numbering: {} };
+      // Decision 7 (clue-authoring spec 0.1.4, section 1), section 3.5 "browser import": `clues` is
+      // carried only when the file had the key, with the raw value (`null` included), so
+      // `'clues' in data` tells a checked import from one with no clues. The CLI validates it.
+      if ('clues' in reply) data.clues = reply.clues;
+      const previewText = `Size: ${data.size}×${data.size}\nCells: ${data.size * data.size}\nFilled: ${countFilledCells(data.grid)}`;
+      setPreview({ text: previewText, data });
+    } catch (err) {
+      if (seq !== checkSeq.current) return;
+      const message = err && err.message;
+      setError(err && err.status === 400 ? message : `Could not check the file: ${message}.`);
+      setPreview(null);
     }
-
-    // Validate size
-    const size = parseInt(data.size);
-    if (isNaN(size) || size < IMPORT_MIN_SIZE || size > IMPORT_MAX_SIZE) {
-      throw new Error(
-        `Invalid grid size: ${data.size}. Must be between ${IMPORT_MIN_SIZE} and ${IMPORT_MAX_SIZE}.`
-      );
-    }
-
-    // Validate grid is array
-    if (!Array.isArray(data.grid)) {
-      throw new Error('Invalid grid data: "grid" must be an array');
-    }
-
-    // Validate grid dimensions
-    if (data.grid.length !== size) {
-      throw new Error(`Grid height (${data.grid.length}) doesn't match size (${size})`);
-    }
-
-    for (let i = 0; i < data.grid.length; i++) {
-      if (!Array.isArray(data.grid[i])) {
-        throw new Error(`Grid row ${i} is not an array`);
-      }
-      if (data.grid[i].length !== size) {
-        throw new Error(`Grid row ${i} has ${data.grid[i].length} cells, expected ${size}`);
-      }
-    }
-
-    // Validate cell format (must be strings)
-    for (let row = 0; row < size; row++) {
-      for (let col = 0; col < size; col++) {
-        const cell = data.grid[row][col];
-        if (typeof cell !== 'string') {
-          throw new Error(`Invalid cell at (${row}, ${col}): must be a string, got ${typeof cell}`);
-        }
-        // Valid values: '#' (black), '.' (empty), or A-Z (letter)
-        if (cell !== '#' && cell !== '.' && cell !== '' && !/^[A-Z]$/.test(cell)) {
-          throw new Error(`Invalid cell value at (${row}, ${col}): "${cell}". Must be '#', '.', or A-Z.`);
-        }
-      }
-    }
-
-    const validated = { size, grid: data.grid, numbering: data.numbering || {} };
-    // Decision 7 (clue-authoring spec 0.1.4, section 1), section 3.5 "browser import": `clues` is
-    // carried only when the file had the key, with the raw value (`null` included), so
-    // `'clues' in validated` tells a checked import from one with no clues. The CLI validates it.
-    if ('clues' in data) validated.clues = data.clues;
-    return validated;
+    setIsProcessing(false);
   };
 
   /**
@@ -133,25 +103,7 @@ function ImportPanel({
     setPreview(null);
 
     const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const jsonText = e.target.result;
-        const data = JSON.parse(jsonText);
-        const validated = validateImportedData(data);
-
-        // Generate preview
-        const previewText = `Size: ${validated.size}×${validated.size}\nCells: ${validated.size * validated.size}\nFilled: ${countFilledCells(validated.grid)}`;
-        setPreview({
-          text: previewText,
-          data: validated
-        });
-        setIsProcessing(false);
-      } catch (err) {
-        setError(`Failed to parse file: ${err.message}`);
-        setPreview(null);
-        setIsProcessing(false);
-      }
-    };
+    reader.onload = (e) => checkFileText(e.target.result);
 
     reader.onerror = () => {
       setError('Failed to read file');
@@ -174,22 +126,7 @@ function ImportPanel({
     setError(null);
     setPreview(null);
 
-    try {
-      const data = JSON.parse(jsonInput);
-      const validated = validateImportedData(data);
-
-      // Generate preview
-      const previewText = `Size: ${validated.size}×${validated.size}\nCells: ${validated.size * validated.size}\nFilled: ${countFilledCells(validated.grid)}`;
-      setPreview({
-        text: previewText,
-        data: validated
-      });
-      setIsProcessing(false);
-    } catch (err) {
-      setError(`Invalid JSON: ${err.message}`);
-      setPreview(null);
-      setIsProcessing(false);
-    }
+    checkFileText(jsonInput);
   };
 
   /**

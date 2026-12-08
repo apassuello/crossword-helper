@@ -197,6 +197,104 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /grid/import:
+    post:
+      tags:
+        - Core Operations
+      summary: Grid file import check
+      description: |
+        Check an imported grid file (#114). The browser sends the file's text
+        unparsed; the CLI (`import-grid`) parses and validates it and returns
+        the grid normalized, with every empty cell as `.`. `clues` is returned
+        exactly as the file had it (null included) when the file has the key,
+        and is not checked here: the browser checks it with `/clues/check`
+        after the replacement confirm.
+      operationId: importGrid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GridImportRequest'
+      responses:
+        '200':
+          description: File accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GridImportResponse'
+        '400':
+          description: |
+            Bad request. Code `INVALID_GRID` with the CLI's message when it
+            refuses the file, or `The grid file is too large to import`;
+            `MISSING_PARAMETER` when `text` is not a string; plus the usual
+            content-type and JSON codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Code `TIMEOUT`, message `Grid import timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Code `INTERNAL_ERROR`. Message `Grid import returned unreadable
+            output` when the CLI output cannot be read, otherwise
+            `Grid import failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /grid/export:
+    post:
+      tags:
+        - Core Operations
+      summary: Grid file JSON export
+      description: |
+        The web app's grid file, written by the CLI (`export --format json`,
+        #114): `size`, `grid`, `numbering` (keyed `"row,col"`) and `clues`
+        (`{}` when there are none). The reply's `content` is the file's text,
+        which the browser downloads as it is.
+      operationId: exportGrid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClueCheckRequest'
+      responses:
+        '200':
+          description: The file's text
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GridExportResponse'
+        '400':
+          description: |
+            Bad request. Code `INVALID_GRID` when request validation fails or
+            the CLI refuses the grid or clues, with its message; plus the usual
+            content-type and JSON codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Code `TIMEOUT`, message `Grid export timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Code `INTERNAL_ERROR`, message `Grid export failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /normalize:
     post:
       tags:
@@ -1823,6 +1921,35 @@ components:
           nullable: true
           additionalProperties: true
           description: Clue records keyed by "row,col,direction"; validated by the CLI
+
+    GridImportRequest:
+      type: object
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          description: The grid file's contents, unparsed
+
+    GridImportResponse:
+      type: object
+      properties:
+        size:
+          type: integer
+        grid:
+          $ref: '#/components/schemas/Grid'
+        clues:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Present only when the file has the key; unchecked
+
+    GridExportResponse:
+      type: object
+      properties:
+        content:
+          type: string
+          description: The grid file's text, as the CLI wrote it
 
     ClueCheckResponse:
       type: object

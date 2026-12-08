@@ -13,6 +13,7 @@ import click
 
 from .core.clues import CluesError, carry_clues, clue_statuses, engine_clues, validate_clues
 from .core.grid import Grid
+from .core.grid_file import GridFileError, read_grid_document, write_grid_document
 from .core.numbering import GridNumbering
 from .core.validator import GridValidator
 from .export.html_exporter import HTMLExporter
@@ -1716,11 +1717,11 @@ def show(grid_file: str, format: str, allow_nonstandard: bool):
 @click.option(
     "--format",
     "-f",
-    type=click.Choice(["html"]),
+    type=click.Choice(["html", "json"]),
     default="html",
-    help="Export format (html)",
+    help="Export format: html (printable page) or json (the web app's grid file)",
 )
-@click.option("--output", "-o", type=click.Path(), required=True, help="Output file path")
+@click.option("--output", "-o", type=click.Path(), required=True, help="Output file path ('-' for stdout with json)")
 @click.option("--title", "-t", default="Crossword Puzzle", help="Puzzle title")
 @click.option(
     "--allow-nonstandard",
@@ -1729,17 +1730,72 @@ def show(grid_file: str, format: str, allow_nonstandard: bool):
     help="Allow non-standard grid sizes (not 11/15/21)",
 )
 def export(grid_file: str, format: str, output: str, title: str, allow_nonstandard: bool):
-    """Export a crossword grid to various formats."""
-    # Load grid
-    _, grid = _load_grid_or_exit(grid_file, allow_nonstandard=allow_nonstandard)
+    """
+    Export a crossword grid to various formats.
 
-    # Export based on format
+    json writes the web app's grid file: size, grid, numbering and the input's clues
+    ({} when it has none), the file the Import tool reads back (#114). With -o -, the
+    file goes to stdout and nothing else is printed there.
+
+    Examples:
+        crossword export grid.json -o puzzle.html
+        crossword export grid.json --format json -o crossword.json
+    """
+    data, grid = _load_grid_or_exit(grid_file, allow_nonstandard=allow_nonstandard)
+
     if format == "html":
         HTMLExporter.export_to_file(grid, output, title)
         click.echo(f"✓ Exported to HTML: {output}")
-    else:
-        click.echo(f"Format {format} not yet supported", err=True)
+        return
+
+    # json: the CLI writer of the grid file (CLAUDE.md, "Grid JSON is a CLI<->web-app
+    # contract"), carrying the input's clues as spec section 3.5 requires of every writer.
+    try:
+        document = write_grid_document(grid, data.get("clues"))
+    except CluesError as e:
+        click.echo(click.style(f"Error: {e}", fg="red"), err=True)
         sys.exit(1)
+    text = json.dumps(document, indent=2)
+    if output == "-":
+        click.echo(text)
+        return
+    with open(output, "w") as f:
+        f.write(text + "\n")
+    click.echo(f"✓ Exported to JSON: {output}")
+
+
+@cli.command("import-grid")
+@click.argument("grid_file", type=click.Path(exists=True))
+def import_grid(grid_file: str):
+    """
+    Check a web-app grid file for import and print it normalized.
+
+    The Import tool's file check (#114): a JSON object with "size" (3 to 25) and
+    "grid" (size rows of size cells, each '#', '.', '' or one letter A-Z). Prints one
+    JSON object, with or without errors: {"success": true, "size", "grid", and "clues"
+    exactly as the file had it when it has that key}, or {"success": false, "error"}
+    with exit 1. Empty cells come back as '.'. Clues are not checked here: the web app
+    checks them with `clues check` after the replacement confirm (clue-authoring spec
+    0.1.4, section 3.5).
+
+    Example:
+        crossword import-grid crossword.json
+    """
+    try:
+        with open(grid_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        document = read_grid_document(data)
+    except json.JSONDecodeError as e:
+        click.echo(json.dumps({"success": False, "error": f"Invalid JSON: {e}"}))
+        sys.exit(1)
+    except (OSError, UnicodeDecodeError) as e:
+        click.echo(json.dumps({"success": False, "error": f"Cannot read {grid_file}: {e}"}))
+        sys.exit(1)
+    except GridFileError as e:
+        click.echo(json.dumps({"success": False, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps({"success": True, **document}))
 
 
 @cli.command()

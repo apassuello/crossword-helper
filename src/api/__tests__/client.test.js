@@ -290,3 +290,54 @@ describe('api.checkClues (spec 3.6)', () => {
     expect(caught.message).toBe('Invalid clues: must be an object.');
   });
 });
+
+// #114: the grid file goes through the CLI. Appended as its own block.
+describe('api.importGrid and api.exportGrid (#114)', () => {
+  let fetchMock;
+  const grid = [
+    ['C', 'A', 'T'],
+    ['.', '#', '.'],
+    ['.', '.', '.'],
+  ];
+
+  beforeEach(() => {
+    fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('importGrid POSTs exactly {text} to /api/grid/import, the text unparsed', async () => {
+    const text = '{"size": 3,  "grid": []}\n';
+    fetchMock.mockResolvedValue(res({ size: 3, grid }));
+    const out = await api.importGrid({ text });
+    const [url, opts] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/grid/import');
+    expect(opts.method).toBe('POST');
+    expect(JSON.parse(opts.body)).toEqual({ text });
+    expect(out).toEqual({ size: 3, grid });
+  });
+
+  it('importGrid rejects with the 400 message as an ApiError', async () => {
+    fetchMock.mockResolvedValue(
+      res({ error: { code: 'INVALID_GRID', message: 'Invalid grid size: 2.' } }, 400)
+    );
+    await expect(api.importGrid({ text: '{}' })).rejects.toMatchObject({
+      status: 400,
+      message: 'Invalid grid size: 2.',
+    });
+  });
+
+  it('exportGrid POSTs exactly {size, grid, clues} to /api/grid/export and returns {content}', async () => {
+    const clues = { '0,0,across': { text: 'Feline', answer: 'CAT' } };
+    fetchMock.mockResolvedValue(res({ content: '{}\n' }));
+    const out = await api.exportGrid({ size: 3, grid, clues });
+    const [url, opts] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/grid/export');
+    expect(JSON.parse(opts.body)).toEqual({ size: 3, grid, clues });
+    expect(out).toEqual({ content: '{}\n' });
+  });
+});

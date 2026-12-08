@@ -5,7 +5,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ImportPanel from '../../components/ImportPanel';
 import { ApiError } from '../../api/client';
-import { stubCheckClues, deferred } from '../importExportHelpers';
+import { stubCheckClues, deferred, inAct } from '../importExportHelpers';
 
 const json = JSON.stringify({ size: 3, grid: [['C', 'A', 'T'], ['.', '.', '.'], ['.', '.', '.']] });
 
@@ -15,7 +15,7 @@ const openConfirm = async (props) => {
   const view = render(<ImportPanel onImport={onImport} currentGridSize={3} gridHasContent {...props} />);
   await user.click(screen.getByRole('button', { name: /paste json/i }));
   fireEvent.change(screen.getByLabelText(/paste json data/i), { target: { value: json } });
-  await user.click(screen.getByRole('button', { name: /validate json/i }));
+  await inAct(() => user.click(screen.getByRole('button', { name: /validate json/i })));
   await user.click(await screen.findByRole('button', { name: /import grid/i }));
   return { user, onImport, view };
 };
@@ -58,7 +58,7 @@ const arrive = async (text, props = {}) => {
   const view = render(<ImportPanel onImport={onImport} currentGridSize={3} {...props} />);
   await user.click(screen.getByRole('button', { name: /paste json/i }));
   fireEvent.change(screen.getByLabelText(/paste json data/i), { target: { value: text } });
-  await user.click(screen.getByRole('button', { name: /validate json/i }));
+  await inAct(() => user.click(screen.getByRole('button', { name: /validate json/i })));
   await screen.findByRole('button', IMPORT_BTN);
   return { user, onImport, view };
 };

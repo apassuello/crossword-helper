@@ -7,6 +7,7 @@
  * (nothing at RED, the real method after GREEN), so other tests never see the stub.
  */
 import { vi } from 'vitest';
+import { act } from '@testing-library/react';
 import { api } from '../api/client';
 
 export const deferred = () => {
@@ -65,3 +66,15 @@ export function captureDownloads() {
     },
   };
 }
+
+/**
+ * Run `fn` (a click that starts an API call) inside an async `act`, and let the reply land there
+ * too, so the panel's state updates after the call are wrapped and print no act() warning. The
+ * pause covers MSW's few ticks; a test that controls the reply with `deferred` resolves it the
+ * same way.
+ */
+export const inAct = (fn, ms = 25) =>
+  act(async () => {
+    await fn();
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });

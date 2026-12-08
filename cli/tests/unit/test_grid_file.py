@@ -1,0 +1,214 @@
+"""
+The web app's grid file (#114): ``read_grid_document``, ``write_grid_document`` and the
+``import-grid`` and ``export --format json`` commands.
+
+The import rules are the ones ``docs/user-guide/reference/file-formats.md`` states for
+the Import tool, which the browser enforced before #114 moved them here. Each refusal
+row is a file that ``Grid.from_dict`` alone would accept or crash on, or a rule it does
+not have, so the rows pin what this module adds.
+"""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+from src.cli import cli
+from src.core.clues import CluesError
+from src.core.grid import Grid
+from src.core.grid_file import IMPORT_MAX_SIZE, IMPORT_MIN_SIZE, GridFileError, read_grid_document, write_grid_document
+
+
+def _grid(size, cell="."):
+    return [[cell] * size for _ in range(size)]
+
+
+CAT = {"size": 3, "grid": [["C", "A", "T"], ["", "#", "."], [".", ".", "."]]}
+
+
+class TestReadGridDocument:
+    def test_a_valid_file_comes_back_with_empty_cells_as_dots(self):
+        assert read_grid_document(CAT) == {
+            "size": 3,
+            "grid": [["C", "A", "T"], [".", "#", "."], [".", ".", "."]],
+        }
+
+    def test_numbering_and_other_keys_are_not_carried(self):
+        doc = read_grid_document({**CAT, "numbering": {"0,0": 1}, "black_squares": 1})
+        assert set(doc) == {"size", "grid"}
+
+    @pytest.mark.parametrize("clues", [{"0,0,across": {"text": "Feline", "answer": "CAT"}}, {}, None, "junk"])
+    def test_clues_are_carried_unchecked_exactly_when_the_key_is_present(self, clues):
+        """Spec 3.5: the key's presence (null included) decides the later clue check."""
+        assert read_grid_document({**CAT, "clues": clues})["clues"] == clues
+
+    def test_no_clues_key_gives_no_clues_key(self):
+        assert "clues" not in read_grid_document(CAT)
+
+    @pytest.mark.parametrize("size", [IMPORT_MIN_SIZE, 11, 13, IMPORT_MAX_SIZE])
+    def test_every_size_in_the_range_is_accepted(self, size):
+        assert read_grid_document({"size": size, "grid": _grid(size)})["size"] == size
+
+    @pytest.mark.parametrize(
+        "data,message",
+        [
+            ([1, 2], "must hold a JSON object, got list"),
+            ({"grid": _grid(3)}, 'missing "size" or "grid"'),
+            ({"size": 3}, 'missing "size" or "grid"'),
+            ({"size": IMPORT_MIN_SIZE - 1, "grid": _grid(2)}, "Invalid grid size: 2"),
+            ({"size": IMPORT_MAX_SIZE + 1, "grid": _grid(26)}, "Invalid grid size: 26"),
+            ({"size": "3", "grid": _grid(3)}, "Invalid grid size: '3'"),
+            ({"size": 3.0, "grid": _grid(3)}, "Invalid grid size: 3.0"),
+            ({"size": True, "grid": _grid(3)}, "Invalid grid size: True"),
+            ({"size": 3, "grid": 5}, '"grid" must be an array'),
+            ({"size": 3, "grid": None}, '"grid" must be an array'),
+            ({"size": 3, "grid": _grid(2)}, "Grid must be 3×3, got 2 rows"),
+            ({"size": 3, "grid": [["."] * 3, ["."] * 2, ["."] * 3]}, "Grid row 1 must have 3 columns, got 2"),
+            ({"size": 3, "grid": [["."] * 3, ".", ["."] * 3]}, "Grid row 1 must have 3 columns"),
+            ({"size": 3, "grid": [[".", 7, "."], ["."] * 3, ["."] * 3]}, "Grid cell (0, 1) must be a string"),
+            ({"size": 3, "grid": [[".", "AB", "."], ["."] * 3, ["."] * 3]}, "Grid cell (0, 1) must be a single letter"),
+            # Grid.from_dict accepts these two; the importer does not.
+            ({"size": 3, "grid": [[".", ".", "c"], ["."] * 3, ["."] * 3]}, "Invalid cell value at (0, 2): 'c'"),
+            ({"size": 3, "grid": [["."] * 3, ["?", ".", "."], ["."] * 3]}, "Invalid cell value at (1, 0): '?'"),
+        ],
+    )
+    def test_refusals_name_the_rule(self, data, message):
+        with pytest.raises(GridFileError) as ei:
+            read_grid_document(data)
+        assert message in str(ei.value)
+
+    def test_a_refusal_is_a_value_error(self):
+        """GridFileError subclasses ValueError, so a caller catching ValueError still catches it."""
+        assert issubclass(GridFileError, ValueError)
+
+
+class TestWriteGridDocument:
+    def _grid(self):
+        return Grid.from_dict({"size": 3, "grid": [["C", "A", "T"], [".", "#", "."], [".", ".", "."]]}, strict_size=False)
+
+    def test_keys_are_in_the_browser_exports_order(self):
+        assert list(write_grid_document(self._grid(), {})) == ["size", "grid", "numbering", "clues"]
+
+    def test_numbering_is_keyed_row_comma_col_with_auto_number_values(self):
+        assert write_grid_document(self._grid(), {})["numbering"] == {"0,0": 1, "0,2": 2, "2,0": 3}
+
+    def test_grid_and_size(self):
+        doc = write_grid_document(self._grid(), {})
+        assert (doc["size"], doc["grid"]) == (3, [["C", "A", "T"], [".", "#", "."], [".", ".", "."]])
+
+    @pytest.mark.parametrize("given,written", [(None, {}), ({}, {})])
+    def test_no_clues_are_written_as_an_empty_map(self, given, written):
+        """Spec 3.5 browser export: the file always carries `clues`, {} when there are none."""
+        assert write_grid_document(self._grid(), given)["clues"] == written
+
+    def test_clues_are_written_unchanged_stale_ones_included(self):
+        clues = {"0,0,across": {"text": "Feline", "answer": "COT"}}
+        assert write_grid_document(self._grid(), clues)["clues"] == clues
+
+    def test_an_invalid_clue_map_is_refused(self):
+        with pytest.raises(CluesError):
+            write_grid_document(self._grid(), {"9,9,across": {"text": "x", "answer": "Y"}})
+
+
+class TestImportGridCommand:
+    def _run(self, tmp_path, text):
+        path = tmp_path / "in.json"
+        path.write_text(text, encoding="utf-8")
+        result = CliRunner().invoke(cli, ["import-grid", str(path)])
+        return result.exit_code, json.loads(result.output)
+
+    def test_success_prints_one_json_object_and_exits_zero(self, tmp_path):
+        code, out = self._run(tmp_path, json.dumps({**CAT, "clues": None}))
+        assert (code, out) == (
+            0,
+            {"success": True, "size": 3, "grid": [["C", "A", "T"], [".", "#", "."], [".", ".", "."]], "clues": None},
+        )
+
+    def test_a_refused_file_exits_one_with_the_message(self, tmp_path):
+        code, out = self._run(tmp_path, json.dumps({"size": 2, "grid": _grid(2)}))
+        assert (code, out["success"]) == (1, False)
+        assert out["error"].startswith("Invalid grid size: 2")
+
+    def test_malformed_json_exits_one(self, tmp_path):
+        code, out = self._run(tmp_path, "{oops")
+        assert (code, out["success"]) == (1, False)
+        assert out["error"].startswith("Invalid JSON: ")
+
+    def test_a_file_that_is_not_utf8_exits_one(self, tmp_path):
+        path = tmp_path / "in.json"
+        path.write_bytes(b"\xff\xfe{")
+        result = CliRunner().invoke(cli, ["import-grid", str(path)])
+        out = json.loads(result.output)
+        assert (result.exit_code, out["success"]) == (1, False)
+        assert out["error"].startswith("Cannot read ")
+
+
+class TestExportJsonCommand:
+    def _input(self, tmp_path, doc):
+        path = tmp_path / "in.json"
+        path.write_text(json.dumps(doc))
+        return str(path)
+
+    def test_stdout_holds_only_the_document(self, tmp_path):
+        src = self._input(tmp_path, {**CAT, "clues": {"0,0,across": {"text": "Feline", "answer": "CAT"}}})
+        result = CliRunner().invoke(cli, ["export", src, "--format", "json", "-o", "-", "--allow-nonstandard"])
+        assert result.exit_code == 0, result.output
+        assert json.loads(result.output) == {
+            "size": 3,
+            "grid": [["C", "A", "T"], [".", "#", "."], [".", ".", "."]],
+            "numbering": {"0,0": 1, "0,2": 2, "2,0": 3},
+            "clues": {"0,0,across": {"text": "Feline", "answer": "CAT"}},
+        }
+
+    def test_an_input_with_no_clues_exports_an_empty_map(self, tmp_path):
+        src = self._input(tmp_path, CAT)
+        result = CliRunner().invoke(cli, ["export", src, "--format", "json", "-o", "-", "--allow-nonstandard"])
+        assert json.loads(result.output)["clues"] == {}
+
+    def test_writes_a_file_with_o(self, tmp_path):
+        src = self._input(tmp_path, CAT)
+        out = tmp_path / "out.json"
+        result = CliRunner().invoke(cli, ["export", src, "--format", "json", "-o", str(out), "--allow-nonstandard"])
+        assert result.exit_code == 0, result.output
+        assert json.loads(out.read_text())["size"] == 3
+        assert "Exported to JSON" in result.output
+
+    def test_the_written_file_imports_back_unchanged(self, tmp_path):
+        """Round trip: what export writes, import-grid accepts with the same size, grid and clues."""
+        clues = {"0,0,across": {"text": "Feline", "answer": "CAT"}}
+        src = self._input(tmp_path, {**CAT, "clues": clues})
+        exported = CliRunner().invoke(cli, ["export", src, "--format", "json", "-o", "-", "--allow-nonstandard"]).output
+        doc = read_grid_document(json.loads(exported))
+        assert doc == {"size": 3, "grid": [["C", "A", "T"], [".", "#", "."], [".", ".", "."]], "clues": clues}
+
+    def test_an_invalid_clue_map_exits_one_with_the_message_on_stderr(self, tmp_path):
+        # A real subprocess, not CliRunner: stdout and stderr must be read apart, and
+        # CliRunner's way of splitting them differs across Click 8.1 and 8.2.
+        src = self._input(tmp_path, {**CAT, "clues": {"9,9,across": {"text": "x", "answer": "Y"}}})
+        cli_dir = Path(__file__).resolve().parents[2]
+        result = subprocess.run(
+            [sys.executable, str(cli_dir / "crossword"), "export", src, "--format", "json", "-o", "-", "--allow-nonstandard"],
+            capture_output=True,
+            text=True,
+            cwd=cli_dir,
+        )
+        assert result.returncode == 1
+        assert result.stdout == ""
+        assert result.stderr.startswith('Error: Invalid clue "9,9,across"')
+
+    def test_an_invalid_clue_map_exits_one_in_process(self, tmp_path):
+        """The same refusal through CliRunner, so the branch is measured in-process too."""
+        src = self._input(tmp_path, {**CAT, "clues": {"9,9,across": {"text": "x", "answer": "Y"}}})
+        result = CliRunner().invoke(cli, ["export", src, "--format", "json", "-o", "-", "--allow-nonstandard"])
+        assert result.exit_code == 1
+        assert 'Invalid clue "9,9,across"' in result.output
+
+    def test_html_is_still_the_default_format(self, tmp_path):
+        src = self._input(tmp_path, CAT)
+        out = tmp_path / "out.html"
+        result = CliRunner().invoke(cli, ["export", src, "-o", str(out), "--allow-nonstandard"])
+        assert result.exit_code == 0, result.output
+        assert "Exported to HTML" in result.output
+        assert out.read_text().lstrip().lower().startswith("<!doctype html")

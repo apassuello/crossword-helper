@@ -211,6 +211,17 @@ Content-type, JSON and empty-body failures reply as for `/number`. Errors use th
 
 ---
 
+## Grid File Import and Export
+
+**[SPEC]**
+`POST /grid/import` takes `{text}`, the grid file's contents unparsed, and relays
+`crossword import-grid`. `POST /grid/export` takes `{size, grid, clues}` and relays
+`crossword export --format json -o -`, replying `{content}`, the file's text (#114). The CLI owns
+the file format; the reply status codes and bodies are defined by `openapi.yaml`'s
+`/grid/import` and `/grid/export` entries.
+
+---
+
 ## Example Workflows
 
 **[NOTE]**

@@ -216,6 +216,36 @@ export const handlers = [
     });
   }),
 
+  // Grid file import (#114). Stands in for `crossword import-grid` on a well-formed file: the
+  // file's size and grid ('' read as '.'), and its `clues` exactly when the key is present. The
+  // CLI's refusals are pinned by the CLI and route tests; a test that needs one overrides this.
+  http.post(`${API_BASE}/grid/import`, async ({ request }) => {
+    const { text } = await request.json();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      return HttpResponse.json(
+        { error: { code: 'INVALID_GRID', message: `Invalid JSON: ${e.message}` } },
+        { status: 400 }
+      );
+    }
+    const reply = {
+      size: data.size,
+      grid: data.grid.map((row) => row.map((cell) => (cell === '' ? '.' : cell))),
+    };
+    if ('clues' in data) reply.clues = data.clues;
+    return HttpResponse.json(reply);
+  }),
+
+  // Grid file export (#114). Stands in for `crossword export --format json -o -`: the document
+  // in the CLI's key order. `numbering` is left empty here; the CLI tests pin its values.
+  http.post(`${API_BASE}/grid/export`, async ({ request }) => {
+    const { size, grid, clues } = await request.json();
+    const content = `${JSON.stringify({ size, grid, numbering: {}, clues: clues ?? {} }, null, 2)}\n`;
+    return HttpResponse.json({ content });
+  }),
+
   // Theme upload
   http.post(`${API_BASE}/theme/upload`, async ({ request }) => {
     const body = await request.json();
