@@ -8,7 +8,7 @@ and adaptive width adjustment.
 import logging
 import time
 from abc import ABC, abstractmethod
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from ...repeats import bad_completion, completed_words, in_word_list, open_crossings
 from ..state import BeamState
@@ -92,6 +92,10 @@ class BeamManager(BeamManagementStrategy):
         self.base_beam_width = base_beam_width
         self.debug_lcv = False
         self.debug_mac = False
+        # Ids of the slots this run fills (the orchestrator's all_slots). A crossing
+        # completed by a placement is recorded as filled only if it is one of them,
+        # so slots_filled stays comparable with total_slots. None means every slot.
+        self.fill_slot_ids: Optional[Set[Tuple[int, int, str]]] = None
 
     def expand_beam(
         self,
@@ -278,6 +282,17 @@ class BeamManager(BeamManagementStrategy):
                 # Update metadata
                 new_state.used_words.add(word)
                 new_state.used_words.update(w for _s, w in crossing_words)
+                # Record each crossing this word completed as filled. Its word is
+                # now in used_words, so the selection-time check for an already
+                # complete slot would otherwise read it as a repeat and kill the
+                # state. Recorded before the placed word, so a depth-1 chronological
+                # backtrack still undoes the placed word first.
+                for cslot, cword in crossing_words:
+                    cid = (cslot["row"], cslot["col"], cslot["direction"])
+                    if self.fill_slot_ids is not None and cid not in self.fill_slot_ids:
+                        continue
+                    new_state.slot_assignments[cid] = cword
+                    new_state.slots_filled += 1
                 slot_id = (slot["row"], slot["col"], slot["direction"])
                 new_state.slot_assignments[slot_id] = word
 

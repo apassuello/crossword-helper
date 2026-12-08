@@ -195,6 +195,53 @@ def test_beam_expansion_drops_a_candidate_whose_crossing_repeats_a_word():
     assert "FIZ" not in placed  # completes it as ABZ, not a word
 
 
+def _beam_state_after_two_downs():
+    from cli.src.fill.beam_search.state import BeamState
+
+    wl, pm = _words(*BLOCK_WORDS)
+    orch = BeamSearchAutofill(_block(), wl, pm, min_score=0)
+    grid = _block()
+    grid.place_word("DGX", 0, 4, "down")
+    grid.place_word("EHY", 0, 5, "down")
+    used = {"ABC", "DEF", "GHI", "DGX", "EHY"}
+    return orch.beam_manager, BeamState(grid=grid, slots_filled=2, total_slots=3, score=0.0, used_words=used)
+
+
+LAST_DOWN = {"row": 0, "col": 6, "length": 3, "direction": "down"}
+BOTTOM_ROW = (2, 4, "across")
+
+
+def test_beam_records_the_crossing_a_placement_completes_as_filled():
+    """FIZ completes the bottom row as XYZ. That row is recorded as filled, so
+    slots_filled reaches total_slots, and recorded before FIZ, so a depth-1
+    chronological backtrack undoes FIZ. Left unrecorded, XYZ sat in used_words
+    and selecting the row later read its own word as a repeat."""
+    manager, state = _beam_state_after_two_downs()
+    manager.fill_slot_ids = {BOTTOM_ROW, (0, 4, "down"), (0, 5, "down"), (0, 6, "down")}
+
+    [placed] = manager.expand_beam([state], LAST_DOWN, 10)
+
+    assert list(placed.slot_assignments.items()) == [(BOTTOM_ROW, "XYZ"), ((0, 6, "down"), "FIZ")]
+    assert placed.slots_filled == 4
+    assert {"XYZ", "FIZ"} <= placed.used_words
+    # Selecting the row afterwards passes the state through, not kills it
+    row = {"row": 2, "col": 4, "length": 3, "direction": "across"}
+    assert manager.expand_beam([placed], row, 10) == [placed]
+
+
+def test_beam_does_not_count_a_completed_crossing_outside_the_fill_set():
+    """A slot the orchestrator left out of all_slots (one overlapping a theme
+    entry) is not in total_slots, so counting it would end the run early."""
+    manager, state = _beam_state_after_two_downs()
+    manager.fill_slot_ids = {(0, 6, "down")}
+
+    [placed] = manager.expand_beam([state], LAST_DOWN, 10)
+
+    assert list(placed.slot_assignments) == [(0, 6, "down")]
+    assert placed.slots_filled == 3
+    assert "XYZ" in placed.used_words  # still taken: no other slot may repeat it
+
+
 def test_mac_propagates_from_the_placed_word_not_the_slot_s_whole_domain(monkeypatch):
     """MAC narrows the assigned slot's domain to the placed word before AC-3 runs.
 
