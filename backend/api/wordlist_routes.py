@@ -73,6 +73,14 @@ def _path_problem(name):
     return None
 
 
+def _names_file(key, filepath) -> bool:
+    """True when metadata ``key`` is a name ``path_for`` maps to ``filepath``."""
+    try:
+        return wordlist_manager.path_for(key) == filepath
+    except ValueError:
+        return False
+
+
 def _builtin_refusal(name: str, operation: str):
     """403 response for destructive operations on built-in lists."""
     return (
@@ -332,9 +340,14 @@ def delete_wordlist(name):
         # the unlink, so a concurrent GET cannot re-cache the present file (#98).
         wordlist_manager._cache.clear()
 
-        # Remove from metadata
-        if name in wordlist_manager._metadata["wordlists"]:
-            del wordlist_manager._metadata["wordlists"][name]
+        # Remove from metadata under every key that names this file: `custom/x`
+        # and `custom/x.txt` are one list (path_for), and an entry left under
+        # the other spelling came back when the list was recreated.
+        entries = wordlist_manager._metadata["wordlists"]
+        stale = [key for key in list(entries) if _names_file(key, filepath)]
+        for key in stale:
+            del entries[key]
+        if stale:
             wordlist_manager.save_metadata()
 
         return jsonify({"message": f'Wordlist "{name}" deleted successfully'}), 200
