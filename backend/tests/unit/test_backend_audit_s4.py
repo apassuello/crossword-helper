@@ -330,3 +330,53 @@ def test_delete_by_suffixed_name_drops_metadata_under_either_spelling(client, wl
     assert "custom/x" not in metadata and "custom/x.txt" not in metadata
     client.post("/api/wordlists/custom/x", json={"words": ["DOG"]})
     assert client.get("/api/wordlists/custom/x").get_json()["metadata"].get("description") != "old"
+
+
+# Coverage of the remaining refusal branches -------------------------------
+
+
+@pytest.mark.parametrize("name", ["", "   ", 7, "a\x00b", ".", "C:x"])
+def test_path_for_refuses_a_name_that_is_not_a_list_file(wl_dir, name):
+    manager = WordListManager(wordlist_dir=str(wl_dir))
+    with pytest.raises(ValueError):
+        manager.path_for(name)
+
+
+def test_metadata_keys_that_are_not_names_are_kept_on_delete(client, wl_dir):
+    metadata = {"wordlists": {"../odd": {"description": "kept"}}, "categories": {}, "tags": {}}
+    (wl_dir / "metadata.json").write_text(json.dumps(metadata))
+    wordlist_routes.wordlist_manager._load_metadata()
+    assert client.delete("/api/wordlists/custom/t1").status_code == 200
+    assert "../odd" in json.loads((wl_dir / "metadata.json").read_text())["wordlists"]
+
+
+def test_search_rejects_wordlists_that_is_not_a_list(client):
+    r = client.post("/api/wordlists/search", json={"pattern": "?????", "wordlists": "custom/t1"})
+    assert r.status_code == 400
+
+
+@pytest.mark.parametrize("name", [None, "", "a\x00b"])
+def test_resolver_refuses_a_non_name(tmp_path, name):
+    from backend.core.wordlist_resolver import resolve_wordlist_paths_strict
+
+    assert resolve_wordlist_paths_strict([name], tmp_path) == ([], [name])
+
+
+def test_apply_black_squares_refuses_a_grid_that_is_not_rows(client):
+    r = client.post(
+        "/api/grid/apply-black-squares",
+        json={"grid": ["....."], "primary": {"row": 0, "col": 0}, "symmetric": {"row": 0, "col": 0}},
+    )
+    assert r.status_code == 400
+
+
+def test_constraints_route_answers_a_cli_rejection_with_400(client, monkeypatch):
+    from backend.core.cli_adapter import CLIAdapter
+
+    def rejected(self, grid_data, wordlist_paths):
+        raise ValueError("Error loading grid: bad")
+
+    monkeypatch.setattr(CLIAdapter, "analyze_constraints", rejected)
+    r = client.post("/api/constraints", json={"grid": [["."] * 3] * 3, "wordlists": ["comprehensive"]})
+    assert r.status_code == 400
+    assert r.get_json()["error"] == "Error loading grid: bad"
