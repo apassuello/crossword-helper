@@ -5,6 +5,7 @@ novice-readiness spec 0.2.4 §5 (#49): setup installs from the lock file with
 """
 
 import json
+import os
 import shutil
 import stat
 import subprocess
@@ -89,7 +90,11 @@ def make_path(tmp_path: Path, **tools: str) -> str:
     bindir = tmp_path / "shimbin"
     bindir.mkdir()
     for name in SYSTEM_TOOLS:
-        real = shutil.which(name)
+        # Resolve from the OS default path first: a wrapper earlier on the caller's
+        # PATH (e.g. an ``rm`` guard that execs "the next rm on PATH") breaks once
+        # symlinked into a PATH holding nothing else. Fall back for hosts with no
+        # /bin or /usr/bin copy (NixOS).
+        real = shutil.which(name, path=os.defpath) or shutil.which(name)
         assert real, name
         (bindir / name).symlink_to(real)
     for name, body in tools.items():

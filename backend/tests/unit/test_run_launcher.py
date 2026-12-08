@@ -120,9 +120,13 @@ def test_port_in_use_is_explained(debug):
 
 
 def _probe_in_use(family, bind_addr):
-    if not socket.has_ipv6 and family == socket.AF_INET6:
-        pytest.skip("host has no IPv6")
-    held = socket.socket(family)
+    # socket.has_ipv6 only says Python was *built* with IPv6; a kernel or container
+    # without it still raises EAFNOSUPPORT here. run.py's probe catches the same
+    # OSError, so skipping matches what the launcher does on such a host.
+    try:
+        held = socket.socket(family)
+    except OSError:
+        pytest.skip(f"host cannot create {family.name} sockets")
     try:
         held.bind((bind_addr, 0))
     except OSError:
