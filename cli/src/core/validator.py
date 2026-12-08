@@ -4,7 +4,7 @@ Grid validation functions.
 Validates crossword grids against NYT-style construction rules:
 - Connectivity (all white squares connected)
 - Minimum word length (3 letters)
-- Black square percentage (<17%)
+- Black square percentage (at most 17%)
 - Symmetry (180° rotational)
 """
 

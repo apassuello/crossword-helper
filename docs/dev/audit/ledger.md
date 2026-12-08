@@ -118,3 +118,24 @@ one unreachable. The eight fixed here are pinned red-then-green by
 |----|-------|-----|---------|-----------|--------|
 | S2-P1 | S2 follow-up | `[?]` | Beam fills one slot of a blank 5x5 in 30s with `comprehensive.txt` (trie and repair fill it). Not yet diagnosed: viability pruning, MRV or the candidate slice. | `python -m cli.src.cli fill <blank 5x5> --allow-nonstandard -a beam -t 30 --json-output -w data/wordlists/comprehensive.txt` | open |
 
+
+### S3: domain + grid JSON contract
+
+**[NOTE]** Reviewer: `/code-review high --max-findings 10` over `cli/src/domain/` and
+`cli/src/core/` `grid.py`, `grid_file.py`, `clues.py`, `numbering.py`, `validator.py`,
+`cell_types.py`, `stranding.py`, `conventions.py`, `scoring.py`. All ten reproduced. The fixes are
+pinned by `cli/tests/unit/test_domain_audit_s3.py`, red on the code before them except its two
+controls and the S3-9 docstring example.
+
+| id | sev | finding | reproduce | status |
+|----|-----|---------|-----------|--------|
+| S3-1 | low | `place_word` checked `isalpha()`, which passes non-ASCII letters; `set_letter` then raised mid-loop and left the earlier letters written. | `test_place_word_rejects_non_ascii_before_writing_any_cell` | fix |
+| S3-2 | low | `"ß".upper()` is `"SS"`: `set_letter` crashed `ord()` with a `TypeError`, and `place_word("ß")` wrote two cells. | `test_set_letter_rejects_a_letter_whose_uppercase_is_two_characters`, `test_place_word_does_not_turn_sharp_s_into_two_cells` | fix |
+| S3-3 | med | Convention helper named rules (article, hyphen, apostrophe) removed only their own character, so `"The Café"` gave `THECAFÉ` and `"Spider-Man's"` gave `SPIDERMAN'S`; neither can be placed. They now end with the default rule's letters-only fold. | `test_named_rules_keep_letters_only` | fix |
+| S3-4 | med | `fill` with no `-o` writes over its input without the `"locked"` key, so the next run locks every filled letter. Spec 0.2.4 §2.1 (C10) chose lock-free `-o` files; `.claude/CLAUDE.md` says every writer carries document fields. Owner's call. | issue body | issue #147 |
+| S3-5 | low | `get_clue_positions` used `get_word_slots()`'s default `min_length=3`, so a number `auto_number` gives a 2-letter entry had no clue (HTML export). | `test_clue_positions_include_two_letter_entries` | fix |
+| S3-6 | low | `SlotModel.from_blacks` stored NumPy integers as given; a NumPy size made every cell index NumPy and `json.dumps` of `to_dict()` failed. Now coerced in `from_blacks`; the CLAUDE.md entry that told callers to coerce is rewritten. | `test_from_blacks_stores_plain_ints` | fix |
+| S3-7 | low | `is_letter` used `in` on a string, a substring test: `""` and `"AB"` were letters. | `test_is_letter_is_one_letter` | fix |
+| S3-8 | low | `Grid.from_dict` raised `TypeError` (not the documented `ValueError`) for a float size or a non-list `grid`, so `fill`'s `except ValueError` showed a traceback. A bool size was accepted. The comment promising a warning for an unknown cell was false; it now says the cell reads as empty. | `test_from_dict_rejects_a_non_int_size`, `test_from_dict_rejects_a_non_list_grid` | fix |
+| S3-9 | nit | `remove_word`'s docstring example placed DOG down over CAT's T, which overwrites it instead of sharing it. Now TOE. | `test_remove_word_docstring_example` | fix |
+| S3-10 | nit | `validator.py` docstring said black squares `<17%`; the code errors only above 17%. Docstring now says at most 17%. | `grep -n "17" cli/src/core/validator.py` | fix |

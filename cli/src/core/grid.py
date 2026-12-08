@@ -109,7 +109,9 @@ class Grid:
             raise ValueError(f"Letter must be single character A-Z, got '{letter}'")
 
         upper = letter.upper()
-        if not ("A" <= upper <= "Z"):
+        # len(upper) too: "ß".upper() is "SS", which sorts between "A" and "Z"
+        # and then crashed ord() with a TypeError (audit S3-2).
+        if len(upper) != 1 or not ("A" <= upper <= "Z"):
             raise ValueError(f"Letter must be A-Z, got '{letter}' (non-ASCII)")
 
         if (row, col) in self.locked_cells and self.get_cell(row, col) != upper:
@@ -357,9 +359,12 @@ class Grid:
 
         grid_data = data["grid"]
 
-        # Determine size
+        # Determine size. An int, not a bool or a float: 15.0 passed every check
+        # below and then crashed np.zeros with a TypeError (audit S3-8).
         if "size" in data:
             size = data["size"]
+            if not isinstance(size, int) or isinstance(size, bool):
+                raise ValueError(f"Grid size must be an integer, got {size!r}")
         else:
             # Auto-detect from grid dimensions
             if not grid_data or not isinstance(grid_data, list):
@@ -367,7 +372,9 @@ class Grid:
             size = len(grid_data)
 
         # Validate grid dimensions
-        if not isinstance(grid_data, list) or len(grid_data) != size:
+        if not isinstance(grid_data, list):
+            raise ValueError(f"Grid must be a list of rows, got {type(grid_data).__name__}")
+        if len(grid_data) != size:
             raise ValueError(f"Grid must be {size}×{size}, got {len(grid_data)} rows")
 
         for row_idx, row in enumerate(grid_data):
@@ -410,7 +417,8 @@ class Grid:
                     # Handle empty string as empty cell
                     grid.cells[row, col] = EMPTY_CELL
                 else:
-                    # Unknown cell value - treat as empty with warning
+                    # Any other single character (a "?" wildcard, a space) reads
+                    # as empty, silently: the web app sends only "#", "." and A-Z.
                     grid.cells[row, col] = EMPTY_CELL
 
         # Locks: a separate pass, after every cell is populated (C12).
@@ -495,15 +503,18 @@ class Grid:
         Raises:
             ValueError: If word doesn't fit in grid, direction is invalid, or would overwrite locked cells
         """
-        word = word.upper()
-
         # CRITICAL: Ensure word contains only letters (no wildcards or empty markers)
         if WILDCARD in word:
             raise ValueError(f"Cannot place wildcard '{WILDCARD}' in grid. Word: {word}")
         if EMPTY_STR in word:
             raise ValueError(f"Cannot place empty marker '{EMPTY_STR}' in grid. Word: {word}")
-        if not all(c.isalpha() for c in word):
+        # ASCII letters only, checked before upper() and before any cell is
+        # written: isalpha() alone let a non-ASCII letter through to set_letter,
+        # which raised mid-loop with the earlier letters already placed, and
+        # "ß".upper() is "SS", which made the placed word longer (audit S3-1, S3-2).
+        if not (word.isascii() and word.isalpha()):
             raise ValueError(f"Word must contain only letters A-Z. Got: {word}")
+        word = word.upper()
 
         # Validate direction
         if direction not in ("across", "down"):
@@ -563,8 +574,8 @@ class Grid:
 
         Example:
             1. Place "CAT" across at (0,0) → (0,0)='C', (0,1)='A', (0,2)='T'
-            2. Place "DOG" down at (0,2) → (0,2)='D', (1,2)='O', (2,2)='G' (shares (0,2))
-            3. Remove "CAT" → Only clear (0,0), (0,1); preserve (0,2) used by "DOG"
+            2. Place "TOE" down at (0,2) → (0,2)='T', (1,2)='O', (2,2)='E' (shares (0,2))
+            3. Remove "CAT" → Only clear (0,0), (0,1); preserve (0,2) used by "TOE"
 
         Args:
             row: Starting row

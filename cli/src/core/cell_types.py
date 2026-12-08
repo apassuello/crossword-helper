@@ -83,7 +83,9 @@ def is_black(cell: str) -> bool:
 
 def is_letter(cell: str) -> bool:
     """Check if a cell contains a letter."""
-    return cell in LETTERS
+    # len() first: `in` on a str is a substring test, so "" and "AB" were
+    # letters (audit S3-7).
+    return len(cell) == 1 and cell in LETTERS
 
 
 def is_filled(cell: str) -> bool:

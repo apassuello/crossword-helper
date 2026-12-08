@@ -76,7 +76,9 @@ class GridNumbering:
             }
         """
         numbering = GridNumbering.auto_number(grid)
-        word_slots = grid.get_word_slots()
+        # min_length=2, as auto_number numbers a 2-letter run: the default (3)
+        # gave such a number no clue (audit S3-5).
+        word_slots = grid.get_word_slots(min_length=2)
 
         # Build position to slot mapping
         clue_info = {}
