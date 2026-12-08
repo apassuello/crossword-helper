@@ -2100,8 +2100,8 @@ components:
           maximum: 50
           description: |
             `validate_fill_request` accepts 3 to 50. `/fill/with-progress` always passes
-            `--allow-nonstandard`; `/fill` does not, so its CLI run rejects a size other than
-            11, 15 or 21.
+            `--allow-nonstandard`; `/fill` adds it automatically for sizes other than
+            11, 15 or 21 (`CLIAdapter.fill` auto-detects when `allow_nonstandard` is unset).
         wordlists:
           type: array
           items:

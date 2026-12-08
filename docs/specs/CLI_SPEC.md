@@ -204,18 +204,20 @@ exact-position CSP resume is reachable. It resolves its argument the same way
 loaded from its own directory; otherwise the value is a bare task id looked up
 in `--state-dir` (or the StateManager default, which is what `resume` always
 uses). `<id>`, `<id>.json` and `<id>.json.gz` are all accepted. `-w` wins for
-wordlists, falling back to the paths recorded in the saved state. The two
-commands do **not** accept the same *state* forms, though: `fill --resume`
-calls `load_csp_state` directly (in `cli.py`'s resume path), which rejects a beam-search
-state with `ValueError: Wrong algorithm: beam (expected 'csp')` — surfaced
-cleanly via `_fail_fill`, not a crash, but `fill --resume` cannot continue a
-beam-search pause at all. `resume` dispatches on the saved algorithm
-(`state_manager.load_state_by_task_id`) and accepts a `state_type == "beam"`
-state, but it does not continue a beam search in place: `_execute_resume`
-continues at the exact position only for a CSP state resumed with `trie` or
-`regex` (`exact_resume`), and re-seeds every other case, a beam state included,
-as a fresh fill from the saved grid (#36). It says so in its output. Resuming
-a paused beam-search run requires the `resume` command.
+wordlists, falling back to the paths recorded in the saved state. A pause of a
+current beam, repair or hybrid run is saved by `_save_degenerate_pause_state` as
+a CSP envelope with empty domains (#124), so both commands accept it and both
+re-seed a fresh fill from the saved grid. The two commands differ only on an
+older state file whose top-level algorithm is `beam`: `fill --resume` calls
+`load_csp_state` directly (in `cli.py`'s resume path), which rejects it with
+`ValueError: Wrong algorithm: beam (expected 'csp')` — surfaced cleanly via
+`_fail_fill`, not a crash — while `resume` dispatches on the saved algorithm
+(`state_manager.load_state_by_task_id`) and accepts it. Neither continues a
+beam search in place: `_execute_resume` hands the saved state to the CSP solver
+only for a CSP state resumed with `trie` or `regex` (`exact_resume`), which
+continues at the exact position when the saved domains are non-empty and
+re-seeds when they are empty; every other case is re-seeded as a fresh fill
+from the saved grid (#36). It says so in its output.
 
 **[SPEC] A CSP resume continues from the saved position, and falls back when
 that position is a dead end.** `fill --resume` first continues the CSP search from
