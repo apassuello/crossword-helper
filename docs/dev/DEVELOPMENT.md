@@ -1,6 +1,6 @@
 # Development Guide
 
-**Version 3.0.0**
+**Version 3.1.0**
 **Document Type:** Developer Onboarding & Workflow Guide
 
 ---
@@ -32,7 +32,7 @@ business logic, and a Flask backend (`backend/`) wraps it via `subprocess.run()`
 frontend (`src/`). See `docs/ARCHITECTURE.md` for the full rationale and diagrams.
 
 - Backend: Python, Flask 3.0, Click 8.1
-- Frontend: React 18, Vite 5, SCSS, Axios
+- Frontend: React 18, Vite 5, SCSS, native `fetch` (`src/api/client.js`)
 - Algorithms: NumPy, CSP w/ backtracking, Beam Search, trie-based pattern matching
 
 ---
@@ -87,8 +87,8 @@ pytest backend/tests/unit/ -v     # should run and report pass/fail counts
 
 **[SPEC]**
 ```bash
-# Terminal 1 — Flask backend (debug mode, auto-reload; see run.py)
-python run.py                     # → http://localhost:5000
+# Terminal 1 — Flask backend; FLASK_DEBUG=1 turns on debug mode and auto-reload
+python run.py                     # → http://localhost:5000 (PORT=<n> to change)
 
 # Terminal 2 — Vite dev server (HMR)
 npm run dev                       # → http://localhost:3000, proxies /api/* to :5000
@@ -97,9 +97,8 @@ npm run dev                       # → http://localhost:3000, proxies /api/* to
 Production build: `npm run build` (outputs to `frontend/dist/`), then `python run.py` serves the
 built frontend from Flask directly — no second terminal needed.
 
-**[NOTE]** `run.py` hardcodes `host='localhost', debug=True`. There is no separate
-production-mode launcher in this repo; if you need a non-debug run, edit `run.py` or set
-`app.debug = False` before `app.run()`.
+**[NOTE]** `run.py` binds `localhost`, reads its port from `PORT` (default 5000) and runs with
+debug off unless `FLASK_DEBUG=1`. The Vite proxy follows the same `PORT` (`vite.config.js`).
 
 ---
 
@@ -172,7 +171,9 @@ doesn't already have from using git and GitHub.
 
 **[BUG] `OSError: [Errno 48] Address already in use`**
 - Cause: a previous `python run.py` (port 5000) or `npm run dev` (port 3000) is still running.
-- Fix: `lsof -i :5000` (or `:3000`), `kill -9 <PID>`, or change the port in `run.py` / `vite.config.js`.
+- Fix: `lsof -i :5000` (or `:3000`) and stop that process, or start the backend on another port with
+  `PORT=<other> python run.py` (run.py prints this itself when 5000 is taken) and run `npm run dev`
+  with the same `PORT` so its proxy follows.
 
 **[BUG] CORS errors from the Vite dev server**
 - Symptom: `Access to XMLHttpRequest blocked by CORS policy` when the frontend calls the backend directly instead of through the Vite proxy.
@@ -262,6 +263,7 @@ there was nothing project-specific to correct it into.
 
 ## Changelog
 
+- **3.1.0** — Audit S7: `run.py` debug is off unless `FLASK_DEBUG=1` and the port follows `PORT`; Axios removed from the stack (the client uses `fetch`).
 - **3.0.0** — Full rewrite to HADS format. Cut ~3,900 lines of generic tooling tutorials
   (PEP 8/ESLint/pdb walkthroughs, IDE config dumps), a full directory-tree/config duplicate of
   `docs/ARCHITECTURE.md`, a fabricated benchmark/performance section, a fabricated bug-fix

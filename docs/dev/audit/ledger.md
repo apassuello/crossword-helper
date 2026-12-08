@@ -182,3 +182,26 @@ other two turn on intent, not code.
 | S5-4 | low | HTML export and the saved `numbering` field read `useNumbering`'s map, which moves only on a successful server reconcile; after a failed renumber it named the previous layout's cells. Both now derive it from the grid's own cell numbers (`numberingMapFromGrid`). | `src/__tests__/components/ExportPanel.audit-s5.test.jsx` | fix |
 | S5-5 | `[?]` | After Delete of the open grid's own entry, the label reads "unsaved changes" but leaving the page writes nothing: `forget()` sets status `dirty` without `isDirty`, and the pagehide handler checks `isDirty`. Spec 0.2.8 §3.4 has two rules that disagree here: Q1 says the delete arms no autosave, Q3 says leaving saves a document with unsaved changes. Saving on leave would recreate the entry the user just deleted. **Default if unruled:** keep current behaviour (it cannot undo a delete). Review 2027-01-08. | probe: `forget()`, then a `pagehide` event; `storage.saveSync` is not called | owner's call; duplicates #82 (open), decide there |
 | S5-6 | — | Export panel is not paused during an autofill run. | spec 0.2.x has no rule on export during a run | rejected: export is an explicit read of the grid on screen and writes nothing, so exporting mid-run gives what the user sees. Save writes the Start snapshot because reload restores it; export has no such contract |
+
+### S7: docs
+
+**[NOTE]** Reviewer: `/code-review high --max-findings 10` over the living docs (README,
+CONTRIBUTING, `docs/ARCHITECTURE.md`, `docs/ALGORITHM_DEEP_DIVE.md`, `docs/api/`,
+`docs/specs/CLI_SPEC.md`, `docs/ops/TESTING.md`, `docs/dev/DEVELOPMENT.md`, `docs/user-guide/`),
+each claim read against the code beside it. All ten reproduced; each fix rewrites the claim from the
+code, and the reproduce column names what was read or run. Plans, specs under `docs/superpowers/`,
+QA run logs and research reports are historical records and were not reviewed.
+
+| id | sev | finding | reproduce | status |
+|----|-----|---------|-----------|--------|
+| S7-1 | med | CLI_SPEC called `resume` on a beam state "an exact `BeamSearchAutofill` resume", and ARCHITECTURE said every resume continues "from the exact algorithmic position". Only a CSP state resumed with `trie` or `regex` does; everything else is a fresh fill on the saved grid (#36). | `exact_resume` in `_execute_resume`, `resume_exact` in `fill` | fix |
+| S7-2 | low | ARCHITECTURE's pause note still described CSP's `iterations % 20` gate, a resumed repair fill without a pause controller (#28) and beam's one-iteration bound (#26) as open; all three were fixed and both issues are closed. ALGORITHM_DEEP_DIVE repeated the beam claim. | comment above `should_pause()` in `autofill.py`; `interrupt=self._pause_requested` in `orchestrator.py` | fix |
+| S7-3 | med | `openapi.yaml`'s `AutofillRequest`: `algorithm` enum lacked `repair` and `hybrid` (the UI sends both) and defaulted to `trie` where `/fill/with-progress` runs `repair`; `size` was an enum where the validator takes 3 to 50; `timeout` had no bounds where the validator takes 10 to 1800; four with-progress fields were missing. | `validate_fill_request`; `data.get("algorithm", ...)` in each fill route | fix |
+| S7-4 | med | ARCHITECTURE said the backend has "no business logic"; API_REFERENCE listed only the wordlist routes as in-process. Theme placement, black-square suggestion, `/grid/validate` and the edit merge run in Flask. Both docs now list them as known deviations. | imports in `backend/api/theme_routes.py`, `grid_routes.py`, `pause_resume_routes.py` | fix (docs); code side tracked in #18 and #140, the rest recorded without an issue |
+| S7-5 | low | DEVELOPMENT said `run.py` hardcodes `debug=True` and that a port clash needs an edit to `run.py`/`vite.config.js`; debug is off unless `FLASK_DEBUG=1`, and both read `PORT`. | `app.run(...)` in `run.py`; `vite.config.js` proxy target | fix |
+| S7-6 | low | ALGORITHM_DEEP_DIVE said export "Supports HTML output only" and README said "HTML format"; the CLI exports json too and the panel offers JSON, HTML and Text. | `python -m cli.src.cli export --help` | fix |
+| S7-7 | low | ARCHITECTURE and CLI_SPEC gave theme-entry locking no condition; with `regex` or `trie`, `fill` ignores `--theme-entries` with a warning. | the "were IGNORED" warning in `cli.py` | fix |
+| S7-8 | low | The user guide's example import errors were not the app's wording; the guide says its messages are quoted from the app. Site rebuilt. | `python -m cli.src.cli import-grid <file>` on a short row and on a cell `"x"` | fix |
+| S7-9 | nit | Line citations to a `Grid.load` that does not exist, a drifted `orchestrator.py` range and `cli_adapter.py:492-495` (an unrelated helper). Now cited by name. | `grep -n "def load" cli/src/core/grid.py` | fix |
+| S7-10 | nit | Hand-written counts: "7 blueprints" (`backend/app.py` registers more), "44k curated words"; DEVELOPMENT listed Axios, which nothing uses. Counts replaced by the command that gives them; changelog entries left as history. | `grep -c register_blueprint backend/app.py`; `grep -c axios package.json` | fix |
+

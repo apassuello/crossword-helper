@@ -40,8 +40,8 @@ grep -rn "def <function_name>" cli/src/fill/
 - **NumPy int8 array** — Grid is `np.zeros((size, size), dtype=np.int8)`
 - **Cell encoding:** BLACK_SQUARE = -1, EMPTY = 0, A-Z = 1–26
 - **Standard sizes:** 11×11, 15×15, 21×21 — and only these. `Grid.__init__` and
-  `Grid.load` both reject any other size (`size not in [11, 15, 21]`, `grid.py:41` and
-  `:341`), as do `cli_adapter.py` and `routes.py`. Other sizes such as 9×9 or 13×13
+  `Grid.from_dict` both reject any other size (`size not in [11, 15, 21]`) unless told not to
+  (`validate_size=False`, `strict_size=False`), as do `cli_adapter.py` and `routes.py`. Other sizes such as 9×9 or 13×13
   require `--allow-nonstandard`, whose own help text calls them nonstandard.
 - **180° rotational symmetry** enforced automatically: setting `(r,c)` black also sets `(size-1-r, size-1-c)`
 - **Locked cells** track theme words that survive autofill clearing
@@ -198,8 +198,8 @@ characteristic runtime.
 - Backend writes a `crossword_pause_{task_id}.flag` file (note the `crossword_` prefix —
   `pause_controller.py:41`)
 - CLI checks for the flag at solver checkpoints; the file stat itself is rate-limited inside
-  `PauseController.should_pause()`. Latency is bounded per engine, not by a fixed time — beam's
-  bound is one iteration (#26); see `ARCHITECTURE.md` §6.2
+  `PauseController.should_pause()`. Latency is bounded per engine, not by a fixed time; beam
+  checks inside an iteration as well (#26, closed). See `ARCHITECTURE.md` §6.2
 - On detection: serialize state → exit gracefully
 
 ### State Serialization (`cli/src/fill/state_manager.py`)
@@ -253,7 +253,7 @@ Standard crossword entry normalization:
 - CSS Grid layout with auto-numbering integration
 - Responsive: 40px cells (screen), 30px (print)
 - Separate Across/Down clue sections with letter counts
-- Supports HTML output only
+- HTML here; `crossword export --format json` writes the grid JSON file instead (`grid_file.py`)
 
 ---
 
@@ -337,7 +337,7 @@ while filled_slots < total_slots:
 
 ### Dead End Recovery
 **Seven** escalating strategies, in this order — backjumping is tried **first**, not last
-(`beam_search/orchestrator.py:745-839`):
+(`BeamSearchOrchestrator._try_backtracking` in `beam_search/orchestrator.py`):
 1. Conflict-directed backjumping (the intelligent path, tried first)
 2. More candidates (2× normal)
 3. Even more candidates (5× normal)

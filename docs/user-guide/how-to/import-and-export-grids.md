@@ -33,8 +33,8 @@ Open the **Import** tool in the left rail and pick a method:
 - `Paste JSON`: paste the text into `Paste JSON Data` and click `Validate JSON`.
 
 The app checks the shape, shows a `Preview` with the grid's statistics, and reports the first problem after
-`Error:`, for example `Grid row 2 has 14 cells, expected 15` or `Invalid cell value at (0, 1): "x". Must be '#',
-'.', or A-Z.` (row and column numbers in these messages count from 0).
+`Error:`, for example `Grid row 2 must have 15 columns, got 14` or `Invalid cell value at (0, 1): 'x'. Must be
+'#', '.', '' or A-Z.` (row and column numbers in these messages count from 0).
 
 ![The Import panel with pasted JSON and its Preview](../images/import-preview.png)
 

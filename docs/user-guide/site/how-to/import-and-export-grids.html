@@ -72,8 +72,8 @@ Each cell is <code>#</code> for a black square, <code>.</code> for an empty squa
 <li><code>Paste JSON</code>: paste the text into <code>Paste JSON Data</code> and click <code>Validate JSON</code>.</li>
 </ul>
 <p>The app checks the shape, shows a <code>Preview</code> with the grid's statistics, and reports the first problem after
-<code>Error:</code>, for example <code>Grid row 2 has 14 cells, expected 15</code> or <code>Invalid cell value at (0, 1): "x". Must be '#',
-'.', or A-Z.</code> (row and column numbers in these messages count from 0).</p>
+<code>Error:</code>, for example <code>Grid row 2 must have 15 columns, got 14</code> or <code>Invalid cell value at (0, 1): 'x'. Must be
+'#', '.', '' or A-Z.</code> (row and column numbers in these messages count from 0).</p>
 <figure class="g-figure is-narrow"><a href="../../images/import-preview.png"><img alt="The Import panel with pasted JSON and its Preview" src="../../images/import-preview.png" width="459" height="1286" loading="lazy"></a><figcaption>Paste JSON after Validate JSON: the Preview gives the grid's size, cell count and filled count before you import.</figcaption></figure>
 <h3 id="3-import-it">3. Import it</h3>
 <p>Click <code>Import Grid</code>. If the current grid has letters, black squares or clues, the app first asks

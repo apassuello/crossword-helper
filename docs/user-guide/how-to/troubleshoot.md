@@ -89,7 +89,7 @@ the file and load it again. If the file also has an error, only the error shows 
 ### An import is rejected
 
 The message says which part of the file is wrong, for example `Invalid file type. Please select a .json file.`
-or `Grid row 2 has 14 cells, expected 15`. See [Import and export grids](import-and-export-grids.md) for the
+or `Grid row 2 must have 15 columns, got 14`. See [Import and export grids](import-and-export-grids.md) for the
 format.
 
 ## Final Result

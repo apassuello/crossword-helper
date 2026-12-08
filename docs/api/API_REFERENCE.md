@@ -21,9 +21,11 @@ context is needed. `[?]` blocks are unverified — do not treat them as fact.
 
 **[NOTE]**
 The backend is a thin Flask wrapper around the CLI tool (`cli/src/`). Every route ultimately
-either calls `CLIAdapter` (which shells out to the CLI via `subprocess`) or, for a handful of
-grid-utility endpoints (`/grid/verify-words`, `/grid/clean`, `/wordlists/*`), does the work
-directly in the Flask process against the wordlist files on disk. There is no database and no
+either calls `CLIAdapter` (which shells out to the CLI via `subprocess`) or does the work in the
+Flask process: `/grid/verify-words`, `/grid/clean` and `/wordlists/*` against the wordlist files on
+disk, and `/theme/*`, `/grid/suggest-black-square`, `/grid/apply-black-squares`, `/grid/validate`
+and the edit merge in `/fill/resume` with code in `backend/core/` (ARCHITECTURE.md lists these as
+known deviations). There is no database and no
 authentication layer — see [ARCHITECTURE.md](../ARCHITECTURE.md) for the full picture.
 
 **[SPEC]**
@@ -308,6 +310,8 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- Audit S7 (`docs/dev/audit/ledger.md`): the overview names every route that runs in the Flask
+  process, not only the wordlist ones; `openapi.yaml`'s `AutofillRequest` matches the routes.
 - Rewrote as a HADS document. Removed the per-route endpoint table — it had independently
   drifted from both the code and from `openapi.yaml`; `openapi.yaml` is now the only place
   endpoints are enumerated.

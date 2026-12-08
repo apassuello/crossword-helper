@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.2.0**
+**Version 3.3.0**
 
 ---
 
@@ -210,12 +210,15 @@ calls `load_csp_state` directly (in `cli.py`'s resume path), which rejects a bea
 state with `ValueError: Wrong algorithm: beam (expected 'csp')` — surfaced
 cleanly via `_fail_fill`, not a crash, but `fill --resume` cannot continue a
 beam-search pause at all. `resume` dispatches on the saved algorithm
-(`state_manager.load_state_by_task_id`) and handles `state_type == "beam"`
-with an exact `BeamSearchAutofill` resume (`cli.py:262-274`). Resuming a
-paused beam-search run requires the `resume` command.
+(`state_manager.load_state_by_task_id`) and accepts a `state_type == "beam"`
+state, but it does not continue a beam search in place: `_execute_resume`
+continues at the exact position only for a CSP state resumed with `trie` or
+`regex` (`exact_resume`), and re-seeds every other case, a beam state included,
+as a fresh fill from the saved grid (#36). It says so in its output. Resuming
+a paused beam-search run requires the `resume` command.
 
-**[SPEC] Resume continues from the saved position, and falls back when that
-position is a dead end.** `fill --resume` first continues the CSP search from
+**[SPEC] A CSP resume continues from the saved position, and falls back when
+that position is a dead end.** `fill --resume` first continues the CSP search from
 `current_slot_index` into the saved slot order — exact-position continuation.
 If the saved partial assignment was already contradictory when the pause
 landed, that search fails without filling a single additional slot; the resume
@@ -843,7 +846,7 @@ backend-spawned `fill` passes `--state-dir` / `--pause-flag-dir` sourced from
 `backend/core/state_paths.py:21-22`, which reads `CROSSWORD_STATE_DIR` /
 `CROSSWORD_PAUSE_FLAG_DIR` (falling back to the same `/tmp` defaults). Both
 flags are load-bearing on every backend-spawned fill
-(`backend/api/routes.py`'s `--state-dir` argv construction, `backend/core/cli_adapter.py:492-495`) —
+(`backend/api/routes.py`'s `--state-dir` argv construction, and `CLIAdapter.fill_with_resume`'s) —
 the backend and a CLI invocation without the flags only agree on where state
 lives because the env vars are usually unset, not because the paths are
 hardcoded to match.
@@ -897,6 +900,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.3.0** — Audit S7: `resume` re-seeds a beam state as a fresh fill (it was described as an exact beam resume); dead `cli.py` and `cli_adapter.py` line citations replaced by names.
 - **3.2.0** — Added `parse-wordlist` (basics-first plan, Task 7). Removed the
   hand-written command count from the overview and the command table; `--help`
   lists the commands.

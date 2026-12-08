@@ -2096,7 +2096,12 @@ components:
           $ref: '#/components/schemas/Grid'
         size:
           type: integer
-          enum: [11, 13, 15, 17, 21]
+          minimum: 3
+          maximum: 50
+          description: |
+            `validate_fill_request` accepts 3 to 50. `/fill/with-progress` always passes
+            `--allow-nonstandard`; `/fill` does not, so its CLI run rejects a size other than
+            11, 15 or 21.
         wordlists:
           type: array
           items:
@@ -2105,6 +2110,8 @@ components:
         timeout:
           type: integer
           default: 300
+          minimum: 10
+          maximum: 1800
           description: Timeout in seconds
         min_score:
           type: integer
@@ -2114,8 +2121,26 @@ components:
           description: Minimum word quality score
         algorithm:
           type: string
-          enum: [regex, trie, beam]
-          default: trie
+          enum: [regex, trie, beam, repair, hybrid]
+          description: |
+            The default differs by route: `trie` on `/fill`, `repair` on `/fill/with-progress`.
+        partial_fill:
+          type: boolean
+          default: false
+          description: "`/fill/with-progress` only. Passes `--partial-fill` to the CLI."
+        cleanup:
+          type: boolean
+          default: false
+          description: "`/fill/with-progress` only. Passes `--cleanup` to the CLI."
+        themeList:
+          type: string
+          description: "`/fill/with-progress` only. A wordlist name, passed as `--theme-wordlist`."
+        resume_task_id:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{1,64}$'
+          description: |
+            `/fill/with-progress` only. Resume the saved state of this task (`fill --resume`).
+            400 if the id does not match the pattern, 404 if no state is saved under it.
         theme_entries:
           type: object
           description: Theme words to preserve
