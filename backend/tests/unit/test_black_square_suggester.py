@@ -157,6 +157,17 @@ class TestSuggestPlacements:
         assert 6 not in cols
         assert cols  # other positions are still offered
 
+    def test_crossing_letter_stub_is_refused_string_cells(self):
+        """Same rule on the CLI's string cells, the format adaptive fill passes."""
+        n = 15
+        g = [["." for _ in range(n)] for _ in range(n)]
+        g[4][6] = "Q"
+        g[6][6] = "#"
+        suggester = BlackSquareSuggester(n)
+        cols = [r["col"] for r in suggester.suggest_placements(g, _slot(3, 0, "across", 15), max_suggestions=20)]
+        assert 6 not in cols
+        assert cols
+
     def test_twin_strands_letter_is_refused(self):
         """The 180-degree twin is checked too: its cut must not strand a letter."""
         n = 15
@@ -355,3 +366,23 @@ class TestValidateGridForBlackSquares:
         grid[14][14] = _black_cell()
         result = validate_grid_for_black_squares(grid, 15)
         assert result["warnings"] == []
+
+
+class TestHasLetter:
+    """#110: the letter test the stranding check runs on both cell formats."""
+
+    def setup_method(self):
+        self.s = BlackSquareSuggester(grid_size=3)
+
+    def test_dict_cells(self):
+        grid = [[_letter_cell("A"), _empty_cell(), {"letter": "Z", "isBlack": True}]]
+        assert self.s._has_letter(grid, 0, 0) is True
+        assert self.s._has_letter(grid, 0, 1) is False
+        assert self.s._has_letter(grid, 0, 2) is False  # a black cell holds no letter
+
+    def test_dict_dot_is_empty(self):
+        assert self.s._has_letter([[{"letter": ".", "isBlack": False}]], 0, 0) is False
+
+    def test_string_cells(self):
+        grid = [["A", ".", "#", ""]]
+        assert [self.s._has_letter(grid, 0, c) for c in range(4)] == [True, False, False, False]
