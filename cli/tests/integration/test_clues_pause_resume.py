@@ -80,9 +80,9 @@ def read_envelope(state_file):
 def write_grid(path, algorithm, **extra):
     """An 11x11 grid that stays unsolved long enough to be paused.
 
-    Beam polls the pause flag every 10 slot expansions, and an expansion over
-    full-width slots on an open grid never gets there; 3x3 open blocks keep each
-    expansion cheap. Repair churns on a blank grid. regex and trie get the repo's
+    Beam gets 3x3 open blocks and is paused at its first hook (see
+    pause_real_fill), so how fast it fills them does not matter. Repair churns on
+    a blank grid. regex and trie get the repo's
     standard 11x11 pattern, which trie searches for over a minute: the blank grid
     has no fill, and since MAC narrows the placed slot's domain trie proves that at
     once, before it ever polls the flag.
@@ -188,7 +188,10 @@ def pause_real_fill(root, algorithm, human_mode=False, clues=CLUES):
     ]
     if not human_mode:
         cmd += ["--json-output", "-o", str(paused.paused_grid_file)]
-    wait = {"trie": "searching", "repair": "immediate", "beam": "sleep"}[algorithm]
+    # Beam is paused at its first hook too: since it records the slots a placement
+    # completes, it fills or gives up on every short-slot grid within seconds, so a
+    # pause sent after a fixed sleep raced the end of the run (CI, PR 141).
+    wait = {"trie": "searching", "repair": "immediate", "beam": "immediate"}[algorithm]
     proc, stdout, stderr = run_until_paused(cmd, paused.flags_dir, TASK_ID, wait)
     assert proc.returncode == 0, f"stderr tail:\n{stderr[-800:]}\nstdout tail:\n{stdout[-400:]}"
     assert paused.state_file.exists(), f"no state file after pause\nstdout tail:\n{stdout[-400:]}"
@@ -702,7 +705,9 @@ def test_beam_state_resumed_with_trie_and_paused_again_keeps_the_clues(tmp_path,
     # controller, so it cannot pause.) The null kills `engine_clues(clues_carry)` ->
     # `clues_carry.get("clues")` on that line.
     small = SmallState(tmp_path)
-    blank = Grid(11)
+    # Not a blank 11x11: it has no fill, and trie proves that before it polls the
+    # flag (write_grid's docstring). The standard pattern keeps trie searching.
+    blank = Grid.from_dict(json.loads((REPO_ROOT / "data" / "grids" / "example_11x11.json").read_text()))
     state_file = save_small_beam_state(small.state_dir, grid=blank, clues=value)
     assert read_envelope(state_file)["algorithm"] == "beam"
     before = state_file.stat().st_mtime_ns
