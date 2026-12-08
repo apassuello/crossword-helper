@@ -172,7 +172,8 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-clue-empty { padding: 10px 8px; font-family: var(--font-display); font-style: italic; color: var(--ink-4); font-size: 13px; }
 .xw-clue-row { display: flex; gap: 10px; padding: 7px 8px; border-bottom: 1px dotted var(--card-edge); }
 .xw-clue-row.on { background: var(--accent-06); }
-.xw-clue-num { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--accent); min-width: 22px; text-align: right; padding-top: 2px; }
+/* Horizontal padding is zeroed here, not left to the cascade: index.scss loads after this file and gives every button 8px 16px, which made the column min-width + 32px + digits wide, so rows 10 and up sat 6.6px right of rows 1-9 (#115). The vertical 2px/8px keeps the numbers where they were. */
+.xw-clue-num { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--accent); min-width: 22px; text-align: right; padding: 2px 0 8px; }
 .xw-clue-body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .xw-clue-pat { display: flex; gap: 2px; }
 .xw-clue-pat-box { width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 9.5px; font-weight: 500; border: 1px solid var(--card-edge); background: var(--card); }

@@ -18,8 +18,24 @@ UNCOMMON_LETTERS = set("JQXZ")  # Difficult letters
 
 
 # Layout of the .pkl written by WordList.to_cache. Bump it whenever what a load
-# produces changes; from_cache refuses any other value. "1.0" was the pre-fold layout.
-CACHE_VERSION = 2
+# produces changes; from_cache refuses any other value. "1.0" was the pre-fold layout;
+# 2 pickled ScoredWord instances, which tied a cache to the import root that wrote it
+# (#43); 3 holds builtins only.
+CACHE_VERSION = 3
+
+
+class _BuiltinsOnlyUnpickler(pickle.Unpickler):
+    """Unpickler that resolves no global, so a cache can name no class or callable.
+
+    #43: pickle records a class by module path, and the CLI runs under two roots
+    (``src`` from ``cli/crossword``, ``cli.src`` from ``python -m cli.src.cli``), so a
+    cache holding ``ScoredWord`` instances loaded only under the root that wrote it.
+    to_cache now writes tuples, dicts and strings; refusing every global here keeps it
+    that way and also means loading a cache can run no code.
+    """
+
+    def find_class(self, module, name):
+        raise pickle.UnpicklingError(f"cache names {module}.{name}; a word-list cache holds builtins only")
 
 
 def fold_letters(text: str) -> str:
@@ -384,11 +400,14 @@ class WordList:
         # Create parent directory if needed
         cache_path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Serialize entire WordList state
+        # Builtins only (#43): (text, score) pairs in self.words order, and each index
+        # as positions into that list, so from_cache rebuilds the same ScoredWord
+        # objects shared by the indexes, in the same order, under either import root.
+        position = {id(w): i for i, w in enumerate(self.words)}
         cache_data = {
-            "words": self.words,
-            "length_index": self._length_index,
-            "first_letter_index": self._first_letter_index,
+            "words": [(w.text, w.score) for w in self.words],
+            "length_index": {k: [position[id(w)] for w in ws] for k, ws in self._length_index.items()},
+            "first_letter_index": {k: [position[id(w)] for w in ws] for k, ws in self._first_letter_index.items()},
             "version": CACHE_VERSION,
         }
 
@@ -423,7 +442,7 @@ class WordList:
 
         try:
             with open(cache_path, "rb") as f:
-                cache_data = pickle.load(f)
+                cache_data = _BuiltinsOnlyUnpickler(f).load()
 
             # Validate cache structure
             if not isinstance(cache_data, dict):
@@ -444,9 +463,11 @@ class WordList:
 
             # Create instance and restore state
             instance = cls()
-            instance.words = cache_data["words"]
-            instance._length_index = cache_data["length_index"]
-            instance._first_letter_index = cache_data["first_letter_index"]
+            instance.words = [ScoredWord(text=t, score=s, length=len(t)) for t, s in cache_data["words"]]
+            instance._length_index = {k: [instance.words[i] for i in ids] for k, ids in cache_data["length_index"].items()}
+            instance._first_letter_index = {
+                k: [instance.words[i] for i in ids] for k, ids in cache_data["first_letter_index"].items()
+            }
 
             return instance
 
@@ -454,3 +475,5 @@ class WordList:
             raise ValueError(f"Failed to read cache from {cache_path}: {e}")
         except pickle.UnpicklingError as e:
             raise ValueError(f"Cache file is corrupt: {e}")
+        except (TypeError, IndexError, AttributeError) as e:
+            raise ValueError(f"Cache file has an unexpected layout: {e}")
