@@ -1434,11 +1434,12 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     });
     const onBatchBegin = vi.fn(() => events.push('begin'));
     const onBatchEnd = vi.fn(() => events.push('end'));
-    const { unmount } = render(
+    const grid = createEmptyGrid(15);
+    const ui = (docId) => (
       <ThemeWordsPanel
-        grid={createEmptyGrid(15)}
+        grid={grid}
         gridSize={15}
-        docId="doc-1"
+        docId={docId}
         onApplyPlacement={(...a) => {
           events.push('apply');
           return onApply(...a);
@@ -1448,9 +1449,10 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
         onClose={vi.fn()}
       />
     );
+    const { unmount, rerender } = render(ui('doc-1'));
     upload();
     await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(3));
-    return { events, onBatchBegin, onBatchEnd, unmount };
+    return { events, onBatchBegin, onBatchEnd, unmount, switchDoc: (id) => rerender(ui(id)) };
   };
   const click = (name) =>
     act(async () => {
@@ -1535,12 +1537,78 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
   });
 
   it('a run that finished normally leaves its summary up when the panel closes after it', async () => {
-    const { onBatchEnd, unmount } = await setup(() => APPLIED);
+    const { unmount } = await setup(() => APPLIED);
     await click(/apply all best placements/i);
-    await waitFor(() => expect(onBatchEnd).toHaveBeenCalled());
-    expect(toast.success.mock.calls.filter((c) => c[1] && c[1].id === 'apply-all')).toHaveLength(1);
+    await waitFor(() =>
+      expect(toast.success.mock.calls.filter((c) => c[1] && c[1].id === 'apply-all')).toHaveLength(1)
+    );
     unmount();
     expect(toast.dismiss.mock.calls.filter((c) => c[0] === 'apply-all')).toHaveLength(0);
+  });
+
+  // #111 (Greptile, PR #137): the short-entries check after the loop is read-only, so the batch
+  // is already closed while it is out; the loading toast stays owned until the summary replaces it;
+  // and a warning computed for a document the user has left is dropped.
+  const pendingCheck = (events) => {
+    api.themeApplyPlacement.mockImplementation(async () => {
+      events.push('request');
+      return { grid: createEmptyGrid(15), added_black_squares: [[0, 5]] };
+    });
+    let answer;
+    const check = vi.spyOn(api, 'themeShortEntries').mockImplementation(() => {
+      events.push('check');
+      return new Promise((res) => (answer = res));
+    });
+    return { check, answer: (v) => act(async () => answer(v)) };
+  };
+  const summary = () => toast.success.mock.calls.filter((c) => c[1] && c[1].id === 'apply-all');
+
+  it('the batch closes before the short-entries check, once', async () => {
+    const { events, onBatchEnd } = await setup(() => APPLIED);
+    const { check, answer } = pendingCheck(events);
+    await click(/apply all best placements/i);
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+    expect(onBatchEnd).toHaveBeenCalledTimes(1);
+    expect(events.slice(-2)).toEqual(['end', 'check']);
+    expect(summary()).toHaveLength(0);
+    await answer({ short_entries: [[[7, 3]]] });
+    await waitFor(() => expect(summary()).toHaveLength(1));
+    expect(summary()[0][0]).toContain('Left 1 entry shorter than 3 letters at (8, 4)');
+    expect(onBatchEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('closing the panel during the check dismisses the loading toast and shows no summary', async () => {
+    const { events, unmount } = await setup(() => APPLIED);
+    const { check, answer } = pendingCheck(events);
+    await click(/apply all best placements/i);
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+    unmount();
+    expect(toast.dismiss.mock.calls.filter((c) => c[0] === 'apply-all')).toHaveLength(1);
+    await answer({ short_entries: [[[7, 3]]] });
+    expect(summary()).toHaveLength(0);
+  });
+
+  it('a document switch during the check drops the warning from the summary', async () => {
+    const { events, switchDoc } = await setup(() => APPLIED);
+    const { check, answer } = pendingCheck(events);
+    await click(/apply all best placements/i);
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+    switchDoc('doc-2');
+    await answer({ short_entries: [[[7, 3]]] });
+    await waitFor(() => expect(summary()).toHaveLength(1));
+    expect(summary()[0][0]).toBe('Applied 3 theme words successfully!');
+  });
+
+  it('single Apply: a document switch during the check drops the warning', async () => {
+    const { events, switchDoc } = await setup(() => APPLIED);
+    const { check, answer } = pendingCheck(events);
+    await act(async () => {
+      screen.getAllByRole('button', { name: /apply this placement/i })[0].click();
+    });
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+    switchDoc('doc-2');
+    await answer({ short_entries: [[[7, 3]]] });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Applied ALPHA to grid'));
   });
 
   it('Apply This Placement opens no batch', async () => {
