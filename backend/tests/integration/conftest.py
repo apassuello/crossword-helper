@@ -25,13 +25,15 @@ def parse_sse_messages(data_bytes):
 
     A ``data:`` line that is not JSON raises ``json.JSONDecodeError``: skipping it let a
     test whose job is "every SSE message is valid JSON" pass on one good message
-    (audit S6-5). Comment lines (``: heartbeat``) carry no data and are skipped.
+    (audit S6-5). The space after ``data:`` is optional in SSE, and at most one is
+    removed. Comment lines (``: heartbeat``) carry no data and are skipped.
     """
     messages = []
     for chunk in data_bytes.decode("utf-8").split("\n\n"):
         for line in chunk.split("\n"):
-            if line.startswith("data: "):
-                messages.append(json.loads(line[6:]))
+            if line.startswith("data:"):
+                value = line[5:]
+                messages.append(json.loads(value[1:] if value.startswith(" ") else value))
     return messages
 
 
