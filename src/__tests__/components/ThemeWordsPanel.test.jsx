@@ -1259,6 +1259,22 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Applied ALPHA to grid'));
     });
 
+    it('single Apply: an entry the user blacked out in flight is not reported (#111, Greptile PR #136)', async () => {
+      const kept = gridWith(1);
+      kept[7][3] = { ...kept[7][3], isBlack: true };
+      const onApply = vi.fn().mockReturnValue({ ...APPLIED, grid: kept });
+      const applySpy = await setup(['ALPHA'], onApply);
+      applySpy.mockImplementation(async () => ({ grid: gridWith(1), short_entries: [[[7, 3]], [[7, 11]]] }));
+      await act(async () => {
+        screen.getByRole('button', { name: /apply this placement/i }).click();
+      });
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(
+          'Applied ALPHA to grid. Left 1 entry shorter than 3 letters at (8, 12): black it out before filling.'
+        )
+      );
+    });
+
     it('single Apply: the toast names the short entries the reply reports (#111)', async () => {
       const onApply = vi.fn().mockReturnValue(APPLIED);
       const applySpy = await setup(['ALPHA'], onApply);
@@ -1492,7 +1508,7 @@ describe('shortEntriesText', () => {
       ' Left 1 entry shorter than 3 letters at (8, 4): black it out before filling.'
     );
     expect(shortEntriesText([[[7, 3]], [[0, 13], [0, 14]]])).toBe(
-      ' Left 2 entries shorter than 3 letters at (8, 4), (1, 14): black them out before filling.'
+      ' Left 2 entries shorter than 3 letters at (8, 4), (1, 14)-(1, 15): black them out before filling.'
     );
   });
 });

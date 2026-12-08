@@ -51,8 +51,11 @@ the reason.
 Placing a word can add black squares to the grid, so the `Black` count may rise; the message after a placement
 says how many it added. Those black squares can leave an empty entry of 1 or 2 squares, which a finished grid may
 not have. When they do, the message ends `Left N entries shorter than 3 letters at (row, column), …: black them
-out before filling.` Click each named square and press Space to make it black; otherwise the grid fails
-the 3-letter minimum every entry must meet. `Undo` reverses a placement.
+out before filling.` A 2-square entry is named by its first and last square, as `(1, 14)-(1, 15)`. Black out
+every square of each named entry: click it and press Space. With symmetry on, that also blacks the square's
+mirror, which is often another named square, so skip any square that has already turned black (pressing Space
+on it again turns both back to white). Otherwise the grid fails the 3-letter minimum every entry must meet.
+`Undo` reverses a placement.
 
 ![The grid after Apply All Best Placements, with the result messages](../images/theme-applied.png)
 
