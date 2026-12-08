@@ -125,6 +125,11 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
   // another document is dropped rather than shown with the old grid's coordinates.
   const docIdRef = useRef(docId);
   docIdRef.current = docId;
+  // The warning names cells of the grid it was computed on. If the user switched documents or
+  // edited the grid (Undo included) while the check was out, its advice may already be wrong:
+  // blacking a named square the user already blacked would turn it white (Greptile, PR #137).
+  const warningStillFits = (checkedGrid, requestDocId) =>
+    docIdRef.current === requestDocId && gridSigOf(checkedGrid, gridSize) === gridSigRef.current;
   const requestTokenRef = useRef(0);
 
   // novice-readiness spec 0.2.8 §3.8 (F1), 0.2.19: Apply All stops sending once the panel
@@ -321,8 +326,9 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
       });
       if (appliedBlackSquares(applied) === null) return;
 
-      const shortText = await shortEntriesFor(applied.grid || data.grid, data.added_black_squares);
-      const showShort = shortText && docIdRef.current === requestDocId;
+      const checkedGrid = applied.grid || data.grid;
+      const shortText = await shortEntriesFor(checkedGrid, data.added_black_squares);
+      const showShort = shortText && warningStillFits(checkedGrid, requestDocId);
       toast.success(`Applied ${suggestion.word} to grid${showShort ? `.${shortText}` : ''}`);
 
     } catch (error) {
@@ -456,7 +462,7 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
       // now must dismiss it (#111).
       const checked = successCount > 0 ? await shortEntriesFor(keptGrid, batchBlacks) : '';
       if (!mountedRef.current) return; // the unmount dismissed the loading toast
-      const shortText = docIdRef.current === requestDocId ? checked : '';
+      const shortText = checked && warningStillFits(keptGrid, requestDocId) ? checked : '';
       setApplyingAll(false);
       runningRef.current = false;
       if (successCount > 0) {

@@ -923,11 +923,13 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
 
   // #111 (option A; Greptile, PR #137): after Apply All, one short-entries check runs on the newest
   // grid the panel has, with every black square the applied words added.
-  const shortEntriesRoute = (entries) => {
+  // `hold`: a promise the reply waits on, so a test can let the host's write render first.
+  const shortEntriesRoute = (entries, hold) => {
     const bodies = [];
     server.use(
       http.post('/api/theme/short-entries', async ({ request }) => {
         bodies.push(await request.json());
+        if (hold) await hold;
         return HttpResponse.json({ short_entries: entries });
       })
     );
@@ -942,9 +944,13 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
         return HttpResponse.json({ grid: gridWith(applied), added_black_squares: [[applied, 5]] });
       })
     );
-    const bodies = shortEntriesRoute([[[7, 3]], [[0, 13], [0, 14]]]);
+    let release;
+    const bodies = shortEntriesRoute([[[7, 3]], [[0, 13], [0, 14]]], new Promise((r) => (release = r)));
     await showList(['ALPHA', 'BETA']);
     await clickApplyAll();
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    await act(async () => {}); // Host's write of the kept grid renders, as App's does before a reply
+    await act(async () => release());
     expect(await summaries(toast.success)).toEqual([
       'Applied 2 theme words successfully! Left 2 entries shorter than 3 letters at (8, 4), (1, 14)-(1, 15): black them out before filling.',
     ]);
@@ -1271,15 +1277,11 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       const applySpy = vi
         .spyOn(api, 'themeApplyPlacement')
         .mockImplementation(async () => ({ grid: gridWith(1) }));
-      render(
-        <ThemeWordsPanel
-          grid={createEmptyGrid(15)}
-          gridSize={15}
-          docId="doc-1"
-          onApplyPlacement={onApply}
-          onClose={vi.fn()}
-        />
+      const panel = (g) => (
+        <ThemeWordsPanel grid={g} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
       );
+      const { rerender } = render(panel(createEmptyGrid(15)));
+      showGrid = (g) => rerender(panel(g)); // App's write of the grid it kept
       upload(words);
       await waitFor(() =>
         expect(document.querySelectorAll('.apply-btn').length).toBe(words.length)
@@ -1290,6 +1292,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       act(async () => {
         screen.getByRole('button', { name: /apply all best placements/i }).click();
       });
+    let showGrid;
 
     it('single Apply: no "Applied X to grid" toast', async () => {
       const onApply = vi.fn().mockReturnValue(false);
@@ -1317,10 +1320,16 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       const onApply = vi.fn().mockReturnValue({ ...APPLIED, grid: kept });
       const applySpy = await setup(['ALPHA'], onApply);
       applySpy.mockImplementation(async () => ({ grid: gridWith(1), added_black_squares: [[6, 3], [8, 11]] }));
-      const check = vi.spyOn(api, 'themeShortEntries').mockResolvedValue({ short_entries: [[[7, 11]]] });
+      let answer;
+      const check = vi
+        .spyOn(api, 'themeShortEntries')
+        .mockImplementation(() => new Promise((res) => (answer = res)));
       await act(async () => {
         screen.getByRole('button', { name: /apply this placement/i }).click();
       });
+      await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+      showGrid(kept);
+      await act(async () => answer({ short_entries: [[[7, 11]]] }));
       await waitFor(() =>
         expect(toast.success).toHaveBeenCalledWith(
           'Applied ALPHA to grid. Left 1 entry shorter than 3 letters at (8, 12): black it out before filling.'
@@ -1419,6 +1428,7 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
       target: { files: [new File([words.join('\n')], 'theme.txt', { type: 'text/plain' })] },
     });
 
+  const EMPTY = createEmptyGrid(15);
   // `events` records the order of batch signals, host replies and API requests.
   const setup = async (onApply) => {
     const events = [];
@@ -1434,8 +1444,7 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     });
     const onBatchBegin = vi.fn(() => events.push('begin'));
     const onBatchEnd = vi.fn(() => events.push('end'));
-    const grid = createEmptyGrid(15);
-    const ui = (docId) => (
+    const ui = (docId, grid = EMPTY) => (
       <ThemeWordsPanel
         grid={grid}
         gridSize={15}
@@ -1452,7 +1461,14 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     const { unmount, rerender } = render(ui('doc-1'));
     upload();
     await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(3));
-    return { events, onBatchBegin, onBatchEnd, unmount, switchDoc: (id) => rerender(ui(id)) };
+    return {
+      events,
+      onBatchBegin,
+      onBatchEnd,
+      unmount,
+      switchDoc: (id) => rerender(ui(id)),
+      editGrid: (g) => rerender(ui('doc-1', g)),
+    };
   };
   const click = (name) =>
     act(async () => {
@@ -1607,6 +1623,35 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     });
     await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
     switchDoc('doc-2');
+    await answer({ short_entries: [[[7, 3]]] });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Applied ALPHA to grid'));
+  });
+
+  const blackedAt = (r, c) => {
+    const g = createEmptyGrid(15);
+    g[r][c] = { ...g[r][c], isBlack: true };
+    return g;
+  };
+
+  it('an edit to the grid during the check drops the warning (Greptile, PR #137)', async () => {
+    const { events, editGrid } = await setup(() => APPLIED);
+    const { check, answer } = pendingCheck(events);
+    await click(/apply all best placements/i);
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+    editGrid(blackedAt(7, 3)); // the user blacks the square the warning would name
+    await answer({ short_entries: [[[7, 3]]] });
+    await waitFor(() => expect(summary()).toHaveLength(1));
+    expect(summary()[0][0]).toBe('Applied 3 theme words successfully!');
+  });
+
+  it('single Apply: an edit to the grid during the check drops the warning', async () => {
+    const { events, editGrid } = await setup(() => APPLIED);
+    const { check, answer } = pendingCheck(events);
+    await act(async () => {
+      screen.getAllByRole('button', { name: /apply this placement/i })[0].click();
+    });
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+    editGrid(blackedAt(7, 3));
     await answer({ short_entries: [[[7, 3]]] });
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Applied ALPHA to grid'));
   });
