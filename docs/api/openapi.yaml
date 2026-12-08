@@ -1939,10 +1939,11 @@ components:
         grid:
           $ref: '#/components/schemas/Grid'
         clues:
-          type: object
           nullable: true
-          additionalProperties: true
-          description: Present only when the file has the key; unchecked
+          description: |
+            Present only when the file has the key, holding the file's value
+            unchanged and unchecked, so it may be any JSON value. The clue
+            check (`/clues/check`) is what requires an object.
 
     GridExportResponse:
       type: object

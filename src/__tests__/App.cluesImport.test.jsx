@@ -32,6 +32,13 @@ import { fileOf, importFile, settle, importError } from './appCluesImport';
 import { stubCheckClues, captureDownloads, readBlob } from './importExportHelpers';
 import storage from '../lib/storage';
 
+// These tests drive the whole App: boot, type a clue, import through the panel, save. They run
+// 1-4.5 s each in a local run (4.4 s for "leaves no clues" on main), so vitest's 5 s default left
+// no margin, and on the CI runner the slowest exceeded it once #114 added the import's request to
+// /api/grid/import (PR 142, frontend job). The flows are long, not stuck: a bound of 15 s keeps a
+// hang visible.
+vi.setConfig({ testTimeout: 15000 });
+
 vi.mock('react-hot-toast', () => ({
   default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), loading: vi.fn() }),
   Toaster: () => null,

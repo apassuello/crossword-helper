@@ -97,6 +97,31 @@ describe('ImportPanel checks the file with the CLI (#114)', () => {
     expect(screen.queryByText(/Size: 3×3/)).toBeNull();
   });
 
+  it('a reply that lands while a newer file is still being read is dropped (PR 142 review)', async () => {
+    // File A's check is in flight; file B is picked and its read has not finished. A's reply
+    // must not show A's preview or offer A for import.
+    const first = deferred();
+    const spy = vi.spyOn(api, 'importGrid').mockReturnValueOnce(first.promise);
+    const realRead = FileReader.prototype.readAsText;
+    const held = [];
+    vi.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function (blob) {
+      if (blob.name === 'b.json') held.push(this);
+      else realRead.call(this, blob);
+    });
+    const { user } = renderImport();
+    await user.click(screen.getByRole('button', { name: /upload file/i }));
+    const input = screen.getByLabelText(/choose json file/i);
+    const a = new File(['{"a": 1}'], 'a.json', { type: 'application/json' });
+    await inAct(() => fireEvent.change(input, { target: { files: [a] } }));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    const b = new File(['{"b": 2}'], 'b.json', { type: 'application/json' });
+    await inAct(() => fireEvent.change(input, { target: { files: [b] } }));
+    expect(held).toHaveLength(1);
+    await inAct(() => first.resolve(REPLY));
+    expect(screen.queryByText(/Size: 3×3/)).toBeNull();
+    expect(screen.queryByRole('button', IMPORT_BTN)).toBeNull();
+  });
+
   it('an older check that fails last never shows its error over the newer preview', async () => {
     const first = deferred();
     vi.spyOn(api, 'importGrid')
@@ -185,6 +210,48 @@ describe('ExportPanel JSON comes from the CLI (#114)', () => {
     } finally {
       downloads.restore();
     }
+  });
+
+  it('a JSON preview that answers after a Text preview does not replace it (PR 142 review)', async () => {
+    const pending = deferred();
+    vi.spyOn(api, 'exportGrid').mockReturnValueOnce(pending.promise);
+    const user = userEvent.setup();
+    render(<ExportPanel {...props} />);
+    await inAct(() => user.click(screen.getByRole('button', { name: /preview/i })));
+    await user.selectOptions(screen.getByLabelText(/export format/i), 'text');
+    await inAct(() => user.click(screen.getByRole('button', { name: /preview/i })));
+    const textPreview = document.querySelector('.preview-content').textContent;
+    expect(textPreview).toMatch(/Crossword Puzzle/);
+    await inAct(() => pending.resolve({ content: CONTENT }));
+    expect(document.querySelector('.preview-content').textContent).toBe(textPreview);
+  });
+
+  it('an older JSON preview that fails last neither shows its error nor clears the newer preview', async () => {
+    const older = deferred();
+    vi.spyOn(api, 'exportGrid')
+      .mockReturnValueOnce(older.promise)
+      .mockResolvedValueOnce({ content: CONTENT });
+    const user = userEvent.setup();
+    render(<ExportPanel {...props} />);
+    await inAct(() => user.click(screen.getByRole('button', { name: /preview/i })));
+    await inAct(() => user.click(screen.getByRole('button', { name: /preview/i })));
+    expect(document.querySelector('.preview-content').textContent).toBe(CONTENT);
+    await inAct(() =>
+      older.reject(new ApiError({ status: 500, code: 'INTERNAL_ERROR', message: 'late' }))
+    );
+    expect(errorText()).toBeUndefined();
+    expect(document.querySelector('.preview-content').textContent).toBe(CONTENT);
+  });
+
+  it('a refused JSON preview shows the message and no preview', async () => {
+    vi.spyOn(api, 'exportGrid').mockRejectedValue(
+      new ApiError({ status: 400, code: 'INVALID_GRID', message: 'refused' })
+    );
+    const user = userEvent.setup();
+    render(<ExportPanel {...props} />);
+    await inAct(() => user.click(screen.getByRole('button', { name: /preview/i })));
+    expect(errorText()).toBe('Error: refused');
+    expect(document.querySelector('.preview-content')).toBeNull();
   });
 
   it('HTML and text exports make no request', async () => {
