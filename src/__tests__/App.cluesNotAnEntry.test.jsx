@@ -76,7 +76,8 @@ const reply = async (captured, black) => {
   await act(async () => {
     res = onApplyPlacement(next, { word: 'CAT' }, { sentGrid: grid, docId, addedBlackSquares: [black] });
   });
-  expect(res).toEqual({ applied: true, addedBlackSquares: 1 });
+  expect(res).toMatchObject({ applied: true, addedBlackSquares: 1 });
+  expect(Array.isArray(res.grid)).toBe(true); // #111: the grid App kept
 };
 
 describe('Commit and Keep write nothing for a key that is no longer an entry (spec 3.3)', () => {

@@ -65,7 +65,8 @@ describe('App handleThemeWordApplied (Task 6.16)', () => {
     await act(async () => {
       result = onApplyPlacement(replyWith(grid, 'CAT'), { word: 'CAT' }, { sentGrid: grid, docId });
     });
-    expect(result).toEqual({ applied: true, addedBlackSquares: 0 });
+    expect(result).toMatchObject({ applied: true, addedBlackSquares: 0 });
+    expect(Array.isArray(result.grid)).toBe(true); // #111: the grid App kept
     expect(letters(container)).toEqual(['C', 'A', 'T']);
     expect(await screen.findByText('Applied "CAT" to grid!')).toBeInTheDocument();
   });
@@ -91,7 +92,8 @@ describe('App handleThemeWordApplied (Task 6.16)', () => {
         addedBlackSquares: ADDED,
       });
     });
-    expect(result).toEqual({ applied: true, addedBlackSquares: 2 });
+    expect(result).toMatchObject({ applied: true, addedBlackSquares: 2 });
+    expect(Array.isArray(result.grid)).toBe(true); // #111: the grid App kept
     expect(blacks(container)).toBe(2);
     expect(
       await screen.findByText('Applied "CAT" to grid! (added 2 black squares)')
@@ -112,7 +114,8 @@ describe('App handleThemeWordApplied (Task 6.16)', () => {
         addedBlackSquares: ADDED,
       });
     });
-    expect(result).toEqual({ applied: true, addedBlackSquares: 1 });
+    expect(result).toMatchObject({ applied: true, addedBlackSquares: 1 });
+    expect(Array.isArray(result.grid)).toBe(true); // #111: the grid App kept
     expect(blacks(container)).toBe(1);
     expect(
       await screen.findByText('Applied "CAT" to grid! (added 1 black square)')
