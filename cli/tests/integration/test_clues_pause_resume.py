@@ -82,11 +82,16 @@ def write_grid(path, algorithm, **extra):
 
     Beam polls the pause flag every 10 slot expansions, and an expansion over
     full-width slots on an open grid never gets there; 3x3 open blocks keep each
-    expansion cheap. The other engines churn on a blank grid.
+    expansion cheap. Repair churns on a blank grid. regex and trie get the repo's
+    standard 11x11 pattern, which trie searches for over a minute: the blank grid
+    has no fill, and since MAC narrows the placed slot's domain trie proves that at
+    once, before it ever polls the flag.
     """
     size = 11
     if algorithm == "beam":
         grid = [["#" if (r % 4 == 3 or c % 4 == 3) else "." for c in range(size)] for r in range(size)]
+    elif algorithm in ("regex", "trie"):
+        grid = json.loads((REPO_ROOT / "data" / "grids" / "example_11x11.json").read_text())["grid"]
     else:
         grid = [["." for _ in range(size)] for _ in range(size)]
     doc = {"size": size, "grid": grid}
