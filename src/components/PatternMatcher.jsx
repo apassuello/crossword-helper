@@ -44,7 +44,10 @@ function PatternMatcher({ selectedCell, onSelectWord, editingPaused = false }) {
   const noWordlist = selectedWordlists.length === 0;
 
   const searchPattern = useCallback(async () => {
-    if (selectedWordlists.length === 0) {
+    // The Search button is disabled while loading, but Enter reaches here
+    // through handleKeyPress, so the guard has to live in the callback too
+    // (audit S5-2, docs/dev/audit/ledger.md).
+    if (loading || selectedWordlists.length === 0) {
       return;
     }
 
@@ -85,7 +88,7 @@ function PatternMatcher({ selectedCell, onSelectWord, editingPaused = false }) {
       setResults([]);
       setLoading(false);
     }
-  }, [pattern, selectedWordlists, algorithm, searchProgress]);
+  }, [loading, pattern, selectedWordlists, algorithm, searchProgress]);
 
   // Watch for search completion.
   // The final SSE event already carries the results (searchProgress.data.results),

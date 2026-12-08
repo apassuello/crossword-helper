@@ -3,8 +3,9 @@ import React, { useState, useRef } from 'react';
 import './ExportPanel.scss';
 import ProgressIndicator from './ProgressIndicator';
 import { api } from '../api/client';
+import { numberingMapFromGrid } from '../hooks/useNumbering';
 
-function ExportPanel({ grid, gridSize, numbering, clues }) {
+function ExportPanel({ grid, gridSize, clues }) {
   const [exportFormat, setExportFormat] = useState('json');
   const [preview, setPreview] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -15,7 +16,9 @@ function ExportPanel({ grid, gridSize, numbering, clues }) {
     grid: grid.map(row => row.map(cell =>
       cell.isBlack ? '#' : (cell.letter || '.')
     )),
-    numbering: numbering,
+    // From the grid's own cell numbers, which are what the editor shows: useNumbering's map
+    // moves only on a successful server reconcile, so it can name an older layout (audit S5-4).
+    numbering: numberingMapFromGrid(grid),
     // Decision 7 (clue-authoring spec 0.1.4, section 1), section 3.5 "browser export": the file
     // always carries the clues, `{}` when there are none.
     clues: clues || {}

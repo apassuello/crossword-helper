@@ -19,7 +19,6 @@ describe('ExportPanel Component', () => {
   const defaultProps = {
     grid: completedGrid,
     gridSize: 11,
-    numbering: {},
   };
 
   beforeEach(() => {
@@ -138,7 +137,7 @@ describe('ExportPanel clues (spec 3.5 browser export)', () => {
     '0,0,across': { text: 'Feline', answer: 'CAT??????' },
     '2,3,down': { text: 'Sea bird', answer: '?GULL' },
   };
-  const props = { grid: completedGrid, gridSize: 11, numbering: {} };
+  const props = { grid: completedGrid, gridSize: 11 };
   let downloads;
 
   beforeEach(() => {

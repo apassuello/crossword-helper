@@ -139,3 +139,19 @@ controls and the S3-9 docstring example.
 | S3-8 | low | `Grid.from_dict` raised `TypeError` (not the documented `ValueError`) for a float size or a non-list `grid`, so `fill`'s `except ValueError` showed a traceback. A bool size was accepted. The comment promising a warning for an unknown cell was false; it now says the cell reads as empty. | `test_from_dict_rejects_a_non_int_size`, `test_from_dict_rejects_a_non_list_grid` | fix |
 | S3-9 | nit | `remove_word`'s docstring example placed DOG down over CAT's T, which overwrites it instead of sharing it. Now TOE. | `test_remove_word_docstring_example` | fix |
 | S3-10 | nit | `validator.py` docstring said black squares `<17%`; the code errors only above 17%. Docstring now says at most 17%. | `grep -n "17" cli/src/core/validator.py` | fix |
+
+
+### S5: src/ React
+
+**[NOTE]** Reviewer: `/code-review high --max-findings 10` over `src/`. It returned six; S5-1 to S5-4
+reproduced and are fixed, each test red on the code before it (S5-3's control is green on both). The
+other two turn on intent, not code.
+
+| id | sev | finding | reproduce | status |
+|----|-----|---------|-----------|--------|
+| S5-1 | med | A save over an unreadable saves key (bad JSON, or not an array) read it as `[]` and wrote `[entry]`, deleting every other save for good. Writes now copy the unreadable value to `<key>.unreadable-<ms>` first and fail if that copy fails. Reads still show no saves, as before. | `src/lib/__tests__/storage.audit-s5.test.js` | fix |
+| S5-2 | low | Enter in the pattern box started a second search while one ran: the Search button is disabled during a search, but `handleKeyPress` called `searchPattern` directly. The guard is now in `searchPattern`. | `src/__tests__/components/PatternMatcher.audit-s5.test.jsx` | fix |
+| S5-3 | low | After a save that forks (new id), the parent adopts the id and the transition driver read it as a new document, so the label went from "saved" to blank. | `useSaveMachine.test.jsx`, `audit S5-3` tests | fix |
+| S5-4 | low | HTML export and the saved `numbering` field read `useNumbering`'s map, which moves only on a successful server reconcile; after a failed renumber it named the previous layout's cells. Both now derive it from the grid's own cell numbers (`numberingMapFromGrid`). | `src/__tests__/components/ExportPanel.audit-s5.test.jsx` | fix |
+| S5-5 | `[?]` | After Delete of the open grid's own entry, the label reads "unsaved changes" but leaving the page writes nothing: `forget()` sets status `dirty` without `isDirty`, and the pagehide handler checks `isDirty`. Spec 0.2.8 §3.4 has two rules that disagree here: Q1 says the delete arms no autosave, Q3 says leaving saves a document with unsaved changes. Saving on leave would recreate the entry the user just deleted. **Default if unruled:** keep current behaviour (it cannot undo a delete). Review 2027-01-08. | probe: `forget()`, then a `pagehide` event; `storage.saveSync` is not called | owner's call |
+| S5-6 | — | Export panel is not paused during an autofill run. | spec 0.2.x has no rule on export during a run | rejected: export is an explicit read of the grid on screen and writes nothing, so exporting mid-run gives what the user sees. Save writes the Start snapshot because reload restores it; export has no such contract |

@@ -417,6 +417,31 @@ describe('useSaveMachine', () => {
       expect(saveCalls[1][1]).toEqual({ expectedSavedAt: 'T9' });
     });
 
+    it('audit S5-3: a fork the parent adopts (new id, clean) keeps the saved status', async () => {
+      saveImpl('resolve', true, { forked: true, id: 'n', name: 'X (copy)', savedAt: 'F1' });
+      let rerenderRef;
+      const onForked = vi.fn(({ id }) => rerenderRef({ doc: { id }, isDirty: false, onForked }));
+      const { result, rerender } = renderMachine({ doc: { id: 'a' }, isDirty: true, onForked });
+      rerenderRef = rerender;
+      await act(async () => {
+        await result.current.save();
+      });
+      expect(onForked).toHaveBeenCalledTimes(1);
+      expect(result.current.status).toBe('saved');
+    });
+
+    it('audit S5-3 control: a fork adopted while an edit is pending still reads dirty', async () => {
+      saveImpl('resolve', true, { forked: true, id: 'n', name: 'X (copy)', savedAt: 'F2' });
+      let rerenderRef;
+      const onForked = vi.fn(({ id }) => rerenderRef({ doc: { id }, isDirty: true, onForked, onSaved: () => {} }));
+      const { result, rerender } = renderMachine({ doc: { id: 'a' }, isDirty: true, onForked, onSaved: () => {} });
+      rerenderRef = rerender;
+      await act(async () => {
+        await result.current.save();
+      });
+      expect(result.current.status).toBe('dirty');
+    });
+
     it('a forked saveNamed also calls onForked and resolves true', async () => {
       const onForked = vi.fn();
       saveImpl('resolve', true, {

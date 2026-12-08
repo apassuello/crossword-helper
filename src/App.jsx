@@ -12,7 +12,7 @@ import { useUndoHistory } from './hooks/useUndoHistory';
 import { useClueReconcile } from './hooks/useClueReconcile';
 import { useToasts } from './components/bench/Toast';
 import { allSlots, slotAt } from './hooks/useGridGeometry';
-import { useNumbering, localNumber } from './hooks/useNumbering';
+import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumbering';
 import { mintDocId } from './lib/docId';
 import storage from './lib/storage';
 import { toSavedGrid, normalizeSavedGrid } from './api/gridCodec';
@@ -232,14 +232,13 @@ function App() {
   // STRUCTURAL edits only (size / black-square layout — never letter edits),
   // renumbers server-wins after an optimistic local paint, and surfaces advisory
   // `violations`. `unverified` is true while an optimistic pass awaits reconcile.
-  // Must precede `doc` below (which reads `numbering`).
   // `enabled` mutes numbering while an autofill run is submitting/running (Task
   // 11C): adaptive-mode autofill adds black squares mid-fill via onGridUpdate,
   // and each addition is a structural edit that would otherwise churn numbering/
   // violations against a grid that's deliberately incomplete mid-run. Flipping
   // back to enabled on completion re-fires against the grid as it stands then
   // (useNumbering's own [sig, enabled] dep array handles the catch-up).
-  const { numbering, violations, unverified, invalidate } = useNumbering({
+  const { violations, unverified, invalidate } = useNumbering({
     grid,
     gridSize,
     setGrid,
@@ -301,10 +300,12 @@ function App() {
       size: gridSize,
       grid: toSavedGrid(savedGrid),
       clues,
-      numbering,
+      // The saved grid's own cell numbers (audit S5-4): useNumbering's map moves only on a
+      // successful server reconcile, so it can name an older layout than the grid saved here.
+      numbering: savedGrid ? numberingMapFromGrid(savedGrid) : {},
       symmetryEnabled,
     }),
-    [docId, gridSize, savedGrid, clues, numbering, symmetryEnabled]
+    [docId, gridSize, savedGrid, clues, symmetryEnabled]
   );
   // A fork replaces the document id (S4). Must never throw: the machine calls it inside
   // its success handler, where a throw would make saveNamed reject.
@@ -1070,7 +1071,6 @@ function App() {
               <ExportPanel
                 grid={grid}
                 gridSize={gridSize}
-                numbering={numbering}
                 clues={clues}
               />
             </div>
