@@ -1,15 +1,13 @@
 """
 Unit tests for grid data transformation logic.
 
-Tests the critical transformation from frontend format to CLI format
+Tests the frontend-to-CLI grid conversion, ``backend.api.validators.normalize_grid_to_cli``,
 WITHOUT executing the CLI (fast unit tests).
-
-These tests isolate the transformation logic to ensure it works correctly
-before integration tests verify end-to-end behavior.
 """
 
 import pytest
 
+from backend.api.validators import normalize_grid_to_cli
 from backend.tests.fixtures import (
     EMPTY_5X5_FRONTEND,
     MIXED_3X3_FRONTEND,
@@ -18,35 +16,9 @@ from backend.tests.fixtures import (
     TRANSFORMATION_TEST_CASES,
 )
 
-
-def transform_grid_frontend_to_cli(frontend_grid):
-    """
-    Extract and test the EXACT transformation logic from routes.py.
-
-    This is the critical function that had the bug.
-
-    Args:
-        frontend_grid: Grid in frontend format (list of lists of dicts)
-
-    Returns:
-        Grid in CLI format (list of lists of strings)
-    """
-    cli_grid = []
-    for row in frontend_grid:
-        cli_row = []
-        for cell in row:
-            if isinstance(cell, dict):
-                if cell.get("isBlack", False):
-                    cli_row.append("#")
-                elif cell.get("letter", ""):
-                    cli_row.append(cell["letter"].upper())
-                else:
-                    cli_row.append(".")
-            else:
-                # Already in CLI format (string)
-                cli_row.append(cell)
-        cli_grid.append(cli_row)
-    return cli_grid
+# The real converter the routes call, not a copy of it: a copy kept here passed while the
+# routes' function could drift from it (audit S6-4). The name stays so the cases read as before.
+transform_grid_frontend_to_cli = normalize_grid_to_cli
 
 
 class TestGridTransformationLogic:
@@ -114,11 +86,9 @@ class TestGridTransformationEdgeCases:
         assert result == [["A", "B", "#"]], "String cells should pass through"
 
     def test_empty_grid(self):
-        """Test transformation of empty grid."""
-        frontend_grid = []
-        result = transform_grid_frontend_to_cli(frontend_grid)
-
-        assert result == [], "Empty grid should remain empty"
+        """An empty grid is rejected (the copy this file used to test returned [])."""
+        with pytest.raises(ValueError, match="non-empty"):
+            transform_grid_frontend_to_cli([])
 
     def test_single_cell_grid(self):
         """Test transformation of 1x1 grid."""
@@ -148,13 +118,17 @@ class TestGridTransformationEdgeCases:
         assert result == [["A", "B"], ["C", "D"]], "All letters should be preserved"
 
     def test_special_characters_in_letter(self):
-        """Test that special characters in letter field are handled."""
-        # Although this shouldn't happen in normal use
+        """A non-letter cell is rejected here, before the CLI (the old copy passed it through)."""
         frontend_grid = [[{"letter": "!", "isBlack": False}]]
-        result = transform_grid_frontend_to_cli(frontend_grid)
+        with pytest.raises(ValueError, match="Invalid grid cell"):
+            transform_grid_frontend_to_cli(frontend_grid)
 
-        # Should pass through (CLI will validate)
-        assert result == [["!"]], "Special characters should pass through"
+    def test_letter_with_surrounding_spaces_is_trimmed(self):
+        """A padded letter is trimmed and uppercased; the old copy kept the spaces."""
+        assert transform_grid_frontend_to_cli([[{"letter": " a ", "isBlack": False}]]) == [["A"]]
+
+    def test_dot_letter_is_an_empty_cell(self):
+        assert transform_grid_frontend_to_cli([[{"letter": ".", "isBlack": False}]]) == [["."]]
 
     def test_missing_letter_field(self):
         """Test handling of cell without letter field."""

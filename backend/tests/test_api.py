@@ -343,15 +343,17 @@ class TestCORS:
     """Test CORS headers."""
 
     def test_cors_headers_present(self, client):
-        """Test that CORS headers are present on API responses."""
-        response = client.get("/api/health")
+        """The dev server's origin is allowed; any other origin gets no allow header.
 
-        # Check for CORS headers (if CORS is configured)
-        # Note: This depends on whether CORS is enabled in the app
-        # If CORS is not configured, this test can be skipped
-        response.headers
-        # Just verify response is valid
-        assert response.status_code == 200, resp_diag(response)
+        This test used to read ``response.headers`` as a bare expression and assert only
+        the status code, so it passed with CORS off (audit S0-5).
+        """
+        allowed = client.get("/api/health", headers={"Origin": "http://localhost:3000"})
+        assert allowed.status_code == 200, resp_diag(allowed)
+        assert allowed.headers.get("Access-Control-Allow-Origin") == "http://localhost:3000"
+
+        other = client.get("/api/health", headers={"Origin": "http://example.com"})
+        assert "Access-Control-Allow-Origin" not in other.headers
 
 
 class TestInputSanitization:

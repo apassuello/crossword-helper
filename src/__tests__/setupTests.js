@@ -20,8 +20,10 @@ import { server } from './fixtures/apiMocks';
 // that copy. (Awaiting the resolution in a test cannot fix this: the update is the click's.)
 configure({ eventWrapper: (cb) => { let r; act(() => { r = cb(); }); return r; } });
 
-// Establish API mocking before all tests
-beforeAll(() => server.listen({ onUnhandledRequest: 'warn' }));
+// Establish API mocking before all tests. An unmocked request is an error, not a warning:
+// with 'warn' it went to the network, failed, and a test of an error path passed on the
+// connection failure instead of the reply it meant to test (audit S6-2).
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 
 // Reset any request handlers that we may add during the tests,
 // so they don't affect other tests
@@ -58,9 +60,11 @@ class MockEventSource {
   }
 
   // Test helper: simulate receiving a message
+  // Both helpers skip a closed stream (readyState 2), as a browser delivers nothing to one, so
+  // a stream that was never closed is the only kind that still hears them (audit S6-9).
   static sendMessage(data) {
     MockEventSource.instances.forEach(instance => {
-      if (instance.onmessage) {
+      if (instance.readyState !== 2 && instance.onmessage) {
         instance.onmessage({
           data: typeof data === 'string' ? data : JSON.stringify(data)
         });
@@ -71,7 +75,7 @@ class MockEventSource {
   // Test helper: simulate error
   static sendError(error) {
     MockEventSource.instances.forEach(instance => {
-      if (instance.onerror) {
+      if (instance.readyState !== 2 && instance.onerror) {
         instance.onerror(error || { type: 'error' });
       }
     });
@@ -116,12 +120,13 @@ const localStorageMock = {
 };
 global.localStorage = localStorageMock;
 
-// Reset localStorage mocks after each test
+// Reset localStorage mocks after each test: mockReset, not mockClear, so a store a test installed
+// with mockImplementation does not carry its entries into the next test (audit S6-10).
 afterEach(() => {
-  localStorageMock.getItem.mockClear();
-  localStorageMock.setItem.mockClear();
-  localStorageMock.removeItem.mockClear();
-  localStorageMock.clear.mockClear();
+  localStorageMock.getItem.mockReset();
+  localStorageMock.setItem.mockReset();
+  localStorageMock.removeItem.mockReset();
+  localStorageMock.clear.mockReset();
 });
 
 // jsdom does not implement scrollIntoView; PatternMatcher calls it when results arrive
