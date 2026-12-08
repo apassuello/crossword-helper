@@ -604,19 +604,14 @@ class TestResumeCLIInvocationReal:
         resume_task_id = f"{task_id}_r"
         state_dir = Path("/tmp/crossword_states")
 
-        # Wide-open 11x11: reliably too hard for trie to finish quickly,
-        # so the pause lands mid-run
+        # The repo's standard 11x11 pattern: trie searches it for over a minute
+        # (measured 2026-12-08), so the pause lands mid-run. Copied into tmp_path
+        # because a fill can write back to its input. Not the wide-open 11x11
+        # this used before: it has no fill, and since MAC narrows the placed
+        # slot's domain trie proves that at once and never reaches its solving
+        # loop.
         grid_file = tmp_path / "grid11.json"
-        grid_file.write_text(
-            json.dumps(
-                {
-                    "size": 11,
-                    "grid": [["." for _ in range(11)] for _ in range(11)],
-                    "black_squares": [],
-                    "is_symmetric": True,
-                }
-            )
-        )
+        grid_file.write_text((Path(__file__).resolve().parents[3] / "data" / "grids" / "example_11x11.json").read_text())
 
         project_root = Path(__file__).resolve().parents[3]
         wordlist = project_root / "data" / "wordlists" / "comprehensive.txt"
