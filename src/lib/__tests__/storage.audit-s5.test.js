@@ -47,6 +47,25 @@ describe('a save over a value storage cannot read', () => {
     expect(store.get(SAVE_KEY)).toBe('not json');
   });
 
+  it('retries after a failed write reuse the backup instead of adding one each time', async () => {
+    store.set(SAVE_KEY, 'not json');
+    const real = localStorage.setItem.getMockImplementation();
+    localStorage.setItem.mockImplementation((k, v) => {
+      if (k === SAVE_KEY) throw new Error('QuotaExceededError');
+      real(k, v);
+    });
+    for (let i = 0; i < 3; i++) await expect(save(doc('new'))).rejects.toThrow('QuotaExceededError');
+    expect(backups().map((k) => store.get(k))).toEqual(['not json']);
+  });
+
+  it('gives a different unreadable value a backup of its own', async () => {
+    store.set(SAVE_KEY, 'not json');
+    await save(doc('a'));
+    store.set(SAVE_KEY, 'also not json');
+    await save(doc('b'));
+    expect(backups().map((k) => store.get(k)).sort()).toEqual(['also not json', 'not json']);
+  });
+
   it('makes no backup for a readable array', async () => {
     store.set(SAVE_KEY, JSON.stringify([{ id: 'a', savedAt: 'x' }]));
     await save(doc('new'));

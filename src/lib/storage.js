@@ -91,6 +91,16 @@ function readLegacyEntry() {
  * throws, the save rejects and the value is untouched. Elements of a readable
  * array that are not entries are still dropped, as before.
  */
+/** 32-bit FNV-1a of a string, as 8 hex digits: names a backup by its content. */
+function fnv1a(text) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
 function readArrayForWrite() {
   const raw = localStorage.getItem(SAVE_KEY);
   if (raw == null) return [];
@@ -101,7 +111,10 @@ function readArrayForWrite() {
     parsed = undefined;
   }
   if (!Array.isArray(parsed)) {
-    localStorage.setItem(`${SAVE_KEY}.unreadable-${Date.now()}`, raw);
+    // Keyed by the value's hash, not the time: a save that fails after the copy is retried
+    // every 30s, and each retry must find its backup rather than add another (PR 150 review).
+    const backupKey = `${SAVE_KEY}.unreadable-${fnv1a(raw)}`;
+    if (localStorage.getItem(backupKey) !== raw) localStorage.setItem(backupKey, raw);
     return [];
   }
   return parsed.filter(isEntry);
