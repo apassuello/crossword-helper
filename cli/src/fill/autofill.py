@@ -459,12 +459,8 @@ class Autofill:
                         continue  # Not (fully) filled
                     if not self._slots_intersect(dead, word_slot):
                         continue
-                    self.grid.remove_word(
-                        word_slot["row"],
-                        word_slot["col"],
-                        word_slot["length"],
-                        word_slot["direction"],
-                    )
+                    if not self._remove_slot_word(word_slot):
+                        continue  # locked or wholly shared: still on the grid
                     self.used_words.discard(filled_word)
                     removed_count += 1
                     stripped_this_round = True
@@ -508,16 +504,29 @@ class Autofill:
                     continue
                 if not self._slots_intersect(target, word_slot):
                     continue
-                self.grid.remove_word(
-                    word_slot["row"],
-                    word_slot["col"],
-                    word_slot["length"],
-                    word_slot["direction"],
-                )
+                if not self._remove_slot_word(word_slot):
+                    continue  # locked or wholly shared: still on the grid
                 self.used_words.discard(filled_word)
                 removed += 1
 
         return removed
+
+    def _remove_slot_word(self, word_slot: Dict) -> bool:
+        """Remove the word in `word_slot`; True only if a cell was actually cleared.
+
+        Grid.remove_word keeps locked cells and cells a filled crossing still
+        uses, so it can leave the whole word in place. Counting that as a removal
+        made the unwind/strip loops report progress they had not made (a resume
+        spun on it for its whole budget) and dropped a word still on the grid from
+        used_words, so the search could place it a second time.
+        """
+        self.grid.remove_word(
+            word_slot["row"],
+            word_slot["col"],
+            word_slot["length"],
+            word_slot["direction"],
+        )
+        return "?" in self.grid.get_pattern_for_slot(word_slot)
 
     def fill_with_restarts(
         self,
@@ -1153,11 +1162,14 @@ class Autofill:
         if time.time() - self.start_time > self.timeout:
             raise TimeoutError("Autofill timeout")
 
-        # Check pause signal every 20 iterations (file stat is cheap but not free)
-        if self.iterations % 20 == 0:
-            if self.pause_controller and self.pause_controller.should_pause():
-                self._handle_pause(current_index, task_id, len(slots))
-                raise PausedException("Autofill paused by user")
+        # Check the pause signal on every call. should_pause() rate-limits its own
+        # file stat by elapsed time (once per 0.1s), so that is the gate; the old
+        # `iterations % 20` gate tied pause latency to iteration cost, which is
+        # unbounded here (each call can run AC-3 over every candidate), the
+        # beam-side bug #26 fixed (CLAUDE.md: gate liveness on elapsed time).
+        if self.pause_controller and self.pause_controller.should_pause():
+            self._handle_pause(current_index, task_id, len(slots))
+            raise PausedException("Autofill paused by user")
 
         # Report progress
         if self.progress_reporter and len(slots) > 0:

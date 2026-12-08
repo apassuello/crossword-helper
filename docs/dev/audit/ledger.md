@@ -93,3 +93,28 @@ All ten were reproduced before triage; the eight fixed here are pinned red-then-
 | S1-P1 | S4 | `[?]` | `normalize`, `parse_wordlist`, `analyze_constraints`, `analyze_placement_impact` call `_run_command` with `check_success=True`, the S1-4 shape. Not reproduced: whether the CLI emits a client-error JSON on those paths is unchecked. | `git grep -n "_run_command(args, timeout" backend/core/cli_adapter.py` | open |
 | S1-P2 | S7 | low | More comments and test docstrings cite named targets by `file.py:NN`; some describe pre-fix code on purpose, so each needs reading, not a sweep. | `git grep -nE "(routes\|cli_adapter)\.py:[0-9]" -- backend cli src` | open |
 
+### S2: fill engines
+
+**[NOTE]** Reviewer: `/code-review high --max-findings 10 cli/src/fill/`. Nine reproduced,
+one unreachable. The eight fixed here are pinned red-then-green by
+`cli/tests/unit/test_fill_engine_audit_s2.py`.
+
+| id | sev | finding | reproduce | status |
+|----|-----|---------|-----------|--------|
+| S2-1 | med | Beam with theme entries started `slots_filled` and `filled_slots` at the theme count while `total_slots` excluded theme slots, so the loop and the completion check ended one slot early per theme entry. | `test_beam_with_a_theme_entry_fills_every_other_slot` | fix |
+| S2-2 | high | Beam passed a slot completed by its crossings through unrecorded: a fully filled grid reported `success=False`, and a non-word (TNAS on a 4x4) could stand in the grid. | `test_beam_reports_success_on_a_grid_it_fills`, `test_expand_beam_drops_a_state_whose_completed_slot_is_not_a_word` | fix |
+| S2-3 | med | CSP MAC never narrows the placed slot's domain, so incremental AC-3 prunes nothing. Needs a `_revise` rewrite and timing, so filed. | issue body | issue #144 |
+| S2-4 | med | CSP pause check gated on `iterations % 20`, the #26 shape. | `test_csp_backtrack_sees_a_pause_on_a_non_multiple_of_20` | fix |
+| S2-5 | med | Iterative repair (the default) never checked pause inside CSP backtracking, which holds most of each attempt's budget. | `test_repair_sees_a_pause_sent_during_csp_backtracking` | fix |
+| S2-6 | med | Hybrid compared beam's and repair's `slots_filled`, counted over different slot sets, and could return the worse grid. | `test_hybrid_keeps_the_beam_result_when_repair_ends_with_more_empty_slots` | fix |
+| S2-7 | med | Resume unwind/strip counted a locked (or wholly shared) word as removed and dropped it from `used_words`, so the loop spun and the word could be placed twice. | `test_unwind_reports_no_removal_when_only_a_locked_word_crosses_a_dead_slot` | fix |
+| S2-8 | low | `StateManager` and `PauseController` built paths from an unchecked task id: absolute or `../` ids escaped the directory. | `test_state_manager_rejects_a_task_id_that_is_not_one_file_name` | fix |
+| S2-9 | — | `IterativeRepair` calls `find()` without `max_results`; only wrong with `PatternMatcher`. | `git grep -n "use_trie =" cli/src/cli.py` | rejected: every `IterativeRepair` the CLI builds gets `TriePatternMatcher` (`use_trie` covers repair and hybrid), so it is unreachable |
+| S2-10 | low | `list_states` cut `.json` out of the middle of an id and listed a task saved in both formats twice. | `test_list_states_keeps_json_inside_a_task_id` | fix |
+
+**Parked**
+
+| id | slice | sev | finding | reproduce | status |
+|----|-------|-----|---------|-----------|--------|
+| S2-P1 | S2 follow-up | `[?]` | Beam fills one slot of a blank 5x5 in 30s with `comprehensive.txt` (trie and repair fill it). Not yet diagnosed: viability pruning, MRV or the candidate slice. | `python -m cli.src.cli fill <blank 5x5> --allow-nonstandard -a beam -t 30 --json-output -w data/wordlists/comprehensive.txt` | open |
+

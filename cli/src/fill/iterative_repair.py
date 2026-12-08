@@ -365,7 +365,7 @@ class IterativeRepair:
         csp_timeout = timeout * 0.85
         solved = self._csp_backtrack(slots_to_fill, 0, used_words, all_slots, csp_timeout, randomize)
 
-        if not solved:
+        if not solved and not self._pause_requested:
             # Step 5: Multi-pass greedy fill (strict → relaxed)
             self._multi_pass_greedy_fill(all_slots, timeout * 0.15, randomize)
 
@@ -603,6 +603,15 @@ class IterativeRepair:
         self.iterations += 1
 
         if time.time() - self.start_time > timeout:
+            return False
+
+        # Pause hook #3 (CSP backtracking): this phase holds most of each attempt's
+        # budget (csp_timeout = 85%), and hooks #1 and #2 sit outside it, so a pause
+        # sent during it waited out the phase. should_pause() rate-limits its own
+        # stat by elapsed time, so checking on every call is the elapsed-time gate.
+        # Unwinding as a failure keeps the grid consistent; hook #1 stops restarts.
+        if self._pause_requested or (self.pause_controller and self.pause_controller.should_pause()):
+            self._pause_requested = True
             return False
 
         # Dynamic MRV: find unfilled slot with fewest candidates (>0)

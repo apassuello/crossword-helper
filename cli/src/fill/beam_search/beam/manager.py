@@ -168,9 +168,22 @@ class BeamManager(BeamManagementStrategy):
             # Get pattern for this slot in current state
             pattern = state.grid.get_pattern_for_slot(slot)
 
-            # Skip if already filled
+            # Already completed by the crossing words placed so far. That is only a
+            # fill if the letters spell a list word not used elsewhere: record it
+            # like a placement, so slots_filled reaches total_slots and the
+            # orchestrator's completion check can fire. Passing the state through
+            # unchanged left the slot unassigned (a fully filled grid reported
+            # success=False) and let a non-word such as TNAS stand in the grid.
             if "?" not in pattern:
-                expanded.append(state)
+                if pattern in state.used_words or not self.pattern_matcher.find(
+                    pattern, min_score=self.get_min_score(slot["length"]), max_results=1
+                ):
+                    continue  # a non-word or a repeat: this beam state is dead
+                completed = state.clone()
+                completed.used_words.add(pattern)
+                completed.slot_assignments[slot_id] = pattern
+                completed.slots_filled += 1
+                expanded.append(completed)
                 continue
 
             # Use length-dependent quality threshold

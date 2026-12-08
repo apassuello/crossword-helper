@@ -24,6 +24,17 @@ from ..core.grid import Grid
 _TMP_SUFFIX = ".tmp"
 
 
+def check_task_id(task_id: str) -> None:
+    """Raise ValueError unless `task_id` is safe as one path component.
+
+    Shared by StateManager and PauseController, which both build file names from
+    it. The web routes apply a stricter pattern (backend/core/state_paths.py);
+    this is the CLI's own floor, which any id the routes accept passes.
+    """
+    if not isinstance(task_id, str) or task_id in ("", ".", "..") or "/" in task_id or "\\" in task_id:
+        raise ValueError(f"Invalid task id {task_id!r}: it must be a single file-name component")
+
+
 @dataclass
 class CSPState:
     """
@@ -137,6 +148,17 @@ class StateManager:
         self.storage_dir = Path(storage_dir)
         self.storage_dir.mkdir(parents=True, exist_ok=True)
 
+    def _task_path(self, task_id: str, suffix: str) -> Path:
+        """The state file for `task_id`, which must name a file in storage_dir.
+
+        `storage_dir / name` discards storage_dir when name is absolute, and a
+        separator or `..` climbs out of it, so an unchecked --task-id could make
+        save write, and delete_state unlink, a file anywhere (CLAUDE.md: check
+        user-supplied path components before writing).
+        """
+        check_task_id(task_id)
+        return self.storage_dir / f"{task_id}{suffix}"
+
     @staticmethod
     def _atomic_write(file_path: Path, json_data: str, compress: bool) -> None:
         """
@@ -198,9 +220,9 @@ class StateManager:
 
         # Determine file path
         if compress:
-            file_path = self.storage_dir / f"{task_id}.json.gz"
+            file_path = self._task_path(task_id, ".json.gz")
         else:
-            file_path = self.storage_dir / f"{task_id}.json"
+            file_path = self._task_path(task_id, ".json")
         self._atomic_write(file_path, json_data, compress)
 
         return file_path
@@ -231,8 +253,8 @@ class StateManager:
     def _read_state_data_for_task(self, task_id: str) -> Dict[str, Any]:
         """Read and parse a state file by task id from the storage dir."""
         # Try compressed first, then uncompressed
-        file_path_gz = self.storage_dir / f"{task_id}.json.gz"
-        file_path_json = self.storage_dir / f"{task_id}.json"
+        file_path_gz = self._task_path(task_id, ".json.gz")
+        file_path_json = self._task_path(task_id, ".json")
 
         if file_path_gz.exists():
             return self.read_state_data(file_path_gz)
@@ -352,8 +374,8 @@ class StateManager:
         # the file directly: it bypassed read_state_data's guard entirely, so a
         # truncated file raised a raw EOFError/json.JSONDecodeError here even
         # after read_state_data was hardened against exactly that.
-        file_path_gz = self.storage_dir / f"{task_id}.json.gz"
-        file_path_json = self.storage_dir / f"{task_id}.json"
+        file_path_gz = self._task_path(task_id, ".json.gz")
+        file_path_json = self._task_path(task_id, ".json")
 
         if file_path_gz.exists():
             data = self.read_state_data(file_path_gz)
@@ -386,8 +408,8 @@ class StateManager:
         Returns:
             True if file was deleted, False if not found
         """
-        file_path_gz = self.storage_dir / f"{task_id}.json.gz"
-        file_path_json = self.storage_dir / f"{task_id}.json"
+        file_path_gz = self._task_path(task_id, ".json.gz")
+        file_path_json = self._task_path(task_id, ".json")
 
         deleted = False
         if file_path_gz.exists():
@@ -410,14 +432,27 @@ class StateManager:
             List of state info dictionaries
         """
         states = []
+        seen = set()
 
         # Find all state files
         for file_path in self.storage_dir.glob("*.json*"):
             if file_path.name.endswith(_TMP_SUFFIX):
                 continue  # in-flight or orphaned _atomic_write temp file, not a state
             try:
-                # Extract task_id from filename
-                task_id = file_path.stem.replace(".json", "")
+                # Extract task_id from filename: strip only the trailing suffix.
+                # `stem.replace(".json", "")` also cut ".json" out of the middle of an
+                # id (a.json.v2 -> a.v2, which then failed to load and vanished),
+                # and a task saved as both .json and .json.gz was listed twice.
+                name = file_path.name
+                if name.endswith(".json.gz"):
+                    task_id = name[: -len(".json.gz")]
+                elif name.endswith(".json"):
+                    task_id = name[: -len(".json")]
+                else:
+                    continue
+                if task_id in seen:
+                    continue
+                seen.add(task_id)
 
                 # Get state info
                 info = self.get_state_info(task_id)
@@ -601,9 +636,9 @@ class StateManager:
 
         # Determine file path
         if compress:
-            file_path = self.storage_dir / f"{task_id}.json.gz"
+            file_path = self._task_path(task_id, ".json.gz")
         else:
-            file_path = self.storage_dir / f"{task_id}.json"
+            file_path = self._task_path(task_id, ".json")
         self._atomic_write(file_path, json_data, compress)
 
         return file_path
