@@ -136,39 +136,14 @@ def get_11x11_test_frontend():
 
 
 def get_15x15_empty_cli():
-    """15x15 empty grid in CLI format."""
-    # Create a standard 15x15 empty grid with rotational symmetry
-    grid = [["." for _ in range(15)] for _ in range(15)]
+    """15x15 empty grid in CLI format: ``data/grids/example_15x15.json``.
 
-    # Add black squares in rotational symmetry pattern
-    blacks = [
-        (0, 4),
-        (0, 9),
-        (1, 4),
-        (1, 9),
-        (2, 4),
-        (2, 9),
-        (3, 3),
-        (3, 10),
-        (4, 0),
-        (4, 1),
-        (4, 2),
-        (4, 7),
-        (4, 8),
-        (6, 5),
-        (6, 6),
-        (6, 7),
-        (6, 8),
-        (6, 9),
-        (7, 6),
-    ]
-
-    for row, col in blacks:
-        grid[row][col] = "#"
-        # Rotational symmetry
-        grid[14 - row][14 - col] = "#"
-
-    return {"size": 15, "grid": grid}
+    It used to build its own black-square list, which left an isolated white square at
+    (7,7) and six cells with no down entry, so no fill could complete it (audit S6-7).
+    """
+    with open(PROJECT_ROOT / "data" / "grids" / "example_15x15.json") as f:
+        data = json.load(f)
+    return {"size": data["size"], "grid": data["grid"]}
 
 
 def get_15x15_empty_frontend():
@@ -188,17 +163,6 @@ def get_15x15_my_puzzle_frontend():
     return {"size": cli_data["size"], "grid": cli_to_frontend_grid(cli_data["grid"])}
 
 
-def get_15x15_sarahs_puzzle_cli():
-    """15x15 'sarahs_puzzle' in CLI format."""
-    return load_cli_grid("sarahs_puzzle.json")
-
-
-def get_15x15_sarahs_puzzle_frontend():
-    """15x15 'sarahs_puzzle' in frontend format."""
-    cli_data = get_15x15_sarahs_puzzle_cli()
-    return {"size": cli_data["size"], "grid": cli_to_frontend_grid(cli_data["grid"])}
-
-
 # ============================================================================
 # 21x21 GRIDS
 # ============================================================================
@@ -210,6 +174,9 @@ def get_21x21_empty_cli():
     # Fix missing size field
     if "size" not in data:
         data["size"] = 21
+    # The file marks empty cells "?", which Grid.from_dict reads as empty; write them as the "."
+    # every other fixture and the routes' converter use, so the frontend twin holds no "?" letter.
+    data["grid"] = [["." if cell == "?" else cell for cell in row] for row in data["grid"]]
     return data
 
 
@@ -226,12 +193,14 @@ def get_21x21_empty_frontend():
 
 def validate_transformation(frontend_grid: List[List[Dict]], expected_cli: List[List[str]]) -> bool:
     """
-    Validate that frontend → CLI transformation is correct.
+    Validate the routes' frontend → CLI conversion, ``normalize_grid_to_cli``.
 
-    This is the critical transformation that was broken in the bug.
+    It used to call this file's own ``frontend_to_cli_grid``, the inverse of the
+    ``cli_to_frontend_grid`` that built the input, so it could only pass (audit S6-4).
     """
-    transformed_cli = frontend_to_cli_grid(frontend_grid)
-    return transformed_cli == expected_cli
+    from backend.api.validators import normalize_grid_to_cli
+
+    return normalize_grid_to_cli(frontend_grid) == expected_cli
 
 
 def get_all_realistic_grids():
@@ -247,8 +216,6 @@ def get_all_realistic_grids():
         "15x15_empty_frontend": get_15x15_empty_frontend(),
         "15x15_my_puzzle_cli": get_15x15_my_puzzle_cli(),
         "15x15_my_puzzle_frontend": get_15x15_my_puzzle_frontend(),
-        "15x15_sarahs_cli": get_15x15_sarahs_puzzle_cli(),
-        "15x15_sarahs_frontend": get_15x15_sarahs_puzzle_frontend(),
         "21x21_empty_cli": get_21x21_empty_cli(),
         "21x21_empty_frontend": get_21x21_empty_frontend(),
     }

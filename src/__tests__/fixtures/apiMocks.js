@@ -15,6 +15,9 @@ const API_BASE = '/api';
 /**
  * Mock API handlers
  */
+/** A `:name+` param is the list of path segments; the route's name is them joined (Flask <path:name>). */
+const wordlistName = (params) => [].concat(params.name).join('/');
+
 export const handlers = [
   // Health check
   http.get(`${API_BASE}/health`, () => {
@@ -323,45 +326,16 @@ export const handlers = [
     });
   }),
 
-  // Get wordlist
-  http.get(`${API_BASE}/wordlists/:name`, ({ params }) => {
-    return HttpResponse.json({
-      name: params.name,
-      words: ['CAT', 'DOG', 'BIRD'],
-      word_count: 3,
-      category: 'core',
-    });
-  }),
+  // Clue check (clue_routes.check_clues): no CLI statuses, so callers keep the browser's own.
+  http.post(`${API_BASE}/clues/check`, () => HttpResponse.json({ success: true, statuses: {} })),
 
-  // Create wordlist
-  http.post(`${API_BASE}/wordlists/:name`, async ({ params, request }) => {
-    const body = await request.json();
-    return HttpResponse.json({
-      success: true,
-      name: params.name,
-      word_count: body.words?.length || 0,
-    }, { status: 201 });
-  }),
+  // Short entries beside added black squares (theme_routes.short_entries): none.
+  http.post(`${API_BASE}/theme/short-entries`, () => HttpResponse.json({ short_entries: [] })),
 
-  // Update wordlist
-  http.put(`${API_BASE}/wordlists/:name`, async ({ params, request }) => {
-    const body = await request.json();
-    return HttpResponse.json({
-      success: true,
-      name: params.name,
-      word_count: 100,
-    });
-  }),
-
-  // Delete wordlist
-  http.delete(`${API_BASE}/wordlists/:name`, ({ params }) => {
-    return HttpResponse.json({
-      success: true,
-      name: params.name,
-      deleted: true,
-    });
-  }),
-
+  // The static /wordlists/search and /wordlists/import routes come before the /wordlists/:name+
+  // handlers: MSW answers with the first match, so `:name` took "search" and "import" as list
+  // names (audit S6-1). `:name+` also matches a nested key such as custom/my_words, as Flask's
+  // <path:name> does; a plain `:name` stops at the slash, so those requests reached the network.
   // Search wordlists
   http.post(`${API_BASE}/wordlists/search`, async ({ request }) => {
     const body = await request.json();
@@ -381,6 +355,45 @@ export const handlers = [
       word_count: 100,
     }, { status: 201 });
   }),
+  // Get wordlist
+  http.get(`${API_BASE}/wordlists/:name+`, ({ params }) => {
+    return HttpResponse.json({
+      name: wordlistName(params),
+      words: ['CAT', 'DOG', 'BIRD'],
+      word_count: 3,
+      category: 'core',
+    });
+  }),
+
+  // Create wordlist
+  http.post(`${API_BASE}/wordlists/:name+`, async ({ params, request }) => {
+    const body = await request.json();
+    return HttpResponse.json({
+      success: true,
+      name: wordlistName(params),
+      word_count: body.words?.length || 0,
+    }, { status: 201 });
+  }),
+
+  // Update wordlist
+  http.put(`${API_BASE}/wordlists/:name+`, async ({ params, request }) => {
+    const body = await request.json();
+    return HttpResponse.json({
+      success: true,
+      name: wordlistName(params),
+      word_count: 100,
+    });
+  }),
+
+  // Delete wordlist
+  http.delete(`${API_BASE}/wordlists/:name+`, ({ params }) => {
+    return HttpResponse.json({
+      success: true,
+      name: wordlistName(params),
+      deleted: true,
+    });
+  }),
+
 ];
 
 /**
