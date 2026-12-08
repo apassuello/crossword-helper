@@ -1239,8 +1239,10 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
 - 0.2.28 (2026-12-08): §3.8 the apply toasts name the empty short entries an apply leaves (#111, option A, the
   issue's default, in force since 2026-11-30 unruled). The apply route allows a new black square to leave an empty
   1-2 cell entry (owner ruling 2026-10-29) while `validate` rejects it, so the user learned of it only from a failed
-  fill. `apply-placement` now returns `short_entries`; single Apply appends `. Left N entries …` to
-  `Applied WORD to grid`, and Apply All appends it to PD-6-G19's summary, keeping only entries still empty when it
-  ends. Both paths keep only entries still empty and white in the grid App kept (App's apply return gains `grid`),
-  and a 2-cell entry is named `(r, c)-(r, c)`. Beat: B (auto-blacking the stubs, which changes what apply writes)
+  fill. After a single Apply, and once after Apply All, the panel asks `POST /api/theme/short-entries` for the
+  empty 1-2 cell entries beside the black squares the apply(s) added, on the newest grid it has (App's apply return
+  gains `grid`, the merge it kept; after a failed last request, the live grid), so edits made while a request was
+  out are accounted for (Greptile, PR #137). Single Apply appends `. Left N entries …` to `Applied WORD to grid`;
+  Apply All appends it to PD-6-G19's summary. A 2-cell entry is named `(r, c)-(r, c)`. A failed check drops only
+  the warning. Beat: B (auto-blacking the stubs, which changes what apply writes)
   and C (documenting it only).

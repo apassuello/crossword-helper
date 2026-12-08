@@ -921,25 +921,77 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     ]);
   });
 
-  // #111 (option A): the summary names the empty short entries the applies left that are still
-  // open at the end. ALPHA's reply leaves (8, 4) and (2, 1); BETA's reply has filled (2, 1)
-  // (gridWith(2) writes row 1, col 0) and repeats (8, 4), which is listed once.
-  it('the summary lists the short entries still open at the end, each once', async () => {
+  // #111 (option A; Greptile, PR #137): after Apply All, one short-entries check runs on the newest
+  // grid the panel has, with every black square the applied words added.
+  const shortEntriesRoute = (entries) => {
+    const bodies = [];
+    server.use(
+      http.post('/api/theme/short-entries', async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ short_entries: entries });
+      })
+    );
+    return bodies;
+  };
+
+  it('the summary names the short entries the server finds on the kept grid', async () => {
     let applied = 0;
     server.use(
       http.post('/api/theme/apply-placement', async () => {
         applied += 1;
-        return HttpResponse.json({
-          grid: gridWith(applied),
-          short_entries: applied === 1 ? [[[7, 3]], [[1, 0]]] : [[[7, 3]]],
-        });
+        return HttpResponse.json({ grid: gridWith(applied), added_black_squares: [[applied, 5]] });
       })
     );
+    const bodies = shortEntriesRoute([[[7, 3]], [[0, 13], [0, 14]]]);
     await showList(['ALPHA', 'BETA']);
     await clickApplyAll();
     expect(await summaries(toast.success)).toEqual([
-      'Applied 2 theme words successfully! Left 1 entry shorter than 3 letters at (8, 4): black it out before filling.',
+      'Applied 2 theme words successfully! Left 2 entries shorter than 3 letters at (8, 4), (1, 14)-(1, 15): black them out before filling.',
     ]);
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].black_squares).toEqual([[1, 5], [2, 5]]);
+    expect(bodies[0].grid).toEqual(gridWith(2));
+  });
+
+  it('a failed last word: the check runs on the grid the user has now (Greptile, PR #137)', async () => {
+    const words = ['ALPHA', 'BETA'];
+    vi.spyOn(api, 'themeUpload').mockResolvedValue(UPLOAD_OK(words));
+    vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions: listFor(words) });
+    let failBeta;
+    vi.spyOn(api, 'themeApplyPlacement').mockImplementation(async ({ placement }) => {
+      if (placement.word === 'ALPHA') return { grid: gridWith(1), added_black_squares: [[3, 3]] };
+      return new Promise((_, reject) => {
+        failBeta = reject;
+      });
+    });
+    const check = vi.spyOn(api, 'themeShortEntries').mockResolvedValue({ short_entries: [] });
+    const onApply = () => ({ applied: true, addedBlackSquares: 1 });
+    const ui = (g) => <ThemeWordsPanel grid={g} gridSize={15} onApplyPlacement={onApply} onClose={vi.fn()} />;
+    const { rerender } = render(ui(createEmptyGrid(15)));
+    fireEvent.change(document.querySelector('input[type="file"]'), {
+      target: { files: [new File([words.join('\n')], 'theme.txt', { type: 'text/plain' })] },
+    });
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBeGreaterThan(0));
+    await clickApplyAll();
+    await waitFor(() => expect(failBeta).toBeDefined());
+    // while BETA's request is out, the user blacks out the square ALPHA's warning would name
+    const edited = gridWith(1);
+    edited[4][3] = { ...edited[4][3], isBlack: true };
+    rerender(ui(edited));
+    await act(async () => failBeta(new Error('network down')));
+    await summaries(toast.success);
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(check.mock.calls[0][0].grid[4][3].isBlack).toBe(true);
+    expect(check.mock.calls[0][0].blackSquares).toEqual([[3, 3]]);
+  });
+
+  it('no word applied: no short-entries check', async () => {
+    answerApply({ ALPHA: 'network' });
+    const bodies = shortEntriesRoute([[[7, 3]]]);
+    await showList(['ALPHA']);
+    await clickApplyAll();
+    await summaries(toast.error);
+    expect(bodies).toHaveLength(0);
   });
 
   // spec 0.2.24 §3.8 (#106): hovering a suggestion previews nothing, so the help text says so by
@@ -1259,12 +1311,13 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Applied ALPHA to grid'));
     });
 
-    it('single Apply: an entry the user blacked out in flight is not reported (#111, Greptile PR #136)', async () => {
+    it('single Apply: the short-entries check runs on the grid App kept, with the added blacks (#111)', async () => {
       const kept = gridWith(1);
-      kept[7][3] = { ...kept[7][3], isBlack: true };
+      kept[7][3] = { ...kept[7][3], isBlack: true }; // the user blacked it while the request was out
       const onApply = vi.fn().mockReturnValue({ ...APPLIED, grid: kept });
       const applySpy = await setup(['ALPHA'], onApply);
-      applySpy.mockImplementation(async () => ({ grid: gridWith(1), short_entries: [[[7, 3]], [[7, 11]]] }));
+      applySpy.mockImplementation(async () => ({ grid: gridWith(1), added_black_squares: [[6, 3], [8, 11]] }));
+      const check = vi.spyOn(api, 'themeShortEntries').mockResolvedValue({ short_entries: [[[7, 11]]] });
       await act(async () => {
         screen.getByRole('button', { name: /apply this placement/i }).click();
       });
@@ -1273,20 +1326,24 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
           'Applied ALPHA to grid. Left 1 entry shorter than 3 letters at (8, 12): black it out before filling.'
         )
       );
+      expect(check).toHaveBeenCalledWith({ grid: kept, blackSquares: [[6, 3], [8, 11]] });
     });
 
-    it('single Apply: the toast names the short entries the reply reports (#111)', async () => {
+    it('single Apply: no added blacks, no check; a failed check still toasts the apply', async () => {
       const onApply = vi.fn().mockReturnValue(APPLIED);
-      const applySpy = await setup(['ALPHA'], onApply);
-      applySpy.mockImplementation(async () => ({ grid: gridWith(1), short_entries: [[[7, 3]], [[7, 11]]] }));
+      const applySpy = await setup(['ALPHA', 'BETA'], onApply);
+      const check = vi.spyOn(api, 'themeShortEntries').mockRejectedValue(new Error('down'));
       await act(async () => {
-        screen.getByRole('button', { name: /apply this placement/i }).click();
+        screen.getAllByRole('button', { name: /apply this placement/i })[0].click();
       });
-      await waitFor(() =>
-        expect(toast.success).toHaveBeenCalledWith(
-          'Applied ALPHA to grid. Left 2 entries shorter than 3 letters at (8, 4), (8, 12): black them out before filling.'
-        )
-      );
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Applied ALPHA to grid'));
+      expect(check).not.toHaveBeenCalled();
+      applySpy.mockImplementation(async () => ({ grid: gridWith(1), added_black_squares: [[0, 4]] }));
+      await act(async () => {
+        screen.getAllByRole('button', { name: /apply this placement/i })[1].click();
+      });
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Applied BETA to grid'));
+      expect(check).toHaveBeenCalledTimes(1);
     });
 
     it('Apply All: the dropped word is not counted, the loop stops, and no summary toast shows', async () => {
@@ -1497,7 +1554,7 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
   });
 });
 
-// #111 (option A): the text both apply toasts append for the reply's short_entries.
+// #111 (option A): the text both apply toasts append for the short entries the server found.
 describe('shortEntriesText', () => {
   it('is empty with no entries', () => {
     expect(shortEntriesText(undefined)).toBe('');

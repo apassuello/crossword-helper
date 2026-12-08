@@ -712,12 +712,52 @@ paths:
                         type: integer
                       minItems: 2
                       maxItems: 2
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /theme/short-entries:
+    post:
+      tags:
+        - Theme Management
+      summary: Empty 1-2 cell entries beside given black squares
+      description: |
+        The empty entries shorter than 3 letters beside `black_squares` in `grid` (#111).
+        The theme panel calls it after an apply, or once after Apply All, with the grid
+        it kept and the black squares the apply added, so its warning describes the
+        grid the user has. A listed square that is no longer black is ignored.
+      operationId: themeShortEntries
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - grid
+                - black_squares
+              properties:
+                grid:
+                  $ref: '#/components/schemas/Grid'
+                black_squares:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: integer
+                    minItems: 2
+                    maxItems: 2
+      responses:
+        '200':
+          description: The short entries, each as its [row, col] cells (zero-based, sorted)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
                   short_entries:
                     type: array
-                    description: >-
-                      Each empty 1-2 cell entry those black squares left (#111), as its
-                      [row, col] cells, zero-based. The apply allows them but `validate`
-                      rejects them, so the UI tells the user. Empty when there are none.
                     items:
                       type: array
                       items:
