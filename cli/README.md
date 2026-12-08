@@ -33,9 +33,7 @@ python -m cli.src.cli --help          # list all commands
 python -m cli.src.cli <command> --help # authoritative options for one command
 ```
 
-Dependencies come from the repo-root `requirements.txt`. `cli/requirements.txt` is **not** a
-subset of it — it adds `pyahocorasick`, `regex`, `reportlab`, `pypuz`, `Jinja2` and `mypy`, and
-nothing in CI or the documented setup installs it. Treat the root file as authoritative.
+Dependencies come from the repo-root `requirements.txt`; it is the only requirements file.
 
 ---
 
@@ -82,7 +80,7 @@ The file was written at project scaffold time and never revised. See
 **[SPEC]**
 ```bash
 pytest cli/tests/ -q      # CLI suite
-black cli/src/            # formatting (also enforced by pre-commit)
+pre-commit run --all-files   # formatting and lint, at the hook's pinned versions
 ```
 
 Benchmarks are manual scripts, not pytest tests — see `cli/tests/performance/README.md`.
