@@ -318,6 +318,11 @@ export const api = {
     return post('/api/theme/apply-placement', { grid, placement });
   },
 
+  // #111: the empty 1-2 cell entries beside `blackSquares` in the grid the panel kept.
+  themeShortEntries({ grid, blackSquares }) {
+    return post('/api/theme/short-entries', { grid, black_squares: blackSquares });
+  },
+
   // ---- constraints ----
   getConstraints({ grid, wordlists }) {
     return post('/api/constraints', { grid, wordlists: wordlists || ['comprehensive'] });

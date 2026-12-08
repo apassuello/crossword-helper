@@ -259,22 +259,31 @@ def apply_checked_placement(grid: List[List], placement: Dict) -> Tuple[List[str
     return conflicts, added_blacks
 
 
-def short_entries_left(grid: List[List], added_blacks: List[List[int]]) -> List[List[List[int]]]:
-    """The empty 1-2 cell entries the added black squares leave in `grid` (#111).
+def short_entries_left(grid: List[List], black_squares: List[List[int]]) -> List[List[List[int]]]:
+    """The empty 1-2 cell entries beside `black_squares` in `grid` (#111).
 
-    `grid` is the grid after `apply_checked_placement` wrote it, so the added
-    blacks are already black in it. `check_placement` allows these stubs (owner
-    ruling, 2026-10-29) though `validate` rejects them; the apply route returns
-    them so the UI can tell the user (issue #111, option A, the default ruled
-    2026-11-30). Each entry is its cells as [row, col], zero-based, sorted.
-    Read-only.
+    `grid` is the grid the user has now: the client sends the grid it kept
+    after merging the apply reply with any edits made while the request was
+    out, so the runs are recomputed on it, not read off the server's reply
+    (Greptile, PR #137). `black_squares` are the squares the apply (or an
+    Apply All batch) added; one that is no longer black there is ignored.
+    `check_placement` allows these stubs (owner ruling, 2026-10-29) though
+    `validate` rejects them, so the UI tells the user (issue #111, option A,
+    the default since 2026-11-30). Each entry is its cells as [row, col],
+    zero-based, sorted. Read-only.
     """
+    size = len(grid)
+
+    def is_black(r: int, c: int) -> bool:
+        return _cell_state(grid, r, c)[0] == "black"
+
+    still_black = [(r, c) for r, c in (tuple(b) for b in black_squares) if 0 <= r < size and 0 <= c < size and is_black(r, c)]
     return [
         [[r, c] for r, c in run]
         for run in empty_short_entries(
-            len(grid),
-            [tuple(b) for b in added_blacks],
-            is_black=lambda r, c: _cell_state(grid, r, c)[0] == "black",
+            size,
+            still_black,
+            is_black=is_black,
             has_letter=lambda r, c: _cell_state(grid, r, c)[0] == "letter",
         )
     ]

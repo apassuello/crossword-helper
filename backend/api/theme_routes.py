@@ -257,12 +257,9 @@ def apply_placement():
     {
         "grid": [[...], ...],  // Updated grid
         "applied": true,
-        "added_black_squares": [[0, 4], [10, 6]], // [row, col] of each black square
+        "added_black_squares": [[0, 4], [10, 6]]  // [row, col] of each black square
                                                   // the apply added: the word's boundary
                                                   // squares and their symmetric twins
-        "short_entries": [[[1, 4]]]  // #111: each empty 1-2 cell entry those blacks
-                                     // left, as its [row, col] cells; validate rejects
-                                     // them, so the UI tells the user
     }
     """
     try:
@@ -300,18 +297,39 @@ def apply_placement():
                 400,
             )
 
-        return (
-            jsonify(
-                {
-                    "grid": grid,
-                    "applied": True,
-                    "added_black_squares": added_blacks,
-                    "short_entries": short_entries_left(grid, added_blacks),
-                }
-            ),
-            200,
-        )
+        return jsonify({"grid": grid, "applied": True, "added_black_squares": added_blacks}), 200
 
     except Exception as e:
         logger.error(f"Error applying placement: {e}", exc_info=True)
+        return handle_error("INTERNAL_ERROR", str(e), 500)
+
+
+@theme_api.route("/theme/short-entries", methods=["POST"])
+def short_entries():
+    """
+    POST /api/theme/short-entries
+
+    The empty 1-2 cell entries beside the given black squares (#111). The
+    panel calls it after an apply, or once after Apply All, with the grid it
+    kept and the black squares the apply(s) added, so the warning describes
+    the grid the user has, edits made while a request was out included.
+
+    Request:
+    {
+        "grid": [[...], ...],
+        "black_squares": [[6, 3], [8, 11]]
+    }
+
+    Response:
+    {
+        "short_entries": [[[7, 3]], [[7, 11]]]  // each entry's [row, col] cells
+    }
+    """
+    try:
+        data = request.get_json()
+        if not data or not isinstance(data.get("grid"), list) or not isinstance(data.get("black_squares"), list):
+            return jsonify({"error": "Missing grid or black_squares"}), 400
+        return jsonify({"short_entries": short_entries_left(data["grid"], data["black_squares"])}), 200
+    except Exception as e:
+        logger.error(f"Error finding short entries: {e}", exc_info=True)
         return handle_error("INTERNAL_ERROR", str(e), 500)

@@ -49,21 +49,18 @@ export function shortEntriesText(entries) {
   return ` Left ${n} entr${n === 1 ? 'y' : 'ies'} shorter than 3 letters at ${where}: black ${n === 1 ? 'it' : 'them'} out before filling.`;
 }
 
-// The short entries still open in `grid`, the grid App kept (its return's `grid`; the reply's
-// when App returned none). An entry whose cells are no longer all empty and white is dropped:
-// the user blacked or typed in it while the request was out, or a later Apply All word filled
-// it (Greptile, PR #136). Each entry appears once.
-function stillOpenShortEntries(entries, grid) {
-  const seen = new Set();
-  return entries.filter((cells) => {
-    const key = JSON.stringify(cells);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return cells.every(([r, c]) => {
-      const cell = grid[r]?.[c];
-      return cell && !cell.isBlack && !cell.letter;
-    });
-  });
+// #111 (Greptile, PR #137): the short entries are recomputed by the server on the grid the panel
+// kept, never read off an apply reply, so a square the user blacked or typed while a request was
+// out is accounted for. A failed check only loses the warning, never the apply.
+async function shortEntriesFor(grid, blackSquares) {
+  if (!grid || !blackSquares || blackSquares.length === 0) return '';
+  try {
+    const { short_entries: entries } = await api.themeShortEntries({ grid, blackSquares });
+    return shortEntriesText(entries);
+  } catch (error) {
+    console.error('Error checking short entries:', error);
+    return '';
+  }
 }
 
 // novice-readiness spec 0.2.24 §3.8 (#80; TH3 ruled by owner 2026-10-31): true when every cell of
@@ -320,7 +317,7 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
       });
       if (appliedBlackSquares(applied) === null) return;
 
-      const shortText = shortEntriesText(stillOpenShortEntries(data.short_entries || [], applied.grid || data.grid));
+      const shortText = await shortEntriesFor(applied.grid || data.grid, data.added_black_squares);
       toast.success(`Applied ${suggestion.word} to grid${shortText ? `.${shortText}` : ''}`);
 
     } catch (error) {
@@ -348,8 +345,8 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
       setApplyingAll(true);
       let successCount = 0;
       let addedBlackSquares = 0; // written by App across the words (spec 0.2.24 §3.8, #104)
-      const shortEntries = []; // #111: from every applied reply, filtered at the end
-      let keptGrid = grid; // #111: the grid App kept after the last applied word
+      const batchBlacks = []; // #111: every black square the applied words added
+      let keptGrid = grid; // #111: the newest grid the panel knows, checked when the batch ends
       const skipped = []; // `WORD (reason)`, in suggestion order
       let currentGrid = grid; // Track grid state through applications
       const requestDocId = docId;
@@ -421,11 +418,13 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
             }
             successCount++;
             addedBlackSquares += added;
-            shortEntries.push(...(response.short_entries || []));
+            batchBlacks.push(...(response.added_black_squares || []));
             keptGrid = result.grid || currentGrid;
           }
         } catch (error) {
           skipped.push(`${wordData.word} (${describeApplyFailure(error)})`);
+          // the request was out while the user could edit: the live grid is now the newest
+          keptGrid = liveGridRef.current;
         }
       }
 
@@ -441,7 +440,8 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
         addedBlackSquares > 0
           ? ` (added ${addedBlackSquares} black square${addedBlackSquares === 1 ? '' : 's'})`
           : '';
-      const shortText = shortEntriesText(stillOpenShortEntries(shortEntries, keptGrid));
+      const shortText = successCount > 0 ? await shortEntriesFor(keptGrid, batchBlacks) : '';
+      if (!mountedRef.current) return;
       if (successCount > 0) {
         toast.success(`Applied ${successCount} theme words successfully${addedText}!${shortText}${skippedText}`, {
           id: 'apply-all',

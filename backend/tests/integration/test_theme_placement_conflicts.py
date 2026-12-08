@@ -509,28 +509,42 @@ class TestThemePlacementEdgeCases:
         assert data["grid"][0][4]["isBlack"] is True
         assert data["grid"][10][6]["isBlack"] is True
 
-    def test_apply_placement_returns_short_entries(self, app_client):
+    def test_short_entries_after_the_issue_repro(self, app_client):
         """
         #111 (option A): the issue's repro. EASTERN across at (6, 4) on an empty 15x15 adds
         blacks at (6, 3)/(6, 11) and twins (8, 11)/(8, 3), leaving (7, 3) and (7, 11) as
-        1-cell down entries. The apply succeeds and the reply names them.
+        1-cell down entries; /theme/short-entries on the applied grid names them.
         """
         grid = [[{"letter": "", "isBlack": False} for _ in range(15)] for _ in range(15)]
-        response = app_client.post(
+        applied = app_client.post(
             "/api/theme/apply-placement",
             json={"grid": grid, "placement": {"word": "EASTERN", "row": 6, "col": 4, "direction": "across"}},
+        ).get_json()
+        response = app_client.post(
+            "/api/theme/short-entries",
+            json={"grid": applied["grid"], "black_squares": applied["added_black_squares"]},
         )
-
         assert response.status_code == 200, resp_diag(response)
         assert response.get_json()["short_entries"] == [[[7, 3]], [[7, 11]]]
 
-    def test_apply_placement_short_entries_empty_when_none(self, app_client):
-        """JAZZ at (0, 0) on 11x11 leaves no 1-2 cell run: the field is present and empty."""
-        grid = [[{"letter": "", "isBlack": False} for _ in range(11)] for _ in range(11)]
+    def test_short_entries_follow_edits_to_the_kept_grid(self, app_client):
+        """
+        Greptile, PR #137: computed on the grid the client kept. The user blacked (7, 3) while
+        the request was out, so that entry is gone; a 2-cell entry with one end blacked is
+        reported as the 1-cell piece left; a listed square the user turned white is ignored.
+        """
+        g = [["." for _ in range(15)] for _ in range(15)]
+        for r, c in [(6, 3), (6, 11), (8, 11), (8, 3), (7, 3), (0, 2), (0, 5)]:
+            g[r][c] = "#"
+        # (0, 3)-(0, 4) was a 2-cell entry between (0, 2) and (0, 5); the user blacked (0, 4)
+        g[0][4] = "#"
         response = app_client.post(
-            "/api/theme/apply-placement",
-            json={"grid": grid, "placement": {"word": "JAZZ", "row": 0, "col": 0, "direction": "across"}},
+            "/api/theme/short-entries",
+            json={"grid": g, "black_squares": [[6, 3], [6, 11], [8, 11], [8, 3], [0, 2], [0, 5], [14, 14]]},
         )
-
         assert response.status_code == 200, resp_diag(response)
-        assert response.get_json()["short_entries"] == []
+        assert response.get_json()["short_entries"] == [[[0, 0], [0, 1]], [[0, 3]], [[7, 11]]]
+
+    def test_short_entries_rejects_missing_fields(self, app_client):
+        response = app_client.post("/api/theme/short-entries", json={"grid": []})
+        assert response.status_code == 400
