@@ -41,16 +41,18 @@ function appliedBlackSquares(result) {
 // messages (spec 0.2.23 §3.8). '' when there are none.
 export function shortEntriesText(entries) {
   if (!entries || entries.length === 0) return '';
+  const at = ([r, c]) => `(${r + 1}, ${c + 1})`;
   const where = entries
-    .map((cells) => `(${cells[0][0] + 1}, ${cells[0][1] + 1})`)
+    .map((cells) => (cells.length === 1 ? at(cells[0]) : `${at(cells[0])}-${at(cells[cells.length - 1])}`))
     .join(', ');
   const n = entries.length;
   return ` Left ${n} entr${n === 1 ? 'y' : 'ies'} shorter than 3 letters at ${where}: black ${n === 1 ? 'it' : 'them'} out before filling.`;
 }
 
-// Apply All reports the short entries still open when it ends: a later word may have filled
-// one, so an entry whose cells are no longer all empty and white in the final grid is dropped.
-// Each entry appears once.
+// The short entries still open in `grid`, the grid App kept (its return's `grid`; the reply's
+// when App returned none). An entry whose cells are no longer all empty and white is dropped:
+// the user blacked or typed in it while the request was out, or a later Apply All word filled
+// it (Greptile, PR #136). Each entry appears once.
 function stillOpenShortEntries(entries, grid) {
   const seen = new Set();
   return entries.filter((cells) => {
@@ -318,7 +320,7 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
       });
       if (appliedBlackSquares(applied) === null) return;
 
-      const shortText = shortEntriesText(data.short_entries);
+      const shortText = shortEntriesText(stillOpenShortEntries(data.short_entries || [], applied.grid || data.grid));
       toast.success(`Applied ${suggestion.word} to grid${shortText ? `.${shortText}` : ''}`);
 
     } catch (error) {
@@ -347,6 +349,7 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
       let successCount = 0;
       let addedBlackSquares = 0; // written by App across the words (spec 0.2.24 §3.8, #104)
       const shortEntries = []; // #111: from every applied reply, filtered at the end
+      let keptGrid = grid; // #111: the grid App kept after the last applied word
       const skipped = []; // `WORD (reason)`, in suggestion order
       let currentGrid = grid; // Track grid state through applications
       const requestDocId = docId;
@@ -404,13 +407,12 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
 
             // Update parent grid. A dropped reply means the document the summary would
             // describe is gone, so stop and say nothing (spec 0.2.8 §3.8, PD-6-G12).
-            const added = appliedBlackSquares(
-              onApplyPlacement?.(currentGrid, bestSuggestion, {
-                sentGrid,
-                docId: requestDocId,
-                addedBlackSquares: response.added_black_squares || [],
-              })
-            );
+            const result = onApplyPlacement?.(currentGrid, bestSuggestion, {
+              sentGrid,
+              docId: requestDocId,
+              addedBlackSquares: response.added_black_squares || [],
+            });
+            const added = appliedBlackSquares(result);
             if (added === null) {
               toast.dismiss('apply-all');
               runningRef.current = false;
@@ -420,6 +422,7 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
             successCount++;
             addedBlackSquares += added;
             shortEntries.push(...(response.short_entries || []));
+            keptGrid = result.grid || currentGrid;
           }
         } catch (error) {
           skipped.push(`${wordData.word} (${describeApplyFailure(error)})`);
@@ -438,7 +441,7 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
         addedBlackSquares > 0
           ? ` (added ${addedBlackSquares} black square${addedBlackSquares === 1 ? '' : 's'})`
           : '';
-      const shortText = shortEntriesText(stillOpenShortEntries(shortEntries, currentGrid));
+      const shortText = shortEntriesText(stillOpenShortEntries(shortEntries, keptGrid));
       if (successCount > 0) {
         toast.success(`Applied ${successCount} theme words successfully${addedText}!${shortText}${skippedText}`, {
           id: 'apply-all',
