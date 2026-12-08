@@ -50,7 +50,7 @@ jobs:
         if [ "${{ matrix.python-version }}" = "3.12" ]; then
           COV_ARGS="--cov=backend --cov=cli --cov-report=xml --cov-report=term"
         fi
-        pytest backend/tests/unit cli/tests/unit -v $COV_ARGS -n auto
+        pytest backend/tests/unit cli/tests/unit -v $COV_ARGS -n auto --dist loadgroup
 
     # Everything under pytest.ini's testpaths except the unit dirs the step
     # above already ran -- an exclusion list, deliberately, not an enumeration.
@@ -169,6 +169,31 @@ jobs:
       run: |
         python -m pip install "$(grep -i '^markdown' requirements.txt)"
         python scripts/build_user_guide.py --check
+
+  # The frontend suite had no CI job: vitest ran only in the pre-push hook, so a
+  # skipped hook meant the React code was checked by nothing. The pre-push stage
+  # is now a fast pre-check and CI is the gate (.pre-commit-config.yaml's
+  # pre-push comment), so the frontend suite and the production build live here.
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: npm
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Run the vitest suite
+      run: npx vitest run
+
+    - name: Build (must stay clean)
+      run: npm run build
 
   slow-tests:
     runs-on: ubuntu-latest
