@@ -297,7 +297,10 @@ def _pump_stderr(process: subprocess.Popen, stderr_lines: list, task_id: str, st
         # Parse progress JSON from stderr
         try:
             progress_data = json.loads(line.strip())
-            if progress_data.get("type") == "progress":
+            # A line that parses as a JSON scalar or array (`null`, `1`) is not a
+            # progress event. Calling .get on it raised AttributeError, which ended
+            # this thread and left the child blocked on a pipe nobody read.
+            if isinstance(progress_data, dict) and progress_data.get("type") == "progress":
                 # CRITICAL: Never forward 'complete'/'error'/'paused' from
                 # stderr. The CLI sends these progress events to stderr
                 # BEFORE writing the actual result (with grid data) to
@@ -590,9 +593,6 @@ def fill_with_progress():
                 details={"unknown_wordlists": missing},
             )
 
-        # Create progress tracker
-        task_id = create_progress_tracker()
-
         # DD3: two-step resume. The /api/fill/resume route already prepared merged state
         # under resume_task_id (= "resume_<8hex>") in STATE_DIR; here we only target it.
         # Resolve + 404 BEFORE any temp file is written — this early return is not covered
@@ -660,6 +660,13 @@ def fill_with_progress():
         total_cells = data["size"] * data["size"]
         empty_cells = total_cells - filled_cells - black_cells
         logger.info(f"[AUTOFILL DEBUG] Grid cells: {filled_cells} filled, " f"{black_cells} black, {empty_cells} empty")
+
+        # Create the progress tracker only now, after every early return above
+        # (INVALID_TASK_ID, TASK_NOT_FOUND, a ValueError from the grid): a tracker
+        # created before them never gets a terminal event, so the sweep never
+        # frees it, and a cancel sent to its id answered 200 for a task that
+        # would never run.
+        task_id = create_progress_tracker()
 
         # Build CLI command. --task-id wires the web pause button through to
         # the CLI's PauseController: POST /api/fill/pause/<task_id> writes a
@@ -754,6 +761,17 @@ def fill_with_progress():
         return handle_error("INVALID_REQUEST", str(e), 400)
     except Exception as e:
         return handle_error("INTERNAL_ERROR", str(e), 500)
+
+
+def _slot_regex(pattern: str) -> "re.Pattern[str]":
+    """Compile a slot pattern, where `?` is any letter, into an anchored regex.
+
+    Every other character is escaped. Cell text reaches here unvalidated, so a cell
+    holding `(` used to make re.compile raise (a 500), and one holding `*` or `+`
+    silently changed what the pattern matched. verify_words and clean_grid share
+    this so they keep agreeing on which slots are unfillable.
+    """
+    return re.compile("^" + "".join("[A-Z]" if ch == "?" else re.escape(ch) for ch in pattern) + "$")
 
 
 @api.route("/grid/verify-words", methods=["POST"])
@@ -875,7 +893,7 @@ def verify_words():
                     )
                     return
                 # Build regex: replace ? with [A-Z]
-                regex = re.compile("^" + pattern.replace("?", "[A-Z]") + "$")
+                regex = _slot_regex(pattern)
                 if not any(regex.match(w) for w in candidates):
                     invalid_words.append(
                         {
@@ -1074,7 +1092,7 @@ def clean_grid():
             if not candidates:
                 invalid_slots.add(i)
                 continue
-            regex = re.compile("^" + pattern.replace("?", "[A-Z]") + "$")
+            regex = _slot_regex(pattern)
             if not any(regex.match(w) for w in candidates):
                 invalid_slots.add(i)
 

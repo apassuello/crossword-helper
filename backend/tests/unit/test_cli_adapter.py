@@ -193,6 +193,26 @@ class TestNumber:
         with pytest.raises(ValueError, match="Failed to parse"):
             adapter.number({"size": 15, "grid": []})
 
+    # A non-zero exit is a ValueError carrying the CLI's message, never a
+    # CalledProcessError (the route's 500, with argv in the message).
+    @patch("subprocess.run")
+    def test_cli_json_error_raises_value_error(self, mock_run, adapter):
+        mock_run.return_value = _make_completed_process(stdout='{"success": false, "error": "bad grid"}', returncode=1)
+        with pytest.raises(ValueError, match="^bad grid$"):
+            adapter.number({"size": 15, "grid": []})
+
+    @patch("subprocess.run")
+    def test_nonzero_exit_without_json_uses_stderr(self, mock_run, adapter):
+        mock_run.return_value = _make_completed_process(stdout="", stderr="Traceback: boom\n", returncode=1)
+        with pytest.raises(ValueError, match="Traceback: boom"):
+            adapter.number({"size": 15, "grid": []})
+
+    @patch("subprocess.run")
+    def test_nonzero_exit_with_no_output_has_a_message(self, mock_run, adapter):
+        mock_run.return_value = _make_completed_process(stdout="", returncode=1)
+        with pytest.raises(ValueError, match="Grid numbering failed"):
+            adapter.number({"size": 15, "grid": []})
+
 
 # ===========================================================================
 # clues_check()
@@ -542,6 +562,25 @@ class TestFillWithResume:
     def test_missing_state_file_raises(self, adapter):
         with pytest.raises(FileNotFoundError, match="State file not found"):
             adapter.fill_with_resume("task-1", "/no/such/file.gz", ["w.txt"])
+
+    @patch("subprocess.run")
+    def test_click_usage_error_raises_value_error(self, mock_run, adapter, tmp_path):
+        """Exit 2 is click rejecting an option value: a bad request (ValueError)."""
+        state_file = tmp_path / "state.gz"
+        state_file.touch()
+        mock_run.return_value = _make_completed_process(
+            stdout="", stderr="Usage: crossword fill\nError: Invalid value for '--algorithm'\n", returncode=2
+        )
+        with pytest.raises(ValueError, match="Invalid value for '--algorithm'"):
+            adapter.fill_with_resume("task-1", str(state_file), ["w.txt"], algorithm="foo")
+
+    @patch("subprocess.run")
+    def test_click_usage_error_without_stderr_has_a_message(self, mock_run, adapter, tmp_path):
+        state_file = tmp_path / "state.gz"
+        state_file.touch()
+        mock_run.return_value = _make_completed_process(stdout="", returncode=2)
+        with pytest.raises(ValueError, match="Invalid fill options"):
+            adapter.fill_with_resume("task-1", str(state_file), ["w.txt"])
 
     @patch("subprocess.run")
     def test_command_construction(self, mock_run, adapter, tmp_path):

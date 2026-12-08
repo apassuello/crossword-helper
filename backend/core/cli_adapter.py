@@ -258,8 +258,16 @@ class CLIAdapter:
             if allow_nonstandard:
                 args.append("--allow-nonstandard")
 
-            # Run command (allow more time for large grids)
-            stdout, stderr, _ = self._run_command(args, timeout=60)
+            # Run command (allow more time for large grids). The CLI reports an
+            # invalid grid as a JSON error with exit 1; surface its message as
+            # ValueError, as pattern() does, so the route answers 400 rather than a
+            # 500 carrying the subprocess command line and temp path.
+            stdout, stderr, returncode = self._run_command(args, timeout=60, check_success=False)
+
+            if returncode != 0:
+                error_json = self._last_json_object(stdout)
+                message = error_json.get("error") if error_json else None
+                raise ValueError(message or self._stderr_message(stderr) or "Grid numbering failed")
 
             # Parse JSON output
             try:
@@ -535,11 +543,7 @@ class CLIAdapter:
                 # PD-3-ERR: the CLI's own message, else stderr's non-JSON lines.
                 message = stdout_json.get("error") if stdout_json else None
                 if not message:
-                    message = "\n".join(
-                        line.strip()
-                        for line in (stderr or "").splitlines()
-                        if line.strip() and self._last_json_object(line) is None
-                    )
+                    message = self._stderr_message(stderr)
                 return {"success": False, "error": message or "CLI produced no output"}
 
             try:
@@ -585,7 +589,8 @@ class CLIAdapter:
             is the CLI's own (_fail_fill), False when it is scraped from stderr.
 
         Raises:
-            ValueError: If state file is invalid
+            ValueError: If state file is invalid, or the CLI rejected an option
+                value (click's usage error, exit 2)
             FileNotFoundError: If state file not found
             subprocess.TimeoutExpired: If command times out
         """
@@ -640,17 +645,20 @@ class CLIAdapter:
             )
             stdout_json = self._last_json_object(stdout)
 
+            if returncode == 2:
+                # Exit 2 is click's usage error (an option value it rejected, such as
+                # an unknown --algorithm); the CLI itself never exits 2. That is a
+                # bad request, not a CLI failure, so it surfaces as ValueError for
+                # the route's 400. Click writes the message to stderr only.
+                raise ValueError(self._stderr_message(stderr) or "Invalid fill options")
+
             if returncode != 0:
                 # The CLI's own message when it gave one (cli_reported), else the
                 # non-JSON stderr lines (a crash, e.g. a traceback).
                 message = stdout_json.get("error") if stdout_json else None
                 cli_reported = bool(message)
                 if not message:
-                    message = "\n".join(
-                        line.strip()
-                        for line in (stderr or "").splitlines()
-                        if line.strip() and self._last_json_object(line) is None
-                    )
+                    message = self._stderr_message(stderr)
                 return {
                     "success": False,
                     "error": message or f"CLI exited with code {returncode}",
@@ -671,6 +679,13 @@ class CLIAdapter:
         finally:
             # Clean up temp output file
             Path(output_path).unlink(missing_ok=True)
+
+    def _stderr_message(self, stderr: Optional[str]) -> str:
+        """The non-JSON lines of the CLI's stderr: its human message or traceback,
+        without the JSON progress events it also writes there."""
+        return "\n".join(
+            line.strip() for line in (stderr or "").splitlines() if line.strip() and self._last_json_object(line) is None
+        )
 
     def health_check(self) -> bool:
         """

@@ -47,7 +47,6 @@ def _plant_degenerate_state(task_id: str) -> None:
 def test_resume_reports_cli_failure_instead_of_success(client):
     task_id = f"t38_{uuid.uuid4().hex[:8]}"
     _plant_degenerate_state(task_id)
-    new_task_id = None
     try:
         resp = client.post(
             "/api/fill/resume",
@@ -58,10 +57,7 @@ def test_resume_reports_cli_failure_instead_of_success(client):
         assert resp.status_code == 422, body
         assert body["error"]["code"] == "RESUME_FAILED"
         assert "timeout must be" in body["error"]["message"], body
-        new_task_id = body["error"]["details"]["new_task_id"]
+        assert body["error"]["details"] == {"original_task_id": task_id}, body
         assert "success" not in body and "slots_filled" not in body, body
     finally:
-        sm = StateManager(storage_dir=STATE_STORAGE_DIR)
-        for tid in (task_id, new_task_id):
-            if tid:
-                sm.delete_state(tid)
+        StateManager(storage_dir=STATE_STORAGE_DIR).delete_state(task_id)
