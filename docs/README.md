@@ -21,6 +21,9 @@ docs/
 │   ├── FABRICATION-LOG.md   # Claims found false against code; unaudited backlog
 │   ├── audit/ledger.md      # Findings ledger for the slice-by-slice codebase audit
 │   └── qa/                  # QA method and run logs (see qa/README.md)
+├── roadmap.md               # Goal and milestones of the construction-workflow work (proposed)
+├── adr/                     # Decision records: one file per design decision
+├── out-of-scope/            # Ideas set aside or deferred, one file each
 ├── superpowers/
 │   ├── specs/               # Design specs for in-flight capability families
 │   └── plans/               # Per-task implementation plans behind those specs
@@ -43,6 +46,9 @@ docs/
 - **Run a QA pass or drive the app in a browser**: [dev/qa/METHOD.md](./dev/qa/METHOD.md)
 - **Contribute**: [../CONTRIBUTING.md](../CONTRIBUTING.md)
 - **Check what documentation to trust**: [dev/FABRICATION-LOG.md](./dev/FABRICATION-LOG.md)
+- **See where the app is going**: the construction-workflow work package starts at
+  [superpowers/specs/2026-12-08-construction-workflow-design.md](./superpowers/specs/2026-12-08-construction-workflow-design.md);
+  its milestones are in [roadmap.md](./roadmap.md) and its decisions in [adr/](./adr/)
 - **Follow in-flight design work**: [superpowers/specs/](./superpowers/specs/) for the specs;
   finished plans are in [archive/completed-plans/](./archive/completed-plans/), and a plans
   directory beside the specs exists only while one is in flight
