@@ -162,13 +162,15 @@ def test_a_crossing_completed_word_is_never_a_repeat(algorithm):
     assert [w for w, n in Counter(words).items() if n > 1] == []
 
 
+@pytest.mark.parametrize("use_mac", [True, False], ids=["mac", "plain-backtrack"])
 @pytest.mark.parametrize("algorithm", ["trie", "regex"])
-def test_csp_downs_first_rejects_the_completing_word_and_its_non_word(algorithm):
+def test_csp_downs_first_rejects_the_completing_word_and_its_non_word(algorithm, use_mac):
     """CSP orders the three downs before the row, so the row is only ever
-    completed by a crossing: FIC would repeat ABC, FIZ after DGA/EHB spells ABZ."""
+    completed by a crossing: FIC would repeat ABC, FIZ after DGA/EHB spells ABZ.
+    Both search loops carry the check: _backtrack_with_mac and plain _backtrack."""
     wl, pm = _words(*BLOCK_WORDS)
     autofill = ENGINES[algorithm](_block(), wl, pm)
-    result = autofill.fill(timeout=10)
+    result = autofill.fill(timeout=10, use_mac=use_mac)
 
     assert result.success
     assert _all_words(result.grid)[3] == "XYZ"
