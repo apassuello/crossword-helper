@@ -66,6 +66,10 @@ def test_expand_beam_records_a_slot_completed_by_its_crossings():
     assert expanded[0].slots_filled == 1
     assert "CAT" in expanded[0].used_words
     assert state.slots_filled == 0  # the input state is not mutated
+    # Scored as a placement of CAT would be, not left at the parent's score.
+    cat_score = manager.pattern_matcher.find("CAT", min_score=0)[0][1]
+    assert expanded[0].score == manager.compute_score(expanded[0], cat_score)
+    assert expanded[0].score != state.score
 
 
 def test_expand_beam_drops_a_state_whose_completed_slot_is_not_a_word():
@@ -150,6 +154,18 @@ def test_repair_sees_a_pause_sent_during_csp_backtracking():
     result = repair.fill(timeout=20)
     assert result is not None and result.paused, result
     assert repair.pause_controller.calls == 2  # seen on the first backtracking call
+
+
+def test_repair_paused_mid_backtrack_stops_and_keeps_the_placed_word():
+    # Hook #1, then the first backtracking call (which places a word), then the
+    # pause: the waiting caller returns at once and keeps its word on the grid.
+    wl = WordList(DOUBLE)
+    repair = IterativeRepair(_grid(["...", "...", "..."]), wl, TriePatternMatcher(wl), min_score=0)
+    repair.pause_controller = _PauseAfter(2)
+    result = repair.fill(timeout=20)
+    assert result.paused, result
+    words = [w for w in _all_words(result.grid) if "?" not in w]
+    assert len(words) == 1 and words[0] in DOUBLE, result.grid.to_dict()
 
 
 # --- S2-6: hybrid compares like with like ------------------------------------

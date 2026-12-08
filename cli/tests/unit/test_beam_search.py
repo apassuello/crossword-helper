@@ -632,7 +632,12 @@ class TestBeamSearchAutofill:
         # Should make some progress
         assert result.slots_filled > 0, f"Expected some slots filled, got {result.slots_filled}"
         assert result.iterations > 0
-        assert result.time_elapsed < 15.0
+        # Stays within its budget. This fixture list has no 3x3 fill, so a run may
+        # now spend the whole budget searching: before audit S2-2 a slot completed
+        # by its crossings was passed through even as a non-word, which ended the
+        # run early with garbage. Reaching the deadline overshoots it by the last
+        # check's latency, hence the half-second allowance rather than `< 15.0`.
+        assert result.time_elapsed < 15.5
 
 
 class TestBeamBacktrackingOrder:
