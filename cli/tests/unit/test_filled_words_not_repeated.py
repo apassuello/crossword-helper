@@ -191,3 +191,26 @@ def test_beam_expansion_drops_a_candidate_whose_crossing_repeats_a_word():
     placed = sorted(s.grid.get_pattern_for_slot(last_down) for s in expanded)
     assert "FIC" not in placed  # completes the bottom row as ABC, already on the grid
     assert "FIZ" not in placed  # completes it as ABZ, not a word
+
+
+def test_mac_propagates_from_the_placed_word_not_the_slot_s_whole_domain(monkeypatch):
+    """MAC narrows the assigned slot's domain to the placed word before AC-3 runs.
+
+    Without it _revise pruned each crossing against every candidate the slot could have
+    taken, so the crossings were barely constrained and trie returned a "complete" 7x7
+    holding SEOAPES and STIRELE (backend test_all_beam_scenarios::test_trie_standard_grid).
+    """
+    wl, pm = _words(*BLOCK_WORDS)
+    autofill = Autofill(_block(), wl, pm, 10, 0, "trie")
+    seen = []
+    real = autofill._ac3_incremental
+
+    def spy(slot_id):
+        seen.append(set(autofill.domains[slot_id]))
+        return real(slot_id)
+
+    monkeypatch.setattr(autofill, "_ac3_incremental", spy)
+    autofill.fill(timeout=10)
+
+    assert seen, "MAC never ran"
+    assert all(len(domain) == 1 for domain in seen), seen

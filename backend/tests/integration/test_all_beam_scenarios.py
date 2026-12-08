@@ -56,6 +56,22 @@ PREFILLED_GRID_7x7 = {
 WORDLIST = "data/wordlists/comprehensive.txt"
 
 
+def assert_every_entry_is_a_list_word(rows):
+    """Every complete entry of the output grid is in WORDLIST, and none repeats."""
+    from collections import Counter
+
+    from cli.src.core.grid import Grid
+    from cli.src.fill.word_list import WordList
+
+    with open(WORDLIST, encoding="utf-8") as f:
+        words = {p[0].upper() for p in (WordList.parse_line(line.strip()) for line in f) if p and p[0]}
+    grid = Grid.from_dict({"size": len(rows), "grid": rows}, strict_size=False)
+    entries = [grid.get_pattern_for_slot(s) for s in grid.get_word_slots()]
+    complete = [e for e in entries if "?" not in e]
+    assert [e for e in complete if e not in words] == []
+    assert [e for e, n in Counter(complete).items() if n > 1] == []
+
+
 def run_cli_fill(grid_data, algorithm, adaptive=False, max_adaptations=2, timeout=20):
     """
     Helper to run CLI fill command and capture output.
@@ -136,6 +152,9 @@ class TestCLIAutofillScenarios:
         assert_no_crash(stdout, stderr)
         result = assert_valid_json_output(stdout)
         assert result["success"] is True
+        # success alone once passed a fill holding SEOAPES and STIRELE: MAC did not
+        # narrow the placed slot's domain, so crossings completed as non-words
+        assert_every_entry_is_a_list_word(result["grid"])
 
     @pytest.mark.slow
     def test_beam_standard_grid(self):

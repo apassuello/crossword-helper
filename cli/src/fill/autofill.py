@@ -1297,8 +1297,14 @@ class Autofill:
             # Save domains (for backtracking)
             saved_domains = {k: v.copy() for k, v in self.domains.items()}
 
-            # Run incremental AC-3 from this slot (KEY MAC STEP!)
+            # Run incremental AC-3 from this slot (KEY MAC STEP!). Narrow the slot's
+            # own domain to the placed word first: _revise checks each crossing word
+            # against this domain, so with the slot's whole candidate set still in it
+            # the crossings were pruned against words it did not take, and a crossing
+            # could be completed as a non-word (SEOAPES on the 7x7 standard grid).
             slot_id = self.slot_id_map.get((slot["row"], slot["col"], slot["direction"]))
+            if slot_id is not None:
+                self.domains[slot_id] = {word}
 
             if slot_id is not None and self._ac3_incremental(slot_id):
                 # AC-3 succeeded, send progress update
