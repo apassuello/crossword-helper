@@ -479,7 +479,7 @@ def _execute_resume(
             )
         )
 
-    if result is None:  # defensive: only a pause returns None, handled above
+    if result is None:  # pragma: no cover -- only a pause returns None, and that is handled above
         _fail_fill("the fill engine returned no result", json_output)
 
     # --- 6. Save + report ---------------------------------------------------

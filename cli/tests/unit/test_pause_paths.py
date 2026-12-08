@@ -1,0 +1,309 @@
+"""
+In-process coverage of the pause paths that the real-subprocess tests prove
+end to end (#26, #28, #124). Subprocess runs do not count toward coverage, so
+each branch is driven here directly as well: the CLI's resume-side save via
+CliRunner with a stubbed engine, and the beam interrupt at each layer.
+"""
+
+import gzip
+import json
+import time
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+
+from cli.src.cli import _save_degenerate_pause_state, cli
+from cli.src.core.grid import Grid
+from cli.src.fill.autofill import FillResult
+from cli.src.fill.beam_search.orchestrator import BeamSearchOrchestrator
+from cli.src.fill.beam_search.state import BeamState
+from cli.src.fill.pause_controller import PauseController
+from cli.src.fill.state_manager import CSPState, StateManager
+from cli.src.fill.trie_pattern_matcher import TriePatternMatcher
+from cli.src.fill.word_list import WordList
+
+CLUES = {"0,0,across": {"text": "Opening", "answer": "???"}}
+
+
+def _degenerate(grid: Grid) -> CSPState:
+    return CSPState(
+        grid_dict=grid.to_dict(),
+        domains={},
+        constraints={},
+        used_words=[],
+        slot_id_map={},
+        slot_list=[],
+        slots_sorted=[],
+        current_slot_index=0,
+        iteration_count=0,
+        locked_slots=[],
+        timestamp=datetime.now().isoformat(),
+    )
+
+
+def _read_envelope(path: Path) -> dict:
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        return json.load(f)
+
+
+# --- _save_degenerate_pause_state -------------------------------------------
+
+
+@pytest.mark.parametrize("carry", [{}, {"clues": CLUES}, {"clues": None}])
+def test_degenerate_save_records_metadata_and_carries_clues_as_given(tmp_path, carry):
+    flags = tmp_path / "flags"
+    pc = PauseController(task_id="t", pause_dir=flags)
+    pc.request_pause()
+    grid = Grid.from_dict({"size": 5, "grid": [["."] * 5 for _ in range(5)]}, strict_size=False)
+
+    path = _save_degenerate_pause_state(
+        StateManager(storage_dir=tmp_path / "state"),
+        "t",
+        grid,
+        algorithm="beam",
+        slots_filled=2,
+        total_slots=10,
+        wordlists=["w.txt"],
+        min_score=30,
+        timeout=60,
+        clues_carry=carry,
+        pause_controller=pc,
+    )
+
+    env = _read_envelope(Path(path))
+    assert env["algorithm"] == "csp" and env["state_data"]["domains"] == {}
+    meta = env["metadata"]
+    assert (meta["algorithm"], meta["slots_filled"], meta["total_slots"]) == ("beam", 2, 10)
+    assert meta["wordlists"] == ["w.txt"] and meta["grid_size"] == [5, 5]
+    assert ("clues" in meta) == ("clues" in carry)
+    if "clues" in carry:
+        assert meta["clues"] == carry["clues"]
+    assert not pc.should_pause(), "the flag is consumed once the state is durable (#21.2)"
+
+
+# --- resume command: re-pause saves state (#28, #124) -------------------------
+
+
+@pytest.fixture
+def planted(tmp_path):
+    wordlist = tmp_path / "w.txt"
+    wordlist.write_text("CAT\nBAT\nACE\n")
+    grid = Grid.from_dict({"size": 5, "grid": [["."] * 5 for _ in range(5)]}, strict_size=False)
+    state_file = StateManager(storage_dir=tmp_path / "in").save_csp_state(
+        task_id="tp",
+        csp_state=_degenerate(grid),
+        metadata={"algorithm": "repair", "wordlists": [str(wordlist)], "clues": CLUES},
+    )
+    return tmp_path, state_file, grid
+
+
+def _resume(tmp_path, state_file, algorithm):
+    return CliRunner().invoke(
+        cli,
+        [
+            "resume",
+            str(state_file),
+            "-a",
+            algorithm,
+            "-t",
+            "30",
+            "--json-output",
+            "--state-dir",
+            str(tmp_path / "state"),
+            "--pause-flag-dir",
+            str(tmp_path / "flags"),
+            "-o",
+            str(tmp_path / "out.json"),
+        ],
+    )
+
+
+def test_resumed_repair_paused_before_first_restart_saves_state(planted, monkeypatch):
+    """IterativeRepair.fill() returns None when the pause lands before restart 0."""
+    tmp_path, state_file, grid = planted
+    seen = {}
+
+    def fake_fill(self, timeout=300):
+        seen["pause_controller"] = self.pause_controller
+        return None
+
+    monkeypatch.setattr("cli.src.fill.iterative_repair.IterativeRepair.fill", fake_fill)
+
+    result = _resume(tmp_path, state_file, "repair")
+
+    assert result.exit_code == 0, result.output
+    assert seen["pause_controller"] is not None, "#28: resume must give repair a pause controller"
+    out = json.loads(result.output.strip().splitlines()[-1])
+    assert out["paused"] is True
+    assert out["slots_filled"] == 0 and out["total_slots"] == len(grid.get_word_slots())
+    saved = tmp_path / "state" / "tp.json.gz"
+    assert out["state_path"] == str(saved)
+    meta = _read_envelope(saved)["metadata"]
+    assert meta["algorithm"] == "repair" and meta["clues"] == CLUES
+
+
+def test_resumed_beam_paused_saves_state(planted, monkeypatch):
+    tmp_path, state_file, grid = planted
+
+    def fake_fill(self, timeout=300):
+        return FillResult(
+            success=False,
+            grid=self.grid,
+            time_elapsed=0.1,
+            slots_filled=1,
+            total_slots=10,
+            problematic_slots=[],
+            iterations=1,
+            paused=True,
+        )
+
+    monkeypatch.setattr("cli.src.fill.beam_search.orchestrator.BeamSearchOrchestrator.fill", fake_fill)
+
+    result = _resume(tmp_path, state_file, "beam")
+
+    assert result.exit_code == 0, result.output
+    out = json.loads(result.output.strip().splitlines()[-1])
+    assert out["paused"] is True and out["slots_filled"] == 1
+    assert _read_envelope(tmp_path / "state" / "tp.json.gz")["metadata"]["algorithm"] == "beam"
+
+
+def test_resumed_run_that_finishes_saves_no_state(planted, monkeypatch):
+    tmp_path, state_file, grid = planted
+
+    def fake_fill(self, timeout=300):
+        return FillResult(
+            success=False,
+            grid=self.grid,
+            time_elapsed=0.1,
+            slots_filled=3,
+            total_slots=10,
+            problematic_slots=[],
+            iterations=1,
+        )
+
+    monkeypatch.setattr("cli.src.fill.beam_search.orchestrator.BeamSearchOrchestrator.fill", fake_fill)
+
+    result = _resume(tmp_path, state_file, "beam")
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output.strip().splitlines()[-1])["paused"] is False
+    assert not (tmp_path / "state" / "tp.json.gz").exists()
+
+
+# --- beam interrupt at each layer (#26) ---------------------------------------
+
+
+class _FlipController:
+    """should_pause() turns True once `flip()` is called."""
+
+    def __init__(self):
+        self.on = False
+
+    def flip(self):
+        self.on = True
+
+    def should_pause(self):
+        return self.on
+
+    def clear_pause(self):
+        pass
+
+
+@pytest.fixture
+def orchestrator():
+    # A 3x3 word square (CAT/ARE/TEN read the same across and down) plus decoys,
+    # so expansion of any slot has live candidates.
+    wl = WordList(["CAT", "ARE", "TEN", "COT", "BAT", "ACE", "TEA", "OAT"])
+    grid = Grid.from_dict({"size": 3, "grid": [["."] * 3 for _ in range(3)]}, strict_size=False)
+    pc = _FlipController()
+    return BeamSearchOrchestrator(grid, wl, TriePatternMatcher(wl), beam_width=2, pause_controller=pc), pc
+
+
+def test_pause_during_slot_selection_pauses_before_expanding(orchestrator, monkeypatch):
+    orch, pc = orchestrator
+    real_select = orch.slot_selector.select_next_slot
+    expand_calls = []
+
+    def select(*args, **kwargs):
+        pc.flip()
+        return real_select(*args, **kwargs)
+
+    monkeypatch.setattr(orch.slot_selector, "select_next_slot", select)
+    monkeypatch.setattr(orch.beam_manager, "expand_beam", lambda *a, **k: expand_calls.append(1) or [])
+
+    result = orch.fill(timeout=30)
+
+    assert result.paused is True
+    assert expand_calls == [], "a pause seen during selection must not start an expansion"
+    assert result.iterations == 2  # selection in iteration 1, pause at the top of iteration 2
+
+
+def test_pause_during_expansion_discards_the_partial_expansion(orchestrator, monkeypatch):
+    orch, pc = orchestrator
+    real_expand = orch.beam_manager.expand_beam
+
+    def expand(beam, slot, k, deadline=None, interrupt=None):
+        partial = real_expand(beam, slot, k, deadline=deadline, interrupt=interrupt)
+        assert partial, "precondition: this expansion produced states"
+        pc.flip()
+        return partial
+
+    monkeypatch.setattr(orch.beam_manager, "expand_beam", expand)
+
+    result = orch.fill(timeout=30)
+
+    assert result.paused is True
+    assert result.slots_filled == 0, "the expansion that saw the pause is discarded, not applied"
+
+
+def test_expand_beam_stops_on_interrupt_and_on_a_past_deadline(orchestrator):
+    orch, _ = orchestrator
+    slot = orch.grid.get_empty_slots()[0]
+    state = BeamState(grid=orch.grid.clone(), slots_filled=0, total_slots=1, score=0.0)
+
+    assert orch.beam_manager.expand_beam([state], slot, 5, interrupt=lambda: True) == []
+    assert orch.beam_manager.expand_beam([state], slot, 5, deadline=time.time() - 1) == []
+    assert orch.beam_manager.expand_beam([state], slot, 5, interrupt=lambda: False) != []
+
+
+def test_lcv_falls_back_to_quality_order_when_interrupted(orchestrator):
+    from cli.src.fill.beam_search.selection.value_ordering import LCVValueOrdering
+
+    orch, _ = orchestrator
+    lcv = LCVValueOrdering(orch.pattern_matcher, orch._get_min_score_for_length)
+    slot = {"row": 0, "col": 0, "length": 3, "direction": "across"}
+    state = BeamState(grid=orch.grid.clone(), slots_filled=0, total_slots=1, score=0.0)
+    candidates = [("BAT", 10), ("CAT", 50)]
+
+    lcv.interrupt = lambda: True
+    assert lcv.order_values(slot, candidates, state) == [("CAT", 50), ("BAT", 10)]
+
+    lcv.interrupt = None
+    lcv.deadline = time.time() - 1
+    assert lcv.order_values(slot, candidates, state) == [("CAT", 50), ("BAT", 10)]
+
+
+# --- fill --resume of an already-full grid writes -o (#124) -------------------
+
+
+@pytest.mark.parametrize("json_flag", [True, False])
+def test_fill_resume_of_a_full_grid_writes_output(tmp_path, json_flag):
+    rows = [list("CAT"), list("ARE"), list("TEN")]
+    wordlist = tmp_path / "w.txt"
+    wordlist.write_text("CAT\nARE\nTEN\n")
+    grid = Grid.from_dict({"size": 3, "grid": rows}, strict_size=False)
+    state_file = StateManager(storage_dir=tmp_path / "in").save_csp_state(
+        task_id="full", csp_state=_degenerate(grid), metadata={"algorithm": "repair", "wordlists": [str(wordlist)]}
+    )
+    out = tmp_path / "out.json"
+
+    result = CliRunner().invoke(
+        cli,
+        ["fill", "--resume", str(state_file), "-o", str(out), "--allow-nonstandard"]
+        + (["--json-output"] if json_flag else []),
+    )
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(out.read_text())["grid"] == rows
