@@ -274,9 +274,11 @@ def update_wordlist(name):
                     if entry:
                         f.write(f"{entry}\n")
 
-            # Clear cache
-            if name in wordlist_manager._cache:
-                del wordlist_manager._cache[name]
+            # Clear the whole cache, as delete_wordlist does: load() caches under
+            # whatever spelling the caller used, so `custom/x` and `custom/x.txt`
+            # are two keys for this one file, and evicting only `name` left the
+            # other serving the old words.
+            wordlist_manager._cache.clear()
 
         elif "add_words" in data or "remove_words" in data:
             # Both go through the manager so stored ;N scores survive

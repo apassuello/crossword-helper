@@ -913,6 +913,11 @@ paths:
       description: |
         Resume a paused autofill task with optional user edits.
         User edits are merged into saved state before resuming.
+
+        On any non-200 answer no `resume_*` state is left behind: the copy made
+        for the resume is deleted, and the original `task_id` keeps the state a
+        retry needs. An option value the CLI rejects (for example an unknown
+        `algorithm`) is a 400.
       operationId: resumeAutofill
       requestBody:
         required: true
@@ -947,7 +952,7 @@ paths:
                   details:
                     type: string
         '422':
-          description: The CLI refused the resume (for example a timeout below a solver's floor); error.message is the CLI's own message
+          description: The CLI refused the resume (for example a timeout below a solver's floor); error.message is the CLI's own message and error.details.original_task_id the task to retry
           content:
             application/json:
               schema:

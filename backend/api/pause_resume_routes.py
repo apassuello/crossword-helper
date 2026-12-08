@@ -40,8 +40,8 @@ edit_merger = EditMerger()
 
 # Option keys POST /api/fill/resume accepts (#24). These used to be readable
 # ONLY from a nested `options` object — unique in the API surface, since every
-# other fill route reads `timeout` at the top level (backend/api/routes.py:239,
-# :558, :615). A caller following that pattern got the 300s default silently:
+# other fill route reads `timeout` at the top level (`fill_grid` and
+# `fill_with_progress` in backend/api/routes.py). A caller following that pattern got the 300s default silently:
 # no error, no warning. That cost two tests in this repo roughly ten minutes per
 # slow-gate run, resuming an unsatisfiable grid to exhaustion, before anyone
 # measured the runtime.
@@ -349,18 +349,6 @@ def resume_autofill():
             # No edits, use saved state as-is
             updated_state = saved_state
 
-        # Generate new task ID for resume
-        new_task_id = f"resume_{uuid.uuid4().hex[:8]}"
-
-        # Save updated state with new task ID (into the shared store)
-        state_manager.save_csp_state(
-            task_id=new_task_id,
-            csp_state=updated_state,
-            metadata={**metadata, "resumed_from": task_id, "resume_options": options},
-            compress=True,
-        )
-        state_file_path = STATE_STORAGE_DIR / f"{new_task_id}.json.gz"
-
         # Resolve wordlists: request options take precedence, then the
         # wordlists recorded in the saved state, then the default list.
         wordlist_names = options.get("wordlists")
@@ -390,20 +378,41 @@ def resume_autofill():
         timeout_seconds = int(options.get("timeout", 300))
         min_score = int(options.get("min_score", metadata.get("min_score", 30)))
 
+        # Generate new task ID for resume
+        new_task_id = f"resume_{uuid.uuid4().hex[:8]}"
+
+        # Save updated state with new task ID (into the shared store). Only now,
+        # after every request check above: a state saved before a 400 was left
+        # behind and listed by GET /api/fill/states as resumable.
+        state_manager.save_csp_state(
+            task_id=new_task_id,
+            csp_state=updated_state,
+            metadata={**metadata, "resumed_from": task_id, "resume_options": options},
+            compress=True,
+        )
+        state_file_path = STATE_STORAGE_DIR / f"{new_task_id}.json.gz"
+
         logger.info(f"Resume prepared: {task_id} -> {new_task_id} " f"(algorithm={algorithm}, timeout={timeout_seconds}s)")
 
         # Run the resumed fill via the CLI (verified invocation:
         # fill --resume <state> --output <o> --timeout T --min-score S
         #      --algorithm A --task-id X --wordlists ...)
         adapter = get_adapter()
-        result = adapter.fill_with_resume(
-            task_id=new_task_id,
-            state_file_path=str(state_file_path),
-            wordlist_paths=wordlist_paths,
-            timeout_seconds=timeout_seconds,
-            min_score=min_score,
-            algorithm=algorithm,
-        )
+        try:
+            result = adapter.fill_with_resume(
+                task_id=new_task_id,
+                state_file_path=str(state_file_path),
+                wordlist_paths=wordlist_paths,
+                timeout_seconds=timeout_seconds,
+                min_score=min_score,
+                algorithm=algorithm,
+            )
+        except BaseException:
+            # The resume did not happen (a rejected option, a timeout, a crash), so
+            # the state copied for it is an orphan; the original task_id still holds
+            # the state a retry needs.
+            state_manager.delete_state(new_task_id)
+            raise
 
         # Report what the CLI actually returned (#38). A failed CLI run used to come
         # back as HTTP 200 "Resume completed" at the PRE-resume progress numbers,
@@ -412,11 +421,14 @@ def resume_autofill():
         if "error" in result:
             # 422 when the CLI refused the resume and said why (for example a
             # timeout below a solver's floor); 500 when it crashed without a message.
+            # The copied state is deleted as above, so details name only the
+            # original task_id, which a retry uses.
+            state_manager.delete_state(new_task_id)
             return handle_error(
                 "RESUME_FAILED",
                 str(result["error"]),
                 422 if result.get("cli_reported") else 500,
-                details={"new_task_id": new_task_id, "original_task_id": task_id},
+                details={"original_task_id": task_id},
             )
 
         paused = bool(result.get("paused"))

@@ -66,3 +66,30 @@ outside the spec, as intended).
 | B018 in `cli/tests/unit/test_fillability.py` (`{a}`) | Intentional: the expression is what `pytest.raises(TypeError)` tests. |
 | vulture: `PauseController.__exit__` unused args | Context-manager protocol signature. |
 | ruff `UP`/`SIM`/`PERF` volume (`ruff check --select UP,SIM,PERF --statistics`) | Style, not defects; `UP006`/`UP035` rewrites are a policy choice against the 3.9 floor, not an audit finding. |
+
+### S1: CLI adapter seam and routes
+
+**[NOTE]** Reviewer: `/code-review high --max-findings 10 backend/core/cli_adapter.py backend/api/`.
+All ten were reproduced before triage; the eight fixed here are pinned red-then-green by
+`backend/tests/integration/test_route_error_paths_e2e.py` (real CLI subprocess where the seam is involved).
+
+| id | sev | finding | reproduce | status |
+|----|-----|---------|-----------|--------|
+| S1-1 | med | `POST /api/fill/resume` with an unknown `algorithm` answered 500 `RESUME_FAILED`: click's usage error (exit 2, stderr only) looked like a CLI crash. | `test_resume_with_unknown_algorithm_is_a_400_and_leaves_no_state` | fix |
+| S1-2 | med | `/api/fill/resume` saved the `resume_*` state before its 400 checks and kept it on every failure (400, 422, 500, 504); each orphan is listed by `GET /api/fill/states`. | `test_resume_with_unknown_wordlist_leaves_no_state`, `test_resume_refused_by_the_cli_leaves_no_state` | fix |
+| S1-3 | med | `POST /api/fill` answers 200 when the CLI failed, and drops the stdout result's fill counts. Contract change, so filed. | issue body | issue #139 |
+| S1-4 | med | `POST /api/number` answered a bad grid with 500 and the subprocess argv: the CLI's JSON error (exit 1) became `CalledProcessError`, which no route catches. | `test_number_with_a_grid_the_cli_rejects_is_a_400` | fix |
+| S1-5 | low | Word-list `PUT {words}` evicted only `name` from the cache; `name.txt` kept serving the old words. | `test_wordlist_put_evicts_every_spelling_of_the_name` | fix |
+| S1-6 | low | `/api/fill/with-progress` created its progress tracker before the `resume_task_id` 400/404, leaking one per rejected request. | `test_rejected_resume_task_id_creates_no_progress_tracker` | fix |
+| S1-7 | med | `_pump_stderr` died on a stderr line that parses as non-object JSON (`null`, `1`), leaving the child to block on a full pipe. | `test_stderr_pump_keeps_reading_past_a_non_object_json_line` | fix |
+| S1-8 | med | Verify and Clean compiled cell text into a regex unescaped: `(` gave a 500, `*` widened the match. | `test_verify_words_treats_regex_characters_in_cells_as_literals` | fix |
+| S1-9 | low | `pause_resume_routes.py` comment cited `routes.py` by stale line numbers for named functions. | read the comment above `RESUME_OPTION_KEYS` | fix |
+| S1-10 | med | Slot verification for Verify and Clean is crossword logic in `backend/`, two copies kept in step by hand. | `verify_words`, `clean_grid` | issue #140 |
+
+**Parked for later slices**
+
+| id | slice | sev | finding | reproduce | status |
+|----|-------|-----|---------|-----------|--------|
+| S1-P1 | S4 | `[?]` | `normalize`, `parse_wordlist`, `analyze_constraints`, `analyze_placement_impact` call `_run_command` with `check_success=True`, the S1-4 shape. Not reproduced: whether the CLI emits a client-error JSON on those paths is unchecked. | `git grep -n "_run_command(args, timeout" backend/core/cli_adapter.py` | open |
+| S1-P2 | S7 | low | More comments and test docstrings cite named targets by `file.py:NN`; some describe pre-fix code on purpose, so each needs reading, not a sweep. | `git grep -nE "(routes\|cli_adapter)\.py:[0-9]" -- backend cli src` | open |
+
