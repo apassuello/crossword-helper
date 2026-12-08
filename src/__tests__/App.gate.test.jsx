@@ -407,7 +407,8 @@ describe('App D1 gate: handlers called directly while a run is live', () => {
     await act(async () => {
       returned = captured.theme.onApplyPlacement(filled(), { word: 'QUX' }, ctx());
     });
-    expect(returned).toEqual({ applied: true, addedBlackSquares: 0 });
+    expect(returned).toMatchObject({ applied: true, addedBlackSquares: 0 });
+    expect(Array.isArray(returned.grid)).toBe(true); // #111: the grid App kept
     expect(letters(container)).toEqual(['Q']);
     expect(screen.getByText('Applied "QUX" to grid!')).toBeInTheDocument();
 
