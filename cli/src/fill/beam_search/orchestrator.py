@@ -10,7 +10,6 @@ import logging
 import time
 from typing import Dict, List, Optional, Set, Tuple
 
-from ...core.clues import store_carried_clues
 from ...core.grid import Grid
 from ..pattern_matcher import PatternMatcher
 from ..word_list import WordList
@@ -52,7 +51,6 @@ class BeamSearchOrchestrator:
         theme_entries: Optional[Dict[Tuple[int, int, str], str]] = None,
         theme_words=None,
         pause_controller=None,
-        task_id: Optional[str] = None,
         partial_fill_mode: bool = False,
     ):
         """
@@ -69,8 +67,9 @@ class BeamSearchOrchestrator:
             progress_reporter: Optional progress reporting
             theme_entries: Dict of theme entries {(row, col, direction): word}
             theme_words: Set of words from theme wordlist to prioritize (optional)
-            pause_controller: Optional PauseController for pause/resume
-            task_id: Optional task identifier for pause/resume
+            pause_controller: Optional PauseController. On a pause the run returns a
+                result with paused=True and saves nothing itself: the CLI persists
+                the paused grid (_save_degenerate_pause_state in cli.py).
             partial_fill_mode: Enable partial fill mode - stops when stuck instead of aggressive backtracking
 
         Raises:
@@ -97,20 +96,13 @@ class BeamSearchOrchestrator:
         self.theme_entries = theme_entries or {}
         self.theme_words = theme_words or set()
         self.pause_controller = pause_controller
-        self.task_id = task_id
         self.partial_fill_mode = partial_fill_mode
 
         # State tracking
         self.start_time = 0.0
         self.iterations = 0
         self.deadline = None  # Absolute epoch deadline, set by fill()
-        self.paused_state_path = None  # Set when a pause saves state
         self._pause_seen = False  # sticky; see _pause_requested
-        self.wordlist_paths = []  # Original wordlist file paths (for resume)
-        # Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5: the grid file's
-        # `clues`, stored verbatim in a pause state's metadata and never read by the
-        # solver. None (the default) means no clues and writes no key.
-        self.carried_clues = None
 
         # Failure tracking (prevents thrashing on impossible slots)
         self.slot_attempt_history = {}  # (beam_signature, slot_id) -> attempt_count
@@ -188,7 +180,7 @@ class BeamSearchOrchestrator:
             return self.min_score
 
     def _deadline_exceeded(self) -> bool:
-        """True if the fill deadline (set by fill/_resume_fill) has passed."""
+        """True if the fill deadline (set by fill) has passed."""
         return self.deadline is not None and time.time() >= self.deadline
 
     def _pause_requested(self) -> bool:
@@ -214,10 +206,10 @@ class BeamSearchOrchestrator:
 
         The signature is a SHA-1 hex digest over the sorted ``(slot_id, word)``
         pairs, not ``hash()``: the words are ``str``, so ``hash()`` changes with
-        ``PYTHONHASHSEED`` from one process to the next, and the signature keys
-        ``slot_attempt_history``, which a pause state persists. A cross-process
-        resume then never matched a saved key and retried exhausted
-        combinations until the timeout (#70).
+        ``PYTHONHASHSEED`` from one process to the next. When a beam pause state
+        persisted ``slot_attempt_history``, a cross-process resume never matched
+        a saved key (#70). That state format's writer is gone (#36); the digest
+        stays so the key is deterministic and serialisable if it ever returns.
 
         Args:
             beam: Current beam states
@@ -229,7 +221,7 @@ class BeamSearchOrchestrator:
         payload = json.dumps([[list(slot_id), word] for slot_id, word in assignments])
         return hashlib.sha1(payload.encode("utf-8")).hexdigest()
 
-    def fill(self, timeout: int = 300, resume_state=None):
+    def fill(self, timeout: int = 300):
         """
         Fill grid using beam search.
 
@@ -237,7 +229,6 @@ class BeamSearchOrchestrator:
 
         Args:
             timeout: Maximum seconds to spend
-            resume_state: Optional BeamSearchState to resume from
 
         Returns:
             FillResult with best solution found
@@ -249,10 +240,6 @@ class BeamSearchOrchestrator:
 
         if timeout < 10:
             raise ValueError(f"timeout must be ≥10 seconds, got {timeout}")
-
-        # Check if resuming from saved state
-        if resume_state is not None:
-            return self._resume_fill(resume_state, timeout)
 
         self.start_time = time.time()
         self._pause_seen = False
@@ -327,11 +314,9 @@ class BeamSearchOrchestrator:
 
         # Main beam search loop
         filled_slots = set(self.theme_entries.keys())
-        slot_idx = 0
 
         while len(filled_slots) < total_slots:
             self.iterations += 1
-            slot_idx += 1
 
             # Check for pause request every iteration. should_pause() already
             # rate-limits its own filesystem stat to once per 0.1s and caches
@@ -342,14 +327,13 @@ class BeamSearchOrchestrator:
             # iteration blow straight through a pause request (#26).
             if self._pause_requested():
                 logger.info(f"Pause requested at iteration {self.iterations}")
-                # Save state before pausing
-                self._save_state_and_pause(beam, filled_slots, slot_idx, all_slots, total_slots)
-                # Return partial result with paused status
+                # Return the partial result marked paused. The orchestrator saves
+                # nothing: the CLI persists the paused grid and clears the flag
+                # (_save_degenerate_pause_state). Its own beam-state writer and
+                # exact-position _resume_fill were removed as unreachable (#36).
                 best_state = max(beam, key=lambda s: (s.slots_filled, s.score))
                 result = self._create_result(best_state, all_slots, total_slots, success=False)
-                result.paused = True  # Mark as paused
-                if self.paused_state_path:
-                    result.state_path = str(self.paused_state_path)
+                result.paused = True
                 return result
 
             # Check timeout
@@ -893,323 +877,6 @@ class BeamSearchOrchestrator:
 
         logger.debug("  ✗ All backtracking strategies failed")
         return []  # All backtracking strategies failed
-
-    def _resume_fill(self, resume_state, timeout: int):
-        """
-        Resume beam search from saved state.
-
-        Args:
-            resume_state: BeamSearchState to resume from
-            timeout: Maximum seconds to spend
-
-        Returns:
-            FillResult with best solution found
-        """
-        from ..state_manager import StateManager
-
-        logger.info(f"Resuming beam search from iteration {resume_state.iterations}")
-
-        # Restore configuration
-        self.min_score = resume_state.min_score
-        self.beam_width = resume_state.beam_width
-        self.candidates_per_slot = resume_state.candidates_per_slot
-        self.diversity_bonus = resume_state.diversity_bonus
-
-        # Restore tracking state
-        self.iterations = resume_state.iterations
-        self.start_time = time.time()  # Fresh timeout
-        self._pause_seen = False
-        self.deadline = self.start_time + timeout
-
-        # Restore failure tracking
-        self.slot_attempt_history = {}
-        for key_str, attempts in resume_state.slot_attempt_history.items():
-            key_list = json.loads(key_str)
-            beam_sig = key_list[0]
-            slot_id = tuple(key_list[1])
-            self.slot_attempt_history[(beam_sig, slot_id)] = attempts
-
-        self.recently_failed = [tuple(slot_list) for slot_list in resume_state.recently_failed]
-
-        # Restore theme entries
-        self.theme_entries = {}
-        for key_str, word in resume_state.theme_entries.items():
-            slot_tuple = tuple(json.loads(key_str))
-            self.theme_entries[slot_tuple] = word
-
-        # Restore beam (deserialize BeamState objects)
-        beam = [StateManager.deserialize_beam_state(beam_dict) for beam_dict in resume_state.beam]
-
-        # Restore filled_slots
-        filled_slots = set(tuple(slot_list) for slot_list in resume_state.filled_slots)
-
-        # Get all slots and restore metadata
-        all_slots = resume_state.all_slots
-        total_slots = resume_state.total_slots
-        slot_idx = resume_state.slot_idx
-
-        logger.info(f"Restored {len(beam)} beam states, {len(filled_slots)}/{total_slots} slots filled")
-
-        # Continue the main beam search loop from where it paused
-        while len(filled_slots) < total_slots:
-            self.iterations += 1
-            slot_idx += 1
-
-            # Check for pause request every iteration. should_pause() already
-            # rate-limits its own filesystem stat to once per 0.1s and caches
-            # between calls, so this costs a time.monotonic() comparison — the
-            # gate used to skip the check outright on 9 of every 10 iterations,
-            # and a beam iteration's cost is unbounded (it scores candidates
-            # across the whole beam for one slot), so that let an expensive
-            # iteration blow straight through a pause request (#26).
-            if self._pause_requested():
-                logger.info(f"Pause requested at iteration {self.iterations}")
-                # Save state before pausing
-                self._save_state_and_pause(beam, filled_slots, slot_idx, all_slots, total_slots)
-                # Return partial result with paused status
-                best_state = max(beam, key=lambda s: (s.slots_filled, s.score))
-                result = self._create_result(best_state, all_slots, total_slots, success=False)
-                result.paused = True  # Mark as paused
-                if self.paused_state_path:
-                    result.state_path = str(self.paused_state_path)
-                return result
-
-            # Check timeout
-            if self._deadline_exceeded():
-                break
-
-            # Select next slot (Dynamic MRV)
-            unfilled_slots = [s for s in all_slots if (s["row"], s["col"], s["direction"]) not in filled_slots]
-
-            if not unfilled_slots:
-                break
-
-            slot = self.slot_selector.select_next_slot(
-                unfilled_slots,
-                beam[0],
-                recently_failed=self.recently_failed,
-                deadline=self.deadline,
-                interrupt=self._pause_requested,
-            )
-            if self._pause_requested():
-                continue  # the top-of-loop check pauses with the beam as it stands
-            if slot is None or self._deadline_exceeded():
-                break
-
-            slot_id = (slot["row"], slot["col"], slot["direction"])
-            filled_slots.add(slot_id)
-
-            # Progress reporting with incremental grid updates
-            if self.progress_reporter:
-                progress = int((len(filled_slots) / total_slots) * 90) + 10
-                self.progress_reporter.update(
-                    progress,
-                    f"Beam search (resumed): slot {len(filled_slots)}/{total_slots}",
-                    "running",
-                    {"grid": beam[0].grid.to_dict()["grid"]},  # Send current grid state
-                )
-
-            # Expand beam
-            expanded_beam = self.beam_manager.expand_beam(
-                beam, slot, self.candidates_per_slot, deadline=self.deadline, interrupt=self._pause_requested
-            )
-
-            # Backtracking if needed (only if we have successfully filled slots
-            # to backtrack from, and only within the time budget)
-            if not expanded_beam and len(filled_slots) > 0 and not self._deadline_exceeded():
-                expanded_beam = self._try_backtracking(beam, slot)
-
-            # Pause landed mid-iteration and cut the expansion short: discard
-            # the partial expansion and let the top-of-loop check pause with the
-            # pre-iteration beam, which is a consistent state (#26).
-            if self._pause_requested():
-                filled_slots.discard(slot_id)
-                continue
-
-            # Out of time: keep the best states we have and stop
-            if self._deadline_exceeded():
-                if expanded_beam:
-                    beam = self.beam_manager.prune_beam(expanded_beam, self.beam_width)
-                else:
-                    filled_slots.discard(slot_id)
-                break
-
-            if not expanded_beam:
-                # Track this failure to prevent thrashing on same (beam, slot) combination
-                beam_sig = self._get_beam_signature(beam)
-                attempt_key = (beam_sig, slot_id)
-
-                # Increment attempt count for this specific (beam, slot) combination
-                attempts = self.slot_attempt_history.get(attempt_key, 0) + 1
-                self.slot_attempt_history[attempt_key] = attempts
-
-                # Track in recently_failed list for MRV deprioritization
-                if slot_id not in self.recently_failed:
-                    self.recently_failed.insert(0, slot_id)
-                    # Keep only last 5 failures
-                    if len(self.recently_failed) > 5:
-                        self.recently_failed.pop()
-
-                logger.debug(f"\nWARNING: Beam expansion failed at slot {slot_id}")
-                logger.debug(f"  Attempt {attempts}/{self.max_attempts_per_slot} for this (beam, slot) combination")
-                logger.debug(f"  Recently failed slots: {self.recently_failed[:3]}")
-
-                # If we haven't exhausted attempts for this combination, continue
-                # MRV will now heavily penalize this slot and try alternatives
-                if attempts < self.max_attempts_per_slot:
-                    penalty = 1000 * len(self.recently_failed)
-                    logger.debug(f"  Removing slot from filled_slots, MRV will deprioritize it " f"(penalty={penalty})")
-                    filled_slots.discard(slot_id)
-                    continue
-
-                # Attempts exhausted for this (beam, slot) - check partial fill mode
-                logger.debug("  Max attempts reached for this slot")
-
-                # In partial fill mode, stop when stuck if we have a reasonable fill
-                if self.partial_fill_mode:
-                    filled_ratio = len(filled_slots) / total_slots if total_slots > 0 else 0
-                    if filled_ratio >= 0.8:  # 80% filled is a good partial solution
-                        logger.debug(f"  Partial fill mode: Stopping at {filled_ratio:.1%} filled")
-                        break
-                    elif filled_ratio >= 0.5:
-                        # Try gentler backtracking (only 1 level deep)
-                        logger.debug(f"  Partial fill mode: Gentle backtrack at {filled_ratio:.1%} filled")
-                        backtracked_beam = self._backtrack_beam_states(beam, depth=1)
-                        if not backtracked_beam:
-                            logger.debug("  Gentle backtracking failed, stopping here")
-                            break
-                        beam = backtracked_beam
-                        # Update filled_slots to match beam state
-                        beam_filled_slots = set(beam[0].slot_assignments.keys())
-                        removed_slots = filled_slots - beam_filled_slots
-                        for removed_slot in removed_slots:
-                            filled_slots.discard(removed_slot)
-                        filled_slots.discard(slot_id)
-                        continue
-
-                # Standard mode: aggressive backtracking
-                logger.debug("  Standard mode: attempting aggressive backtracking...")
-
-                # If no filled slots to backtrack from, we're stuck
-                if len(filled_slots) == 0:
-                    logger.debug("  No slots to backtrack from, grid may be impossible")
-                    break
-
-                # Proper CSP backtracking: undo last assignment(s)
-                backtracked_beam = self._backtrack_beam_states(beam, depth=1)
-
-                if not backtracked_beam:
-                    logger.debug("  Backtracking failed, grid may be impossible")
-                    break
-
-                # Update beam to backtracked state
-                beam = backtracked_beam
-
-                # Remove the slot we just backtracked from filled_slots
-                # (it's the most recently added slot to the backtracked state)
-                if filled_slots:
-                    # Find slots in beam that are no longer filled after backtracking
-                    beam_filled_slots = set(beam[0].slot_assignments.keys())
-                    removed_slots = filled_slots - beam_filled_slots
-                    for removed_slot in removed_slots:
-                        filled_slots.discard(removed_slot)
-                        logger.debug(f"  Backtracked slot {removed_slot}")
-
-                # Remove current failing slot from filled_slots too
-                filled_slots.discard(slot_id)
-
-                logger.debug(f"  Backtracking complete, now have {len(filled_slots)} filled slots")
-                continue
-
-            # Adaptive beam width
-            adaptive_width = self.beam_manager.get_adaptive_beam_width(beam, unfilled_slots, total_slots, slot)
-
-            # Prune beam with diversity
-            if len(expanded_beam) > adaptive_width:
-                beam = self.diversity_manager.diverse_beam_prune(
-                    expanded_beam,
-                    slot,
-                    adaptive_width,
-                    num_groups=4,
-                    diversity_lambda=0.5,
-                )
-            else:
-                beam = expanded_beam
-
-            # Check for complete solution
-            complete_states = [s for s in beam if s.slots_filled == total_slots]
-            if complete_states:
-                return self._create_result(
-                    max(complete_states, key=lambda s: s.score),
-                    all_slots,
-                    total_slots,
-                    success=True,
-                )
-
-        # Return best partial solution
-        best_state = max(beam, key=lambda s: (s.slots_filled, s.score))
-        return self._create_result(best_state, all_slots, total_slots, success=False)
-
-    def _save_state_and_pause(
-        self,
-        beam: List[BeamState],
-        filled_slots: Set,
-        slot_idx: int,
-        all_slots: List[Dict],
-        total_slots: int,
-    ) -> None:
-        """
-        Save current beam search state to disk for pause/resume.
-
-        Args:
-            beam: Current beam states
-            filled_slots: Set of filled slot IDs
-            slot_idx: Current slot index
-            all_slots: All slots in grid
-            total_slots: Total slots count
-        """
-        if not self.task_id:
-            logger.warning("Cannot save state: no task_id provided")
-            return
-
-        try:
-            from ..state_manager import StateManager
-
-            # Capture current state
-            beam_search_state = StateManager.capture_beam_search_state(self, beam, filled_slots, slot_idx)
-
-            # Create metadata (algorithm + wordlists are recorded so `resume`
-            # can pick the right solver and reload the same wordlists)
-            metadata = {
-                "min_score": self.min_score,
-                "timeout": (int(self.deadline - self.start_time) if self.deadline else 300),
-                "algorithm": "beam",
-                "grid_size": [self.grid.size, self.grid.size],
-                "total_slots": total_slots,
-                "slots_filled": len(filled_slots),
-                "iterations": self.iterations,
-                "wordlists": list(getattr(self, "wordlist_paths", []) or []),
-            }
-            store_carried_clues(metadata, getattr(self, "carried_clues", None))
-
-            # Save to disk
-            state_manager = StateManager()
-            file_path = state_manager.save_beam_search_state(
-                task_id=self.task_id,
-                beam_state=beam_search_state,
-                metadata=metadata,
-                compress=True,
-            )
-            self.paused_state_path = file_path
-
-            # Consume the pause flag so it cannot pause a future run
-            if self.pause_controller:
-                self.pause_controller.clear_pause()
-
-            logger.info(f"Beam search state saved to {file_path}")
-
-        except Exception as e:
-            logger.error(f"Failed to save beam search state: {e}", exc_info=True)
 
     def _create_result(
         self,

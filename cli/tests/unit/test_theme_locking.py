@@ -175,9 +175,8 @@ class TestThemeLocking:
 
         # Note: locked_cells are NOT serialized in to_dict/from_dict.
         # Grid.from_dict() always initializes locked_cells to an empty set
-        # (cli/src/grid.py, from_dict). Beam search resume restores
-        # self.theme_entries for candidate scoring (orchestrator._resume_fill)
-        # but never calls place_word(..., lock=True) to re-lock grid cells;
+        # (cli/src/grid.py, from_dict). No resume path re-locks grid cells
+        # (beam's exact-position resume was removed in #36);
         # grid.locked_cells is read only by IterativeRepair, which the repair-
         # algorithm resume path constructs without theme_entries at all
         # (cli/src/cli.py, _execute_resume, the "repair" branch).

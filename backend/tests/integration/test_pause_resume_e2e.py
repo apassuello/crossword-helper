@@ -12,8 +12,8 @@ when step 3 times out / 404s:
      + --state-dir on the argv).
   3. pause 200 but no state -> flag-dir mismatch (Task 15: PAUSE_FLAG_DIR both sides).
 
-Distinct from the in-process `test_e2e_pause_resume.py` (which builds the algorithm
-classes directly and never touches Flask). This is the HTTP-through-Flask gate.
+This is the HTTP-through-Flask gate. (An in-process `test_e2e_pause_resume.py`, which
+drove the beam orchestrator's own save/resume directly, was removed with that path in #36.)
 """
 
 import time
