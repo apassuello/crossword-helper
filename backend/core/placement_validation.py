@@ -20,7 +20,7 @@ route and ThemePlacer's joint-plan search (TH4).
 
 from typing import Dict, List, Tuple
 
-from cli.src.core.stranding import stranded_runs
+from cli.src.core.stranding import empty_short_entries, stranded_runs
 
 Cell = Tuple[int, int]
 
@@ -257,3 +257,24 @@ def apply_checked_placement(grid: List[List], placement: Dict) -> Tuple[List[str
         _set_black(grid, br, bc)
         added_blacks.append([br, bc])
     return conflicts, added_blacks
+
+
+def short_entries_left(grid: List[List], added_blacks: List[List[int]]) -> List[List[List[int]]]:
+    """The empty 1-2 cell entries the added black squares leave in `grid` (#111).
+
+    `grid` is the grid after `apply_checked_placement` wrote it, so the added
+    blacks are already black in it. `check_placement` allows these stubs (owner
+    ruling, 2026-10-29) though `validate` rejects them; the apply route returns
+    them so the UI can tell the user (issue #111, option A, the default ruled
+    2026-11-30). Each entry is its cells as [row, col], zero-based, sorted.
+    Read-only.
+    """
+    return [
+        [[r, c] for r, c in run]
+        for run in empty_short_entries(
+            len(grid),
+            [tuple(b) for b in added_blacks],
+            is_black=lambda r, c: _cell_state(grid, r, c)[0] == "black",
+            has_letter=lambda r, c: _cell_state(grid, r, c)[0] == "letter",
+        )
+    ]

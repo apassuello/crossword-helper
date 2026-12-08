@@ -9,7 +9,7 @@ import logging
 from flask import Blueprint, jsonify, request
 
 from backend.api.errors import handle_error
-from backend.core.placement_validation import apply_checked_placement
+from backend.core.placement_validation import apply_checked_placement, short_entries_left
 from backend.core.theme_placer import ThemePlacer
 
 logger = logging.getLogger(__name__)
@@ -257,9 +257,12 @@ def apply_placement():
     {
         "grid": [[...], ...],  // Updated grid
         "applied": true,
-        "added_black_squares": [[0, 4], [10, 6]]  // [row, col] of each black square
+        "added_black_squares": [[0, 4], [10, 6]], // [row, col] of each black square
                                                   // the apply added: the word's boundary
                                                   // squares and their symmetric twins
+        "short_entries": [[[1, 4]]]  // #111: each empty 1-2 cell entry those blacks
+                                     // left, as its [row, col] cells; validate rejects
+                                     // them, so the UI tells the user
     }
     """
     try:
@@ -297,7 +300,17 @@ def apply_placement():
                 400,
             )
 
-        return jsonify({"grid": grid, "applied": True, "added_black_squares": added_blacks}), 200
+        return (
+            jsonify(
+                {
+                    "grid": grid,
+                    "applied": True,
+                    "added_black_squares": added_blacks,
+                    "short_entries": short_entries_left(grid, added_blacks),
+                }
+            ),
+            200,
+        )
 
     except Exception as e:
         logger.error(f"Error applying placement: {e}", exc_info=True)

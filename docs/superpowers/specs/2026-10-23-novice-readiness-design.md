@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.27** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.28** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -1009,7 +1009,7 @@ invent them silently. Ids are the plan's (`PD-<phase>-…`).
 | PD-6-G16 | §3.8 | Does a refetch announce itself? | No; only an Apply on a superseded entry shows the message. |
 | PD-6-G17 | §3.8 | `Could not reach the server` versus the error's message | The former when no HTTP response arrived (status 0); otherwise the message. |
 | PD-6-G18 | §3.8 | Reasons for words Apply All skips without a request | No suggestion → `no valid placement`; a best suggestion whose `reasoning` contains `WARNING` → `skipped due to conflicts: ` followed by that reasoning. |
-| PD-6-G19 | §3.8 | Format of Apply All's summary | `Applied N theme words successfully!` when N > 0, else `Could not apply any theme words`; when any word was skipped, ` Skipped: WORD (reason); WORD (reason)` is appended in suggestion order. The old `(K skipped due to conflicts)` suffix goes. 0.2.24: ` (added M black squares)` goes before the `!` when App wrote M > 0 black squares (#104), and a word already locked in place is skipped as `WORD (already on grid)` (#80). |
+| PD-6-G19 | §3.8 | Format of Apply All's summary | `Applied N theme words successfully!` when N > 0, else `Could not apply any theme words`; when any word was skipped, ` Skipped: WORD (reason); WORD (reason)` is appended in suggestion order. The old `(K skipped due to conflicts)` suffix goes. 0.2.24: ` (added M black squares)` goes before the `!` when App wrote M > 0 black squares (#104), and a word already locked in place is skipped as `WORD (already on grid)` (#80). 0.2.28: ` Left N entries shorter than 3 letters at (r, c), …: black them out before filling.` goes after the `!` (before ` Skipped:`) for the empty 1-2 cell entries the applies' black squares left that are still empty at the end (#111). |
 | ★ PD-6-G20 | §3.4 | Fork notice; Delete without a confirm | A fork is silent (the tab continues on the `(copy)` entry). Delete asks the §3.2 confirm, `Delete "<name>"?` with "Delete" and "Cancel", because a deleted save cannot be recovered. |
 | PD-6-G21 | §3.4 | What counts as saved after a save during a run (S2) | The signature of the grid that was written (the Start snapshot), not the live grid's; merges during the run do not mark the grid unsaved. |
 | PD-L1 | §5 | npm's `<minimum version>` in the `Missing:` line | `npm (installed with Node.js 18 or later)`. |
@@ -1236,3 +1236,9 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   letters the client keeps, so it disagreed with the confirm; it is now built from the confirm's `N`. #105: the
   banner's "Start blank" never blanked (PD-6-G9 rules that it creates nothing); the label becomes "New grid…".
   Beat: making it create a blank grid, which would reverse PD-6-G9.
+- 0.2.28 (2026-12-08): §3.8 the apply toasts name the empty short entries an apply leaves (#111, option A, the
+  issue's default, in force since 2026-11-30 unruled). The apply route allows a new black square to leave an empty
+  1-2 cell entry (owner ruling 2026-10-29) while `validate` rejects it, so the user learned of it only from a failed
+  fill. `apply-placement` now returns `short_entries`; single Apply appends `. Left N entries …` to
+  `Applied WORD to grid`, and Apply All appends it to PD-6-G19's summary, keeping only entries still empty when it
+  ends. Beat: B (auto-blacking the stubs, which changes what apply writes) and C (documenting it only).
