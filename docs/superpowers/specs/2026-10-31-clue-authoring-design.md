@@ -115,8 +115,9 @@ through `import-nyt`.
 **[SPEC]** A clue's status is one of `ok`, `stale`, `orphaned`:
 - The **entries** are the white runs of length 2 or more. In the CLI they come from
   `Grid.get_word_slots(min_length=2)`, with each `.` of its `pattern` read as `?`. In the browser they come from
-  `allSlots`. `GridNumbering.get_clue_positions` is not used: it calls `get_word_slots()` at its default of
-  `min_length=3`, which hides 2-letter entries.
+  `allSlots`. `GridNumbering.get_clue_positions` is not used: it carries no pattern, and until audit S3
+  (`docs/dev/audit/ledger.md`, S3-5) it called `get_word_slots()` at its default of `min_length=3`, which
+  hid 2-letter entries.
 - `orphaned` when no entry starts at `(row, col)` in `dir`.
 - `stale` when the entry exists and its pattern differs from `answer`. A change of length is a difference. A `?`
   in `answer` is a character like any other: it matches only a `?` in the pattern, so a clue written on a blank
