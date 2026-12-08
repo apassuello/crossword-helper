@@ -19,6 +19,7 @@ docs/
 ├── dev/
 │   ├── DEVELOPMENT.md       # Developer setup and workflow
 │   ├── FABRICATION-LOG.md   # Claims found false against code; unaudited backlog
+│   ├── audit/ledger.md      # Findings ledger for the slice-by-slice codebase audit
 │   └── qa/                  # QA method and run logs (see qa/README.md)
 ├── superpowers/
 │   ├── specs/               # Design specs for in-flight capability families
