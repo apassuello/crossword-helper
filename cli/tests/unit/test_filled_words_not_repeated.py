@@ -242,6 +242,22 @@ def test_beam_does_not_count_a_completed_crossing_outside_the_fill_set():
     assert "XYZ" in placed.used_words  # still taken: no other slot may repeat it
 
 
+def test_beam_theme_entries_never_complete_a_repeat_of_a_grid_word():
+    """Greptile P1 on PR 141: theme downs DGA/EHB/FIC complete the bottom row as
+    ABC, already on the grid. The slots the themes complete are recorded before
+    the search, which skips the repeat check for a recorded slot, so that record
+    must check the starting grid's words too, not only the theme entries."""
+    from cli.src.fill.beam_search.orchestrator import BeamSearchOrchestrator
+
+    wl, pm = _words(*BLOCK_WORDS)
+    themes = {(0, 4, "down"): "DGA", (0, 5, "down"): "EHB", (0, 6, "down"): "FIC"}
+    result = BeamSearchOrchestrator(_block(), wl, pm, beam_width=2, min_score=0, theme_entries=themes).fill(timeout=10)
+
+    assert not result.success, result.grid.to_dict()
+    # The completed row is the slot reported as not filled
+    assert [(s["row"], s["col"], s["direction"]) for s in result.problematic_slots] == [(2, 4, "across")]
+
+
 def test_mac_propagates_from_the_placed_word_not_the_slot_s_whole_domain(monkeypatch):
     """MAC narrows the assigned slot's domain to the placed word before AC-3 runs.
 

@@ -558,12 +558,14 @@ class BeamSearchOrchestrator:
 
         Its word is on the starting grid, so it is already in ``used_words``, and
         selecting the slot later would read that word as a repeat and kill every
-        state (Greptile P1 on PR 141). Only a list word that repeats no theme entry
-        or earlier completed slot is recorded; any other is left for selection to
-        reject, so a grid the themes complete badly still fails.
+        state (Greptile P1 on PR 141). Only a list word that repeats no theme entry,
+        no word complete on the input grid and no earlier completed slot is
+        recorded; any other is left for selection to reject, so a grid the themes
+        complete badly still fails. A recorded slot skips that check, so this one
+        must cover the input grid's words as well (Greptile's second P1).
         """
         is_word = in_word_list(self.pattern_matcher)
-        seen = set(state.slot_assignments.values())
+        seen = set(state.slot_assignments.values()) | self.grid.get_filled_words()
         for slot in all_slots:
             pattern = state.grid.get_pattern_for_slot(slot)
             if "?" in pattern or pattern in seen or not is_word(pattern):
