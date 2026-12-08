@@ -132,6 +132,10 @@ def test_verify_words_treats_regex_characters_in_cells_as_literals(client):
 
 
 def test_clean_treats_regex_characters_in_cells_as_literals(client):
-    """S1-8: clean_grid shares the pattern helper and must not 500 either."""
-    resp = client.post("/api/grid/clean", json=_grid_with_cell("("))
-    assert resp.status_code == 200, resp.get_json()
+    """S1-8: clean_grid shares the pattern helper: no 500, and the slot is cleared."""
+    for cell in ("(", "*"):
+        resp = client.post("/api/grid/clean", json=_grid_with_cell(cell))
+        body = resp.get_json()
+        assert resp.status_code == 200, body
+        assert body["grid"][0] == [".", ".", "."], (cell, body)
+        assert (body["removed_count"], body["cleared_cells"]) == (1, 2), (cell, body)
