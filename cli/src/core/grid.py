@@ -295,6 +295,28 @@ class Grid:
 
         return slots
 
+    def get_filled_words(self, min_length: int = 3) -> Set[str]:
+        """
+        Get the words already complete on the grid.
+
+        A fill must not repeat one of these in another slot. A solver that
+        starts its used-word set empty on a partly filled grid (a resumed pause,
+        or a fill over entries the user typed) would otherwise be free to place
+        a word the grid already holds.
+
+        Args:
+            min_length: Minimum slot length, as for get_word_slots (default: 3)
+
+        Returns:
+            Set of the uppercase words in every slot with no empty cell
+        """
+        words = set()
+        for slot in self.get_word_slots(min_length):
+            pattern = self.get_pattern_for_slot(slot)
+            if WILDCARD not in pattern:
+                words.add(pattern)
+        return words
+
     def to_dict(self, include_locks: bool = False) -> Dict:
         """
         Export grid to dictionary format.

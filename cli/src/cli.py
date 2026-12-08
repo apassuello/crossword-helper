@@ -174,7 +174,7 @@ def _save_degenerate_pause_state(
         grid_dict=paused_grid.to_dict(),
         domains={},
         constraints={},
-        used_words=[],
+        used_words=sorted(paused_grid.get_filled_words()),
         slot_id_map={},
         slot_list=[],
         slots_sorted=[],

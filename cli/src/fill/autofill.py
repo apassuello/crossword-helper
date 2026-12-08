@@ -159,9 +159,10 @@ class Autofill:
         if resume_state is not None:
             return self._resume_fill(resume_state, task_id, use_mac)
 
-        # Normal fill from scratch
+        # Normal fill from scratch. Words already complete on the grid count as
+        # used, or the search could place one of them again in another slot.
         self.iterations = 0
-        self.used_words = set()
+        self.used_words = self.grid.get_filled_words()
         self.random_seed = random_seed
 
         # Get unfilled slots
@@ -278,6 +279,9 @@ class Autofill:
         """
         # Restore state into this instance (grid, used_words, iterations, ...)
         self.state_manager.restore_to_autofill(self, resume_state)
+        # A state saved before fresh fills seeded used_words from the grid, or a
+        # degenerate envelope, lists only the words the search itself placed.
+        self.used_words |= self.grid.get_filled_words()
 
         # Resume timing (fresh timeout)
         self.start_time = time.time()
