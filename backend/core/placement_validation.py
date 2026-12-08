@@ -69,50 +69,37 @@ def check_placement(grid: List[List], placement: Dict) -> Tuple[List[str], List[
     # position printed below is the zero-based index + 1 (#94). Indices stay zero-based.
     conflicts: List[str] = []
 
+    out_of_bounds = False
     for i, letter in enumerate(word):
         if direction == "across":
-            target_row = row
-            target_col = col + i
-            if target_col >= len(grid[row]):
-                conflicts.append(f"Position ({target_row + 1}, {target_col + 1}) out of bounds")
-                continue
+            target_row, target_col = row, col + i
         else:  # down
-            target_row = row + i
-            target_col = col
-            if target_row >= len(grid):
-                conflicts.append(f"Position ({target_row + 1}, {target_col + 1}) out of bounds")
-                continue
+            target_row, target_col = row + i, col
+        # Both bounds, on both axes: a negative index used to wrap to the
+        # opposite edge and a row past the grid raised IndexError (audit S4-4).
+        if not (0 <= target_row < grid_size and 0 <= target_col < len(grid[target_row])):
+            conflicts.append(f"Position ({target_row + 1}, {target_col + 1}) out of bounds")
+            out_of_bounds = True
+            continue
 
-        cell = grid[target_row][target_col]
+        # _cell_state reads both cell formats, and a dict cell whose letter is
+        # None (the frontend's empty cell) as empty (audit S4-4).
+        state, existing_letter = _cell_state(grid, target_row, target_col)
 
-        # Extract existing letter from cell (handle both dict and string formats)
-        existing_letter = None
-        is_black = False
-
-        if isinstance(cell, dict):
-            letter_value = cell.get("letter", "").strip()
-            if letter_value and letter_value != ".":
-                existing_letter = letter_value.upper()
-            else:
-                existing_letter = None  # Empty cell
-            is_black = cell.get("isBlack", False)
-        elif isinstance(cell, str):
-            if cell == "#":
-                is_black = True
-            elif cell == "." or cell == "":
-                existing_letter = None
-            else:
-                existing_letter = cell.strip().upper()
-
-        if is_black:
+        if state == "black":
             conflicts.append(f"Cannot place '{letter}' at ({target_row + 1}, {target_col + 1}): cell is black")
-        elif existing_letter and existing_letter != letter:
+        elif state == "letter" and existing_letter != letter:
             # Only report conflict if letters DON'T match
             conflicts.append(
                 f"Letter conflict at ({target_row + 1}, {target_col + 1}): "
                 f"trying to place '{letter}' but cell already contains '{existing_letter}'"
             )
         # If existing_letter matches letter, that's a valid intersection - allow it
+
+    if out_of_bounds:
+        # A word that leaves the grid has no boundary cells to check, and a
+        # rejected placement's blacks are not a valid grid edit (docstring).
+        return conflicts, [], []
 
     # Compute the word's cells and the boundary black squares this placement
     # needs (cell before the word and cell after it, when those cells are

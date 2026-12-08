@@ -90,7 +90,7 @@ All ten were reproduced before triage; the eight fixed here are pinned red-then-
 
 | id | slice | sev | finding | reproduce | status |
 |----|-------|-----|---------|-----------|--------|
-| S1-P1 | S4 | `[?]` | `normalize`, `parse_wordlist`, `analyze_constraints`, `analyze_placement_impact` call `_run_command` with `check_success=True`, the S1-4 shape. Not reproduced: whether the CLI emits a client-error JSON on those paths is unchecked. | `git grep -n "_run_command(args, timeout" backend/core/cli_adapter.py` | open |
+| S1-P1 | S4 | med | `analyze --word/--slot` ended in a traceback on a bad slot, word or length, so `/api/constraints/impact` answered 500; `normalize` read a text starting with `-` as an option (500, or `--help` text). Closed in S4: the CLI exits 1 with a JSON error, the adapter raises ValueError for it (400), and `normalize` passes the text after `--`. `parse_wordlist` only ever gets a server temp file, so it has no client-error path. | `test_placement_impact_answers_a_rejected_request_with_400`, `test_normalize_reads_a_leading_dash_as_text` | fix (S4) |
 | S1-P2 | S7 | low | More comments and test docstrings cite named targets by `file.py:NN`; some describe pre-fix code on purpose, so each needs reading, not a sweep. | `git grep -nE "(routes\|cli_adapter)\.py:[0-9]" -- backend cli src` | open |
 
 ### S2: fill engines
@@ -140,6 +140,32 @@ controls and the S3-9 docstring example.
 | S3-9 | nit | `remove_word`'s docstring example placed DOG down over CAT's T, which overwrites it instead of sharing it. Now TOE. | `test_remove_word_docstring_example` | fix |
 | S3-10 | nit | `validator.py` docstring said black squares `<17%`; the code errors only above 17%. Docstring now says at most 17%. | `grep -n "17" cli/src/core/validator.py` | fix |
 
+### S4: rest of the backend
+
+**[NOTE]** Reviewer: `/code-review high --max-findings 10` over every `backend/` module except
+`routes.py`, `pause_resume_routes.py` and `cli_adapter.py` (S1). Parked S1-P1 was taken up here.
+Nine reproduced and are fixed, pinned by `backend/tests/unit/test_backend_audit_s4.py` (red on the
+code before them except its controls); one is parked unproven.
+
+| id | sev | finding | reproduce | status |
+|----|-----|---------|-----------|--------|
+| S4-1 | high | `GET /api/wordlists/<name>` and `POST /api/wordlists/search` skipped the path check the write routes make: `..%2Fsecret.json` or an absolute name read any file the server can read, word by word. The check now lives in `WordListManager.path_for`, which `load` calls. | `test_get_refuses_a_name_outside_the_list_directory`, `test_search_refuses_an_absolute_list_name` | fix |
+| S4-2 | med | `POST /api/wordlists/core/x.txt` checked `core/x.txt.txt` for a shipped list, found none, and overwrote the shipped `core/x.txt`. | `test_post_refuses_a_shipped_list_named_with_its_suffix` | fix |
+| S4-3 | med | The fill and constraint word-list resolver passed absolute paths and working-directory-relative paths to the CLI as `-w`, and its 400 told a caller whether a file existed. Names must now resolve inside the data directory. | `test_resolver_refuses_names_outside_the_data_directory`, `test_constraints_route_does_not_reveal_whether_a_file_exists` | fix |
+| S4-4 | med | Theme `apply-placement` wrapped a negative row or column to the opposite edge and wrote theme-locked letters there; a row past the grid, a `letter: null` cell or a non-int field was a 500. | `test_apply_placement_refuses_a_word_outside_the_grid`, `test_apply_placement_reads_a_null_letter_as_empty` | fix |
+| S4-5 | low | `add_words`/`remove_words` evicted only the spelling they were given, so `custom/x.txt` kept serving the old words after an edit to `custom/x` (the S1-5 shape, on the other branch). | `test_add_words_is_seen_under_every_spelling_of_the_name` | fix |
+| S4-6 | low | PUT replace wrote `custom/x.txt` to `custom/x.txt.txt`, and DELETE answered 404 for a list GET found. | `test_put_replace_with_a_suffixed_name_writes_that_file`, `test_delete_with_a_suffixed_name_deletes_that_file` | fix |
+| S4-7 | `[?]` | `EditMerger.merge_edits` locks user-filled slots but not user-modified ones, and its "remove emptied slots" loop is a no-op. Not reproduced: the CSP solver only stores `locked_slots`, so whether a modified word can be reverted on resume needs a real resume run. Overlaps the pause/resume thread. | read `merge_edits`; `git grep -n locked_slots -- cli/src` | parked |
+| S4-8 | low | The black-square suggester tested only the twin cell, so a suggestion could land on, and erase, a theme letter. The UI does not call this route today. | `test_black_square_suggestion_never_lands_on_a_letter` | fix |
+| S4-9 | low | `apply-black-squares` skipped an off-grid position and still answered `applied: true`; a malformed position was a 500, not the documented 400. | `test_apply_black_squares_refuses_a_position_off_the_grid` | fix |
+| S4-10 | low | `send_progress` checked the tracker without the lock and then indexed it, so a sweep in between raised `KeyError` in the fill's thread. | `test_send_progress_survives_a_tracker_removed_mid_call` | fix |
+
+**Parked**
+
+| id | slice | sev | finding | reproduce | status |
+|----|-------|-----|---------|-----------|--------|
+| S4-P1 | S4 follow-up | `[?]` | `WordListManager()` defaults to the relative `data/wordlists`, so a server started from another directory lists no word lists while fill (absolute resolver path) still works. Over the cap; not reproduced. | `git grep -n "WordListManager()" -- backend` | open |
+| S4-P2 | S4 follow-up | `[?]` | `WordListManager` has no lock: concurrent `add_words` can lose an update, and `save_metadata` can serialise a dict another thread is changing. Over the cap; not reproduced. | read `add_words`, `save_metadata` | open |
 
 ### S5: src/ React
 

@@ -195,8 +195,10 @@ class CLIAdapter:
         if not text or not text.strip():
             raise ValueError("Text cannot be empty")
 
-        # Build command args
-        args = ["normalize", text, "--json-output"]
+        # Build command args. "--" ends the options, so a text that starts with
+        # "-" is the entry and not an option ("---" was a usage error, a 500;
+        # audit S4, ledger S1-P1).
+        args = ["normalize", "--json-output", "--", text]
 
         # Run command (use very short timeout for this simple operation)
         stdout, stderr, _ = self._run_command(args, timeout=5)
@@ -424,12 +426,7 @@ class CLIAdapter:
             for wl in wordlist_paths:
                 args.extend(["-w", wl])
 
-            stdout, stderr, _ = self._run_command(args, timeout=30)
-
-            try:
-                return json.loads(stdout)
-            except json.JSONDecodeError as e:
-                raise ValueError(f"Failed to parse CLI output: {e}\nOutput: {stdout}")
+            return self._analyze_result(*self._run_command(args, timeout=30, check_success=False), args)
         finally:
             Path(temp_path).unlink(missing_ok=True)
 
@@ -477,14 +474,29 @@ class CLIAdapter:
             for wl in wordlist_paths:
                 args.extend(["-w", wl])
 
-            stdout, stderr, _ = self._run_command(args, timeout=30)
-
-            try:
-                return json.loads(stdout)
-            except json.JSONDecodeError as e:
-                raise ValueError(f"Failed to parse CLI output: {e}\nOutput: {stdout}")
+            return self._analyze_result(*self._run_command(args, timeout=30, check_success=False), args)
         finally:
             Path(temp_path).unlink(missing_ok=True)
+
+    def _analyze_result(self, stdout: str, stderr: str, returncode: int, args: List[str]) -> Dict[str, Any]:
+        """
+        The result of an ``analyze`` run.
+
+        Exit 1 with ``{"success": false, "error": ...}`` on stdout is the CLI
+        rejecting the request (a bad grid, slot or word): ValueError with its
+        message, which the routes answer as 400. Any other failure is
+        ``CalledProcessError`` (500). Before audit S4 every failure was
+        ``CalledProcessError`` (ledger S1-P1).
+        """
+        if returncode != 0:
+            rejected = self._last_json_object(stdout)
+            if returncode == 1 and rejected is not None and rejected.get("success") is False and rejected.get("error"):
+                raise ValueError(str(rejected["error"]))
+            raise subprocess.CalledProcessError(returncode, args, stdout, stderr)
+        try:
+            return json.loads(stdout)
+        except json.JSONDecodeError as e:
+            raise RuntimeError(f"Failed to parse CLI output: {e}\nOutput: {stdout}")
 
     @staticmethod
     def _last_json_object(text: Optional[str]) -> Optional[Dict[str, Any]]:

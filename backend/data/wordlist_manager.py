@@ -52,6 +52,38 @@ class WordListManager:
         with open(metadata_path, "w") as f:
             json.dump(self._metadata, f, indent=2)
 
+    def path_for(self, name: str) -> Path:
+        """The file ``name`` names, inside ``wordlist_dir``; ValueError if it cannot be one.
+
+        The one suffix rule: a name with no suffix gets ``.txt``, a name with
+        one is used as given, so ``custom/x`` and ``custom/x.txt`` are one file.
+        Refuses a non-string or empty name, a NUL byte, an absolute path
+        (``wordlist_dir / "/abs"`` drops the directory silently) and a ``..``
+        segment, then checks the joined path lexically: with those refused it
+        cannot leave the directory. Symlinks are not resolved: one inside the
+        directory was put there by its owner.
+        Before audit S4 (ledger S4-1, S4-2, S4-6) each caller built the path
+        its own way, so GET read any file and POST, PUT and DELETE each
+        disagreed with load() about ``.txt``.
+        """
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Name and category must be non-empty strings")
+        if "\x00" in name:
+            raise ValueError("Invalid path")
+        normalised = name.replace("\\", "/")
+        if os.path.isabs(name) or normalised.startswith("/") or (len(name) > 1 and name[1] == ":"):
+            raise ValueError("Absolute paths are not allowed")
+        if ".." in normalised.split("/"):
+            raise ValueError("'..' segments are not allowed")
+        filepath = self.wordlist_dir / name
+        if not filepath.suffix:
+            filepath = filepath.with_suffix(".txt")
+        root = os.path.normpath(os.path.abspath(self.wordlist_dir))
+        target = os.path.normpath(os.path.abspath(filepath))
+        if os.path.commonpath([root, target]) != root or target == root:
+            raise ValueError("Path escapes the word-list directory")
+        return filepath
+
     def load(self, name: str) -> List[str]:
         """
         Load word list from file (with caching).
@@ -68,6 +100,7 @@ class WordListManager:
             List of words (uppercase, folded)
 
         Raises:
+            ValueError: If ``name`` cannot name a file inside the directory (``path_for``)
             FileNotFoundError: If wordlist doesn't exist
             OSError, UnicodeDecodeError: If it cannot be read whole (nothing is cached)
         """
@@ -75,14 +108,11 @@ class WordListManager:
         if name in self._cache:
             return self._cache[name]
 
-        # Try direct path first, then with .txt extension
-        filepath = self.wordlist_dir / name
-        if not filepath.suffix:
-            filepath = filepath.with_suffix(".txt")
+        filepath = self.path_for(name)
 
         # Also try legacy flat structure for backward compatibility
         if not filepath.exists():
-            filepath = self.wordlist_dir / f"{name}.txt"
+            filepath = self.path_for(f"{name}.txt")
 
         if not filepath.exists():
             raise FileNotFoundError(f"Wordlist '{name}' not found at {filepath}")
@@ -258,9 +288,7 @@ class WordListManager:
             words: Words to add; an entry may carry a score as ``WORD;N``
             create: Create wordlist if it doesn't exist
         """
-        filepath = self.wordlist_dir / name
-        if not filepath.suffix:
-            filepath = filepath.with_suffix(".txt")
+        filepath = self.path_for(name)
 
         if not filepath.exists() and not create:
             raise FileNotFoundError(f"Wordlist '{name}' not found")
@@ -308,8 +336,11 @@ class WordListManager:
                 f.write(f"{lines[word]}\n")
 
         # Drop the cache: the next load() reads the file through the solver's
-        # parser, so the cached value is never raw WORD;N lines
-        self._cache.pop(name, None)
+        # parser, so the cached value is never raw WORD;N lines. All of it, as
+        # the routes' replace and delete do: load() caches under whatever
+        # spelling the caller used (`custom/x`, `custom/x.txt`, another case on
+        # macOS), and evicting only `name` left the others stale (audit S4-5).
+        self._cache.clear()
 
         # Update metadata
         if name not in self._metadata["wordlists"]:
@@ -330,9 +361,7 @@ class WordListManager:
         Raises:
             FileNotFoundError: If the wordlist doesn't exist
         """
-        filepath = self.wordlist_dir / name
-        if not filepath.suffix:
-            filepath = filepath.with_suffix(".txt")
+        filepath = self.path_for(name)
         if not filepath.exists():
             raise FileNotFoundError(f"Wordlist '{name}' not found")
 
@@ -352,4 +381,4 @@ class WordListManager:
             for line in kept:
                 f.write(f"{line}\n")
 
-        self._cache.pop(name, None)
+        self._cache.clear()  # every spelling, as in add_words (audit S4-5)

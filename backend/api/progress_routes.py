@@ -141,8 +141,15 @@ def send_progress(
             if task_id in progress_queues:
                 terminal_events.setdefault(task_id, (event, event["timestamp"]))
 
+    # Look the queue up again under the lock: the check at the top ran without
+    # it, and a sweep or cleanup in between used to make this a KeyError in
+    # the fill's background thread (audit S4-10).
+    with progress_queues_lock:
+        task_queue = progress_queues.get(task_id)
+    if task_queue is None:
+        return
     try:
-        progress_queues[task_id].put(event, block=False)
+        task_queue.put(event, block=False)
     except queue.Full:
         pass  # Drop events if queue is full
 

@@ -2222,7 +2222,17 @@ def analyze(
     pattern_matcher = TriePatternMatcher(word_list)
 
     if word and slot:
-        # Placement impact analysis
+        # Placement impact analysis. Every client error exits 1 with the JSON
+        # error under --json-output, as a bad grid does above: a bad slot or
+        # word used to end in a traceback, which the web app showed as a 500
+        # (audit S4, ledger S1-P1).
+        def _impact_error(message):
+            if json_output:
+                click.echo(json.dumps({"success": False, "error": message}))
+            else:
+                click.echo(f"Error: {message}", err=True)
+            sys.exit(1)
+
         try:
             parts = slot.split(",")
             if len(parts) != 4:
@@ -2234,13 +2244,13 @@ def analyze(
                 "length": int(parts[3]),
             }
         except (ValueError, IndexError) as e:
-            click.echo(
-                f"Error parsing --slot: {e}. Expected format: row,col,direction,length",
-                err=True,
-            )
-            sys.exit(1)
-
-        result = analyze_placement_impact(grid, word, slot_dict, word_list, pattern_matcher)
+            _impact_error(f"Error parsing --slot: {e}. Expected format: row,col,direction,length")
+        if len(word) != slot_dict["length"]:
+            _impact_error(f"Word '{word}' has {len(word)} letters; the slot has {slot_dict['length']}")
+        try:
+            result = analyze_placement_impact(grid, word, slot_dict, word_list, pattern_matcher)
+        except ValueError as e:
+            _impact_error(str(e))
     else:
         # Grid-wide constraint analysis
         result = analyze_constraints(grid, word_list, pattern_matcher)

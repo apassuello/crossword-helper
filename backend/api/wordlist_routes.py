@@ -62,23 +62,14 @@ def _bad_path(error: str):
 def _path_problem(name):
     """Why ``name`` cannot be a word-list path, or None when it is acceptable.
 
-    Rejects non-strings, absolute paths, ``..`` segments and NUL bytes, then
-    requires the resolved target to sit inside the word-list directory. Runs
-    before anything is written.
+    ``WordListManager.path_for`` decides (non-strings, NUL bytes, absolute
+    paths, ``..`` segments, anything resolving outside the word-list
+    directory). Runs before anything is written.
     """
-    if not isinstance(name, str) or not name.strip():
-        return "Name and category must be non-empty strings"
-    if "\x00" in name:
-        return "Invalid path"
-    normalised = name.replace("\\", "/")
-    if os.path.isabs(name) or normalised.startswith("/") or (len(name) > 1 and name[1] == ":"):
-        return "Absolute paths are not allowed"
-    if ".." in normalised.split("/"):
-        return "'..' segments are not allowed"
-    root = wordlist_manager.wordlist_dir.resolve()
-    target = (root / f"{name}.txt").resolve()
-    if target != root and root not in target.parents:
-        return "Path escapes the word-list directory"
+    try:
+        wordlist_manager.path_for(name)
+    except ValueError as e:
+        return str(e)
     return None
 
 
@@ -147,6 +138,11 @@ def get_wordlist(name):
     try:
         include_stats = request.args.get("stats", "false").lower() == "true"
 
+        # Audit S4-1: GET used to skip the path check POST, PUT and DELETE make.
+        problem = _path_problem(name)
+        if problem:
+            return _bad_path(problem)
+
         # Load words
         words = wordlist_manager.load(name)
 
@@ -196,12 +192,14 @@ def create_wordlist(name):
         # editable and deletable (spec O10) -- unless it names a shipped
         # root-level list, which stays protected.
         if "/" not in name:
-            if (wordlist_manager.wordlist_dir / f"{name}.txt").exists() and _is_builtin(name):
+            if wordlist_manager.path_for(name).exists() and _is_builtin(name):
                 return _builtin_refusal(name, "overwritten")
             name = f"custom/{name}"
 
-        # Refuse overwriting/merging into an existing built-in list
-        existing = wordlist_manager.wordlist_dir / f"{name}.txt"
+        # Refuse overwriting/merging into an existing built-in list. path_for,
+        # not f"{name}.txt": `core/x.txt` used to be checked as `core/x.txt.txt`
+        # and then written as `core/x.txt` (audit S4-2).
+        existing = wordlist_manager.path_for(name)
         if existing.exists() and _is_builtin(name):
             return _builtin_refusal(name, "overwritten")
 
@@ -263,8 +261,9 @@ def update_wordlist(name):
 
         # Handle word updates
         if "words" in data:
-            # Replace all words
-            filepath = wordlist_manager.wordlist_dir / f"{name}.txt"
+            # Replace all words (path_for: `custom/x.txt` is that file, not
+            # `custom/x.txt.txt`, audit S4-6)
+            filepath = wordlist_manager.path_for(name)
             filepath.parent.mkdir(parents=True, exist_ok=True)
 
             # An entry may carry ``;N``; strip, uppercase, drop blanks
@@ -315,7 +314,7 @@ def delete_wordlist(name):
         if problem:
             return _bad_path(problem)
 
-        filepath = wordlist_manager.wordlist_dir / f"{name}.txt"
+        filepath = wordlist_manager.path_for(name)
 
         if not filepath.exists():
             return jsonify({"error": f'Wordlist "{name}" not found'}), 404
@@ -360,6 +359,16 @@ def search_wordlists():
 
         if not data or "pattern" not in data:
             return jsonify({"error": "Pattern required"}), 400
+
+        # Audit S4-1: a listed name could be any file on the server.
+        names = data.get("wordlists")
+        if names is not None:
+            if not isinstance(names, list):
+                return jsonify({"error": "wordlists must be a list of names"}), 400
+            for listed in names:
+                problem = _path_problem(listed)
+                if problem:
+                    return _bad_path(problem)
 
         results = wordlist_manager.search_pattern(data["pattern"], data.get("wordlists"))
 

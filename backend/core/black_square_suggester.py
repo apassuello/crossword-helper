@@ -99,6 +99,17 @@ class BlackSquareSuggester:
         candidates = []
 
         for pos in range(MIN_ENTRY_LENGTH, slot_length - MIN_ENTRY_LENGTH):
+            # The black's own cell gets the twin's test: in bounds, and empty or
+            # already black, never a letter or a theme-locked cell. Only the twin
+            # was tested, so a suggestion could land on (and erase) a theme
+            # entry's letter (audit S4-8).
+            if problematic_slot["direction"] == "across":
+                main = {"row": problematic_slot["row"], "col": problematic_slot["col"] + pos}
+            else:
+                main = {"row": problematic_slot["row"] + pos, "col": problematic_slot["col"]}
+            if not self._can_place_symmetric_black(grid, main):
+                continue
+
             score = self._score_position(grid, problematic_slot, pos)
 
             if score > 0:  # Only include viable positions
