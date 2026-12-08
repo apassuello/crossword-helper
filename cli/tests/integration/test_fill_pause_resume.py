@@ -42,9 +42,12 @@ def _write_pause_grid(path: Path, algorithm: str, size: int) -> Path:
     Write a size×size grid tuned so `algorithm` reaches its pause hook while the
     grid stays too hard to finish in the pause window.
 
-    - csp (regex/trie) polls every 100 backtracking descents and repair loops on
-      conflicts: a fully-open grid (all length-`size` slots) churns indefinitely,
-      so both reach their hook well before finishing.
+    - repair loops on conflicts: a fully-open grid (all length-`size` slots)
+      churns indefinitely, so it reaches its hook well before finishing.
+    - csp (regex/trie) gets the repo's standard pattern of that size
+      (data/grids/example_<size>x<size>.json), which trie searches for over a
+      minute. Not the open grid: it has no fill, and since MAC narrows the placed
+      slot's domain trie proves that at once, before it ever polls the flag.
     - beam/hybrid: short slots (3×3 open blocks) keep each expansion cheap while
       the ~96 slots guarantee the run cannot solve before pausing. (This shape
       dates from when beam polled only every 10 iterations; it now polls every
@@ -53,6 +56,8 @@ def _write_pause_grid(path: Path, algorithm: str, size: int) -> Path:
     """
     if algorithm in ("beam", "hybrid"):
         grid = [["#" if (r % 4 == 3 or c % 4 == 3) else "." for c in range(size)] for r in range(size)]
+    elif algorithm in ("regex", "trie"):
+        grid = json.loads((REPO_ROOT / "data" / "grids" / f"example_{size}x{size}.json").read_text())["grid"]
     else:
         grid = [["." for _ in range(size)] for _ in range(size)]
     data = {"size": size, "grid": grid}
