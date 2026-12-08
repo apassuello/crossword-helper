@@ -48,14 +48,16 @@ def _write_pause_grid(path: Path, algorithm: str, size: int) -> Path:
       (data/grids/example_<size>x<size>.json), which trie searches for over a
       minute. Not the open grid: it has no fill, and since MAC narrows the placed
       slot's domain trie proves that at once, before it ever polls the flag.
-    - beam/hybrid: short slots (3×3 open blocks) keep each expansion cheap while
-      the ~96 slots guarantee the run cannot solve before pausing. (This shape
-      dates from when beam polled only every 10 iterations; it now polls every
-      iteration and inside expansion too (#26) -- the blank-grid case is pinned
-      by test_beam_pause_latency.py.)
+    - beam/hybrid: 7x7 open blocks between black lines. Beam searches the 15x15
+      past a two-minute timeout and hybrid for about 40 s, and the black squares
+      keep the re-seed test's structure check non-vacuous. The 3x3 blocks used
+      before stopped working once beam recorded the slots a placement completes:
+      it fills those in about 6 s, against a pause sent at 3 s (PR 141). Beam
+      polls the flag every iteration and inside expansion (#26); the blank-grid
+      case is pinned by test_beam_pause_latency.py.
     """
     if algorithm in ("beam", "hybrid"):
-        grid = [["#" if (r % 4 == 3 or c % 4 == 3) else "." for c in range(size)] for r in range(size)]
+        grid = [["#" if (r % 8 == 7 or c % 8 == 7) else "." for c in range(size)] for r in range(size)]
     elif algorithm in ("regex", "trie"):
         grid = json.loads((REPO_ROOT / "data" / "grids" / f"example_{size}x{size}.json").read_text())["grid"]
     else:
@@ -646,7 +648,7 @@ def test_resume_trie_exact_position_runs(tmp_path):
 def test_resume_degenerate_reseed_preserves_structure(tmp_path):
     """
     Degenerate re-seed: a graceful-stop state (empty domains) re-seeds the requested
-    engine from grid_dict (DD3/DD4). Pauses a BEAM fill (black-squared 3×3-block grid,
+    engine from grid_dict (DD3/DD4). Pauses a BEAM fill (black-squared 7×7-block grid,
     so the black-square assertion is non-vacuous) then resumes with --algorithm repair
     (cross-engine re-seed; repair is the web default).
 

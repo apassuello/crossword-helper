@@ -30,10 +30,11 @@ WORDLIST = REPO_ROOT / "data" / "wordlists" / "comprehensive.txt"
 
 
 def _grid_for(algorithm: str, size: int = 15) -> Grid:
-    """Same shapes as test_fill_pause_resume._write_pause_grid: short slots for
-    beam/hybrid so iterations are cheap, a fully open grid for repair."""
+    """Same shapes as test_fill_pause_resume._write_pause_grid: 7x7 open blocks
+    for beam/hybrid, which they search long enough to pause, a fully open grid
+    for repair."""
     if algorithm in ("beam", "hybrid"):
-        rows = [["#" if (r % 4 == 3 or c % 4 == 3) else "." for c in range(size)] for r in range(size)]
+        rows = [["#" if (r % 8 == 7 or c % 8 == 7) else "." for c in range(size)] for r in range(size)]
     else:
         rows = [["." for _ in range(size)] for _ in range(size)]
     return Grid.from_dict({"size": size, "grid": rows}, strict_size=False)
