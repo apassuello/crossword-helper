@@ -84,11 +84,36 @@ function readLegacyEntry() {
 }
 
 /**
- * Current entries plus any legacy entry merged in. `pending` is true while the
- * legacy key still has to be removed after an array write.
+ * The stored array for a WRITE, which replaces the whole value: unlike
+ * readArray, nothing is dropped silently (audit S5-1). A value that does not
+ * parse, or is not an array, is first copied to its own backup key, so the
+ * write cannot erase grids that only this code failed to read; if that copy
+ * throws, the save rejects and the value is untouched. Elements of a readable
+ * array that are not entries are still dropped, as before.
  */
-function readState() {
-  const entries = readArray();
+function readArrayForWrite() {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw == null) return [];
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = undefined;
+  }
+  if (!Array.isArray(parsed)) {
+    localStorage.setItem(`${SAVE_KEY}.unreadable-${Date.now()}`, raw);
+    return [];
+  }
+  return parsed.filter(isEntry);
+}
+
+/**
+ * Current entries plus any legacy entry merged in. `pending` is true while the
+ * legacy key still has to be removed after an array write. `forWrite` reads
+ * through readArrayForWrite.
+ */
+function readState({ forWrite = false } = {}) {
+  const entries = forWrite ? readArrayForWrite() : readArray();
   const legacy = readLegacyEntry();
   if (!legacy) return { entries, pending: false, needsWrite: false };
   if (entries.some((e) => e.id === legacy.id)) {
@@ -126,10 +151,12 @@ function withLock(fn) {
  * meanwhile) and finish any pending legacy migration.
  */
 function readEntriesInLock() {
-  const { entries, pending, needsWrite } = readState();
+  const { entries, pending } = readState();
   if (!pending) return entries;
   try {
-    if (needsWrite) localStorage.setItem(SAVE_KEY, JSON.stringify(entries));
+    // The migration write replaces the array too, so it backs up what a read drops (S5-1).
+    const write = readState({ forWrite: true });
+    if (write.needsWrite) localStorage.setItem(SAVE_KEY, JSON.stringify(write.entries));
     dropLegacyKey();
   } catch {
     // Near the quota: keep the legacy key; the merged entries are still readable.
@@ -228,7 +255,7 @@ export function saveSync(doc, opts = {}) {
 function writeEntry(doc, opts) {
   const now = new Date();
   const savedAt = now.toISOString();
-  const { entries, pending } = readState();
+  const { entries, pending } = readState({ forWrite: true });
   const stored = entries.find((e) => e.id === doc.id);
 
   let id = doc.id;
@@ -257,7 +284,7 @@ function writeEntry(doc, opts) {
  */
 export function remove(id) {
   return withLock(() => {
-    const { entries, pending } = readState();
+    const { entries, pending } = readState({ forWrite: true });
     const rest = entries.filter((e) => e.id !== id);
     if (rest.length === entries.length && !pending) return;
     localStorage.setItem(SAVE_KEY, JSON.stringify(rest));

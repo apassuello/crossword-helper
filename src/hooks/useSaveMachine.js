@@ -98,6 +98,10 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved }) 
   // autosave. The next grid edit autosaves it". A Symmetry toggle or a numbering reply changes
   // `doc` but is not an edit to the grid or a clue.
   const forgottenRef = useRef(false);
+  // The id a save just forked to, set before onForked. The parent adopting it changes `doc.id`,
+  // but that is the same document under a new id, not a replacement, so the transition driver
+  // keeps the `saved` status the save set instead of re-deriving `pristine` (audit S5-3).
+  const forkedToRef = useRef(null);
   const isDirtyRef = useRef(isDirty); // latest dirtiness, read by the pagehide handler
   // The clean status (`pristine` or `saved`) the document had when it last turned dirty, shown
   // again when it returns to its saved content (novice-readiness spec 0.2.18 §3.9, "What a step holds").
@@ -190,6 +194,7 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved }) 
         // A throwing callback must not reject the save (the write already happened)
         // nor skip the `saved` transition below.
         if (res.forked) {
+          if (onForkedRef.current) forkedToRef.current = res.id;
           try {
             onForkedRef.current?.({ id: res.id, name: res.name });
           } catch {
@@ -284,6 +289,10 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved }) 
     // F10 — the document identity changed (or first mount). Drop the old doc's
     // pending autosave and re-derive from the new doc's dirtiness.
     if (prevId !== doc?.id) {
+      const adoptedFork = forkedToRef.current !== null && doc?.id === forkedToRef.current;
+      forkedToRef.current = null;
+      // The status is the fork's save's; a later edit re-dirties through the S2 effect below.
+      if (adoptedFork) return;
       clearAutosave();
       if (isDirty) {
         setStatus('dirty');
