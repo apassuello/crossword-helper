@@ -39,6 +39,10 @@ class ClueCheckOutputError(RuntimeError):
     """`clues check` produced non-JSON output. Not a ValueError, by design."""
 
 
+class GridFileOutputError(RuntimeError):
+    """`import-grid` produced output that is not one JSON object. Not a ValueError, as above."""
+
+
 class CLIAdapter:
     """
     Adapter for calling crossword CLI commands from web API.
@@ -269,6 +273,75 @@ class CLIAdapter:
                 raise ValueError(f"Failed to parse CLI output as JSON: {e}\nOutput: {stdout}")
         finally:
             # Clean up temp file
+            Path(temp_path).unlink(missing_ok=True)
+
+    def import_grid(self, text: str) -> Dict[str, Any]:
+        """
+        Check an imported grid file via ``crossword import-grid`` (#114).
+
+        ``text`` is the file exactly as the user gave it: the CLI parses it, so the
+        browser holds no grid-file validator. Exit 0 and exit 1 both carry one JSON
+        object, so both are returned parsed rather than raised, as ``clues_check`` does.
+
+        Returns:
+            The CLI's parsed JSON: ``{"success": True, "size", "grid", ["clues"]}`` or
+            ``{"success": False, "error"}``
+
+        Raises:
+            GridFileOutputError: If stdout is not one JSON object. Its message carries
+                none of the CLI's output.
+            subprocess.TimeoutExpired: If command times out
+        """
+        import tempfile
+
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as f:
+            f.write(text)
+            temp_path = f.name
+
+        try:
+            stdout, _, _ = self._run_command(["import-grid", temp_path], timeout=60, check_success=False)
+            try:
+                result = json.loads(stdout)
+            except json.JSONDecodeError:
+                raise GridFileOutputError("Grid import returned unreadable output") from None
+            if not isinstance(result, dict):
+                raise GridFileOutputError("Grid import returned unreadable output")
+            return result
+        finally:
+            Path(temp_path).unlink(missing_ok=True)
+
+    def export_grid_json(self, grid_data: Dict[str, Any], allow_nonstandard: bool = False) -> Dict[str, Any]:
+        """
+        Write the web app's grid file via ``crossword export --format json -o -`` (#114).
+
+        Args:
+            grid_data: ``{"size", "grid", "clues"}`` (written to a temp file)
+            allow_nonstandard: Allow non-standard grid sizes (not 11/15/21)
+
+        Returns:
+            ``{"success": True, "content": <the file's text>}``, or
+            ``{"success": False, "error": <the CLI's message>}`` when it exits non-zero
+
+        Raises:
+            subprocess.TimeoutExpired: If command times out
+        """
+        import tempfile
+
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
+            json.dump(grid_data, f)
+            temp_path = f.name
+
+        try:
+            args = ["export", temp_path, "--format", "json", "-o", "-"]
+            if allow_nonstandard:
+                args.append("--allow-nonstandard")
+            stdout, stderr, returncode = self._run_command(args, timeout=60, check_success=False)
+            if returncode != 0:
+                lines = [ln for ln in stderr.strip().splitlines() if ln.startswith("Error: ")]
+                message = lines[-1][len("Error: ") :] if lines else "Export failed"
+                return {"success": False, "error": message}
+            return {"success": True, "content": stdout}
+        finally:
             Path(temp_path).unlink(missing_ok=True)
 
     def clues_check(self, grid_data: Dict[str, Any], allow_nonstandard: bool = False) -> Dict[str, Any]:

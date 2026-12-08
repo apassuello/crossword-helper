@@ -88,7 +88,7 @@ through `import-nyt`.
 | Document state, signatures, undo, save (§4) | React | Persistence is the browser save machine's job (novice spec §3.4; `src/lib/storage.js` header). Not crossword logic |
 | Clues panel (§5) | React | R2, the last layer |
 | Replacement-confirm predicate (§4.5) | `src/lib/gridEdits.js` | Novice spec §3.2, its existing home |
-| Browser grid-file parsing and serialization | React | **No rule permits it.** Existing drift, retained by Decision 7 and recorded in §8 |
+| Grid-file parsing and serialization | CLI (`cli/src/core/grid_file.py`) | R1. Was React, retained by Decision 7 and recorded in §8; moved by #114 (2026-12-08) |
 
 ---
 
@@ -181,8 +181,9 @@ orphaned.
 - **Grid JSON file, browser export:** always writes `clues` (`{}` when there are none). `ExportPanel` receives
   the clue map.
 - **Grid JSON file, browser import:**
-  - `validateImportedData` returns `clues` alongside `size`, `grid` and `numbering`, and the import handler
-    applies it.
+  - The file check returns `clues` alongside `size` and `grid`, and the import handler applies it. Since
+    #114 the check is the CLI's `import-grid` through `POST /api/grid/import`, which carries `clues`
+    unchecked; it was `validateImportedData` in `ImportPanel.jsx`.
   - The existing replacement confirm (§4.5) comes first. Then, if the file has a `clues` key (including `{}`
     and `null`), `{size, grid, clues}` is sent to `POST /api/clues/check`. A file with no `clues` key applies
     `{}` with no request.
@@ -527,6 +528,12 @@ assertion is unchanged.
 serializes the exported file (`ExportPanel.jsx`). No rule permits this, `Grid.from_dict` already validates the
 same format, and there is no import or export route. It is retained by Decision 7. One tech-debt issue
 records it when this feature is built.
+
+**Resolved (#114, 2026-12-08).** The owner chose to move import checking and the JSON export to the CLI, and to
+keep the HTML and text exports in the browser, which carry no format rules. `import-grid` and
+`export --format json` (`cli/src/core/grid_file.py`), the adapter's `import_grid` and `export_grid_json`, and
+`POST /api/grid/import` and `/api/grid/export` replace the browser's validator and JSON serializer. The clue
+check keeps its §3.5 place, after the replacement confirm.
 
 **[SPEC]** `Grid.get_word_slots`' docstring gives its `pattern` as `'C?T'`, but the body joins raw `get_cell`
 values, so an empty square is `.` (`cli/src/core/grid.py`). The pattern builder used for matching is a separate

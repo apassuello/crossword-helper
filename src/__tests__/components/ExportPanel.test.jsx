@@ -8,7 +8,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ExportPanel from '../../components/ExportPanel';
 import { completedGrid } from '../fixtures/gridFixtures';
-import { captureDownloads, readBlob } from '../importExportHelpers';
+import { captureDownloads, readBlob, inAct } from '../importExportHelpers';
 
 // Mock ProgressIndicator
 vi.mock('../../components/ProgressIndicator', () => ({
@@ -79,7 +79,7 @@ describe('ExportPanel Component', () => {
 
     // Click the Preview button
     const previewButton = screen.getByRole('button', { name: /preview/i });
-    await user.click(previewButton);
+    await inAct(() => user.click(previewButton));
 
     await waitFor(() => {
       // A <pre> with preview content should appear
@@ -118,7 +118,7 @@ describe('ExportPanel Component', () => {
     render(<ExportPanel {...defaultProps} />);
 
     const exportButton = screen.getByRole('button', { name: /^export$/i });
-    await user.click(exportButton);
+    await inAct(() => user.click(exportButton));
 
     // The component uses setTimeout(500ms) before downloading
     await waitFor(() => {
@@ -147,12 +147,12 @@ describe('ExportPanel clues (spec 3.5 browser export)', () => {
   afterEach(() => downloads.restore());
 
   const exportedFile = async (user) => {
-    await user.click(screen.getByRole('button', { name: /^export$/i }));
+    await inAct(() => user.click(screen.getByRole('button', { name: /^export$/i })));
     await waitFor(() => expect(downloads.blobs).toHaveLength(1), { timeout: 2000 });
     return JSON.parse(await readBlob(downloads.blobs[0]));
   };
   const previewText = async (user) => {
-    await user.click(screen.getByRole('button', { name: /preview/i }));
+    await inAct(() => user.click(screen.getByRole('button', { name: /preview/i })));
     return document.querySelector('.preview-content').textContent;
   };
 

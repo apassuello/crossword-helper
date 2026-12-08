@@ -1,6 +1,21 @@
 .export-panel {
   padding: 2rem;
 
+  // Same look as ImportPanel's: a refused or failed JSON export (#114).
+  .error-message {
+    padding: 1rem;
+    background: #fee;
+    border: 2px solid #fcc;
+    border-radius: 8px;
+    color: #c33;
+    margin-bottom: 1.5rem;
+
+    strong {
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+  }
+
   h2 {
     margin-bottom: 1.5rem;
     color: #667eea;

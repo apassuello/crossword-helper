@@ -1,0 +1,206 @@
+// #114: the Import and Export panels hold no grid-file validator or serializer. Import sends the
+// file's text to the CLI (`api.importGrid`) and shows its reply; Export's JSON file is the CLI's
+// text (`api.exportGrid`), downloaded as it is. The CLI's own rules are pinned in
+// cli/tests/unit/test_grid_file.py; these pin what the panels do with each reply.
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import ImportPanel from '../../components/ImportPanel';
+import ExportPanel from '../../components/ExportPanel';
+import { api, ApiError } from '../../api/client';
+import { captureDownloads, readBlob, deferred, inAct } from '../importExportHelpers';
+
+const errorText = () => document.querySelector('.error-message')?.textContent;
+const IMPORT_BTN = { name: /import grid/i };
+
+const GRID = [['C', 'A', 'T'], ['.', '#', '.'], ['.', '.', '.']];
+const REPLY = { size: 3, grid: GRID };
+
+afterEach(() => vi.restoreAllMocks());
+
+const renderImport = () => {
+  const onImport = vi.fn();
+  render(<ImportPanel onImport={onImport} currentGridSize={3} />);
+  return { onImport, user: userEvent.setup() };
+};
+
+const pasteAndValidate = async (user, text) => {
+  await user.click(screen.getByRole('button', { name: /paste json/i }));
+  fireEvent.change(screen.getByLabelText(/paste json data/i), { target: { value: text } });
+  await inAct(() => user.click(screen.getByRole('button', { name: /validate json/i })));
+};
+
+describe('ImportPanel checks the file with the CLI (#114)', () => {
+  it('sends the pasted text exactly, unparsed', async () => {
+    const spy = vi.spyOn(api, 'importGrid').mockResolvedValue(REPLY);
+    const { user } = renderImport();
+    const text = '  {"size": 3, "grid": "anything"}  ';
+    await pasteAndValidate(user, text);
+    expect(spy).toHaveBeenCalledWith({ text });
+  });
+
+  it('a valid reply shows the preview from the reply, and Import applies the reply grid', async () => {
+    vi.spyOn(api, 'importGrid').mockResolvedValue(REPLY);
+    const { user, onImport } = renderImport();
+    await pasteAndValidate(user, '{}');
+    expect(await screen.findByText(/Size: 3×3/)).toBeInTheDocument();
+    expect(screen.getByText(/Filled: 3/)).toBeInTheDocument();
+    await inAct(() => user.click(screen.getByRole('button', IMPORT_BTN)));
+    await waitFor(() => expect(onImport).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    const arg = onImport.mock.calls[0][0];
+    expect(arg.size).toBe(3);
+    expect(arg.grid[0].map((c) => c.letter)).toEqual(['C', 'A', 'T']);
+    expect(arg.grid[1][1].isBlack).toBe(true);
+    expect(arg.clues).toEqual({});
+  });
+
+  it('a 400 shows the CLI message exactly, and offers no Import', async () => {
+    vi.spyOn(api, 'importGrid').mockRejectedValue(
+      new ApiError({ status: 400, code: 'INVALID_GRID', message: 'Invalid grid size: 2. Must be between 3 and 25.' })
+    );
+    const { user } = renderImport();
+    await pasteAndValidate(user, '{}');
+    await waitFor(() => expect(errorText()).toBe('Error: Invalid grid size: 2. Must be between 3 and 25.'));
+    expect(screen.queryByRole('button', IMPORT_BTN)).toBeNull();
+  });
+
+  it('any other failure shows `Could not check the file: <message>.`', async () => {
+    vi.spyOn(api, 'importGrid').mockRejectedValue(
+      new ApiError({ status: 0, code: 'NETWORK', message: 'Failed to fetch' })
+    );
+    const { user } = renderImport();
+    await pasteAndValidate(user, '{}');
+    await waitFor(() => expect(errorText()).toBe('Error: Could not check the file: Failed to fetch.'));
+  });
+
+  it('an older check that answers last never replaces the newer one', async () => {
+    // Paste Validate is disabled while its check runs, but the file tab is not: a file chosen
+    // meanwhile starts a second check.
+    const first = deferred();
+    const second = deferred();
+    const spy = vi
+      .spyOn(api, 'importGrid')
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    const { user } = renderImport();
+    await pasteAndValidate(user, '{"first": 1}');
+    await user.click(screen.getByRole('button', { name: /upload file/i }));
+    const file = new File(['{"second": 2}'], 'second.json', { type: 'application/json' });
+    await inAct(() => fireEvent.change(screen.getByLabelText(/choose json file/i), { target: { files: [file] } }));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    expect(spy.mock.calls[1][0]).toEqual({ text: '{"second": 2}' });
+    await inAct(() => second.resolve({ size: 4, grid: Array.from({ length: 4 }, () => ['.', '.', '.', '.']) }));
+    expect(await screen.findByText(/Size: 4×4/)).toBeInTheDocument();
+    await inAct(() => first.resolve(REPLY));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByText(/Size: 4×4/)).toBeInTheDocument();
+    expect(screen.queryByText(/Size: 3×3/)).toBeNull();
+  });
+
+  it('an older check that fails last never shows its error over the newer preview', async () => {
+    const first = deferred();
+    vi.spyOn(api, 'importGrid')
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(REPLY);
+    const { user } = renderImport();
+    await pasteAndValidate(user, '{"first": 1}');
+    await user.click(screen.getByRole('button', { name: /upload file/i }));
+    const file = new File(['{}'], 'second.json', { type: 'application/json' });
+    await inAct(() => fireEvent.change(screen.getByLabelText(/choose json file/i), { target: { files: [file] } }));
+    expect(await screen.findByText(/Size: 3×3/)).toBeInTheDocument();
+    await inAct(() => first.reject(new ApiError({ status: 400, code: 'INVALID_GRID', message: 'stale refusal' })));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(errorText()).toBeUndefined();
+  });
+});
+
+describe('ExportPanel JSON comes from the CLI (#114)', () => {
+  const props = {
+    grid: [
+      [{ letter: 'C' }, { letter: 'A' }, { letter: 'T' }],
+      [{ letter: '' }, { isBlack: true }, { letter: '' }],
+      [{ letter: '' }, { letter: '' }, { letter: '' }],
+    ],
+    gridSize: 3,
+    numbering: { '0,0': 1 },
+    clues: { '0,0,across': { text: 'Feline', answer: 'CAT' } },
+  };
+  const CONTENT = '{\n  "written": "by the CLI"\n}\n';
+
+  it('sends {size, grid, clues} and downloads the reply content byte for byte', async () => {
+    const spy = vi.spyOn(api, 'exportGrid').mockResolvedValue({ content: CONTENT });
+    const downloads = captureDownloads();
+    try {
+      const user = userEvent.setup();
+      render(<ExportPanel {...props} />);
+      await inAct(() => user.click(screen.getByRole('button', { name: /^export$/i })));
+      await waitFor(() => expect(downloads.blobs).toHaveLength(1));
+      expect(spy).toHaveBeenCalledWith({ size: 3, grid: GRID, clues: props.clues });
+      expect(await readBlob(downloads.blobs[0])).toBe(CONTENT);
+    } finally {
+      downloads.restore();
+    }
+  });
+
+  it('the JSON preview shows the reply content', async () => {
+    vi.spyOn(api, 'exportGrid').mockResolvedValue({ content: CONTENT });
+    const user = userEvent.setup();
+    render(<ExportPanel {...props} />);
+    await inAct(() => user.click(screen.getByRole('button', { name: /preview/i })));
+    expect(await screen.findByText(/written/)).toHaveTextContent('"written": "by the CLI"');
+  });
+
+  it('a 400 shows the CLI message, downloads nothing, and the button comes back', async () => {
+    vi.spyOn(api, 'exportGrid').mockRejectedValue(
+      new ApiError({ status: 400, code: 'INVALID_GRID', message: 'Invalid clue "9,9,across": bad' })
+    );
+    const downloads = captureDownloads();
+    try {
+      const user = userEvent.setup();
+      render(<ExportPanel {...props} />);
+      await inAct(() => user.click(screen.getByRole('button', { name: /^export$/i })));
+      await waitFor(() => expect(errorText()).toBe('Error: Invalid clue "9,9,across": bad'));
+      expect(downloads.blobs).toHaveLength(0);
+      expect(screen.getByRole('button', { name: /^export$/i })).toBeEnabled();
+    } finally {
+      downloads.restore();
+    }
+  });
+
+  it('any other failure shows `Could not export the grid: <message>.`, and the next try clears it', async () => {
+    const spy = vi
+      .spyOn(api, 'exportGrid')
+      .mockRejectedValueOnce(new ApiError({ status: 500, code: 'INTERNAL_ERROR', message: 'Grid export failed' }))
+      .mockResolvedValueOnce({ content: CONTENT });
+    const downloads = captureDownloads();
+    try {
+      const user = userEvent.setup();
+      render(<ExportPanel {...props} />);
+      await inAct(() => user.click(screen.getByRole('button', { name: /^export$/i })));
+      await waitFor(() => expect(errorText()).toBe('Error: Could not export the grid: Grid export failed.'));
+      await inAct(() => user.click(screen.getByRole('button', { name: /^export$/i })));
+      await waitFor(() => expect(downloads.blobs).toHaveLength(1));
+      expect(errorText()).toBeUndefined();
+      expect(spy).toHaveBeenCalledTimes(2);
+    } finally {
+      downloads.restore();
+    }
+  });
+
+  it('HTML and text exports make no request', async () => {
+    const spy = vi.spyOn(api, 'exportGrid');
+    const downloads = captureDownloads();
+    try {
+      const user = userEvent.setup();
+      render(<ExportPanel {...props} />);
+      for (const [i, format] of ['html', 'text'].entries()) {
+        await user.selectOptions(screen.getByLabelText(/export format/i), format);
+        await inAct(async () => user.click(await screen.findByRole('button', { name: /^export$/i })));
+        await waitFor(() => expect(downloads.blobs).toHaveLength(i + 1), { timeout: 3000 });
+      }
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      downloads.restore();
+    }
+  });
+});

@@ -80,7 +80,8 @@ top-level `CLAUDE.md`.
 | `clues check` | Validate a grid file's clues and report each clue's status |
 | `normalize` | Normalize a clue entry (spaces, punctuation) |
 | `show` | Print a grid to the terminal |
-| `export` | Export a grid to HTML |
+| `export` | Export a grid to HTML, or to the web app's grid file (JSON) |
+| `import-grid` | Check a web-app grid file for import and print it normalized |
 | `analyze` | Show per-cell constraint / word-placement impact data |
 | `build-cache` | Pre-build a binary wordlist cache (`.pkl`) |
 | `pause` | Request a running `fill --task-id` to pause |
@@ -440,19 +441,41 @@ formatted with clue numbers.
 
 **[SPEC]**
 ```bash
-crossword export GRID_FILE -f/--format {html} -o/--output PATH [-t/--title TEXT] [--allow-nonstandard]
+crossword export GRID_FILE -f/--format {html|json} -o/--output PATH [-t/--title TEXT] [--allow-nonstandard]
 ```
 
 | Option | Type | Default | Notes |
 |---|---|---|---|
-| `--format`, `-f` | Choice `html` | `html` | Only format currently implemented |
-| `--output`, `-o` | Path | required | — |
-| `--title`, `-t` | string | `"Crossword Puzzle"` | — |
+| `--format`, `-f` | Choice `html`, `json` | `html` | `json` writes the web app's grid file (#114) |
+| `--output`, `-o` | Path | required | With `json`, `-` writes the file to stdout and nothing else |
+| `--title`, `-t` | string | `"Crossword Puzzle"` | `html` only |
 | `--allow-nonstandard` | flag | off | — |
 
-**[?]** No other export formats (PDF, `.puz`) exist in the current CLI —
-the `--format` choice list contains only `html`. If PDF/`.puz` support is
-planned, that belongs in a roadmap doc, not asserted here as present.
+`json` writes `size`, `grid`, `numbering` (clue numbers keyed `"row,col"`) and the input's `clues` (`{}` when it
+has none), in that key order: the file the web app's Import reads back. An invalid `clues` map exits `1` with
+`Error: <message>` on stderr. The web app's JSON export is this command, through `POST /api/grid/export`.
+
+**[?]** No other export formats (PDF, `.puz`) exist in the current CLI. If PDF/`.puz` support is planned, that
+belongs in a roadmap doc, not asserted here as present.
+
+---
+
+### `import-grid`
+
+**[SPEC]**
+```bash
+crossword import-grid GRID_FILE
+```
+
+The web app's Import check (#114). Always prints one JSON object.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| Accepted | `0` | `{"success": true, "size", "grid", ["clues"]}`: empty cells as `.`; `clues` exactly as the file had it (`null` included), present only when the file has the key, and not checked |
+| Refused | `1` | `{"success": false, "error": "<message>"}`: malformed JSON, not an object, missing `size` or `grid`, `size` not an integer from 3 to 25, a grid that is not `size` rows of `size` cells, or a cell other than `#`, `.`, `""` or one letter A-Z |
+
+The web app checks the carried `clues` with `clues check` after its replacement confirm. The rules are in
+`cli/src/core/grid_file.py`.
 
 ---
 
