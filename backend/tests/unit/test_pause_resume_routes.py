@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.core.state_paths import PAUSE_FLAG_DIR
+from backend.core.state_paths import PAUSE_FLAG_DIR, STATE_DIR
 from backend.tests.response_diag import resp_diag
 
 
@@ -284,8 +284,8 @@ class TestResumeAutofill:
 
     def test_resume_actually_runs_cli_resume(self, client, mock_state_manager, mock_adapter):
         """Regression (headline): /api/fill/resume must actually RUN the
-        resumed fill via the CLI, from the shared /tmp/crossword_states
-        store — not just re-save the state and return."""
+        resumed fill via the CLI, from the shared state store (state_paths.STATE_DIR)
+        — not just re-save the state and return."""
         saved = _make_saved_state()
         meta = _make_metadata(algorithm="csp", wordlists=[])
         mock_state_manager.load_csp_state.return_value = (saved, meta)
@@ -299,7 +299,7 @@ class TestResumeAutofill:
         assert resp.status_code == 200, resp_diag(resp)
         kwargs = mock_adapter.fill_with_resume.call_args.kwargs
         # The state file handed to the CLI lives in the CLI's own store
-        assert kwargs["state_file_path"].startswith("/tmp/crossword_states/")
+        assert kwargs["state_file_path"].startswith(f"{STATE_DIR}/")
         assert kwargs["state_file_path"].endswith(f"{data['new_task_id']}.json.gz")
         assert kwargs["task_id"] == data["new_task_id"]
         assert kwargs["timeout_seconds"] == 60

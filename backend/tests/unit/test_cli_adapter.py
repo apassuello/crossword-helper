@@ -325,7 +325,8 @@ class TestCluesCheck:
             return "broken", "", 0
 
         with patch.object(CLIAdapter, "_run_command", side_effect=fake):
-            with pytest.raises(Exception):
+            # The specific error, not Exception: any failure, a NameError included, passed (audit S0-6).
+            with pytest.raises(ClueCheckOutputError):
                 adapter.clues_check(self.GRID)
         assert seen["path"].exists() is False
 
