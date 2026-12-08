@@ -21,8 +21,9 @@ function ImportPanel({
   const [isProcessing, setIsProcessing] = useState(false);
   const [confirmingReplace, setConfirmingReplace] = useState(false);
   const fileInputRef = useRef(null);
-  // Counts file checks; a reply that is not the latest check's is dropped, so an older, slower
-  // check can never replace a newer preview or error.
+  // Counts file checks, from the moment the user picks a file or presses Validate: a read or a
+  // reply that is not the latest check's is dropped, so an older, slower check can never replace a
+  // newer preview or error, even while the newer file is still being read.
   const checkSeq = useRef(0);
 
   /**
@@ -64,8 +65,7 @@ function ImportPanel({
    * validates nothing: `api.importGrid` returns the CLI's normalized `{size, grid}` and, when the
    * file has the key, its `clues` unchecked; those are checked after the confirm (spec 3.5).
    */
-  const checkFileText = async (text) => {
-    const seq = ++checkSeq.current;
+  const checkFileText = async (text, seq) => {
     try {
       const reply = await api.importGrid({ text });
       if (seq !== checkSeq.current) return;
@@ -98,14 +98,18 @@ function ImportPanel({
       return;
     }
 
+    const seq = ++checkSeq.current;
     setIsProcessing(true);
     setError(null);
     setPreview(null);
 
     const reader = new FileReader();
-    reader.onload = (e) => checkFileText(e.target.result);
+    reader.onload = (e) => {
+      if (seq === checkSeq.current) checkFileText(e.target.result, seq);
+    };
 
     reader.onerror = () => {
+      if (seq !== checkSeq.current) return;
       setError('Failed to read file');
       setIsProcessing(false);
     };
@@ -122,11 +126,12 @@ function ImportPanel({
       return;
     }
 
+    const seq = ++checkSeq.current;
     setIsProcessing(true);
     setError(null);
     setPreview(null);
 
-    checkFileText(jsonInput);
+    checkFileText(jsonInput, seq);
   };
 
   /**

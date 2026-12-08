@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 // PDF, .puz and Include-clues are not rendered (novice-readiness spec 0.2.7 §3.1 (G10)).
 import './ExportPanel.scss';
 import ProgressIndicator from './ProgressIndicator';
@@ -21,9 +21,13 @@ function ExportPanel({ grid, gridSize, numbering, clues }) {
     clues: clues || {}
   });
 
+  // Counts preview requests: a JSON preview that answers after a newer Preview press, of any
+  // format, is dropped, success or failure alike.
+  const previewSeq = useRef(0);
+
   /**
    * The JSON grid file's text, written by the CLI (#114): the browser does not serialize the
-   * format. Resolves to null after showing the error when the export is refused or fails.
+   * format. Resolves to `{ content }`, or to `{ error }` with the message to show.
    */
   const fetchJsonFile = async (gridData) => {
     try {
@@ -32,11 +36,10 @@ function ExportPanel({ grid, gridSize, numbering, clues }) {
         grid: gridData.grid,
         clues: gridData.clues,
       });
-      return content;
+      return { content };
     } catch (err) {
       const message = err && err.message;
-      setError(err && err.status === 400 ? message : `Could not export the grid: ${message}.`);
-      return null;
+      return { error: err && err.status === 400 ? message : `Could not export the grid: ${message}.` };
     }
   };
 
@@ -48,8 +51,9 @@ function ExportPanel({ grid, gridSize, numbering, clues }) {
     const gridData = buildGridData();
 
     if (exportFormat === 'json') {
-      const json = await fetchJsonFile(gridData);
-      if (json !== null) downloadFile('crossword.json', json, 'application/json');
+      const { content, error: refusal } = await fetchJsonFile(gridData);
+      if (refusal !== undefined) setError(refusal);
+      else downloadFile('crossword.json', content, 'application/json');
       setIsExporting(false);
       return;
     }
@@ -152,12 +156,19 @@ function ExportPanel({ grid, gridSize, numbering, clues }) {
   const handlePreview = async () => {
     if (!grid) return;
 
+    const seq = ++previewSeq.current;
     setError(null);
     const gridData = buildGridData();
 
     if (exportFormat === 'json') {
-      const json = await fetchJsonFile(gridData);
-      setPreview(json);
+      const { content, error: refusal } = await fetchJsonFile(gridData);
+      if (seq !== previewSeq.current) return;
+      if (refusal !== undefined) {
+        setError(refusal);
+        setPreview(null);
+      } else {
+        setPreview(content);
+      }
     } else if (exportFormat === 'text') {
       setPreview(generateText(gridData));
     } else {
