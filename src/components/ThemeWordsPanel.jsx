@@ -35,6 +35,35 @@ function appliedBlackSquares(result) {
   return result.addedBlackSquares || 0;
 }
 
+// #111 (option A, the default ruled 2026-11-30): the empty 1-2 cell entries an apply's black
+// squares left, from the reply's `short_entries`. The apply allows them (owner ruling 2026-10-29)
+// but `validate` and fill reject them, so the toast names each one, 1-based like the conflict
+// messages (spec 0.2.23 §3.8). '' when there are none.
+export function shortEntriesText(entries) {
+  if (!entries || entries.length === 0) return '';
+  const where = entries
+    .map((cells) => `(${cells[0][0] + 1}, ${cells[0][1] + 1})`)
+    .join(', ');
+  const n = entries.length;
+  return ` Left ${n} entr${n === 1 ? 'y' : 'ies'} shorter than 3 letters at ${where}: black ${n === 1 ? 'it' : 'them'} out before filling.`;
+}
+
+// Apply All reports the short entries still open when it ends: a later word may have filled
+// one, so an entry whose cells are no longer all empty and white in the final grid is dropped.
+// Each entry appears once.
+function stillOpenShortEntries(entries, grid) {
+  const seen = new Set();
+  return entries.filter((cells) => {
+    const key = JSON.stringify(cells);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return cells.every(([r, c]) => {
+      const cell = grid[r]?.[c];
+      return cell && !cell.isBlack && !cell.letter;
+    });
+  });
+}
+
 // novice-readiness spec 0.2.24 §3.8 (#80; TH3 ruled by owner 2026-10-31): true when every cell of
 // `placement` already holds `word`'s letter and is theme-locked. Re-applying it changes nothing, so
 // it is not "its own apply" for Apply All's count; the summary lists it as `WORD (already on grid)`.
@@ -289,7 +318,8 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
       });
       if (appliedBlackSquares(applied) === null) return;
 
-      toast.success(`Applied ${suggestion.word} to grid`);
+      const shortText = shortEntriesText(data.short_entries);
+      toast.success(`Applied ${suggestion.word} to grid${shortText ? `.${shortText}` : ''}`);
 
     } catch (error) {
       console.error('Error applying placement:', error);
@@ -316,6 +346,7 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
       setApplyingAll(true);
       let successCount = 0;
       let addedBlackSquares = 0; // written by App across the words (spec 0.2.24 §3.8, #104)
+      const shortEntries = []; // #111: from every applied reply, filtered at the end
       const skipped = []; // `WORD (reason)`, in suggestion order
       let currentGrid = grid; // Track grid state through applications
       const requestDocId = docId;
@@ -388,6 +419,7 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
             }
             successCount++;
             addedBlackSquares += added;
+            shortEntries.push(...(response.short_entries || []));
           }
         } catch (error) {
           skipped.push(`${wordData.word} (${describeApplyFailure(error)})`);
@@ -406,8 +438,9 @@ function ThemeWordsPanel({ grid, gridSize, docId, onApplyPlacement, onBatchBegin
         addedBlackSquares > 0
           ? ` (added ${addedBlackSquares} black square${addedBlackSquares === 1 ? '' : 's'})`
           : '';
+      const shortText = shortEntriesText(stillOpenShortEntries(shortEntries, currentGrid));
       if (successCount > 0) {
-        toast.success(`Applied ${successCount} theme words successfully${addedText}!${skippedText}`, {
+        toast.success(`Applied ${successCount} theme words successfully${addedText}!${shortText}${skippedText}`, {
           id: 'apply-all',
         });
       } else {

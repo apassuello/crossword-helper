@@ -712,6 +712,20 @@ paths:
                         type: integer
                       minItems: 2
                       maxItems: 2
+                  short_entries:
+                    type: array
+                    description: >-
+                      Each empty 1-2 cell entry those black squares left (#111), as its
+                      [row, col] cells, zero-based. The apply allows them but `validate`
+                      rejects them, so the UI tells the user. Empty when there are none.
+                    items:
+                      type: array
+                      items:
+                        type: array
+                        items:
+                          type: integer
+                        minItems: 2
+                        maxItems: 2
         '400':
           $ref: '#/components/responses/BadRequest'
         '500':
