@@ -59,10 +59,9 @@ python -m cli.src.cli --version
 # → crossword, version 2.0.0
 ```
 
-**[?]** Whether `cli/requirements.txt` (or the repo-root `requirements.txt`)
-is authoritative for CLI-only dependencies was not re-verified for this
-rewrite. Run `pip install -r requirements.txt` from the repo root per the
-top-level `CLAUDE.md`.
+**[SPEC]** The repo-root `requirements.txt` is the only requirements file
+(a stale CLI-only one, which nothing installed, was deleted in audit S8-12).
+Run `pip install -r requirements.txt` from the repo root.
 
 ---
 

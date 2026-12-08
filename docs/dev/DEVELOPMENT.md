@@ -56,10 +56,7 @@ cd crossword-helper
 python3 -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 
-pip install -r requirements.txt   # backend + CLI deps. NOTE: cli/requirements.txt also
-                                  # exists and is NOT a subset of this file -- it adds
-                                  # pyahocorasick, regex, reportlab, pypuz, Jinja2, mypy.
-                                  # Nothing in CI installs it.
+pip install -r requirements.txt   # backend + CLI deps; the only requirements file
 npm install                       # frontend deps
 ```
 
@@ -138,8 +135,9 @@ you want a coverage report.
 **[SPEC]** Config lives in `pyproject.toml` (line-length 127, not Black's 88 default) and is
 enforced by the real `.pre-commit-config.yaml` in the repo root (black, isort, ruff).
 ```bash
-black .
-ruff check --fix .
+pre-commit run --all-files   # black, isort, ruff, flake8 at the versions pinned in
+                             # .pre-commit-config.yaml (requirements.txt does not
+                             # list them); the same command CI's lint job runs
 pre-commit install        # one-time. Wires all three stages -- formatting and
                           # guards at commit, the pytest/vitest gate at push, the
                           # partial-closure trailer check on the commit message --

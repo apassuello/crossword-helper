@@ -48,10 +48,10 @@ outside the spec, as intended).
 
 | id | slice | sev | finding | reproduce | status |
 |----|-------|-----|---------|-----------|--------|
-| S0-1 | S8 | med | CI `lint` job does not enforce: `black --check … \|\| true`, `isort … \|\| true`, ruff never runs in CI, mypy installed and never run. Pre-commit is the only lint gate, and it is skippable. | `.github/workflows/test.yml`, job `lint` | open |
-| S0-2 | S8 | med | Runtime Python deps carry advisories: `flask-cors 4.0.0`, `requests 2.31.0`. Fix versions must still install on the 3.9 floor. | `pip-audit -r requirements.txt` | open |
-| S0-3 | S8 | low | npm advisories are dev-only (`npm audit --omit=dev` is clean), but include `vite`, whose dev server `npm run dev` runs. Fix is a major bump. | `npm audit` | open |
-| S0-4 | S5/S8 | low | No frontend linter: no ESLint config or script, nothing in CI. | `ls eslint.config.* .eslintrc*`; `package.json` `scripts` | open |
+| S0-1 | S8 | med | CI `lint` job does not enforce: `black --check … \|\| true`, `isort … \|\| true`, ruff never runs in CI, mypy installed and never run. Pre-commit is the only lint gate, and it is skippable. | `.github/workflows/test.yml`, job `lint` | fix (S8-4) |
+| S0-2 | S8 | med | Runtime Python deps carry advisories: `flask-cors 4.0.0`, `requests 2.31.0`. Fix versions must still install on the 3.9 floor. | `pip-audit -r requirements.txt` | fix (S8): flask-cors 6.0.5, `requests` removed (unused); pytest 9 needs 3.10, issue #153 |
+| S0-3 | S8 | low | npm advisories are dev-only (`npm audit --omit=dev` is clean), but include `vite`, whose dev server `npm run dev` runs. Fix is a major bump. | `npm audit` | fix (S8): in-range fixes via `npm audit fix`; majors in issue #153 |
+| S0-4 | S5/S8 | low | No frontend linter: no ESLint config or script, nothing in CI. | `ls eslint.config.* .eslintrc*`; `package.json` `scripts` | issue #154 |
 | S0-5 | S6 | low | `test_cors_headers_present` asserts nothing about CORS; its header read is a bare expression (B018). Vacuous test. | `backend/tests/test_api.py`, `ruff check --select B018 backend/tests/test_api.py` | open |
 | S0-6 | S6 | low | `test_temp_file_removed_after_non_json` uses `pytest.raises(Exception)` (B017), so any error passes. | `backend/tests/unit/test_cli_adapter.py`, `ruff check --select B017 backend/tests` | open |
 | S0-7 | S2 | low | The crosswordese set literal lists `"ELI"` twice (B033). Harmless, but shows the list is not reviewed as data. | `ruff check --select B033 cli/src/fill/crosswordese.py` | open |
@@ -182,3 +182,33 @@ other two turn on intent, not code.
 | S5-4 | low | HTML export and the saved `numbering` field read `useNumbering`'s map, which moves only on a successful server reconcile; after a failed renumber it named the previous layout's cells. Both now derive it from the grid's own cell numbers (`numberingMapFromGrid`). | `src/__tests__/components/ExportPanel.audit-s5.test.jsx` | fix |
 | S5-5 | `[?]` | After Delete of the open grid's own entry, the label reads "unsaved changes" but leaving the page writes nothing: `forget()` sets status `dirty` without `isDirty`, and the pagehide handler checks `isDirty`. Spec 0.2.8 §3.4 has two rules that disagree here: Q1 says the delete arms no autosave, Q3 says leaving saves a document with unsaved changes. Saving on leave would recreate the entry the user just deleted. **Default if unruled:** keep current behaviour (it cannot undo a delete). Review 2027-01-08. | probe: `forget()`, then a `pagehide` event; `storage.saveSync` is not called | owner's call; duplicates #82 (open), decide there |
 | S5-6 | — | Export panel is not paused during an autofill run. | spec 0.2.x has no rule on export during a run | rejected: export is an explicit read of the grid on screen and writes nothing, so exporting mid-run gives what the user sees. Save writes the Start snapshot because reload restores it; export has no such contract |
+
+### S8: CI, hooks, dependencies
+
+**[NOTE]** Reviewer: `/code-review high --max-findings 10` over `.github/workflows/test.yml`,
+`.pre-commit-config.yaml`, `scripts/`, `requirements.txt`, `package.json`, `pytest.ini`,
+`pyproject.toml`, `vite.config.js`, with S0-1 to S0-4 given as known. All ten reproduced; S8-11 to
+S8-13 are mine or the reviewer's cut items. Guard fixes are pinned by `tests/test_check_guards.py`
+(red on the old script for S8-1 and S8-2) and by new `scripts/docs-check.sh --selftest` cases (red
+on the old predicates for S8-6 and S8-7). Per the guard rule in `.claude/CLAUDE.md`, each tightened
+predicate was measured over the tree before landing: S8-5 flagged nothing new; S8-6 flagged two
+deliberate mentions of absent paths and S8-7 one word-list entry, each given a
+`docs-check: allow` with its class.
+
+| id | sev | finding | reproduce | status |
+|----|-----|---------|-----------|--------|
+| S8-1 | med | Guards 1 and 2 piped content into `grep -q` under `pipefail`: on a match, the writer still holding more than a pipe buffer died of SIGPIPE and the `if` read "no match". A staged file over ~64 KB with a scrub pattern or `fetch(` near its top passed every time. Same shape fixed in `check-commit-msg.sh`. | `test_scrub_guard_catches_large_file_with_early_match`, `test_api_url_guard_catches_large_file_with_early_match` | fix |
+| S8-2 | med | Staged mode listed files with `--diff-filter=ACM`; git detects renames, so a `git mv` plus an edit was never read by Guards 1 or 2. | `test_api_url_guard_checks_renamed_files` | fix |
+| S8-3 | low | CI ran `pull_request` only for bases `main`/`develop` (no `develop` exists), while the pre-push stage is cut to unit tests because "CI is the gate ... on every pull request". A stacked PR ran no jobs. | the `on:` block of `test.yml` | fix |
+| S8-4 | med | CI's only enforcing lint step was flake8 E9/F63/F7/F82 over `backend/ cli/`; black and isort ran `\|\| true`, ruff never, mypy installed and unused (S0-1). `scripts/`, `tests/`, `run.py` and the extensionless CLI scripts were never linted in CI. The lint job now runs `pre-commit run --all-files`. | `pre-commit run --all-files` | fix |
+| S8-5 | low | The dead-link check also accepted a target relative to the repo root and tested the disk, so a link that 404s on GitHub, or points into a gitignored file, passed. Now doc-relative only, against `git ls-files`. | `scripts/docs-check.sh` (relative links section) | fix |
+| S8-6 | low | Cited-path predicate matched the basename only, so a citation with the wrong directories (a moved file) passed if the filename lived anywhere. Now a path-suffix match. | `scripts/docs-check.sh --selftest` (wrong-directory case) | fix |
+| S8-7 | low | Cited-identifier predicate used `git grep -F` without `-w` (a deleted name resolved through any longer surviving name) and searched the generated user-guide site, which is rendered from the Markdown being checked. | `scripts/docs-check.sh --selftest` (substring case) | fix |
+| S8-8 | low | `Markdown>=3.5` was unpinned while the committed site is byte-compared to a fresh build, so a Markdown release could fail every PR; the site hook also ignored `requirements.txt`. Pinned (with a marker for the 3.9 floor, where 3.11.4 does not install) and added to the hook's `files:`. | `pip index versions Markdown`; the `user-guide-site` hook | fix |
+| S8-9 | nit | Formatter versions had two homes: pre-commit pins (black 25.1.0 …) and `requirements.txt` floors (`black>=24.0` …), plus unpinned CI installs. Current black reformats `cli/src/export/html_exporter.py`; the pinned one does not. Linters removed from `requirements.txt`; pre-commit is the only home. | `pip install black && black --check backend/ cli/` | fix |
+| S8-10 | nit | Line citations that drifted: `.pre-commit-config.yaml` "docs-check.sh:66", `docs-check.sh` ":26", CLAUDE.md "check-guards.sh:121" (lands in Guard 4). Now cited by name. | `grep -n "Guard 3" scripts/check-guards.sh` | fix |
+| S8-11 | low | `scripts/docs-check.sh --selftest` existed and nothing ran it, so a broken predicate left docs-check green. Now a step in CI's docs job. | `git grep -n -- "--selftest" .github` | fix |
+| S8-12 | low | `cli/requirements.txt` was a stale "Phase 2" file nothing installs, pinning the vulnerable `flask-cors 4.0.0` / `requests 2.31.0` and five packages nothing imports. Deleted; docs that described it updated. | `git grep -nE "^\s*(import\|from) (ahocorasick\|regex\|reportlab\|pypuz\|jinja2)\b" -- '*.py'` | fix |
+| S8-13 | nit | No `--strict-markers`: a misspelled `@pytest.mark.slow` only warned, and the test ran in the default suite and the pre-push hook. | `pytest --collect-only -q` | fix |
+| S8-R1 | — | Codecov upload has `fail_ci_if_error: true`, so a Codecov outage turns the 3.12 job red. Rejected: a red caused by an outage is visible and re-runnable; making the upload optional would let a missing report pass silently, and this repo takes no fork PRs. | the Codecov step in `test.yml` | rejected |
+

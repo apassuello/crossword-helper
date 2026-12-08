@@ -76,7 +76,7 @@ PATTERN="${KW}[[:space:]]+${REF}${SEP}item"
 # kept as record separators by awk's paragraph mode (RS="").
 normalised=$(tr -d '\r' < "$MSG_FILE" | awk 'BEGIN{RS="";ORS="\n\n"}{gsub(/\n/," ");print}')
 
-if printf '%s\n' "$normalised" | grep -qiE "$PATTERN"; then
+if grep -qiE "$PATTERN" <<< "$normalised"; then  # no pipe into grep -q under pipefail (audit S8-1)
   # Point at the line that carries the closing reference itself.
   grep -niE "${KW}[[:space:]]+${REF}" "$MSG_FILE" >&2 || true
   cat >&2 <<'MSG'
