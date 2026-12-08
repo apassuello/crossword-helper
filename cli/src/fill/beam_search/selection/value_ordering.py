@@ -117,10 +117,14 @@ class LCVValueOrdering(ValueOrderingStrategy):
 
                 # THEME PRESERVATION: Temporarily place word and get pattern
                 # This may fail if word conflicts with locked cells (theme words)
+                # Undone with restore_cells, not remove_word: remove_word keeps any
+                # letter a complete crossing uses, so a trial word that completed a
+                # crossing left its letter in the beam state's real grid.
+                saved = state.grid.snapshot_slot(slot)
                 try:
                     state.grid.place_word(word, slot["row"], slot["col"], slot["direction"])
                     pattern = state.grid.get_pattern_for_slot(crossing)
-                    state.grid.remove_word(slot["row"], slot["col"], slot["length"], slot["direction"])
+                    state.grid.restore_cells(saved)
                 except ValueError:
                     # Word conflicts with locked cells - skip it entirely
                     # This word cannot be placed, so give it very low score

@@ -317,6 +317,50 @@ class Grid:
                 words.add(pattern)
         return words
 
+    def snapshot_slot(self, slot: Dict) -> Dict[Tuple[int, int], int]:
+        """Save a slot's cells, for restore_cells to put back exactly.
+
+        remove_word cannot undo a placement exactly: it keeps every letter a
+        complete crossing uses, so undoing a word that completed a crossing
+        leaves that letter on the grid. Use this pair to try a word and undo it.
+        """
+        across = slot["direction"] == "across"
+        cells = [(slot["row"], slot["col"] + i) if across else (slot["row"] + i, slot["col"]) for i in range(slot["length"])]
+        return {pos: int(self.cells[pos]) for pos in cells}
+
+    def restore_cells(self, saved: Dict[Tuple[int, int], int]) -> None:
+        """Put back cells saved by snapshot_slot."""
+        for pos, value in saved.items():
+            self.cells[pos] = value
+        self._numbering = None
+
+    def get_crossing_slots(self, slot: Dict, min_length: int = 3) -> List[Dict]:
+        """
+        Get the perpendicular slots that cross a slot, one per crossed cell.
+
+        Args:
+            slot: Slot dict with 'row', 'col', 'length', 'direction'
+            min_length: Minimum run length to include, as for get_word_slots (default: 3)
+
+        Returns:
+            Slot dicts ('direction', 'row', 'col', 'length') in the slot's cell order
+        """
+        across = slot["direction"] == "across"
+        dr, dc = (1, 0) if across else (0, 1)  # step along the perpendicular
+        crossings = []
+        for i in range(slot["length"]):
+            row, col = (slot["row"], slot["col"] + i) if across else (slot["row"] + i, slot["col"])
+            while row - dr >= 0 and col - dc >= 0 and not is_black(self.get_cell(row - dr, col - dc)):
+                row, col = row - dr, col - dc
+            length = 0
+            while row + dr * length < self.size and col + dc * length < self.size:
+                if is_black(self.get_cell(row + dr * length, col + dc * length)):
+                    break
+                length += 1
+            if length >= min_length:
+                crossings.append({"direction": "down" if across else "across", "row": row, "col": col, "length": length})
+        return crossings
+
     def to_dict(self, include_locks: bool = False) -> Dict:
         """
         Export grid to dictionary format.
