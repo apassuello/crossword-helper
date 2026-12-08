@@ -276,6 +276,7 @@ class BeamSearchOrchestrator:
             all_slots = filtered_slots
 
         total_slots = len(all_slots)
+        self.beam_manager.fill_slot_ids = {(s["row"], s["col"], s["direction"]) for s in all_slots}
 
         # Early exit if already complete
         if total_slots == 0:
