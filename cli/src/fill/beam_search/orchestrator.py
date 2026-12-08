@@ -12,6 +12,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 from ...core.grid import Grid
 from ..pattern_matcher import PatternMatcher
+from ..repeats import in_word_list
 from ..word_list import WordList
 from .beam.diversity import DiversityManager
 from .beam.manager import BeamManager
@@ -315,6 +316,7 @@ class BeamSearchOrchestrator:
             used_words=theme_words | initial_grid.get_filled_words(),
             slot_assignments=theme_slot_assignments.copy(),
         )
+        self._record_slots_completed_by_themes(initial_state, all_slots)
         beam = [initial_state.clone() for _ in range(self.beam_width)]
 
         logger.debug("\nDEBUG: Using DYNAMIC MRV variable ordering")
@@ -550,6 +552,25 @@ class BeamSearchOrchestrator:
             theme_words,
             sorted_slots,
         )
+
+    def _record_slots_completed_by_themes(self, state: BeamState, all_slots: List[Dict]) -> None:
+        """Record as filled each slot to fill that the placed theme entries complete.
+
+        Its word is on the starting grid, so it is already in ``used_words``, and
+        selecting the slot later would read that word as a repeat and kill every
+        state (Greptile P1 on PR 141). Only a list word that repeats no theme entry
+        or earlier completed slot is recorded; any other is left for selection to
+        reject, so a grid the themes complete badly still fails.
+        """
+        is_word = in_word_list(self.pattern_matcher)
+        seen = set(state.slot_assignments.values())
+        for slot in all_slots:
+            pattern = state.grid.get_pattern_for_slot(slot)
+            if "?" in pattern or pattern in seen or not is_word(pattern):
+                continue
+            seen.add(pattern)
+            state.slot_assignments[(slot["row"], slot["col"], slot["direction"])] = pattern
+            state.slots_filled += 1
 
     def _slot_overlaps_with_theme(self, slot: Dict) -> bool:
         """

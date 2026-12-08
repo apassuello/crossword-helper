@@ -111,6 +111,37 @@ def test_beam_with_a_theme_entry_fills_every_other_slot():
     assert sorted(_all_words(result.grid)) == sorted(DOUBLE), result.grid.to_dict()
 
 
+def _themed_rows(rows, words):
+    wl = WordList(words)
+    themes = {(r, 0, "across"): w for r, w in enumerate(rows)}
+    orch = BeamSearchOrchestrator(
+        _grid(["...", "...", "..."]), wl, TriePatternMatcher(wl), beam_width=2, min_score=0, theme_entries=themes
+    )
+    return orch.fill(timeout=20)
+
+
+def test_beam_succeeds_when_the_theme_entries_complete_every_other_slot():
+    # Greptile P1 on PR 141: the columns COW/ARE/TED are complete as soon as the
+    # theme rows are placed. Their words are on the starting grid, so they are in
+    # used_words, and selecting a column read its own word as a repeat.
+    result = _themed_rows(["CAT", "ORE", "WED"], ["CAT", "ORE", "WED", "COW", "ARE", "TED"])
+    assert result.success, result.grid.to_dict()
+    assert result.slots_filled == result.total_slots == 3
+
+
+@pytest.mark.parametrize(
+    "rows, words",
+    [
+        (["CAT", "ORE", "WED"], ["CAT", "ORE", "WED", "COW", "ARE"]),  # TED is not a word
+        (["CAT", "ARE", "TEN"], ["CAT", "ARE", "TEN"]),  # the columns repeat the rows
+    ],
+    ids=["non-word", "repeat"],
+)
+def test_beam_does_not_count_a_bad_theme_completed_slot_as_filled(rows, words):
+    result = _themed_rows(rows, words)
+    assert not result.success, result.grid.to_dict()
+
+
 # --- S2-4: the CSP path checks pause on every call ---------------------------
 
 
