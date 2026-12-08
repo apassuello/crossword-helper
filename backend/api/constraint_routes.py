@@ -76,6 +76,9 @@ def get_constraints():
         adapter = CLIAdapter()
         result = adapter.analyze_constraints(grid_data, wordlist_paths)
         return jsonify(result)
+    except ValueError as e:
+        # The CLI rejected the request (bad grid, slot or word): audit S4, S1-P1.
+        return jsonify({"error": str(e)}), 400
     except subprocess.TimeoutExpired:
         return jsonify({"error": "Constraint analysis timed out"}), 504
     except Exception as e:
@@ -139,6 +142,9 @@ def get_placement_impact():
         adapter = CLIAdapter()
         result = adapter.analyze_placement_impact(grid_data, word, slot, wordlist_paths)
         return jsonify(result)
+    except ValueError as e:
+        # The CLI rejected the request (bad grid, slot or word): audit S4, S1-P1.
+        return jsonify({"error": str(e)}), 400
     except subprocess.TimeoutExpired:
         return jsonify({"error": "Placement impact analysis timed out"}), 504
     except Exception as e:

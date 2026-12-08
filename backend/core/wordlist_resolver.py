@@ -6,6 +6,7 @@ Eliminates code duplication across route handlers.
 """
 
 import logging
+import os
 from pathlib import Path
 from typing import List, Tuple
 
@@ -20,7 +21,11 @@ def resolve_wordlist_paths(wordlist_names: List[str], data_dir: Path = None) -> 
     - Simple names: "comprehensive" → "data/wordlists/comprehensive.txt"
     - Names with extension: "comprehensive.txt" → "data/wordlists/comprehensive.txt"
     - Category paths: "core/common_3_letter" → "data/wordlists/core/common_3_letter.txt"
-    - Absolute paths: "/abs/path/to/wordlist.txt" (passed through)
+
+    A name is a client value, so it must resolve inside ``data_dir``: an
+    absolute path, a ``..`` segment or a path relative to the working
+    directory is unresolved (audit S4-3). Before, all three were handed to
+    the CLI as ``-w``, and the 400 told a caller whether the file existed.
 
     Unresolvable names are dropped (with a warning). Use
     resolve_wordlist_paths_strict() when the caller needs to report unknown
@@ -87,13 +92,12 @@ def _resolve_single_wordlist(wordlist_name: str, data_dir: Path) -> Path:
     Returns:
         Absolute path to wordlist file, or None if not found
     """
-    # Handle absolute paths (pass through if they exist)
-    if Path(wordlist_name).is_absolute():
-        path = Path(wordlist_name)
-        if path.exists():
-            return path
-        else:
-            return None
+    # A client value: nothing outside data_dir (audit S4-3).
+    if not isinstance(wordlist_name, str) or not wordlist_name or "\x00" in wordlist_name:
+        return None
+    normalised = wordlist_name.replace("\\", "/")
+    if Path(wordlist_name).is_absolute() or normalised.startswith("/") or ".." in normalised.split("/"):
+        return None
 
     # Accept names with or without the .txt extension: "comprehensive.txt"
     # used to miss every lookup (data_dir/"comprehensive.txt.txt") and
@@ -104,30 +108,36 @@ def _resolve_single_wordlist(wordlist_name: str, data_dir: Path) -> Path:
     if "/" in base_name or "\\" in base_name:
         # Treat as relative path from data_dir
         wordlist_path = data_dir / f"{base_name}.txt"
-        if wordlist_path.exists():
-            return wordlist_path
-        else:
-            # Try as relative path exactly as given (fallback)
-            path = Path(wordlist_name)
-            if path.exists():
-                return path.resolve()
-            return None
+        return wordlist_path if _inside(wordlist_path, data_dir) else None
 
     # Simple name without category
     # Try in root first
     wordlist_path = data_dir / f"{base_name}.txt"
-    if wordlist_path.exists():
+    if _inside(wordlist_path, data_dir):
         return wordlist_path
 
     # Try in common locations (core/, themed/, etc.)
     common_categories = ["core", "themed", "external", "custom"]
     for category in common_categories:
         wordlist_path = data_dir / category / f"{base_name}.txt"
-        if wordlist_path.exists():
+        if _inside(wordlist_path, data_dir):
             return wordlist_path
 
     # Not found
     return None
+
+
+def _inside(path: Path, data_dir: Path) -> bool:
+    """True when ``path`` is an existing file lexically inside ``data_dir``.
+
+    Lexical, not resolved: the name checks above already keep the join inside,
+    and a symlink in the directory was put there by its owner.
+    """
+    if not path.is_file():
+        return False
+    root = os.path.normpath(os.path.abspath(data_dir))
+    target = os.path.normpath(os.path.abspath(path))
+    return target != root and os.path.commonpath([root, target]) == root
 
 
 def get_default_wordlist_paths(data_dir: Path = None) -> List[str]:

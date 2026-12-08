@@ -1,0 +1,321 @@
+"""
+Regression tests for audit Slice 4 (rest of the backend).
+
+Each test failed on the code before its fix; the row ids are the ``S4-*``
+rows of ``docs/dev/audit/ledger.md``. Word-list tests repoint the manager
+at a tmp directory (never data/wordlists/).
+"""
+
+import json
+
+import pytest
+
+from backend.api import wordlist_routes
+from backend.app import app
+from backend.data.wordlist_manager import WordListManager
+
+
+@pytest.fixture
+def wl_dir(tmp_path, monkeypatch):
+    root = tmp_path / "wl"
+    (root / "core").mkdir(parents=True)
+    (root / "custom").mkdir()
+    (root / "metadata.json").write_text(json.dumps({"wordlists": {}, "categories": {}, "tags": {}}))
+    (root / "core" / "shipped.txt").write_text("# shipped\nAPPLE\nGRAPE\n")
+    (root / "custom" / "t1.txt").write_text("APPLE\n")
+    (tmp_path / "secret.json").write_text('["HELLO", "WORLD"]\nHELLO\nWORLD\n')
+    monkeypatch.setattr(wordlist_routes, "wordlist_manager", WordListManager(wordlist_dir=str(root)))
+    return root
+
+
+@pytest.fixture
+def client(wl_dir):
+    app.config["TESTING"] = True
+    with app.test_client() as c:
+        yield c
+
+
+# S4-1 ---------------------------------------------------------------------
+
+
+def test_get_refuses_a_name_outside_the_list_directory(client):
+    r = client.get("/api/wordlists/..%2Fsecret.json")
+    assert r.status_code == 400
+    assert "HELLO" not in r.get_data(as_text=True)
+
+
+def test_search_refuses_an_absolute_list_name(client, wl_dir):
+    secret = str(wl_dir.parent / "secret.json")
+    r = client.post("/api/wordlists/search", json={"pattern": "?????", "wordlists": [secret]})
+    assert r.status_code == 400
+    assert "HELLO" not in r.get_data(as_text=True)
+
+
+def test_manager_load_refuses_an_escaping_name(wl_dir):
+    manager = WordListManager(wordlist_dir=str(wl_dir))
+    with pytest.raises(ValueError):
+        manager.load("../secret.json")
+    with pytest.raises(ValueError):
+        manager.load(str(wl_dir.parent / "secret.json"))
+
+
+def test_search_still_finds_words_in_a_list(client):
+    r = client.post("/api/wordlists/search", json={"pattern": "APP?E", "wordlists": ["custom/t1"]})
+    assert r.status_code == 200
+    assert r.get_json()["results"] == [{"word": "APPLE", "sources": ["custom/t1"]}]
+
+
+# S4-2 ---------------------------------------------------------------------
+
+
+def test_post_refuses_a_shipped_list_named_with_its_suffix(client, wl_dir):
+    before = (wl_dir / "core" / "shipped.txt").read_text()
+    r = client.post("/api/wordlists/core/shipped.txt", json={"words": ["ZZZQX"]})
+    assert r.status_code == 403
+    assert (wl_dir / "core" / "shipped.txt").read_text() == before
+
+
+# S4-5 ---------------------------------------------------------------------
+
+
+def test_add_words_is_seen_under_every_spelling_of_the_name(client):
+    assert client.get("/api/wordlists/custom/t1.txt").get_json()["words"] == ["APPLE"]
+    r = client.put("/api/wordlists/custom/t1", json={"add_words": ["BERRY"]})
+    assert r.status_code == 200
+    assert client.get("/api/wordlists/custom/t1.txt").get_json()["words"] == ["APPLE", "BERRY"]
+
+
+def test_remove_words_is_seen_under_every_spelling_of_the_name(client):
+    assert client.get("/api/wordlists/custom/t1").get_json()["words"] == ["APPLE"]
+    r = client.put("/api/wordlists/custom/t1.txt", json={"remove_words": ["APPLE"]})
+    assert r.status_code == 200
+    assert client.get("/api/wordlists/custom/t1").get_json()["words"] == []
+
+
+# S4-6 ---------------------------------------------------------------------
+
+
+def test_put_replace_with_a_suffixed_name_writes_that_file(client, wl_dir):
+    r = client.put("/api/wordlists/custom/t1.txt", json={"words": ["MANGO"]})
+    assert r.status_code == 200
+    assert not (wl_dir / "custom" / "t1.txt.txt").exists()
+    assert client.get("/api/wordlists/custom/t1.txt").get_json()["words"] == ["MANGO"]
+
+
+def test_delete_with_a_suffixed_name_deletes_that_file(client, wl_dir):
+    r = client.delete("/api/wordlists/custom/t1.txt")
+    assert r.status_code == 200
+    assert not (wl_dir / "custom" / "t1.txt").exists()
+
+
+# S4-3 ---------------------------------------------------------------------
+
+
+def test_resolver_refuses_names_outside_the_data_directory(tmp_path):
+    from backend.core.wordlist_resolver import resolve_wordlist_paths_strict
+
+    data_dir = tmp_path / "wordlists"
+    (data_dir / "core").mkdir(parents=True)
+    (data_dir / "core" / "ok.txt").write_text("CAT\n")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("DOG\n")
+    names = [str(outside), "../outside", "core/../../outside", "core/ok", "core/ok.txt"]
+    paths, missing = resolve_wordlist_paths_strict(names, data_dir)
+    assert missing == [str(outside), "../outside", "core/../../outside"]
+    assert paths == [str(data_dir / "core" / "ok.txt")] * 2
+
+
+def test_resolver_ignores_the_working_directory(tmp_path, monkeypatch):
+    from backend.core.wordlist_resolver import resolve_wordlist_paths_strict
+
+    (tmp_path / "cwd" / "sub").mkdir(parents=True)
+    (tmp_path / "cwd" / "sub" / "list.txt").write_text("CAT\n")
+    (tmp_path / "wordlists").mkdir()
+    monkeypatch.chdir(tmp_path / "cwd")
+    paths, missing = resolve_wordlist_paths_strict(["sub/list.txt"], tmp_path / "wordlists")
+    assert (paths, missing) == ([], ["sub/list.txt"])
+
+
+def test_constraints_route_does_not_reveal_whether_a_file_exists(client):
+    grid = [["."] * 3 for _ in range(3)]
+    r = client.post("/api/constraints", json={"grid": grid, "size": 3, "wordlists": ["/etc/hosts"]})
+    assert r.status_code == 400
+    assert "Unknown wordlist" in r.get_data(as_text=True)
+
+
+# S4-4 ---------------------------------------------------------------------
+
+
+def _blank(size):
+    return [[{"letter": "", "isBlack": False} for _ in range(size)] for _ in range(size)]
+
+
+@pytest.mark.parametrize(
+    "row, col, direction",
+    [(-1, 0, "across"), (0, -1, "across"), (9, 0, "across"), (0, 9, "down"), (4, 0, "down"), (0, 4, "across")],
+)
+def test_apply_placement_refuses_a_word_outside_the_grid(client, row, col, direction):
+    grid = _blank(5)
+    placement = {"word": "CAT", "row": row, "col": col, "direction": direction}
+    r = client.post("/api/theme/apply-placement", json={"grid": grid, "placement": placement})
+    assert r.status_code == 400
+    assert r.get_json()["applied"] is False
+    assert any("out of bounds" in c for c in r.get_json()["conflicts"])
+
+
+def test_apply_placement_reads_a_null_letter_as_empty(client):
+    grid = _blank(5)
+    grid[0][1] = {"letter": None, "isBlack": False}
+    placement = {"word": "CAT", "row": 0, "col": 0, "direction": "across"}
+    r = client.post("/api/theme/apply-placement", json={"grid": grid, "placement": placement})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    assert [c["letter"] for c in r.get_json()["grid"][0][:3]] == ["C", "A", "T"]
+
+
+@pytest.mark.parametrize("field, value", [("row", "0"), ("col", 1.5), ("direction", "diagonal"), ("word", 7)])
+def test_apply_placement_rejects_bad_field_types_with_400(client, field, value):
+    placement = {"word": "CAT", "row": 0, "col": 0, "direction": "across", field: value}
+    r = client.post("/api/theme/apply-placement", json={"grid": _blank(5), "placement": placement})
+    assert r.status_code == 400
+
+
+# S4-8 ---------------------------------------------------------------------
+
+
+def test_black_square_suggestion_never_lands_on_a_letter():
+    from backend.core.black_square_suggester import BlackSquareSuggester
+
+    grid = [[{"letter": "", "isBlack": False} for _ in range(15)] for _ in range(15)]
+    for c in range(15):
+        grid[0][c] = {"letter": chr(ord("A") + c), "isBlack": False, "isThemeLocked": True}
+    slot = {"row": 0, "col": 0, "direction": "across", "length": 15, "pattern": "ABCDEFGHIJKLMNO"}
+    suggestions = BlackSquareSuggester(15).suggest_placements(grid, slot, max_suggestions=15)
+    assert suggestions == []
+
+
+def test_black_square_suggestion_still_offers_an_empty_cell():
+    from backend.core.black_square_suggester import BlackSquareSuggester
+
+    grid = [[{"letter": "", "isBlack": False} for _ in range(15)] for _ in range(15)]
+    slot = {"row": 0, "col": 0, "direction": "across", "length": 15, "pattern": "?" * 15}
+    suggestions = BlackSquareSuggester(15).suggest_placements(grid, slot, max_suggestions=3)
+    assert suggestions
+
+
+# S4-9 ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "primary, symmetric",
+    [
+        ({"row": 9, "col": 9}, {"row": -1, "col": -1}),
+        ({"row": 0, "col": 1}, {"row": 4, "col": 9}),
+        ("0,7", {"row": 4, "col": 3}),
+        ({"row": "0", "col": 1}, {"row": 4, "col": 3}),
+        ({"row": True, "col": 1}, {"row": 4, "col": 3}),
+    ],
+)
+def test_apply_black_squares_refuses_a_position_off_the_grid(client, primary, symmetric):
+    grid = _blank(5)
+    r = client.post("/api/grid/apply-black-squares", json={"grid": grid, "primary": primary, "symmetric": symmetric})
+    assert r.status_code == 400
+    assert r.get_json()["error"]["code"] == "INVALID_REQUEST"
+
+
+def test_apply_black_squares_still_applies_a_valid_pair(client):
+    r = client.post(
+        "/api/grid/apply-black-squares",
+        json={"grid": _blank(5), "primary": {"row": 0, "col": 1}, "symmetric": {"row": 4, "col": 3}},
+    )
+    assert r.status_code == 200
+    out = r.get_json()["grid"]
+    assert out[0][1]["isBlack"] and out[4][3]["isBlack"]
+
+
+# S4-10 --------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("status", ["running", "error"])
+def test_send_progress_survives_a_tracker_removed_mid_call(monkeypatch, status):
+    from backend.api import progress_routes
+
+    task_id = progress_routes.create_progress_tracker()
+    real_time = progress_routes.time.time
+
+    def removing_time():
+        # Runs while the event is built: after the unlocked check at the top.
+        progress_routes.cleanup_progress_tracker(task_id)
+        return real_time()
+
+    monkeypatch.setattr(progress_routes.time, "time", removing_time)
+    progress_routes.send_progress(task_id, 50, "half", status=status)
+    assert task_id not in progress_routes.progress_queues
+
+
+# S1-P1 (parked in Slice 1, closed here) -------------------------------------
+# Real subprocess: the seam rule in .claude/CLAUDE.md.
+
+
+@pytest.mark.parametrize(
+    "word, slot, message",
+    [
+        ("CAT", {"row": 9, "col": 0, "direction": "across", "length": 3}, "out of bounds"),
+        ("CAT", {"row": 0, "col": 0, "direction": "sideways", "length": 3}, "Direction"),
+        ("C4T", {"row": 0, "col": 0, "direction": "across", "length": 3}, "only letters"),
+        ("CATS", {"row": 0, "col": 0, "direction": "across", "length": 5}, "has 4 letters"),
+    ],
+)
+def test_placement_impact_answers_a_rejected_request_with_400(client, word, slot, message):
+    grid = [["."] * 5 for _ in range(5)]
+    body = {"grid": grid, "word": word, "slot": slot, "wordlists": ["comprehensive"]}
+    r = client.post("/api/constraints/impact", json=body)
+    assert r.status_code == 400, r.get_data(as_text=True)
+    assert message in r.get_json()["error"]
+
+
+def test_placement_impact_still_answers_a_good_request(client):
+    grid = [["."] * 5 for _ in range(5)]
+    slot = {"row": 0, "col": 0, "direction": "across", "length": 5}
+    body = {"grid": grid, "word": "CRANE", "slot": slot, "wordlists": ["comprehensive"]}
+    r = client.post("/api/constraints/impact", json=body)
+    assert r.status_code == 200, r.get_data(as_text=True)
+    assert "impacts" in r.get_json()
+
+
+@pytest.mark.parametrize("text, normalized", [("---", ""), ("--help", "HELP"), ("-x", "X")])
+def test_normalize_reads_a_leading_dash_as_text(client, text, normalized):
+    r = client.post("/api/normalize", json={"text": text})
+    assert r.status_code == 200, r.get_data(as_text=True)
+    assert r.get_json()["normalized"] == normalized
+
+
+def test_adapter_passes_normalize_text_after_double_dash(monkeypatch):
+    from backend.core.cli_adapter import CLIAdapter
+
+    seen = []
+
+    def fake_run(self, args, timeout=None, check_success=True):
+        seen.append(args)
+        return '{"normalized": ""}', "", 0
+
+    monkeypatch.setattr(CLIAdapter, "_run_command", fake_run)
+    CLIAdapter().normalize("--json-output")
+    assert seen == [["normalize", "--json-output", "--", "--json-output"]]
+
+
+def test_adapter_analyze_failure_without_a_json_error_is_a_server_error(monkeypatch):
+    import subprocess
+
+    from backend.core.cli_adapter import CLIAdapter
+
+    monkeypatch.setattr(CLIAdapter, "_run_command", lambda self, args, timeout=None, check_success=True: ("", "Traceback", 1))
+    with pytest.raises(subprocess.CalledProcessError):
+        CLIAdapter().analyze_constraints({"size": 3, "grid": [["."] * 3] * 3}, ["x.txt"])
+
+
+def test_adapter_analyze_unparseable_output_is_a_server_error(monkeypatch):
+    from backend.core.cli_adapter import CLIAdapter
+
+    monkeypatch.setattr(CLIAdapter, "_run_command", lambda self, args, timeout=None, check_success=True: ("not json", "", 0))
+    with pytest.raises(RuntimeError):
+        CLIAdapter().analyze_constraints({"size": 3, "grid": [["."] * 3] * 3}, ["x.txt"])
