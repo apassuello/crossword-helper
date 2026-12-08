@@ -261,7 +261,7 @@ def test_pause_controller_rejects_a_task_id_that_is_not_one_file_name(tmp_path, 
 # --- S2-10: list_states strips only the suffix and lists a task once ---------
 
 
-def _plant_raw(path, task_id):
+def _plant_raw(path, task_id, compress=True):
     from cli.src.fill.state_manager import CSPState
 
     grid = _grid(["...", "...", "..."])
@@ -279,7 +279,7 @@ def _plant_raw(path, task_id):
         timestamp="2026-12-08T00:00:00",
     )
     sm = StateManager(storage_dir=path)
-    sm.save_csp_state(task_id=task_id, csp_state=state, metadata={}, compress=True)
+    sm.save_csp_state(task_id=task_id, csp_state=state, metadata={}, compress=compress)
     return sm
 
 
@@ -293,3 +293,39 @@ def test_list_states_lists_a_task_saved_in_both_formats_once(tmp_path):
     with gzip.open(tmp_path / "dup.json.gz", "rt", encoding="utf-8") as f:
         (tmp_path / "dup.json").write_text(json.dumps(json.load(f)), encoding="utf-8")
     assert [s["task_id"] for s in sm.list_states()] == ["dup"]
+
+
+def test_list_states_lists_an_uncompressed_state_and_skips_other_json_files(tmp_path):
+    sm = _plant_raw(tmp_path, "plain", compress=False)
+    assert (tmp_path / "plain.json").exists()
+    (tmp_path / "notes.json.bak").write_text("{}", encoding="utf-8")  # matches *.json*, is no state
+    assert [s["task_id"] for s in sm.list_states()] == ["plain"]
+
+
+def test_uncompressed_beam_save_stays_in_the_state_directory(tmp_path):
+    from datetime import datetime
+
+    from cli.src.fill.state_manager import BeamSearchState
+
+    beam = BeamState(grid=_grid(["CAT", "ORE", "DEN"]), slots_filled=0, total_slots=0, score=50.0)
+    state = BeamSearchState(
+        beam=[StateManager.serialize_beam_state(beam)],
+        filled_slots=[],
+        slot_idx=0,
+        iterations=1,
+        slot_attempt_history={},
+        recently_failed=[],
+        beam_width=1,
+        candidates_per_slot=10,
+        min_score=0,
+        diversity_bonus=0.1,
+        theme_entries={},
+        all_slots=[],
+        total_slots=0,
+        timestamp=datetime.now().isoformat(),
+    )
+    sm = StateManager(storage_dir=tmp_path)
+    path = sm.save_beam_search_state(task_id="b1", beam_state=state, metadata={}, compress=False)
+    assert path == tmp_path / "b1.json" and path.exists()
+    with pytest.raises(ValueError, match="task id"):
+        sm.save_beam_search_state(task_id="../b2", beam_state=state, metadata={}, compress=False)
