@@ -175,14 +175,20 @@ class BeamManager(BeamManagementStrategy):
             # unchanged left the slot unassigned (a fully filled grid reported
             # success=False) and let a non-word such as TNAS stand in the grid.
             if "?" not in pattern:
-                if pattern in state.used_words or not self.pattern_matcher.find(
-                    pattern, min_score=self.get_min_score(slot["length"]), max_results=1
-                ):
+                match = (
+                    []
+                    if pattern in state.used_words
+                    else self.pattern_matcher.find(pattern, min_score=self.get_min_score(slot["length"]), max_results=1)
+                )
+                if not match:
                     continue  # a non-word or a repeat: this beam state is dead
                 completed = state.clone()
                 completed.used_words.add(pattern)
                 completed.slot_assignments[slot_id] = pattern
                 completed.slots_filled += 1
+                # Rescore as a placement would, so pruning compares this state with
+                # siblings that placed a word here on the same footing.
+                completed.score = self.compute_score(completed, match[0][1])
                 expanded.append(completed)
                 continue
 

@@ -705,6 +705,12 @@ class IterativeRepair:
                 used_words.add(word)
                 if self._csp_backtrack(slots, 0, used_words, all_slots, timeout, randomize):
                     return True
+                if self._pause_requested:
+                    # Stop at once, keeping what is placed: the paused grid is the
+                    # partial fill the user sees and resumes from. Trying this
+                    # level's remaining candidates (each with a forward check)
+                    # would delay the pause, and unwinding would discard progress.
+                    return False
                 used_words.discard(word)
 
             for pos, val in saved_cells.items():
