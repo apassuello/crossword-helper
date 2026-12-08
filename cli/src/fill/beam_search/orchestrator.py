@@ -299,9 +299,13 @@ class BeamSearchOrchestrator:
         ) = self._prepare_initial_state(all_slots)
 
         # Initialize beam
+        # slots_filled and filled_slots count only all_slots, the slots this run
+        # fills: theme slots are filtered out of all_slots (and total_slots) above,
+        # so starting either at the theme count ended the loop, and passed the
+        # completion check, one slot early per theme entry.
         initial_state = BeamState(
             grid=initial_grid,
-            slots_filled=theme_slot_count,
+            slots_filled=0,
             total_slots=total_slots,
             score=100.0 * theme_slot_count,
             used_words=theme_words.copy(),
@@ -313,7 +317,7 @@ class BeamSearchOrchestrator:
         logger.debug(f"Total slots to fill: {total_slots}")
 
         # Main beam search loop
-        filled_slots = set(self.theme_entries.keys())
+        filled_slots = set()
 
         while len(filled_slots) < total_slots:
             self.iterations += 1

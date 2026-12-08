@@ -10,6 +10,8 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from .state_manager import check_task_id
+
 
 class PauseController:
     """
@@ -38,6 +40,7 @@ class PauseController:
         self.pause_dir = Path(pause_dir)
         self.pause_dir.mkdir(parents=True, exist_ok=True)
 
+        check_task_id(task_id)  # it is interpolated into the three file names below
         self.pause_file = self.pause_dir / f"crossword_pause_{task_id}.flag"
         self.running_file = self.pause_dir / f"crossword_running_{task_id}.pid"
         self.searching_file = self.pause_dir / f"crossword_searching_{task_id}.flag"

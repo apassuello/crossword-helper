@@ -215,7 +215,7 @@ class HybridAutofill:
                     f"Repair complete: {repair_result.slots_filled}/{repair_result.total_slots}",
                 )
             best = repair_result
-        elif repair_result.slots_filled >= beam_result.slots_filled:
+        elif _unfilled_slots(repair_result.grid) <= _unfilled_slots(beam_result.grid):
             # Repair improved or maintained - use it
             if self.progress_reporter:
                 self.progress_reporter.update(
@@ -235,3 +235,15 @@ class HybridAutofill:
         # Report the TOTAL wall time (beam + repair), not just the last phase
         best.time_elapsed = time.time() - overall_start
         return best
+
+
+def _unfilled_slots(grid) -> int:
+    """Word slots in `grid` that still hold an empty cell.
+
+    The best-of compare uses this rather than the two results' slots_filled,
+    which count over different slot sets: beam's over the slots empty when it
+    started (theme slots excluded), repair's over every word slot. Comparing
+    those picked repair whenever the grid was partly prefilled, even when it had
+    stripped words and ended with more empty slots than beam.
+    """
+    return sum(1 for slot in grid.get_word_slots() if "?" in grid.get_pattern_for_slot(slot))
