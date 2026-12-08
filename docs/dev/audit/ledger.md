@@ -149,7 +149,7 @@ other two turn on intent, not code.
 
 | id | sev | finding | reproduce | status |
 |----|-----|---------|-----------|--------|
-| S5-1 | med | A save over an unreadable saves key (bad JSON, or not an array) read it as `[]` and wrote `[entry]`, deleting every other save for good. Writes now copy the unreadable value to `<key>.unreadable-<ms>` first and fail if that copy fails. Reads still show no saves, as before. | `src/lib/__tests__/storage.audit-s5.test.js` | fix |
+| S5-1 | med | A save over an unreadable saves key (bad JSON, or not an array) read it as `[]` and wrote `[entry]`, deleting every other save for good. Writes now copy the unreadable value to `<key>.unreadable-<hash>` first (named by content, so a retried save reuses it) and fail if that copy fails. Reads still show no saves, as before. | `src/lib/__tests__/storage.audit-s5.test.js` | fix |
 | S5-2 | low | Enter in the pattern box started a second search while one ran: the Search button is disabled during a search, but `handleKeyPress` called `searchPattern` directly. The guard is now in `searchPattern`. | `src/__tests__/components/PatternMatcher.audit-s5.test.jsx` | fix |
 | S5-3 | low | After a save that forks (new id), the parent adopts the id and the transition driver read it as a new document, so the label went from "saved" to blank. | `useSaveMachine.test.jsx`, `audit S5-3` tests | fix |
 | S5-4 | low | HTML export and the saved `numbering` field read `useNumbering`'s map, which moves only on a successful server reconcile; after a failed renumber it named the previous layout's cells. Both now derive it from the grid's own cell numbers (`numberingMapFromGrid`). | `src/__tests__/components/ExportPanel.audit-s5.test.jsx` | fix |
