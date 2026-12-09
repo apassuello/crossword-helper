@@ -2172,13 +2172,123 @@ describe('useAutofillMachine #52: pause and resume from the panel', () => {
   });
 });
 
+describe('useAutofillMachine #52: review fixes (adaptive, failed resume, old state, signature)', () => {
+  const pausedEvent = () => send({ status: 'paused', progress: 40, data: { task_id: 'cli-9' } });
+
+  async function pausedAfterRequest(hook) {
+    vi.spyOn(api, 'pauseFill').mockResolvedValue({});
+    act(() => {
+      hook.result.current.pause();
+    });
+    await flush();
+    pausedEvent();
+    expect(hook.result.current.state).toBe('paused');
+    return hook;
+  }
+
+  it('R1. an adaptive run is not pausable; any other run is', async () => {
+    const hook = await runningMachine();
+    expect(hook.result.current.pausable).toBe(true);
+
+    vi.spyOn(api, 'startFill').mockResolvedValue({ task_id: 't-ad' });
+    const { result } = renderHook(() =>
+      useAutofillMachine({ grid: gridFromRows(WHITE_4), gridSize: 4, onGridUpdate: vi.fn() })
+    );
+    act(() => {
+      result.current.start({ adaptiveMode: true });
+    });
+    await flush();
+    expect(result.current.state).toBe('running');
+    expect(result.current.pausable).toBe(false);
+  });
+
+  it('R2. a resume whose start is rejected returns to paused on the same state, and can resume again', async () => {
+    const hook = await pausedAfterRequest(await runningMachine());
+    const startFill = vi
+      .spyOn(api, 'startFill')
+      .mockRejectedValueOnce({ status: 503, code: 'NETWORK', message: 'Network error.' })
+      .mockResolvedValueOnce({ task_id: 'resume-2' });
+
+    act(() => {
+      hook.result.current.resume({}, 'doc-1');
+    });
+    await flush();
+    expect(hook.result.current.state).toBe('paused');
+    expect(hook.result.current.taskId).toBe('cli-9');
+    expect(hook.result.current.message).toBe('Resume did not start: Network error. The paused run is still saved.');
+    expect(hook.result.current.errorCard).toBeNull();
+
+    act(() => {
+      hook.result.current.resume({}, 'doc-1');
+    });
+    await flush();
+    expect(startFill).toHaveBeenCalledTimes(2);
+    expect(startFill.mock.calls[1][0].resumeTaskId).toBe('cli-9');
+    expect(hook.result.current.state).toBe('running');
+  });
+
+  it('R3. a resume rejected with 404 (the state is gone) fails like any start', async () => {
+    const hook = await pausedAfterRequest(await runningMachine());
+    vi.spyOn(api, 'startFill').mockRejectedValueOnce({ status: 404, code: 'TASK_NOT_FOUND', message: 'No saved state' });
+
+    act(() => {
+      hook.result.current.resume({}, 'doc-1');
+    });
+    await flush();
+    expect(hook.result.current.state).toBe('failed');
+    expect(hook.result.current.errorCard).toEqual({ message: 'No saved state' });
+  });
+
+  it('R4. a resumed run deletes the paused state when it ends; an ordinary run deletes nothing', async () => {
+    const del = vi.spyOn(api, 'deleteFillState').mockResolvedValue({});
+    const hook = await pausedAfterRequest(await runningMachine());
+    expect(del).not.toHaveBeenCalled();
+
+    vi.spyOn(api, 'startFill').mockResolvedValue({ task_id: 'resume-3' });
+    act(() => {
+      hook.result.current.resume({}, 'doc-1');
+    });
+    await flush();
+    expect(del).not.toHaveBeenCalled(); // still being read while the run starts
+    complete({ success: true, grid: CLI_FULL_4 });
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(del).toHaveBeenCalledWith('cli-9');
+  });
+
+  it('R5. erasing a letter a previous fill left (autofilled) counts as a change', async () => {
+    const start = gridWith(WHITE_4, { '1,1': { letter: 'K', isAutofilled: true } });
+    const hook = await pausedAfterRequest(await runningMachine({ grid: start }));
+    expect(hook.result.current.gridChangedSincePause).toBe(false);
+
+    act(() => {
+      hook.result.current.setGrid((g) =>
+        g.map((row, r) => row.map((c, k) => (r === 1 && k === 1 ? { ...c, letter: '', isAutofilled: false } : c)))
+      );
+    });
+    expect(hook.result.current.gridChangedSincePause).toBe(true);
+  });
+
+  it('R6. Keep partial fill while paused is not an edit: Resume stays available', async () => {
+    const hook = await runningMachine();
+    send({ status: 'running', progress: 5, data: { grid: CLI_PART_4 } });
+    await pausedAfterRequest(hook);
+    expect(hook.result.current.offer).not.toBeNull();
+
+    act(() => {
+      hook.result.current.keepFill('doc-1');
+    });
+    expect(hook.result.current.grid[0][1].letter).toBe('B');
+    expect(hook.result.current.gridChangedSincePause).toBe(false);
+  });
+});
+
 describe('userGridSignature (#52)', () => {
-  it('keeps black squares and user letters, blanks autofilled and empty cells', () => {
+  it('keeps black squares and every letter, autofilled ones included; blanks empty cells', () => {
     const g = gridWith(['..#.', '....', '....', '....'], {
       '0,0': { letter: 'U' },
       '0,1': { letter: 'A', isAutofilled: true },
     });
-    expect(userGridSignature(g)).toBe('U.#./..../..../....');
+    expect(userGridSignature(g)).toBe('UA#./..../..../....');
   });
 
   it('is empty for no grid', () => {
