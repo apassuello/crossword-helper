@@ -348,6 +348,18 @@ class TestMergeEdits:
 
         assert len(result.locked_slots) > 0
 
+    def test_merge_locks_a_replaced_word(self):
+        """A complete word the user replaced is locked like a newly filled one
+        (audit ledger S4-7): only filled_slots used to reach the locked set."""
+        saved = _make_grid_dict(letters=_fill_row(0, "B" * GRID_SIZE))
+        state = self._build_state_with_domains(saved)
+        edited = _make_grid_dict(letters=_fill_row(0, "A" * GRID_SIZE))
+        slots, sid_map = _make_slot_list_and_id_map(saved)
+
+        result = self.merger.merge_edits(state, edited)
+
+        assert _find_slot_id(slots, sid_map, 0, 0, "across") in result.locked_slots
+
     def test_merge_updates_used_words(self):
         """New words from filled slots appear in used_words."""
         grid_dict = _make_grid_dict()
