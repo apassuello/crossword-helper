@@ -19,6 +19,21 @@ logger = logging.getLogger(__name__)
 constraint_bp = Blueprint("constraint_api", __name__)
 
 
+def _adapter_or_error():
+    """(CLIAdapter, None), or (None, 500 response) when the adapter cannot start.
+
+    Built outside the routes' ``except ValueError`` (which maps the CLI's own
+    rejections to a 400 with its message): the constructor's ValueError names
+    the server's CLI path, and that branch returned it to the client (found by
+    the home reviewer on PR 156's head, audit S4-12).
+    """
+    try:
+        return CLIAdapter(), None
+    except Exception as e:
+        logger.error(f"CLI adapter unavailable: {e}")
+        return None, (jsonify({"error": "Analysis is unavailable on this server"}), 500)
+
+
 def _resolve_wordlists_or_error(data):
     """Resolve requested wordlists; return (paths, error_response)."""
     wordlist_names = data.get("wordlists", ["comprehensive"])
@@ -72,8 +87,11 @@ def get_constraints():
         "grid": cli_grid,
     }
 
+    adapter, error = _adapter_or_error()
+    if error:
+        return error
+
     try:
-        adapter = CLIAdapter()
         result = adapter.analyze_constraints(grid_data, wordlist_paths)
         return jsonify(result)
     except ValueError as e:
@@ -138,8 +156,11 @@ def get_placement_impact():
         "grid": cli_grid,
     }
 
+    adapter, error = _adapter_or_error()
+    if error:
+        return error
+
     try:
-        adapter = CLIAdapter()
         result = adapter.analyze_placement_impact(grid_data, word, slot, wordlist_paths)
         return jsonify(result)
     except ValueError as e:
