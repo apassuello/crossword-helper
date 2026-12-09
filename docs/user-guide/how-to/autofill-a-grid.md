@@ -53,7 +53,15 @@ again`). It is only shown while no result is open: after any outcome, click `Res
 run.
 
 While it runs, the grid shows `Editing is paused while autofill runs.`, and the panel shows a progress bar
-and `Cancel`. Wait for it to end, or click `Cancel`.
+and `Pause` and `Cancel` buttons. Wait for it to end, or click `Cancel`.
+
+To stop a run and carry on later, click `Pause`. The button reads `Pausing…` until the run reaches a point
+where it can save its progress, then the panel shows `Paused at N/M slots.` with `Resume`, `Discard`, and
+`Keep partial fill` if the run had made progress [?]. `Resume` carries on from where the run stopped, with
+the options currently set in the panel. `Discard` throws the paused run away.
+
+If you change the grid while a run is paused, `Resume` is greyed out with a note: a resumed run would not
+see your changes. Click `Discard` and start a new run instead [?].
 
 ![Autofill running: the grid paused, a progress bar and a Cancel button](../images/autofill-running.png)
 
@@ -72,7 +80,8 @@ The panel ends with one of these outcomes:
 | `No solution found` | The run found no fill | `Reset` [?] |
 | `Autofill failed`, or the message the backend gave | The run failed | `Reset` [?] |
 | `Lost contact with the autofill run.` | The app lost its connection to the run | `Reset`, then run again [?] |
-| `Autofill was paused outside the app.` | Someone paused the run from the command line; the app has no pause control | `Keep partial fill` if offered, or `Reset` [?] |
+| `Paused at N/M slots.` | You clicked `Pause` | `Resume`, `Keep partial fill` if offered, or `Discard` [?] |
+| `Autofill was paused outside the app.` | Someone paused the run from the command line | `Resume`, `Keep partial fill` if offered, or `Discard` [?] |
 
 [?] *Rows marked `[?]` are read from the app's code (`src/hooks/useAutofillMachine.js`) and were not reproduced
 for this page.*
