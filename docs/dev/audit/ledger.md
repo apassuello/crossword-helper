@@ -145,7 +145,7 @@ controls and the S3-9 docstring example.
 **[NOTE]** Reviewer: `/code-review high --max-findings 10` over every `backend/` module except
 `routes.py`, `pause_resume_routes.py` and `cli_adapter.py` (S1). Parked S1-P1 was taken up here.
 The reviewer's nine reproduced findings (S4-1 to S4-6, S4-8 to S4-10) are fixed, and so are S4-11
-(found by Greptile on PR 156) and S4-12 (found by the home reviewer on PR 156's head after merge),
+(found by Greptile on PR 156) S4-12 and S4-13 (found by the home reviewer on PR 156's head after merge),
 all pinned by `backend/tests/unit/test_backend_audit_s4.py` (red on the code before them except its
 controls); S4-7 is parked unproven. This note used to give a hand-written count that S4-11 made wrong.
 
@@ -163,6 +163,7 @@ controls); S4-7 is parked unproven. This note used to give a hand-written count 
 | S4-10 | low | `send_progress` checked the tracker without the lock and then indexed it, so a sweep in between raised `KeyError` in the fill's thread. | `test_send_progress_survives_a_tracker_removed_mid_call` | fix |
 | S4-11 | med | Introduced by S4-1's `path_for` and found by Greptile on PR 156: it took any suffix as final, so `custom/my.list` (how `list_all` lists `custom/my.list.txt`) named a different file for DELETE (404), PUT (new file) and POST than for GET, whose `load` fallback added `.txt`. Now one rule: a name not ending in `.txt` gets it appended unless it names an existing file. | `test_delete_by_listed_name_deletes_a_dotted_list`, `test_put_replace_by_listed_name_replaces_a_dotted_list`, `test_a_new_dotted_name_is_created_as_a_txt_list`, `test_delete_of_a_legacy_extensionless_list_drops_its_metadata` (DELETE now matches metadata keys before the unlink, since the rule depends on the file existing) | fix |
 | S4-12 | low | S4's new `except ValueError` (a CLI rejection is a 400 with its message) wrapped `CLIAdapter()` in both constraint routes; the constructor's own ValueError names the server's CLI path, so a missing CLI leaked it in a 400. The adapter is now built outside that branch and a failure there is a generic 500. | `test_constraint_routes_do_not_leak_the_cli_path_when_the_adapter_cannot_start` | fix |
+| S4-13 | med | S4-1 replaced the write routes' resolved containment check with a lexical one in `path_for` and the fill resolver's `_inside`, so a symlink inside the word-list directory could carry a read, a write or a `-w` path outside it. Both now check again with symlinks resolved; a link that stays inside still works. Found by the home reviewer on MR !3. | `test_get_refuses_a_list_symlinked_outside_the_directory`, `test_put_does_not_write_through_a_symlink_outside_the_directory`, `test_resolver_refuses_a_list_symlinked_outside_the_data_directory` | fix |
 
 **Parked**
 

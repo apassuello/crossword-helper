@@ -455,3 +455,43 @@ def test_constraint_routes_do_not_leak_the_cli_path_when_the_adapter_cannot_star
     r = client.post(url, json=body)
     assert r.status_code == 500
     assert "/srv/secret" not in r.get_data(as_text=True)
+
+
+# S4-13 (home reviewer, MR !3): a symlink must not carry a list outside -------
+
+
+def _escape_link(wl_dir):
+    outside = wl_dir.parent / "outside_secret.txt"
+    outside.write_text("SECRET\n")
+    link = wl_dir / "custom" / "escape.txt"
+    link.symlink_to(outside)
+    return outside
+
+
+def test_get_refuses_a_list_symlinked_outside_the_directory(client, wl_dir):
+    _escape_link(wl_dir)
+    r = client.get("/api/wordlists/custom/escape")
+    assert r.status_code in (400, 404)
+    assert "SECRET" not in r.get_data(as_text=True)
+
+
+def test_put_does_not_write_through_a_symlink_outside_the_directory(client, wl_dir):
+    outside = _escape_link(wl_dir)
+    client.put("/api/wordlists/custom/escape", json={"words": ["MANGO"]})
+    assert outside.read_text() == "SECRET\n"
+
+
+def test_resolver_refuses_a_list_symlinked_outside_the_data_directory(tmp_path):
+    from backend.core.wordlist_resolver import resolve_wordlist_paths_strict
+
+    data_dir = tmp_path / "wordlists"
+    (data_dir / "core").mkdir(parents=True)
+    (tmp_path / "outside.txt").write_text("DOG\n")
+    (data_dir / "core" / "escape.txt").symlink_to(tmp_path / "outside.txt")
+    paths, missing = resolve_wordlist_paths_strict(["core/escape"], data_dir)
+    assert paths == [] and missing == ["core/escape"]
+
+
+def test_a_symlink_that_stays_inside_the_directory_still_works(client, wl_dir):
+    (wl_dir / "custom" / "alias.txt").symlink_to(wl_dir / "custom" / "t1.txt")
+    assert client.get("/api/wordlists/custom/alias").get_json()["words"] == ["APPLE"]
