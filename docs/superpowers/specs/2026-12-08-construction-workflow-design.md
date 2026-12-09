@@ -1,5 +1,5 @@
 # Construction Workflow: Design
-**Version 0.3.1** · Claude with Arthur Passuello · 2026-12-09 · status: section 1 (scope) is signed by the owner
+**Version 0.3.2** · Claude with Arthur Passuello · 2026-12-09 · status: section 1 (scope) is signed by the owner
 in chat on 2026-12-08. Everything else is Claude's synthesis of the exploration so far: proposed, not ruled,
 except where the owner's words are quoted. This document says what is to be supported and why. Nothing in it
 says how anything is built.
@@ -485,8 +485,8 @@ on).** Paths are relative to the repository root.
     hand, with statement identifiers. Section 4 groups it;
   - redteam/: reviews, among them one of the catalogue's fidelity to its statements, one of whether the
     research is sufficient, and one of the theme statements against the two books;
-  - sketches/: the diagrams shown to the owner. A page built from them was published privately; it still
-    shows a framing the owner rejected (section 7).
+  - sketches/: the diagrams shown to the owner. A page built from them was published privately; on 2026-12-09
+    a page presenting this package replaced it at the same address.
 - data/research/deep-research-2026-09/ is the September research behind the capability family.
 - .handoff/ holds the session log and working notes, among them the app inventory section 2 draws on.
 
@@ -563,6 +563,8 @@ A dated record of the exploration. It is not edited after the fact.
 
 ## 9. Changelog
 
+- **0.3.2** (2026-12-09, Claude). Section 6: the page built from the sketches has been replaced by a page
+  presenting this package. In the 0.3.1 entry below, read seven cells of section 4, not six.
 - **0.3.1** (2026-12-09, Claude). After three agent checks of the text against the code, the research menu and
   the craft statements: section 2 and section 5 corrected where the code differs; six "Documented in" cells in
   section 4 and the stage-1, 2, 3, 7 and 9 cells and four arrow labels in section 3 reworded to what their
