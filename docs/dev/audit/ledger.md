@@ -159,6 +159,7 @@ code before them except its controls); one is parked unproven.
 | S4-8 | low | The black-square suggester tested only the twin cell, so a suggestion could land on, and erase, a theme letter. The UI does not call this route today. | `test_black_square_suggestion_never_lands_on_a_letter` | fix |
 | S4-9 | low | `apply-black-squares` skipped an off-grid position and still answered `applied: true`; a malformed position was a 500, not the documented 400. | `test_apply_black_squares_refuses_a_position_off_the_grid` | fix |
 | S4-10 | low | `send_progress` checked the tracker without the lock and then indexed it, so a sweep in between raised `KeyError` in the fill's thread. | `test_send_progress_survives_a_tracker_removed_mid_call` | fix |
+| S4-11 | med | Introduced by S4-1's `path_for` and found by Greptile on PR 156: it took any suffix as final, so `custom/my.list` (how `list_all` lists `custom/my.list.txt`) named a different file for DELETE (404), PUT (new file) and POST than for GET, whose `load` fallback added `.txt`. Now one rule: a name not ending in `.txt` gets it appended unless it names an existing file. | `test_delete_by_listed_name_deletes_a_dotted_list`, `test_put_replace_by_listed_name_replaces_a_dotted_list`, `test_a_new_dotted_name_is_created_as_a_txt_list` | fix |
 
 **Parked**
 

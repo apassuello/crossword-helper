@@ -108,6 +108,44 @@ def test_delete_with_a_suffixed_name_deletes_that_file(client, wl_dir):
     assert not (wl_dir / "custom" / "t1.txt").exists()
 
 
+def _dotted(wl_dir):
+    """`custom/my.list.txt`, listed as `custom/my.list` (Greptile on PR 156)."""
+    (wl_dir / "custom" / "my.list.txt").write_text("APPLE\n")
+    return wl_dir / "custom" / "my.list.txt"
+
+
+def test_a_dotted_list_is_listed_and_read_under_its_listed_name(client, wl_dir):
+    _dotted(wl_dir)
+    names = [w["key"] for w in client.get("/api/wordlists").get_json()["wordlists"]]
+    assert "custom/my.list" in names
+    assert client.get("/api/wordlists/custom/my.list").get_json()["words"] == ["APPLE"]
+
+
+def test_delete_by_listed_name_deletes_a_dotted_list(client, wl_dir):
+    path = _dotted(wl_dir)
+    assert client.delete("/api/wordlists/custom/my.list").status_code == 200
+    assert not path.exists()
+
+
+def test_put_replace_by_listed_name_replaces_a_dotted_list(client, wl_dir):
+    path = _dotted(wl_dir)
+    r = client.put("/api/wordlists/custom/my.list", json={"words": ["MANGO"]})
+    assert r.status_code == 200
+    assert not (wl_dir / "custom" / "my.list").exists()
+    assert path.read_text().split() == ["MANGO"]
+
+
+def test_a_new_dotted_name_is_created_as_a_txt_list(client, wl_dir):
+    r = client.post("/api/wordlists/custom/my.new", json={"words": ["KIWI"]})
+    assert r.status_code == 201, r.get_json()
+    assert (wl_dir / "custom" / "my.new.txt").exists()
+    assert not (wl_dir / "custom" / "my.new").exists()
+
+
+def test_a_category_directory_name_is_not_read_as_a_list(client):
+    assert client.get("/api/wordlists/custom").status_code == 404
+
+
 # S4-3 ---------------------------------------------------------------------
 
 

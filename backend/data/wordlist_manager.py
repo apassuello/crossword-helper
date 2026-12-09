@@ -55,8 +55,12 @@ class WordListManager:
     def path_for(self, name: str) -> Path:
         """The file ``name`` names, inside ``wordlist_dir``; ValueError if it cannot be one.
 
-        The one suffix rule: a name with no suffix gets ``.txt``, a name with
-        one is used as given, so ``custom/x`` and ``custom/x.txt`` are one file.
+        The one suffix rule: a name ending in ``.txt`` is used as given; any
+        other name gets ``.txt`` appended, unless the file it names as given
+        already exists. So ``custom/x`` and ``custom/x.txt`` are one file, and
+        ``custom/my.list`` (how ``list_all`` lists ``custom/my.list.txt``) is
+        that file for every route, not only for ``load`` (Greptile on PR 156:
+        DELETE and PUT took ``.list`` for the suffix and missed it).
         Refuses a non-string or empty name, a NUL byte, an absolute path
         (``wordlist_dir / "/abs"`` drops the directory silently) and a ``..``
         segment, then checks the joined path lexically: with those refused it
@@ -76,8 +80,8 @@ class WordListManager:
         if ".." in normalised.split("/"):
             raise ValueError("'..' segments are not allowed")
         filepath = self.wordlist_dir / name
-        if not filepath.suffix:
-            filepath = filepath.with_suffix(".txt")
+        if filepath.suffix != ".txt" and not filepath.is_file():
+            filepath = filepath.with_name(filepath.name + ".txt")
         root = os.path.normpath(os.path.abspath(self.wordlist_dir))
         target = os.path.normpath(os.path.abspath(filepath))
         if os.path.commonpath([root, target]) != root or target == root:
