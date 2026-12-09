@@ -142,6 +142,17 @@ def test_a_new_dotted_name_is_created_as_a_txt_list(client, wl_dir):
     assert not (wl_dir / "custom" / "my.new").exists()
 
 
+def test_delete_of_a_legacy_extensionless_list_drops_its_metadata(client, wl_dir):
+    """A file POST used to create without .txt; path_for maps its name to it only while it exists."""
+    (wl_dir / "custom" / "my.list").write_text("APPLE\n")
+    from backend.api import wordlist_routes as routes
+
+    routes.wordlist_manager._metadata["wordlists"]["custom/my.list"] = {"description": "old"}
+    assert client.delete("/api/wordlists/custom/my.list").status_code == 200
+    assert not (wl_dir / "custom" / "my.list").exists()
+    assert "custom/my.list" not in routes.wordlist_manager._metadata["wordlists"]
+
+
 def test_a_category_directory_name_is_not_read_as_a_list(client):
     assert client.get("/api/wordlists/custom").status_code == 404
 
