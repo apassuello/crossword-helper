@@ -19,9 +19,11 @@
 // Dropped vs. the old panel (see task-11B-brief.md "What to DROP"):
 //   - preferPersonalWords: removed entirely, not just hidden — the endpoint
 //     rejects it (B5 deferred), so the field doesn't exist in options state.
-//   - All pause/resume UI (state, handlers, resume-prompt banner, the
-//     mount-time localStorage read) and the black-square suggestion modal —
-//     pause lands in F11, black squares in Task 20. The "Suggest Black
+//   - The OLD panel's pause/resume UI (resume-prompt banner, mount-time
+//     localStorage read) and the black-square suggestion modal. Pause and
+//     Resume are back as of #52, driven by the machine's pause()/resume()
+//     (no localStorage; a paused run is resumable in the session that paused
+//     it). Black squares were deferred to Task 20. The "Suggest Black
 //     Square" button is not rendered at all (novice-readiness spec 0.2.7
 //     §3.1 (#54); the issue stays open).
 //   - ProgressIndicator: never imported. Global constraint — no spinners.
@@ -177,6 +179,11 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
     machine.start({ ...options, themeEntries: getThemeEntries(grid) }, docId);
   };
 
+  // #52: Resume reuses the options form as it stands; the saved state supplies the grid.
+  const handleResume = () => {
+    machine.resume({ ...options, themeEntries: getThemeEntries(grid) }, docId);
+  };
+
   const { state } = machine;
   const inProgress = state === 'submitting' || state === 'running';
   const isTerminal = state === 'done' || state === 'failed' || state === 'cancelled';
@@ -208,10 +215,25 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
       {state === 'paused' && (
         <div className="xw-af-progress-panel">
           <div className="xw-af-progress-label">{machine.message}</div>
+          {machine.gridChangedSincePause ? (
+            <p className="xw-af-hint" role="note">
+              You changed the grid since the pause. Resume would ignore those changes, so discard this run and
+              start a new fill to include them.
+            </p>
+          ) : (
+            <p className="xw-af-hint">Resume continues from where the fill stopped.</p>
+          )}
           <div className="xw-af-actions-row">
+            <button
+              className="xw-primary-btn"
+              onClick={handleResume}
+              disabled={Boolean(machine.gridChangedSincePause) || noWordlists}
+            >
+              Resume
+            </button>
             {keepButton}
             <button className="xw-ghost-btn" onClick={machine.reset}>
-              Reset
+              Discard
             </button>
           </div>
         </div>
@@ -227,6 +249,13 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
             <span>{machine.progress}%</span>
           </div>
           <div className="xw-af-actions-row">
+            <button
+              className="xw-ghost-btn"
+              onClick={machine.pause}
+              disabled={state !== 'running' || Boolean(machine.pausePending) || Boolean(machine.cancelPending)}
+            >
+              {machine.pausePending ? 'Pausing…' : 'Pause'}
+            </button>
             <button className="xw-danger-btn" onClick={machine.cancel} disabled={Boolean(machine.cancelPending)}>
               Cancel
             </button>
