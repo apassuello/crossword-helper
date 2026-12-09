@@ -4,6 +4,8 @@
 - **Date:** 2026-12-08
 - **Decision makers:** Arthur Passuello (owner); recorded by Claude
 - **Confidence:** not stated by the owner
+- **Whose words:** the decision is the owner's where it quotes him or cites the signed scope. Context,
+  Consequences and Re-evaluation Triggers are Claude's reading of it.
 
 ## Decision
 
@@ -16,7 +18,7 @@ testing the grid; filling; review of the full grid; clues; checks and test-solvi
 
 ## Context
 
-The app grew feature by feature: a grid editor, word lists, pattern search, autofill, theme placement, clues. No
+The app grew feature by feature: a grid editor, word lists, word search by pattern, autofill, theme placement, clues. No
 document said which way of building a puzzle those features serve, so each new feature was argued on its own.
 The owner asked for the reverse order: learn how constructors actually build a puzzle, then build support for
 that.

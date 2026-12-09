@@ -4,6 +4,8 @@
 - **Date:** 2026-12-08
 - **Decision makers:** Arthur Passuello (owner); recorded by Claude
 - **Confidence:** not stated by the owner
+- **Whose words:** the decision is the owner's where it quotes him or cites the signed scope. Context,
+  Consequences and Re-evaluation Triggers are Claude's reading of it.
 
 ## Decision
 
@@ -15,9 +17,9 @@ guaranteed, and only 'assist' otherwise. How is ours to figure out. Instead of d
 ## Context
 
 The craft sources say what a good result is at each stage. They do not say how software should get there, and
-the constructors they quote disagree about how much to hand to a tool: some use automatic fill only as a test,
-one declines it altogether, tool authors recommend interactive filling over automatic filling. The principle
-settles which side of that line each feature of this app sits on.
+the constructors they quote disagree about how much to hand to a tool: two use automatic fill as a test of
+whether a grid can be filled, one calls it poor at lively fill, one declines it altogether, one shares the fill
+with the software. The principle settles which side of that line each feature of this app sits on.
 
 ## Consequences
 

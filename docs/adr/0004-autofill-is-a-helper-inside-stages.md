@@ -4,6 +4,8 @@
 - **Date:** 2026-12-08
 - **Decision makers:** Arthur Passuello (owner); recorded by Claude
 - **Confidence:** not stated by the owner
+- **Whose words:** the decision is the owner's where it quotes him or cites the signed scope. Context,
+  Consequences and Re-evaluation Triggers are Claude's reading of it.
 
 ## Decision
 
@@ -19,8 +21,9 @@ identifying the problematic areas". It makes the walkback wanted, not scheduled.
 
 ## Context
 
-Today the app fills a whole grid in one run. The craft sources treat a whole-grid automatic fill mostly as a
-test of whether a grid can be filled at all, and describe filling as a sequence of choices made by the
+Today the app fills a whole grid in one run. The craft sources differ on a whole-grid automatic fill: two use
+it as a test of whether a grid can be filled at all, one calls it poor at lively fill, one declines it, one
+shares the fill with the software. Where they describe filling, it is a sequence of choices made by the
 constructor with a tool's help. Under [ADR-0002](0002-automate-where-guaranteed-assist-otherwise.md) the quality
 of an automatic fill cannot be guaranteed, so it sits on the "assist" side.
 
