@@ -21,7 +21,7 @@ import time
 import pytest
 
 from backend.core.state_paths import PAUSE_FLAG_DIR
-from backend.tests.integration.conftest import create_test_grid
+from backend.tests.integration.conftest import collect_sse_messages, create_test_grid
 from backend.tests.response_diag import resp_diag
 
 pytestmark = pytest.mark.slow
@@ -134,3 +134,52 @@ def test_pattern_through_flask(client):
     first = data["results"][0]
     assert "word" in first and "source" in first
     assert len(first["word"]) == 3 and first["word"][0] == "C" and first["word"][2] == "T"
+
+
+def test_panel_pause_then_resume_on_the_paused_task_id(client):
+    """#52: the Autofill panel's path. Pause a running fill through the route, then
+    resume it by sending its own task id as resume_task_id to the SSE route, with no
+    /api/fill/resume prepare step. The resumed run must start from the saved state,
+    not the request's grid, and end with the CLI's result on its stream.
+
+    The paused fill starts with ACROBAT typed in row 0 and the resume request sends
+    an empty grid, so the word surviving proves the saved state was read. Beam keeps
+    an unlocked letter it can fill around (novice-readiness spec 0.2.29, CH2b) and
+    searches 7x7 open blocks past two minutes, so the pause lands mid-run
+    (cli/tests/integration/test_fill_pause_resume.py's beam fixture)."""
+    size = 15
+    empty = [[{"letter": "", "isBlack": r % 8 == 7 or c % 8 == 7} for c in range(size)] for r in range(size)]
+    typed = [[dict(cell) for cell in row] for row in empty]
+    for c, ch in enumerate("ACROBAT"):
+        typed[0][c]["letter"] = ch
+    body = {"size": size, "wordlists": ["comprehensive"], "algorithm": "beam", "min_score": 30}
+    task_id = resumed_id = None
+    try:
+        resp = client.post("/api/fill/with-progress", json={**body, "grid": typed, "timeout": 120})
+        assert resp.status_code == 202, resp_diag(resp)
+        task_id = resp.get_json()["task_id"]
+
+        time.sleep(3)
+        p = client.post(f"/api/fill/pause/{task_id}")
+        assert p.status_code == 200, resp_diag(p)
+        state = _await_state(client, task_id, 10)
+        assert state is not None, "the panel's pause saved no state"
+        assert "".join(state["grid_preview"][0][:7]) == "ACROBAT"
+
+        resp2 = client.post("/api/fill/with-progress", json={**body, "grid": empty, "timeout": 10, "resume_task_id": task_id})
+        assert resp2.status_code == 202, resp_diag(resp2)
+        resumed_id = resp2.get_json()["task_id"]
+        assert resumed_id != task_id
+
+        messages = collect_sse_messages(client, resumed_id)
+        terminal = messages[-1]
+        assert terminal["status"] == "complete", messages[-3:]
+        result = terminal["data"]
+        assert "".join(result["grid"][0][:7]) == "ACROBAT", result["grid"][0]
+        blacks = {(r, c) for r in range(size) for c in range(size) if empty[r][c]["isBlack"]}
+        assert {(r, c) for r, row in enumerate(result["grid"]) for c, v in enumerate(row) if v == "#"} == blacks
+    finally:
+        for tid in (task_id, resumed_id):
+            if tid:
+                client.delete(f"/api/fill/state/{tid}")
+                _clear_flag(tid)

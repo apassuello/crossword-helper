@@ -24,6 +24,7 @@ import {
   SUBMIT_TIMEOUT_MS,
   WATCHDOG_GRACE_MS,
   isKillError,
+  userGridSignature,
 } from '../useAutofillMachine';
 import { api } from '../../api/client';
 import { toCliStrings } from '../../api/gridCodec';
@@ -1987,5 +1988,200 @@ describe('useAutofillMachine U.2: onRunCommitted (spec 0.2.11 section 3.9, Autof
       result.current.keepFill('doc-1'); // no offer after a success
     });
     expect(onRunCommitted).not.toHaveBeenCalled();
+  });
+});
+
+describe('useAutofillMachine #52: pause and resume from the panel', () => {
+  const pausedEvent = (data = { slots_filled: 3, total_slots: 16, task_id: 'cli-9' }) =>
+    send({ status: 'paused', progress: 40, data });
+
+  async function pausedMachine() {
+    vi.spyOn(api, 'pauseFill').mockResolvedValue({});
+    const hook = await runningMachine();
+    act(() => {
+      hook.result.current.pause();
+    });
+    await flush();
+    pausedEvent();
+    expect(hook.result.current.state).toBe('paused');
+    return hook;
+  }
+
+  it('P1. pause() posts pauseFill, stays running with pausePending, then the paused event lands it', async () => {
+    const pauseFill = vi.spyOn(api, 'pauseFill').mockResolvedValue({});
+    const { result } = await runningMachine();
+
+    act(() => {
+      result.current.pause();
+    });
+    expect(pauseFill).toHaveBeenCalledWith('t-53');
+    expect(result.current.state).toBe('running');
+    expect(result.current.pausePending).toBe(true);
+    await flush();
+
+    pausedEvent();
+    expect(result.current.state).toBe('paused');
+    expect(result.current.message).toBe('Paused at 3/16 slots.');
+    expect(result.current.taskId).toBe('cli-9'); // the CLI's id keys the saved state
+    expect(result.current.pausePending).toBe(false);
+    expect(result.current.gridChangedSincePause).toBe(false);
+  });
+
+  it('P2. a pause requested without counts or task id: plain message, the run id kept', async () => {
+    vi.spyOn(api, 'pauseFill').mockResolvedValue({});
+    const { result } = await runningMachine();
+    act(() => {
+      result.current.pause();
+    });
+    await flush();
+    send({ status: 'paused', progress: 40 });
+    expect(result.current.message).toBe('Paused.');
+    expect(result.current.taskId).toBe('t-53');
+  });
+
+  it('P3. a pause nobody asked for keeps the outside-the-app message', async () => {
+    const { result } = await runningMachine();
+    pausedEvent();
+    expect(result.current.message).toBe('Autofill was paused outside the app.');
+  });
+
+  it('P4. pause() is a no-op unless running, and while a pause or cancel is pending', async () => {
+    const pauseFill = vi.spyOn(api, 'pauseFill').mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() =>
+      useAutofillMachine({ grid: gridFromRows(WHITE_4), gridSize: 4, onGridUpdate: vi.fn() })
+    );
+    act(() => {
+      result.current.pause(); // idle
+    });
+    expect(pauseFill).not.toHaveBeenCalled();
+
+    const hook = await runningMachine();
+    act(() => {
+      hook.result.current.pause();
+      hook.result.current.pause();
+    });
+    expect(pauseFill).toHaveBeenCalledTimes(1);
+  });
+
+  it('P5. pause() while a cancel is pending is a no-op', async () => {
+    const pauseFill = vi.spyOn(api, 'pauseFill').mockResolvedValue({});
+    const { result } = await runningMachine();
+    vi.spyOn(api, 'cancelFill').mockReturnValue(new Promise(() => {}));
+    act(() => {
+      result.current.cancel();
+    });
+    act(() => {
+      result.current.pause();
+    });
+    expect(pauseFill).not.toHaveBeenCalled();
+  });
+
+  it('P6. a 404 (the run already ended) clears pausePending quietly; another error warns', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(api, 'pauseFill').mockRejectedValueOnce({ status: 404 }).mockRejectedValueOnce({ status: 500 });
+    const { result } = await runningMachine();
+
+    act(() => {
+      result.current.pause();
+    });
+    await flush();
+    expect(result.current.pausePending).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.pause();
+    });
+    await flush();
+    expect(result.current.pausePending).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('P7. resume() starts a run on the paused task id with the given options', async () => {
+    const { result } = await pausedMachine();
+    const startFill = vi.spyOn(api, 'startFill').mockResolvedValue({ task_id: 'resume-1' });
+
+    act(() => {
+      result.current.resume({ algorithm: 'trie', minScore: 40 }, 'doc-1');
+    });
+    expect(startFill).toHaveBeenCalledTimes(1);
+    expect(startFill.mock.calls[0][0]).toMatchObject({ resumeTaskId: 'cli-9', algorithm: 'trie', min_score: 40 });
+    await flush();
+    expect(result.current.state).toBe('running');
+    expect(result.current.taskId).toBe('resume-1');
+  });
+
+  it('P8. a user edit after the pause flags the grid and refuses resume()', async () => {
+    const hook = await pausedMachine();
+    const startFill = vi.spyOn(api, 'startFill');
+
+    act(() => {
+      hook.result.current.setGrid((g) => g.map((row, r) => row.map((c, k) => (r === 3 && k === 3 ? { ...c, letter: 'Z' } : c))));
+    });
+    expect(hook.result.current.gridChangedSincePause).toBe(true);
+    act(() => {
+      hook.result.current.resume({}, 'doc-1');
+    });
+    expect(startFill).not.toHaveBeenCalled();
+    expect(hook.result.current.state).toBe('paused');
+  });
+
+  it('P9. resume() outside paused is a no-op', async () => {
+    const { result } = await runningMachine();
+    const startFill = api.startFill;
+    startFill.mockClear();
+    act(() => {
+      result.current.resume({}, 'doc-1');
+    });
+    expect(startFill).not.toHaveBeenCalled();
+  });
+
+  it('P10. Discard (reset) and discardRun from paused delete the saved state; reset elsewhere does not', async () => {
+    const del = vi.spyOn(api, 'deleteFillState').mockResolvedValue({});
+    const hook = await pausedMachine();
+    act(() => {
+      hook.result.current.reset();
+    });
+    expect(del).toHaveBeenCalledWith('cli-9');
+    expect(hook.result.current.state).toBe('idle');
+
+    const again = await pausedMachine();
+    del.mockClear();
+    act(() => {
+      again.result.current.discardRun();
+    });
+    expect(del).toHaveBeenCalledWith('cli-9');
+
+    const done = await runningMachine();
+    del.mockClear();
+    complete({ success: true, grid: CLI_FULL_4 });
+    act(() => {
+      done.result.current.reset();
+    });
+    expect(del).not.toHaveBeenCalled();
+  });
+
+  it('P11. a failed state delete only warns', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(api, 'deleteFillState').mockRejectedValue(new Error('gone'));
+    const hook = await pausedMachine();
+    act(() => {
+      hook.result.current.reset();
+    });
+    await flush();
+    expect(warn).toHaveBeenCalledWith('Failed to delete paused state:', expect.any(Error));
+  });
+});
+
+describe('userGridSignature (#52)', () => {
+  it('keeps black squares and user letters, blanks autofilled and empty cells', () => {
+    const g = gridWith(['..#.', '....', '....', '....'], {
+      '0,0': { letter: 'U' },
+      '0,1': { letter: 'A', isAutofilled: true },
+    });
+    expect(userGridSignature(g)).toBe('U.#./..../..../....');
+  });
+
+  it('is empty for no grid', () => {
+    expect(userGridSignature(null)).toBe('');
   });
 });

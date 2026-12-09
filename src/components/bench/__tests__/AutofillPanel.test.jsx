@@ -71,10 +71,14 @@ function baseMachine(overrides = {}) {
     errorCard: null,
     start: vi.fn(),
     cancel: vi.fn(),
+    pause: vi.fn(),
+    resume: vi.fn(),
     reset: vi.fn(),
     keepFill: vi.fn(),
     offer: null,
     cancelPending: false,
+    pausePending: false,
+    gridChangedSincePause: false,
     ...overrides,
   };
 }
@@ -311,19 +315,55 @@ describe('AutofillPanel (mounted, controlled)', () => {
     expect(machine.reset).toHaveBeenCalledTimes(1);
   });
 
-  it('paused state shows machine.message and Reset, with no Pause/Resume/Discard controls', async () => {
-    const machine = baseMachine({ state: 'paused', message: 'Autofill was paused outside the app.' });
-    const { getByText, queryByText, getByRole, queryByRole } = render(<AutofillPanel machine={machine} grid={themedGrid()} />);
+  it('paused state (#52): the message, Resume with the form options, and Discard', async () => {
+    const machine = baseMachine({ state: 'paused', message: 'Paused at 3/16 slots.' });
+    const { getByText, getByRole } = render(<AutofillPanel machine={machine} grid={themedGrid()} docId="d" />);
     await flush();
 
-    expect(getByText('Autofill was paused outside the app.')).toBeInTheDocument();
-    expect(queryByText(/resume support lands/)).toBeNull();
-    expect(queryByRole('button', { name: /pause/i })).toBeNull();
-    expect(queryByRole('button', { name: /resume/i })).toBeNull();
-    expect(queryByRole('button', { name: /discard/i })).toBeNull();
+    expect(getByText('Paused at 3/16 slots.')).toBeInTheDocument();
+    expect(getByText(/continues from where the fill stopped/)).toBeInTheDocument();
 
-    fireEvent.click(getByRole('button', { name: /reset/i }));
+    fireEvent.click(getByRole('button', { name: 'Resume' }));
+    expect(machine.resume).toHaveBeenCalledTimes(1);
+    const [options, docId] = machine.resume.mock.calls[0];
+    expect(docId).toBe('d');
+    expect(options).toMatchObject({ algorithm: 'repair', minScore: 30, wordlists: ['comprehensive'] });
+    expect(options.themeEntries).toEqual(getThemeEntries(themedGrid()));
+
+    fireEvent.click(getByRole('button', { name: 'Discard' }));
     expect(machine.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it('paused after a grid edit (#52): Resume is disabled and the note says why', async () => {
+    const machine = baseMachine({ state: 'paused', message: 'Paused.', gridChangedSincePause: true });
+    const { getByRole } = render(<AutofillPanel machine={machine} grid={themedGrid()} />);
+    await flush();
+
+    expect(getByRole('button', { name: 'Resume' })).toBeDisabled();
+    expect(getByRole('note')).toHaveTextContent(/changed the grid since the pause/);
+  });
+
+  it('running (#52): Pause calls machine.pause and shows Pausing… while pending', async () => {
+    const machine = baseMachine({ state: 'running', message: 'Filling', progress: 40 });
+    const { getByRole, rerender } = render(<AutofillPanel machine={machine} grid={themedGrid()} />);
+    await flush();
+
+    fireEvent.click(getByRole('button', { name: 'Pause' }));
+    expect(machine.pause).toHaveBeenCalledTimes(1);
+
+    rerender(<AutofillPanel machine={{ ...machine, pausePending: true }} grid={themedGrid()} />);
+    expect(getByRole('button', { name: 'Pausing…' })).toBeDisabled();
+  });
+
+  it('Pause is disabled while submitting and while a cancel is pending (#52)', async () => {
+    const { getByRole, rerender } = render(
+      <AutofillPanel machine={baseMachine({ state: 'submitting' })} grid={themedGrid()} />
+    );
+    await flush();
+    expect(getByRole('button', { name: 'Pause' })).toBeDisabled();
+
+    rerender(<AutofillPanel machine={baseMachine({ state: 'running', cancelPending: true })} grid={themedGrid()} />);
+    expect(getByRole('button', { name: 'Pause' })).toBeDisabled();
   });
 
   it('renders wordlist checkboxes from api.getWordlists() (built-in + custom, labeled sections) and toggling updates the Start payload', async () => {
@@ -562,7 +602,7 @@ describe('AutofillPanel Keep offer (spec 0.2.7 section 2.3 table)', () => {
     expect(queryByRole('button', { name: /keep/i })).toBeNull();
   });
 
-  it('paused with an offer: the message, the Keep button and Reset', async () => {
+  it('paused with an offer: the message, the Keep button and Discard', async () => {
     const machine = baseMachine({
       state: 'paused',
       message: 'Autofill was paused outside the app.',
@@ -573,7 +613,7 @@ describe('AutofillPanel Keep offer (spec 0.2.7 section 2.3 table)', () => {
 
     fireEvent.click(getByRole('button', { name: 'Keep partial fill' }));
     expect(machine.keepFill).toHaveBeenCalledWith('d');
-    fireEvent.click(getByRole('button', { name: /reset/i }));
+    fireEvent.click(getByRole('button', { name: 'Discard' }));
     expect(machine.reset).toHaveBeenCalledTimes(1);
   });
 });
