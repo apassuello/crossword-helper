@@ -429,3 +429,29 @@ def test_constraints_route_answers_a_cli_rejection_with_400(client, monkeypatch)
     r = client.post("/api/constraints", json={"grid": [["."] * 3] * 3, "wordlists": ["comprehensive"]})
     assert r.status_code == 400
     assert r.get_json()["error"] == "Error loading grid: bad"
+
+
+# S4-12 (home reviewer on PR 156's head) ------------------------------------
+
+
+@pytest.mark.parametrize(
+    "url, extra",
+    [
+        ("/api/constraints", {}),
+        (
+            "/api/constraints/impact",
+            {"word": "CRANE", "slot": {"row": 0, "col": 0, "direction": "across", "length": 5}},
+        ),
+    ],
+)
+def test_constraint_routes_do_not_leak_the_cli_path_when_the_adapter_cannot_start(client, monkeypatch, url, extra):
+    from backend.api import constraint_routes
+
+    def broken(*args, **kwargs):
+        raise ValueError("CLI path is not a file: /srv/secret/cli/crossword")
+
+    monkeypatch.setattr(constraint_routes, "CLIAdapter", broken)
+    body = {"grid": [["."] * 5 for _ in range(5)], "wordlists": ["comprehensive"], **extra}
+    r = client.post(url, json=body)
+    assert r.status_code == 500
+    assert "/srv/secret" not in r.get_data(as_text=True)
