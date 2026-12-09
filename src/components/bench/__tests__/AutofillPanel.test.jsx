@@ -78,6 +78,7 @@ function baseMachine(overrides = {}) {
     offer: null,
     cancelPending: false,
     pausePending: false,
+    pausable: true,
     gridChangedSincePause: false,
     ...overrides,
   };
@@ -353,6 +354,15 @@ describe('AutofillPanel (mounted, controlled)', () => {
 
     rerender(<AutofillPanel machine={{ ...machine, pausePending: true }} grid={themedGrid()} />);
     expect(getByRole('button', { name: 'Pausing…' })).toBeDisabled();
+  });
+
+  it('Pause is disabled, with the reason as its title, for an adaptive run (#52)', async () => {
+    const machine = baseMachine({ state: 'running', pausable: false });
+    const { getByRole } = render(<AutofillPanel machine={machine} grid={themedGrid()} />);
+    await flush();
+    const pause = getByRole('button', { name: 'Pause' });
+    expect(pause).toBeDisabled();
+    expect(pause).toHaveAttribute('title', 'A run in adaptive mode cannot be paused');
   });
 
   it('Pause is disabled while submitting and while a cancel is pending (#52)', async () => {

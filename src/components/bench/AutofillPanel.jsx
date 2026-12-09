@@ -252,7 +252,10 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
             <button
               className="xw-ghost-btn"
               onClick={machine.pause}
-              disabled={state !== 'running' || Boolean(machine.pausePending) || Boolean(machine.cancelPending)}
+              disabled={
+                state !== 'running' || !machine.pausable || Boolean(machine.pausePending) || Boolean(machine.cancelPending)
+              }
+              title={machine.pausable ? undefined : 'A run in adaptive mode cannot be paused'}
             >
               {machine.pausePending ? 'Pausing…' : 'Pause'}
             </button>

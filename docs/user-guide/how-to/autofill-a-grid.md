@@ -58,7 +58,8 @@ and `Pause` and `Cancel` buttons. Wait for it to end, or click `Cancel`.
 To stop a run and carry on later, click `Pause`. The button reads `Pausing…` until the run reaches a point
 where it can save its progress, then the panel shows `Paused at N/M slots.` with `Resume`, `Discard`, and
 `Keep partial fill` if the run had made progress [?]. `Resume` carries on from where the run stopped, with
-the options currently set in the panel. `Discard` throws the paused run away.
+the options currently set in the panel. `Discard` throws the paused run away. A run started in adaptive mode
+cannot be paused, so `Pause` stays greyed out for it.
 
 If you change the grid while a run is paused, `Resume` is greyed out with a note: a resumed run would not
 see your changes. Click `Discard` and start a new run instead [?].
