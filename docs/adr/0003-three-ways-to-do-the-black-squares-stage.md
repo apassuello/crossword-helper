@@ -4,6 +4,8 @@
 - **Date:** 2026-12-08
 - **Decision makers:** Arthur Passuello (owner); recorded by Claude
 - **Confidence:** not stated by the owner
+- **Whose words:** the decision is the owner's where it quotes him or cites the signed scope. Context,
+  Consequences and Re-evaluation Triggers are Claude's reading of it.
 
 ## Decision
 

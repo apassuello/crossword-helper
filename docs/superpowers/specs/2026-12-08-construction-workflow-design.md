@@ -1,5 +1,5 @@
 # Construction Workflow: Design
-**Version 0.3.0** · Claude with Arthur Passuello · 2026-12-08 · status: section 1 (scope) is signed by the owner
+**Version 0.3.1** · Claude with Arthur Passuello · 2026-12-09 · status: section 1 (scope) is signed by the owner
 in chat on 2026-12-08. Everything else is Claude's synthesis of the exploration so far: proposed, not ruled,
 except where the owner's words are quoted. This document says what is to be supported and why. Nothing in it
 says how anything is built.
@@ -69,7 +69,7 @@ Each row is reviewed when its milestone starts, and all of them on 2027-01-08 at
 | Which venues the profile covers and which limits it holds; the craft sources disagree by venue | One default profile per size | Milestone 1 |
 | Where the venue profile, the theme set and its unused candidates are kept | In the grid document, carried by every CLI writer (project rule for a new document field) | Milestone 1 |
 | The September spec's decision 21: the capability family stays unwired until all six parts land. Milestone 2 wires the fillability proof wider | Decision 21 stands; milestone 2's design starts with this question | Milestone 2 |
-| Speed of the proof and of autofill at 21x21 | Unmeasured; measured in the first milestone that uses them | Milestone 2 |
+| Speed of the proof and of autofill at 21x21 | Unmeasured; measured in the first milestone that uses them | Milestone 2 (the proof), milestone 3 (autofill) |
 | Whether block suggestions return; their panel was removed on purpose (issue #16) | They stay removed | None |
 | Symmetry kinds other than 180-degree rotation | 180-degree only | None |
 | How much work on the fill algorithms, and which | None beyond what a milestone-3 item needs | Milestone 3 |
@@ -154,23 +154,26 @@ readings of the scope.
 **[NOTE]**
 
 **Shape.** A React interface talks to a Flask backend, which runs a Python CLI. All crossword logic belongs in
-the CLI; the backend is a thin wrapper around it ([docs/ARCHITECTURE.md](../../ARCHITECTURE.md)). A new
-capability goes CLI first, then the adapter (`backend/core/cli_adapter.py`), then a route, then the interface.
+the CLI, and the backend is meant to be a thin wrapper around it ([docs/ARCHITECTURE.md](../../ARCHITECTURE.md)).
+A new capability goes CLI first, then the adapter (`backend/core/cli_adapter.py`), then a route, then the
+interface. The code departs from that in places: theme placement, block suggestion, the slot check behind
+Verify and Clean (issue #140) and the merge of a user's edits into a paused fill run in the backend, and the
+routes that stream progress start the CLI themselves instead of going through the adapter.
 
 **What the app does at each stage.**
 
 | Stage | Today | Where the logic lives |
 |---|---|---|
-| 1 Target and constraints | A new grid at 11, 15 or 21 | Interface; the CLI's `new` |
-| 2 Theme and theme entries | Load a finished list from a file. Normalising an entry (Tina Fey to TINAFEY) exists in the CLI and has a route, but the interface does not use it | `backend/api/theme_routes.py`; `cli/src/core/conventions.py` |
+| 1 Target and constraints | A new grid at 11, 15 or 21 | Interface, which builds the blank grid itself; the CLI has a `new` command the app does not call |
+| 2 Theme and theme entries | Load a finished list from a file. Normalising an entry (Tina Fey to TINAFEY) exists in the CLI and has a route, but the interface does not use it | `backend/api/theme_routes.py` (the list upload); `backend/api/routes.py` (the normalising route); `cli/src/core/conventions.py` |
 | 3 Placing theme entries | Scored suggestions with a reason; apply one or all; lock a square; placed entries are kept through autofill | `backend/core/theme_placer.py`, `backend/core/placement_validation.py` |
 | 4 Black squares | Toggle a block, mirrored by 180-degree symmetry; autofill may add blocks when stuck | Interface; the CLI's fill |
-| 5 Testing the grid | Nothing in the interface. The CLI counts the words that fit each slot (`analyze`), behind a route the interface does not use. A proof that no fill exists is in `cli/src/domain/fillability.py`; its one caller is `preflight` in `cli/src/fill/locked_letters.py`, which runs before an autofill | CLI |
-| 6 Filling | Whole-grid autofill with progress and cancel; pattern search over the word lists | CLI |
+| 5 Testing the grid | Nothing in the interface. The CLI counts the words that fit each slot (`analyze`), behind a route the interface does not use. A proof that no fill exists is in `cli/src/domain/fillability.py`; its one caller is `preflight` in `cli/src/fill/locked_letters.py`, which runs before an autofill, except on a resume or an adaptive run | CLI |
+| 6 Filling | Whole-grid autofill with progress and cancel; a search for words by letter pattern | CLI; the backend starts the run, relays progress and handles cancel |
 | 7 Review of the full grid | Verify words, Clean grid, a violations panel, grid statistics | Backend and interface |
 | 8 Clues | Write a clue per entry, kept matched to the grid; clue status; numbering | Interface; `cli/src/core/clues.py`, `cli/src/core/numbering.py` |
 | 9 Checks and test-solving | A standards check in the CLI (`validate`, in `cli/src/core/validator.py`) that the interface does not reach. No test-solving | CLI |
-| 10 Submission | Export as JSON, a printable page or text | Interface (`src/components/ExportPanel.jsx`) |
+| 10 Submission | Export as JSON, a printable page or text; import of a grid file | Interface (`src/components/ExportPanel.jsx`, `src/components/ImportPanel.jsx`); the CLI writes the JSON file and reads an imported one (`export`, `import-grid`) |
 
 **Two things this table shows.**
 
@@ -186,12 +189,14 @@ pause and resume of a fill (backend routes remain); PDF and .puz export options.
 
 - The September spec built a family of capabilities under `cli/src/domain/` (a grid model, letter-set indexes,
   a propagator, the fillability proof). Its decision 21 keeps the family unwired until all six parts land; two
-  were not built when that decision was taken. See "Not yet specified" in the Map.
+  were not built when that decision was taken. One part is in use all the same: the autofill pre-flight calls
+  the fillability proof (stage 5 in the table above). See "Not yet specified" in the Map.
 - The novice spec made autofill safe for a first-time user and put fill quality beyond its default out of
   scope.
 - The clue-authoring spec (`docs/superpowers/specs/2026-10-31-clue-authoring-design.md`) defines the clue
-  feature and the rule that a new field of the grid document must be carried by every CLI command that writes
-  a grid.
+  feature. Its clues field is the worked case of a rule in the project's contributor rules: a new field of the
+  grid document must be carried by every CLI command that writes a grid. Issue #147 is open on a field one
+  writer drops today: `fill` with no output file loses the document's locked cells.
 
 **[?]**
 - The table and the two lists under it come from an inventory an agent made on 2026-12-08 at this branch's head, from the CLI's help
@@ -199,6 +204,9 @@ pause and resume of a fill (backend routes remain); PDF and .puz export options.
   wrong and is corrected here (it said the fillability proof had no caller). The statements about `preflight`,
   the two block limits, the export formats and the grid sizes were re-checked by Claude against the code the
   same day. The rest was not.
+- On 2026-12-09 the branch was moved onto a newer main, and an agent re-read every statement of this section
+  and of section 5 against the code. Claude checked the statements it found to differ and corrected them the
+  same day (version 0.3.1). The corrections were not reviewed again.
 
 ---
 
@@ -221,34 +229,43 @@ flowchart TD
   S8 -->|"clued puzzle"| S9["9 Checks and test-solving"]
   S9 -->|"checked puzzle"| S10["10 Submission"]
   S5 -.->|"cannot be filled: move blocks"| S4
-  S5 -.->|"swap or shift theme entries"| S3
-  S6 -.->|"dead end: undo, move a block, add a block"| S4
-  S6 -.->|"start over with another grid"| S3
+  S5 -.->|"swap theme entries"| S3
+  S6 -.->|"dead end: move a block, add a block"| S4
+  S6 -.->|"shift theme entries, or start over with another grid"| S3
   S7 -.->|"weak area: refill it"| S6
   S9 -.->|"bad crossing found by a solver"| S6
   S9 -.->|"rewrite the clues of that corner"| S8
-  S3 -.->|"theme does not work: rework it"| S2
+  S3 -.->|"theme set will not fit: drop or change an entry"| S2
 ```
 
 | Stage | A good result, as the craft sources describe it |
 |---|---|
-| 1 | The limits are known: they differ by venue and, at 21x21, by editor. The sources differ on when to look them up |
-| 2 | Entries that are familiar and share one tight idea, consistently carried out, in lengths that pair; more candidates gathered than used; often a short revealer or a title |
-| 3 | Entries of equal length in symmetric slots; hard letters kept away from where theme entries cross. Whether to spread the entries or stack them is disputed |
+| 1 | The venue's limits are known. One constructor says the word limit at 21x21 depends on the editor, so the editor is chosen before the grid; two other sources say only to read a publisher's specifications before submitting |
+| 2 | Entries that are familiar and share one tight idea, consistently carried out, in lengths that pair; more candidates gathered than used; a revealer or a title is an option |
+| 3 | Entries of equal length in symmetric slots; hard letters of theme entries kept away from the middle, where the entries interact (one source). One source spreads the entries as far apart as possible; one first-time constructor stacked them |
 | 4 | A connected, symmetric pattern inside the venue's limits, with no closed-off section and few very short words |
 | 5 | A pattern for which at least one fill exists, with the tight areas known before filling starts |
 | 6 | Lively, familiar fill; no two obscure entries crossing; few abbreviations and partial phrases, not clustered |
-| 7 | No repeated word or word part; the weakest entries looked at once more |
+| 7 | No repeated word and, as a rule, no repeated word part; the weakest entries looked at once more |
 | 8 | One accurate, fair clue per entry, pitched at the venue's difficulty |
-| 9 | Every fact checked; solved by someone who did not build it; their trouble spots fixed |
+| 9 | Clues fact-checked; the puzzle test-solved, in one account by regular solvers who did not build it; the trouble spots they find fixed |
 | 10 | A file in the form the venue asks for |
 
 **[?]**
-- The ways back come from the loops section of the research catalogue's second draft, which was not re-checked
-  after its last edits. The right-hand column condenses craft statements; several rest on the two books, of
-  which only the theme statements have been read against the source.
-- The sources disagree on some of this (spread or stack the theme entries; where to start the fill; how much
-  to use automatic fill). Where they disagree the app should not impose one answer. That is a reading.
+- The ways back come from the loops section of the research catalogue's second draft and, for the arrow out of
+  stage 7, from its stage-by-stage section. The right-hand column condenses craft statements. On 2026-12-09 an
+  agent read both against the statements; the cells and arrow labels it found to say more than their sources
+  were reworded by Claude the same day (version 0.3.1), and the rewording was not reviewed again.
+- Three arrows rest on one constructor's account: the two out of stage 9 and the one from stage 3 back to the
+  theme. One tool's manual says the theme entries normally stay put while the rest is reworked.
+- Not drawn: repairs that stay inside a stage (undo, rejecting a word, lowering the word score, flipping the
+  grid), and anything after submission, which is outside the scope.
+- Stages 1, 5 and 7 come from the catalogue's stage-by-stage section. The order the first-hand accounts share
+  has no separate stage for them: theme, grid, fill, clues, then checks and submission.
+- The agent found no cell that rests on the two books alone, and three that lean on them beside one other
+  source. Of the book statements only the theme ones have been read against the source.
+- The sources disagree on some of this (spread or stack the theme entries; where to start the fill; when to
+  write the clues; how much to use automatic fill). Where they disagree the app should not impose one answer. That is a reading.
 
 ---
 
@@ -265,7 +282,8 @@ a list of what will be built.
 - **Documented in.** Tools whose documentation describes the feature, as the research found them. "(book)"
   means the only evidence is a statement from one of the two books that has not been read against the source.
 - **Where.** The milestone in [docs/roadmap.md](../../roadmap.md), "exists", "later" (beyond the goal or
-  undecided), or "out" (outside the scope).
+  undecided), or "out" (outside the scope). A short qualifier may follow ("partly", "format open"), and "all"
+  marks a condition on every milestone.
 
 The item-by-item evidence, with statement identifiers, is the research menu (section 6). The grouping below is
 Claude's. A tool is named wherever the research cites it for the feature, also when the research files that
@@ -301,9 +319,9 @@ No tool document in the research describes finding a theme. The tools help aroun
 | Option | Call | Documented in | Where |
 |---|---|---|---|
 | Ranked placements, each with a reason | Assist: it is a ranking | Exists in the backend | M2 (moved into the CLI) |
-| Place one entry and its partner's slot follows | Automate: geometry | Partly exists | M2 |
+| Place one entry and its partner's slot follows | Automate: geometry | Placement suggestions score symmetry (`backend/core/theme_placer.py`) | M2 |
 | Reject placements for which no fill can exist | Automate: a proof | None as a proof; Crossword Compiler fills around the placed theme words and sends the constructor back to another pattern when that fails | M2 |
-| Protect theme entries from edits; clear everything but the theme | Automate | CrossFire; locking exists | M2 |
+| Protect theme entries from edits; clear everything but the theme | Automate | CrossFire; Exet (prefilled cells survive a clear); locking exists | M2 |
 | Repair moves: swap two entries of equal length, shift an entry, flip or transpose the grid | Automate the move, assist the choice | Crosserville (flip), PuzzleMe (transpose); swapping and shifting are practices by hand | M2 |
 | Rules of thumb shown as reasons: which row, how far apart, hard letters away from crossings, shapes a long centre entry forces | Assist: the sources disagree | None | M2, extent open |
 | Scan patterns for ones a short theme list fits, placing the entries in order, at random or symmetrically, and show the arrangements | Automate the scan, assist the choice | Crossword Compiler | M5 |
@@ -328,11 +346,11 @@ No tool document in the research describes finding a theme. The tools help aroun
 
 | Option | Call | Documented in | Where |
 |---|---|---|---|
-| A live proof on every edit that no fill exists, naming the dead slots | Automate, one way only: finding no proof promises nothing | The tools document a running fillability check or indicator, not a proof: Qxw, Ingrid, and tools the catalogue does not name. The proof exists in the CLI | M2 |
+| A live proof on every edit that no fill exists, naming the dead slots | Automate, one way only: finding no proof promises nothing | Ingrid (a global fillability check, and a mark where a fill was neither found nor ruled out in time), Qxw (judges feasibility without a backtracking search; marks spread when a fill becomes impossible), and indicators in tools the catalogue does not name. None of these documents calls it a proof. The proof exists in the CLI | M2 |
 | An honest third state: not proven either way within the time allowed | Automate | Ingrid | M2 |
 | Option counts or colours on the grid | Automate the count; a count is not a promise that a candidate is valid, as one tool's own document says | Crosserville, Exet, Qxw; exists in the CLI | M2 |
 | Jump to the most constrained slot | Automate | CrossFire, Exet | M2 |
-| A quick fill as a test, showing where it fails | Automate the run; success does not promise a good fill | CrossFire; possible by hand today | exists |
+| A quick fill as a test, showing where it fails | Automate the run; success does not promise a good fill | CrossFire (Quick Fill shows whether any fill is possible); reading where a run fails is constructors' practice; possible by hand today | exists |
 | Choose how much live help is shown: none, the current slot, the whole grid | Assist | Qxw | M2, extent open |
 
 ### 6 Filling
@@ -348,7 +366,7 @@ No tool document in the research describes finding a theme. The tools help aroun
 | Autofill one region on request, with alternatives to accept or reject | Assist (ADR-0004) | CrossFire, Crossword Compiler, Crosserville, CrossHatch, Qxw | M3 |
 | Extra effort to find the best fill of a small corner | Assist | CrossFire | M3, extent open |
 | Whole-grid autofill | Assist: quality is not guaranteed | Six tools; exists | exists |
-| Word verdicts that last: reject or ban a word, approve one, change a score, constrain one slot | Assist | Ingrid, Qxw, Exet, Crosserville; older software lets the word stock be edited (book) | M3 |
+| Word verdicts that last: reject or ban a word, approve one, change a score, constrain one slot | Assist | Ingrid (lasting rejections and approvals, constraints on a slot); Qxw (bans that can be undone); Exet and Crosserville (exclude a word, then resume); older software lets the word stock be edited (book) | M3 |
 | Mark the candidates already tried, and mark a tried word good or bad | Automate the bookkeeping | CrossFire | M3, extent open |
 | Richer search: regular expressions, any-vowel and any-consonant wildcards, minimum score per length | Automate | CrossFire, Ingrid, Exet, Crosserville; a word browser that ignores the grid (Ingrid); an anagram finder (Crossword Compiler); plain pattern search exists | M3, extent open |
 | A guided walkback from a dead end, naming the slots that cause it | Assist (owner: wanted) | None found | M3 |
@@ -365,7 +383,7 @@ No tool document in the research describes finding a theme. The tools help aroun
 | Option | Call | Documented in | Where |
 |---|---|---|---|
 | Every entry with its length, score and crossing score, the weak ones pointed out; an average score | Automate | CrossFire | M3 |
-| Duplicates and shared word parts | Automate the exact part, assist the verdict: a repeat of different roots may be fine | CrossFire; a limit is noted for plurals that change spelling (book) | M3 |
+| Duplicates and shared word parts | Automate the exact part, assist the verdict: a repeat of different roots may be fine | CrossFire (shared three-letter strings); a limit is noted for plurals that change spelling (book) | M3 |
 | Highlight entries under a score; obscure entries that cross | Automate from the scores, assist the verdict | Crosserville | M3 |
 | Statistics against the venue profile | Automate | Partly exists | M4, in the final report |
 | Entries missing from the dictionary | Automate | Exists (Verify words) | exists |
@@ -396,7 +414,7 @@ No tool document in the research describes finding a theme. The tools help aroun
 
 | Option | Call | Documented in | Where |
 |---|---|---|---|
-| Export in the format the venue asks for | Automate | No tool document describes the export itself. One checker reads .puz, .jpz and .ipuz files; one source calls the Across Lite text format the most portable; some older programs print in submission form (book) | M4, format open |
+| Export in the format the venue asks for | Automate | CrossHatch's documentation and one construction app the catalogue does not name list export as a step. One checker reads .puz, .jpz and .ipuz files; one source calls the Across Lite text format the most portable; some older programs print in submission form (book) | M4, format open |
 | A "ready to submit" state: the report passes | Automate | One constructor's app is said to make this easy | M4 |
 | Publishing and distribution; tracking a submission's outcome | Outside the scope (reading) | Publishing: Crosserville, Crosshare, PuzzleMe. Tracking: none | out |
 
@@ -430,17 +448,17 @@ except that each follows the project rule: logic in the CLI, then the adapter, a
 | Option counts (`cli/src/core/constraint_analyzer.py`) | `[EXTENDED]` | Reaches the interface, drawn on the grid | 2 |
 | Forced blocks | `[NEW]` | Places the blocks that theme-entry ends force | 2 |
 | Standards check (`cli/src/core/validator.py`) and the backend's grid check | `[EXTENDED]` | Read the venue profile; one set of limits | 1 |
-| Candidate ranking | `[NEW]` | Ranks the words for a slot, removes dead ones, shows forced letters | 3 |
+| Candidate ranking | `[NEW]` | Ranks the words for a slot, removes dead ones, shows forced letters. New for the user: the fill engines already rank candidates internally | 3 |
 | Autofill (the CLI's fill) | `[EXTENDED]` | Fills one region on request and offers alternatives | 3 |
 | Word verdicts | `[NEW]` | Remembers rejected and approved words and changed scores | 3 |
-| Walkback | `[NEW]` | Names the slots that cause a dead end and leads back | 3 |
+| Walkback | `[NEW]` | Names the slots that cause a dead end and leads back. New for the user: the fill engines already find the slots at fault and unwind dead ends internally | 3 |
 | Review list | `[NEW]` | Entries by score, duplicates, obscure crossings | 3 |
 | Clue checks (`cli/src/core/clues.py`) | `[EXTENDED]` | Adds the checks a submission needs | 4 |
 | Fact-check list | `[NEW]` | Lists the clues that hold something to verify | 4 |
 | Final report | `[NEW]` | Runs every automatic check against the profile | 4 |
 | Test-solving | `[NEW]` | A solve mode, a file for a solver, or both | 4 |
 | Export (`src/components/ExportPanel.jsx`, the CLI's export) | `[EXTENDED]` | Writes the venue's format | 4 |
-| Pattern library and pattern search | `[NEW]` | Offers grids that fit the theme entries | 5 |
+| Pattern library and pattern search | `[NEW]` | Offers grids that fit the theme entries. A search over grid patterns, not the existing search for words by letter pattern | 5 |
 
 ---
 
@@ -525,10 +543,16 @@ A dated record of the exploration. It is not edited after the fact.
 - **Most book statements are unchecked.** Only the theme statements were read against the two books. Section
   1 says no section may rest on an unchecked one. Sections 3 and 4 mark where they do; nothing the roadmap
   calls part of a milestone rests on a book statement alone.
-- **Section 4 was line-checked once.** Claude read the research menu and grouped it; an independent agent then
+- **Section 4 was line-checked twice.** Claude read the research menu and grouped it; an independent agent then
   checked every row's tools against the menu and looked for documented features with no row, and its findings
-  were applied (2026-12-08). The check was not repeated after the corrections, and a handful of minor documented
-  features (opening a file, entering letters) have no row on purpose.
+  were applied (2026-12-08). A second agent re-read every row cold on 2026-12-09; the rows it found to say
+  more or less than the menu were corrected by Claude the same day, and those corrections were not reviewed
+  again. A handful of minor documented features (opening a file, entering letters) have no row on purpose.
+- **Two of Claude's own sentences disagree.** ADR-0002 puts automatic fill on the "assist" side; two rows of
+  section 4 (a quick fill as a test, a fill run from a script) carry the call "automate". Which holds is the
+  owner's to rule.
+- **The decision records' prose was read once**, by Claude on 2026-12-09, for sentences that claim more than
+  the owner's words. Each accepted record now says which part is his.
 - **The research folder has one copy**, outside version control, on one machine.
 - **Tool features come from documentation**, never from running the tool.
 - **21x21 is thin.** Few sources speak about it, and nothing about the app's speed at that size is measured.
@@ -539,6 +563,10 @@ A dated record of the exploration. It is not edited after the fact.
 
 ## 9. Changelog
 
+- **0.3.1** (2026-12-09, Claude). After three agent checks of the text against the code, the research menu and
+  the craft statements: section 2 and section 5 corrected where the code differs; six "Documented in" cells in
+  section 4 and the stage-1, 2, 3, 7 and 9 cells and four arrow labels in section 3 reworded to what their
+  sources say; the limits in sections 3 and 8 updated. Section 1 unchanged.
 - **0.3.0** (2026-12-08, Claude). Section 2 "Decomposition" removed: it said the owner had accepted it, and he
   had not. Added the Map, the context, the workflow, the options, the components, the resources, the record
   and the limits. Section 1 unchanged.
