@@ -331,6 +331,13 @@ def delete_wordlist(name):
         if _is_builtin(name):
             return _builtin_refusal(name, "deleted")
 
+        # Metadata keys that name this file, matched BEFORE the unlink:
+        # path_for maps an extensionless legacy name (`custom/my.list`, a file
+        # POST used to create) to the file only while it exists, and to
+        # `custom/my.list.txt` once it is gone (Greptile on PR 156).
+        entries = wordlist_manager._metadata["wordlists"]
+        stale = [key for key in list(entries) if _names_file(key, filepath)]
+
         # Delete file
         filepath.unlink()
 
@@ -343,8 +350,6 @@ def delete_wordlist(name):
         # Remove from metadata under every key that names this file: `custom/x`
         # and `custom/x.txt` are one list (path_for), and an entry left under
         # the other spelling came back when the list was recreated.
-        entries = wordlist_manager._metadata["wordlists"]
-        stale = [key for key in list(entries) if _names_file(key, filepath)]
         for key in stale:
             del entries[key]
         if stale:
