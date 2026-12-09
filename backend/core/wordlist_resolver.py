@@ -128,15 +128,15 @@ def _resolve_single_wordlist(wordlist_name: str, data_dir: Path) -> Path:
 
 
 def _inside(path: Path, data_dir: Path) -> bool:
-    """True when ``path`` is an existing file lexically inside ``data_dir``.
+    """True when ``path`` is an existing file inside ``data_dir``, symlinks resolved.
 
-    Lexical, not resolved: the name checks above already keep the join inside,
-    and a symlink in the directory was put there by its owner.
+    Resolved, not lexical: a symlink inside the directory must not hand the CLI
+    a file outside it (audit S4-13, found by the home reviewer on MR !3).
     """
     if not path.is_file():
         return False
-    root = os.path.normpath(os.path.abspath(data_dir))
-    target = os.path.normpath(os.path.abspath(path))
+    root = os.path.realpath(data_dir)
+    target = os.path.realpath(path)
     return target != root and os.path.commonpath([root, target]) == root
 
 
