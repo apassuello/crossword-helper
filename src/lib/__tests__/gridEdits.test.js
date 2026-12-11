@@ -17,9 +17,11 @@ import {
   writeCleanedGrid,
   canToggleBlack,
   gridHasContent,
+  documentHasContent,
   applyVerifyErrors,
   planClean,
   clearAllErrors,
+  themeSetOf,
 } from '../gridEdits';
 
 const cell = (over = {}) => ({ ...makeCell(), ...over });
@@ -625,5 +627,43 @@ describe('documentHasContent', () => {
     expect(documentHasContent(mk(3))).toBe(gridHasContent(mk(3)));
     const lettered = mk(3, { '2,0': { letter: 'A' } });
     expect(documentHasContent(lettered)).toBe(gridHasContent(lettered));
+  });
+});
+
+// ---- Milestone 1, Task 3: the theme set (milestone-1 spec, section 3, Decisions 6 and 7) ----
+describe('themeSetOf', () => {
+  const THEME = { entries: [{ text: 'TINAFEY' }, { text: 'AMYPOEHLER' }] };
+
+  it.each([
+    ['absent', undefined],
+    ['null', null],
+    ['[]', []],
+    ['{}', {}],
+    ['{"entries": "x"}', { entries: 'x' }],
+    ['{"entries": []}', { entries: [] }],
+    ['{"entries": [{"text": 3}]}', { entries: [{ text: 3 }] }],
+    ['{"entries": [{"text": "A"}, {"text": 3}]}', { entries: [{ text: 'A' }, { text: 3 }] }],
+  ])('a `theme` of %s is no set', (_name, value) => {
+    expect(themeSetOf(value)).toBeNull();
+  });
+
+  it('a `theme` of one object per word, each with a string text, is the set', () => {
+    expect(themeSetOf(THEME)).toEqual(THEME);
+  });
+});
+
+describe('documentHasContent with a theme set', () => {
+  const THEME = { entries: [{ text: 'TINAFEY' }, { text: 'AMYPOEHLER' }] };
+
+  it('is true for a blank grid with no clues and a valid set', () => {
+    expect(documentHasContent(mk(3), {}, THEME)).toBe(true);
+  });
+
+  it.each([
+    ['{}', {}],
+    ['{"entries": []}', { entries: [] }],
+    ['{"entries": [{"text": 3}]}', { entries: [{ text: 3 }] }],
+  ])('is false for a blank grid with no clues and a `theme` of %s', (_name, value) => {
+    expect(documentHasContent(mk(3), {}, value)).toBe(false);
   });
 });

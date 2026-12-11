@@ -13,6 +13,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import toast from 'react-hot-toast';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
 import { api } from '../api/client';
@@ -45,6 +46,9 @@ const savedEntry = (id) => stored().find((e) => e.id === id);
 let suggestCalls;
 // While set, a suggestion request for a list holding LIZLEMON waits for it.
 let holdLiz;
+// While set, the upload check's reply waits for it; `uploadCalls` counts the requests it has received.
+let holdUpload;
+let uploadCalls;
 
 beforeEach(() => {
   store = new Map();
@@ -62,10 +66,15 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   suggestCalls = [];
   holdLiz = null;
+  holdUpload = null;
+  uploadCalls = 0;
+  [toast, toast.success, toast.error, toast.loading].forEach((fn) => fn.mockClear());
   server.use(
     // The upload check: the file's whitespace-separated words, refused when the file holds BAD.
     http.post('/api/theme/upload', async ({ request }) => {
       const { content } = await request.json();
+      uploadCalls += 1;
+      if (holdUpload) await holdUpload.promise;
       const words = content.split(/\s+/).filter(Boolean);
       if (words.includes('BAD')) {
         return HttpResponse.json({
@@ -154,6 +163,23 @@ const loadList = async (user, words) => {
   await waitFor(() => expect(shownSet()).toEqual(words));
   await waitFor(() => expect(shownSuggestions()).toEqual(words));
 };
+
+/** Choose a file in the panel without waiting for anything: the upload check's reply may be held. */
+const chooseList = (user, words) =>
+  user.upload(
+    themePanel().querySelector('input[type="file"]'),
+    new File([words.join('\n')], 'theme.txt', { type: 'text/plain' })
+  );
+/** Every toast so far: the bench toasts on screen, and every call to the (mocked) react-hot-toast. */
+const toastTexts = () => [
+  ...Array.from(document.querySelectorAll('.xw-toast-msg')).map((el) => el.textContent),
+  ...[toast, toast.success, toast.error, toast.loading].flatMap((fn) =>
+    fn.mock.calls.map((call) => String(call[0]))
+  ),
+];
+const notLoadedToasts = () =>
+  toastTexts().filter((t) => /not loaded/i.test(t) && /grid changed/i.test(t));
+const loadedToasts = () => toastTexts().filter((t) => /^Loaded \d+ theme words?/i.test(t));
 
 const typeLetter = async (user, container, key = 'A') => {
   await user.click(cells(container)[0]);
@@ -407,6 +433,117 @@ describe('a list loaded in the theme panel becomes the set; a refused one leaves
     await typeLetter(user, container);
     await saveGrid(user);
     await waitFor(() => expect(stored()[0].grid[0][0].letter).toBe('A'));
+    expect(stored()[0].theme).toStrictEqual(THEME);
+  });
+});
+
+// A list load that answers after the document was replaced (plan, Task 3, "A list load that answers
+// after the document was replaced"). The upload check's reply is held in msw until the test releases it.
+describe('a list load that answers after the document was replaced is dropped', () => {
+  const releaseAndSettle = async () => {
+    await act(async () => {
+      holdUpload.resolve();
+    });
+    await settle(150);
+  };
+
+  it('a new grid made through the restored-save banner, the panel open: the late list is not loaded', async () => {
+    seed(entryOf('R', 'Banner entry', 15, { '1,1': { letter: 'F' } }));
+    const { user, container } = await bootRestored('Banner entry');
+    await openThemePanel(user);
+    holdUpload = deferred();
+    await chooseList(user, BOTH);
+    await waitFor(() => expect(uploadCalls).toBe(1)); // the load is out, unanswered
+
+    // replace the document with the panel open: the banner's New grid…, then a size
+    await user.click(screen.getByRole('button', { name: 'New grid…' }));
+    expect(themePanel()).not.toBeNull();
+    await startNewGrid(user, true); // the restored entry has a letter: asked; Replace discards
+    expect(letters(container)).toEqual([]);
+
+    await releaseAndSettle(); // the reply for the replaced document arrives
+
+    expect(shownSet()).toEqual([]); // the new document has no set
+    expect(shownSuggestions()).toEqual([]);
+    await expectUnsaved(false); // and the load did not mark it unsaved
+    expect(loadedToasts()).toEqual([]); // "Loaded … theme words" is not shown
+    expect(notLoadedToasts()).toHaveLength(1); // one toast: not loaded, the grid changed
+  });
+
+  it('a new grid made with the panel closed: the late list is not loaded, and the panel reopens empty', async () => {
+    const { user } = await boot();
+    await openThemePanel(user);
+    holdUpload = deferred();
+    await chooseList(user, BOTH);
+    await waitFor(() => expect(uploadCalls).toBe(1)); // the load is out, unanswered
+
+    await user.click(screen.getByRole('button', { name: /^Grid$/ })); // the Grid rail tool closes the panel
+    expect(themePanel()).toBeNull();
+    await startNewGrid(user, false); // blank grid, no clues, no set yet: no confirm
+
+    await releaseAndSettle();
+
+    await expectUnsaved(false);
+    expect(loadedToasts()).toEqual([]);
+    expect(notLoadedToasts()).toHaveLength(1);
+    await openThemePanel(user);
+    await settle(50);
+    expect(shownSet()).toEqual([]); // the new document has no set
+    expect(shownSuggestions()).toEqual([]);
+  });
+});
+
+// Decision 7 (milestone-1 spec, section 3): "each hold a string text" and a non-empty `entries`. An
+// object that holds no entry is no set, so a save of the document writes no `theme` key.
+describe('a `theme` that holds no entry is no set: a later save writes no `theme` key', () => {
+  it.each([
+    ['{}', {}],
+    ['{"entries": []}', { entries: [] }],
+  ])('theme %s: the entry opens, a letter is typed, the save is written without `theme`', async (_n, theme) => {
+    seed(entryOf('E', 'Entry', 15, { '1,1': { letter: 'F' } }, { theme }));
+    const { user, container } = await bootRestored('Entry');
+    expect(letters(container)).toEqual(['F']); // adopted
+    await typeLetter(user, container);
+    await expectUnsaved(true);
+    await saveGrid(user);
+    await waitFor(() => expect(savedEntry('E').grid[0][0].letter).toBe('A'));
+    expect(savedEntry('E')).not.toHaveProperty('theme');
+  });
+});
+
+// Decision 6 and spec 0.2.9 Q1: after forget() a document that is already unsaved arms its autosave on
+// the next change of its content signature. A change of the set alone is such a change.
+describe('after forget(), a change of the theme set alone re-arms autosave', () => {
+  it('a document dirty by a letter, its entry deleted, then a list loaded: the autosave writes the set under the same id', async () => {
+    seed(entryOf('G', 'Gee', 15, { '1,1': { letter: 'F' } }));
+    const { user, container } = await bootRestored('Gee');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const advance = (ms) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    // dirty by a letter, autosave not yet fired
+    await user.click(cells(container)[3 * 15 + 3]);
+    fireEvent.keyDown(focusEl(container), { key: 'B' });
+    await expectUnsaved(true);
+    // delete the open document's own entry: forget()
+    await user.click(screen.getByRole('button', { name: 'Open saved' }));
+    const row = (await screen.findByText('Gee')).closest('li');
+    await user.click(within(row).getByRole('button', { name: 'Delete' }));
+    await user.click(
+      within(screen.getByRole('group', { name: /^Delete "/ })).getByRole('button', { name: 'Delete' })
+    );
+    await waitFor(() => expect(stored()).toEqual([]));
+    expect(screen.getByText(DIRTY)).toBeInTheDocument();
+    await advance(60000);
+    expect(stored()).toEqual([]); // forgotten: nothing armed
+
+    // the only change from here is the set
+    await openThemePanel(user);
+    await loadList(user, BOTH);
+    await advance(30000);
+    await waitFor(() => expect(stored()).toHaveLength(1));
+    expect(stored()[0].id).toBe('G');
     expect(stored()[0].theme).toStrictEqual(THEME);
   });
 });
