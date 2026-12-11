@@ -238,7 +238,9 @@ git commit -m "feat(backend): pass the theme set through grid import and export"
 - Test: create `src/__tests__/App.themeSave.test.jsx`; extend
   `src/__tests__/components/gridFileViaCli.test.jsx`, `src/api/__tests__/client.test.js`,
   `src/__tests__/fixtures/apiMocks.js`
-- Docs: `docs/user-guide/how-to/add-theme-words.md`, `docs/user-guide/how-to/import-and-export-grids.md`
+- Docs: `docs/user-guide/how-to/add-theme-words.md`, `docs/user-guide/how-to/import-and-export-grids.md`,
+  and the `theme` row and section of `docs/user-guide/reference/file-formats.md`, which Task 1 wrote for the
+  command line only
 
 **Interfaces:**
 - Consumes: Task 2's two routes, with the shapes given there.
@@ -302,7 +304,8 @@ open the saved grid; open the theme panel and see the words and their suggestion
 git add src/App.jsx src/components/ThemeWordsPanel.jsx src/components/ExportPanel.jsx src/api/client.js \
   src/__tests__/App.themeSave.test.jsx src/__tests__/components/gridFileViaCli.test.jsx \
   src/api/__tests__/client.test.js src/__tests__/fixtures/apiMocks.js \
-  docs/user-guide/how-to/add-theme-words.md docs/user-guide/how-to/import-and-export-grids.md
+  docs/user-guide/how-to/add-theme-words.md docs/user-guide/how-to/import-and-export-grids.md \
+  docs/user-guide/reference/file-formats.md
 git diff --cached --stat
 git commit -m "feat(theme): save the theme set with the grid"
 ```
