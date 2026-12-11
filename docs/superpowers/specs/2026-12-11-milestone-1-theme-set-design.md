@@ -1,6 +1,6 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.1.0** · Claude with Arthur Passuello · 2026-12-11 · status: proposed by Claude, except where the
+**Version 0.1.1** · Claude with Arthur Passuello · 2026-12-11 · status: proposed by Claude, except where the
 owner's words are quoted; section 3's three open choices are ruled by him. Covers the first slice only. Each
 later slice is added here, and reviewed, before its tasks are written.
 
@@ -126,8 +126,25 @@ all three", to the options quoted here, each the recommended one):
 - **`import-grid` refuses a `theme` that is not an object.** Chosen: "The import is refused with a message."
   Set aside: "The bad value is dropped and the grid is imported".
 
+**[?]**
+
+**Three rules Claude chose while building slice 1; the owner has not ruled on them** (2026-12-11). Each is
+built; until ruled, the chosen option stands.
+
+- **A theme set counts as content for the replacement confirm.** Chosen: New grid, Open and Import ask
+  before replacing a document whose only content is a theme set, as they do for clues. Set aside: replace it
+  unasked, which loses the set, although Decision 6 makes it unsaved work.
+- **A theme-only change leaves the restored-save banner open.** Chosen: the banner closes on a grid or clue
+  change only, as before. Set aside: any change of the document, the theme set included, closes it.
+- **A list load that answers after the document was replaced is dropped.** Chosen: the document id at the
+  start of the load must still be the open one; if not, the list is not loaded and one message says the grid
+  changed. This also drops a load during a save that forks (a new id, the same grid on screen), and accepts
+  one across an Open of the entry already open (the same id). A count of document replacements would decide
+  both cases exactly. Set aside: put the late list into whatever document is open.
+
 ---
 
 ## 4. Changelog
 
+- **0.1.1** (2026-12-11, Claude). Section 3: three unruled rules chosen while building slice 1.
 - **0.1.0** (2026-12-11, Claude). First version: what is settled, the slices, slice 1.
