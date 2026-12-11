@@ -31,6 +31,12 @@ lists each problem. If the list is valid, it shows a ⚠️ toast for each skipp
 works out where each word could go. The words appear under `Loaded Words`. If the file has an error as well as
 skipped lines, only the error shows; the skipped-line warnings appear once the error is fixed.
 
+The loaded list is saved with the grid. Loading a list marks the grid as having unsaved changes, and the next
+save keeps the words: when you open the saved grid, the Theme tool shows them under `Loaded Words`, with their
+placement suggestions, without choosing the file again. A list that is refused leaves the words you had. A new
+grid starts with no theme words, and `Undo` and `Redo` do not change them. ([Save, reopen and recover your
+work](save-open-and-recover.md).)
+
 ### 3. Place the words
 
 The `Placement Suggestions` section lists each word with its candidate positions. Each suggestion shows

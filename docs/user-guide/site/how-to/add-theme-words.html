@@ -70,6 +70,11 @@ lists each problem. If the list is valid, it shows a ⚠️ toast for each skipp
 <code>ICE CREAM: skipped (contains a space; write ICECREAM)</code>, then reports <code>Loaded N theme words</code> and immediately
 works out where each word could go. The words appear under <code>Loaded Words</code>. If the file has an error as well as
 skipped lines, only the error shows; the skipped-line warnings appear once the error is fixed.</p>
+<p>The loaded list is saved with the grid. Loading a list marks the grid as having unsaved changes, and the next
+save keeps the words: when you open the saved grid, the Theme tool shows them under <code>Loaded Words</code>, with their
+placement suggestions, without choosing the file again. A list that is refused leaves the words you had. A new
+grid starts with no theme words, and <code>Undo</code> and <code>Redo</code> do not change them. (<a href="save-open-and-recover.html">Save, reopen and recover your
+work</a>.)</p>
 <h3 id="3-place-the-words">3. Place the words</h3>
 <p>The <code>Placement Suggestions</code> section lists each word with its candidate positions. Each suggestion shows
 <code>Row r, Col c (direction)</code> (counted from 1, like the labels on the grid), a score out of 100 and a short reason.

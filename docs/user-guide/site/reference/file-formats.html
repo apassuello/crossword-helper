@@ -83,7 +83,7 @@
 <tr>
 <td><code>theme</code></td>
 <td>object</td>
-<td>The theme set you are developing, described below. Optional; the command line keeps it, the app does not yet</td>
+<td>The theme set you are developing, described below. Written by <code>Export</code> only when the grid has a theme set; optional on import, where it replaces the grid's set</td>
 </tr>
 </tbody>
 </table></div>
@@ -116,8 +116,14 @@ breaks these rules, or whose key lies outside the grid, stops the import. See <a
 including a pause state, and a resume keeps the pause state's value. The CLI's <code>import-grid</code> and
 <code>export --format json</code> accept a <code>theme</code> that is an object and stop on anything else (<code>null</code>, a list, a string
 or a number) with <code>Invalid grid data: "theme" must be an object</code>; a file with no <code>theme</code> gives a document with
-none. The app's Import tool runs <code>import-grid</code>, so it refuses such a file too, but neither the Import nor the
-Export tool keeps <code>theme</code> yet. Rules: milestone-1 spec, section 3.</p>
+none. The app's Import tool runs <code>import-grid</code>, so it refuses such a file too.</p>
+<p>The app keeps the set with the grid. <code>Export</code> writes <code>theme</code> last, after <code>clues</code>, only when a list of theme words
+has been loaded for the grid, one <code>{"text": ...}</code> object per word in the order the list was loaded; a grid with no
+set exports no <code>theme</code> key. Importing a file replaces the grid's set with the file's, or with none when the file
+has no <code>theme</code>. The app takes a <code>theme</code> as a set only when <code>entries</code> is a list of at least one object that each
+hold a string <code>text</code>; any other object (<code>{}</code>, <code>{"entries": []}</code>, an entry without a <code>text</code>) is read as no set, and
+the grid is opened all the same. Saved grids (<code>Save grid</code>) keep the set in the same shape. Rules: milestone-1 spec,
+section 3.</p>
 <h2 id="html-export">HTML export</h2>
 <p>Written by <code>Export</code> with <code>HTML (printable)</code> as <code>crossword.html</code>: a single web page headed <code>Crossword Puzzle</code>
 holding one table. Each white square is a cell showing its clue number (small, top left) and its letter;
