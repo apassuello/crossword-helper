@@ -174,7 +174,8 @@ git commit -m "feat(cli): carry the grid document's theme set through every writ
 **Files:**
 - Modify: `backend/api/grid_file_routes.py` (`import_grid`, `export_grid`)
 - Modify: `backend/core/cli_adapter.py` (the docstrings of `import_grid` and `export_grid_json`)
-- Modify: `docs/api/openapi.yaml` (`/grid/import`, `/grid/export`)
+- Modify: `docs/api/openapi.yaml` (`/grid/import`, `/grid/export`; `/grid/export` gets a request schema of its
+  own, since it shares `ClueCheckRequest` with `/clues/check` today and `/clues/check` takes no `theme`)
 - Test: `backend/tests/unit/test_grid_file_routes.py`, `backend/tests/unit/test_grid_file_adapter.py`,
   `backend/tests/integration/test_grid_file_e2e.py`, `backend/tests/test_openapi_contract.py`
 
@@ -190,6 +191,8 @@ git commit -m "feat(cli): carry the grid document's theme set through every writ
 - A refusal by the CLI is answered as the routes answer any refused grid file today: status 400, code
   `INVALID_GRID`, the CLI's message.
 - One test in `test_grid_file_e2e.py` goes through both routes with a real CLI process.
+- `openapi.yaml` documents `theme` on `GridImportResponse` and on `/grid/export`'s request schema, and not on
+  `ClueCheckRequest`; a test in `test_openapi_contract.py` reads the file and holds that.
 
 **Normative cases:**
 
@@ -197,10 +200,12 @@ git commit -m "feat(cli): carry the grid document's theme set through every writ
 |---|---|
 | `/grid/import`, file text with `"theme": THEME` | 200; the body's `theme` equals `THEME` |
 | `/grid/import`, file text with no `theme` | 200; the body has no `theme` key |
-| `/grid/import`, file text with `"theme": null` | 400; `INVALID_GRID`; message `Invalid grid data: "theme" must be an object` |
+| `/grid/import`, file text with `"theme": {}` | 200; the body's `theme` equals `{}` |
+| `/grid/import`, file text with `"theme": null` | 400; `INVALID_GRID`; message `Invalid grid data: "theme" must be an object` (passes before this task: the CLI refuses it since Task 1) |
 | `/grid/export`, request with `theme: THEME` | 200; `content` parses to a document whose last key is `theme`, equal to `THEME` |
 | `/grid/export`, request with no `theme` | 200; `content` parses to a document with no `theme` key |
-| `/grid/export`, request with `theme: []` | 400; `INVALID_GRID`; the message holds `"theme" must be an object` |
+| `/grid/export`, request with `theme: {}` | 200; `content` parses to a document whose last key is `theme`, equal to `{}` |
+| `/grid/export`, request with `theme: []` and with `theme: null` | 400; `INVALID_GRID`; the message holds `"theme" must be an object` |
 
 - [ ] **Step 1: Write the failing tests**
 - [ ] **Step 2: Run them and confirm they fail for the right reason**
@@ -211,8 +216,8 @@ Expected: the new cases fail because the routes drop `theme`; every existing cas
 - [ ] **Step 3: Implement**
 - [ ] **Step 4: Run them, then prove the real-process test**
 
-Run the command of Step 2. Expected: all pass. Then delete the line that copies `theme` in one route, confirm
-the real-process test fails at its own assertion, and restore it.
+Run the command of Step 2. Expected: all pass. Then, once for each route, delete the line that copies `theme`,
+confirm the real-process test fails at its own assertion, and restore it.
 
 - [ ] **Step 5: Commit**
 
