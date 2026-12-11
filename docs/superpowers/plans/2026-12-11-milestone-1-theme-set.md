@@ -176,6 +176,7 @@ git commit -m "feat(cli): carry the grid document's theme set through every writ
 - Modify: `backend/core/cli_adapter.py` (the docstrings of `import_grid` and `export_grid_json`)
 - Modify: `docs/api/openapi.yaml` (`/grid/import`, `/grid/export`; `/grid/export` gets a request schema of its
   own, since it shares `ClueCheckRequest` with `/clues/check` today and `/clues/check` takes no `theme`)
+- Modify: `docs/api/API_REFERENCE.md` ("Grid File Import and Export": the export body's keys)
 - Test: `backend/tests/unit/test_grid_file_routes.py`, `backend/tests/unit/test_grid_file_adapter.py`,
   `backend/tests/integration/test_grid_file_e2e.py`, `backend/tests/test_openapi_contract.py`
 
@@ -222,7 +223,7 @@ confirm the real-process test fails at its own assertion, and restore it.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add backend/api/grid_file_routes.py backend/core/cli_adapter.py docs/api/openapi.yaml \
+git add backend/api/grid_file_routes.py backend/core/cli_adapter.py docs/api/openapi.yaml docs/api/API_REFERENCE.md \
   backend/tests/unit/test_grid_file_routes.py backend/tests/unit/test_grid_file_adapter.py \
   backend/tests/integration/test_grid_file_e2e.py backend/tests/test_openapi_contract.py
 git diff --cached --stat
