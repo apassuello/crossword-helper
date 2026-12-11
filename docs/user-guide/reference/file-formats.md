@@ -13,7 +13,7 @@ Written by `Export` with `JSON (for reimport)` as `crossword.json`; read by the 
 | `grid` | list of `size` lists of `size` strings | One string per square: `#` black, `.` empty, or a letter A-Z |
 | `numbering` | object | Written by `Export`: clue numbers keyed by `"row,col"` (counted from 0). Optional on import |
 | `clues` | object | Written by `Export` (`{}` when there are none): the clues you wrote, described below. Optional on import, where the app checks it |
-| `theme` | object | The theme set you are developing, described below. Optional; the command line keeps it, the app does not yet |
+| `theme` | object | The theme set you are developing, described below. Written by `Export` only when the grid has a theme set; optional on import, where it replaces the grid's set |
 
 The importer rejects a missing `size` or `grid`, a size outside the range, a grid that is not `size` rows of
 `size` cells, and any cell that is not a string equal to `#`, `.`, an empty string or one letter A-Z. An empty
@@ -56,8 +56,15 @@ Nothing reads `theme` while the CLI fills a grid: `fill` writes it back unchange
 including a pause state, and a resume keeps the pause state's value. The CLI's `import-grid` and
 `export --format json` accept a `theme` that is an object and stop on anything else (`null`, a list, a string
 or a number) with `Invalid grid data: "theme" must be an object`; a file with no `theme` gives a document with
-none. The app's Import tool runs `import-grid`, so it refuses such a file too, but neither the Import nor the
-Export tool keeps `theme` yet. Rules: milestone-1 spec, section 3.
+none. The app's Import tool runs `import-grid`, so it refuses such a file too.
+
+The app keeps the set with the grid. `Export` writes `theme` last, after `clues`, only when a list of theme words
+has been loaded for the grid, one `{"text": ...}` object per word in the order the list was loaded; a grid with no
+set exports no `theme` key. Importing a file replaces the grid's set with the file's, or with none when the file
+has no `theme`. The app takes a `theme` as a set only when `entries` is a list of at least one object that each
+hold a string `text`; any other object (`{}`, `{"entries": []}`, an entry without a `text`) is read as no set, and
+the grid is opened all the same. Saved grids (`Save grid`) keep the set in the same shape. Rules: milestone-1 spec,
+section 3.
 
 ## HTML export
 

@@ -30,6 +30,9 @@ import {
   clearAllErrors,
   canToggleBlack,
   documentHasContent,
+  themeSetOf,
+  themeWordsOf,
+  themeSetFromWords,
 } from './lib/gridEdits';
 import { TopBar } from './components/bench/TopBar';
 import SaveNamePrompt from './components/bench/SaveNamePrompt';
@@ -104,6 +107,9 @@ export function isAdoptableEntry(entry) {
   );
 }
 
+// Decision 6 (milestone-1 spec, section 3): a theme set compared by value, `'null'` for no set.
+const themeSigOf = (themeSet) => JSON.stringify(themeSet ?? null);
+
 function App() {
   const [gridSize, setGridSize] = useState(15);
   const [grid, setGrid] = useState(null);
@@ -111,6 +117,12 @@ function App() {
   // grid: saved in `doc`, undone through `useUndoHistory` and dirty-tracked by the document
   // signature. `{ [key]: { text, answer } }`, see lib/clues.
   const [clues, setClues] = useState({});
+  // Decision 6 (milestone-1 spec, section 3): the theme set the constructor is developing is
+  // document state beside `clues`: saved in `doc` (only when there is a set), replaced by a load in
+  // the Theme panel, by Open saved, by New grid and by an import. `null` is no set. It is NOT in
+  // `docSigOf` or the undo history (owner ruling): undo and redo leave it alone, and unsaved state
+  // for it is the second comparison `themeSig !== savedThemeSig` below.
+  const [themeSet, setThemeSet] = useState(null);
   // Counts document replacements (New grid, size change, Open, import). It keys the Clues panel and
   // is bound into the handlers the panel is given, so a draft typed in a replaced document is
   // dropped, never committed into its successor (spec section 5.4).
@@ -130,9 +142,13 @@ function App() {
   // for typing. It is a minted id, not a counter: a counter restarts on every
   // load and so cannot key a save.
   // `savedSig` is the content signature considered clean (set on fresh grids and
-  // after a successful save); dirtiness is `contentSig !== savedSig`.
+  // after a successful save); dirtiness is `contentSig !== savedSig` or a theme set that differs
+  // from `savedThemeSig` (below).
   const [docId, setDocId] = useState(mintDocId);
   const [savedSig, setSavedSig] = useState(null);
+  // Decision 6 (milestone-1 spec, section 3): the theme set's own clean point, set wherever
+  // `savedSig` is set. A set is compared by its JSON, `'null'` for no set.
+  const [savedThemeSig, setSavedThemeSig] = useState(themeSigOf(null));
   // UI dark mode (Task 6), persisted as 'dark'/'light'. usePersistentState owns
   // the lazy-init + persistence (see its mount-race note); the effect below only
   // applies the theme to the document.
@@ -293,7 +309,12 @@ function App() {
     () => (savedGrid === grid ? liveDocSig : docSigOf(gridSize, savedGrid, clues)),
     [gridSize, savedGrid, grid, clues, liveDocSig]
   );
-  const isDirty = grid != null && contentSig !== savedSig;
+  // Decision 6 (milestone-1 spec, section 3): a change of the set marks the document unsaved. The
+  // save machine re-arms after `forget()` on a change of the signature it is given, so it is given
+  // the grid-and-clue signature joined to the set's: a theme-only change re-arms it too.
+  const themeSig = useMemo(() => themeSigOf(themeSet), [themeSet]);
+  const isDirty = grid != null && (contentSig !== savedSig || themeSig !== savedThemeSig);
+  const saveSig = `${contentSig}\n${themeSig}`;
   const doc = useMemo(
     () => ({
       id: docId,
@@ -304,8 +325,10 @@ function App() {
       // successful server reconcile, so it can name an older layout than the grid saved here.
       numbering: savedGrid ? numberingMapFromGrid(savedGrid) : {},
       symmetryEnabled,
+      // Decision 1 (milestone-1 spec, section 3): `theme` only when the document has a set.
+      ...(themeSet ? { theme: themeSet } : {}),
     }),
-    [docId, gridSize, savedGrid, clues, symmetryEnabled]
+    [docId, gridSize, savedGrid, clues, symmetryEnabled, themeSet]
   );
   // A fork replaces the document id (S4). Must never throw: the machine calls it inside
   // its success handler, where a throw would make saveNamed reject.
@@ -324,11 +347,14 @@ function App() {
   // the clean signature is that document's, whatever the live grid did between the write
   // and the `saved` status. If the grid moved on, isDirty stays true and the machine
   // returns to `dirty` (see useSaveMachine).
-  const onSaved = useCallback((written) => setSavedSig(docSigOf(written.size, written.grid, written.clues)), []);
+  const onSaved = useCallback((written) => {
+    setSavedSig(docSigOf(written.size, written.grid, written.clues));
+    setSavedThemeSig(themeSigOf(written.theme ?? null));
+  }, []);
   const { savedLabel, saveNamed, adoptSavedAt, forget } = useSaveMachine({
     doc,
     isDirty,
-    contentSig,
+    contentSig: saveSig,
     onForked,
     onSaved,
   });
@@ -420,6 +446,11 @@ function App() {
       const restoredClues = entry.clues ?? {};
       cluesRef.current = restoredClues;
       setClues(restoredClues);
+      // Decision 7 (milestone-1 spec, section 3): a malformed `theme` is no set, and the entry is
+      // adopted all the same (`isAdoptableEntry` does not read it).
+      const restoredTheme = themeSetOf(entry.theme);
+      setThemeSet(restoredTheme);
+      setSavedThemeSig(themeSigOf(restoredTheme));
       replaceDocument();
       setDocId(entry.id);
       if (typeof entry.symmetryEnabled === 'boolean') setSymmetryEnabled(entry.symmetryEnabled);
@@ -468,6 +499,9 @@ function App() {
     clearHistory(); // history ends with the document (§3.9)
     cluesRef.current = {};
     setClues({}); // Decision 5, section 4.2: a new grid starts with no clues
+    // Owner ruling (milestone-1 spec, section 3): a new grid starts with no theme set.
+    setThemeSet(null);
+    setSavedThemeSig(themeSigOf(null));
     replaceDocument();
     const newGrid = Array(size).fill(null).map(() =>
       Array(size).fill(null).map(() => ({
@@ -809,6 +843,11 @@ function App() {
     const importedClues = importedData.clues || {};
     cluesRef.current = importedClues;
     setClues(importedClues);
+    // Decision 6 (milestone-1 spec, section 3): the file's theme set replaces the document's, or
+    // none when the file has none; Decision 7: a malformed `theme` is no set.
+    const importedTheme = themeSetOf(importedData.theme);
+    setThemeSet(importedTheme);
+    setSavedThemeSig(themeSigOf(importedTheme));
     replaceDocument();
     const { grid: importedGrid, size, symmetryEnabled: importedSymmetry } = importedData;
 
@@ -860,6 +899,26 @@ function App() {
   // path as its x (closeThemePanel), so the unmount-time stop of a running Apply All (0.2.19)
   // runs identically.
   const closeThemePanel = () => setShowThemePanel(false);
+  // Decision 6 (milestone-1 spec, section 3): a list the Theme panel loaded successfully becomes the
+  // document's set, replacing the one held; the panel never calls this for a refused load.
+  // The panel passes the `docId` it captured when the load started. A reply for a document that has
+  // since been replaced (New grid, Open, import, a forking save) is dropped here, not in the panel,
+  // which may be unmounted by then; the return value tells the panel whether the load was accepted.
+  const loadThemeWords = useCallback(
+    (words, loadDocId) => {
+      if (loadDocId !== docIdRef.current) {
+        pushToast({
+          kind: 'info',
+          message: 'The theme list was not loaded because the grid changed while it loaded.',
+        });
+        return false;
+      }
+      setThemeSet(themeSetFromWords(words));
+      return true;
+    },
+    [pushToast]
+  );
+  const themeWords = useMemo(() => themeWordsOf(themeSet), [themeSet]);
   const selectTool = (id) => {
     if (id === 'theme') {
       setShowThemePanel(true);
@@ -993,6 +1052,7 @@ function App() {
               <GridPanel
                 grid={grid}
                 clues={clues}
+                theme={themeSet}
                 gridSize={gridSize}
                 selectedCell={selectedCell}
                 symmetryEnabled={symmetryEnabled}
@@ -1060,7 +1120,7 @@ function App() {
                 onImport={handleGridImport}
                 currentGridSize={gridSize}
                 editingPaused={editingPaused}
-                gridHasContent={documentHasContent(grid, clues)}
+                gridHasContent={documentHasContent(grid, clues, themeSet)}
                 beginImport={beginOpen}
               />
             </div>
@@ -1072,6 +1132,7 @@ function App() {
                 grid={grid}
                 gridSize={gridSize}
                 clues={clues}
+                theme={themeSet}
               />
             </div>
           )}
@@ -1084,6 +1145,8 @@ function App() {
           grid={grid}
           gridSize={gridSize}
           docId={docId}
+          themeWords={themeWords}
+          onThemeLoad={loadThemeWords}
           onApplyPlacement={handleThemeWordApplied}
           onBatchBegin={beginBatch}
           onBatchEnd={commitBatch}

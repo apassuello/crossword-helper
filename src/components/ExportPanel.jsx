@@ -5,7 +5,7 @@ import ProgressIndicator from './ProgressIndicator';
 import { api } from '../api/client';
 import { numberingMapFromGrid } from '../hooks/useNumbering';
 
-function ExportPanel({ grid, gridSize, clues }) {
+function ExportPanel({ grid, gridSize, clues, theme }) {
   const [exportFormat, setExportFormat] = useState('json');
   const [preview, setPreview] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -21,7 +21,11 @@ function ExportPanel({ grid, gridSize, clues }) {
     numbering: numberingMapFromGrid(grid),
     // Decision 7 (clue-authoring spec 0.1.4, section 1), section 3.5 "browser export": the file
     // always carries the clues, `{}` when there are none.
-    clues: clues || {}
+    clues: clues || {},
+    // Decision 6 (milestone-1 spec, section 3): the JSON export holds the theme set when the
+    // document has one, and no `theme` key otherwise. Only the JSON request reads it: the printable
+    // and text exports print the grid alone.
+    ...(theme ? { theme } : {})
   });
 
   // Counts preview requests: a JSON preview that answers after a newer Preview press, of any
@@ -38,6 +42,7 @@ function ExportPanel({ grid, gridSize, clues }) {
         size: gridData.size,
         grid: gridData.grid,
         clues: gridData.clues,
+        theme: gridData.theme,
       });
       return { content };
     } catch (err) {

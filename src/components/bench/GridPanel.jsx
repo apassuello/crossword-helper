@@ -14,6 +14,7 @@ export const NEW_GRID_SIZES = [11, 15, 21];
 export default function GridPanel({
   grid,
   clues = {},
+  theme = null,
   selectedCell,
   symmetryEnabled,
   editingPaused,
@@ -77,7 +78,7 @@ export default function GridPanel({
             className="xw-ghost-btn"
             disabled={editingPaused}
             onClick={() => {
-              if (documentHasContent(grid, clues)) setPending({ kind: 'new', size });
+              if (documentHasContent(grid, clues, theme)) setPending({ kind: 'new', size });
               else onNewGrid(size);
             }}
           >
@@ -127,7 +128,7 @@ export default function GridPanel({
           entries={saved}
           disabled={editingPaused}
           onOpen={(entry) => {
-            if (documentHasContent(grid, clues)) setPending({ kind: 'open', entry });
+            if (documentHasContent(grid, clues, theme)) setPending({ kind: 'open', entry });
             else openEntry(entry);
           }}
           onDelete={(id) => setPending({ kind: 'delete', entry: saved.find((e) => e.id === id) })}
