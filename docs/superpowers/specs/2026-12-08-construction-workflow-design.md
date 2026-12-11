@@ -1,5 +1,5 @@
 # Construction Workflow: Design
-**Version 0.3.2** · Claude with Arthur Passuello · 2026-12-09 · status: section 1 (scope) is signed by the owner
+**Version 0.4.0** · Claude with Arthur Passuello · 2026-12-11 · status: section 1 (scope) is signed by the owner
 in chat on 2026-12-08. Everything else is Claude's synthesis of the exploration so far: proposed, not ruled,
 except where the owner's words are quoted. This document says what is to be supported and why. Nothing in it
 says how anything is built.
@@ -47,6 +47,7 @@ are how we get there ?" (owner, 2026-12-08).
 | [docs/roadmap.md](../../roadmap.md) | The goal and the milestones that lead to it |
 | [docs/adr/](../../adr/) | One record per design decision, with its reason and what it was chosen over |
 | [docs/out-of-scope/](../../out-of-scope/) | A record for each idea the owner set aside or deferred |
+| [The milestone-1 specification](2026-12-11-milestone-1-theme-set-design.md) | What each slice of milestone 1 must do |
 
 **Decisions so far.** A decision lives in its record; this is the index.
 
@@ -57,6 +58,7 @@ are how we get there ?" (owner, 2026-12-08).
 | Three ways to do the black-squares stage: by hand, from a library, a search of our own | Accepted (owner) | [ADR-0003](../../adr/0003-three-ways-to-do-the-black-squares-stage.md) |
 | Autofill is a helper inside stages, in small controlled leaps; a guided walkback is wanted | Accepted (owner) | [ADR-0004](../../adr/0004-autofill-is-a-helper-inside-stages.md) |
 | The goal is the end state; milestones follow the workflow | Proposed (the order is Claude's) | [ADR-0005](../../adr/0005-milestones-follow-the-workflow.md) |
+| The venue profile is one set of limits per size, looked up from the grid's size | Accepted (owner) | [ADR-0006](../../adr/0006-the-venue-profile-is-one-set-of-limits-per-size.md) |
 
 **Not yet specified.** These are inside the destination and not figured out. Each has a default so that work
 does not stall on it; a default is the option that cannot break an existing ruling, and it is not a decision.
@@ -66,8 +68,8 @@ Each row is reviewed when its milestone starts, and all of them on 2027-01-08 at
 |---|---|---|
 | The order of the milestones | Workflow order (ADR-0005) | Milestone 1 |
 | How far theme help goes beyond holding, pairing and pruning entries | The workbench first; helpers after | Milestone 1 |
-| Which venues the profile covers and which limits it holds; the craft sources disagree by venue | One default profile per size | Milestone 1 |
-| Where the venue profile, the theme set and its unused candidates are kept | In the grid document, carried by every CLI writer (project rule for a new document field) | Milestone 1 |
+| Which limits each size's set holds; the craft sources disagree by venue | None until the values are sourced; the owner sees them, with their sources, before the profile is built | Milestone 1 |
+| Where the theme set and its unused candidates are kept | In the grid document, carried by every CLI writer (project rule for a new document field) | Milestone 1 |
 | The September spec's decision 21: the capability family stays unwired until all six parts land. Milestone 2 wires the fillability proof wider | Decision 21 stands; milestone 2's design starts with this question | Milestone 2 |
 | Speed of the proof and of autofill at 21x21 | Unmeasured; measured in the first milestone that uses them | Milestone 2 (the proof), milestone 3 (autofill) |
 | Whether block suggestions return; their panel was removed on purpose (issue #16) | They stay removed | None |
@@ -438,11 +440,11 @@ except that each follows the project rule: logic in the CLI, then the adapter, a
 
 | Part | | What it does for the workflow | Milestone |
 |---|---|---|---|
-| Venue profile | `[NEW]` | Holds the limits of a venue and size; the checks read it | 1 |
+| Venue profile | `[NEW]` | Holds one set of limits per size (ADR-0006); the checks read it | 1 |
 | Theme workbench | `[NEW]` | Holds candidate entries, lengths, pairs, orphans, revealer and title | 1 |
 | Entry normalising (`cli/src/core/conventions.py`) | `[EXISTING]` | Turns a phrase into a grid entry; gains an interface | 1 |
 | Theme helpers | `[NEW]` | Candidates by pattern, alternates by length, size against guidelines | 1 |
-| Grid document | `[EXTENDED]` | Carries the profile and the theme set; every CLI writer must carry a new field | 1 |
+| Grid document | `[EXTENDED]` | Carries the theme set; every CLI writer must carry a new field | 1 |
 | Theme placement (`backend/core/theme_placer.py`, `backend/core/placement_validation.py`) | `[EXTENDED]` | Moves into the CLI; rejects placements proven unfillable | 2 |
 | Fillability proof (`cli/src/domain/fillability.py`) | `[EXTENDED]` | Gains callers beyond the autofill pre-flight: a live signal on edits | 2 |
 | Option counts (`cli/src/core/constraint_analyzer.py`) | `[EXTENDED]` | Reaches the interface, drawn on the grid | 2 |
@@ -563,6 +565,10 @@ A dated record of the exploration. It is not edited after the fact.
 
 ## 9. Changelog
 
+- **0.4.0** (2026-12-11, Claude). The owner ruled that the venue profile is one set of limits per size
+  (ADR-0006): the Map's decisions and "Not yet specified" tables and two rows of section 5 now say so, and
+  the profile is no longer a field of the grid document. The package table names the milestone-1
+  specification. Section 1 unchanged.
 - **0.3.2** (2026-12-09, Claude). Section 6: the page built from the sketches has been replaced by a page
   presenting this package. In the 0.3.1 entry below, read seven cells of section 4, not six.
 - **0.3.1** (2026-12-09, Claude). After three agent checks of the text against the code, the research menu and

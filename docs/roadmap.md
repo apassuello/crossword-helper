@@ -12,7 +12,8 @@ milestones, their order and every item under them are a first attempt. Nothing h
 
 Scope, context, options and components are in the
 [construction-workflow design](superpowers/specs/2026-12-08-construction-workflow-design.md). The reason for the
-order is [ADR-0005](adr/0005-milestones-follow-the-workflow.md).
+order is [ADR-0005](adr/0005-milestones-follow-the-workflow.md). What milestone 1 must do, slice by slice, is in
+its [specification](superpowers/specs/2026-12-11-milestone-1-theme-set-design.md).
 
 ## Goal
 
@@ -38,13 +39,15 @@ lands, a stage works as it does today.
 
 Stages: target and constraints; theme and theme entries.
 
-Afterwards you can go from an idea to a set of theme entries whose lengths pair, with the venue's limits chosen.
+Afterwards you can go from an idea to a set of theme entries whose lengths pair, with one set of limits in
+force for the grid's size.
 
-- [ ] Venue profile: the limits every later check reads. Today two checks each hard-code their own; both read
-      the profile instead.
+- [ ] Venue profile: the limits every later check reads, one set per size
+      ([ADR-0006](adr/0006-the-venue-profile-is-one-set-of-limits-per-size.md)). Today two checks each
+      hard-code their own; both read the profile instead.
 - [ ] Theme workbench: hold more candidates than needed, see each one's normalised form and length, see which
       pair by length and which are orphans, prune, and hand the set to placement. Today the app only loads a
-      finished list from a file. The set and the profile are saved with the grid.
+      finished list from a file. The set is saved with the grid.
 - [ ] Revealer, title and an optional unpaired centre entry, kept with the set.
 - [ ] Theme helpers: candidates by pattern from the word lists, alternates of a needed length, the theme's size
       against the guidelines. Extent open.
