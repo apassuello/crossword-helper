@@ -240,9 +240,11 @@ git commit -m "feat(backend): pass the theme set through grid import and export"
 - Modify: `src/components/ThemeWordsPanel.jsx` (its word list comes from the document; a loaded list goes back
   to it)
 - Modify: `src/components/ExportPanel.jsx`, `src/api/client.js` (`exportGrid`)
+- Modify: `src/components/ImportPanel.jsx` (its `onImport` call passes `size`, `grid`, `numbering`, `clues` and
+  `token` only, so an imported file's `theme` would never reach `App`)
 - Modify, only if the unsaved state is decided there: `src/hooks/useSaveMachine.js`
 - Test: create `src/__tests__/App.themeSave.test.jsx`; extend
-  `src/__tests__/components/gridFileViaCli.test.jsx`, `src/api/__tests__/client.test.js`,
+  `src/__tests__/components/gridFileViaCli.test.jsx`, `src/__tests__/components/ImportPanel.test.jsx`, `src/api/__tests__/client.test.js`,
   `src/__tests__/fixtures/apiMocks.js`
 - Docs: `docs/user-guide/how-to/add-theme-words.md`, `docs/user-guide/how-to/import-and-export-grids.md`,
   and the `theme` row and section of `docs/user-guide/reference/file-formats.md`, which Task 1 wrote for the
@@ -263,6 +265,8 @@ git commit -m "feat(backend): pass the theme set through grid import and export"
 - Importing a grid file replaces the theme set with the file's, or with none.
 - The JSON export sends `theme` when the document has a set and sends no `theme` key when it has none. The
   printable and text exports do not change.
+- While the theme panel is open it shows the document's theme set: a new grid, an import or an opened entry
+  that changes the set replaces the panel's words, and no placement suggestion for the old set stays on show.
 - Undo and redo neither change nor restore the theme set. `docSigOf` and the undo history's snapshots keep
   their present inputs.
 - A saved entry is adopted whatever its `theme` holds; a malformed one counts as no set.
@@ -308,6 +312,7 @@ open the saved grid; open the theme panel and see the words and their suggestion
 
 ```bash
 git add src/App.jsx src/components/ThemeWordsPanel.jsx src/components/ExportPanel.jsx src/api/client.js \
+  src/components/ImportPanel.jsx src/__tests__/components/ImportPanel.test.jsx \
   src/__tests__/App.themeSave.test.jsx src/__tests__/components/gridFileViaCli.test.jsx \
   src/api/__tests__/client.test.js src/__tests__/fixtures/apiMocks.js \
   docs/user-guide/how-to/add-theme-words.md docs/user-guide/how-to/import-and-export-grids.md \
