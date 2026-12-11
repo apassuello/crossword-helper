@@ -74,6 +74,9 @@ function ImportPanel({
       // carried only when the file had the key, with the raw value (`null` included), so
       // `'clues' in data` tells a checked import from one with no clues. The CLI validates it.
       if ('clues' in reply) data.clues = reply.clues;
+      // Decision 6 (milestone-1 spec, section 3): the file's `theme`, as the CLI returned it, rides
+      // along when the reply has the key; the document decides what counts as a set (Decision 7).
+      if ('theme' in reply) data.theme = reply.theme;
       const previewText = `Size: ${data.size}×${data.size}\nCells: ${data.size * data.size}\nFilled: ${countFilledCells(data.grid)}`;
       setPreview({ text: previewText, data });
     } catch (err) {
@@ -217,6 +220,7 @@ function ImportPanel({
           size: size,
           numbering: numbering,
           clues,
+          ...('theme' in preview.data ? { theme: preview.data.theme } : {}),
           ...(token !== undefined ? { token } : {})
         });
 

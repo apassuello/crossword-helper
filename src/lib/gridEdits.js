@@ -62,10 +62,41 @@ export function gridHasContent(grid) {
 /**
  * Implements Decision 5 (clue-authoring spec 0.1.4, section 1), section 4.5 "Replacement
  * confirm": true if the grid has content or there is at least one clue, i.e. replacing the
- * document would lose work. An absent clue map counts as `{}`.
+ * document would lose work. An absent clue map counts as `{}`. A theme set counts as content too
+ * (Decision 6, milestone-1 spec, section 3: a theme change is unsaved work); a `theme` that is no
+ * set (Decision 7) does not.
  */
-export function documentHasContent(grid, clues) {
-  return gridHasContent(grid) || Object.keys(clues || {}).length > 0;
+export function documentHasContent(grid, clues, theme) {
+  return gridHasContent(grid) || Object.keys(clues || {}).length > 0 || themeSetOf(theme) !== null;
+}
+
+/**
+ * Implements Decision 7 (milestone-1 spec, section 3): a `theme` is a set only when it is an object
+ * whose `entries` is a non-empty array of objects that each hold a string `text`. Anything else is
+ * no set, and `themeSetOf` answers `null` for it; a valid value is returned as it is, so keys a
+ * later slice adds to the object ride along.
+ */
+export function themeSetOf(theme) {
+  if (theme === null || typeof theme !== 'object' || Array.isArray(theme)) return null;
+  const { entries } = theme;
+  if (!Array.isArray(entries) || entries.length === 0) return null;
+  const wellFormed = entries.every(
+    (e) => e !== null && typeof e === 'object' && typeof e.text === 'string'
+  );
+  return wellFormed ? theme : null;
+}
+
+/** The words of a theme set, in loading order; `[]` for no set. */
+export function themeWordsOf(themeSet) {
+  return themeSet ? themeSet.entries.map((e) => e.text) : [];
+}
+
+/**
+ * Decision 1 (milestone-1 spec, section 3): the set a loaded list becomes, one object per word,
+ * in loading order; no set for an empty list.
+ */
+export function themeSetFromWords(words) {
+  return Array.isArray(words) && words.length > 0 ? { entries: words.map((text) => ({ text })) } : null;
 }
 
 /** Flip black on (row, col) and, with symmetry, on its 180-degree partner. */
