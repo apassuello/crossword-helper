@@ -18,6 +18,7 @@ IMPORT = "/api/grid/import"
 EXPORT = "/api/grid/export"
 GRID = [["C", "A", "T"], [".", "#", "."], [".", ".", "."]]
 MARKER = "NOT-JSON-MARKER-91c2"
+THEME = {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
 
 
 @pytest.fixture
@@ -95,6 +96,29 @@ class TestImport:
             resp = _post(client, IMPORT, {"text": "{}"})
         assert resp.status_code == 400
         assert _error(resp) == ("INVALID_GRID", "Invalid grid size: 2. Must be between 3 and 25.")
+
+    @pytest.mark.parametrize("theme", [THEME, {}, None], ids=["theme-set", "empty-object", "null"])
+    def test_theme_in_the_cli_result_is_copied_to_the_reply_unchanged(self, client, theme):
+        cli = {"success": True, "size": 3, "grid": GRID, "theme": theme}
+        with _patched(json.dumps(cli)):
+            resp = _post(client, IMPORT, {"text": "{}"})
+        assert resp.status_code == 200
+        body = resp.get_json()
+        assert "theme" in body
+        assert body["theme"] == theme
+
+    def test_no_theme_key_in_the_cli_result_means_no_theme_key_in_the_reply(self, client):
+        with _patched(json.dumps({"success": True, "size": 3, "grid": GRID, "clues": None})):
+            resp = _post(client, IMPORT, {"text": "{}"})
+        assert resp.status_code == 200
+        assert "theme" not in resp.get_json()
+
+    def test_a_theme_refusal_is_400_invalid_grid_with_the_cli_message(self, client):
+        message = 'Invalid grid data: "theme" must be an object'
+        with _patched(json.dumps({"success": False, "error": message}), returncode=1):
+            resp = _post(client, IMPORT, {"text": "{}"})
+        assert resp.status_code == 400
+        assert _error(resp) == ("INVALID_GRID", message)
 
     @pytest.mark.parametrize("body", [{}, {"text": 5}, {"text": None}])
     def test_text_that_is_not_a_string_is_400(self, client, body):
@@ -176,6 +200,41 @@ class TestExport:
         with patch.object(CLIAdapter, "_run_command", side_effect=fake):
             _post(client, EXPORT, {"size": 3, "grid": GRID})
         assert "clues" not in seen["doc"]
+
+    @pytest.mark.parametrize("theme", [THEME, {}, [], None], ids=["theme-set", "empty-object", "array", "null"])
+    def test_a_request_theme_reaches_the_cli_whatever_its_value(self, client, theme):
+        seen = {}
+
+        def fake(args, timeout=None, check_success=True):
+            with open(args[1]) as f:
+                seen["doc"] = json.load(f)
+            return self.CONTENT, "", 0
+
+        with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+            resp = _post(client, EXPORT, {**self.BODY, "theme": theme})
+        assert resp.status_code == 200
+        assert "theme" in seen["doc"]
+        assert seen["doc"]["theme"] == theme
+
+    def test_no_theme_in_the_request_means_no_theme_key_for_the_cli(self, client):
+        seen = {}
+
+        def fake(args, timeout=None, check_success=True):
+            with open(args[1]) as f:
+                seen["doc"] = json.load(f)
+            return self.CONTENT, "", 0
+
+        with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+            resp = _post(client, EXPORT, self.BODY)
+        assert resp.status_code == 200
+        assert "theme" not in seen["doc"]
+
+    def test_a_theme_refusal_is_400_invalid_grid_with_the_cli_message(self, client):
+        stderr = 'Error: Invalid grid data: "theme" must be an object\n'
+        with _patched("", stderr, returncode=1):
+            resp = _post(client, EXPORT, {**self.BODY, "theme": []})
+        assert resp.status_code == 400
+        assert _error(resp) == ("INVALID_GRID", 'Invalid grid data: "theme" must be an object')
 
     def test_a_request_the_validator_refuses_is_400_and_never_reaches_the_cli(self, client):
         with patch.object(CLIAdapter, "_run_command") as run:

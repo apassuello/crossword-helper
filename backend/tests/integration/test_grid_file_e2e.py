@@ -18,6 +18,7 @@ from backend.core.cli_adapter import CLIAdapter
 
 GRID = [["C", "A", "T"], [".", "#", "."], [".", ".", "."]]
 CLUES = {"0,0,across": {"text": "Feline", "answer": "CAT"}}
+THEME = {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
 
 
 @pytest.fixture
@@ -108,3 +109,72 @@ def test_export_of_an_invalid_clue_map_is_400_with_the_cli_message(client):
     err = resp.get_json()["error"]
     assert err["code"] == "INVALID_GRID"
     assert err["message"].startswith('Invalid clue "9,9,across"')
+
+
+# ---------------------------------------------------------------------------
+# The theme set (milestone 1, spec section 3, Decision 5): through both routes, real CLI
+# ---------------------------------------------------------------------------
+
+
+def _file_text(**extra):
+    return json.dumps({"size": 3, "grid": GRID, **extra})
+
+
+@pytest.mark.parametrize("theme", [THEME, {}], ids=["theme-set", "empty-object"])
+def test_import_of_a_file_with_a_theme_object_returns_it_unchanged(client, theme):
+    resp = _post(client, "/api/grid/import", {"text": _file_text(theme=theme)})
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert "theme" in body
+    assert body["theme"] == theme
+
+
+def test_import_of_a_file_with_no_theme_returns_no_theme_key(client):
+    resp = _post(client, "/api/grid/import", {"text": _file_text()})
+    assert resp.status_code == 200
+    assert "theme" not in resp.get_json()
+
+
+def test_import_of_a_file_with_a_null_theme_is_400_with_the_cli_message(client):
+    resp = _post(client, "/api/grid/import", {"text": _file_text(theme=None)})
+    assert resp.status_code == 400
+    err = resp.get_json()["error"]
+    assert err["code"] == "INVALID_GRID"
+    assert err["message"] == 'Invalid grid data: "theme" must be an object'
+
+
+@pytest.mark.parametrize("theme", [THEME, {}], ids=["theme-set", "empty-object"])
+def test_export_of_a_request_with_a_theme_object_writes_it_last(client, theme):
+    resp = _post(client, "/api/grid/export", {"size": 3, "grid": GRID, "clues": CLUES, "theme": theme})
+    assert resp.status_code == 200
+    doc = json.loads(resp.get_json()["content"])
+    assert "theme" in doc
+    assert list(doc)[-1] == "theme"
+    assert doc["theme"] == theme
+
+
+def test_export_of_a_request_with_no_theme_writes_no_theme_key(client):
+    resp = _post(client, "/api/grid/export", {"size": 3, "grid": GRID, "clues": CLUES})
+    assert resp.status_code == 200
+    assert "theme" not in json.loads(resp.get_json()["content"])
+
+
+@pytest.mark.parametrize("theme", [[], None], ids=["array", "null"])
+def test_export_of_a_request_with_a_theme_that_is_not_an_object_is_400_with_the_cli_message(client, theme):
+    resp = _post(client, "/api/grid/export", {"size": 3, "grid": GRID, "clues": CLUES, "theme": theme})
+    assert resp.status_code == 400
+    err = resp.get_json()["error"]
+    assert err["code"] == "INVALID_GRID"
+    assert '"theme" must be an object' in err["message"]
+
+
+def test_export_then_import_round_trips_the_theme_set(client):
+    exported = _post(client, "/api/grid/export", {"size": 3, "grid": GRID, "clues": CLUES, "theme": THEME})
+    assert exported.status_code == 200
+    content = exported.get_json()["content"]
+
+    imported = _post(client, "/api/grid/import", {"text": content})
+    assert imported.status_code == 200
+    body = imported.get_json()
+    assert "theme" in body
+    assert body["theme"] == THEME

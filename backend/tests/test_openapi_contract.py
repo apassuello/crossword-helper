@@ -49,3 +49,39 @@ def test_openapi_documents_no_dead_routes():
     """Every documented path must correspond to a real route."""
     dead = sorted(_spec_paths() - _live_api_paths())
     assert not dead, "Paths in openapi.yaml with no matching Flask route:\n  " + "\n  ".join(dead)
+
+
+def _spec():
+    with open(SPEC_PATH) as fh:
+        return yaml.safe_load(fh)
+
+
+def _schema_named(spec, ref):
+    """The component schema a `$ref` such as '#/components/schemas/X' points at."""
+    prefix = "#/components/schemas/"
+    assert ref.startswith(prefix), ref
+    return spec["components"]["schemas"][ref[len(prefix) :]]
+
+
+def _export_request_ref(spec):
+    body = spec["paths"]["/grid/export"]["post"]["requestBody"]
+    return body["content"]["application/json"]["schema"]["$ref"]
+
+
+def test_grid_import_response_documents_theme():
+    """The import route answers `theme` (milestone 1, Decision 5), so the spec must say so."""
+    schema = _schema_named(_spec(), "#/components/schemas/GridImportResponse")
+    assert "theme" in schema["properties"]
+
+
+def test_grid_export_request_schema_documents_theme():
+    """/grid/export takes `theme`; whichever schema it references must document it."""
+    spec = _spec()
+    schema = _schema_named(spec, _export_request_ref(spec))
+    assert "theme" in schema["properties"]
+
+
+def test_clue_check_request_does_not_document_theme():
+    """/clues/check takes no `theme`, so /grid/export must not share its schema by adding one."""
+    schema = _schema_named(_spec(), "#/components/schemas/ClueCheckRequest")
+    assert "theme" not in schema["properties"]
