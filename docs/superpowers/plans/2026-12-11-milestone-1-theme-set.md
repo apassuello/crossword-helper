@@ -240,6 +240,8 @@ git commit -m "feat(backend): pass the theme set through grid import and export"
 - Modify: `src/components/ThemeWordsPanel.jsx` (its word list comes from the document; a loaded list goes back
   to it)
 - Modify: `src/components/ExportPanel.jsx`, `src/api/client.js` (`exportGrid`)
+- Modify: `src/lib/gridEdits.js` (`documentHasContent`) and its callers in `src/App.jsx` and
+  `src/components/bench/GridPanel.jsx`, so a theme set counts as content for the replacement confirm
 - Modify: `src/components/ImportPanel.jsx` (its `onImport` call passes `size`, `grid`, `numbering`, `clues` and
   `token` only, so an imported file's `theme` would never reach `App`)
 - Modify, only if the unsaved state is decided there: `src/hooks/useSaveMachine.js`
@@ -268,6 +270,10 @@ git commit -m "feat(backend): pass the theme set through grid import and export"
 - The theme panel shows the document's theme set. A new grid or an opened entry (from the grid panel, which
   stays open beside it) replaces the panel's words at once, and no placement suggestion for the old set stays
   on show; an import, which closes the panel, shows the imported set when the panel is opened again.
+- A theme set counts as content for the replacement confirm (`documentHasContent`): New grid, Open and Import
+  ask before replacing a document whose only content is a theme set, as they do for one whose only content is
+  clues (Claude's call, 2026-12-11: Decision 6 makes a theme change unsaved work, and replacing it unasked
+  would lose it).
 - A change of the theme set alone does not close the restored-save banner, which closes on a grid or clue
   change as today.
 - Undo and redo neither change nor restore the theme set. `docSigOf` and the undo history's snapshots keep
@@ -327,6 +333,7 @@ open the saved grid; open the theme panel and see the words and their suggestion
 ```bash
 git add src/App.jsx src/components/ThemeWordsPanel.jsx src/components/ExportPanel.jsx src/api/client.js \
   src/components/ImportPanel.jsx src/__tests__/components/ImportPanel.test.jsx \
+  src/lib/gridEdits.js src/lib/__tests__/gridEdits.test.js src/components/bench/GridPanel.jsx \
   src/__tests__/App.themeSave.test.jsx src/__tests__/components/gridFileViaCli.test.jsx \
   src/api/__tests__/client.test.js src/__tests__/fixtures/apiMocks.js \
   docs/user-guide/how-to/add-theme-words.md docs/user-guide/how-to/import-and-export-grids.md \
