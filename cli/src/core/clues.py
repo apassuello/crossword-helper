@@ -1,4 +1,4 @@
-"""Clue map: validation, key order, derived status and carry.
+"""Clue map: validation, key order, derived status, and the carry of the document's carried keys.
 
 Implements Decision 2 (clue-authoring spec 0.1.4, section 1): a clue belongs
 to its entry's start cell and direction and records the letters it was
@@ -124,29 +124,62 @@ def clue_statuses(grid: Grid, clues: Dict[str, Dict[str, str]]) -> Dict[str, str
     return statuses
 
 
+# Decision 2 (milestone-1 spec, section 3): the keys of a grid document that `fill` carries
+# unchanged and never inspects, and that a pause state keeps. Every carry site walks this
+# tuple (the `fill` writes, both pause saves, both resume commands, the engine's pause), so a
+# later field is carried by adding its name here and nowhere else. `import-grid` and `export`
+# are not carry sites: they validate each key and fix the exported key order, so they name
+# `clues` and `theme` themselves.
+CARRIED_KEYS: Tuple[str, ...] = ("clues", "theme")
+
+
 def carry_clues(source: Dict[str, Any], target: Dict[str, Any]) -> Dict[str, Any]:
-    """Copy `clues` from source to target when source has the key; return target."""
-    if "clues" in source:
-        target["clues"] = source["clues"]
+    """Copy every `CARRIED_KEYS` key that source has to target, unchecked; return target.
+
+    Decision 2 (milestone-1 spec, section 3), after Decision 6 (clue-authoring spec 0.1.4,
+    section 1), section 3.5: a key source lacks stays absent from target, and a key holding
+    null stays null. The name is the one the carry had when `clues` was its only key.
+    """
+    for key in CARRIED_KEYS:
+        if key in source:
+            target[key] = source[key]
     return target
 
 
-# Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5: `fill` carries the input's
-# `clues` unchanged, so "key absent" and "key present with value null" stay distinct. The
-# engines hold the carried value in `carried_clues`, where None means "no key"; this sentinel
-# stands for a key that is present and holds null.
+# Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5, and Decision 2 (milestone-1
+# spec, section 3): `fill` carries the input's carried keys unchanged, so "key absent" and "key
+# present with value null" stay distinct. An engine holds each carried value in
+# `carried_fields`, where None means "no key"; this sentinel stands for a key that is present
+# and holds null.
 NULL_CLUES: Any = object()
 
 
-def engine_clues(carry: Dict[str, Any]) -> Any:
-    """The value to put in an engine's `carried_clues` for a carry dict from `carry_clues`."""
-    if "clues" not in carry:
+def engine_clues(carry: Dict[str, Any], key: str = "clues") -> Any:
+    """The engine's value for one carried key of a carry dict from `carry_clues`.
+
+    None for an absent key, `NULL_CLUES` for a key holding null, else the value itself.
+    """
+    if key not in carry:
         return None
-    return NULL_CLUES if carry["clues"] is None else carry["clues"]
+    return NULL_CLUES if carry[key] is None else carry[key]
 
 
-def store_carried_clues(metadata: Dict[str, Any], carried: Any) -> None:
-    """Write an engine's `carried_clues` into pause-state metadata; None writes no key."""
+def store_carried_clues(metadata: Dict[str, Any], carried: Any, key: str = "clues") -> None:
+    """Write an engine's value for one carried key into pause-state metadata; None writes no key."""
     if carried is None:
         return
-    metadata["clues"] = None if carried is NULL_CLUES else carried
+    metadata[key] = None if carried is NULL_CLUES else carried
+
+
+def engine_carry(carry: Dict[str, Any]) -> Dict[str, Any]:
+    """What an engine holds in `carried_fields` for a carry dict from `carry_clues`.
+
+    Decision 2 (milestone-1 spec, section 3): one `engine_clues` value per `CARRIED_KEYS` key.
+    """
+    return {key: engine_clues(carry, key) for key in CARRIED_KEYS}
+
+
+def store_carried(metadata: Dict[str, Any], carried: Dict[str, Any]) -> None:
+    """Write an engine's `carried_fields` into pause-state metadata; an absent key writes nothing."""
+    for key in CARRIED_KEYS:
+        store_carried_clues(metadata, carried.get(key), key)
