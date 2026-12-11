@@ -11,9 +11,9 @@ from typing import Optional
 
 import click
 
-from .core.clues import CluesError, carry_clues, clue_statuses, engine_clues, validate_clues
+from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, validate_clues
 from .core.grid import Grid
-from .core.grid_file import GridFileError, read_grid_document, write_grid_document
+from .core.grid_file import NO_THEME, GridFileError, read_grid_document, write_grid_document
 from .core.numbering import GridNumbering
 from .core.validator import GridValidator
 from .export.html_exporter import HTMLExporter
@@ -147,7 +147,7 @@ def _save_degenerate_pause_state(
     wordlists: list,
     min_score: int,
     timeout: int,
-    clues_carry: dict,
+    clues_carry: dict,  # a carry dict (carry_clues): the input's CARRIED_KEYS, whatever they are
     pause_controller=None,
 ):
     """Persist a paused repair/beam/hybrid run as a degenerate CSP envelope.
@@ -195,10 +195,10 @@ def _save_degenerate_pause_state(
         "min_score": min_score,
         "timeout": timeout,
     }
-    # Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5: the carried
-    # clues ride in the state's metadata; absent stays absent.
-    if "clues" in clues_carry:
-        metadata["clues"] = clues_carry["clues"]
+    # Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5, and Decision 2
+    # (milestone-1 spec, section 3): the carried keys ride in the state's metadata; absent
+    # stays absent.
+    carry_clues(clues_carry, metadata)
     state_path = state_manager.save_csp_state(
         task_id=task_id,
         csp_state=degenerate,
@@ -287,9 +287,10 @@ def _execute_resume(
 
     task_id = task_id_override or saved_task_id
 
-    # Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5: the state's
-    # metadata["clues"] is authoritative and is written into the resumed output and
-    # into any pause state saved below. The solver never reads it.
+    # Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5, and Decision 2
+    # (milestone-1 spec, section 3): the state's metadata is authoritative for every
+    # CARRIED_KEYS key and is written into the resumed output and into any pause state
+    # saved below. The solver never reads it.
     clues_carry = carry_clues(metadata, {})
 
     if not json_output:
@@ -384,7 +385,7 @@ def _execute_resume(
                 state_manager=state_manager,
             )
             autofill.wordlist_paths = wordlist_files
-            autofill.carried_clues = engine_clues(clues_carry)
+            autofill.carried_fields = engine_carry(clues_carry)
             result = autofill.fill(timeout=timeout, resume_state=state_obj, task_id=task_id)
         else:
             # Algorithm mismatch: run the requested algorithm fresh on the
@@ -433,7 +434,7 @@ def _execute_resume(
                     state_manager=state_manager,
                 )
             autofill.wordlist_paths = wordlist_files
-            autofill.carried_clues = engine_clues(clues_carry)
+            autofill.carried_fields = engine_carry(clues_carry)
             if chosen_algorithm in ("trie", "regex"):
                 result = autofill.fill(timeout=timeout, task_id=task_id)
             else:
@@ -794,9 +795,9 @@ def fill(
     # channel (reconciliation note 1), so M1 preserves grid structure + black squares
     # only; repair may legitimately strip non-locked pre-filled cells. (Follow-up: if
     # lock leakage matters, fix it in Task 13's save contract, not here.) metadata is
-    # read on load only for metadata["clues"] (Decision 6, clue-authoring spec 0.1.4,
-    # section 1; section 3.5): the state is authoritative for clues, and a grid
-    # file given alongside --resume is not read for them.
+    # read on load only for its CARRIED_KEYS keys (Decision 6, clue-authoring spec 0.1.4,
+    # section 1, section 3.5; Decision 2, milestone-1 spec, section 3): the state is
+    # authoritative for them, and a grid file given alongside --resume is not read for them.
     resume_csp_state = None
     clues_carry: dict = {}
     if resume_state_file:
@@ -866,8 +867,9 @@ def fill(
 
         with open(grid_file, "r") as f:
             data = json.load(f)
-        # Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5: the input
-        # file's clues ride through every write below unchanged.
+        # Decision 6 (clue-authoring spec 0.1.4, section 1), section 3.5, and Decision 2
+        # (milestone-1 spec, section 3): the input file's CARRIED_KEYS keys ride through
+        # every write below unchanged.
         clues_carry = carry_clues(data, {})
 
         # novice-readiness spec 0.2.4 §2.1 (C12): from_dict validates the "locked"
@@ -1175,7 +1177,7 @@ def fill(
         # Record the wordlist paths on the solver so a paused state stores them
         # (resume reloads the same wordlists without needing -w)
         autofill.wordlist_paths = [str(w) for w in wordlists]
-        autofill.carried_clues = engine_clues(clues_carry)
+        autofill.carried_fields = engine_carry(clues_carry)
 
         # Emit any warnings collected so far (human mode; JSON gets them in the result)
         if warnings and not json_output:
@@ -1733,8 +1735,9 @@ def export(grid_file: str, format: str, output: str, title: str, allow_nonstanda
     """
     Export a crossword grid to various formats.
 
-    json writes the web app's grid file: size, grid, numbering and the input's clues
-    ({} when it has none), the file the Import tool reads back (#114). With -o -, the
+    json writes the web app's grid file: size, grid, numbering, the input's clues
+    ({} when it has none) and, last, its theme when it has one (an object, else the
+    export is refused), the file the Import tool reads back (#114). With -o -, the
     file goes to stdout and nothing else is printed there.
 
     Examples:
@@ -1749,10 +1752,11 @@ def export(grid_file: str, format: str, output: str, title: str, allow_nonstanda
         return
 
     # json: the CLI writer of the grid file (CLAUDE.md, "Grid JSON is a CLI<->web-app
-    # contract"), carrying the input's clues as spec section 3.5 requires of every writer.
+    # contract"), carrying the input's clues as spec section 3.5 requires of every writer
+    # and its theme as Decision 3 (milestone-1 spec, section 3) requires of this one.
     try:
-        document = write_grid_document(grid, data.get("clues"))
-    except CluesError as e:
+        document = write_grid_document(grid, data.get("clues"), data["theme"] if "theme" in data else NO_THEME)
+    except (CluesError, GridFileError) as e:
         click.echo(click.style(f"Error: {e}", fg="red"), err=True)
         sys.exit(1)
     text = json.dumps(document, indent=2)
@@ -1773,8 +1777,9 @@ def import_grid(grid_file: str):
     The Import tool's file check (#114): a JSON object with "size" (3 to 25) and
     "grid" (size rows of size cells, each '#', '.', '' or one letter A-Z). Prints one
     JSON object, with or without errors: {"success": true, "size", "grid", and "clues"
-    exactly as the file had it when it has that key}, or {"success": false, "error"}
-    with exit 1. Empty cells come back as '.'. Clues are not checked here: the web app
+    exactly as the file had it when it has that key, and "theme" unchanged when it has
+    that key and it is an object (anything else is refused)}, or {"success": false,
+    "error"} with exit 1. Empty cells come back as '.'. Clues are not checked here: the web app
     checks them with `clues check` after the replacement confirm (clue-authoring spec
     0.1.4, section 3.5).
 

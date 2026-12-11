@@ -726,12 +726,12 @@ def test_falsy_clues_survive_the_degenerate_pause_save(tmp_path, value):
 @pytest.mark.slow
 @pytest.mark.parametrize("value", [CLUES, None], ids=["map", "null"])
 def test_beam_state_resumed_with_trie_and_paused_again_keeps_the_clues(tmp_path, value):
-    # The map kills deleting `autofill.carried_clues = engine_clues(clues_carry)` in the
+    # The map kills deleting `autofill.carried_fields = engine_carry(clues_carry)` in the
     # algorithm-mismatch fallback of _execute_resume. A beam-type state resumed with
     # --algorithm trie takes that branch and runs the CSP engine with a task_id.
     # (Not --algorithm repair: issue #28 builds IterativeRepair there with no pause
-    # controller, so it cannot pause.) The null kills `engine_clues(clues_carry)` ->
-    # `clues_carry.get("clues")` on that line.
+    # controller, so it cannot pause.) The null kills replacing `engine_clues(carry, key)` with
+    # `carry.get(key)` inside `engine_carry`, which drops the NULL_CLUES sentinel.
     small = SmallState(tmp_path)
     # Not a blank 11x11: it has no fill, and trie proves that before it polls the
     # flag (write_grid's docstring). The standard pattern keeps trie searching.

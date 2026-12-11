@@ -452,7 +452,8 @@ crossword export GRID_FILE -f/--format {html|json} -o/--output PATH [-t/--title 
 | `--allow-nonstandard` | flag | off | — |
 
 `json` writes `size`, `grid`, `numbering` (clue numbers keyed `"row,col"`) and the input's `clues` (`{}` when it
-has none), in that key order: the file the web app's Import reads back. An invalid `clues` map exits `1` with
+has none), in that key order, then the input's `theme` unchanged when it has one: the file the web app's Import
+reads back. An invalid `clues` map, or a `theme` that is not an object (`null` included), exits `1` with
 `Error: <message>` on stderr. The web app's JSON export is this command, through `POST /api/grid/export`.
 
 **[?]** No other export formats (PDF, `.puz`) exist in the current CLI. If PDF/`.puz` support is planned, that
@@ -471,8 +472,8 @@ The web app's Import check (#114). Always prints one JSON object.
 
 | Outcome | Exit | Output |
 |---|---|---|
-| Accepted | `0` | `{"success": true, "size", "grid", ["clues"]}`: empty cells as `.`; `clues` exactly as the file had it (`null` included), present only when the file has the key, and not checked |
-| Refused | `1` | `{"success": false, "error": "<message>"}`: malformed JSON, not an object, missing `size` or `grid`, `size` not an integer from 3 to 25, a grid that is not `size` rows of `size` cells, or a cell other than `#`, `.`, `""` or one letter A-Z |
+| Accepted | `0` | `{"success": true, "size", "grid", ["clues"], ["theme"]}`: empty cells as `.`; `clues` exactly as the file had it (`null` included), present only when the file has the key, and not checked; `theme` unchanged, present only when the file has the key |
+| Refused | `1` | `{"success": false, "error": "<message>"}`: malformed JSON, not an object, missing `size` or `grid`, `size` not an integer from 3 to 25, a grid that is not `size` rows of `size` cells, a cell other than `#`, `.`, `""` or one letter A-Z, or a `theme` that is not an object (`null` included): `Invalid grid data: "theme" must be an object` |
 
 The web app checks the carried `clues` with `clues check` after its replacement confirm. The rules are in
 `cli/src/core/grid_file.py`.
@@ -766,6 +767,12 @@ letters when the clue was written (`A`–`Z`, `?` for an empty square). `fill` c
 unchanged into its output and into any pause state; `new` and `import-nyt` write none. `crossword clues check`
 validates the map and reports each clue's status. Rules: clue-authoring spec section 3.
 
+**[SPEC]** Optional key `"theme": {...}`, the theme set the constructor is developing (milestone-1 spec,
+section 3, Decision 1); the interface writes `{"entries": [{"text": "TINAFEY"}, ...]}`. `fill` carries the input
+file's `theme` unchanged into its output and into any pause state and never inspects it; `new` and
+`import-nyt` write none. `import-grid` and `export --format json` accept an object and refuse anything else
+(`null` included). Rules: milestone-1 spec, section 3.
+
 **[SPEC]** Optional key `"locked": [[row, col], ...]` (zero-based cells). On a
 fresh `fill` run the lock set is: with `--lock-filled` (the default) and a
 `"locked"` key, exactly the listed cells (`"locked": []` locks nothing); with
@@ -831,7 +838,8 @@ implements and has been removed rather than corrected.
 **[SPEC]** If the grid file had a `clues` map, every pause state saved on the `fill` path stores it as
 `metadata["clues"]` (the solver never reads it), and `resume` and `fill --resume` write it into their output and
 into any pause state they save. With `--resume`, the saved state is authoritative: the `clues` of a grid file
-also given are not read. A state with no `clues` gives output with none.
+also given are not read. A state with no `clues` gives output with none. The grid file's `theme` rides the same
+way, as `metadata["theme"]` (milestone-1 spec, section 3, Decision 2).
 
 **[SPEC]** `fill` takes `--state-dir` and `--pause-flag-dir` options (verified
 in `python -m cli.src.cli fill --help` and `the `--state-dir` / `--pause-flag-dir` option declarations in `cli.py``), which override

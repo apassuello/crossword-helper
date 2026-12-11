@@ -286,6 +286,25 @@ def test_fill_carries_theme_and_clues_together(tmp_path):
 # --- new, import-nyt: write no theme -----------------------------------------
 
 
+def test_fill_of_a_full_grid_writes_the_input_theme_and_clues(tmp_path):
+    # The nothing-to-fill save: a grid with no empty square returns before any engine runs,
+    # through its own write, which must carry like every other `fill` write (Decision 2).
+    grid_file = tmp_path / "grid.json"
+    full = [list("CAT"), list("ARE"), list("TEN")]
+    grid_file.write_text(json.dumps({"size": 3, "grid": full, "theme": THEME, "clues": None}))
+    out_file = tmp_path / "out.json"
+
+    proc = run_cli(fill_args(grid_file, "-o", str(out_file)))
+
+    assert proc.returncode == 0, proc.stderr[-800:]
+    data = json.loads(out_file.read_text())
+    assert data["grid"] == full
+    assert "theme" in data
+    assert data["theme"] == THEME
+    assert "clues" in data
+    assert data["clues"] is None
+
+
 def test_new_writes_no_theme_key(tmp_path):
     # Passes before the carry exists; fails if `new` emits a theme key.
     out_file = tmp_path / "new.json"

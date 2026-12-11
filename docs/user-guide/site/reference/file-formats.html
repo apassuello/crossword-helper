@@ -80,6 +80,11 @@
 <td>object</td>
 <td>Written by <code>Export</code> (<code>{}</code> when there are none): the clues you wrote, described below. Optional on import, where the app checks it</td>
 </tr>
+<tr>
+<td><code>theme</code></td>
+<td>object</td>
+<td>The theme set you are developing, described below. Optional; the command line keeps it, the app does not yet</td>
+</tr>
 </tbody>
 </table></div>
 <p>The importer rejects a missing <code>size</code> or <code>grid</code>, a size outside the range, a grid that is not <code>size</code> rows of
@@ -102,6 +107,16 @@ example <code>"RO?E"</code>).</p>
 <p>Whether a clue is current is worked out from the grid, never stored: it is stale when its entry's letters
 differ from <code>answer</code>, and orphaned when no entry of two or more letters starts at the key's square. A clue that
 breaks these rules, or whose key lies outside the grid, stops the import. See <a href="../how-to/write-clues.html">Write clues</a>.</p>
+<h3 id="the-theme-object">The <code>theme</code> object</h3>
+<p>The theme words for this grid: their texts, with no positions. Its shape is <code>entries</code>, a list with one
+<code>{"text": ...}</code> object per word.</p>
+<pre><code class="language-json">&quot;theme&quot;: {&quot;entries&quot;: [{&quot;text&quot;: &quot;TINAFEY&quot;}, {&quot;text&quot;: &quot;AMYPOEHLER&quot;}]}
+</code></pre>
+<p>Nothing reads <code>theme</code> while the CLI fills a grid: <code>fill</code> writes it back unchanged to every file it saves,
+including a pause state, and a resume keeps the pause state's value. The CLI's <code>import-grid</code> and
+<code>export --format json</code> accept a <code>theme</code> that is an object and stop on anything else (<code>null</code>, a list, a string
+or a number) with <code>Invalid grid data: "theme" must be an object</code>; a file with no <code>theme</code> gives a document with
+none. The app's Import and Export tools do not read or write <code>theme</code> yet. Rules: milestone-1 spec, section 3.</p>
 <h2 id="html-export">HTML export</h2>
 <p>Written by <code>Export</code> with <code>HTML (printable)</code> as <code>crossword.html</code>: a single web page headed <code>Crossword Puzzle</code>
 holding one table. Each white square is a cell showing its clue number (small, top left) and its letter;
@@ -222,7 +237,7 @@ lists are read-only.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#grid-file-json">Grid file (JSON)</a><ul><li><a href="#the-clues-object">The clues object</a></li></ul></li><li><a href="#html-export">HTML export</a></li><li><a href="#text-export">Text export</a></li><li><a href="#theme-word-file">Theme word file</a></li><li><a href="#word-list-file">Word list file</a></li><li><a href="#saved-grids">Saved grids</a></li></ul>
+    <ul><li><a href="#grid-file-json">Grid file (JSON)</a><ul><li><a href="#the-clues-object">The clues object</a></li><li><a href="#the-theme-object">The theme object</a></li></ul></li><li><a href="#html-export">HTML export</a></li><li><a href="#text-export">Text export</a></li><li><a href="#theme-word-file">Theme word file</a></li><li><a href="#word-list-file">Word list file</a></li><li><a href="#saved-grids">Saved grids</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

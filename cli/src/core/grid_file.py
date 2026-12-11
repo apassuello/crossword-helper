@@ -13,6 +13,12 @@ set) and the order of the exported document's keys.
 Implements Decision 7 (clue-authoring spec 0.1.4, section 1) as amended by #114: clue
 validation stays with ``clues check`` after the replacement confirm (spec section 3.5),
 so ``read_grid_document`` carries ``clues`` through unchecked.
+
+Implements Decision 3 (milestone-1 spec, section 3): ``theme``, the theme set the interface
+saves with the grid, is the one optional field the importer and the exporter check. Each
+accepts an object and refuses anything else (``null`` included); a file without the key gets
+no key. ``fill`` carries ``theme`` and never inspects it (Decision 2); that carry is
+``clues.CARRIED_KEYS``, and these two functions are not part of it.
 """
 
 from typing import Any, Dict
@@ -29,8 +35,19 @@ IMPORT_MAX_SIZE = 25
 _CELLS = frozenset("#.") | frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ") | {""}
 
 
+# Stands for "the input has no `theme` key" in `write_grid_document`, where None is no answer:
+# a `theme` holding null is refused, not omitted.
+NO_THEME: Any = object()
+
+
 class GridFileError(ValueError):
-    """An imported grid file that the importer refuses. The message is shown to the user."""
+    """A grid file that the importer or the exporter refuses. The message is shown to the user."""
+
+
+def _check_theme(theme: Any) -> None:
+    """Decision 3 (milestone-1 spec, section 3): a `theme` is an object, or the file is refused."""
+    if not isinstance(theme, dict):
+        raise GridFileError('Invalid grid data: "theme" must be an object')
 
 
 def read_grid_document(data: Any) -> Dict[str, Any]:
@@ -39,7 +56,9 @@ def read_grid_document(data: Any) -> Dict[str, Any]:
 
     Returns ``{"size", "grid"}`` with every empty cell written ``"."``, plus ``"clues"``
     exactly as the file had it (``None`` included) when the file has that key: whether
-    the key is present is what decides the clue check (spec section 3.5).
+    the key is present is what decides the clue check (spec section 3.5). Also ``"theme"``,
+    unchanged, when the file has that key and it is an object (Decision 3, milestone-1
+    spec, section 3).
 
     Raises:
         GridFileError: naming the first rule the file breaks.
@@ -73,26 +92,37 @@ def read_grid_document(data: Any) -> Dict[str, Any]:
     document: Dict[str, Any] = {"size": size, "grid": grid.to_dict()["grid"]}
     if "clues" in data:
         document["clues"] = data["clues"]
+    if "theme" in data:
+        _check_theme(data["theme"])
+        document["theme"] = data["theme"]
     return document
 
 
-def write_grid_document(grid: Grid, clues: Any) -> Dict[str, Any]:
+def write_grid_document(grid: Grid, clues: Any, theme: Any = NO_THEME) -> Dict[str, Any]:
     """
-    The exported grid file for ``grid`` and its clue map.
+    The exported grid file for ``grid``, its clue map and its theme set.
 
     Keys in the order the browser's export wrote them: ``size``, ``grid``, ``numbering``
     (clue numbers keyed ``"row,col"``, from ``GridNumbering.auto_number``) and ``clues``,
-    which is always written, ``{}`` when there are none (spec section 3.5).
+    which is always written, ``{}`` when there are none (spec section 3.5). Then ``theme``,
+    unchanged, only when one is given (Decision 3, milestone-1 spec, section 3): the default
+    ``NO_THEME`` writes no key.
 
     Raises:
         CluesError: if ``clues`` is not a valid clue map for the grid.
+        GridFileError: if ``theme`` is given and is not an object.
     """
     clues = {} if clues is None else clues
     validate_clues(clues, grid.size)
+    if theme is not NO_THEME:
+        _check_theme(theme)
     numbering = GridNumbering.auto_number(grid)
-    return {
+    document = {
         "size": int(grid.size),
         "grid": grid.to_dict()["grid"],
         "numbering": {f"{row},{col}": n for (row, col), n in sorted(numbering.items())},
         "clues": clues,
     }
+    if theme is not NO_THEME:
+        document["theme"] = theme
+    return document
