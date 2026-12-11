@@ -33,7 +33,7 @@ What each control in the web app is called, what it does, and its default. For i
 | Control | What it does |
 |---|---|
 | `Black square` | Toggles the selected square between black and white. Turning a square black erases its letter, and with Symmetry on the mirror square's letter too (`Undo` restores them). Disabled with no selection or when the square cannot be changed (theme-locked) |
-| `New grid`: `11×11`, `15×15`, `21×21` | Starts an empty grid of that size. Asks `Replace the current grid? Unsaved changes are lost.` (`Replace`) if the grid has letters, black squares or clues |
+| `New grid`: `11×11`, `15×15`, `21×21` | Starts an empty grid of that size. Asks `Replace the current grid? Unsaved changes are lost.` (`Replace`) if the grid has letters, black squares, clues or loaded theme words |
 | `Saved grids` > `Open saved` | Lists your saved grids, each with size, save time, `Open` and `Delete` (`Delete "<name>"?` asks first) |
 
 The app opens with an empty 15×15 grid.
@@ -107,7 +107,7 @@ The fields, `Keep` and `Delete` are disabled while autofill runs.
 | `Upload File` | Choose a `.json` file |
 | `Paste JSON` | `Paste JSON Data` field and `Validate JSON` |
 | `Preview` | Statistics for the grid about to be imported |
-| `Import Grid`, `Clear` | Import it (after the replace confirm, if the grid has letters, black squares or clues) or discard the preview. A file with a `clues` entry has its clues checked first; a clue that breaks the rules stops the import with a message |
+| `Import Grid`, `Clear` | Import it (after the replace confirm, if the grid has letters, black squares, clues or loaded theme words) or discard the preview. A file with a `clues` entry has its clues checked first; a clue that breaks the rules stops the import with a message |
 
 ## Export tool
 
