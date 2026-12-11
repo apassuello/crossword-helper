@@ -116,7 +116,8 @@ breaks these rules, or whose key lies outside the grid, stops the import. See <a
 including a pause state, and a resume keeps the pause state's value. The CLI's <code>import-grid</code> and
 <code>export --format json</code> accept a <code>theme</code> that is an object and stop on anything else (<code>null</code>, a list, a string
 or a number) with <code>Invalid grid data: "theme" must be an object</code>; a file with no <code>theme</code> gives a document with
-none. The app's Import and Export tools do not read or write <code>theme</code> yet. Rules: milestone-1 spec, section 3.</p>
+none. The app's Import tool runs <code>import-grid</code>, so it refuses such a file too, but neither the Import nor the
+Export tool keeps <code>theme</code> yet. Rules: milestone-1 spec, section 3.</p>
 <h2 id="html-export">HTML export</h2>
 <p>Written by <code>Export</code> with <code>HTML (printable)</code> as <code>crossword.html</code>: a single web page headed <code>Crossword Puzzle</code>
 holding one table. Each white square is a cell showing its clue number (small, top left) and its letter;

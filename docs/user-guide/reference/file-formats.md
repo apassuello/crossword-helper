@@ -56,7 +56,8 @@ Nothing reads `theme` while the CLI fills a grid: `fill` writes it back unchange
 including a pause state, and a resume keeps the pause state's value. The CLI's `import-grid` and
 `export --format json` accept a `theme` that is an object and stop on anything else (`null`, a list, a string
 or a number) with `Invalid grid data: "theme" must be an object`; a file with no `theme` gives a document with
-none. The app's Import and Export tools do not read or write `theme` yet. Rules: milestone-1 spec, section 3.
+none. The app's Import tool runs `import-grid`, so it refuses such a file too, but neither the Import nor the
+Export tool keeps `theme` yet. Rules: milestone-1 spec, section 3.
 
 ## HTML export
 
