@@ -64,8 +64,9 @@ on the `buildbox` remote for review, and hands the owner the GitHub push.
 **Files:**
 - Modify: `cli/src/core/clues.py` (`carry_clues`, `engine_clues`, `store_carried_clues`, `NULL_CLUES`)
 - Modify: `cli/src/core/grid_file.py` (`read_grid_document`, `write_grid_document`)
-- Modify: `cli/src/cli.py` (the `fill`, `resume`, `export` and `import_grid` commands and the resume helper
-  that calls `carry_clues`)
+- Modify: `cli/src/cli.py` (the `fill`, `resume`, `export` and `import_grid` commands, the resume helper
+  that calls `carry_clues`, and `_save_degenerate_pause_state`, which saves the pause state of a repair,
+  beam or hybrid fill and today writes `clues` into its metadata by hand)
 - Modify: `cli/src/fill/autofill.py` (the `carried_clues` attribute and the call to `store_carried_clues`)
 - Test: `cli/tests/unit/test_clues_carry.py`, `cli/tests/unit/test_grid_file.py`,
   `cli/tests/integration/test_clues_pause_resume.py`
@@ -112,12 +113,21 @@ choice. Adding a later field to the carry must need no edit outside that tuple.
 | `fill`, in place | key absent | the file has no `theme` key |
 | `fill -o out.json` | `null` | `out.json`'s `theme` is `null` |
 | `fill -o out.json` | `"x"` | `out.json`'s `theme` is `"x"` |
-| pause, then `resume` | `THEME` | the pause state and the resumed output both hold `THEME` |
-| pause, then `fill --resume` | `THEME` | the resumed output holds `THEME` |
+| pause, then `resume`, once each with `--algorithm trie`, `repair`, `beam` | `THEME` | the pause state and the resumed output both hold `THEME` |
+| pause, then `fill --resume`, once each with `--algorithm trie`, `repair`, `beam` | `THEME` | the resumed output holds `THEME` |
+| `--algorithm trie` pause, then `resume` | `null` | the pause state and the resumed output hold `null` |
+| `--algorithm repair` pause, then `resume` | `null`, `[]`, `"x"`, `{}` | the pause state and the resumed output hold the value unchanged |
+| `--algorithm trie` pause and `--algorithm repair` pause, then `resume` | key absent | neither the pause state nor the resumed output has a `theme` key |
+| a resumed fill that pauses again, by `resume` and by `fill --resume` | `THEME` | the second pause state holds `THEME` |
+| `fill --resume` given a grid file whose `theme` is `{"entries": []}` | state holds `THEME` | the resumed output holds `THEME` |
+| `resume` from a CSP-type and from a beam-type state whose metadata holds `theme` | `THEME` | the output holds `THEME` |
+| `resume` from a CSP-type and from a beam-type state whose metadata has no `theme` | key absent | the output has no `theme` key |
 | `export --format json` | `THEME` | keys in order `size`, `grid`, `numbering`, `clues`, `theme`; `theme` equals `THEME` |
+| `export --format json` | `{}` | `theme` is written last and equals `{}` |
 | `export --format json` | key absent | keys `size`, `grid`, `numbering`, `clues` |
 | `export --format json` | `null`, `[]`, `"x"` | exit status 1; standard error holds `Invalid grid data: "theme" must be an object` |
 | `import-grid` | `THEME` | `{"success": true, …, "theme": THEME}` |
+| `import-grid` | `{}` | `{"success": true, …, "theme": {}}` |
 | `import-grid` | key absent | no `theme` key in the output |
 | `import-grid` | `null`, `[]`, `"x"`, `3` | `{"success": false, "error": "Invalid grid data: \"theme\" must be an object"}` |
 | `new` | none | the file has no `theme` key |
@@ -130,16 +140,17 @@ tests there do. Do not copy test code from this plan: there is none.
 
 - [ ] **Step 2: Run them and confirm they fail for the right reason**
 
-Run: `pytest cli/tests/unit/test_clues_carry.py cli/tests/unit/test_grid_file.py` and
-`pytest -m slow cli/tests/integration/test_clues_pause_resume.py`
+Run: `pytest -m "slow or not slow" cli/tests/unit/test_clues_carry.py cli/tests/unit/test_grid_file.py cli/tests/integration/test_clues_pause_resume.py`
+(`pytest.ini` deselects `slow` by default, and `-m slow` alone deselects the unmarked tests of the pause file.)
 Expected: the new cases fail because `theme` is dropped or not refused; every existing case passes.
 
 - [ ] **Step 3: Implement**
 
 - [ ] **Step 4: Run them, then prove the carry test**
 
-Run the two commands of Step 2. Expected: all pass. Then remove `"theme"` from `CARRIED_KEYS`, run again,
-confirm the `fill` and pause rows fail at their own assertions, and restore it.
+Run the command of Step 2. Expected: all pass. Then remove `"theme"` from `CARRIED_KEYS`, run again,
+confirm the `fill` and pause rows fail at their own assertions for each of `trie`, `repair` and `beam` (a
+pause row that stays green means a writer carries `theme` outside the tuple), and restore it.
 
 - [ ] **Step 5: Update the three documents and commit**
 
