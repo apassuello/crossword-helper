@@ -13,6 +13,7 @@ Written by `Export` with `JSON (for reimport)` as `crossword.json`; read by the 
 | `grid` | list of `size` lists of `size` strings | One string per square: `#` black, `.` empty, or a letter A-Z |
 | `numbering` | object | Written by `Export`: clue numbers keyed by `"row,col"` (counted from 0). Optional on import |
 | `clues` | object | Written by `Export` (`{}` when there are none): the clues you wrote, described below. Optional on import, where the app checks it |
+| `theme` | object | The theme set you are developing, described below. Optional; the command line keeps it, the app does not yet |
 
 The importer rejects a missing `size` or `grid`, a size outside the range, a grid that is not `size` rows of
 `size` cells, and any cell that is not a string equal to `#`, `.`, an empty string or one letter A-Z. An empty
@@ -41,6 +42,21 @@ example `"RO?E"`).
 Whether a clue is current is worked out from the grid, never stored: it is stale when its entry's letters
 differ from `answer`, and orphaned when no entry of two or more letters starts at the key's square. A clue that
 breaks these rules, or whose key lies outside the grid, stops the import. See [Write clues](../how-to/write-clues.md).
+
+### The `theme` object
+
+The theme words for this grid: their texts, with no positions. Its shape is `entries`, a list with one
+`{"text": ...}` object per word.
+
+```json
+"theme": {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
+```
+
+Nothing reads `theme` while the CLI fills a grid: `fill` writes it back unchanged to every file it saves,
+including a pause state, and a resume keeps the pause state's value. The CLI's `import-grid` and
+`export --format json` accept a `theme` that is an object and stop on anything else (`null`, a list, a string
+or a number) with `Invalid grid data: "theme" must be an object`; a file with no `theme` gives a document with
+none. The app's Import and Export tools do not read or write `theme` yet. Rules: milestone-1 spec, section 3.
 
 ## HTML export
 
