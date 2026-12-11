@@ -118,7 +118,8 @@ choice. Adding a later field to the carry must need no edit outside that tuple.
 | `--algorithm trie` pause, then `resume` | `null` | the pause state and the resumed output hold `null` |
 | `--algorithm repair` pause, then `resume` | `null`, `[]`, `"x"`, `{}` | the pause state and the resumed output hold the value unchanged |
 | `--algorithm trie` pause and `--algorithm repair` pause, then `resume` | key absent | neither the pause state nor the resumed output has a `theme` key |
-| a resumed fill that pauses again, by `resume` and by `fill --resume` | `THEME` | the second pause state holds `THEME` |
+| `resume` of a `--algorithm trie` pause that pauses again | `THEME`, `null` | the second pause state holds the value unchanged |
+| `fill --resume` of a `--algorithm repair` pause that pauses again | `THEME` | the second pause state holds `THEME` |
 | `fill --resume` given a grid file whose `theme` is `{"entries": []}` | state holds `THEME` | the resumed output holds `THEME` |
 | `resume` from a CSP-type and from a beam-type state whose metadata holds `theme` | `THEME` | the output holds `THEME` |
 | `resume` from a CSP-type and from a beam-type state whose metadata has no `theme` | key absent | the output has no `theme` key |
@@ -149,8 +150,11 @@ Expected: the new cases fail because `theme` is dropped or not refused; every ex
 - [ ] **Step 4: Run them, then prove the carry test**
 
 Run the command of Step 2. Expected: all pass. Then remove `"theme"` from `CARRIED_KEYS`, run again,
-confirm the `fill` and pause rows fail at their own assertions for each of `trie`, `repair` and `beam` (a
-pause row that stays green means a writer carries `theme` outside the tuple), and restore it.
+confirm that every `fill`, pause and resume row whose input holds a `theme` key fails at its own assertion,
+for each of `trie`, `repair` and `beam` (such a row that stays green means a writer carries `theme` outside
+the tuple; rows whose input has no `theme` key stay green, correctly), and restore it. The rows that pass
+before any code is written (every key-absent row, `new`, `import-nyt`) are proved the same way, each by a
+mutant in which the writer that row names emits a `theme` key unconditionally.
 
 - [ ] **Step 5: Update the three documents and commit**
 
