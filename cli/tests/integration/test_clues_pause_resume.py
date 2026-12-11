@@ -23,6 +23,10 @@ Every real-pause test names its algorithm explicitly. Every end-to-end test
 checks the pause state's ``metadata["clues"]`` as well as the resumed file.
 ``clues`` are compared by equality with the value written into the input; no
 statuses are asserted. "No clues" means the key is absent, not ``{}``.
+
+The same file covers ``theme`` (milestone-1 spec, section 3, Decision 2): each pause state and
+each resumed file carries the input's ``theme`` exactly as it came, and "no theme" means the key
+is absent.
 """
 
 import gzip
@@ -49,6 +53,9 @@ CLUES = {
     "5,5,across": {"text": "Orphaned once the grid is filled in", "answer": "XY"},
 }
 OTHER_CLUES = {"0,0,across": {"text": "From a different file", "answer": "AB"}}
+
+# The theme set the interface writes (milestone-1 spec, section 3, Decision 1).
+THEME = {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
 
 TASK_ID = "clues_task"
 # fill and resume reject a timeout under 10 s; a resumed blank 11x11 does not finish in it.
@@ -161,12 +168,18 @@ class Paused:
 
 
 NO_CLUES = object()  # pause_real_fill(clues=NO_CLUES) writes a grid file with no `clues` key
+NO_THEME = object()  # pause_real_fill(theme=NO_THEME) writes a grid file with no `theme` key
 
 
-def pause_real_fill(root, algorithm, human_mode=False, clues=CLUES):
-    """Run a real `fill --algorithm <algorithm>` carrying `clues` and pause it."""
+def pause_real_fill(root, algorithm, human_mode=False, clues=CLUES, theme=THEME):
+    """Run a real `fill --algorithm <algorithm>` carrying `clues` and `theme` and pause it."""
     paused = Paused(root, algorithm)
-    write_grid(paused.grid_file, algorithm, **({} if clues is NO_CLUES else {"clues": clues}))
+    extra = {}
+    if clues is not NO_CLUES:
+        extra["clues"] = clues
+    if theme is not NO_THEME:
+        extra["theme"] = theme
+    write_grid(paused.grid_file, algorithm, **extra)
     cmd = [
         sys.executable,
         "-m",
@@ -250,6 +263,21 @@ def fill_resume_cmd(paused, out_file, *, grid_file=None, state_dir=None, flags_d
         "--json-output",
         *extra,
     ]
+
+
+def assert_theme_carried(container, expected, what):
+    """`theme` is present, then equal to `expected` (a dropped key fails on the first line)."""
+    assert "theme" in container, f"{what}: theme was dropped"
+    assert container["theme"] == expected, f"{what}: theme was changed to {container['theme']!r}"
+
+
+def rewrite_state_theme(state_file, value):
+    """Set the pause state's metadata["theme"], so a resume test does not depend on the first pause."""
+    envelope = read_envelope(state_file)
+    envelope["metadata"]["theme"] = value
+    with gzip.open(state_file, "wt", encoding="utf-8") as f:
+        json.dump(envelope, f)
+    assert_theme_carried(read_envelope(state_file)["metadata"], value, "rewritten state")
 
 
 def copy_state_dir(paused, tmp_path):
@@ -726,3 +754,270 @@ def test_beam_state_resumed_with_trie_and_paused_again_keeps_the_clues(tmp_path,
     assert envelope["algorithm"] == "csp"  # the CSP engine's save replaced the beam state
     assert envelope["metadata"].get("clues", "ABSENT") == value
     assert json.loads(small.out_file.read_text()).get("clues", "ABSENT") == value
+
+
+# =============================================================================
+# theme (milestone-1 spec, section 3, Decision 2): the same save sites, the same
+# resume paths. The shared paused fills above carry THEME next to CLUES, so one
+# real pause per algorithm serves both keys.
+# =============================================================================
+
+
+# --- real fill -> pause: each pause state carries the theme ------------------
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("algorithm", ["trie", "repair", "beam"])
+def test_pause_state_carries_theme(paused_fill, algorithm):
+    paused = paused_fill(algorithm)
+
+    envelope = read_envelope(paused.state_file)
+    assert envelope["algorithm"] == SAVE_SITES[algorithm][0]
+    assert envelope["metadata"]["algorithm"] == algorithm
+    assert_theme_carried(envelope["metadata"], THEME, "pause state metadata")
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("algorithm", ["trie", "repair", "beam"])
+def test_paused_grid_file_carries_theme(paused_fill, algorithm):
+    paused = paused_fill(algorithm)
+
+    assert_theme_carried(json.loads(paused.paused_grid_file.read_text()), THEME, "paused grid file")
+
+
+@pytest.mark.slow
+def test_csp_pause_in_human_mode_writes_the_theme_back_into_the_input(tmp_path):
+    paused = pause_real_fill(tmp_path, "trie", human_mode=True)
+
+    data = json.loads(paused.grid_file.read_text())
+    assert any(cell != "." for row in data["grid"] for cell in row), "input file was not rewritten"
+    assert_theme_carried(data, THEME, "input file rewritten by the pause")
+    assert_theme_carried(read_envelope(paused.state_file)["metadata"], THEME, "pause state metadata")
+
+
+# --- real fill -> pause -> resume --------------------------------------------
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("algorithm", ["trie", "repair", "beam"])
+def test_resume_command_writes_the_theme_of_the_paused_fill(paused_fill, tmp_path, algorithm):
+    paused = paused_fill(algorithm)
+    out_file = tmp_path / "resumed.json"
+
+    proc = run_cli(resume_cmd(paused, out_file, extra=["-t", RESUME_TIMEOUT]))
+
+    assert proc.returncode == 0, diag(proc)
+    assert_theme_carried(read_envelope(paused.state_file)["metadata"], THEME, "pause state metadata")
+    assert_theme_carried(json.loads(out_file.read_text()), THEME, "resumed output")
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("algorithm", ["trie", "repair", "beam"])
+def test_fill_resume_writes_the_theme_of_the_paused_fill(paused_fill, tmp_path, algorithm):
+    paused = paused_fill(algorithm)
+    out_file = tmp_path / "resumed.json"
+
+    proc = run_cli(fill_resume_cmd(paused, out_file, extra=["-t", RESUME_TIMEOUT]))
+
+    assert proc.returncode == 0, diag(proc)
+    assert_theme_carried(read_envelope(paused.state_file)["metadata"], THEME, "pause state metadata")
+    assert_theme_carried(json.loads(out_file.read_text()), THEME, "resumed output")
+
+
+# --- the values other than a theme object ------------------------------------
+#
+# `fill` carries `theme` without inspecting it, so null and the non-objects that
+# import-grid refuses are carried as they came. null goes through the CSP engine's
+# own save (trie); the four values go through the CLI's degenerate save (repair).
+
+
+@pytest.mark.slow
+def test_null_theme_survives_the_csp_engines_pause_state_and_resume(tmp_path):
+    paused = pause_real_fill(tmp_path, "trie", theme=None)
+    assert json.loads(paused.grid_file.read_text())["theme"] is None  # the input does hold null
+    out_file = tmp_path / "resumed.json"
+
+    assert_theme_carried(read_envelope(paused.state_file)["metadata"], None, "pause state metadata")
+    assert_theme_carried(json.loads(paused.paused_grid_file.read_text()), None, "paused grid file")
+
+    proc = run_cli(resume_cmd(paused, out_file, extra=["-t", RESUME_TIMEOUT]))
+
+    assert proc.returncode == 0, diag(proc)
+    assert_theme_carried(json.loads(out_file.read_text()), None, "resumed output")
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("value", [None, [], "x", {}], ids=["null", "empty-list", "string", "empty-map"])
+def test_every_theme_value_survives_the_degenerate_pause_save_and_resume(tmp_path, value):
+    paused = pause_real_fill(tmp_path, "repair", theme=value)
+    assert json.loads(paused.grid_file.read_text()).get("theme", "ABSENT") == value
+    out_file = tmp_path / "resumed.json"
+
+    assert_theme_carried(read_envelope(paused.state_file)["metadata"], value, "pause state metadata")
+    assert_theme_carried(json.loads(paused.paused_grid_file.read_text()), value, "paused grid file")
+
+    proc = run_cli(resume_cmd(paused, out_file, extra=["-t", RESUME_TIMEOUT]))
+
+    assert proc.returncode == 0, diag(proc)
+    assert_theme_carried(json.loads(out_file.read_text()), value, "resumed output")
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("algorithm", ["trie", "repair"])
+def test_an_input_without_theme_gives_a_pause_state_and_resumed_file_without_one(tmp_path, algorithm):
+    # Passes before the carry exists; fails if either save site (the CSP engine's, the CLI's
+    # degenerate one) or the resume writes a theme key the input did not have.
+    paused = pause_real_fill(tmp_path, algorithm, theme=NO_THEME)
+    out_file = tmp_path / "resumed.json"
+    assert "theme" not in json.loads(paused.grid_file.read_text())
+
+    assert "theme" not in read_envelope(paused.state_file)["metadata"]
+    assert "theme" not in json.loads(paused.paused_grid_file.read_text())
+
+    proc = run_cli(resume_cmd(paused, out_file, extra=["-t", RESUME_TIMEOUT]))
+
+    assert proc.returncode == 0, diag(proc)
+    assert "theme" not in json.loads(out_file.read_text())
+
+
+# --- a resumed run that pauses again keeps the theme -------------------------
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("value", [THEME, None], ids=["theme-set", "null"])
+def test_resume_command_pausing_again_saves_a_state_with_the_theme(paused_fill, tmp_path, value):
+    # The first state is the real CSP pause with its metadata["theme"] set to `value`, so
+    # this row tests the resume's own save and not the first pause's.
+    paused = paused_fill("trie")
+    state_dir = copy_state_dir(paused, tmp_path)
+    state_file = state_dir / f"{TASK_ID}.json.gz"
+    rewrite_state_theme(state_file, value)
+    flags_dir = tmp_path / "flags"
+    out_file = tmp_path / "resumed.json"
+    args = resume_cmd(paused, out_file, state_dir=state_dir, flags_dir=flags_dir, extra=["-t", "120"])
+    args[1] = str(state_file)  # resume_cmd names paused.state_file, the original
+    cmd = [sys.executable, "-m", "cli.src.cli", *args]
+    before = state_file.stat().st_mtime_ns
+
+    proc, stdout, stderr = run_until_paused(cmd, flags_dir, TASK_ID, "sleep")
+
+    assert proc.returncode == 0, f"stderr tail:\n{stderr[-800:]}\nstdout tail:\n{stdout[-400:]}"
+    assert json.loads(stdout.strip().splitlines()[-1])["paused"] is True, stdout[-400:]
+    assert state_file.stat().st_mtime_ns != before, "the resumed run did not save a new pause state"
+    assert_theme_carried(json.loads(out_file.read_text()), value, "paused-again output")
+    assert_theme_carried(read_envelope(state_file)["metadata"], value, "paused-again state metadata")
+
+
+@pytest.mark.slow
+def test_fill_resume_pausing_again_saves_a_state_with_the_theme(paused_fill, tmp_path):
+    # repair: its paused-again state is written by the CLI's degenerate save, the other
+    # save site a resumed run reaches.
+    paused = paused_fill("repair")
+    state_dir = copy_state_dir(paused, tmp_path)
+    state_file = state_dir / f"{TASK_ID}.json.gz"
+    rewrite_state_theme(state_file, THEME)
+    flags_dir = tmp_path / "flags"
+    out_file = tmp_path / "resumed.json"
+    args = fill_resume_cmd(paused, out_file, state_dir=state_dir, flags_dir=flags_dir, extra=["-t", "120"])
+    args[args.index("--resume") + 1] = str(state_file)
+    cmd = [sys.executable, "-m", "cli.src.cli", *args]
+    before = state_file.stat().st_mtime_ns
+
+    proc, stdout, stderr = run_until_paused(cmd, flags_dir, TASK_ID, "immediate")
+
+    assert proc.returncode == 0, f"stderr tail:\n{stderr[-800:]}\nstdout tail:\n{stdout[-400:]}"
+    assert json.loads(stdout.strip().splitlines()[-1])["paused"] is True, stdout[-400:]
+    assert state_file.stat().st_mtime_ns != before, "the resumed run did not save a new pause state"
+    assert_theme_carried(json.loads(out_file.read_text()), THEME, "paused-again output")
+    assert_theme_carried(read_envelope(state_file)["metadata"], THEME, "paused-again state metadata")
+
+
+# --- hand-built states: the load side, fast ----------------------------------
+
+
+@pytest.mark.parametrize("command", ["resume", "fill --resume"])
+def test_csp_state_with_theme_gives_resumed_output_with_the_theme(tmp_path, command):
+    small = SmallState(tmp_path)
+    state_file = save_small_csp_state(small.state_dir, theme=THEME)
+    assert_theme_carried(read_envelope(state_file)["metadata"], THEME, "the hand-built state")
+    args = small.resume_args(state_file) if command == "resume" else small.fill_resume_args(state_file)
+
+    proc = run_cli(args)
+
+    assert proc.returncode == 0, diag(proc)
+    data = json.loads(small.out_file.read_text())
+    assert_resumed_grid(data)
+    assert_theme_carried(data, THEME, "resumed output")
+
+
+def test_resume_command_reads_theme_from_a_beam_type_state_metadata(tmp_path):
+    small = SmallState(tmp_path)
+    state_file = save_small_beam_state(small.state_dir, theme=THEME)
+    assert read_envelope(state_file)["algorithm"] == "beam"  # the fixture is beam-type
+
+    proc = run_cli(small.resume_args(state_file))
+
+    assert proc.returncode == 0, diag(proc)
+    data = json.loads(small.out_file.read_text())
+    assert_resumed_grid(data)
+    assert_theme_carried(data, THEME, "resumed output")
+
+
+def test_fill_resume_given_a_grid_file_with_another_theme_writes_the_states_theme(tmp_path):
+    small = SmallState(tmp_path)
+    state_file = save_small_csp_state(small.state_dir, theme=THEME)
+    other_grid = tmp_path / "other.json"
+    other_grid.write_text(json.dumps({"size": 11, "grid": two_block_grid().to_dict()["grid"], "theme": {"entries": []}}))
+
+    proc = run_cli(small.fill_resume_args(state_file, grid_file=other_grid))
+
+    assert proc.returncode == 0, diag(proc)
+    data = json.loads(small.out_file.read_text())
+    assert_resumed_grid(data)
+    assert_theme_carried(data, THEME, "resumed output")
+
+
+def test_fill_resume_with_a_grid_file_but_a_state_without_theme_writes_no_theme(tmp_path):
+    # The grid file's theme is not read, so it cannot stand in for a missing state value.
+    # Passes before the carry exists; fails if a resume takes `theme` from the grid file.
+    small = SmallState(tmp_path)
+    state_file = save_small_csp_state(small.state_dir)
+    other_grid = tmp_path / "other.json"
+    other_grid.write_text(json.dumps({"size": 11, "grid": two_block_grid().to_dict()["grid"], "theme": THEME}))
+
+    proc = run_cli(small.fill_resume_args(state_file, grid_file=other_grid))
+
+    assert proc.returncode == 0, diag(proc)
+    data = json.loads(small.out_file.read_text())
+    assert_resumed_grid(data)
+    assert "theme" not in data
+
+
+@pytest.mark.parametrize("command", ["resume", "fill --resume"])
+def test_csp_state_without_theme_gives_resumed_output_without_a_theme_key(tmp_path, command):
+    # Passes before the carry exists; fails if a resume from a CSP-type state writes a theme key.
+    small = SmallState(tmp_path)
+    state_file = save_small_csp_state(small.state_dir)
+    assert "theme" not in read_envelope(state_file)["metadata"]
+    args = small.resume_args(state_file) if command == "resume" else small.fill_resume_args(state_file)
+
+    proc = run_cli(args)
+
+    assert proc.returncode == 0, diag(proc)
+    data = json.loads(small.out_file.read_text())
+    assert_resumed_grid(data)
+    assert "theme" not in data
+
+
+def test_beam_type_state_without_theme_gives_resumed_output_without_a_theme_key(tmp_path):
+    # Passes before the carry exists; fails if a resume from a beam-type state writes a theme key.
+    small = SmallState(tmp_path)
+    state_file = save_small_beam_state(small.state_dir)
+    assert "theme" not in read_envelope(state_file)["metadata"]
+
+    proc = run_cli(small.resume_args(state_file))
+
+    assert proc.returncode == 0, diag(proc)
+    data = json.loads(small.out_file.read_text())
+    assert_resumed_grid(data)
+    assert "theme" not in data

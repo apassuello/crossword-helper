@@ -6,6 +6,10 @@ The import rules are the ones ``docs/user-guide/reference/file-formats.md`` stat
 the Import tool, which the browser enforced before #114 moved them here. Each refusal
 row is a file that ``Grid.from_dict`` alone would accept or crash on, or a rule it does
 not have, so the rows pin what this module adds.
+
+``theme`` (milestone-1 spec, section 3, Decision 3): ``import-grid`` puts an object ``theme``
+in its output and refuses ``null`` or a non-object; ``export --format json`` writes an object
+``theme`` after ``clues`` and refuses the others; neither adds the key when the file has none.
 """
 
 import json
@@ -27,6 +31,13 @@ def _grid(size, cell="."):
 
 CAT = {"size": 3, "grid": [["C", "A", "T"], ["", "#", "."], [".", ".", "."]]}
 
+# The theme set the interface writes (milestone-1 spec, section 3, Decision 1).
+THEME = {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
+THEME_REFUSAL = 'Invalid grid data: "theme" must be an object'
+# The values the table calls refused: null, and the non-objects `[]`, `"x"` and `3`.
+NOT_A_THEME_OBJECT = [None, [], "x", 3]
+NOT_A_THEME_OBJECT_IDS = ["null", "empty-list", "string", "number"]
+
 
 class TestReadGridDocument:
     def test_a_valid_file_comes_back_with_empty_cells_as_dots(self):
@@ -46,6 +57,21 @@ class TestReadGridDocument:
 
     def test_no_clues_key_gives_no_clues_key(self):
         assert "clues" not in read_grid_document(CAT)
+
+    @pytest.mark.parametrize("theme", [THEME, {}], ids=["theme-set", "empty-map"])
+    def test_an_object_theme_is_carried_unchanged(self, theme):
+        doc = read_grid_document({**CAT, "theme": theme})
+        assert "theme" in doc
+        assert doc["theme"] == theme
+
+    def test_no_theme_key_gives_no_theme_key(self):
+        assert "theme" not in read_grid_document(CAT)
+
+    @pytest.mark.parametrize("theme", NOT_A_THEME_OBJECT, ids=NOT_A_THEME_OBJECT_IDS)
+    def test_a_theme_that_is_not_an_object_is_refused(self, theme):
+        with pytest.raises(GridFileError) as ei:
+            read_grid_document({**CAT, "theme": theme})
+        assert THEME_REFUSAL in str(ei.value)
 
     @pytest.mark.parametrize("size", [IMPORT_MIN_SIZE, 11, 13, IMPORT_MAX_SIZE])
     def test_every_size_in_the_range_is_accepted(self, size):
@@ -126,6 +152,30 @@ class TestImportGridCommand:
             {"success": True, "size": 3, "grid": [["C", "A", "T"], [".", "#", "."], [".", ".", "."]], "clues": None},
         )
 
+    def test_an_object_theme_is_in_the_output_unchanged(self, tmp_path):
+        code, out = self._run(tmp_path, json.dumps({**CAT, "theme": THEME}))
+        assert (code, out["success"]) == (0, True)
+        assert "theme" in out
+        assert out["theme"] == THEME
+
+    def test_an_empty_object_theme_is_in_the_output(self, tmp_path):
+        code, out = self._run(tmp_path, json.dumps({**CAT, "theme": {}}))
+        assert (code, out["success"]) == (0, True)
+        assert "theme" in out
+        assert out["theme"] == {}
+
+    def test_no_theme_key_gives_no_theme_key_in_the_output(self, tmp_path):
+        # Passes before the carry exists; fails if import-grid emits a theme key of its own.
+        code, out = self._run(tmp_path, json.dumps(CAT))
+        assert (code, out["success"]) == (0, True)
+        assert "theme" not in out
+
+    @pytest.mark.parametrize("theme", NOT_A_THEME_OBJECT, ids=NOT_A_THEME_OBJECT_IDS)
+    def test_a_theme_that_is_not_an_object_is_refused_with_the_message(self, tmp_path, theme):
+        code, out = self._run(tmp_path, json.dumps({**CAT, "theme": theme}))
+        assert code == 1
+        assert out == {"success": False, "error": THEME_REFUSAL}
+
     def test_a_refused_file_exits_one_with_the_message(self, tmp_path):
         code, out = self._run(tmp_path, json.dumps({"size": 2, "grid": _grid(2)}))
         assert (code, out["success"]) == (1, False)
@@ -204,6 +254,71 @@ class TestExportJsonCommand:
         result = CliRunner().invoke(cli, ["export", src, "--format", "json", "-o", "-", "--allow-nonstandard"])
         assert result.exit_code == 1
         assert 'Invalid clue "9,9,across"' in result.output
+
+    def _export(self, tmp_path, doc):
+        src = self._input(tmp_path, doc)
+        return CliRunner().invoke(cli, ["export", src, "--format", "json", "-o", "-", "--allow-nonstandard"])
+
+    def test_an_object_theme_is_written_last_and_unchanged(self, tmp_path):
+        result = self._export(tmp_path, {**CAT, "theme": THEME})
+        assert result.exit_code == 0, result.output
+        doc = json.loads(result.output)
+        assert "theme" in doc
+        assert list(doc.keys()) == ["size", "grid", "numbering", "clues", "theme"]
+        assert doc["theme"] == THEME
+
+    def test_an_empty_object_theme_is_written_last(self, tmp_path):
+        result = self._export(tmp_path, {**CAT, "theme": {}})
+        assert result.exit_code == 0, result.output
+        doc = json.loads(result.output)
+        assert "theme" in doc
+        assert list(doc.keys())[-1] == "theme"
+        assert doc["theme"] == {}
+
+    def test_theme_follows_the_clues_the_input_holds(self, tmp_path):
+        clues = {"0,0,across": {"text": "Feline", "answer": "CAT"}}
+        result = self._export(tmp_path, {**CAT, "clues": clues, "theme": THEME})
+        assert result.exit_code == 0, result.output
+        doc = json.loads(result.output)
+        assert "theme" in doc
+        assert list(doc.keys()) == ["size", "grid", "numbering", "clues", "theme"]
+        assert doc["clues"] == clues
+        assert doc["theme"] == THEME
+
+    def test_an_input_with_no_theme_exports_no_theme_key(self, tmp_path):
+        # Passes before the carry exists; fails if export emits a theme key of its own.
+        result = self._export(tmp_path, CAT)
+        assert result.exit_code == 0, result.output
+        doc = json.loads(result.output)
+        assert "theme" not in doc
+        assert list(doc.keys()) == ["size", "grid", "numbering", "clues"]
+
+    def test_a_theme_object_survives_export_then_import_grid(self, tmp_path):
+        exported = self._export(tmp_path, {**CAT, "theme": THEME}).output
+        doc = read_grid_document(json.loads(exported))
+        assert "theme" in doc
+        assert doc["theme"] == THEME
+
+    @pytest.mark.parametrize("theme", NOT_A_THEME_OBJECT, ids=NOT_A_THEME_OBJECT_IDS)
+    def test_a_theme_that_is_not_an_object_exits_one_with_the_message_on_stderr(self, tmp_path, theme):
+        # A real subprocess, as for the invalid clue map: stdout and stderr must be read apart.
+        src = self._input(tmp_path, {**CAT, "theme": theme})
+        cli_dir = Path(__file__).resolve().parents[2]
+        result = subprocess.run(
+            [sys.executable, str(cli_dir / "crossword"), "export", src, "--format", "json", "-o", "-", "--allow-nonstandard"],
+            capture_output=True,
+            text=True,
+            cwd=cli_dir,
+        )
+        assert result.returncode == 1, result.stdout
+        assert THEME_REFUSAL in result.stderr
+        assert result.stdout == ""
+
+    @pytest.mark.parametrize("theme", NOT_A_THEME_OBJECT, ids=NOT_A_THEME_OBJECT_IDS)
+    def test_a_theme_that_is_not_an_object_exits_one_in_process(self, tmp_path, theme):
+        result = self._export(tmp_path, {**CAT, "theme": theme})
+        assert result.exit_code == 1
+        assert THEME_REFUSAL in result.output
 
     def test_html_is_still_the_default_format(self, tmp_path):
         src = self._input(tmp_path, CAT)
