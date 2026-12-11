@@ -42,9 +42,11 @@ def _json_body():
 def import_grid():
     """POST /api/grid/import - check an imported grid file via the CLI.
 
-    Request ``{"text": "<the file's contents>"}``. 200 carries ``size``, ``grid`` and,
-    when the file has the key, ``clues`` unchecked (clue-authoring spec 0.1.4, section
-    3.5: the clue check follows the replacement confirm). A file the CLI refuses is a
+    Request ``{"text": "<the file's contents>"}``. 200 carries ``size`` and ``grid``, plus
+    ``clues`` unchecked when the file has that key (clue-authoring spec 0.1.4, section
+    3.5: the clue check follows the replacement confirm), plus ``theme`` whenever the
+    CLI's result has that key, whatever its value: the CLI is the validator (Decision 5,
+    milestone-1 spec, section 3). A file the CLI refuses is a
     400 ``INVALID_GRID`` with the CLI's message.
     """
     try:
@@ -63,6 +65,8 @@ def import_grid():
             body = {"size": result.get("size"), "grid": result.get("grid")}
             if "clues" in result:
                 body["clues"] = result["clues"]
+            if "theme" in result:
+                body["theme"] = result["theme"]
             return jsonify(body), 200
         return handle_error("INVALID_GRID", str(result.get("error", "")), 400)
 
@@ -78,8 +82,11 @@ def import_grid():
 def export_grid():
     """POST /api/grid/export - the web app's grid file, written by the CLI.
 
-    Request ``{"size", "grid", "clues"}``. 200 carries ``{"content": "<file text>"}``,
-    which the browser downloads as it is. A grid or clue map the CLI refuses is a 400
+    Request ``{"size", "grid", "clues", "theme"}``; ``clues`` and ``theme`` are optional.
+    ``theme`` is passed to the CLI whenever the request has the key, whatever its value
+    (``null`` and ``[]`` included): the CLI is the validator (Decision 5, milestone-1
+    spec, section 3). 200 carries ``{"content": "<file text>"}``, which the browser
+    downloads as it is. A grid, clue map or theme the CLI refuses is a 400
     ``INVALID_GRID`` with the CLI's message.
     """
     try:
@@ -95,6 +102,8 @@ def export_grid():
         grid_data = {"size": data["size"], "grid": data["grid"]}
         if "clues" in data:
             grid_data["clues"] = data["clues"]
+        if "theme" in data:
+            grid_data["theme"] = data["theme"]
 
         result = cli_adapter.export_grid_json(grid_data, allow_nonstandard=allow_nonstandard)
 

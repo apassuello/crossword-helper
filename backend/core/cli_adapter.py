@@ -294,8 +294,10 @@ class CLIAdapter:
         object, so both are returned parsed rather than raised, as ``clues_check`` does.
 
         Returns:
-            The CLI's parsed JSON: ``{"success": True, "size", "grid", ["clues"]}`` or
-            ``{"success": False, "error"}``
+            The CLI's parsed JSON: ``{"success": True, "size", "grid", ["clues"],
+            ["theme"]}`` or ``{"success": False, "error"}``. ``theme`` is present when
+            the file has the key; the CLI refuses a non-object (Decision 5, milestone-1
+            spec, section 3).
 
         Raises:
             GridFileOutputError: If stdout is not one JSON object. Its message carries
@@ -325,7 +327,9 @@ class CLIAdapter:
         Write the web app's grid file via ``crossword export --format json -o -`` (#114).
 
         Args:
-            grid_data: ``{"size", "grid", "clues"}`` (written to a temp file)
+            grid_data: ``{"size", "grid", ["clues"], ["theme"]}`` (written to a temp file).
+                ``theme`` is written as given; the CLI refuses a non-object (Decision 5,
+                milestone-1 spec, section 3)
             allow_nonstandard: Allow non-standard grid sizes (not 11/15/21)
 
         Returns:

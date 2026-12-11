@@ -215,7 +215,8 @@ Content-type, JSON and empty-body failures reply as for `/number`. Errors use th
 
 **[SPEC]**
 `POST /grid/import` takes `{text}`, the grid file's contents unparsed, and relays
-`crossword import-grid`. `POST /grid/export` takes `{size, grid, clues}` and relays
+`crossword import-grid`, and replies with the file's `theme` when it has the key.
+`POST /grid/export` takes `{size, grid, clues, theme}` (`clues` and `theme` optional) and relays
 `crossword export --format json -o -`, replying `{content}`, the file's text (#114). The CLI owns
 the file format; the reply status codes and bodies are defined by `openapi.yaml`'s
 `/grid/import` and `/grid/export` entries.

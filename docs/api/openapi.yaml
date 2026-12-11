@@ -208,7 +208,9 @@ paths:
         the grid normalized, with every empty cell as `.`. `clues` is returned
         exactly as the file had it (null included) when the file has the key,
         and is not checked here: the browser checks it with `/clues/check`
-        after the replacement confirm.
+        after the replacement confirm. `theme` is returned when the file has
+        the key; the CLI refuses a file whose `theme` is not an object
+        (`INVALID_GRID`, 400).
       operationId: importGrid
       requestBody:
         required: true
@@ -257,15 +259,17 @@ paths:
       description: |
         The web app's grid file, written by the CLI (`export --format json`,
         #114): `size`, `grid`, `numbering` (keyed `"row,col"`) and `clues`
-        (`{}` when there are none). The reply's `content` is the file's text,
-        which the browser downloads as it is.
+        (`{}` when there are none), and `theme` last when the request has the
+        key. The reply's `content` is the file's text, which the browser
+        downloads as it is. The route does not check `theme`: the CLI refuses
+        a value that is not an object (`INVALID_GRID`, 400).
       operationId: exportGrid
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ClueCheckRequest'
+              $ref: '#/components/schemas/GridExportRequest'
       responses:
         '200':
           description: The file's text
@@ -1983,6 +1987,29 @@ components:
           additionalProperties: true
           description: Clue records keyed by "row,col,direction"; validated by the CLI
 
+    GridExportRequest:
+      type: object
+      required:
+        - size
+        - grid
+      properties:
+        grid:
+          $ref: '#/components/schemas/Grid'
+        size:
+          type: integer
+        clues:
+          type: object
+          nullable: true
+          additionalProperties: true
+          description: Clue records keyed by "row,col,direction"; validated by the CLI
+        theme:
+          type: object
+          additionalProperties: true
+          description: |
+            Optional. Written to the file as given, last, when the request has
+            the key; the route does not check it. The CLI refuses a value that
+            is not an object.
+
     GridImportRequest:
       type: object
       required:
@@ -2005,6 +2032,12 @@ components:
             Present only when the file has the key, holding the file's value
             unchanged and unchecked, so it may be any JSON value. The clue
             check (`/clues/check`) is what requires an object.
+        theme:
+          type: object
+          additionalProperties: true
+          description: |
+            Present only when the file has the key. An object, since the CLI
+            refuses any other value (`INVALID_GRID`, 400).
 
     GridExportResponse:
       type: object
