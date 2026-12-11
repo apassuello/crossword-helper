@@ -340,4 +340,37 @@ describe('api.importGrid and api.exportGrid (#114)', () => {
     expect(JSON.parse(opts.body)).toEqual({ size: 3, grid, clues });
     expect(out).toEqual({ content: '{}\n' });
   });
+
+  // Milestone 1, Task 3 (spec section 3, Decision 6): the JSON export sends `theme` when the
+  // document has a set, and no `theme` key when it has none.
+  it('exportGrid sends `theme` in the body when given one, unchanged', async () => {
+    const theme = { entries: [{ text: 'TINAFEY' }, { text: 'AMYPOEHLER' }] };
+    fetchMock.mockResolvedValue(res({ content: '{}\n' }));
+    await api.exportGrid({ size: 3, grid, clues: {}, theme });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body).toHaveProperty('theme');
+    expect(body.theme).toStrictEqual(theme);
+    expect(body).toStrictEqual({ size: 3, grid, clues: {}, theme });
+  });
+
+  it.each([
+    ['no theme argument', {}],
+    ['theme undefined', { theme: undefined }],
+  ])('exportGrid sends no `theme` key with %s', async (_n, extra) => {
+    fetchMock.mockResolvedValue(res({ content: '{}\n' }));
+    await api.exportGrid({ size: 3, grid, clues: {}, ...extra });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect('theme' in body).toBe(false);
+  });
+
+  it('importGrid returns the reply\'s `theme` untouched, and no key when the reply has none', async () => {
+    const theme = { entries: [{ text: 'TINAFEY' }] };
+    fetchMock.mockResolvedValueOnce(res({ size: 3, grid, theme }));
+    const withTheme = await api.importGrid({ text: '{}' });
+    expect(withTheme).toHaveProperty('theme');
+    expect(withTheme.theme).toStrictEqual(theme);
+    fetchMock.mockResolvedValueOnce(res({ size: 3, grid }));
+    const without = await api.importGrid({ text: '{}' });
+    expect('theme' in without).toBe(false);
+  });
 });

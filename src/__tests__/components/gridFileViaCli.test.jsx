@@ -2,12 +2,14 @@
 // file's text to the CLI (`api.importGrid`) and shows its reply; Export's JSON file is the CLI's
 // text (`api.exportGrid`), downloaded as it is. The CLI's own rules are pinned in
 // cli/tests/unit/test_grid_file.py; these pin what the panels do with each reply.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ImportPanel from '../../components/ImportPanel';
 import ExportPanel from '../../components/ExportPanel';
+import { http, HttpResponse } from 'msw';
 import { api, ApiError } from '../../api/client';
+import { server } from '../fixtures/apiMocks';
 import { captureDownloads, readBlob, deferred, inAct } from '../importExportHelpers';
 
 const errorText = () => document.querySelector('.error-message')?.textContent;
@@ -252,6 +254,74 @@ describe('ExportPanel JSON comes from the CLI (#114)', () => {
     await inAct(() => user.click(screen.getByRole('button', { name: /preview/i })));
     expect(errorText()).toBe('Error: refused');
     expect(document.querySelector('.preview-content')).toBeNull();
+  });
+
+  // Milestone 1, Task 3 (spec section 3, Decision 6). The panel is given the document's set as
+  // `theme`, as it is given `clues`; what the request carries is read off the request body.
+  describe('the theme set (milestone 1, Task 3)', () => {
+    const THEME = { entries: [{ text: 'TINAFEY' }, { text: 'AMYPOEHLER' }] };
+    let bodies;
+    beforeEach(() => {
+      bodies = [];
+      server.use(
+        http.post('/api/grid/export', async ({ request }) => {
+          const body = await request.json();
+          bodies.push(body);
+          return HttpResponse.json({ content: '{}\n' });
+        })
+      );
+    });
+
+    const exportJson = async (extraProps) => {
+      const downloads = captureDownloads();
+      try {
+        const user = userEvent.setup();
+        render(<ExportPanel {...props} {...extraProps} />);
+        await inAct(() => user.click(screen.getByRole('button', { name: /^export$/i })));
+        await waitFor(() => expect(downloads.blobs).toHaveLength(1));
+      } finally {
+        downloads.restore();
+      }
+    };
+
+    it('the JSON export request carries `theme` equal to the document\'s set', async () => {
+      await exportJson({ theme: THEME });
+      expect(bodies).toHaveLength(1);
+      expect(bodies[0]).toHaveProperty('theme');
+      expect(bodies[0].theme).toStrictEqual(THEME);
+    });
+
+    it('the JSON preview request carries it too', async () => {
+      const user = userEvent.setup();
+      render(<ExportPanel {...props} theme={THEME} />);
+      await inAct(() => user.click(screen.getByRole('button', { name: /preview/i })));
+      expect(bodies).toHaveLength(1);
+      expect(bodies[0]).toHaveProperty('theme');
+      expect(bodies[0].theme).toStrictEqual(THEME);
+    });
+
+    it('with no set, the request has no `theme` key', async () => {
+      await exportJson({});
+      expect(bodies).toHaveLength(1);
+      expect('theme' in bodies[0]).toBe(false);
+    });
+
+    it('HTML and text exports make no request and do not print the set', async () => {
+      const downloads = captureDownloads();
+      try {
+        const user = userEvent.setup();
+        render(<ExportPanel {...props} theme={THEME} />);
+        for (const [i, format] of ['html', 'text'].entries()) {
+          await user.selectOptions(screen.getByLabelText(/export format/i), format);
+          await inAct(async () => user.click(await screen.findByRole('button', { name: /^export$/i })));
+          await waitFor(() => expect(downloads.blobs).toHaveLength(i + 1), { timeout: 3000 });
+          expect(await readBlob(downloads.blobs[i])).not.toMatch(/TINAFEY|AMYPOEHLER/);
+        }
+        expect(bodies).toHaveLength(0);
+      } finally {
+        downloads.restore();
+      }
+    });
   });
 
   it('HTML and text exports make no request', async () => {

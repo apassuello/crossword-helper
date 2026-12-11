@@ -235,14 +235,19 @@ export const handlers = [
       grid: data.grid.map((row) => row.map((cell) => (cell === '' ? '.' : cell))),
     };
     if ('clues' in data) reply.clues = data.clues;
+    // Milestone 1, Task 2: the route answers with the file's `theme` exactly when the file has the key.
+    if ('theme' in data) reply.theme = data.theme;
     return HttpResponse.json(reply);
   }),
 
   // Grid file export (#114). Stands in for `crossword export --format json -o -`: the document
   // in the CLI's key order. `numbering` is left empty here; the CLI tests pin its values.
   http.post(`${API_BASE}/grid/export`, async ({ request }) => {
-    const { size, grid, clues } = await request.json();
-    const content = `${JSON.stringify({ size, grid, numbering: {}, clues: clues ?? {} }, null, 2)}\n`;
+    const body = await request.json();
+    const { size, grid, clues } = body;
+    // Milestone 1, Task 2: `theme` is written last, and only when the request had the key.
+    const doc = { size, grid, numbering: {}, clues: clues ?? {}, ...('theme' in body ? { theme: body.theme } : {}) };
+    const content = `${JSON.stringify(doc, null, 2)}\n`;
     return HttpResponse.json({ content });
   }),
 

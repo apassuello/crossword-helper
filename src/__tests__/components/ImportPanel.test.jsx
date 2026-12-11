@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ImportPanel from '../../components/ImportPanel';
-import { ApiError } from '../../api/client';
+import { api, ApiError } from '../../api/client';
 import { stubCheckClues, deferred, inAct } from '../importExportHelpers';
 
 const json = JSON.stringify({ size: 3, grid: [['C', 'A', 'T'], ['.', '.', '.'], ['.', '.', '.']] });
@@ -199,5 +199,32 @@ describe('ImportPanel clue check (spec 3.5 browser import, 6.2 Import)', () => {
       await imported(onImport);
       expect(onImport.mock.calls[0][0].token).toBe(5);
     });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Milestone 1, Task 3 (spec section 3, Decision 6): an imported file's `theme` reaches `onImport`.
+// ImportPanel builds that call by hand, so a reply's `theme` would otherwise stop here.
+// ---------------------------------------------------------------------------------------------
+describe('ImportPanel passes the reply\'s theme set to onImport (milestone 1, Task 3)', () => {
+  const THEME = { entries: [{ text: 'TINAFEY' }, { text: 'AMYPOEHLER' }] };
+  const REPLY_GRID = [['C', 'A', 'T'], ['.', '.', '#'], ['.', '.', '.']];
+
+  it('a reply holding `theme` gives onImport that theme, unchanged', async () => {
+    vi.spyOn(api, 'importGrid').mockResolvedValue({ size: 3, grid: REPLY_GRID, theme: THEME });
+    const { user, onImport } = await arrive(fileJson({ theme: THEME }));
+    await pressImport(user);
+    await imported(onImport);
+    const arg = onImport.mock.calls[0][0];
+    expect(arg).toHaveProperty('theme');
+    expect(arg.theme).toStrictEqual(THEME);
+  });
+
+  it('a reply with no `theme` gives onImport no `theme` key', async () => {
+    vi.spyOn(api, 'importGrid').mockResolvedValue({ size: 3, grid: REPLY_GRID });
+    const { user, onImport } = await arrive(fileJson());
+    await pressImport(user);
+    await imported(onImport);
+    expect('theme' in onImport.mock.calls[0][0]).toBe(false);
   });
 });
