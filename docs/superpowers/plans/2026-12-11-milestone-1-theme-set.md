@@ -265,8 +265,11 @@ git commit -m "feat(backend): pass the theme set through grid import and export"
 - Importing a grid file replaces the theme set with the file's, or with none.
 - The JSON export sends `theme` when the document has a set and sends no `theme` key when it has none. The
   printable and text exports do not change.
-- While the theme panel is open it shows the document's theme set: a new grid, an import or an opened entry
-  that changes the set replaces the panel's words, and no placement suggestion for the old set stays on show.
+- The theme panel shows the document's theme set. A new grid or an opened entry (from the grid panel, which
+  stays open beside it) replaces the panel's words at once, and no placement suggestion for the old set stays
+  on show; an import, which closes the panel, shows the imported set when the panel is opened again.
+- A change of the theme set alone does not close the restored-save banner, which closes on a grid or clue
+  change as today.
 - Undo and redo neither change nor restore the theme set. `docSigOf` and the undo history's snapshots keep
   their present inputs.
 - A saved entry is adopted whatever its `theme` holds; a malformed one counts as no set.
@@ -293,6 +296,17 @@ And in sequence, starting from a saved, unchanged document:
 | type a letter, then undo | no | TINAFEY, AMYPOEHLER |
 | load a second list holding LIZLEMON, then undo | yes | LIZLEMON |
 | start a new grid | no | none |
+
+And, starting from a new grid, each sequence in order:
+
+| Action | Unsaved? | Theme set |
+|---|---|---|
+| load a list holding TINAFEY and AMYPOEHLER | yes | TINAFEY, AMYPOEHLER |
+| save | no | the saved entry's `theme` equals `THEME` |
+| type a letter, load a list holding LIZLEMON, then undo | yes | LIZLEMON; the letter is gone |
+| redo | yes | LIZLEMON; the letter is back |
+| open a saved entry that has no theme set, then load a list holding LIZLEMON | yes | LIZLEMON |
+| save | no | the saved entry's `theme` equals `{"entries": [{"text": "LIZLEMON"}]}` |
 
 - [ ] **Step 1: Write the failing tests**
 - [ ] **Step 2: Run them and confirm they fail for the right reason**
