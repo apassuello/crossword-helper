@@ -267,9 +267,13 @@ git commit -m "feat(backend): pass the theme set through grid import and export"
 - Importing a grid file replaces the theme set with the file's, or with none.
 - The JSON export sends `theme` when the document has a set and sends no `theme` key when it has none. The
   printable and text exports do not change.
-- The theme panel shows the document's theme set. A new grid or an opened entry (from the grid panel, which
-  stays open beside it) replaces the panel's words at once, and no placement suggestion for the old set stays
-  on show; an import, which closes the panel, shows the imported set when the panel is opened again.
+- The theme panel shows the document's theme set, and no placement suggestion for an earlier set stays on show.
+  Choosing another rail tool closes the panel, and at 1280 px the open panel covers the grid panel's New grid and
+  Open controls (measured 2026-12-11), so a replacement is usually made with the panel closed and shows when it
+  is opened again; one made with it open (the restored-save banner's New grid) shows at once.
+- A list load that answers after the document was replaced (a new grid, an opened entry, an import, or a save
+  that forked) is dropped: the current document's set is unchanged, the success toast does not show, and one
+  toast says the list was not loaded because the grid changed while it loaded.
 - A theme set counts as content for the replacement confirm (`documentHasContent`): New grid, Open and Import
   ask before replacing a document whose only content is a theme set, as they do for one whose only content is
   clues (Claude's call, 2026-12-11: Decision 6 makes a theme change unsaved work, and replacing it unasked
