@@ -1,6 +1,7 @@
 """Shared fixtures for integration tests."""
 
 import json
+import os
 import select
 import subprocess
 import time
@@ -19,25 +20,27 @@ def client():
         yield client
 
 
+def parse_sse_messages(data_bytes):
+    """Parse SSE stream bytes into the list of JSON message dicts, one per ``data:`` line.
+
+    A ``data:`` line that is not JSON raises ``json.JSONDecodeError``: skipping it let a
+    test whose job is "every SSE message is valid JSON" pass on one good message
+    (audit S6-5). The space after ``data:`` is optional in SSE, and at most one is
+    removed. Comment lines (``: heartbeat``) carry no data and are skipped.
+    """
+    messages = []
+    for chunk in data_bytes.decode("utf-8").split("\n\n"):
+        for line in chunk.split("\n"):
+            if line.startswith("data:"):
+                value = line[5:]
+                messages.append(json.loads(value[1:] if value.startswith(" ") else value))
+    return messages
+
+
 @pytest.fixture
 def sse_parser():
-    """Parse SSE stream bytes into list of JSON message dicts."""
-
-    def parse_sse_stream(data_bytes):
-        messages = []
-        data_str = data_bytes.decode("utf-8")
-        for chunk in data_str.split("\n\n"):
-            if not chunk.strip():
-                continue
-            for line in chunk.split("\n"):
-                if line.startswith("data: "):
-                    try:
-                        messages.append(json.loads(line[6:]))
-                    except json.JSONDecodeError:
-                        pass
-        return messages
-
-    return parse_sse_stream
+    """The shared SSE parser, ``parse_sse_messages``."""
+    return parse_sse_messages
 
 
 def create_test_grid(size=11):
@@ -82,18 +85,7 @@ def collect_sse_messages(client, task_id):
     that's the likely cause.
     """
     sse_response = client.get(f"/api/progress/{task_id}")
-    messages = []
-    data_str = sse_response.data.decode("utf-8")
-    for chunk in data_str.split("\n\n"):
-        if not chunk.strip():
-            continue
-        for line in chunk.split("\n"):
-            if line.startswith("data: "):
-                try:
-                    messages.append(json.loads(line[6:]))
-                except json.JSONDecodeError:
-                    pass
-    return messages
+    return parse_sse_messages(sse_response.data)
 
 
 def run_cli_until_output(cmd, target_text, timeout=10):
@@ -107,47 +99,46 @@ def run_cli_until_output(cmd, target_text, timeout=10):
         timeout: Max seconds to wait for target_text to appear
 
     Returns:
-        str: All stdout collected up to and including the matching line
+        str: All stdout read by the time target_text appeared (it can run past the matching
+            line, since the pipe is read in chunks)
 
     Raises:
         TimeoutError: If target_text doesn't appear within timeout
     """
+    # Read the raw pipe with os.read, never a buffered readline: select() reports only what is
+    # still in the pipe, so a line a buffered reader had already pulled in with an earlier one
+    # was invisible to it, and the helper timed out on text the process had printed (audit S6-3).
     proc = subprocess.Popen(
         cmd,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,  # Don't capture stderr — avoids pipe buffer deadlock
-        text=True,
     )
 
-    collected = []
+    fd = proc.stdout.fileno()
+    received = b""
     deadline = time.monotonic() + timeout
 
     try:
-        while time.monotonic() < deadline:
+        while True:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
-            ready, _, _ = select.select([proc.stdout], [], [], min(remaining, 0.5))
-            if ready:
-                line = proc.stdout.readline()
-                if not line:
-                    break  # EOF — process exited
-                collected.append(line)
-                if target_text in line:
-                    return "".join(collected)
-            # Also check if process exited
-            if proc.poll() is not None:
-                remaining_output = proc.stdout.read()
-                if remaining_output:
-                    collected.append(remaining_output)
-                    if target_text in remaining_output:
-                        return "".join(collected)
-                break
+            ready, _, _ = select.select([fd], [], [], min(remaining, 0.5))
+            if not ready:
+                continue
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break  # EOF — process exited
+            received += chunk
+            text = received.decode("utf-8", errors="replace")
+            if target_text in text:
+                return text
     finally:
         proc.kill()
         proc.wait()
+        proc.stdout.close()
 
-    stdout_so_far = "".join(collected)
+    stdout_so_far = received.decode("utf-8", errors="replace")
     if target_text in stdout_so_far:
         return stdout_so_far
     raise TimeoutError(f"'{target_text}' not found in stdout within {timeout}s. " f"Got: {stdout_so_far[:500]}")

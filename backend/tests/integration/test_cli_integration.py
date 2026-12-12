@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from backend.api.validators import normalize_grid_to_cli
 from backend.app import create_app
 from backend.core.cli_adapter import CLIAdapter, get_adapter
 from backend.tests.fixtures import (
@@ -27,6 +28,8 @@ from backend.tests.fixtures import (
     PATTERN_3X3_FRONTEND,
     TRANSFORMATION_TEST_CASES,
 )
+from cli.src.fill.pause_controller import PauseController
+from cli.src.fill.state_manager import StateManager
 
 
 @pytest.fixture
@@ -53,27 +56,8 @@ class TestGridFormatTransformation:
     """Test transformation from frontend format to CLI format."""
 
     def _transform_grid(self, frontend_grid):
-        """
-        Apply the same transformation logic as routes.py.
-
-        This is the CRITICAL transformation that was buggy.
-        """
-        cli_grid = []
-        for row in frontend_grid:
-            cli_row = []
-            for cell in row:
-                if isinstance(cell, dict):
-                    if cell.get("isBlack", False):
-                        cli_row.append("#")
-                    elif cell.get("letter", ""):
-                        cli_row.append(cell["letter"].upper())
-                    else:
-                        cli_row.append(".")
-                else:
-                    # Already in CLI format (string)
-                    cli_row.append(cell)
-            cli_grid.append(cli_row)
-        return cli_grid
+        """The routes' own converter (audit S6-4: this used to be a copy of it)."""
+        return normalize_grid_to_cli(frontend_grid)
 
     @pytest.mark.parametrize("test_name,frontend_data,expected_cli_data", TRANSFORMATION_TEST_CASES)
     def test_grid_transformation(self, test_name, frontend_data, expected_cli_data):
@@ -552,7 +536,7 @@ class TestResumeCLIInvocationReal:
 
     Really runs the CLI:
     1. `fill <grid> --task-id X --json-output` as a subprocess
-    2. `pause X` while it runs (state saved to /tmp/crossword_states)
+    2. `pause X` while it runs (state saved to StateManager's default dir)
     3. CLIAdapter.fill_with_resume() against the saved state — the exact
        invocation the /api/fill/resume route uses
     """
@@ -602,7 +586,11 @@ class TestResumeCLIInvocationReal:
 
         task_id = f"itest_resume_{Path(tmp_path).name}"
         resume_task_id = f"{task_id}_r"
-        state_dir = Path("/tmp/crossword_states")
+        state_dir = StateManager().storage_dir  # the bare CLI fill below uses this default
+        # The controllers whose flag and pid files the finally removes, built here: the
+        # constructor validates and mkdirs, and a raise inside the finally would skip the
+        # cleanup and replace the test's own failure.
+        controllers = [PauseController(task_id=t) for t in (task_id, resume_task_id)]
 
         # The repo's standard 11x11 pattern: trie searches it for over a minute
         # (measured 2026-12-08), so the pause lands mid-run. Copied into tmp_path
@@ -736,10 +724,8 @@ class TestResumeCLIInvocationReal:
             for candidate in [
                 state_dir / f"{task_id}.json.gz",
                 state_dir / f"{task_id}.json",
-                Path(f"/tmp/crossword_pause_{task_id}.flag"),
-                Path(f"/tmp/crossword_running_{task_id}.pid"),
-                Path(f"/tmp/crossword_pause_{resume_task_id}.flag"),
-                Path(f"/tmp/crossword_running_{resume_task_id}.pid"),
+                *(c.pause_file for c in controllers),
+                *(c.running_file for c in controllers),
                 cli_path.parent / f"resumed_{resume_task_id}.json",
             ]:
                 try:

@@ -12,6 +12,16 @@ from typing import Optional
 
 from .state_manager import check_task_id
 
+# Where pause flags and pid files go when no directory is passed. backend/core/state_paths.py
+# reads this function too, so the web API's pause reaches a bare CLI fill.
+DEFAULT_PAUSE_FLAG_DIR = Path("/tmp")
+
+
+def default_pause_flag_dir() -> Path:
+    """$CROSSWORD_PAUSE_FLAG_DIR, else DEFAULT_PAUSE_FLAG_DIR. An empty variable counts as
+    unset: ``Path("")`` is the working directory, so flags would land wherever the CLI ran."""
+    return Path(os.environ.get("CROSSWORD_PAUSE_FLAG_DIR") or DEFAULT_PAUSE_FLAG_DIR)
+
 
 class PauseController:
     """
@@ -30,12 +40,13 @@ class PauseController:
 
         Args:
             task_id: Unique task identifier
-            pause_dir: Directory for pause flag files (default: /tmp)
+            pause_dir: Directory for pause flag files. Defaults to default_pause_flag_dir(),
+                which backend/core/state_paths.py reads too.
         """
         self.task_id = task_id
 
         if pause_dir is None:
-            pause_dir = Path("/tmp")
+            pause_dir = default_pause_flag_dir()
 
         self.pause_dir = Path(pause_dir)
         self.pause_dir.mkdir(parents=True, exist_ok=True)
