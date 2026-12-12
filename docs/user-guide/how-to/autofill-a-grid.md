@@ -53,9 +53,28 @@ again`). It is only shown while no result is open: after any outcome, click `Res
 run.
 
 While it runs, the grid shows `Editing is paused while autofill runs.`, and the panel shows a progress bar
-and `Cancel`. Wait for it to end, or click `Cancel`.
+and `Pause` and `Cancel` buttons. Wait for it to end, or click `Cancel`. While `Pause` reads `Pausing…`,
+`Cancel` is greyed out [?].
+
+To stop a run and carry on later, click `Pause`. The button reads `Pausing…` until the run reaches a point
+where it can save its progress, then the panel shows `Paused at N/M slots.` with `Resume`, `Discard`, and
+`Keep partial fill` if the run had made progress [?]. `Resume` carries on from where the run stopped, using
+the options now set in the panel, with one exception: a run paused under `Classic CSP` carries on as
+`Classic CSP` from its saved position, whatever `Algorithm` now says. A run paused under any other algorithm
+starts the algorithm now selected again from the paused grid [?]. `Discard` throws the paused run away. A run
+started in adaptive mode cannot be paused, so `Pause` stays greyed out for it.
+
+If a resumed run does not start, fails or is cancelled, the panel goes back to the paused run, with
+`Resume did not start: …`, `Resume failed: …` or `Resume cancelled.` followed by `The paused run is still
+saved.`, so you can resume again or discard it. If the paused run's saved state is gone, the resume fails
+like any run instead [?].
+
+If you change the grid while a run is paused, `Resume` is greyed out with a note: a resumed run would not
+see your changes. Click `Discard` and start a new run instead [?].
 
 ![Autofill running: the grid paused, a progress bar and a Cancel button](../images/autofill-running.png)
+
+*This picture was taken before `Pause` was added; the panel now shows `Pause` beside `Cancel`.*
 
 ### 3. Read the result
 
@@ -72,7 +91,9 @@ The panel ends with one of these outcomes:
 | `No solution found` | The run found no fill | `Reset` [?] |
 | `Autofill failed`, or the message the backend gave | The run failed | `Reset` [?] |
 | `Lost contact with the autofill run.` | The app lost its connection to the run | `Reset`, then run again [?] |
-| `Autofill was paused outside the app.` | Someone paused the run from the command line; the app has no pause control | `Keep partial fill` if offered, or `Reset` [?] |
+| `Paused at N/M slots.` | You clicked `Pause` | `Resume`, `Keep partial fill` if offered, or `Discard` [?] |
+| `Resume did not start: …`, `Resume failed: …` or `Resume cancelled.`, then `The paused run is still saved.` | A resumed run did not start, failed, or you cancelled it; the paused run is kept | `Resume`, `Keep partial fill` if offered, or `Discard` [?] |
+| `Autofill was paused outside the app.` | Someone paused the run from the command line | `Resume`, `Keep partial fill` if offered, or `Discard` [?] |
 
 [?] *Rows marked `[?]` are read from the app's code (`src/hooks/useAutofillMachine.js`) and were not reproduced
 for this page.*

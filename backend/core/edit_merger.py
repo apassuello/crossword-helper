@@ -86,16 +86,17 @@ class EditMerger:
             f"{len(changes.partial_slots)} partially edited"
         )
 
-        # Update locked slots (add newly filled slots)
+        # Lock every complete word the user wrote: a newly filled slot and a replaced
+        # word alike (audit ledger S4-7: replaced words were left out). The locked set
+        # pins those slots' domains in _update_domains_with_edits; the resumed solver
+        # only stores it (Autofill._resume_fill), so it does not decide what gets
+        # filled. An emptied slot is not removed from it, and keeps its saved domain
+        # there rather than getting fresh candidates. The review of #157 (2026-12-12,
+        # finding 3) reports that this can leave a hole on resume; not reproduced,
+        # and recorded as a gap, not a design choice.
         updated_locked = set(saved_state.locked_slots)
-        for slot_id in changes.filled_slots:
-            updated_locked.add(slot_id)
-
-        # Remove unlocked slots that were emptied
-        for slot_id in changes.emptied_slots:
-            if slot_id in updated_locked and slot_id not in saved_state.locked_slots:
-                # Only remove if not originally locked (theme entry)
-                pass  # Keep original locked slots locked
+        updated_locked.update(changes.filled_slots)
+        updated_locked.update(changes.modified_slots)
 
         # Update used words
         updated_used_words = set(saved_state.used_words)

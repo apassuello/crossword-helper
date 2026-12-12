@@ -12,7 +12,11 @@
  *
  *   useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStart, onToast })
  *   -> { state, taskId, progress, message, errorCard, offer, startSnapshot,
- *        cancelPending, start, cancel, reset, keepFill, discardRun, adoptForkedDocId }
+ *        cancelPending, pausePending, pausable, gridChangedSincePause,
+ *        start, cancel, pause, resume, reset, keepFill, discardRun, adoptForkedDocId }
+ *   pause() / resume() (#52): `pausePending` is true from pause()'s post until the run leaves
+ *   `running`; `pausable` is false for an adaptive run; `gridChangedSincePause` is true while
+ *   paused when the grid differs from the one Resume expects, and resume() is then refused.
  *   start(options = {}, docId): `docId` is the document id at Start; it is stored
  *   with the snapshot, and every merge and red-marking write is skipped when the
  *   hook's CURRENT `docId` param differs from it (novice-readiness spec 0.2.6
@@ -66,6 +70,9 @@ export const WATCHDOG_GRACE_MS = 30000;
 
 const LOST_CONTACT = 'Lost contact with the autofill run.';
 
+/** `text` ending in a full stop, so another sentence can follow it (backend messages have none). */
+const sentence = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
+
 /**
  * novice-readiness spec 0.2.7 §2.4 (C7, PD-3-KILL): the route's text for a child killed by a signal. An `error` event with
  * this text while a cancel is pending is the cancel taking effect, not a failure.
@@ -90,6 +97,8 @@ function initialSnapshot() {
     offer: null,
     startSnapshot: null,
     cancelPending: false,
+    pausePending: false,
+    pausable: false,
   };
 }
 
@@ -172,6 +181,16 @@ export function clearBlocked(grid) {
   return grid.map((row) => row.map((cell) => ({ ...cell, isBlocked: false })));
 }
 
+/**
+ * Every black square and letter of the grid, autofilled or not. Resume continues from the
+ * solver's saved state and never reads the grid, so any change since the pause, erasing a
+ * letter kept from an earlier fill included, would be silently ignored by a resumed run (#52).
+ */
+export function userGridSignature(grid) {
+  if (!grid) return '';
+  return grid.map((row) => row.map((cell) => (cell.isBlack ? '#' : cell.letter || '.')).join('')).join('/');
+}
+
 /** True iff no CLI cell is '.' or '' ('#' counts as filled). */
 export function resultGridIsFull(cliGrid) {
   return cliGrid.every((row) => row.every((v) => v !== '.' && v !== ''));
@@ -233,6 +252,10 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
   const runIdRef = useRef(0);
   const cancelPendingRef = useRef(false); // C7: cancelFill posted, 200 not yet seen
   const earlyCancelRef = useRef(false); // PD-5I: Cancel pressed while `submitting`
+  const pausePendingRef = useRef(false); // #52: pauseFill posted, `paused` event not yet seen
+  const pausedSignatureRef = useRef(null); // #52: userGridSignature of the grid Resume expects
+  const resumeFromRef = useRef(null); // #52: the paused run a resume is starting from, until it runs
+  const resumedFromRef = useRef(null); // #52: the same, once the resumed run is running, until it ends
 
   const clearTimers = () => {
     if (submitTimerRef.current !== null) {
@@ -268,6 +291,31 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
   }, []);
 
   const transition = useCallback((patch) => {
+    // #52: a resumed run that ended. Done, or paused again (its own state is under its own id):
+    // it has read the paused run's state, which has no further use, so that is deleted. Failed or
+    // cancelled: it may never have loaded that state, so it is kept and the panel returns to
+    // `paused` on it, with the paused run's last grid and offer, as failStart does.
+    if ('state' in patch && !LIVE_STATES.has(patch.state) && resumedFromRef.current) {
+      const from = resumedFromRef.current;
+      resumedFromRef.current = null;
+      if (patch.state === 'done' || patch.state === 'paused') {
+        api.deleteFillState(from.taskId).catch((e) => console.warn('Failed to delete paused state:', e));
+      } else {
+        const text = (patch.errorCard && patch.errorCard.message) || patch.message || '';
+        const why =
+          patch.state === 'cancelled' ? 'Resume cancelled.' : `Resume failed${text ? `: ${sentence(text)}` : '.'}`;
+        lastGridRef.current = from.lastGrid;
+        pausedSignatureRef.current = from.signature;
+        patch = {
+          ...patch,
+          state: 'paused',
+          taskId: from.taskId,
+          errorCard: null,
+          offer: from.offer,
+          message: `${why} The paused run is still saved.`,
+        };
+      }
+    }
     if ('state' in patch) stateRef.current = patch.state;
     if ('taskId' in patch) taskIdRef.current = patch.taskId;
     if ('offer' in patch) offerRef.current = patch.offer;
@@ -276,7 +324,8 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
       clearTimers();
       cancelPendingRef.current = false;
       earlyCancelRef.current = false;
-      patch = { ...patch, cancelPending: false };
+      pausePendingRef.current = false;
+      patch = { ...patch, cancelPending: false, pausePending: false };
     }
     setSnapshot((prev) => ({ ...prev, ...patch }));
   }, []);
@@ -430,13 +479,21 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
       }
 
       if (status === 'paused') {
-        if (data.data && data.data.grid) lastGridRef.current = data.data.grid;
-        // taskId intentionally NOT included in the patch — retained.
+        const d = data.data || {};
+        if (d.grid) lastGridRef.current = d.grid;
+        const requested = pausePendingRef.current;
+        // finishRun restores the Start snapshot, so that is the grid Resume is checked against.
+        pausedSignatureRef.current = userGridSignature(startSnapshotRef.current);
+        const counts =
+          typeof d.slots_filled === 'number' && typeof d.total_slots === 'number'
+            ? ` at ${d.slots_filled}/${d.total_slots} slots`
+            : '';
         finishRun({
           state: 'paused',
-          text: 'Autofill was paused outside the app.',
+          text: requested ? `Paused${counts}.` : 'Autofill was paused outside the app.',
           offer: progressOffer(),
-          extra: { progress: data.progress || 0 },
+          // The saved state is keyed by the CLI's task id; the run's own id is the fallback.
+          extra: { progress: data.progress || 0, taskId: d.task_id || taskIdRef.current },
         });
         return;
       }
@@ -479,10 +536,10 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
   }, [finishRun]);
 
   /**
-   * Enter `running` on `taskId` and open its progress stream. Factored out
-   * of `start()` because Task 16's two-step resume re-enters `running` on a
-   * DIFFERENT taskId via this identical logic — inlining it in `start()`
-   * would force that task to duplicate this or refactor it out later.
+   * Enter `running` on `taskId` and open its progress stream. Called only by
+   * `start()`'s 202 handler, which `resume()` (#52) also goes through: a resumed
+   * run is a new start whose request carries the paused run's id as
+   * `resumeTaskId`, and it enters `running` on the new run's own task id.
    *
    * Structural invariant: ALWAYS close any existing stream FIRST, before
    * opening the new one. This can't be left to callers to remember — the
@@ -498,6 +555,10 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
       closeStream();
       clearTimers(); // the submit timer ends with the 202
       transition({ state: 'running', taskId, errorCard: null });
+      if (resumeFromRef.current) {
+        resumedFromRef.current = resumeFromRef.current;
+        resumeFromRef.current = null;
+      }
       // §2.4 (B4, P4): keyed to Start, not to this 202's arrival.
       if (typeof ceilingSeconds === 'number') {
         const delay = Math.max(
@@ -529,7 +590,10 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
    * novice-readiness spec 0.2.7 §2.4 (C7): Cancel in `running` posts cancelFill and keeps the stream open; the 200 ends the
    * run as `cancelled`, any rejection means the cancel is no longer pending and the machine keeps
    * waiting on the stream (404, PD-5J). In `submitting` it is only recorded (PD-5I): the 202
-   * handler replays it once the task id is known.
+   * handler replays it once the task id is known. Refused while a pause is pending (#52): the
+   * pause may already have saved a state that a cancel would leave on disk with nothing to offer
+   * or delete it, or the `paused` event may land after the user asked to cancel. The panel
+   * disables Cancel for as long.
    */
   const cancel = useCallback(() => {
     if (stateRef.current === 'submitting') {
@@ -537,7 +601,7 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
       setSnapshot((prev) => ({ ...prev, cancelPending: true }));
       return;
     }
-    if (stateRef.current !== 'running' || cancelPendingRef.current) return;
+    if (stateRef.current !== 'running' || cancelPendingRef.current || pausePendingRef.current) return;
     const taskId = taskIdRef.current;
     if (!taskId) return;
     cancelPendingRef.current = true;
@@ -563,15 +627,61 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
     );
   }, [finishRun]);
 
+  /**
+   * #52: Pause in `running` posts pauseFill and keeps the stream open, like Cancel (§2.4 C7):
+   * the run stays `running` until the stream's `paused` event, which carries the saved state.
+   * A rejection (404: the run already ended) only clears the pending flag.
+   */
+  const pause = useCallback(() => {
+    if (stateRef.current !== 'running' || pausePendingRef.current || cancelPendingRef.current) return;
+    const taskId = taskIdRef.current;
+    if (!taskId) return;
+    pausePendingRef.current = true;
+    setSnapshot((prev) => ({ ...prev, pausePending: true }));
+    api.pauseFill(taskId).catch((e) => {
+      if (taskIdRef.current === taskId) {
+        pausePendingRef.current = false;
+        if (mountedRef.current) setSnapshot((prev) => ({ ...prev, pausePending: false }));
+      }
+      if (!e || e.status !== 404) console.warn('Failed to pause autofill task:', e);
+    });
+  }, []);
+
+  /**
+   * A run that never reached `running`. A resume that failed this way goes back to `paused` on
+   * the same saved state, so Resume and Discard still work, unless the state is gone (404).
+   */
+  const failStart = useCallback(
+    (text, status) => {
+      const from = resumeFromRef.current;
+      resumeFromRef.current = null;
+      if (from && status !== 404) {
+        closeStream();
+        lastGridRef.current = from.lastGrid;
+        pausedSignatureRef.current = from.signature;
+        transition({
+          state: 'paused',
+          taskId: from.taskId,
+          message: `Resume did not start: ${sentence(text)} The paused run is still saved.`,
+          errorCard: null,
+          offer: from.offer,
+        });
+        return;
+      }
+      finishRun({ state: 'failed', text, extra: { taskId: null } });
+    },
+    [closeStream, transition, finishRun]
+  );
+
   const start = useCallback(
     (options = {}, startDocId) => {
       // Re-entrancy guard, gated to `idle` only — the brief's transition
       // table is exhaustive and lists `idle --start()--> submitting` as the
       // only start edge. Notably this also blocks start() from `paused`:
       // allowing it there would null out taskId and silently orphan the
-      // paused backend state file, destroying the handle Task 16's resume()
-      // needs. Callers reach `idle` from any terminal/paused state via
-      // reset() first.
+      // paused backend state file. Callers reach `idle` from any terminal
+      // state via reset(); resume() (#52) leaves `paused` for `idle` itself,
+      // holding the paused run in resumeFromRef, and then calls start().
       if (stateRef.current !== 'idle') return;
 
       closeStream();
@@ -596,6 +706,8 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
         offer: null,
         startSnapshot: startGrid,
         cancelPending: false,
+        // The CLI gives an --adaptive run no pause controller, so it cannot pause.
+        pausable: !options.adaptiveMode,
       });
       // Start clears all red on the live grid (spec 0.2.6 section 2.3 Red cells).
       onGridUpdateRef.current((prev) => clearBlocked(prev));
@@ -606,7 +718,7 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
       submitTimerRef.current = setTimeout(() => {
         submitTimerRef.current = null;
         if (stateRef.current !== 'submitting' || runIdRef.current !== runId) return;
-        finishRun({ state: 'failed', text: LOST_CONTACT, extra: { taskId: null } });
+        failStart(LOST_CONTACT);
       }, SUBMIT_TIMEOUT_MS);
 
       api
@@ -644,18 +756,47 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
           (error) => {
             if (!mountedRef.current) return;
             if (stateRef.current !== 'submitting' || runIdRef.current !== runId) return;
-            finishRun({
-              state: 'failed',
-              text: error.message || `Fill failed to start (${error.code})`,
-            });
+            failStart(error.message || `Fill failed to start (${error.code})`, error.status);
           }
         );
     },
-    [closeStream, transition, enterRunning, finishRun, cancel]
+    [closeStream, transition, enterRunning, finishRun, failStart, cancel]
+  );
+
+  /** #52: the paused run's saved state is dropped when the user leaves `paused` without resuming. */
+  const dropPausedState = () => {
+    if (stateRef.current !== 'paused' || !taskIdRef.current) return;
+    api.deleteFillState(taskIdRef.current).catch((e) => console.warn('Failed to delete paused state:', e));
+  };
+
+  /**
+   * #52: continue a paused run from its saved state, through the same start() path, so the
+   * resumed run streams progress, can be paused or cancelled again, and ends like any run.
+   * Refused when the grid was changed since the pause (`gridChangedSincePause`): the resumed
+   * CLI run reads only its saved state, so those changes would be ignored.
+   */
+  const resume = useCallback(
+    (options = {}, startDocId) => {
+      if (stateRef.current !== 'paused' || !taskIdRef.current) return;
+      if (userGridSignature(gridRef.current) !== pausedSignatureRef.current) return;
+      const resumeTaskId = taskIdRef.current;
+      // Kept until the resumed run is running, so a start that fails can return to `paused`.
+      resumeFromRef.current = {
+        taskId: resumeTaskId,
+        signature: pausedSignatureRef.current,
+        lastGrid: lastGridRef.current,
+        offer: offerRef.current,
+      };
+      pausedSignatureRef.current = null;
+      transition({ state: 'idle', taskId: null });
+      start({ ...options, resumeTaskId }, startDocId);
+    },
+    [transition, start]
   );
 
   const reset = useCallback(() => {
     if (!RESETTABLE_STATES.has(stateRef.current)) return;
+    dropPausedState();
     closeStream(); // defensively close any lingering stream
     // Keeps startSnapshot (and the last grid): only the offer is dropped.
     transition({ state: 'idle', taskId: null, progress: 0, message: '', errorCard: null, offer: null });
@@ -675,6 +816,10 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
       // edited or undone since the run ended.
       onRunCommittedRef.current?.(gridRef.current);
       onGridUpdateRef.current((prev) => mergeGridPreserveThemeLocked(prev, lastGrid));
+      // #52: the kept letters are what a resumed run continues from, so they are not an edit.
+      if (stateRef.current === 'paused' && startSnapshotRef.current) {
+        pausedSignatureRef.current = userGridSignature(mergeGridPreserveThemeLocked(startSnapshotRef.current, lastGrid));
+      }
       transition({ offer: null });
     },
     [transition]
@@ -697,6 +842,7 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
   /** New grid / Open saved: drop the run's retained snapshot and offer (spec 0.2.6 §3.2). No-op while live. */
   const discardRun = useCallback(() => {
     if (LIVE_STATES.has(stateRef.current)) return;
+    dropPausedState();
     closeStream();
     lastGridRef.current = null;
     startSnapshotRef.current = null;
@@ -713,6 +859,10 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
 
   // Offered only while the document id App passes still matches Start's.
   const offer = snapshot.offer && docId === startDocIdRef.current ? snapshot.offer : null;
+  const gridChangedSincePause =
+    snapshot.state === 'paused' &&
+    pausedSignatureRef.current !== null &&
+    userGridSignature(grid) !== pausedSignatureRef.current;
 
   return {
     state: snapshot.state,
@@ -723,8 +873,13 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
     offer,
     startSnapshot: snapshot.startSnapshot,
     cancelPending: snapshot.cancelPending,
+    pausePending: snapshot.pausePending,
+    pausable: snapshot.pausable,
+    gridChangedSincePause,
     start,
     cancel,
+    pause,
+    resume,
     reset,
     keepFill,
     discardRun,
