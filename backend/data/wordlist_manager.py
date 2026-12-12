@@ -64,8 +64,10 @@ class WordListManager:
         Refuses a non-string or empty name, a NUL byte, an absolute path
         (``wordlist_dir / "/abs"`` drops the directory silently) and a ``..``
         segment, then checks the joined path lexically: with those refused it
-        cannot leave the directory. Symlinks are not resolved: one inside the
-        directory was put there by its owner.
+        cannot leave the directory, and then checks it again with symlinks
+        resolved, so a link inside the directory cannot carry a read or a write
+        outside it (audit S4-13: S4-1 had dropped the resolved check the write
+        routes made before it, found by the home reviewer on MR !3).
         Before audit S4 (ledger S4-1, S4-2, S4-6) each caller built the path
         its own way, so GET read any file and POST, PUT and DELETE each
         disagreed with load() about ``.txt``.
@@ -85,6 +87,10 @@ class WordListManager:
         root = os.path.normpath(os.path.abspath(self.wordlist_dir))
         target = os.path.normpath(os.path.abspath(filepath))
         if os.path.commonpath([root, target]) != root or target == root:
+            raise ValueError("Path escapes the word-list directory")
+        real_root = os.path.realpath(self.wordlist_dir)
+        real_target = os.path.realpath(filepath)
+        if os.path.commonpath([real_root, real_target]) != real_root or real_target == real_root:
             raise ValueError("Path escapes the word-list directory")
         return filepath
 
@@ -158,6 +164,15 @@ class WordListManager:
 
                 # Normalize path separators
                 wordlist_key = wordlist_key.replace("\\", "/")
+
+                # A list path_for refuses (a symlink out of the directory,
+                # audit S4-13) is not listed: every route would refuse it, and
+                # search over all lists used to answer 500 on it (2026-12-12
+                # review of PR 161).
+                try:
+                    self.path_for(wordlist_key)
+                except ValueError:
+                    continue
 
                 # Get metadata if available, with defaults for missing fields
                 default_metadata = {
@@ -260,6 +275,8 @@ class WordListManager:
 
         Returns:
             List of (word, source_wordlist) tuples
+
+        A list that is missing, or that ``path_for`` refuses, is skipped.
         """
         if wordlists is None:
             wordlists = self.list_available()
@@ -278,7 +295,7 @@ class WordListManager:
                     # Check pattern match
                     if all(p == "?" or p == w for p, w in zip(pattern_upper, word)):
                         results.append((word, wordlist_name))
-            except FileNotFoundError:
+            except (FileNotFoundError, ValueError):
                 continue
 
         return results

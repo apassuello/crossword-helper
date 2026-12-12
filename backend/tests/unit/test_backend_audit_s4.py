@@ -429,3 +429,183 @@ def test_constraints_route_answers_a_cli_rejection_with_400(client, monkeypatch)
     r = client.post("/api/constraints", json={"grid": [["."] * 3] * 3, "wordlists": ["comprehensive"]})
     assert r.status_code == 400
     assert r.get_json()["error"] == "Error loading grid: bad"
+
+
+# S4-12 (home reviewer on PR 156's head) ------------------------------------
+
+
+@pytest.mark.parametrize(
+    "url, extra",
+    [
+        ("/api/constraints", {}),
+        (
+            "/api/constraints/impact",
+            {"word": "CRANE", "slot": {"row": 0, "col": 0, "direction": "across", "length": 5}},
+        ),
+    ],
+)
+def test_constraint_routes_do_not_leak_the_cli_path_when_the_adapter_cannot_start(client, monkeypatch, url, extra):
+    from backend.api import constraint_routes
+
+    def broken(*args, **kwargs):
+        raise ValueError("CLI path is not a file: /srv/secret/cli/crossword")
+
+    monkeypatch.setattr(constraint_routes, "CLIAdapter", broken)
+    body = {"grid": [["."] * 5 for _ in range(5)], "wordlists": ["comprehensive"], **extra}
+    r = client.post(url, json=body)
+    assert r.status_code == 500
+    assert "/srv/secret" not in r.get_data(as_text=True)
+
+
+# S4-13 (home reviewer, MR !3): a symlink must not carry a list outside -------
+
+
+def _symlink(link, target):
+    """``link -> target``, or skip where the platform or user cannot make links (Windows)."""
+    try:
+        link.symlink_to(target, target_is_directory=target.is_dir())
+    except (OSError, NotImplementedError) as e:
+        pytest.skip(f"cannot create a symlink here: {e}")
+
+
+def _escape_link(wl_dir):
+    outside = wl_dir.parent / "outside_secret.txt"
+    outside.write_text("SECRET\n")
+    _symlink(wl_dir / "custom" / "escape.txt", outside)
+    return outside
+
+
+def test_get_refuses_a_list_symlinked_outside_the_directory(client, wl_dir):
+    _escape_link(wl_dir)
+    r = client.get("/api/wordlists/custom/escape")
+    assert r.status_code in (400, 404)
+    assert "SECRET" not in r.get_data(as_text=True)
+
+
+def test_put_does_not_write_through_a_symlink_outside_the_directory(client, wl_dir):
+    outside = _escape_link(wl_dir)
+    r = client.put("/api/wordlists/custom/escape", json={"words": ["MANGO"]})
+    assert r.status_code == 400
+    assert outside.read_text() == "SECRET\n"
+
+
+def test_resolver_refuses_a_list_symlinked_outside_the_data_directory(tmp_path):
+    from backend.core.wordlist_resolver import resolve_wordlist_paths_strict
+
+    data_dir = tmp_path / "wordlists"
+    (data_dir / "core").mkdir(parents=True)
+    (tmp_path / "outside.txt").write_text("DOG\n")
+    _symlink(data_dir / "core" / "escape.txt", tmp_path / "outside.txt")
+    paths, missing = resolve_wordlist_paths_strict(["core/escape"], data_dir)
+    assert paths == [] and missing == ["core/escape"]
+
+
+def test_a_symlink_that_stays_inside_the_directory_still_works(client, wl_dir):
+    _symlink(wl_dir / "custom" / "alias.txt", wl_dir / "custom" / "t1.txt")
+    assert client.get("/api/wordlists/custom/alias").get_json()["words"] == ["APPLE"]
+
+
+def test_put_add_and_remove_words_do_not_write_through_a_symlink_outside(client, wl_dir):
+    outside = _escape_link(wl_dir)
+    for body in ({"add_words": ["MANGO"]}, {"remove_words": ["SECRET"]}):
+        r = client.put("/api/wordlists/custom/escape", json=body)
+        assert r.status_code == 400
+    assert outside.read_text() == "SECRET\n"
+
+
+def test_post_and_delete_refuse_a_list_symlinked_outside(client, wl_dir):
+    outside = _escape_link(wl_dir)
+    assert client.post("/api/wordlists/custom/escape", json={"words": ["MANGO"]}).status_code == 400
+    assert client.delete("/api/wordlists/custom/escape").status_code == 400
+    assert outside.read_text() == "SECRET\n"
+
+
+def test_a_directory_symlinked_outside_carries_no_read_or_write(client, wl_dir):
+    outside_dir = wl_dir.parent / "outside_dir"
+    outside_dir.mkdir()
+    (outside_dir / "list.txt").write_text("SECRET\n")
+    _symlink(wl_dir / "custom" / "linked", outside_dir)
+    r = client.get("/api/wordlists/custom/linked/list")
+    assert r.status_code == 400
+    assert "SECRET" not in r.get_data(as_text=True)
+    assert client.put("/api/wordlists/custom/linked/list", json={"words": ["MANGO"]}).status_code == 400
+    assert (outside_dir / "list.txt").read_text() == "SECRET\n"
+
+
+# 2026-12-12 review of PR 161: a link out of the directory must not break the
+# routes that never name it ----------------------------------------------------
+
+
+def test_search_of_every_list_skips_a_list_symlinked_outside(client, wl_dir):
+    _escape_link(wl_dir)
+    r = client.post("/api/wordlists/search", json={"pattern": "?????"})
+    assert r.status_code == 200
+    assert "APPLE" in [hit["word"] for hit in r.get_json()["results"]]
+    r = client.post("/api/wordlists/search", json={"pattern": "??????"})
+    assert r.status_code == 200
+    assert "SECRET" not in r.get_data(as_text=True)
+
+
+def test_listing_leaves_out_a_list_symlinked_outside(client, wl_dir):
+    _escape_link(wl_dir)
+    manager = wordlist_routes.wordlist_manager
+    keys = [entry["key"] for entry in manager.list_all()]
+    assert "custom/t1" in keys
+    assert "custom/escape" not in keys
+
+
+def test_bare_name_post_onto_a_custom_link_outside_is_a_400(client, wl_dir):
+    outside = _escape_link(wl_dir)
+    r = client.post("/api/wordlists/escape", json={"words": ["MANGO"]})
+    assert r.status_code == 400
+    assert outside.read_text() == "SECRET\n"
+
+
+def _resolver_dir(tmp_path):
+    data_dir = tmp_path / "wordlists"
+    (data_dir / "core").mkdir(parents=True)
+    (data_dir / "core" / "real.txt").write_text("CAT\n")
+    (tmp_path / "outside.txt").write_text("DOG\n")
+    return data_dir
+
+
+def test_resolver_returns_the_file_it_checked_not_the_link(tmp_path):
+    from backend.core.wordlist_resolver import resolve_wordlist_paths_strict
+
+    data_dir = _resolver_dir(tmp_path)
+    link = data_dir / "core" / "alias.txt"
+    _symlink(link, data_dir / "core" / "real.txt")
+    paths, missing = resolve_wordlist_paths_strict(["core/alias"], data_dir)
+    # Re-pointed between the check and the CLI's read: the CLI must still read
+    # the file that was checked, not whatever the link names now.
+    link.unlink()
+    _symlink(link, tmp_path / "outside.txt")
+    assert missing == []
+    assert [open(p).read() for p in paths] == ["CAT\n"]
+
+
+def test_resolver_logs_a_list_symlinked_outside(tmp_path, caplog):
+    from backend.core.wordlist_resolver import resolve_wordlist_paths_strict
+
+    data_dir = _resolver_dir(tmp_path)
+    _symlink(data_dir / "core" / "escape.txt", tmp_path / "outside.txt")
+    with caplog.at_level("WARNING", logger="backend.core.wordlist_resolver"):
+        resolve_wordlist_paths_strict(["core/escape"], data_dir)
+    logged = " ".join(r.getMessage() for r in caplog.records if r.levelname == "WARNING")
+    assert str(data_dir / "core" / "escape.txt") in logged
+    assert str(tmp_path / "outside.txt") in logged
+
+
+def test_resolver_treats_a_path_on_another_drive_as_outside(tmp_path, monkeypatch):
+    import os
+
+    from backend.core.wordlist_resolver import resolve_wordlist_paths_strict
+
+    data_dir = _resolver_dir(tmp_path)
+
+    def other_drive(paths):
+        # What ntpath.commonpath raises for a path on C: against one on D:
+        raise ValueError("Paths don't have the same drive")
+
+    monkeypatch.setattr(os.path, "commonpath", other_drive)
+    assert resolve_wordlist_paths_strict(["core/real"], data_dir) == ([], ["core/real"])

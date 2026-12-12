@@ -203,6 +203,11 @@ def create_wordlist(name):
             if wordlist_manager.path_for(name).exists() and _is_builtin(name):
                 return _builtin_refusal(name, "overwritten")
             name = f"custom/{name}"
+            # Checked again: `custom/<name>` can be a symlink out of the
+            # directory, which path_for refuses (2026-12-12 review of PR 161).
+            problem = _path_problem(name)
+            if problem:
+                return _bad_path(problem)
 
         # Refuse overwriting/merging into an existing built-in list. path_for,
         # not f"{name}.txt": `core/x.txt` used to be checked as `core/x.txt.txt`

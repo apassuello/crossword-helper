@@ -8,7 +8,7 @@ Eliminates code duplication across route handlers.
 import logging
 import os
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +90,8 @@ def _resolve_single_wordlist(wordlist_name: str, data_dir: Path) -> Path:
         data_dir: Base wordlist directory
 
     Returns:
-        Absolute path to wordlist file, or None if not found
+        Absolute path to wordlist file, symlinks resolved (``_checked_file``),
+        or None if not found
     """
     # A client value: nothing outside data_dir (audit S4-3).
     if not isinstance(wordlist_name, str) or not wordlist_name or "\x00" in wordlist_name:
@@ -107,37 +108,49 @@ def _resolve_single_wordlist(wordlist_name: str, data_dir: Path) -> Path:
     # Handle paths with category (e.g., "core/standard")
     if "/" in base_name or "\\" in base_name:
         # Treat as relative path from data_dir
-        wordlist_path = data_dir / f"{base_name}.txt"
-        return wordlist_path if _inside(wordlist_path, data_dir) else None
+        return _checked_file(data_dir / f"{base_name}.txt", data_dir)
 
     # Simple name without category
     # Try in root first
-    wordlist_path = data_dir / f"{base_name}.txt"
-    if _inside(wordlist_path, data_dir):
-        return wordlist_path
+    checked = _checked_file(data_dir / f"{base_name}.txt", data_dir)
+    if checked:
+        return checked
 
     # Try in common locations (core/, themed/, etc.)
     common_categories = ["core", "themed", "external", "custom"]
     for category in common_categories:
-        wordlist_path = data_dir / category / f"{base_name}.txt"
-        if _inside(wordlist_path, data_dir):
-            return wordlist_path
+        checked = _checked_file(data_dir / category / f"{base_name}.txt", data_dir)
+        if checked:
+            return checked
 
     # Not found
     return None
 
 
-def _inside(path: Path, data_dir: Path) -> bool:
-    """True when ``path`` is an existing file lexically inside ``data_dir``.
+def _checked_file(path: Path, data_dir: Path) -> Optional[Path]:
+    """The file ``path`` names, symlinks resolved, when it is an existing file
+    inside ``data_dir``; otherwise None.
 
-    Lexical, not resolved: the name checks above already keep the join inside,
-    and a symlink in the directory was put there by its owner.
+    Resolved, not lexical: a symlink inside the directory must not hand the CLI
+    a file outside it (audit S4-13, found by the home reviewer on MR !3). A
+    link that stays inside is followed, and the resolved path is what callers
+    get, so a link re-pointed after this check cannot change the file the CLI
+    reads. A link that leads outside is refused like a missing list, and logged
+    with its target (2026-12-12 review of PR 161).
     """
     if not path.is_file():
-        return False
-    root = os.path.normpath(os.path.abspath(data_dir))
-    target = os.path.normpath(os.path.abspath(path))
-    return target != root and os.path.commonpath([root, target]) == root
+        return None
+    root = os.path.realpath(data_dir)
+    target = os.path.realpath(path)
+    try:
+        inside = target != root and os.path.commonpath([root, target]) == root
+    except ValueError:
+        # No common path: on Windows, a target on another drive.
+        inside = False
+    if not inside:
+        logger.warning(f"Wordlist {path} resolves to {target}, outside {root}: refused")
+        return None
+    return Path(target)
 
 
 def get_default_wordlist_paths(data_dir: Path = None) -> List[str]:
