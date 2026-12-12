@@ -32,12 +32,23 @@ owner rebase-merges it.
 
 | Slice | Spec section | Tasks | Built | Review on `buildbox` | Seen by the owner | Rulings open |
 |---|---|---|---|---|---|---|
-| 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19, opened 2026-12-12 | Not yet | The three `[?]` rules of spec section 3 |
+| 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19: all three runs incomplete, see below | Not yet | The three `[?]` rules of spec section 3 |
 | 2. Workbench, CLI | Not written | Not written | | | | |
 | 3. Profile | Not written | Not written | | | | Values and their sources, before the tasks |
 | 4. Workbench, interface | Not written | Not written | | | | |
 | 5. The milestone-1 walk | Not written | Not written | | | | |
 | 6. Theme helpers | Not written | Not written | | | | |
+
+**Slice 1's review on `buildbox`, 2026-12-12.** Each run ended "incomplete". Each finding was checked against
+the source before anything was changed.
+
+| Merge request | Files unread by the reviewer | Findings | What was done |
+|---|---|---|---|
+| !17, Task 1 | 6 of 12, among them `cli/src/core/clues.py` and `cli/src/fill/autofill.py` | 1: the project instructions said a new field is carried by adding it to `CARRIED_KEYS`, but `import-grid` and `export` name each field | True. The instructions' sentence is corrected |
+| !18, Task 2 | 1 of 8, `backend/core/cli_adapter.py` | None | |
+| !19, Task 3 | 11 of 24, among them `src/lib/gridEdits.js`, `src/hooks/useSaveMachine.js` and `src/components/bench/GridPanel.jsx` | 2: the Export row of `docs/user-guide/reference/web-app.md` still said the JSON export carries only clues; the `importGrid` pass-through test in `src/api/__tests__/client.test.js` passes with or without this slice | Both true. The row is corrected. The test is left: it pins that the client returns the reply untouched, which this slice relies on and did not add |
+
+The files the reviewer did not read have had this slice's own review agents only.
 
 ## Global Constraints
 
@@ -486,7 +497,7 @@ working holds, not whether it is better. Counted at the end of slice 2, beside s
 | Count | Slice 1 |
 |---|---|
 | Plan amendments after the tasks were written | `git log --format=%s e0469d2..c803baa \| grep -c '^docs(plan)'` |
-| Places found after planning | five, named in the sibling-sweep fix above |
+| Places found after planning | five during the slice, named in the sibling-sweep fix above; a sixth by the `buildbox` reviewer afterwards (the Export row of `web-app.md`) |
 | Design choices that reached the owner late | the three `[?]` rules of spec section 3 |
 | Coordinating session's context at slice end | 46 percent, read once on 2026-12-12 |
 | Tokens per task, worker session and its agents | not recorded |
