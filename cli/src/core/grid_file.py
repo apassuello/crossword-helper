@@ -44,7 +44,22 @@ class GridFileError(ValueError):
     """A grid file that the importer or the exporter refuses. The message is shown to the user."""
 
 
-def _check_theme(theme: Any) -> None:
+def check_document_object(data: Any) -> None:
+    """A grid file's parsed JSON is an object, or the file is refused (Decision 13, row 4, milestone-1 spec, section 4)."""
+    if not isinstance(data, dict):
+        raise GridFileError(f"A grid file must hold a JSON object, got {type(data).__name__}")
+
+
+def check_size(size: Any) -> None:
+    """A grid file's ``size`` is a JSON integer from ``IMPORT_MIN_SIZE`` to ``IMPORT_MAX_SIZE``, or the file is refused.
+
+    Decision 13, row 6 (milestone-1 spec, section 4): ``bool`` is not an integer here.
+    """
+    if not isinstance(size, int) or isinstance(size, bool) or not IMPORT_MIN_SIZE <= size <= IMPORT_MAX_SIZE:
+        raise GridFileError(f"Invalid grid size: {size!r}. Must be between {IMPORT_MIN_SIZE} and {IMPORT_MAX_SIZE}.")
+
+
+def check_theme(theme: Any) -> None:
     """Decision 3 (milestone-1 spec, section 3): a `theme` is an object, or the file is refused."""
     if not isinstance(theme, dict):
         raise GridFileError('Invalid grid data: "theme" must be an object')
@@ -63,14 +78,12 @@ def read_grid_document(data: Any) -> Dict[str, Any]:
     Raises:
         GridFileError: naming the first rule the file breaks.
     """
-    if not isinstance(data, dict):
-        raise GridFileError(f"A grid file must hold a JSON object, got {type(data).__name__}")
+    check_document_object(data)
     if "size" not in data or "grid" not in data:
         raise GridFileError('Invalid grid data: missing "size" or "grid" fields')
 
     size = data["size"]
-    if not isinstance(size, int) or isinstance(size, bool) or not IMPORT_MIN_SIZE <= size <= IMPORT_MAX_SIZE:
-        raise GridFileError(f"Invalid grid size: {size!r}. Must be between {IMPORT_MIN_SIZE} and {IMPORT_MAX_SIZE}.")
+    check_size(size)
 
     # Before from_dict, which takes len() of whatever "grid" holds: an int or null there
     # raises TypeError, not the ValueError its docstring promises.
@@ -93,7 +106,7 @@ def read_grid_document(data: Any) -> Dict[str, Any]:
     if "clues" in data:
         document["clues"] = data["clues"]
     if "theme" in data:
-        _check_theme(data["theme"])
+        check_theme(data["theme"])
         document["theme"] = data["theme"]
     return document
 
@@ -115,7 +128,7 @@ def write_grid_document(grid: Grid, clues: Any, theme: Any = NO_THEME) -> Dict[s
     clues = {} if clues is None else clues
     validate_clues(clues, grid.size)
     if theme is not NO_THEME:
-        _check_theme(theme)
+        check_theme(theme)
     numbering = GridNumbering.auto_number(grid)
     document = {
         "size": int(grid.size),
