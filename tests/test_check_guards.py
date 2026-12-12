@@ -6,6 +6,7 @@ checks the scratch repo, not this one. (docs-check.sh is different: its
 live_code() enumerates via `git ls-files` of the real tree; see .claude/CLAUDE.md.)
 """
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -15,11 +16,26 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = REPO_ROOT / "scripts" / "check-guards.sh"
 
-pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+# One environment for the fixture's git calls and for the guard, so the git the
+# skip condition finds is the git both of them run. The caller's global and
+# system git config are cut off: a global `commit.gpgsign=true` made the
+# fixture's commit fail and errored every test (2026-12-12 review of PR 155).
+GUARD_PATH = "/usr/bin:/bin:/usr/local/bin"
+GIT_ENV = {"PATH": GUARD_PATH, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+TIMEOUT = 120  # seconds; a hung git or guard fails the test instead of the run
+
+pytestmark = pytest.mark.skipif(shutil.which("git", path=GUARD_PATH) is None, reason="needs git on GUARD_PATH")
 
 
 def _git(repo: Path, *args: str) -> None:
-    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-c", "commit.gpgsign=false", *args],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+        env=GIT_ENV,
+        timeout=TIMEOUT,
+    )
 
 
 @pytest.fixture
@@ -46,7 +62,8 @@ def _run_guard(repo: Path) -> subprocess.CompletedProcess:
         cwd=repo,
         capture_output=True,
         text=True,
-        env={"PATH": "/usr/bin:/bin:/usr/local/bin", "CI": "1"},
+        env={**GIT_ENV, "CI": "1"},
+        timeout=TIMEOUT,
     )
 
 
@@ -83,7 +100,13 @@ def test_api_url_guard_checks_renamed_files(repo: Path) -> None:
         f.write("fetch(1);\n")
     _git(repo, "add", "-A")
     status = subprocess.run(
-        ["git", "diff", "--cached", "--name-status"], cwd=repo, capture_output=True, text=True, check=True
+        ["git", "diff", "--cached", "--name-status"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+        env=GIT_ENV,
+        timeout=TIMEOUT,
     ).stdout
     assert status.startswith("R"), status  # the case under test is a detected rename
     result = _run_guard(repo)
