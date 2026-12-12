@@ -33,8 +33,8 @@ owner rebase-merges it.
 
 | Slice | Spec section | Tasks | Built | Review on `buildbox` | Seen by the owner | Rulings open |
 |---|---|---|---|---|---|---|
-| 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19, and !20 for the commits after Task 3: all four runs incomplete, see below | Not yet | The three `[?]` rules of spec section 3 |
-| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Not written: they wait for the owner's look at slice 1 | | | | The choices in section 4's `[?]` block |
+| 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19, and !20 for the commits after Task 3: all four runs incomplete, see below | 2026-12-12, after the walk of Task 3's Step 4: "all worked perfectly" | The three `[?]` rules of spec section 3 |
+| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Not written: they wait for the owner's ruling on what the command reads, the first choice of section 4's `[?]` block | | | | The choices in section 4's `[?]` block |
 | 3. Profile | Not written | Not written | | | | Values and their sources, before the tasks |
 | 4. Workbench, interface | Not written | Not written | | | | |
 | 5. Theme helpers | Not written | Not written | | | | |
@@ -50,7 +50,7 @@ the source before anything was changed.
 | !17, Task 1 | 6 of 12, among them `cli/src/core/clues.py` and `cli/src/fill/autofill.py` | 1: the project instructions said a new field is carried by adding it to `CARRIED_KEYS`, but `import-grid` and `export` name each field | True. The instructions' sentence is corrected |
 | !18, Task 2 | 1 of 8, `backend/core/cli_adapter.py` | None | |
 | !19, Task 3 | 11 of 24, among them `src/lib/gridEdits.js`, `src/hooks/useSaveMachine.js` and `src/components/bench/GridPanel.jsx` | 2: the Export row of `docs/user-guide/reference/web-app.md` still said the JSON export carries only clues; the `importGrid` pass-through test in `src/api/__tests__/client.test.js` passes with or without this slice | Both true. The row is corrected. The test is left: it pins that the client returns the reply untouched, which this slice relies on and did not add. Mutation run 2026-12-12: with `theme` dropped from `importGrid`'s return, the test fails at its `toHaveProperty('theme')` assertion |
-| !20, the five commits after Task 3 (the protocol, the ledger, the two fixes above) | 2 of 4, `.claude/CLAUDE.md` and `docs/user-guide/reference/web-app.md` | None | |
+| !20, the five commits after Task 3 (the protocol, the ledger, the two fixes above); base `m1/s1-t3`, head `m1/s1-followup` | 2 of 4, `.claude/CLAUDE.md` and `docs/user-guide/reference/web-app.md` | None | |
 
 The files the reviewer did not read have had this slice's own review agents only; the two of !20 have had none.
 
