@@ -3,12 +3,17 @@ flags in a directory of its own, never the machine-wide defaults a dev server us
 
 import importlib
 import os
+import subprocess
+import sys
 import tempfile
+from pathlib import Path
 
 import pytest
 
 from backend.core import state_paths
 from cli.src.fill import pause_controller, state_manager
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_state_dirs_are_not_the_machine_wide_defaults():
@@ -42,3 +47,19 @@ def test_state_paths_fall_back_to_the_clis_defaults(tmp_path, monkeypatch, value
         # Put the suite's own dirs back for every later test that imports state_paths.
         monkeypatch.undo()
         importlib.reload(state_paths)
+
+
+def test_a_dir_preset_in_the_shell_is_not_the_suites(tmp_path):
+    """A shell that runs ``python run.py`` with CROSSWORD_STATE_DIR set to the real store must
+    not lend it to the suite: the root conftest replaces a preset value with a run dir of its
+    own (2026-12-12 review of PR 160). Imports the conftest in a fresh interpreter, as pytest
+    does at startup, with both variables preset."""
+    real = tmp_path / "real_store"
+    env = {k: v for k, v in os.environ.items() if k != "CROSSWORD_TESTS_RUN_DIR"}
+    env.update(CROSSWORD_STATE_DIR=str(real / "states"), CROSSWORD_PAUSE_FLAG_DIR=str(real / "flags"))
+    probe = "import conftest, os; print(os.environ['CROSSWORD_STATE_DIR']); print(os.environ['CROSSWORD_PAUSE_FLAG_DIR'])"
+    out = subprocess.run(
+        [sys.executable, "-c", probe], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=True
+    ).stdout.split()
+    assert len(out) == 2
+    assert not any(path.startswith(str(real)) for path in out), out
