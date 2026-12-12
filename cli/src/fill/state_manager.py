@@ -23,6 +23,16 @@ from ..core.grid import Grid
 # state and skipped only by list_states' catch-all.
 _TMP_SUFFIX = ".tmp"
 
+# Where states go when no directory is passed. backend/core/state_paths.py reads this
+# function too, so the CLI and the web API share one store and one fallback.
+DEFAULT_STATE_DIR = Path("/tmp/crossword_states")
+
+
+def default_state_dir() -> Path:
+    """$CROSSWORD_STATE_DIR, else DEFAULT_STATE_DIR. An empty variable counts as unset:
+    ``Path("")`` is the working directory, so states would land wherever the CLI ran."""
+    return Path(os.environ.get("CROSSWORD_STATE_DIR") or DEFAULT_STATE_DIR)
+
 
 def check_task_id(task_id: str) -> None:
     """Raise ValueError unless `task_id` is safe as one path component.
@@ -140,12 +150,11 @@ class StateManager:
         Initialize state manager.
 
         Args:
-            storage_dir: Directory for state files. Defaults to $CROSSWORD_STATE_DIR, else
-                /tmp/crossword_states: the same variable and default as the backend's
-                backend/core/state_paths.py, so one setting moves both.
+            storage_dir: Directory for state files. Defaults to default_state_dir(), which
+                backend/core/state_paths.py reads too, so one setting moves both.
         """
         if storage_dir is None:
-            storage_dir = Path(os.environ.get("CROSSWORD_STATE_DIR", "/tmp/crossword_states"))
+            storage_dir = default_state_dir()
 
         self.storage_dir = Path(storage_dir)
         self.storage_dir.mkdir(parents=True, exist_ok=True)
