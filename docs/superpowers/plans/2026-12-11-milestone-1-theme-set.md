@@ -34,7 +34,7 @@ owner rebase-merges it.
 | Slice | Spec section | Tasks | Built | Review on `buildbox` | Seen by the owner | Rulings open |
 |---|---|---|---|---|---|---|
 | 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19, and !20 for the commits after Task 3: all four runs incomplete, see below | 2026-12-12, after the walk of Task 3's Step 4: "all worked perfectly" | None: the three rules of spec section 3 were ruled on 2026-12-12 ("go with defaults") |
-| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Not written | | | | None: section 4's choices were ruled on 2026-12-12 ("go with defaults") |
+| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Tasks 4 and 5, at the end of this plan; not reviewed | | | | None: section 4's choices were ruled on 2026-12-12 ("go with defaults") |
 | 3. Profile | Not written | Not written | | | | Values and their sources, before the tasks |
 | 4. Workbench, interface | Not written | Not written | | | | |
 | 5. Theme helpers | Not written | Not written | | | | |
@@ -56,8 +56,8 @@ The files the reviewer did not read have had this slice's own review agents only
 
 **Slice 2 before its tasks, 2026-12-12.** The sibling sweep covered the commands `normalize` and `import-grid`
 and where theme words are cleaned today. It did not cover `clues check`, the command the theme report is
-modelled on (spec section 4, Decisions 8, 13 and 14): its call sites are swept before slice 2's tasks are
-written. The sweep's one finding for the spec is in section 4's note: the list load cleans theme words in the
+modelled on (spec section 4, Decisions 8, 13 and 14); a second sweep the same day covered it, the lists a new
+command or route joins, and the `/theme/*` routes, before Tasks 4 and 5 were written. The sweep's one finding for the spec is in section 4's note: the list load cleans theme words in the
 backend under another rule.
 
 ## Global Constraints
@@ -515,3 +515,197 @@ working holds, not whether it is better. Counted at the end of slice 2, beside s
 
 Not tried when this was written: starting a worker session from the coordinating session, and what a fresh
 worktree needs before the interface tests run. Slice 2's first task is the probe.
+
+---
+
+## Slice 2: the theme report in the CLI
+
+Spec section 4, ruled by the owner on 2026-12-12. Two tasks, in this order, one worker at a time. A worker
+reads "Execution protocol, from slice 2" above, then its task, then the decisions the task names.
+
+- **Branches.** A task branch is cut from the tip of `feat/m1-theme-set-document`: `m1/s2-t4`, then `m1/s2-t5`
+  from the tip after Task 4 is taken in. The first merge request's base is `m1/s2-base`, frozen at Task 4's
+  parent commit.
+- **Task 4 is also the probe** the protocol asks for: its worker's report says how the session was started
+  and what the fresh worktree needed before `pytest` ran.
+- **File lists** come from two sweeps of 2026-12-12: `normalize` and `import-grid`; then `clues check`, the
+  lists a new command or route joins, and the `/theme/*` routes. Slice 2 touches nothing in `src/`.
+- **Docstrings** cite a decision as "Decision N (milestone-1 spec, section 4)".
+
+### Task 4: The CLI's `theme report`
+
+**Spec:** section 4, Decisions 8 to 13, and "Value classes".
+
+**Files:**
+- Create: `cli/src/core/theme_report.py`, the checks of Decision 13's rows 5 to 11 and the report of Decisions 10 to 12, with no Click in it, as `cli/src/core/clues.py` and `cli/src/core/grid_file.py` are built <!-- docs-check: allow (this task creates it) -->
+- Modify: `cli/src/cli.py`: a `theme` group after the `clues` group, and its `report` command, declared as
+  `clues_check` is (`click.Path(exists=True)`; `--json-output` accepted and unused)
+- Modify, to share and not to change behaviour: `cli/src/core/grid_file.py`. The size rule
+  (`IMPORT_MIN_SIZE`, `IMPORT_MAX_SIZE`), its message inside `read_grid_document`, and the message of
+  `_check_theme` each exist once; the report uses them and retypes none
+- Test: create `cli/tests/unit/test_theme_report.py`, which drives the command through `CliRunner` with and without `--json-output`, as `cli/tests/unit/test_clues_command.py` does <!-- docs-check: allow (this task creates it) -->
+- Documents: `docs/specs/CLI_SPEC.md` (a row in the "Command Reference" table; a section for the command
+  beside the one for `clues check`; in "Grid File Format", the `theme` paragraph gains the three keys of
+  Decision 9 and names the command); `cli/README.md` (one line beside the `clues check` line);
+  `docs/user-guide/reference/file-formats.md` (the `theme` part gains the three keys and says the app does not
+  write them yet), then `python scripts/build_user_guide.py`, which rewrites
+  `docs/user-guide/site/reference/file-formats.html`
+
+**Interfaces:**
+- Consumes: `ConventionHelper.normalize` (`cli/src/core/conventions.py`), unchanged.
+- Produces: `crossword theme report FILE [--json-output]`, which prints the object of Decision 10 or a refusal
+  of Decision 13. Task 5 runs it.
+
+**Leaves alone:** `backend/` and `src/`; `ConventionHelper` and the `normalize` command; every writer
+(`fill`, the pause states, `CARRIED_KEYS`, `import-grid`, `export`); `upload_theme_words`.
+
+**Normative cases:** one test row for each line of the spec's value-class table and for each item of the list
+under it. Where a row names `normalized`, the test takes the value from a run of the normaliser. And this
+file, whose report was worked out from the spec's words, by hand and by a throwaway script, before any
+implementation existed. If the built command prints something else, stop and report; change neither side.
+
+```json
+{"size": 15,
+ "theme": {"title": "Thirty Rock", "entries": [
+   {"text": "Tina Fey"},
+   {"text": "AMYPOEHLER"},
+   {"text": "café au lait"},
+   {"text": "Kenneth", "centre": true},
+   {"text": "tinafey"},
+   {"text": "Hi"},
+   {"text": "It's a Wonderful Life", "revealer": true}
+ ]}}
+```
+
+```json
+{"success": true, "size": 15, "title": "Thirty Rock",
+ "entries": [
+   {"index": 0, "text": "Tina Fey", "normalized": "TINAFEY", "length": 7, "centre": false, "revealer": false, "status": "orphan"},
+   {"index": 1, "text": "AMYPOEHLER", "normalized": "AMYPOEHLER", "length": 10, "centre": false, "revealer": false, "status": "paired"},
+   {"index": 2, "text": "café au lait", "normalized": "CAFEAULAIT", "length": 10, "centre": false, "revealer": false, "status": "paired"},
+   {"index": 3, "text": "Kenneth", "normalized": "KENNETH", "length": 7, "centre": true, "revealer": false, "status": "centre"},
+   {"index": 4, "text": "tinafey", "normalized": "TINAFEY", "length": 7, "centre": false, "revealer": false, "status": "duplicate"},
+   {"index": 5, "text": "Hi", "normalized": "HI", "length": 2, "centre": false, "revealer": false, "status": "too_short"},
+   {"index": 6, "text": "It's a Wonderful Life", "normalized": "ITSAWONDERFULLIFE", "length": 17, "centre": false, "revealer": true, "status": "too_long"}
+ ],
+ "lengths": [{"length": 7, "indexes": [0]}, {"length": 10, "indexes": [1, 2]}],
+ "orphans": [0],
+ "centre": {"index": 3, "fits": true}}
+```
+
+- [ ] **Step 1: Write the failing tests**
+- [ ] **Step 2: Run them and confirm they fail for the right reason**
+
+Run: `pytest cli/tests/unit/test_theme_report.py -q` <!-- docs-check: allow (this task creates it) -->
+Expected: every test fails because there is no `theme` command. Measured on 2026-12-12 at `9a6b0e5`:
+`python -m cli.src.cli theme report x.json` exits 2 with `Error: No such command 'theme'.`
+
+Run: `pytest cli/tests/unit/test_clues_command.py cli/tests/unit/test_grid_file.py cli/tests/unit/test_conventions.py -q`
+Expected: return code 0, as measured on 2026-12-12 at `9a6b0e5` before this task.
+
+- [ ] **Step 3: Implement**
+- [ ] **Step 4: Run them, prove three tests, run the example**
+
+Run both commands of Step 2. Expected: return code 0 for each. Then introduce each defect below, confirm the
+named row fails at its own assertion, and restore:
+
+| Defect | The row that must fail |
+|---|---|
+| The `duplicate` row of the status table is skipped | Three copies of one entry: one counted and two `duplicate` |
+| `fits` ignores whether `size` is odd | A `centre` entry of odd length at an even size |
+| The `title` check runs after the check for two marked entries | Two marked entries with a `title` that is not a string |
+
+Then save the example above to a file and run `python -m cli.src.cli theme report <that file>`. Expected: exit
+0 and the object above. Then `scripts/docs-check.sh`: return code 0.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add cli/src/core/theme_report.py cli/src/cli.py cli/src/core/grid_file.py cli/tests/unit/test_theme_report.py \
+  docs/specs/CLI_SPEC.md cli/README.md docs/user-guide/reference/file-formats.md \
+  docs/user-guide/site/reference/file-formats.html
+git diff --cached --stat
+git commit -m "feat(cli): report on a theme set with theme report"
+```
+
+---
+
+### Task 5: The backend passes the theme report through
+
+**Spec:** section 4, Decision 14.
+
+**Files:**
+- Modify: `backend/core/cli_adapter.py`: one method beside `clues_check`, built as it is (a temporary JSON
+  file removed in `finally`, `timeout=60`, `check_success=False`), with the arguments
+  `["theme", "report", <file>, "--json-output"]` and an output-error class of its own beside
+  `ClueCheckOutputError` and `GridFileOutputError`
+- Modify: `backend/api/theme_routes.py`: the route on `theme_api`, which `backend/app.py` already registers,
+  so no blueprint is added. This module imports no adapter today; the route brings `get_adapter` in. Its five
+  existing routes do not change
+- The body check gives the four answers of `_json_body` (`backend/api/grid_file_routes.py`). Importing it,
+  moving it to a shared module or writing the same lines is the worker's choice; if it moves,
+  `backend/tests/unit/test_grid_file_routes.py` passes unchanged
+- Modify: `docs/api/openapi.yaml`: the path `/theme/report` after `/theme/short-entries`, tag
+  `Theme Management`, a request and a response schema under `components/schemas`, and the 400, 504 and 500
+  answers of Decision 14
+- Modify: `docs/api/API_REFERENCE.md`: a section beside "Clue Check"
+- Test: create `backend/tests/unit/test_theme_report_adapter.py`, as `TestCluesCheck` in `backend/tests/unit/test_cli_adapter.py` with `_run_command` patched <!-- docs-check: allow (this task creates it) -->
+- Test: create `backend/tests/unit/test_theme_report_routes.py`, as `backend/tests/unit/test_clue_routes.py` with `_run_command` patched, so that the real adapter's JSON handling runs <!-- docs-check: allow (this task creates it) -->
+- Test: create `backend/tests/integration/test_theme_report_e2e.py`, as `backend/tests/integration/test_clues_check_e2e.py`: one test that hands the adapter's arguments to the real Click parser, and tests through the Flask client with a real CLI process and nothing mocked <!-- docs-check: allow (this task creates it) -->
+- Not modified, and must pass: `backend/tests/test_openapi_contract.py`. Its
+  `test_openapi_documents_every_live_route` fails while the route exists without its `openapi.yaml` entry
+
+**Interfaces:**
+- Consumes: Task 4's command, by running it.
+- Produces: `POST /api/theme/report`, which takes a JSON object and reads its `size` and `theme`.
+
+**Leaves alone:** `cli/` and `src/` (`src/api/client.js` gets its function in slice 4); the five existing
+routes of `backend/api/theme_routes.py`; `backend/app.py`.
+
+**Normative cases:**
+
+| Request | Response |
+|---|---|
+| `size` 15 and the `theme` of Task 4's example | 200; the body equals Task 4's expected object |
+| A whole document: `size`, `grid`, `clues` and that `theme` | 200; the same body; the file handed to the CLI holds `size` and `theme` and no other key |
+| `{"size": 15}` | 200; a report on an empty set; the file handed to the CLI has no `theme` key |
+| That `theme` and no `size` | 400; `INVALID_GRID`; `Invalid grid data: missing "size"` |
+| `{"size": 15, "theme": null}` | 400; `INVALID_THEME`; `Invalid grid data: "theme" must be an object`; the file handed to the CLI holds `"theme": null` |
+| `size` 15 and a `theme` whose first entry has `"centre": 1` | 400; `INVALID_THEME`; `Invalid theme: "centre" must be true or false` |
+| A content type that is not JSON; malformed JSON; a body of `null`; a body of `[]` | 400 with the codes `_json_body` gives: `INVALID_CONTENT_TYPE`; `INVALID_JSON`; `EMPTY_BODY`; `INVALID_JSON` |
+| The CLI's output is not one JSON object | 500; `INTERNAL_ERROR`; `Theme report returned unreadable output`; none of the output in the body |
+| The CLI times out | 504; `TIMEOUT`; `Theme report timed out` |
+| Any other failure | 500; `INTERNAL_ERROR`; `Theme report failed` |
+
+- [ ] **Step 1: Write the failing tests**
+- [ ] **Step 2: Run them and confirm they fail for the right reason**
+
+Run: `pytest backend/tests/unit/test_theme_report_adapter.py backend/tests/unit/test_theme_report_routes.py backend/tests/integration/test_theme_report_e2e.py -q` <!-- docs-check: allow (this task creates it) -->
+Expected: every test fails because the adapter has no such method and the route answers 404.
+
+Run: `pytest backend/tests/test_openapi_contract.py backend/tests/unit/test_clue_routes.py backend/tests/unit/test_theme_placer.py backend/tests/integration/test_clues_check_e2e.py -q`
+Expected: return code 0, as measured on 2026-12-12 at `9a6b0e5` before this task.
+
+- [ ] **Step 3: Implement**
+- [ ] **Step 4: Run them, then prove the real-process tests**
+
+Run both commands of Step 2 and `pytest backend/tests/unit/test_grid_file_routes.py -q`. Expected: return code
+0 for each. Then introduce each defect below, confirm the named test fails at its own assertion, and restore:
+
+| Defect | The test that must fail |
+|---|---|
+| The route does not write `theme` into the file | The real-process test of the first normative case |
+| The adapter's arguments lose `report` | The test that hands the arguments to the real Click parser |
+| Every refusal is answered `INVALID_GRID` | The real-process test of the `"theme": null` case |
+
+Then `scripts/docs-check.sh`: return code 0.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add backend/core/cli_adapter.py backend/api/theme_routes.py docs/api/openapi.yaml docs/api/API_REFERENCE.md \
+  backend/tests/unit/test_theme_report_adapter.py backend/tests/unit/test_theme_report_routes.py \
+  backend/tests/integration/test_theme_report_e2e.py
+git diff --cached --stat
+git commit -m "feat(backend): pass the theme report through an adapter method and a route"
+```
