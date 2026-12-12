@@ -33,8 +33,8 @@ owner rebase-merges it.
 
 | Slice | Spec section | Tasks | Built | Review on `buildbox` | Seen by the owner | Rulings open |
 |---|---|---|---|---|---|---|
-| 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19, and !20 for the commits after Task 3: all four runs incomplete, see below | 2026-12-12, after the walk of Task 3's Step 4: "all worked perfectly" | The three `[?]` rules of spec section 3 |
-| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Not written: they wait for the owner's ruling on what the command reads, the first choice of section 4's `[?]` block | | | | The choices in section 4's `[?]` block |
+| 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19, and !20 for the commits after Task 3: all four runs incomplete, see below | 2026-12-12, after the walk of Task 3's Step 4: "all worked perfectly" | None: the three rules of spec section 3 were ruled on 2026-12-12 ("go with defaults") |
+| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Not written | | | | None: section 4's choices were ruled on 2026-12-12 ("go with defaults") |
 | 3. Profile | Not written | Not written | | | | Values and their sources, before the tasks |
 | 4. Workbench, interface | Not written | Not written | | | | |
 | 5. Theme helpers | Not written | Not written | | | | |
@@ -390,8 +390,7 @@ One line each. A slice's tasks are written only after its section of the spec is
 
 - **Workbench, CLI.** Normalised form, length, pairs by length, orphans, centre entry, revealer and title, as
   a CLI command, an adapter method and a route. It reads the `theme` field this slice adds and writes
-  nothing (spec section 4; an open choice there, which replaced "It reads nothing this slice adds" on
-  2026-12-12).
+  nothing (spec section 4; ruled by the owner on 2026-12-12, replacing "It reads nothing this slice adds").
 - **Profile.** One set of limits per size in the CLI; the standards check and the backend's grid check both
   read it. The owner sees the values and their sources first.
 - **Workbench, interface.** Type, paste or load candidates; prune; mark revealer, title and centre entry;

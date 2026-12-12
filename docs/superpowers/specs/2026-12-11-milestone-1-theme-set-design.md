@@ -1,8 +1,7 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.2.0** · Claude with Arthur Passuello · 2026-12-12 · status: proposed by Claude, except where the
-owner's words are quoted; section 3's three open choices are ruled by him, section 4's are not. Covers slices
-1 and 2. Each later slice is added here, and reviewed, before its tasks are written.
+**Version 0.2.1** · Claude with Arthur Passuello · 2026-12-12 · status: proposed by Claude, except where the
+owner's words are quoted; the choices of sections 3 and 4 are ruled by him. Covers slices 1 and 2. Each later slice is added here, and reviewed, before its tasks are written.
 
 ---
 
@@ -57,7 +56,8 @@ Proposed by Claude and revised once after a simplicity review; the owner approve
 | 5 Theme helpers | Candidates by pattern, alternates of a needed length, theme size against the profile | Not yet |
 
 Slice 1 is first because every later slice reads or writes the document field it adds. Slice 2 reads that
-field and writes nothing; this sentence changed on 2026-12-12 with the first open choice of section 4.
+field and writes nothing; this sentence changed on 2026-12-12 with the first choice of section 4, which the
+owner ruled the same day.
 
 ---
 
@@ -127,10 +127,11 @@ all three", to the options quoted here, each the recommended one):
 - **`import-grid` refuses a `theme` that is not an object.** Chosen: "The import is refused with a message."
   Set aside: "The bad value is dropped and the grid is imported".
 
-**[?]**
+**[SPEC]**
 
-**Three rules Claude chose while building slice 1; the owner has not ruled on them** (2026-12-11). Each is
-built; until ruled, the chosen option stands.
+**Three rules Claude chose while building slice 1** (2026-12-11). **The owner ruled on them on 2026-12-12**,
+after seeing the slice in the browser: "go with defaults", to a table whose row for them read "Section 3's
+three rules: kept as built". Each chosen option stands.
 
 - **A theme set counts as content for the replacement confirm.** Chosen: New grid, Open and Import ask
   before replacing a document whose only content is a theme set, as they do for clues. Set aside: replace it
@@ -321,10 +322,11 @@ Three things the report does not hide and does not fix.
 A `theme` that holds a title or marks and no entries gets a report, while the interface takes it as no theme
 set (Decision 7).
 
-**[?]**
+**[SPEC]**
 
-**Choices Claude made while writing this section; the owner has not ruled on them** (2026-12-12). Until ruled,
-the chosen option stands. The first three are the ones a constructor would notice most.
+**Choices Claude made while writing this section. The owner ruled on them on 2026-12-12:** "go with
+defaults". The first three were put to him in a table, each with its chosen option as what accepting takes;
+the others had been listed to him as defaults taken unless he overrode them. Each chosen option stands.
 
 - **What the command reads.** Chosen: a grid file, from which it takes `size` and `theme`, so
   `theme report puzzle.json` works on any saved or exported puzzle and the marks travel with it. Set aside: a
@@ -356,6 +358,8 @@ the chosen option stands. The first three are the ones a constructor would notic
 
 ## 5. Changelog
 
+- **0.2.1** (2026-12-12, Claude). The owner's ruling ("go with defaults") on section 4's choices and on the
+  three rules of section 3 that were open.
 - **0.2.0** (2026-12-12, Claude). Section 4: slice 2, the theme report in the CLI, revised once after its
   review. Section 1: how the work is run from slice 2. Section 2: slice 2 reads the field slice 1 added.
 - **0.1.1** (2026-12-11, Claude). Section 3: three unruled rules chosen while building slice 1.
