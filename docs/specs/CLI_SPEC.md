@@ -78,6 +78,7 @@ top-level `CLAUDE.md`.
 | `pattern` | Search a wordlist for a pattern |
 | `number` | Auto-number a grid's cells |
 | `clues check` | Validate a grid file's clues and report each clue's status |
+| `theme report` | Report on a grid file's theme set: each entry's grid form, length and status |
 | `normalize` | Normalize a clue entry (spaces, punctuation) |
 | `show` | Print a grid to the terminal |
 | `export` | Export a grid to HTML, or to the web app's grid file (JSON) |
@@ -398,6 +399,40 @@ direction; `stale` when the entry exists and its current letters differ from the
 (a `?` in `answer` matches only a `?`, so a clue written on a blank entry is `stale` once letters fill it);
 `ok` otherwise. The rules, messages and status table are in the clue-authoring spec
 (`docs/superpowers/specs/2026-10-31-clue-authoring-design.md`, sections 3.2 and 3.4).
+
+---
+
+### `theme report`
+
+**[SPEC]**
+```bash
+crossword theme report GRID_FILE [--json-output]
+```
+
+Reports on the theme set of a grid file (see [Grid File Format](#grid-file-format)) and writes nothing. It reads
+the file's `size` and `theme` and no other key, so a saved or exported grid file is valid input, and so is a file
+that holds only those two keys. With or without `--json-output` it prints the same single JSON object (one
+format; the flag is accepted for API compatibility). Rules: milestone-1 spec, section 4, Decisions 8 to 13.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| Report | `0` | `{"success": true, "size", "title", "entries", "lengths", "orphans", "centre"}`; `title` is `null` when the `theme` has none; `centre` is `null` when no entry is marked, else `{"index", "fits"}`; a file with no `theme`, or one with no entries, gives `[]` for `entries`, `lengths` and `orphans` |
+| Refused, no `code` | `1` | `{"success": false, "error": "<message>"}`: the file cannot be read, is not JSON, is not a JSON object, has no `size`, or has a `size` that is not an integer from 3 to 25 |
+| Refused, `INVALID_THEME` | `1` | `{"success": false, "code": "INVALID_THEME", "error": "<message>"}`: `theme` is not an object (`null` included), `title` is not a string, `entries` is not a list, an entry has no string `text` or a `centre` or `revealer` that is not `true` or `false`, or more than one entry is marked `centre` |
+| The path does not exist | `2` | Click's own message, and no JSON |
+
+Each entry of `entries` holds `index`, `text` (as in the file), `normalized` (what the `normalize` command gives
+for `text`), `length` (of `normalized`), `centre` and `revealer` (`false` when the key is absent) and `status`:
+the first of `too_short` (fewer than 3 letters), `too_long` (longer than `size`), `duplicate` (an earlier entry,
+whatever its status, has the same `normalized`), `centre` (marked `centre`), `orphan` (no other counted entry has
+its `length`) and `paired`. Only `orphan` and `paired` entries are counted. `lengths` has one `{"length",
+"indexes"}` object per length among the counted entries, shortest first; `orphans` lists the indexes of the
+`orphan` entries. Pairs are by length and assume half-turn symmetry. `centre.fits` is `true` when the marked
+entry's status is `centre` and both `size` and its `length` are odd.
+
+```bash
+python -m cli.src.cli theme report puzzle.json
+```
 
 ---
 
@@ -772,6 +807,12 @@ section 3, Decision 1); the interface writes `{"entries": [{"text": "TINAFEY"}, 
 file's `theme` unchanged into its output and into any pause state and never inspects it; `new` and
 `import-nyt` write none. `import-grid` and `export --format json` accept an object and refuse anything else
 (`null` included). Rules: milestone-1 spec, section 3.
+
+**[SPEC]** Three optional keys join the `theme` object (milestone-1 spec, section 4, Decision 9): `centre` and
+`revealer` on an entry, each `true` or `false` (an absent key means `false`; at most one entry holds `centre:
+true`), and `title` on the `theme` object, a string that is not an entry. Only `crossword theme report` reads
+them; `fill` and the pause states carry the whole `theme` object, and `import-grid` and `export` still check
+only that `theme` is an object.
 
 **[SPEC]** Optional key `"locked": [[row, col], ...]` (zero-based cells). On a
 fresh `fill` run the lock set is: with `--lock-filled` (the default) and a

@@ -67,6 +67,9 @@ nothing in CI or the documented setup installs it. Treat the root file as author
 - Clues: a grid file may carry a `clues` map, which `fill` and `resume` keep and the pause state carries.
   `python -m cli.src.cli clues check GRID_FILE` validates it and prints each clue's status (`ok`, `stale` or
   `orphaned`) as JSON (`core/clues.py`; rules in `docs/superpowers/specs/2026-10-31-clue-authoring-design.md`).
+- Theme: a grid file may carry a `theme` set. `python -m cli.src.cli theme report GRID_FILE` reports each entry's
+  grid form, length and status, the lengths and the entries without a partner, as JSON, and writes nothing
+  (`core/theme_report.py`; rules in `docs/superpowers/specs/2026-12-11-milestone-1-theme-set-design.md`).
 
 **[NOTE]**
 An earlier version of this file described a Clue Manager (`src/clues/`), a `src/cli/`

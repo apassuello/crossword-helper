@@ -15,6 +15,7 @@ from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, va
 from .core.grid import Grid
 from .core.grid_file import NO_THEME, GridFileError, read_grid_document, write_grid_document
 from .core.numbering import GridNumbering
+from .core.theme_report import ThemeReportError, build_report
 from .core.validator import GridValidator
 from .export.html_exporter import HTMLExporter
 from .fill.autofill import Autofill
@@ -2148,6 +2149,53 @@ def clues_check(grid_file: str, allow_nonstandard: bool, json_output: bool):
         sys.exit(1)
 
     click.echo(json.dumps({"success": True, "statuses": clue_statuses(grid, data["clues"])}))
+
+
+@cli.group()
+def theme():
+    """Theme set commands."""
+
+
+@theme.command("report")
+@click.argument("grid_file", type=click.Path(exists=True))
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def theme_report(grid_file: str, json_output: bool):
+    """
+    Report on a grid file's theme set: each entry's grid form, length and status, the lengths, the
+    entries without a partner and the centre entry. Changes no file.
+
+    Implements Decisions 8 to 13 (milestone-1 spec, section 4). Reads the keys "size" and "theme"
+    and no other, so a saved or exported grid file is valid input, and so is a file that holds only
+    those two. With or without --json-output the same single JSON object is printed (Decision 8), so
+    the flag is accepted and unused: {"success": true, ...} with exit 0, or {"success": false,
+    "error"} with exit 1, plus "code": "INVALID_THEME" when the fault is in the theme (Decision 13).
+
+    Example:
+        crossword theme report puzzle.json
+    """
+    try:
+        with open(grid_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        report = build_report(data)
+    except json.JSONDecodeError as e:
+        click.echo(json.dumps({"success": False, "error": f"Invalid JSON: {e}"}))
+        sys.exit(1)
+    except (OSError, UnicodeDecodeError) as e:
+        click.echo(json.dumps({"success": False, "error": f"Cannot read {grid_file}: {e}"}))
+        sys.exit(1)
+    except ThemeReportError as e:
+        refusal = {"success": False, "error": str(e)}
+        if e.code is not None:
+            refusal = {"success": False, "code": e.code, "error": str(e)}
+        click.echo(json.dumps(refusal))
+        sys.exit(1)
+
+    click.echo(json.dumps(report))
 
 
 @cli.command()

@@ -112,6 +112,21 @@ breaks these rules, or whose key lies outside the grid, stops the import. See <a
 <code>{"text": ...}</code> object per word.</p>
 <pre><code class="language-json">&quot;theme&quot;: {&quot;entries&quot;: [{&quot;text&quot;: &quot;TINAFEY&quot;}, {&quot;text&quot;: &quot;AMYPOEHLER&quot;}]}
 </code></pre>
+<p>Three more keys may be present, and the CLI's <code>theme report</code> reads them. On an entry, <code>centre</code> and <code>revealer</code> are each <code>true</code> or
+<code>false</code>: <code>centre</code> marks the entry meant for the centre of the grid, where it needs no partner (at most one entry
+may hold <code>true</code>), and <code>revealer</code> marks a revealer (any number may). On the <code>theme</code> object, <code>title</code> is a string,
+the puzzle's title; it is not an entry. An absent key means <code>false</code>, or no title.</p>
+<pre><code class="language-json">&quot;theme&quot;: {&quot;title&quot;: &quot;Thirty Rock&quot;, &quot;entries&quot;: [{&quot;text&quot;: &quot;TINAFEY&quot;}, {&quot;text&quot;: &quot;Kenneth&quot;, &quot;centre&quot;: true}]}
+</code></pre>
+<p>The app writes none of these three keys. It keeps them when it opens, imports, saves or exports a set that has
+them, because it passes a well-formed <code>theme</code> object on unchanged. Loading a list of theme words replaces the
+set with one that holds texts only, so they are lost then. This was read from the app's code, not driven in a
+browser.</p>
+<p>The command <code>python -m cli.src.cli theme report GRID_FILE</code> reads the <code>size</code> and <code>theme</code> of a grid file and prints,
+as JSON, each entry's text beside its grid form, its length and a status, the lengths found, the entries with no
+partner of their length and whether the <code>centre</code> entry fits; it changes no file. It refuses a file whose <code>title</code>
+is not a string, whose <code>entries</code> is not a list, or whose marks are not <code>true</code> or <code>false</code>, or with more than one
+<code>centre</code> entry.</p>
 <p>Nothing reads <code>theme</code> while the CLI fills a grid: <code>fill</code> writes it back unchanged to every file it saves,
 including a pause state, and a resume keeps the pause state's value. The CLI's <code>import-grid</code> and
 <code>export --format json</code> accept a <code>theme</code> that is an object and stop on anything else (<code>null</code>, a list, a string

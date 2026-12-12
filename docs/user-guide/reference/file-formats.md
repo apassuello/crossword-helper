@@ -52,6 +52,26 @@ The theme words for this grid: their texts, with no positions. Its shape is `ent
 "theme": {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
 ```
 
+Three more keys may be present, and the CLI's `theme report` reads them. On an entry, `centre` and `revealer` are each `true` or
+`false`: `centre` marks the entry meant for the centre of the grid, where it needs no partner (at most one entry
+may hold `true`), and `revealer` marks a revealer (any number may). On the `theme` object, `title` is a string,
+the puzzle's title; it is not an entry. An absent key means `false`, or no title.
+
+```json
+"theme": {"title": "Thirty Rock", "entries": [{"text": "TINAFEY"}, {"text": "Kenneth", "centre": true}]}
+```
+
+The app writes none of these three keys. It keeps them when it opens, imports, saves or exports a set that has
+them, because it passes a well-formed `theme` object on unchanged. Loading a list of theme words replaces the
+set with one that holds texts only, so they are lost then. This was read from the app's code, not driven in a
+browser.
+
+The command `python -m cli.src.cli theme report GRID_FILE` reads the `size` and `theme` of a grid file and prints,
+as JSON, each entry's text beside its grid form, its length and a status, the lengths found, the entries with no
+partner of their length and whether the `centre` entry fits; it changes no file. It refuses a file whose `title`
+is not a string, whose `entries` is not a list, or whose marks are not `true` or `false`, or with more than one
+`centre` entry.
+
 Nothing reads `theme` while the CLI fills a grid: `fill` writes it back unchanged to every file it saves,
 including a pause state, and a resume keeps the pause state's value. The CLI's `import-grid` and
 `export --format json` accept a `theme` that is an object and stop on anything else (`null`, a list, a string
