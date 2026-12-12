@@ -13,9 +13,11 @@ numpy>=1.24.0
 # Pinned: the committed site is byte-compared against a fresh build
 # (build_user_guide.py --check), so a new Markdown release would fail every
 # PR's docs job without anyone touching the guide. Bump it with a rebuild.
-# The pin needs Python 3.11+; older interpreters (the 3.9 floor) get a
-# floor-compatible Markdown and can build the guide but not --check it
-# byte-for-byte. CI's docs job runs on 3.12.
+# The split is about installability only: the pinned release needs Python
+# 3.11+, so older interpreters (the 3.9 floor) get the newest Markdown that
+# installs there. Nothing pins the floor's Markdown to the committed site;
+# run `python scripts/build_user_guide.py --check` on that interpreter to see
+# whether it matches. CI's docs job checks on 3.12 only.
 Markdown==3.11.4; python_version >= "3.11"
 Markdown>=3.5; python_version < "3.11"
 
