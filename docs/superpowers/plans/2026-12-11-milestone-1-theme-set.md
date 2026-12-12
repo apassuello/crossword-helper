@@ -18,11 +18,26 @@ section 3. Context: the [construction-workflow design](../specs/2026-12-08-const
 the [roadmap](../../roadmap.md),
 [ADR-0006](../../adr/0006-the-venue-profile-is-one-set-of-limits-per-size.md).
 
-**How this plan is run** (owner, 2026-12-11: "accept both", to the option quoted here): "Agents dispatched
-from this session, each unit on its own branch, three agents per unit, at most two units at a time." The
-three agents of a task are one that writes the failing tests, one that writes the code, one that reviews. The
-coordinating session writes a task's three briefs together, re-runs every gate itself, opens a merge request
-on the `buildbox` remote for review, and hands the owner the GitHub push.
+**How this plan is run.** Slice 1 (Tasks 1 to 3 below) was run under the owner's ruling of 2026-12-11 ("accept
+both", to the option quoted here): "Agents dispatched from this session, each unit on its own branch, three
+agents per unit, at most two units at a time." The three agents of a task are one that writes the failing
+tests, one that writes the code, one that reviews. From slice 2 on, the owner's ruling of 2026-12-12 replaces
+it: a coordinating session per slice, a worker session per task, one worker writing code at a time. The rules
+are in "Execution protocol" at the end of this plan.
+
+## Where the milestone stands
+
+Written by the coordinating session only, at a task boundary. Commit ids are this branch's and change when the
+owner rebase-merges it.
+
+| Slice | Spec section | Tasks | Built | Review on `buildbox` | Seen by the owner | Rulings open |
+|---|---|---|---|---|---|---|
+| 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19, opened 2026-12-12 | Not yet | The three `[?]` rules of spec section 3 |
+| 2. Workbench, CLI | Not written | Not written | | | | |
+| 3. Profile | Not written | Not written | | | | Values and their sources, before the tasks |
+| 4. Workbench, interface | Not written | Not written | | | | |
+| 5. The milestone-1 walk | Not written | Not written | | | | |
+| 6. Theme helpers | Not written | Not written | | | | |
 
 ## Global Constraints
 
@@ -353,8 +368,7 @@ git commit -m "feat(theme): save the theme set with the grid"
 One line each. A slice's tasks are written only after its section of the spec is written and reviewed.
 
 - **Workbench, CLI.** Normalised form, length, pairs by length, orphans, centre entry, revealer and title, as
-  a CLI command, an adapter method and a route. It reads nothing this slice adds, so it can be built beside
-  Tasks 2 and 3 once its spec section is reviewed.
+  a CLI command, an adapter method and a route. It reads nothing this slice adds.
 - **Profile.** One set of limits per size in the CLI; the standards check and the backend's grid check both
   read it. The owner sees the values and their sources first.
 - **Workbench, interface.** Type, paste or load candidates; prune; mark revealer, title and centre entry;
@@ -364,5 +378,118 @@ One line each. A slice's tasks are written only after its section of the spec is
   export with no output file and find the theme set still in it.
 - **Theme helpers,** after the owner has used the workbench.
 
-**Stop here.** When the owner has seen this slice work in the browser, the next slice's spec section and
-tasks are written.
+**Stop here for tasks and code.** The next slice's spec section may be drafted and reviewed now; its tasks are
+written, and its code is built, when the owner has seen this slice work in the browser. Owner ruling,
+2026-12-12, to the option "The next slice's spec section may be drafted and reviewed; its tasks and code still
+wait for you (changes the plan's "Stop here")". It beat "Nothing moves, as the plan says now", which was this
+paragraph until then: "When the owner has seen this slice work in the browser, the next slice's spec section
+and tasks are written."
+
+---
+
+## Execution protocol, from slice 2
+
+Owner ruling, 2026-12-12: "accept all", to three choices and the defaults listed with them. The options as he
+saw them, the chosen one first:
+
+1. What a worker is. Chosen: "A session per task that runs its own three agents; replaces "accept both"; cost
+   per task unmeasured." It beat "As slice 1: three agents per task from the coordinator, which hands off
+   about every slice" and "A session per slice: fewer sessions, but it inherits slice 1's load."
+2. How much runs at once. Chosen: "One code-writing worker, with spec drafting, sweeps and reviews beside it."
+   It beat "Two code-writing workers on separate slices in separate worktrees: faster on paper, but shared
+   files need one owner and cited test runs must queue." This also replaces "at most two units at a time".
+3. Whether anything moves before the owner's browser look: recorded under "After this slice".
+
+Defaults accepted with them: one merge request per task; Claude pushes to `buildbox`, the owner pushes to
+GitHub; the ledger at the top of this plan; the three fixes and the gates below; slice 2 as a smoke test;
+sessions on Opus 5.5 at high, their agents on Sonnet at high, extraction on Haiku.
+
+### Who does what
+
+- **The coordinating session,** one per slice, in the main checkout on the slice's branch. It writes each task
+  section of this plan, hands a task to a worker, reads the worker's report, re-runs the task's done-when
+  commands itself, takes the task branch in by fast-forward, opens the merge request, writes the ledger, and
+  puts design choices to the owner. It writes no code and no agent briefs. The slice's branch does not move
+  while a worker is out.
+- **A worker session,** one per task, in its own worktree on a task branch cut from the slice's tip. It reads
+  its task section and the spec decisions the section cites. It writes the three briefs together, has the
+  advisor read them once before the failing tests are written (owner, 2026-10-24), and runs the three agents
+  as the "Execution protocol" of `docs/superpowers/plans/2026-10-31-clue-authoring.md` sets out, items 1 to 5;
+  the worker is that section's controller. It runs the task's tests alone.
+- **A worker does not choose.** Where its task section, the spec and the code disagree, or the spec leaves
+  open something the user would see, it stops and reports the options. The coordinating session takes a
+  default, writes it into the spec's `[?]` block at once, and shows it to the owner at the next task boundary.
+  Work continues on the default.
+- **A worker's report** carries: its commits; where each gate's output is; every choice it needed made; every
+  sentence of the spec or of this plan it found false.
+
+### What a task section holds
+
+A worker starts with no other context, and its worktree holds tracked files only: no `.handoff/`, no
+`data/research/`. So a task section names, in itself or by a path to a tracked file:
+
+- the spec decisions it implements;
+- its files, taken from the sibling sweep below and not from reading;
+- each done-when as a command or a browser observation with its expected result, measured before it is
+  written here;
+- what the task leaves alone.
+
+### The three fixes from slice 1
+
+Each answers one way slice 1 went wrong (one slice, counted by the coordinating session from
+`git log e0469d2..c803baa`).
+
+- **Sibling sweep.** Before a slice's tasks are written, one extraction agent lists every place that reads or
+  writes the nearest field or command that already exists. The tasks' file lists come from that list. Slice
+  1's lists missed five places that already handled `clues`.
+- **Choices reach the owner when they are made.** See "A worker does not choose". Slice 1's three unruled
+  rules reached him at the end.
+- **A done-when is measured.** Slice 1 carried "beside the grid panel" into a criterion until a browser probe
+  showed the panel covers it.
+
+### Gates
+
+Each names the decision it can change. One agent per gate.
+
+| When | Gate | By | Decides |
+|---|---|---|---|
+| Before a slice's tasks | Sibling sweep | one extraction agent | the tasks' file lists |
+| Before a slice's tasks | Review of its spec section, one cycle | one reviewer | whether tasks are written from it |
+| Each task, before the tests | The advisor reads the three briefs | the worker | the briefs |
+| Each task | Failing tests, code, review | the worker's three agents | accept, or a fix wave |
+| Each task | Done-when commands re-run | the coordinating session | whether the report is accepted |
+| Each task | Merge request on `buildbox` | its reviewer | fix-wave items, each checked against the source first |
+| Slice end | Design check: the slice's diff against its spec section and the decision records | one fresh reviewer | fix the code, put a spec change to the owner, or accept |
+| Slice end | Do the remaining slices' lines in this plan still hold | the coordinating session and the advisor | the next slice's size and order |
+| Slice end | The owner's look in the browser | the owner | the next slice's tasks and code |
+| Milestone end | Whole-branch review; the roadmap read against what was built | one reviewer | what the next milestone is |
+
+The slice-end design check answers no failure of slice 1. It is there on the owner's words, "without drifting
+from the design", and is dropped if it finds nothing in slice 2.
+
+### Merge requests on `buildbox`
+
+- One per task. The base is a branch frozen at the task's parent commit, the head a branch at the task's tip;
+  neither moves afterwards. Slice 1's are `m1/s1-base`, `m1/s1-t1`, `m1/s1-t2`, `m1/s1-t3`.
+- Opening one starts the reviewer: the project's CI configuration is `ci/reviewer.yml` in the `reviewer`
+  project, so a branch needs no CI file.
+- The reviewer is a second reader, not a gate. Its notes say "Experimental output; check each finding before
+  acting on it". A run that ends "incomplete" is recorded as incomplete with its unread files, never as a pass.
+- The pre-push guard passes only the checked-out commit: a branch is pushed from a checkout of its commit, one
+  branch per command, with no agent running.
+
+### Slice 2 is a smoke test
+
+One slice against a different slice, with several things changed at once: it shows whether this way of
+working holds, not whether it is better. Counted at the end of slice 2, beside slice 1's:
+
+| Count | Slice 1 |
+|---|---|
+| Plan amendments after the tasks were written | `git log --format=%s e0469d2..c803baa \| grep -c '^docs(plan)'` |
+| Places found after planning | five, named in the sibling-sweep fix above |
+| Design choices that reached the owner late | the three `[?]` rules of spec section 3 |
+| Coordinating session's context at slice end | 46 percent, read once on 2026-12-12 |
+| Tokens per task, worker session and its agents | not recorded |
+
+Not tried when this was written: starting a worker session from the coordinating session, and what a fresh
+worktree needs before the interface tests run. Slice 2's first task is the probe.
