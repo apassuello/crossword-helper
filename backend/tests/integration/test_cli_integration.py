@@ -587,6 +587,10 @@ class TestResumeCLIInvocationReal:
         task_id = f"itest_resume_{Path(tmp_path).name}"
         resume_task_id = f"{task_id}_r"
         state_dir = StateManager().storage_dir  # the bare CLI fill below uses this default
+        # The controllers whose flag and pid files the finally removes, built here: the
+        # constructor validates and mkdirs, and a raise inside the finally would skip the
+        # cleanup and replace the test's own failure.
+        controllers = [PauseController(task_id=t) for t in (task_id, resume_task_id)]
 
         # The repo's standard 11x11 pattern: trie searches it for over a minute
         # (measured 2026-12-08), so the pause lands mid-run. Copied into tmp_path
@@ -720,10 +724,8 @@ class TestResumeCLIInvocationReal:
             for candidate in [
                 state_dir / f"{task_id}.json.gz",
                 state_dir / f"{task_id}.json",
-                PauseController(task_id=task_id).pause_file,
-                PauseController(task_id=task_id).running_file,
-                PauseController(task_id=resume_task_id).pause_file,
-                PauseController(task_id=resume_task_id).running_file,
+                *(c.pause_file for c in controllers),
+                *(c.running_file for c in controllers),
                 cli_path.parent / f"resumed_{resume_task_id}.json",
             ]:
                 try:
