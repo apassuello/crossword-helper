@@ -98,6 +98,29 @@ strip_fences() {
   ' "$1"
 }
 
+# Lexically resolve the `.` and `..` segments of a repo-relative path and
+# print the result. Fails, printing nothing, for an absolute path or one that
+# climbs above the repo root: neither names a tracked file. Lexical, not
+# realpath: the path need not exist, and `realpath -m` is not on macOS.
+collapse_path() {
+  local seg
+  local -a segs out=()
+  case "$1" in /*) return 1 ;; esac
+  IFS=/ read -ra segs <<< "$1"
+  for seg in "${segs[@]}"; do
+    case "$seg" in
+      ''|.) ;;
+      ..)
+        [ "${#out[@]}" -eq 0 ] && return 1
+        unset "out[$(( ${#out[@]} - 1 ))]"
+        ;;
+      *) out+=("$seg") ;;
+    esac
+  done
+  [ "${#out[@]}" -eq 0 ] && return 1
+  (IFS=/; printf '%s\n' "${out[*]}")
+}
+
 # Predicate 1: a `backtick-spanned` path-shaped citation must resolve to a
 # tracked file. Resolution is git ls-files, never a filesystem check -- see
 # the PRIMARY RECORD block above. A basename living only in
@@ -108,7 +131,7 @@ strip_fences() {
 check_cited_paths() {
   local exts='py|sh|js|jsx|mjs|ts|tsx|yml|yaml|ini|cfg|toml'
   local anchor="^[A-Za-z0-9_./-]+\\.($exts)\$"
-  local f line span inner base
+  local f line span inner resolved
   for f in "$@"; do
     if [[ "$f" =~ $PREDICATE_EXCLUDE ]]; then continue; fi
     while IFS= read -r line; do
@@ -122,6 +145,25 @@ check_cited_paths() {
           # directories are wrong -- a moved file -- no longer passes because
           # its filename survives somewhere else.
           inner="${inner#./}"
+          # An absolute path names a machine, not a tracked file: nothing
+          # here can decide it, so it is not checked. A `../` citation is
+          # resolved from the citing doc's directory and must then name a
+          # tracked file exactly; one that climbs out of the repo is dead.
+          # Both used to reach git ls-files as given, which refuses a
+          # pathspec outside the repository, and the refusal read as DEAD
+          # PATH (2026-12-12 review of PR 155).
+          case "$inner" in
+            /*) continue ;;
+            ../*)
+              if resolved=$(collapse_path "$(dirname -- "$f")/$inner") \
+                 && [ -n "$(git ls-files -- "$resolved" 2>/dev/null)" ]; then
+                continue
+              fi
+              echo "  DEAD PATH  $f: ${resolved:-$inner}"
+              echo "deadpath" >> "$MARKER"
+              continue
+              ;;
+          esac
           if [ -z "$(git ls-files -- "$inner" "*/$inner")" ]; then
             echo "  DEAD PATH  $f: $inner"
             echo "deadpath" >> "$MARKER"
@@ -166,6 +208,34 @@ check_cited_identifiers() {
         fi
       done < <(grep -oE '`[^`]+`' <<<"$line")
     done < <(strip_fences "$f")
+  done
+}
+
+# Check 1: a relative Markdown link must name a tracked file or directory.
+# Input is arguments ($@ = docs to scan), the same contract as the citation
+# predicates, so --selftest can feed it a fixture.
+check_links() {
+  local f dir
+  for f in "$@"; do
+    dir=$(dirname -- "$f")
+    # markdown links to relative paths; skip urls, anchors, mailto
+    grep -oE '\]\([^)#][^)]*\)' "$f" 2>/dev/null | sed 's/^](//;s/)$//' | while IFS= read -r link; do
+      case "$link" in http*|mailto:*|'#'*) continue ;; esac
+      target="${link%%#*}"
+      [ -z "$target" ] && continue
+      # Resolved from the doc's own directory only, and against git's index,
+      # not the disk (audit S8-5). GitHub resolves a relative link from the
+      # doc's directory, so a root-relative fallback passed links that 404 on
+      # the rendered page; and a filesystem test passed links into gitignored
+      # or untracked files that no clone has. git normalises `..` in pathspecs.
+      # --literal-pathspecs: a target is a file name, not a pattern; as a
+      # pathspec, `*`, `?` and `[..]` matched real files and a broken link
+      # passed (2026-12-12 review of PR 155).
+      if [ -z "$(git --literal-pathspecs ls-files -- "$dir/$target" 2>/dev/null)" ]; then
+        echo "  DEAD LINK  $f -> $link"
+        echo "dead" >> "$MARKER"
+      fi
+    done
   done
 }
 
@@ -289,10 +359,56 @@ EOF
   return $rc
 }
 
+# --selftest for what resolves against the citing doc's own directory: a
+# link, and a path citation that starts with `../`. The fixture sits inside the
+# repo (untracked, under docs/dev/) because those resolve from its directory;
+# a fixture under $TMPDIR has no in-repo directory to resolve from.
+# From the 2026-12-12 review of PR 155:
+#   - a `../` citation reached git ls-files as given; git refuses a pathspec
+#     outside the repository, the refusal went to stderr, the empty stdout
+#     read as DEAD PATH, and a citation that resolves from its doc was flagged;
+#   - a link target went to git ls-files as a pathspec, so `*`, `?` and `[..]`
+#     matched real files and a broken link passed.
+run_selftest_doc_relative() {
+  local fixture rc=0 out flagged
+  fixture="docs/dev/__docs_check_selftest_$$.md"
+  trap 'rm -f "$fixture"' RETURN
+  cat > "$fixture" <<'FIXTURE'
+Doc-relative citation that resolves: `../../cli/src/fill/autofill.py`
+Doc-relative citation that does not: `../cli/src/fill/autofill.py`
+Doc-relative citation that leaves the repo: `../../../outside_the_repo.py`
+Absolute path, a machine path rather than a citation of a tracked file: `/tmp/probe.py`
+[link that resolves](DEVELOPMENT.md)
+[link through ..](../../README.md)
+[glob that matches tracked files](*.md)
+[bracket glob that matches a tracked file](DEVELOPMENT.[m]d)
+FIXTURE
+
+  : > "$MARKER"
+  out=$( { check_cited_paths "$fixture"; check_links "$fixture"; } 2>&1 )
+  flagged=$(grep -c . "$MARKER")
+  if [ "$flagged" -ne 4 ] \
+     || ! grep -q 'DEAD PATH.*: docs/cli/src/fill/autofill.py$' <<< "$out" \
+     || grep -q 'DEAD PATH.*: \.\./\.\./cli/src/fill/autofill.py$' <<< "$out" \
+     || ! grep -q 'DEAD PATH.*outside_the_repo.py' <<< "$out" \
+     || grep -q 'DEAD PATH.*/tmp/probe.py' <<< "$out" \
+     || ! grep -q 'DEAD LINK.*-> \*\.md$' <<< "$out" \
+     || ! grep -q 'DEAD LINK.*-> DEVELOPMENT\.\[m\]d$' <<< "$out"; then
+    echo "SELFTEST FAILED: expected 4 flags (a ../ citation that misses, one that leaves the repo, two glob links); got $flagged"
+    echo "--- output ---"
+    printf '%s\n' "$out"
+    rc=1
+  else
+    echo "SELFTEST OK: doc-relative citations and links resolve from their doc; glob links and citations outside the repo flag; absolute paths are skipped"
+  fi
+  return $rc
+}
+
 if [ "${1:-}" = "--selftest" ]; then
   rc=0
   run_selftest || rc=1
   run_selftest_identifiers || rc=1
+  run_selftest_doc_relative || rc=1
   exit $rc
 fi
 
@@ -344,24 +460,9 @@ live_code() {
 }
 
 echo "==> Checking relative links"
-while IFS= read -r f; do
-  dir=$(dirname "$f")
-  # markdown links to relative paths; skip urls, anchors, mailto
-  grep -oE '\]\([^)#][^)]*\)' "$f" 2>/dev/null | sed 's/^](//;s/)$//' | while IFS= read -r link; do
-    case "$link" in http*|mailto:*|'#'*) continue ;; esac
-    target="${link%%#*}"
-    [ -z "$target" ] && continue
-    # Resolved from the doc's own directory only, and against git's index,
-    # not the disk (audit S8-5). GitHub resolves a relative link from the
-    # doc's directory, so a root-relative fallback passed links that 404 on
-    # the rendered page; and a filesystem test passed links into gitignored
-    # or untracked files that no clone has. git normalises `..` in pathspecs.
-    if [ -z "$(git ls-files -- "$dir/$target")" ]; then
-      echo "  DEAD LINK  $f -> $link"
-      echo "dead" >> "$MARKER"
-    fi
-  done
-done < <(live_docs)
+# Same pinned call shape as check_cited_paths below.
+# shellcheck disable=SC2046
+check_links $(live_docs)
 
 echo "==> Checking cited paths resolve"
 # git ls-files output has no spaces in this repo; check_cited_paths takes
