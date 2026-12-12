@@ -80,8 +80,8 @@ Undo stops at a new grid, an import or an opened save.
   COT, CUT, etc.) using regex or trie-based search
 - **Autofill** -- fill grids using CSP with backtracking, beam search, or
   iterative repair; supports theme word locking
-- **Wordlists** -- ships with a curated list (`wc -l data/wordlists/comprehensive.txt`); upload your own or combine
-  multiple lists
+- **Wordlists** -- ships with a curated list, `data/wordlists/comprehensive.txt`; upload your own
+  or combine multiple lists
 - **Export** -- JSON (re-importable), HTML (printable) or plain text
 
 ## Development Mode

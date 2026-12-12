@@ -392,6 +392,12 @@ paths:
                 $ref: '#/components/schemas/ProgressTaskResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '404':
+          description: "`resume_task_id` names no saved state (TASK_NOT_FOUND)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -1958,14 +1964,21 @@ components:
     GridRequest:
       type: object
       required:
+        - size
         - grid
       properties:
         grid:
           $ref: '#/components/schemas/Grid'
         size:
           type: integer
-          enum: [11, 13, 15, 17, 21]
-          default: 15
+          minimum: 3
+          maximum: 50
+          description: |
+            `validate_grid_request` requires it and accepts 3 to 50. `number_grid` passes
+            `--allow-nonstandard` to the CLI for sizes other than 11, 15 or 21.
+        numbering:
+          type: object
+          description: Optional; must be an object if present (`validate_grid_request`).
 
     ClueCheckRequest:
       type: object
@@ -2112,7 +2125,10 @@ components:
           default: 300
           minimum: 10
           maximum: 1800
-          description: Timeout in seconds
+          description: |
+            Timeout in seconds. `validate_fill_request` accepts 10 to 1800 for every
+            algorithm, but `hybrid` needs at least 30: below that the request is accepted
+            and the CLI run fails (`HybridAutofill.fill` raises on a timeout under 30).
         min_score:
           type: integer
           default: 30
@@ -2143,7 +2159,9 @@ components:
             400 if the id does not match the pattern, 404 if no state is saved under it.
         theme_entries:
           type: object
-          description: Theme words to preserve
+          description: |
+            `/fill/with-progress` only. Theme words to preserve, passed as `--theme-entries`;
+            the CLI applies them under `beam`, `repair` and `hybrid` only.
           additionalProperties:
             type: string
           example:
@@ -2152,13 +2170,13 @@ components:
         adaptive_mode:
           type: boolean
           default: false
-          description: Enable automatic black square placement
+          description: "`/fill/with-progress` only. Enable automatic black square placement (`--adaptive`)."
         max_adaptations:
           type: integer
           default: 3
           minimum: 1
           maximum: 5
-          description: Maximum adaptive black squares
+          description: "`/fill/with-progress` only. Maximum adaptive black squares (`--max-adaptations`)."
         locked_cells:
           type: array
           description: |

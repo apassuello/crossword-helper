@@ -229,10 +229,13 @@ This is the one piece of state management worth documenting structurally, becaus
 the process boundary twice.
 
 1. **Pause:** backend writes a signal file. The CLI subprocess checks for it at solver
-   checkpoints (cadence per engine in the note below) and, on detecting it, serializes its complete
-   in-memory state — grid, algorithm position (backtrack stack or beam), remaining candidate
-   domains, constraint-propagation state, iteration count — to gzip-compressed JSON, then exits
-   with a "paused" status.
+   checkpoints (cadence per engine in the note below) and, on detecting it, writes its state to
+   gzip-compressed JSON, then exits with a "paused" status. What the state holds depends on the
+   engine. A `trie` or `regex` (CSP) run saves its search: grid, slot order and position
+   (`current_slot_index`), remaining candidate domains, constraints, used words, iteration count
+   (`CSPState`, built by `StateManager.capture_csp_state`). A `repair`, `beam` or `hybrid` run
+   saves only its grid and used words, in the same envelope with empty domains and no slot order
+   (`_save_degenerate_pause_state` in `cli.py`); no position is saved, so step 3 re-seeds it.
 2. **Edit:** the user edits the grid client-side while the process is gone. No process is running
    during this window — the paused state lives entirely on disk.
 3. **Resume:** the backend's `EditMerger` validates the user's edits against the puzzle's
@@ -359,7 +362,7 @@ speculative content with no bearing on the current architecture.
 
 ## Changelog
 
-- **2.1.0** — Audit S7 (`docs/dev/audit/ledger.md`): resume continues in place only for a CSP state; pause checkpoints rewritten from the current code (#26, #28 closed); theme entries apply to beam, repair and hybrid only; the in-process backend routes listed as known deviations; hand-written blueprint count replaced by the command that gives it.
+- **2.1.0** — Audit S7 (`docs/dev/audit/ledger.md`): resume continues in place only for a CSP state, and a pause saves a position only for one; pause checkpoints rewritten from the current code (#26, #28 closed); theme entries apply to beam, repair and hybrid only; the in-process backend routes listed as known deviations; hand-written blueprint count replaced by the command that gives it.
 - **2.0.0** — Rewritten to HADS format. Removed: test-count/coverage header line, the entire
   "Testing Architecture" section (fabricated per-file test counts, several cited test files do
   not exist, and it self-contradicted the document's own header count), the full CLI command
