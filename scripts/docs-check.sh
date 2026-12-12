@@ -39,7 +39,7 @@ live_docs() { git ls-files '*.md' | grep -vE "$EXCLUDE"; }
 # bundle, so the span read as a citation of a tracked file. Fixed in the doc.
 # Every other flag was correct documentation that a regex cannot distinguish
 # from a stale citation, because the difference lives in the surrounding prose.
-# Four such classes, all irreducible:
+# Six such classes, all irreducible (5 and 6 added by audit S8, below):
 #   1. negative assertion   -- the doc's point is that the file is absent
 #                              ("there is no setup.py")
 #   2. forward reference    -- a spec naming a module its own build order
@@ -49,11 +49,18 @@ live_docs() { git ls-files '*.md' | grep -vE "$EXCLUDE"; }
 #                              (isabs, xfail, psutil, pstats): real names,
 #                              never defined here, so no scope widening
 #                              absorbs them
+#   5. data value           -- a string from the data, not the code, that has
+#                              an identifier's shape (a word-list entry quoted
+#                              in a QA run)
+#   6. rejected alternative -- a design doc naming the file or placement it
+#                              decided against, which was never built
 # Class 4 surfaced during implementation, after the first three had already
-# been settled -- so treat this list as open, not closed. If a new flag fits
-# none of the four it is a TRUE POSITIVE: fix the document, do not annotate
-# it. The one real defect above was first misclassified as a forward
-# reference and nearly annotated, so a first classification is a draft.
+# been settled, and classes 5 and 6 when audit S8 tightened both predicates
+# (S8-6 suffix match, S8-7 word match) -- so treat this list as open, not
+# closed. If a new flag fits none of the six it is a TRUE POSITIVE: fix the
+# document, do not annotate it. The one real defect above was first
+# misclassified as a forward reference and nearly annotated, so a first
+# classification is a draft.
 #
 # BASELINE. Reaching green needed 17 new `docs-check: allow` annotations, on
 # top of 3 that predated this work. The tripwire is that standing total, not
@@ -64,7 +71,12 @@ live_docs() { git ls-files '*.md' | grep -vE "$EXCLUDE"; }
 # meaningless number:
 #   git ls-files '*.md' | grep -vE "$EXCLUDE" | tr '\n' '\0' \
 #     | xargs -0 grep -h 'docs-check: allow' | wc -l
-# That printed 20 on 2026-09-20, the day the predicates landed.
+# That printed 20 on 2026-09-20, the day the predicates landed. It printed 31
+# on 2026-12-12 with audit S8 (PR 155) applied, against 25 on main at aac6420
+# just before it: S8's tightened predicates needed five annotations, in
+# classes 1, 3, 5 and 6, and the command also counts a line of prose that
+# quotes the marker (the S8 note in docs/dev/audit/ledger.md). The growth from
+# 20 to 25 predates S8. The tripwire is now the 2026-12-12 total.
 #
 # (The first draft of this block asserted "17" beside a command that returns
 # 30. A hand-written value next to a command producing a different one is the
