@@ -1,6 +1,6 @@
 # Crossword Helper — Architecture
 
-**Version 2.0.0**
+**Version 2.1.0**
 
 ## AI READING INSTRUCTION
 Read `[SPEC]` and `[BUG]` blocks for authoritative facts.
@@ -47,17 +47,26 @@ Core algorithms (NumPy grid, pattern matching, CSP/Beam/Hybrid autofill)
 ```
 
 - Frontend: React 18 + Vite, talks to the backend over REST and SSE.
-- Backend: Flask 3.0, 7 blueprints under `backend/api/` (`routes`, `grid_routes`,
-  `theme_routes`, `pause_resume_routes`, `wordlist_routes`, `progress_routes`,
-  `constraint_routes`). No business logic — every blueprint delegates to `CLIAdapter`.
+- Backend: Flask 3.0, the blueprints `backend/app.py` registers (`grep register_blueprint
+  backend/app.py`), all under `backend/api/`. Most routes delegate to `CLIAdapter`; the
+  exceptions are listed in the note below.
 - CLI: `cli/src/cli.py`, single source of truth for grid, autofill, pattern-matching, and
   export logic. Runnable standalone or invoked as a subprocess by the backend.
 
 **[NOTE]**
-The frontend and CLI never talk to each other directly, and the backend never re-implements
-crossword logic — it only translates HTTP requests into CLI subprocess calls and CLI JSON output
-into HTTP responses. This is the one architectural rule everything else in this document exists
-to support.
+The frontend and CLI never talk to each other directly. The rule is that the backend never
+re-implements crossword logic: it translates HTTP requests into CLI subprocess calls and CLI JSON
+output into HTTP responses. Everything else in this document exists to support that rule.
+
+**[NOTE]**
+Known deviations from that rule (audit S7-4, `docs/dev/audit/ledger.md`); logic here runs in the
+Flask process, so a fix made only in `cli/` does not reach it:
+- `/theme/*`: `ThemePlacer` (`backend/core/theme_placer.py`) and `apply_checked_placement`
+  (`backend/core/placement_validation.py`). Tracked as #18.
+- `/grid/suggest-black-square`, `/grid/apply-black-squares`: `backend/core/black_square_suggester.py`.
+- `/grid/validate`: imports the CLI's `GridValidator` in-process rather than through the adapter.
+- `/fill/resume`: `EditMerger` (`backend/core/edit_merger.py`) runs its own arc-consistency pass.
+- `/grid/verify-words`, `/grid/clean` (tracked as #140) and `/wordlists/*` read the wordlist files directly.
 
 ---
 
@@ -220,10 +229,13 @@ This is the one piece of state management worth documenting structurally, becaus
 the process boundary twice.
 
 1. **Pause:** backend writes a signal file. The CLI subprocess checks for it at solver
-   checkpoints (cadence per engine in the note below) and, on detecting it, serializes its complete
-   in-memory state — grid, algorithm position (backtrack stack or beam), remaining candidate
-   domains, constraint-propagation state, iteration count — to gzip-compressed JSON, then exits
-   with a "paused" status.
+   checkpoints (cadence per engine in the note below) and, on detecting it, writes its state to
+   gzip-compressed JSON, then exits with a "paused" status. What the state holds depends on the
+   engine. A `trie` or `regex` (CSP) run saves its search: grid, slot order and position
+   (`current_slot_index`), remaining candidate domains, constraints, used words, iteration count
+   (`CSPState`, built by `StateManager.capture_csp_state`). A `repair`, `beam` or `hybrid` run
+   saves only its grid and used words, in the same envelope with empty domains and no slot order
+   (`_save_degenerate_pause_state` in `cli.py`); no position is saved, so step 3 re-seeds it.
 2. **Edit:** the user edits the grid client-side while the process is gone. No process is running
    during this window — the paused state lives entirely on disk.
 3. **Resume:** the backend's `EditMerger` validates the user's edits against the puzzle's
@@ -231,8 +243,10 @@ the process boundary twice.
    The resume path runs a *new* `crossword fill --resume <state_path> --task-id <id>` subprocess
    (same `fill` command, not a separate `resume` invocation), which deserializes the saved state,
    applies the validated edits, locks the edited cells (treated like theme entries — the
-   algorithm will not overwrite them), and continues from the exact algorithmic position it
-   paused at, under a fresh timeout window.
+   algorithm will not overwrite them), and continues under a fresh timeout window. Only a real
+   CSP state (one a `trie` or `regex` fill saved, with its domains) continues from the exact
+   position it paused at; a state saved by `repair`, `beam` or `hybrid` holds no search position,
+   so the requested engine starts a fresh fill on the saved grid (`resume_exact` in `cli.py`).
 
 **[NOTE]**
 Pause latency is bounded by the work between two checkpoints, not by a fixed time. Every
@@ -240,20 +254,17 @@ checkpoint calls `PauseController.should_pause()`, which stats the flag file at 
 `_check_interval` and returns a cached answer in between, so the rate limit lives there and
 callers check freely. Where each engine checks:
 
-- **CSP** (`Autofill`): in the backtracking loop on every 20th iteration (`self.iterations % 20`),
-  plus during setup (`_check_pause_during_setup`) and inside AC-3 on every 128th arc.
-- **Repair** (`IterativeRepair`): on `fill`, at the top of every restart and on every conflict-repair
-  step. On `resume` it is constructed without a pause controller, so a resumed repair fill never
-  observes a pause (#28).
-- **Beam** (`BeamSearchOrchestrator`): at the top of every iteration of the main loop, in both
-  `fill()` and `_resume_fill()`. The bound is therefore **one iteration**, and one iteration has
-  no absolute bound: it expands the whole beam for one slot and, when that dead-ends,
-  `_try_backtracking` runs further `expand_beam` passes, none of them interruptible. On a grid
-  where an iteration is expensive, a pause is observed late. Tracked as #26, which stays open
-  until a check inside the iteration closes it.
+- **CSP** (`Autofill`): on every call into the backtracking search (the old `iterations % 20`
+  gate is gone; see the comment above `should_pause()` there), plus during setup
+  (`_check_pause_during_setup`) and inside AC-3 on every 128th arc.
+- **Repair** (`IterativeRepair`): at the top of every restart and on every conflict-repair step,
+  on `fill` and on both resume paths, which pass the pause controller through (#28, closed).
+- **Beam** (`BeamSearchOrchestrator`): at the top of every iteration of the main loop, and inside
+  an iteration: `expand_beam`, slot selection and `_try_backtracking` take
+  `interrupt=self._pause_requested`, so a pause no longer waits for a whole iteration (#26, closed).
 
 **[?]** `hybrid` forwards its pause controller to a beam first phase (`HybridAutofill`), so by
-reading it inherits beam's bound. #26 records this as untested; no probe has measured it.
+reading it inherits beam's in-iteration checks. No probe has measured its latency.
 
 **[NOTE]**
 Why file-based IPC instead of in-memory state + threads: the CLI subprocess is a genuinely
@@ -268,7 +279,9 @@ browser refresh, and can be inspected directly for debugging.
 Theme entries are cells locked before autofill starts (as opposed to pause/resume locks, which
 happen mid-fill). Slots that intersect a locked entry are constrained to patterns compatible
 with the locked letters before the algorithm ever tries to fill them; the algorithm itself never
-overwrites a theme-entry slot.
+overwrites a theme-entry slot. This holds for `beam`, `repair` and `hybrid` only: with `regex` or
+`trie`, `fill` ignores `--theme-entries` and says so in a warning ("Theme entries are not
+supported for the ... algorithm and were IGNORED").
 
 ---
 
@@ -349,6 +362,7 @@ speculative content with no bearing on the current architecture.
 
 ## Changelog
 
+- **2.1.0** — Audit S7 (`docs/dev/audit/ledger.md`): resume continues in place only for a CSP state, and a pause saves a position only for one; pause checkpoints rewritten from the current code (#26, #28 closed); theme entries apply to beam, repair and hybrid only; the in-process backend routes listed as known deviations; hand-written blueprint count replaced by the command that gives it.
 - **2.0.0** — Rewritten to HADS format. Removed: test-count/coverage header line, the entire
   "Testing Architecture" section (fabricated per-file test counts, several cited test files do
   not exist, and it self-contradicted the document's own header count), the full CLI command

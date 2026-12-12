@@ -1,6 +1,6 @@
 # Development Guide
 
-**Version 3.0.0**
+**Version 3.1.0**
 **Document Type:** Developer Onboarding & Workflow Guide
 
 ---
@@ -32,7 +32,7 @@ business logic, and a Flask backend (`backend/`) wraps it via `subprocess.run()`
 frontend (`src/`). See `docs/ARCHITECTURE.md` for the full rationale and diagrams.
 
 - Backend: Python, Flask 3.0, Click 8.1
-- Frontend: React 18, Vite 5, SCSS, Axios
+- Frontend: React 18, Vite 5, SCSS, native `fetch` (`src/api/client.js`)
 - Algorithms: NumPy, CSP w/ backtracking, Beam Search, trie-based pattern matching
 
 ---
@@ -87,8 +87,8 @@ pytest backend/tests/unit/ -v     # should run and report pass/fail counts
 
 **[SPEC]**
 ```bash
-# Terminal 1 — Flask backend (debug mode, auto-reload; see run.py)
-python run.py                     # → http://localhost:5000
+# Terminal 1 — Flask backend; FLASK_DEBUG=1 turns on debug mode and auto-reload
+python run.py                     # → http://localhost:5000 (PORT=<n> to change)
 
 # Terminal 2 — Vite dev server (HMR)
 npm run dev                       # → http://localhost:3000, proxies /api/* to :5000
@@ -97,9 +97,8 @@ npm run dev                       # → http://localhost:3000, proxies /api/* to
 Production build: `npm run build` (outputs to `frontend/dist/`), then `python run.py` serves the
 built frontend from Flask directly — no second terminal needed.
 
-**[NOTE]** `run.py` hardcodes `host='localhost', debug=True`. There is no separate
-production-mode launcher in this repo; if you need a non-debug run, edit `run.py` or set
-`app.debug = False` before `app.run()`.
+**[NOTE]** `run.py` binds `localhost`, reads its port from `PORT` (default 5000) and runs with
+debug off unless `FLASK_DEBUG=1`. The Vite proxy follows the same `PORT` (`vite.config.js`).
 
 ---
 
@@ -107,8 +106,9 @@ production-mode launcher in this repo; if you need a non-debug run, edit `run.py
 
 **[SPEC]** Full directory tree, module responsibilities, and the "why" behind the layout live in
 `docs/ARCHITECTURE.md` — this file does not repeat it (a second copy is how the old version of
-this document drifted: it had 6 API blueprints where the real count is 7, 8 CLI commands where
-the real count is 14, and five React component filenames that don't exist in `src/components/`).
+this document drifted: its API blueprint and CLI command counts stopped matching
+`grep -c register_blueprint backend/app.py` and `python -m cli.src.cli --help`, and it named five
+React component filenames that don't exist in `src/components/`).
 
 The one thing worth stating here because it changes your day-to-day: **the CLI is the only place
 business logic belongs.** `backend/api/*.py` routes should stay thin — validate the request, call
@@ -172,10 +172,12 @@ doesn't already have from using git and GitHub.
 
 **[BUG] `OSError: [Errno 48] Address already in use`**
 - Cause: a previous `python run.py` (port 5000) or `npm run dev` (port 3000) is still running.
-- Fix: `lsof -i :5000` (or `:3000`), `kill -9 <PID>`, or change the port in `run.py` / `vite.config.js`.
+- Fix: `lsof -i :5000` (or `:3000`) and stop that process, or start the backend on another port with
+  `PORT=<other> python run.py` (run.py prints this itself when 5000 is taken) and run `npm run dev`
+  with the same `PORT` so its proxy follows.
 
 **[BUG] CORS errors from the Vite dev server**
-- Symptom: `Access to XMLHttpRequest blocked by CORS policy` when the frontend calls the backend directly instead of through the Vite proxy.
+- Symptom: `Access to fetch at '…' from origin '…' has been blocked by CORS policy` (Chrome's wording; `src/api/client.js` calls the backend with `fetch` and `EventSource`) when the frontend calls the backend directly instead of through the Vite proxy.
 - Cause: `backend/app.py` configures `flask_cors.CORS` for known dev origins; hitting the backend from an unexpected origin/port bypasses that allowlist. Also check you're using `npm run dev` (which proxies `/api/*`) rather than opening the built frontend against a mismatched backend port.
 
 **[BUG] `npm install` fails partway**
@@ -262,6 +264,7 @@ there was nothing project-specific to correct it into.
 
 ## Changelog
 
+- **3.1.0** — Audit S7: `run.py` debug is off unless `FLASK_DEBUG=1` and the port follows `PORT`; Axios removed from the stack (the client uses `fetch`).
 - **3.0.0** — Full rewrite to HADS format. Cut ~3,900 lines of generic tooling tutorials
   (PEP 8/ESLint/pdb walkthroughs, IDE config dumps), a full directory-tree/config duplicate of
   `docs/ARCHITECTURE.md`, a fabricated benchmark/performance section, a fabricated bug-fix

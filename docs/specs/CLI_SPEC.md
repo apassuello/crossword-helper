@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.2.0**
+**Version 3.3.0**
 
 ---
 
@@ -23,8 +23,9 @@ ground truth, this document is a curated summary of it.
 **[SPEC]**
 The CLI (`cli/src/cli.py`) is the single source of truth for all crossword
 construction logic. It exposes its commands via a Click group (`--help` lists them). The Flask
-backend calls these commands via subprocess; it adds no business logic of
-its own. See `.archive/docs/BACKEND_SPEC.md` (archived) for the subprocess integration
+backend calls these commands via subprocess. It is meant to add no business
+logic of its own; the routes that still run logic in the Flask process are listed
+as known deviations in `docs/ARCHITECTURE.md` §1. See `.archive/docs/BACKEND_SPEC.md` (archived) for the subprocess integration
 layer and `docs/ARCHITECTURE.md` for the full system diagram — neither is
 duplicated here.
 
@@ -177,7 +178,7 @@ crossword fill [GRID_FILE] -w/--wordlists PATH [...] [OPTIONS]
 | `--allow-nonstandard` | flag | off | — |
 | `--json-output` | flag | off | Progress → stderr, result → stdout |
 | `--attempts` | int | `1` | Randomized restart attempts |
-| `--theme-entries` | Path | none | JSON, see [Theme Entries Format](#theme-entries-format) |
+| `--theme-entries` | Path | none | JSON, see [Theme Entries Format](#theme-entries-format). `beam`, `repair` and `hybrid` only |
 | `--theme-wordlist` | Path | none | Wordlist to prioritize |
 | `--adaptive` | flag | off | Auto-place black squares when stuck |
 | `--max-adaptations` | int | `3` | — |
@@ -204,18 +205,38 @@ exact-position CSP resume is reachable. It resolves its argument the same way
 loaded from its own directory; otherwise the value is a bare task id looked up
 in `--state-dir` (or the StateManager default, which is what `resume` always
 uses). `<id>`, `<id>.json` and `<id>.json.gz` are all accepted. `-w` wins for
-wordlists, falling back to the paths recorded in the saved state. The two
-commands do **not** accept the same *state* forms, though: `fill --resume`
-calls `load_csp_state` directly (in `cli.py`'s resume path), which rejects a beam-search
-state with `ValueError: Wrong algorithm: beam (expected 'csp')` — surfaced
-cleanly via `_fail_fill`, not a crash, but `fill --resume` cannot continue a
-beam-search pause at all. `resume` dispatches on the saved algorithm
-(`state_manager.load_state_by_task_id`) and handles `state_type == "beam"`
-with an exact `BeamSearchAutofill` resume (`cli.py:262-274`). Resuming a
-paused beam-search run requires the `resume` command.
+wordlists, falling back to the paths recorded in the saved state. A pause of a
+current beam, repair or hybrid run is saved by `_save_degenerate_pause_state` as
+a CSP envelope with empty domains (#124), so both commands accept it and both
+re-seed a fresh fill from the saved grid. The two commands then decide differently
+in three ways:
 
-**[SPEC] Resume continues from the saved position, and falls back when that
-position is a dead end.** `fill --resume` first continues the CSP search from
+- *Which state resumes at its position.* `fill --resume` continues at the saved
+  position whenever the CSP state has non-empty domains (`resume_exact` in `fill`),
+  whatever `--algorithm` says: it forces classic `Autofill`. `resume` does so only
+  when the algorithm it settles on is `trie` or `regex` (`exact_resume` in
+  `_execute_resume`); with `beam`, `repair` or `hybrid` it re-seeds that engine
+  fresh from the saved grid and gives the position up.
+- *The algorithm when `-a` is omitted.* `resume` takes the algorithm recorded in the
+  state (`metadata["algorithm"]`, else `trie` for a CSP state), so it resumes a CSP
+  state at its position only when that record is `trie` or `regex`. `fill --resume`
+  takes `fill`'s own default, `repair`, so a degenerate state from a paused beam or
+  hybrid run is re-seeded with the recorded engine by `resume` and with `repair` by
+  `fill --resume`.
+- *An older state file whose top-level algorithm is `beam`.* `fill --resume` calls
+  `load_csp_state` directly, which rejects it with
+  `ValueError: Wrong algorithm: beam (expected 'csp')` — surfaced cleanly via
+  `_fail_fill`, not a crash — while `resume` dispatches on the saved algorithm
+  (`state_manager.load_state_by_task_id`) and accepts it.
+
+Neither continues a beam search in place: where a resume is not at the saved
+position, it is a fresh fill of the chosen engine from the saved grid (#36), and
+`resume` says so in its output. When `resume` hands a degenerate state to the CSP
+solver (`trie` or `regex`), `Autofill._resume_fill` finds no saved slot order and
+re-seeds from the restored grid as well.
+
+**[SPEC] A CSP resume continues from the saved position, and falls back when
+that position is a dead end.** `fill --resume` first continues the CSP search from
 `current_slot_index` into the saved slot order — exact-position continuation.
 If the saved partial assignment was already contradictory when the pause
 landed, that search fails without filling a single additional slot; the resume
@@ -788,6 +809,10 @@ style around the tuple parts; a malformed key is skipped with a warning
 (human mode) rather than aborting the run. Verified by reading the parser
 in `cli.py` (`fill`'s `--theme-entries` handling).
 
+The entries are locked only by `beam`, `repair` and `hybrid`. With `regex` or
+`trie`, `fill` ignores them and adds a warning ("Theme entries are not supported
+for the ... algorithm and were IGNORED. Use beam, repair, or hybrid.").
+
 ---
 
 ## Wordlist File Format
@@ -824,9 +849,11 @@ implements and has been removed rather than corrected.
    path an earlier version of this document described; that path does not
    exist anywhere in `state_manager.py` or `pause_controller.py`.
 4. `crossword list-states` shows what's saved.
-5. `crossword resume mytask` continues from the saved position, using the
-   wordlists/algorithm recorded in the state unless overridden with
-   `-w`/`-a`.
+5. `crossword resume mytask` resumes, using the wordlists/algorithm recorded
+   in the state unless overridden with `-w`/`-a`. It continues from the saved
+   position only for a CSP state under `trie` or `regex`; any other state, or
+   algorithm, is a fresh fill from the saved grid (see the
+   [`fill --resume` note](#fill)).
 
 **[SPEC]** If the grid file had a `clues` map, every pause state saved on the `fill` path stores it as
 `metadata["clues"]` (the solver never reads it), and `resume` and `fill --resume` write it into their output and
@@ -834,16 +861,16 @@ into any pause state they save. With `--resume`, the saved state is authoritativ
 also given are not read. A state with no `clues` gives output with none.
 
 **[SPEC]** `fill` takes `--state-dir` and `--pause-flag-dir` options (verified
-in `python -m cli.src.cli fill --help` and `the `--state-dir` / `--pause-flag-dir` option declarations in `cli.py``), which override
+in `python -m cli.src.cli fill --help` and in the `--state-dir` / `--pause-flag-dir` option declarations in `cli.py`), which override
 `StateManager`'s default (`/tmp/crossword_states`) and `PauseController`'s
 default (`/tmp`) for that invocation. `grep -rn "environ\|getenv" cli/src/`
 still returns no matches — the CLI itself has no environment-variable
 override, only the flags above. The backend does add one, one layer up: every
 backend-spawned `fill` passes `--state-dir` / `--pause-flag-dir` sourced from
-`backend/core/state_paths.py:21-22`, which reads `CROSSWORD_STATE_DIR` /
+`STATE_DIR` and `PAUSE_FLAG_DIR` in `backend/core/state_paths.py`, which read `CROSSWORD_STATE_DIR` /
 `CROSSWORD_PAUSE_FLAG_DIR` (falling back to the same `/tmp` defaults). Both
 flags are load-bearing on every backend-spawned fill
-(`backend/api/routes.py`'s `--state-dir` argv construction, `backend/core/cli_adapter.py:492-495`) —
+(`backend/api/routes.py`'s `--state-dir` argv construction, and `CLIAdapter.fill_with_resume`'s) —
 the backend and a CLI invocation without the flags only agree on where state
 lives because the env vars are usually unset, not because the paths are
 hardcoded to match.
@@ -897,6 +924,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.3.0** — Audit S7: `resume` re-seeds a beam state as a fresh fill (it was described as an exact beam resume); dead `cli.py` and `cli_adapter.py` line citations replaced by names; how `fill --resume` and `resume` differ, the theme-entry algorithm condition, and the backend's in-process deviations (PR 152 review).
 - **3.2.0** — Added `parse-wordlist` (basics-first plan, Task 7). Removed the
   hand-written command count from the overview and the command table; `--help`
   lists the commands.

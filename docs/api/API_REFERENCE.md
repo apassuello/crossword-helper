@@ -20,11 +20,19 @@ context is needed. `[?]` blocks are unverified — do not treat them as fact.
 ## Overview
 
 **[NOTE]**
-The backend is a thin Flask wrapper around the CLI tool (`cli/src/`). Every route ultimately
-either calls `CLIAdapter` (which shells out to the CLI via `subprocess`) or, for a handful of
-grid-utility endpoints (`/grid/verify-words`, `/grid/clean`, `/wordlists/*`), does the work
-directly in the Flask process against the wordlist files on disk. There is no database and no
-authentication layer — see [ARCHITECTURE.md](../ARCHITECTURE.md) for the full picture.
+The backend is a thin Flask wrapper around the CLI tool (`cli/src/`). A route reaches the CLI in
+one of three ways. Most call `CLIAdapter`, which shells out to the CLI via `subprocess`.
+`/fill/with-progress` and `/pattern/with-progress` shell out themselves, through
+`run_cli_with_progress` in `backend/api/routes.py`, not through the adapter. The rest do their
+work in the Flask process: `/grid/verify-words`, `/grid/clean` and `/wordlists/*` against the
+wordlist files on disk; `/theme/*`, `/grid/suggest-black-square`, `/grid/apply-black-squares`,
+`/grid/validate` and the edit merge in `/fill/resume` with code in `backend/core/` or the CLI's
+own classes (ARCHITECTURE.md lists these as known deviations); and the pause/resume routes
+(`/fill/pause`, `/fill/cancel`, `/fill/resume`, `/fill/state/{task_id}`, `/fill/states`,
+`/fill/states/cleanup`, `/fill/edit-summary`), which import the CLI's `PauseController` and
+`StateManager` to read and write the flag and state files directly; `/fill/resume` then runs the
+fill through `CLIAdapter.fill_with_resume`. There is no database and no authentication layer —
+see [ARCHITECTURE.md](../ARCHITECTURE.md) for the full picture.
 
 **[SPEC]**
 Endpoints are grouped into these categories (see `tags` in `openapi.yaml` for the exact
@@ -308,6 +316,9 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- Audit S7 (`docs/dev/audit/ledger.md`): the overview names every route that does work in the
+  Flask process, not only the wordlist ones, and the two `with-progress` routes that shell out
+  without the adapter; `openapi.yaml`'s `AutofillRequest` and `GridRequest` match the routes.
 - Rewrote as a HADS document. Removed the per-route endpoint table — it had independently
   drifted from both the code and from `openapi.yaml`; `openapi.yaml` is now the only place
   endpoints are enumerated.
