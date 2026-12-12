@@ -179,7 +179,10 @@ def test_panel_pause_then_resume_on_the_paused_task_id(client):
         blacks = {(r, c) for r in range(size) for c in range(size) if empty[r][c]["isBlack"]}
         assert {(r, c) for r, row in enumerate(result["grid"]) for c, v in enumerate(row) if v == "#"} == blacks
     finally:
+        # Stop both CLI runs first, as the sibling test does: an assertion that fails before
+        # the pause lands would otherwise leave a 120 s beam run starving later timing tests.
         for tid in (task_id, resumed_id):
             if tid:
+                client.post(f"/api/fill/cancel/{tid}")
                 client.delete(f"/api/fill/state/{tid}")
                 _clear_flag(tid)
