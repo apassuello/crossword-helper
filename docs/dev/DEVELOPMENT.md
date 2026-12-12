@@ -31,7 +31,7 @@ Crossword Helper is a crossword construction toolkit: a Click-based CLI (`cli/`)
 business logic, and a Flask backend (`backend/`) wraps it via `subprocess.run()` for the React
 frontend (`src/`). See `docs/ARCHITECTURE.md` for the full rationale and diagrams.
 
-- Backend: Python, Flask 3.0, Click 8.1
+- Backend: Python, Flask 3.1, Click 8.1
 - Frontend: React 18, Vite 5, SCSS, Axios
 - Algorithms: NumPy, CSP w/ backtracking, Beam Search, trie-based pattern matching
 
