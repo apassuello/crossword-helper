@@ -53,27 +53,6 @@ def cli_to_frontend_grid(cli_grid: List[List[str]]) -> List[List[Dict[str, Any]]
     return frontend_grid
 
 
-def frontend_to_cli_grid(frontend_grid: List[List[Dict[str, Any]]]) -> List[List[str]]:
-    """
-    Convert frontend format grid to CLI format.
-
-    Frontend format: [{"letter": "A", "isBlack": false}, ...]
-    CLI format: ["A", "#", ".", ...]
-    """
-    cli_grid = []
-    for row in frontend_grid:
-        cli_row = []
-        for cell in row:
-            if cell.get("isBlack", False):
-                cli_row.append("#")
-            elif cell.get("letter", ""):
-                cli_row.append(cell["letter"].upper())
-            else:
-                cli_row.append(".")
-        cli_grid.append(cli_row)
-    return cli_grid
-
-
 # Load actual test grids from project
 PROJECT_ROOT = Path(__file__).parent.parent.parent.parent
 TEST_GRIDS_DIR = PROJECT_ROOT / "tests" / "fixtures" / "test_data" / "grids"
@@ -195,8 +174,10 @@ def validate_transformation(frontend_grid: List[List[Dict]], expected_cli: List[
     """
     Validate the routes' frontend → CLI conversion, ``normalize_grid_to_cli``.
 
-    It used to call this file's own ``frontend_to_cli_grid``, the inverse of the
-    ``cli_to_frontend_grid`` that built the input, so it could only pass (audit S6-4).
+    It used to call an inverse of ``cli_to_frontend_grid`` that this file defined, the
+    function that built the input, so it could only pass (audit S6-4). That inverse also
+    fed the three ``test_cli_can_parse_*`` tests in test_realistic_grids.py, so they never
+    ran the routes' converter either; it is gone (2026-12-12 review of PR 160).
     """
     from backend.api.validators import normalize_grid_to_cli
 
