@@ -165,6 +165,15 @@ class WordListManager:
                 # Normalize path separators
                 wordlist_key = wordlist_key.replace("\\", "/")
 
+                # A list path_for refuses (a symlink out of the directory,
+                # audit S4-13) is not listed: every route would refuse it, and
+                # search over all lists used to answer 500 on it (2026-12-12
+                # review of PR 161).
+                try:
+                    self.path_for(wordlist_key)
+                except ValueError:
+                    continue
+
                 # Get metadata if available, with defaults for missing fields
                 default_metadata = {
                     "name": filename[:-4].replace("_", " ").title(),
@@ -266,6 +275,8 @@ class WordListManager:
 
         Returns:
             List of (word, source_wordlist) tuples
+
+        A list that is missing, or that ``path_for`` refuses, is skipped.
         """
         if wordlists is None:
             wordlists = self.list_available()
@@ -284,7 +295,7 @@ class WordListManager:
                     # Check pattern match
                     if all(p == "?" or p == w for p, w in zip(pattern_upper, word)):
                         results.append((word, wordlist_name))
-            except FileNotFoundError:
+            except (FileNotFoundError, ValueError):
                 continue
 
         return results
