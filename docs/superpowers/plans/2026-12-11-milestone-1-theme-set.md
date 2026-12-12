@@ -34,7 +34,7 @@ owner rebase-merges it.
 | Slice | Spec section | Tasks | Built | Review on `buildbox` | Seen by the owner | Rulings open |
 |---|---|---|---|---|---|---|
 | 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19, and !20 for the commits after Task 3: all four runs incomplete, see below | 2026-12-12, after the walk of Task 3's Step 4: "all worked perfectly" | None: the three rules of spec section 3 were ruled on 2026-12-12 ("go with defaults") |
-| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Tasks 4 and 5, under "Slice 2: the theme report in the CLI"; not reviewed | Task 4: `237eb53` (RED), `cf2b302` (GREEN), `f02f3b1` and `1dd6330` (tests, after two full reviews); done-when re-run by the coordinating session at `1dd6330`, all return code 0 | Task 4: !21 (`m1/s2-t4` into `m1/s2-base` @ `b11a4e5`): run incomplete, no findings; unread `cli/src/cli.py`, `cli/src/core/grid_file.py`, `cli/README.md` and the generated `file-formats.html` | | None: section 4's choices were ruled on 2026-12-12 ("go with defaults") |
+| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Tasks 4 and 5, under "Slice 2: the theme report in the CLI"; not reviewed | Task 4: `237eb53` (RED), `cf2b302` (GREEN), `f02f3b1` and `1dd6330` (tests, after two full reviews); Steps 2 and 4's commands, the example and the three document gates re-run by the coordinating session at `1dd6330`, each return code 0; Step 4's three mutation proofs are the worker's, not re-run | Task 4: !21 (`m1/s2-t4` into `m1/s2-base` @ `b11a4e5`): run incomplete, no findings; unread `cli/src/cli.py`, `cli/src/core/grid_file.py`, `cli/README.md` and the generated `file-formats.html` | | None: section 4's choices were ruled on 2026-12-12 ("go with defaults") |
 | 3. Profile | Not written | Not written | | | | Values and their sources, before the tasks |
 | 4. Workbench, interface | Not written | Not written | | | | |
 | 5. Theme helpers | Not written | Not written | | | | |
@@ -536,7 +536,16 @@ reads "Execution protocol, from slice 2" above, then its task, then the decision
 - **File lists** come from two sweeps of 2026-12-12: `normalize` and `import-grid`; then `clues check`, the
   lists a new command or route joins, and the `/theme/*` routes. Slice 2 touches nothing in `src/`.
 - **Docstrings** cite a decision as "Decision N (milestone-1 spec, section 4)", or with its row:
-  "Decision 13, row 6 (milestone-1 spec, section 4)".
+  "Decision 13, row 6 (milestone-1 spec, section 4)". Task 4 left one as "(Decision 13, row 4, milestone-1
+  spec, section 4)"; `git grep -E 'Decision [0-9]+'` finds both forms.
+- **What Task 4's worker learned**, for the next worker:
+  - Mutation runs need `PYTHONDONTWRITEBYTECODE=1` and a fresh `PYTHONPYCACHEPREFIX`: two mutants that change
+    a file by the same size within one second can reuse a stale `.pyc`, so one reports the other's result.
+  - `scripts/docs-check.sh` reports a new module a document cites as a dead path until the module is staged:
+    it enumerates tracked files.
+  - The `review` agent type has no Edit tool, so a review that runs mutations is dispatched as
+    `general-purpose`.
+  - The fresh worktree needed nothing before `pytest`; the tests imported the worktree's code.
 - **Names after Task 4.** Task 4 made `_check_theme` public as `check_theme` and took `check_document_object`
   and `check_size` out of `read_grid_document`, all in `cli/src/core/grid_file.py`; later tasks use these.
 
