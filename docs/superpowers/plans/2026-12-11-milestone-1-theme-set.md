@@ -34,7 +34,7 @@ owner rebase-merges it.
 | Slice | Spec section | Tasks | Built | Review on `buildbox` | Seen by the owner | Rulings open |
 |---|---|---|---|---|---|---|
 | 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19, and !20 for the commits after Task 3: all four runs incomplete, see below | 2026-12-12, after the walk of Task 3's Step 4: "all worked perfectly" | None: the three rules of spec section 3 were ruled on 2026-12-12 ("go with defaults") |
-| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Tasks 4 and 5, under "Slice 2: the theme report in the CLI"; not reviewed | | | | None: section 4's choices were ruled on 2026-12-12 ("go with defaults") |
+| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Tasks 4 and 5, under "Slice 2: the theme report in the CLI"; not reviewed | Task 4: `237eb53` (RED), `cf2b302` (GREEN), `f02f3b1` and `1dd6330` (tests, after two full reviews); done-when re-run by the coordinating session at `1dd6330`, all return code 0 | Task 4: !21 (`m1/s2-t4` into `m1/s2-base` @ `b11a4e5`) | | None: section 4's choices were ruled on 2026-12-12 ("go with defaults") |
 | 3. Profile | Not written | Not written | | | | Values and their sources, before the tasks |
 | 4. Workbench, interface | Not written | Not written | | | | |
 | 5. Theme helpers | Not written | Not written | | | | |
@@ -529,12 +529,16 @@ reads "Execution protocol, from slice 2" above, then its task, then the decision
 - **Task 4 is also the probe** the protocol asks for: its worker's report says how the session was started
   and what the fresh worktree needed before `pytest` ran.
 - **Which checkout was tested.** A worktree is where a pass against the wrong checkout would hide. Task 4's
-  report prints the resolved path of the `cli` package its tests imported
-  (`python -c "import cli, os; print(os.path.realpath(cli.__file__))"`, run where the tests ran); Task 5's
+  report prints the resolved path of the CLI module its tests imported
+  (`python -c "import cli.src.cli as m, os; print(os.path.realpath(m.__file__))"`, run where the tests ran;
+  `cli` has no `__init__.py`, so `cli.__file__` is `None`, as Task 4's worker found); Task 5's
   prints the adapter's `cli_path` as well. Both must lie inside the worker's worktree.
 - **File lists** come from two sweeps of 2026-12-12: `normalize` and `import-grid`; then `clues check`, the
   lists a new command or route joins, and the `/theme/*` routes. Slice 2 touches nothing in `src/`.
-- **Docstrings** cite a decision as "Decision N (milestone-1 spec, section 4)".
+- **Docstrings** cite a decision as "Decision N (milestone-1 spec, section 4)", or with its row:
+  "Decision 13, row 6 (milestone-1 spec, section 4)".
+- **Names after Task 4.** Task 4 made `_check_theme` public as `check_theme` and took `check_document_object`
+  and `check_size` out of `read_grid_document`, all in `cli/src/core/grid_file.py`; later tasks use these.
 
 ### Task 4: The CLI's `theme report`
 
@@ -605,18 +609,20 @@ change neither side.
  "centre": {"index": 3, "fits": true}}
 ```
 
-- [ ] **Step 1: Write the failing tests**
-- [ ] **Step 2: Run them and confirm they fail for the right reason**
+- [x] **Step 1: Write the failing tests**
+- [x] **Step 2: Run them and confirm they fail for the right reason**
 
 Run: `pytest cli/tests/unit/test_theme_report.py -q` <!-- docs-check: allow (this task creates it) -->
-Expected: every test fails because there is no `theme` command. Measured on 2026-12-12 at `9a6b0e5`:
+Expected: every test fails because there is no `theme` command. Row 1 (exit 2) holds this only by asserting
+Click's "does not exist" text: Click's "No such command" also exits 2, so a bare exit-code test passes here.
+Measured on 2026-12-12 at `9a6b0e5`:
 `python -m cli.src.cli theme report x.json` exits 2 with `Error: No such command 'theme'.`
 
 Run: `pytest cli/tests/unit/test_clues_command.py cli/tests/unit/test_grid_file.py cli/tests/unit/test_conventions.py -q`
 Expected: return code 0, as measured on 2026-12-12 at `9a6b0e5` before this task.
 
-- [ ] **Step 3: Implement**
-- [ ] **Step 4: Run them, prove three tests, run the example**
+- [x] **Step 3: Implement**
+- [x] **Step 4: Run them, prove three tests, run the example**
 
 Run both commands of Step 2. Expected: return code 0 for each. Then introduce each defect below, confirm the
 named row fails at its own assertion, and restore:
@@ -630,7 +636,9 @@ named row fails at its own assertion, and restore:
 Then save the example above to a file and run `python -m cli.src.cli theme report <that file>`. Expected: exit
 0 and, once parsed, the object above. Then `scripts/docs-check.sh`: return code 0.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
+
+At least two commits under the protocol: RED's tests, then GREEN's code with the documents. GREEN's:
 
 ```bash
 git add cli/src/core/theme_report.py cli/src/cli.py cli/src/core/grid_file.py cli/tests/unit/test_theme_report.py \
