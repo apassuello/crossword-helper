@@ -6,7 +6,7 @@ Crossword puzzle construction toolkit: React frontend, Flask backend, Python CLI
 > statements go stale silently, then get asserted as fact into every session. For current state run
 > `pytest` and read `git log`. CI enforces this — do not re-add them.
 
-**Stack**: Python 3.9+ · Flask 3.0 · Click · NumPy · React 18 · Vite 5 · SCSS
+**Stack**: Python 3.9+ · Flask 3.1 · Click · NumPy · React 18 · Vite 5 · SCSS
 **Build**: pip + npm · **Test**: pytest + vitest
 
 ---
