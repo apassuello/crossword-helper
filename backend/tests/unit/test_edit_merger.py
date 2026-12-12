@@ -360,6 +360,23 @@ class TestMergeEdits:
 
         assert _find_slot_id(slots, sid_map, 0, 0, "across") in result.locked_slots
 
+    def test_merge_pins_a_replaced_words_domain_to_that_word(self):
+        """Locking a replaced word makes `_update_domains_with_edits`' locked branch live for
+        it: its domain becomes the user's word alone, which AC-3 then propagates from (a
+        crossing left with no candidate raises ValueError). Before S4-7 the replaced slot kept
+        its saved domain, here the old word only."""
+        saved = _make_grid_dict(letters=_fill_row(0, "B" * GRID_SIZE))
+        slots, sid_map = _make_slot_list_and_id_map(saved)
+        across = _find_slot_id(slots, sid_map, 0, 0, "across")
+        domains = {idx: ["A" * slot["length"]] for idx, slot in enumerate(slots)}
+        domains[across] = ["B" * GRID_SIZE]
+        state = self._build_state_with_domains(saved, domains=domains)
+        edited = _make_grid_dict(letters=_fill_row(0, "A" * GRID_SIZE))
+
+        result = self.merger.merge_edits(state, edited)
+
+        assert result.domains[across] == ["A" * GRID_SIZE]
+
     def test_merge_updates_used_words(self):
         """New words from filled slots appear in used_words."""
         grid_dict = _make_grid_dict()
