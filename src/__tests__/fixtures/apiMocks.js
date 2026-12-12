@@ -12,12 +12,12 @@ import { gridToCliFormat } from './gridFixtures';
 // Base API URL — relative paths to match jsdom URL resolution
 const API_BASE = '/api';
 
-/**
- * Mock API handlers
- */
 /** A `:name+` param is the list of path segments; the route's name is them joined (Flask <path:name>). */
 const wordlistName = (params) => [].concat(params.name).join('/');
 
+/**
+ * Mock API handlers
+ */
 export const handlers = [
   // Health check
   http.get(`${API_BASE}/health`, () => {
@@ -337,8 +337,7 @@ export const handlers = [
   // names (audit S6-1). `:name+` also matches a nested key such as custom/my_words, as Flask's
   // <path:name> does; a plain `:name` stops at the slash, so those requests reached the network.
   // Search wordlists
-  http.post(`${API_BASE}/wordlists/search`, async ({ request }) => {
-    const body = await request.json();
+  http.post(`${API_BASE}/wordlists/search`, () => {
     return HttpResponse.json({
       results: [
         { word: 'CAT', source: 'comprehensive', score: 95 },
