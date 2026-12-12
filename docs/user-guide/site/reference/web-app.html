@@ -230,8 +230,10 @@
 </tbody>
 </table></div>
 <p>Buttons: <code>Start Autofill</code> (disabled with no list ticked or nothing to fill; shown only while no result is open, so
-click <code>Reset</code> after a result), <code>Cancel</code> (during a run), <code>Keep fill</code>, <code>Keep partial fill (N/M slots)</code>, <code>Reset</code>
-(after a run). The heading shows the number of empty slots (slots with some letters but not all still count as
+click <code>Reset</code> after a result), <code>Pause</code> (during a run; greyed out for an adaptive-mode run and while a cancel is
+pending; reads <code>Pausing…</code> until the run pauses), <code>Cancel</code> (during a run; greyed out while a pause is pending),
+<code>Resume</code> and <code>Discard</code> (while paused; <code>Resume</code> is greyed out with no list ticked or once the grid was changed since the pause),
+<code>Keep fill</code>, <code>Keep partial fill (N/M slots)</code>, <code>Reset</code> (after a run). The heading shows the number of empty slots (slots with some letters but not all still count as
 empty) and of theme words. The outcome messages are tabulated in <a href="../how-to/autofill-a-grid.html">Autofill a grid</a>.</p>
 <h2 id="clues-tool">Clues tool</h2>
 <p>How to use it: <a href="../how-to/write-clues.html">Write clues</a>.</p>
@@ -439,8 +441,7 @@ empty) and of theme words. The outcome messages are tabulated in <a href="../how
 </table></div>
 <h2 id="not-in-the-app">Not in the app</h2>
 <p>These are not shown in the interface, so you will not find them: a Heatmap view toggle, a
-<code>Suggest Black Square</code> button, PDF and <code>.puz</code> export, and an <code>Include clues</code> option. There is no pause button
-for autofill; use <code>Cancel</code>, which stops the run (a <code>Keep partial fill</code> offer may follow).</p>
+<code>Suggest Black Square</code> button, PDF and <code>.puz</code> export, and an <code>Include clues</code> option.</p>
     </article>
     <nav class="g-pager" aria-label="Previous and next page"><a class="is-prev" href="../how-to/troubleshoot.html"><small>Previous</small>Troubleshoot</a><a class="is-next" href="file-formats.html"><small>Next</small>File formats</a></nav>
     <p class="g-source">This page is built from <a href="https://github.com/apassuello/crossword-helper/blob/main/docs/user-guide/reference/web-app.md">docs/user-guide/reference/web-app.md</a>.</p>

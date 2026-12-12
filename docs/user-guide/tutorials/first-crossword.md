@@ -154,12 +154,13 @@ Autofill picks words for the empty squares. Your JAZZ stays.
 5. Click `Start Autofill`.
 
 **You should see, while it runs:** the text "Editing is paused while autofill runs." above the grid, a
-progress bar with a percentage, a `Cancel` button, and changing messages such as "Repairing 6 invalid
-words". Do not click in the grid until the run ends.
+progress bar with a percentage, `Pause` and `Cancel` buttons, and changing messages such as "Repairing 6
+invalid words". Do not click in the grid until the run ends.
 
 ![Autofill running: the grid paused, a progress bar and a Cancel button](../images/autofill-running.png)
 
-*A run in progress. The letters appearing in the grid change as the run goes; yours will differ.*
+*A run in progress. The letters appearing in the grid change as the run goes; yours will differ. This picture
+was taken before `Pause` was added; the panel now shows `Pause` beside `Cancel`.*
 
 **You should see, when it ends:** a message like "Filled 42/42 slots — 7 entries may be invalid (use
 Verify Words to check)", with two buttons, `Keep fill` and `Reset`. Your numbers will differ.
