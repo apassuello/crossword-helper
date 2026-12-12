@@ -57,7 +57,7 @@ Proposed by Claude and revised once after a simplicity review; the owner approve
 | 5 Theme helpers | Candidates by pattern, alternates of a needed length, theme size against the profile | Not yet |
 
 Slice 1 is first because every later slice reads or writes the document field it adds. Slice 2 reads that
-field and writes nothing.
+field and writes nothing; this sentence changed on 2026-12-12 with the first open choice of section 4.
 
 ---
 
@@ -152,10 +152,10 @@ built; until ruled, the chosen option stands.
 **Decision 8: one command reports on a theme set and writes nothing.** `theme report FILE` reads a JSON file
 and prints one JSON object. From the file it reads the keys `size` and `theme` and no other, so a saved or
 exported grid document is a valid input, and so is a file that holds only those two keys. No file is changed,
-so no writer has anything new to carry. `theme` is a command group, as `clues` is; later slices add their
-commands to it. The output is the same with or without `--json-output`, as for `clues check`.
+so no writer has anything new to carry. `theme` is a command group, as `clues` is. The output is the same
+with or without `--json-output`, as for `clues check`.
 
-**Decision 9: three keys join the `theme` object** (Decision 1: "Later slices add keys to the object").
+**Decision 9: three keys join the `theme` object.** Decision 1 lets later slices add keys to it.
 
 | Key | On | Value | Meaning |
 |---|---|---|---|
@@ -168,8 +168,19 @@ carry the whole object (Decision 2). `import-grid` and `export` still check only
 (Decision 3). What the interface takes as a set (Decision 7) does not change, and the interface writes none of
 the three before slice 4.
 
-**Decision 10: what the report says of each entry.** `entries` holds one object per element of
-`theme.entries`, in the file's order.
+**Decision 10: what the report says.** A report is one object with these keys:
+
+| Key | Value |
+|---|---|
+| `success` | `true` |
+| `size` | The file's `size` |
+| `title` | The file's `theme.title`, or `null` when there is none |
+| `entries` | One object per element of `theme.entries`, in the file's order; its fields are below |
+| `lengths` | Decision 11 |
+| `orphans` | Decision 11 |
+| `centre` | Decision 12 |
+
+The fields of an entry:
 
 | Field | Value |
 |---|---|
@@ -177,94 +188,121 @@ the three before slice 4.
 | `text` | As in the file |
 | `normalized` | The grid form: what `ConventionHelper.normalize` (`cli/src/core/conventions.py`) returns for `text`, as the `normalize` command prints it |
 | `length` | The number of characters of `normalized` |
-| `rule` | The `type` of the rule the normalising applied |
 | `centre`, `revealer` | The entry's marks; `false` when the key is absent |
 | `status` | One value from the table below |
 
-Normalising a grid form returns it unchanged, so a report on entries that already hold grid forms repeats
-them. A test pins this over the value classes below.
+Normalising a grid form returns it unchanged, so an entry whose `text` is already a grid form has that same
+value as its `normalized`. A test pins this over the value classes below.
 
-An entry's `status` is the first row that applies.
+An entry's `status` is the first row that applies, from the top.
 
 | `status` | When | Counted for pairs |
 |---|---|---|
-| `no_letters` | `normalized` is empty | No |
-| `duplicate` | An earlier entry has the same `normalized` | No |
+| `too_short` | `length` is less than 3; an entry with no letter has length 0 | No |
 | `too_long` | `length` is greater than `size` | No |
+| `duplicate` | An earlier entry, whatever its status, has the same `normalized` | No |
 | `centre` | The entry is marked `centre` | No |
 | `orphan` | No other counted entry has its `length` | Yes |
 | `paired` | At least one other counted entry has its `length` | Yes |
 
-**Decision 11: pairs are by length.** The design's default is half-turn symmetry only (its table "Not yet
-specified": "180-degree only"). Under it an entry's partner sits in the slot opposite, which has the same
-length, so two entries can be partners exactly when their lengths are equal. `lengths` holds one object per
-length found among the counted entries, shortest first: `length`, `indexes`, and a count of the entries left
-over, which is 1 when the number of entries of that length is odd and 0 when it is even.
-The count's key is `left_over`. <!-- docs-check: allow (a field this slice adds; not in the code yet) -->
-With three entries of one length all three are `paired` and one is left over: one of them will end without a
-partner, and which one is the constructor's choice. `orphans` holds the indexes whose status is `orphan`.
+The 3 is the length below which the grid has no slot: `Grid.get_word_slots` (`cli/src/core/grid.py`) leaves
+shorter runs out, and the standards check reports them as errors. If the venue profile (slice 3) comes to
+hold this limit, the report reads it from there.
+
+**Decision 11: pairs are by length.** The report assumes half-turn symmetry, whatever the document's own
+symmetry setting says: it is the only kind the design covers (the row on symmetry kinds in its table of items
+not yet specified). Under it an entry's partner sits in the slot opposite, which has the same length and the
+same direction, so two entries can be partners exactly when their lengths are equal. `lengths` holds one
+object per length found among the counted entries, shortest first, each with `length` and `indexes`, the
+counted entries of that length in rising order. With three entries of one length all three are `paired`: one
+of them will end without a partner, and which one is the constructor's choice. `orphans` holds the indexes
+whose status is `orphan`, in rising order.
 
 **Decision 12: the centre entry.** `centre` is `null` when no entry is marked, and otherwise
 `{"index": i, "fits": true or false}`. `fits` is `true` when the entry's status is `centre` and `size` and
-`length` are both odd. A slot is its own opposite only when it is centred in the middle row or column, and a
-grid of even size has neither.
+`length` are both odd. A slot is its own opposite only when it is an across slot centred in the middle row or
+a down slot centred in the middle column, and a grid of even size has neither.
 
-**Decision 13: what is refused.** A report is `{"success": true, "size", "entries", "lengths", "orphans",
-"centre"}`. A refusal is `{"success": false, "code": "INVALID_THEME", "error": message}` with exit 1, the form
-`clues check` uses.
+**Decision 13: what is refused.** The rows are tried from the top and the first that applies decides.
 
-| The file | Result |
-|---|---|
-| Cannot be read, is not JSON, or is not a JSON object | Refused; the message says which |
-| `size` is absent | Refused: `Invalid grid data: missing "size"` |
-| `size` is not a whole number from 3 to 25 | Refused with `import-grid`'s message for a bad size |
-| `theme` is absent, or is an object with no `entries`, or `entries` is `[]` | A report on an empty set: `entries`, `lengths` and `orphans` are `[]`, `centre` is `null` |
-| `theme` is `null` or not an object | Refused with Decision 3's message |
-| `entries` is not an array, or an element is not an object that holds a string `text` | Refused: `Invalid theme: "entries" must be a list of objects that each hold a string "text"` |
-| A `centre` or `revealer` that is neither `true` nor `false` | Refused: `Invalid theme: "centre" must be true or false`, or the same for `revealer` |
-| A `title` that is not a string | Refused: `Invalid theme: "title" must be a string` |
-| More than one entry holds `"centre": true` | Refused: `Invalid theme: more than one entry is marked "centre"` |
-| Any other key, in the file, in `theme` or in an entry | Ignored |
+| | The file | Result |
+|---|---|---|
+| 1 | The path does not exist | The argument check refuses it, with exit 2 and no JSON, as for `clues check` |
+| 2 | It cannot be read: a folder, or bytes that are not UTF-8 | Refused: `Cannot read <file>: <reason>` |
+| 3 | It is not JSON | Refused: `Invalid JSON: <reason>` |
+| 4 | It is not a JSON object | Refused: `A grid file must hold a JSON object, got <type>` |
+| 5 | `size` is absent | Refused: `Invalid grid data: missing "size"` |
+| 6 | `size` is not a JSON integer from 3 to 25; `15.0`, `"15"` and `true` are not | Refused: `Invalid grid size: <value>. Must be between 3 and 25.` |
+| 7 | `theme` is present and is not an object; `null` is not | Refused with Decision 3's message |
+| 8 | `title` is present and is not a string | Refused: `Invalid theme: "title" must be a string` |
+| 9 | `entries` is present and is not an array; `null` is not | Refused: `Invalid theme: "entries" must be a list of objects that each hold a string "text"` |
+| 10 | An element of `entries` has a fault. The elements are taken in order and the first one with a fault decides. Within an element, three checks in this order: it is an object holding a string `text`; its `centre`, when present, is `true` or `false`; its `revealer` likewise. `1`, `0`, `null` and `"true"` are not `true` or `false` | Refused: row 9's message for the first check; `Invalid theme: "centre" must be true or false` for the second; the same with `revealer` for the third |
+| 11 | More than one entry holds `"centre": true`, whatever their statuses would be | Refused: `Invalid theme: more than one entry is marked "centre"` |
+| 12 | Anything else | A report |
 
-**Decision 14: the backend passes it through.** The adapter gains one method that runs `theme report`. The
-route `POST /api/theme/report` takes a JSON object, hands its `size` and `theme` to the CLI through that
-method untouched, and returns the CLI's object. A refusal is answered 400 with code `INVALID_THEME` and the
-CLI's message. A timeout and unreadable output are answered as `/clues/check` answers them. The backend
-inspects neither value. One test runs the real CLI process through the adapter, and one checks that the real
-CLI accepts the arguments the adapter builds.
+Any key not named in this section is ignored, in the file, in `theme` and in an entry. When `theme` is absent, has no `entries`, or has `"entries": []`, the report is on an
+empty set: `entries`, `lengths` and `orphans` are `[]` and `centre` is `null`.
+
+Rows 2 to 6 print `{"success": false, "error": message}`; rows 7 to 11 print
+`{"success": false, "code": "INVALID_THEME", "error": message}`. Both exit 1. The messages of rows 2, 3, 4 and
+6 are the ones `import-grid` prints.
+
+**Decision 14: the backend passes it through.** The adapter gains one method that runs `theme report` on a
+temporary file. The route `POST /api/theme/report` checks its body as `_json_body`
+(`backend/api/grid_file_routes.py`) does and nothing more, writes the body's `size` and `theme` into that
+file, each only when the body holds the key, and returns the CLI's report with 200. A refusal is answered 400
+with the CLI's message: code `INVALID_THEME` when the CLI's object carries it, and `INVALID_GRID` otherwise,
+as `/clues/check` does with `INVALID_CLUES`. A timeout is answered 504, code `TIMEOUT`, message
+`Theme report timed out`. CLI output that is not one JSON object is answered 500, code `INTERNAL_ERROR`,
+message `Theme report returned unreadable output`; any other failure is 500 with `Theme report failed`. The
+backend inspects neither value. The route is documented in `docs/api/openapi.yaml`, where
+`test_openapi_documents_every_live_route` requires it. One test runs the real CLI process through the adapter,
+and one checks that the real CLI accepts the arguments the adapter builds.
 
 **Value classes.** Test rows are built from these. The `normalized` values are what the code returns today
 (`python -m cli.src.cli normalize "<text>" --json-output`); a test takes them from a run, not from this table.
 
-| Class of `text` | Example | `normalized` | `length` | Status when nothing else applies, at size 15 |
+| Class of `text` | Example | `normalized` | `length` | Status when no other row applies, at size 15 |
 |---|---|---|---|---|
 | Already a grid form | `TINAFEY` | `TINAFEY` | 7 | `orphan` or `paired` |
 | A phrase a named rule matches | `Tina Fey` | `TINAFEY` | 7 | `orphan` or `paired` |
 | Accents and spaces | `café au lait` | `CAFEAULAIT` | 10 | `orphan` or `paired` |
 | Digits, which normalising drops | `30 Rock` | `ROCK` | 4 | `orphan` or `paired` |
-| No letter | `!!!`, and the empty string | the empty string | 0 | `no_letters` |
+| A letter outside A to Z | `Æon Flux` | `ÆONFLUX` | 7 | `orphan` or `paired` |
+| No letter | `!!!`, spaces only, and the empty string | the empty string | 0 | `too_short` |
+| One or two letters | `Hi` | `HI` | 2 | `too_short` |
 | The grid form of an earlier entry | `Tina Fey` after `TINAFEY` | `TINAFEY` | 7 | `duplicate` |
 | Longer than the grid | `It's a Wonderful Life` | `ITSAWONDERFULLIFE` | 17 | `too_long` |
 
 Each of these has a row of its own:
 
-- one, two and three counted entries of one length: `orphan` with one left over; `paired` with none left
-  over; `paired` with one left over;
-- a `duplicate` whose first copy has no other partner: the first copy is an `orphan`;
-- two `too_long` entries of one length: neither is `paired`;
+- one, two and three counted entries of one length: an `orphan`; two `paired`; three `paired`;
+- a length of exactly 3 and a length equal to `size`: both counted;
+- a repeat whose first copy has no other partner: the first copy is an `orphan`; three copies of one entry:
+  one counted and two `duplicate`;
+- an entry that is longer than the grid and a repeat of an earlier one: `too_long`; two `too_long` entries of
+  one length: neither is `paired`;
 - a `centre` entry that shares its length with exactly one other entry: the other is an `orphan`;
-- `centre` with an odd length at an odd size (`fits` is `true`), an even length at an odd size, and an odd
-  length at an even size (`false` both times);
-- an entry marked `centre` whose status is `no_letters`, `duplicate` or `too_long`: it keeps that status and
+- a first copy marked `centre` and a later copy without the mark: `centre` and `duplicate`;
+- `centre` with an odd length at an odd size, one of them of length equal to `size` (`fits` is `true`); an
+  even length at an odd size, and an odd length at an even size (`false` both times);
+- an entry marked `centre` whose status is `too_short`, `too_long` or `duplicate`: it keeps that status and
   `fits` is `false`;
 - `revealer` on a `paired` entry, on the `centre` entry, and on two entries at once: no status changes;
-- every row of Decision 13's table.
+- a `title`, no `title`, and a `theme` that holds a `title` and no entries: the string, `null`, and an
+  empty-set report that carries the title;
+- a whole grid document as `export` writes it, and a file that holds only `size` and `theme`, with one theme
+  set: the same report;
+- every row of Decision 13; for the marks of row 10 the values `1`, `0`, `null`, `"true"` and `[]`; for row
+  11 two marked entries of which one would be `duplicate` or `too_short`;
+- two faults in one file: no `size` with `"theme": null` (row 5 decides); a faulty `centre` on the first
+  element with a second element that has no `text` (the `centre` message); two marked entries with a `title`
+  that is not a string (row 8 decides).
 
 **Not in this slice.** The interface (slice 4): typing, pasting, pruning and marking; whether the document
 keeps what was typed beside its grid form; whether the interface keeps keys of `theme` it does not know when
 it saves; which rule a loaded list goes through (see the note below). Any change to the normalising rules or
-to the list load. The venue profile (slice 3): `too_long` reads the file's `size` and nothing else. Theme
-helpers (slice 5).
+to the list load. The venue profile (slice 3). Theme helpers (slice 5).
 
 **[NOTE]**
 
@@ -280,28 +318,45 @@ Three things the report does not hide and does not fix.
   the report makes `TINAFEY` of it. This slice leaves the list load as it is. The project rule puts such
   logic in the CLI; slice 4 decides whether a loaded list goes through the normaliser.
 
+A `theme` that holds a title or marks and no entries gets a report, while the interface takes it as no theme
+set (Decision 7).
+
 **[?]**
 
-**Four choices Claude made while writing this section; the owner has not ruled on them** (2026-12-12). Until
-ruled, the chosen option stands.
+**Choices Claude made while writing this section; the owner has not ruled on them** (2026-12-12). Until ruled,
+the chosen option stands. The first three are the ones a constructor would notice most.
 
-- **The command reads a grid file.** Chosen: a file with `size` and `theme`, so `theme report puzzle.json`
-  works on any saved or exported puzzle and the marks travel with it. Set aside: a list of entries given on
-  the command line, which holds neither the marks nor the grid's size.
-- **What is left out of the pairing.** Chosen: an entry with no letters, a repeat of an earlier entry, an
-  entry longer than the grid and the centre entry are not counted. Set aside: count every entry, as the
-  roadmap's line "see which pair by length and which are orphans" reads on its own; two copies of one entry
-  would then show as a pair, and so would two entries that fit no slot of the grid.
-- **A length with an odd number of entries.** Chosen: all of them show as `paired` and the length reports one
-  left over. Set aside: name the one left over, which the tool cannot know.
-- **How many marks.** Chosen: one centre entry at most, and a file with two is refused; any number of
-  revealers; the title is a plain string. Set aside: one revealer at most, and refusing a second.
+- **What the command reads.** Chosen: a grid file, from which it takes `size` and `theme`, so
+  `theme report puzzle.json` works on any saved or exported puzzle and the marks travel with it. Set aside: a
+  file that holds a theme set alone, with the size as an option of the command; and a list of entries on the
+  command line, which holds neither the marks nor the size. This choice changed a sentence of section 2 that
+  sat under a note the owner approved; until 2026-12-12 it read: Slice 2 reads nothing slice 1 adds and can be
+  built beside it once it is specified here.
+- **What is left out of the pairing.** Chosen: a repeat of an earlier entry, an entry shorter than 3 letters
+  and an entry longer than the grid are not counted. Set aside, for each of the three on its own: count it, as
+  the roadmap's line on pairs and orphans reads when taken alone. Two copies of one entry would then show as a
+  pair, and so would two entries that fit no slot.
+- **Marks are strict.** Chosen: one centre entry at most, and a file with two is refused, although a grid of
+  odd size has two slots that are their own opposite, one across and one down; a mark that is not `true` or
+  `false`, or a title that is not a string, refuses the whole file. Set aside: read a faulty mark as absent;
+  allow a second centre entry.
+- **Any number of revealers.** Set aside: one at most.
+- **A length with an odd number of entries.** Chosen: all of them show as `paired`. Set aside: name the one
+  left over, which the tool cannot know.
+- **Which status wins when two apply.** Chosen: the table's order, so a repeat that is also too long shows as
+  `too_long`, and a marked centre entry that is a repeat shows as `duplicate`.
+- **A file with no theme set gets an empty report.** Set aside: refuse it.
+- **The report assumes half-turn symmetry** even when the document has symmetry switched off. Set aside: read
+  the setting and report no orphans when it is off.
+- **`fits` is reported for the centre entry.** Set aside: report the mark alone.
+- **`theme` is a command group** with one command for now, so that slice 5's helpers have a place. Set aside:
+  a single command.
 
 ---
 
 ## 5. Changelog
 
-- **0.2.0** (2026-12-12, Claude). Section 4: slice 2, the theme report in the CLI. Section 1: how the work is
-  run from slice 2. Section 2: slice 2 reads the field slice 1 added.
+- **0.2.0** (2026-12-12, Claude). Section 4: slice 2, the theme report in the CLI, revised once after its
+  review. Section 1: how the work is run from slice 2. Section 2: slice 2 reads the field slice 1 added.
 - **0.1.1** (2026-12-11, Claude). Section 3: three unruled rules chosen while building slice 1.
 - **0.1.0** (2026-12-11, Claude). First version: what is settled, the slices, slice 1.
