@@ -1,7 +1,8 @@
 # Milestone 1, a theme set: Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this
-> plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** slice 1 (Tasks 1 to 3) was run with superpowers:subagent-driven-development,
+> task by task. From slice 2 on, read "Execution protocol, from slice 2" at the end of this plan first: a
+> worker session runs one task and is that skill's controller for it. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** The constructor's theme set becomes part of the puzzle: saved with the grid, back after a reload,
 and kept by every command that writes a grid file.
@@ -36,8 +37,10 @@ owner rebase-merges it.
 | 2. Workbench, CLI | Not written | Not written | | | | |
 | 3. Profile | Not written | Not written | | | | Values and their sources, before the tasks |
 | 4. Workbench, interface | Not written | Not written | | | | |
-| 5. The milestone-1 walk | Not written | Not written | | | | |
-| 6. Theme helpers | Not written | Not written | | | | |
+| 5. Theme helpers | Not written | Not written | | | | |
+| The milestone-1 walk | Not a slice of the spec: this plan's closing check | Not written | | | | |
+
+The slice numbers and names are the spec's (its table in section 2).
 
 **Slice 1's review on `buildbox`, 2026-12-12.** Each run ended "incomplete". Each finding was checked against
 the source before anything was changed.
@@ -46,7 +49,7 @@ the source before anything was changed.
 |---|---|---|---|
 | !17, Task 1 | 6 of 12, among them `cli/src/core/clues.py` and `cli/src/fill/autofill.py` | 1: the project instructions said a new field is carried by adding it to `CARRIED_KEYS`, but `import-grid` and `export` name each field | True. The instructions' sentence is corrected |
 | !18, Task 2 | 1 of 8, `backend/core/cli_adapter.py` | None | |
-| !19, Task 3 | 11 of 24, among them `src/lib/gridEdits.js`, `src/hooks/useSaveMachine.js` and `src/components/bench/GridPanel.jsx` | 2: the Export row of `docs/user-guide/reference/web-app.md` still said the JSON export carries only clues; the `importGrid` pass-through test in `src/api/__tests__/client.test.js` passes with or without this slice | Both true. The row is corrected. The test is left: it pins that the client returns the reply untouched, which this slice relies on and did not add |
+| !19, Task 3 | 11 of 24, among them `src/lib/gridEdits.js`, `src/hooks/useSaveMachine.js` and `src/components/bench/GridPanel.jsx` | 2: the Export row of `docs/user-guide/reference/web-app.md` still said the JSON export carries only clues; the `importGrid` pass-through test in `src/api/__tests__/client.test.js` passes with or without this slice | Both true. The row is corrected. The test is left: it pins that the client returns the reply untouched, which this slice relies on and did not add. Mutation run 2026-12-12: with `theme` dropped from `importGrid`'s return, the test fails at its `toHaveProperty('theme')` assertion |
 
 The files the reviewer did not read have had this slice's own review agents only.
 
