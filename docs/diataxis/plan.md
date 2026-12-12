@@ -42,7 +42,8 @@ surface**, and the HTTP API mirrors the backend routes. Two facts matter to docu
 1. Pause/resume is reachable from the CLI (`fill --task-id`, `pause`, `list-states`, `resume`) and the HTTP
    API, but the web UI has **no pause control** (`AutofillPanel.jsx` header comment says the pause UI was
    dropped; `pauseFill` in `src/api/client.js` is defined but a grep of `src/` finds no caller, so no pause
-   control is rendered).
+   control is rendered). *Superseded by #52 (PR #157): the Autofill panel now has `Pause` and `Resume`
+   (claims A-21 to A-24, W-22).*
 2. Several UI features are deliberately hidden (Clues, Heatmap, "Suggest Black Square"; `ToolRail.jsx` and
    `AutofillPanel.jsx` header comments; export PDF/`.puz`). The guide must not document them as available.
 

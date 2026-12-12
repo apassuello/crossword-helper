@@ -62,8 +62,10 @@ The app opens with an empty 15×15 grid.
 | Word Lists | `Comprehensive Dictionary` ticked | **Built-in** lists, and **Custom** lists, each of which can be made the `Priority theme list` when ticked |
 
 Buttons: `Start Autofill` (disabled with no list ticked or nothing to fill; shown only while no result is open, so
-click `Reset` after a result), `Cancel` (during a run), `Keep fill`, `Keep partial fill (N/M slots)`, `Reset`
-(after a run). The heading shows the number of empty slots (slots with some letters but not all still count as
+click `Reset` after a result), `Pause` (during a run; greyed out for an adaptive-mode run and while a cancel is
+pending; reads `Pausing…` until the run pauses), `Cancel` (during a run; greyed out while a pause is pending),
+`Resume` and `Discard` (while paused; `Resume` is greyed out with no list ticked or once the grid was changed since the pause),
+`Keep fill`, `Keep partial fill (N/M slots)`, `Reset` (after a run). The heading shows the number of empty slots (slots with some letters but not all still count as
 empty) and of theme words. The outcome messages are tabulated in [Autofill a grid](../how-to/autofill-a-grid.md).
 
 ## Clues tool
@@ -137,5 +139,4 @@ The fields, `Keep` and `Delete` are disabled while autofill runs.
 ## Not in the app
 
 These are not shown in the interface, so you will not find them: a Heatmap view toggle, a
-`Suggest Black Square` button, PDF and `.puz` export, and an `Include clues` option. There is no pause button
-for autofill; use `Cancel`, which stops the run (a `Keep partial fill` offer may follow).
+`Suggest Black Square` button, PDF and `.puz` export, and an `Include clues` option.

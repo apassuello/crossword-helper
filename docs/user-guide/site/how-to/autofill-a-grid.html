@@ -122,15 +122,22 @@ the scale a run on an open grid fills almost nothing.</p>
 again</code>). It is only shown while no result is open: after any outcome, click <code>Reset</code> before you start another
 run.</p>
 <p>While it runs, the grid shows <code>Editing is paused while autofill runs.</code>, and the panel shows a progress bar
-and <code>Pause</code> and <code>Cancel</code> buttons. Wait for it to end, or click <code>Cancel</code>.</p>
+and <code>Pause</code> and <code>Cancel</code> buttons. Wait for it to end, or click <code>Cancel</code>. While <code>Pause</code> reads <code>Pausing…</code>,
+<code>Cancel</code> is greyed out <span class="g-unverified" title="Not checked against the running app for this page">unverified</span>.</p>
 <p>To stop a run and carry on later, click <code>Pause</code>. The button reads <code>Pausing…</code> until the run reaches a point
 where it can save its progress, then the panel shows <code>Paused at N/M slots.</code> with <code>Resume</code>, <code>Discard</code>, and
-<code>Keep partial fill</code> if the run had made progress <span class="g-unverified" title="Not checked against the running app for this page">unverified</span>. <code>Resume</code> carries on from where the run stopped, with
-the options currently set in the panel. <code>Discard</code> throws the paused run away. A run started in adaptive mode
-cannot be paused, so <code>Pause</code> stays greyed out for it.</p>
+<code>Keep partial fill</code> if the run had made progress <span class="g-unverified" title="Not checked against the running app for this page">unverified</span>. <code>Resume</code> carries on from where the run stopped, using
+the options now set in the panel, with one exception: a run paused under <code>Classic CSP</code> carries on as
+<code>Classic CSP</code> from its saved position, whatever <code>Algorithm</code> now says. A run paused under any other algorithm
+starts the algorithm now selected again from the paused grid <span class="g-unverified" title="Not checked against the running app for this page">unverified</span>. <code>Discard</code> throws the paused run away. A run
+started in adaptive mode cannot be paused, so <code>Pause</code> stays greyed out for it.</p>
+<p>If a resumed run does not start, fails or is cancelled, the panel goes back to the paused run, with
+<code>Resume did not start: …</code>, <code>Resume failed: …</code> or <code>Resume cancelled.</code> followed by <code>The paused run is still
+saved.</code>, so you can resume again or discard it. If the paused run's saved state is gone, the resume fails
+like any run instead <span class="g-unverified" title="Not checked against the running app for this page">unverified</span>.</p>
 <p>If you change the grid while a run is paused, <code>Resume</code> is greyed out with a note: a resumed run would not
 see your changes. Click <code>Discard</code> and start a new run instead <span class="g-unverified" title="Not checked against the running app for this page">unverified</span>.</p>
-<figure class="g-figure"><a href="../../images/autofill-running.png"><img alt="Autofill running: the grid paused, a progress bar and a Cancel button" src="../../images/autofill-running.png" width="1440" height="900" loading="lazy"></a></figure>
+<figure class="g-figure"><a href="../../images/autofill-running.png"><img alt="Autofill running: the grid paused, a progress bar and a Cancel button" src="../../images/autofill-running.png" width="1440" height="900" loading="lazy"></a><figcaption>This picture was taken before <code>Pause</code> was added; the panel now shows <code>Pause</code> beside <code>Cancel</code>.</figcaption></figure>
 <h3 id="3-read-the-result">3. Read the result</h3>
 <p>The panel ends with one of these outcomes:</p>
 <div class="g-table"><table>
@@ -190,6 +197,11 @@ see your changes. Click <code>Discard</code> and start a new run instead <span c
 <tr>
 <td><code>Paused at N/M slots.</code></td>
 <td>You clicked <code>Pause</code></td>
+<td><code>Resume</code>, <code>Keep partial fill</code> if offered, or <code>Discard</code> <span class="g-unverified" title="Not checked against the running app for this page">unverified</span></td>
+</tr>
+<tr>
+<td><code>Resume did not start: …</code>, <code>Resume failed: …</code> or <code>Resume cancelled.</code>, then <code>The paused run is still saved.</code></td>
+<td>A resumed run did not start, failed, or you cancelled it; the paused run is kept</td>
 <td><code>Resume</code>, <code>Keep partial fill</code> if offered, or <code>Discard</code> <span class="g-unverified" title="Not checked against the running app for this page">unverified</span></td>
 </tr>
 <tr>
