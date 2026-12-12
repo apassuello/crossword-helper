@@ -321,6 +321,29 @@ def test_list_three_counted_entries_of_a_length_are_all_paired(tmp_path, mode):
     assert_report(tmp_path, theme_doc([{"text": "APPLE"}, {"text": "MANGO"}, {"text": "LEMON"}]), mode, expected)
 
 
+def test_list_lengths_are_shortest_first_whatever_the_order_of_the_file(tmp_path, mode):
+    # Decision 11: "one object per length found among the counted entries, shortest first". The file lists
+    # the 7 before the 5, so file order and ascending order differ.
+    expected = report(
+        entries=[ent(0, "TINAFEY", "orphan"), ent(1, "APPLE", "orphan")],
+        lengths=lengths_of((5, 1), (7, 0)),
+        orphans=[0, 1],
+    )
+    assert_report(tmp_path, theme_doc([{"text": "TINAFEY"}, {"text": "APPLE"}]), mode, expected)
+
+
+def test_list_orphans_are_the_indexes_of_the_orphans_in_rising_order(tmp_path, mode):
+    # Decision 11: "`orphans` holds the indexes whose status is `orphan`, in rising order". Three orphans
+    # of three lengths, so no two share a `lengths` row.
+    expected = report(
+        entries=[ent(0, "TINAFEY", "orphan"), ent(1, "APPLE", "orphan"), ent(2, "JORDAN", "orphan")],
+        lengths=lengths_of((5, 1), (6, 2), (7, 0)),
+        orphans=[0, 1, 2],
+    )
+    doc = theme_doc([{"text": "TINAFEY"}, {"text": "APPLE"}, {"text": "JORDAN"}])
+    assert_report(tmp_path, doc, mode, expected)
+
+
 def test_list_a_length_of_exactly_3_is_counted(tmp_path, mode):
     expected = report(entries=[ent(0, "CAT", "orphan")], lengths=lengths_of((3, 0)), orphans=[0])
     assert_report(tmp_path, theme_doc([{"text": "CAT"}]), mode, expected)
@@ -784,6 +807,32 @@ def test_two_faults_no_size_with_a_null_theme_row_5_decides(tmp_path, mode):
 def test_two_faults_a_faulty_centre_on_the_first_element_and_a_second_element_with_no_text(tmp_path, mode):
     doc = theme_doc([{"text": "TINAFEY", "centre": "true"}, {"centre": True}])
     assert_refused(tmp_path, doc, mode, theme_refusal(CENTRE_BAD))
+
+
+def test_two_faults_a_size_of_2_with_a_null_theme_row_6_decides_over_row_7(tmp_path, mode):
+    # Decision 13: "The rows are tried from the top and the first that applies decides." Row 6 before row 7.
+    assert_refused(
+        tmp_path,
+        {"size": 2, "theme": None},
+        mode,
+        refusal("Invalid grid size: 2. Must be between 3 and 25."),
+    )
+
+
+def test_two_faults_a_third_element_with_no_text_after_two_marked_entries_row_10_decides_over_row_11(tmp_path, mode):
+    # Decision 13: "The rows are tried from the top and the first that applies decides." Row 10 before row 11.
+    doc = theme_doc([{"text": "KENNETH", "centre": True}, {"text": "TINAFEY", "centre": True}, {"centre": False}])
+    assert_refused(tmp_path, doc, mode, theme_refusal(ENTRIES_BAD))
+
+
+def test_two_faults_a_title_that_is_not_a_string_with_entries_that_is_not_an_array_row_8_decides_over_row_9(tmp_path, mode):
+    # Decision 13: "The rows are tried from the top and the first that applies decides." Row 8 before row 9.
+    assert_refused(
+        tmp_path,
+        {"size": 15, "theme": {"title": 3, "entries": "x"}},
+        mode,
+        theme_refusal(TITLE_NOT_STRING),
+    )
 
 
 def test_two_faults_two_marked_entries_with_a_title_that_is_not_a_string_row_8_decides(tmp_path, mode):
