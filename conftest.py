@@ -10,13 +10,17 @@ import pytest
 # Solver states and pause flags go to a directory of this run's own, set before anything imports
 # backend.core.state_paths (which reads these once, at import). The defaults are machine-wide
 # (/tmp/crossword_states, /tmp), so a test run left states where a running dev server lists them,
-# and a state-cleanup test could delete a real paused fill (audit S6-8). A value already in the
-# environment is kept. Each xdist worker imports this file and gets its own directory.
-if "CROSSWORD_STATE_DIR" not in os.environ or "CROSSWORD_PAUSE_FLAG_DIR" not in os.environ:
+# and a state-cleanup test could delete a real paused fill (audit S6-8). A value preset in the
+# shell is replaced, not kept: it is most likely the real store a dev server was started with.
+# CROSSWORD_TESTS_RUN_DIR marks values this file set. pytest-xdist's controller imports this file
+# before it starts its workers, which inherit the marker and both variables, so every worker of
+# one run shares the controller's directory rather than getting its own.
+if "CROSSWORD_TESTS_RUN_DIR" not in os.environ:
     _run_dir = tempfile.mkdtemp(prefix="crossword-tests-")
     atexit.register(shutil.rmtree, _run_dir, ignore_errors=True)
-    os.environ.setdefault("CROSSWORD_STATE_DIR", os.path.join(_run_dir, "states"))
-    os.environ.setdefault("CROSSWORD_PAUSE_FLAG_DIR", os.path.join(_run_dir, "pause_flags"))
+    os.environ["CROSSWORD_TESTS_RUN_DIR"] = _run_dir
+    os.environ["CROSSWORD_STATE_DIR"] = os.path.join(_run_dir, "states")
+    os.environ["CROSSWORD_PAUSE_FLAG_DIR"] = os.path.join(_run_dir, "pause_flags")
 
 # pytest-cov bootstraps coverage inside subprocesses through these variables: its
 # .pth file runs at interpreter startup and activates only when COV_CORE_SOURCE is
