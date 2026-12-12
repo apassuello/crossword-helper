@@ -48,7 +48,9 @@ Add capability CLI-first, then adapter, then route, then UI.
 - **Grid JSON is a CLI↔web-app contract**: `Grid.from_dict` reads both. A new document field must be
   carried by every CLI writer, or `fill` (which in human mode with no `-o` writes back to its input file) drops it in place.
   `clues` is the worked case (clue-authoring spec §3.5); the carried fields are listed in `CARRIED_KEYS`
-  (`cli/src/core/clues.py`), so a new field is carried by adding it there.
+  (`cli/src/core/clues.py`), so `fill` and the pause states carry a new field once it is added there.
+  `import-grid` and `export` are not part of that carry: `read_grid_document` and `write_grid_document`
+  (`cli/src/core/grid_file.py`) name each field, so a new one is added there too.
 - **Pause/resume**: file-based IPC. CLI serializes solver state to gzipped JSON; resume applies user
   edits as locked cells and continues from that position.
 - **Seam tests**: the backend↔CLI boundary needs a contract test on argv acceptance plus one real
