@@ -11,7 +11,6 @@ from pathlib import Path
 
 import pytest
 from fixtures.realistic_grid_fixtures import (
-    frontend_to_cli_grid,
     get_11x11_empty_cli,
     get_11x11_empty_frontend,
     get_11x11_filled_cli,
@@ -25,6 +24,8 @@ from fixtures.realistic_grid_fixtures import (
     get_21x21_empty_frontend,
     validate_transformation,
 )
+
+from backend.api.validators import normalize_grid_to_cli
 
 # Paths
 PROJECT_ROOT = Path(__file__).parent.parent.parent.parent
@@ -103,8 +104,9 @@ def test_cli_can_parse_11x11_grid(tmp_path):
     # Get frontend format (what the backend receives)
     frontend_data = get_11x11_empty_frontend()
 
-    # Transform to CLI format (what the bug was NOT doing)
-    cli_grid = frontend_to_cli_grid(frontend_data["grid"])
+    # Transform to CLI format with the routes' own converter (what the bug was NOT doing).
+    # These three tests used to convert with a fixture-file inverse, so they never ran it.
+    cli_grid = normalize_grid_to_cli(frontend_data["grid"])
     cli_data = {"size": frontend_data["size"], "grid": cli_grid}
 
     # Write to temp file
@@ -152,7 +154,7 @@ def test_cli_can_parse_15x15_grid(tmp_path):
     Test that CLI can successfully parse 15x15 grid after transformation.
     """
     frontend_data = get_15x15_empty_frontend()
-    cli_grid = frontend_to_cli_grid(frontend_data["grid"])
+    cli_grid = normalize_grid_to_cli(frontend_data["grid"])
     cli_data = {"size": 15, "grid": cli_grid}
 
     grid_file = tmp_path / "test_15x15.json"
@@ -191,7 +193,7 @@ def test_cli_can_parse_21x21_grid(tmp_path):
     Test that CLI can successfully parse 21x21 grid after transformation.
     """
     frontend_data = get_21x21_empty_frontend()
-    cli_grid = frontend_to_cli_grid(frontend_data["grid"])
+    cli_grid = normalize_grid_to_cli(frontend_data["grid"])
     cli_data = {"size": 21, "grid": cli_grid}
 
     grid_file = tmp_path / "test_21x21.json"
