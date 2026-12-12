@@ -376,6 +376,25 @@ describe('AutofillPanel (mounted, controlled)', () => {
     expect(getByRole('button', { name: 'Pause' })).toBeDisabled();
   });
 
+  it('Cancel is disabled while a pause is pending (#52 review, finding 5)', async () => {
+    const machine = baseMachine({ state: 'running', pausePending: true });
+    const { getByRole } = render(<AutofillPanel machine={machine} grid={themedGrid()} />);
+    await flush();
+    expect(getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  });
+
+  it('paused (#52 review, finding 4): the hint says which options a resumed run uses', async () => {
+    const machine = baseMachine({ state: 'paused', message: 'Paused.' });
+    const { getByText } = render(<AutofillPanel machine={machine} grid={themedGrid()} />);
+    await flush();
+    expect(
+      getByText(
+        'Resume continues from where the fill stopped. A run paused under Classic CSP carries on as Classic CSP, ' +
+          'whatever Algorithm says; any other run restarts the selected algorithm from the paused grid.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('renders wordlist checkboxes from api.getWordlists() (built-in + custom, labeled sections) and toggling updates the Start payload', async () => {
     const machine = baseMachine();
     const { findByText, getByText, getByRole, getByLabelText } = render(

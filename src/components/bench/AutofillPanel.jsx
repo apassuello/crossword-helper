@@ -221,7 +221,13 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
               start a new fill to include them.
             </p>
           ) : (
-            <p className="xw-af-hint">Resume continues from where the fill stopped.</p>
+            // #52: `fill --resume` continues a CSP state (Classic CSP) at its saved position under
+            // classic Autofill whatever --algorithm says; any other saved state goes through the
+            // --algorithm dispatch from its saved grid (`resume_exact` in cli/src/cli.py).
+            <p className="xw-af-hint">
+              Resume continues from where the fill stopped. A run paused under Classic CSP carries on as Classic CSP,
+              whatever Algorithm says; any other run restarts the selected algorithm from the paused grid.
+            </p>
           )}
           <div className="xw-af-actions-row">
             <button
@@ -259,7 +265,12 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
             >
               {machine.pausePending ? 'Pausing…' : 'Pause'}
             </button>
-            <button className="xw-danger-btn" onClick={machine.cancel} disabled={Boolean(machine.cancelPending)}>
+            {/* #52: cancel() is refused while a pause is pending, so the button says so. */}
+            <button
+              className="xw-danger-btn"
+              onClick={machine.cancel}
+              disabled={Boolean(machine.cancelPending) || Boolean(machine.pausePending)}
+            >
               Cancel
             </button>
           </div>
