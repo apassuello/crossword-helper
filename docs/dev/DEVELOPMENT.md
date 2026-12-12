@@ -106,8 +106,9 @@ debug off unless `FLASK_DEBUG=1`. The Vite proxy follows the same `PORT` (`vite.
 
 **[SPEC]** Full directory tree, module responsibilities, and the "why" behind the layout live in
 `docs/ARCHITECTURE.md` — this file does not repeat it (a second copy is how the old version of
-this document drifted: it had 6 API blueprints where the real count is 7, 8 CLI commands where
-the real count is 14, and five React component filenames that don't exist in `src/components/`).
+this document drifted: its API blueprint and CLI command counts stopped matching
+`grep -c register_blueprint backend/app.py` and `python -m cli.src.cli --help`, and it named five
+React component filenames that don't exist in `src/components/`).
 
 The one thing worth stating here because it changes your day-to-day: **the CLI is the only place
 business logic belongs.** `backend/api/*.py` routes should stay thin — validate the request, call
@@ -176,7 +177,7 @@ doesn't already have from using git and GitHub.
   with the same `PORT` so its proxy follows.
 
 **[BUG] CORS errors from the Vite dev server**
-- Symptom: `Access to XMLHttpRequest blocked by CORS policy` when the frontend calls the backend directly instead of through the Vite proxy.
+- Symptom: `Access to fetch at '…' from origin '…' has been blocked by CORS policy` (Chrome's wording; `src/api/client.js` calls the backend with `fetch` and `EventSource`) when the frontend calls the backend directly instead of through the Vite proxy.
 - Cause: `backend/app.py` configures `flask_cors.CORS` for known dev origins; hitting the backend from an unexpected origin/port bypasses that allowlist. Also check you're using `npm run dev` (which proxies `/api/*`) rather than opening the built frontend against a mismatched backend port.
 
 **[BUG] `npm install` fails partway**

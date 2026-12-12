@@ -190,7 +190,10 @@ CONTRIBUTING, `docs/ARCHITECTURE.md`, `docs/ALGORITHM_DEEP_DIVE.md`, `docs/api/`
 `docs/specs/CLI_SPEC.md`, `docs/ops/TESTING.md`, `docs/dev/DEVELOPMENT.md`, `docs/user-guide/`),
 each claim read against the code beside it. All ten reproduced; each fix rewrites the claim from the
 code, and the reproduce column names what was read or run. Plans, specs under `docs/superpowers/`,
-QA run logs and research reports are historical records and were not reviewed.
+QA run logs and research reports are historical records and were not reviewed. The pass reached its
+cap, so it was not exhaustive: the review of PR 152 (2026-12-12) found more of the same class in the
+same docs, recorded below from S7-11 on, plus nits fixed with them (drifted line citations, a
+hand-written count, a CORS message, a `wc -l` in the README).
 
 | id | sev | finding | reproduce | status |
 |----|-----|---------|-----------|--------|
@@ -204,4 +207,10 @@ QA run logs and research reports are historical records and were not reviewed.
 | S7-8 | low | The user guide's example import errors were not the app's wording; the guide says its messages are quoted from the app. Site rebuilt. | `python -m cli.src.cli import-grid <file>` on a short row and on a cell `"x"` | fix |
 | S7-9 | nit | Line citations to a `Grid.load` that does not exist, a drifted `orchestrator.py` range and `cli_adapter.py:492-495` (an unrelated helper). Now cited by name. | `grep -n "def load" cli/src/core/grid.py` | fix |
 | S7-10 | nit | Hand-written counts: "7 blueprints" (`backend/app.py` registers more), "44k curated words"; DEVELOPMENT listed Axios, which nothing uses. Counts replaced by the command that gives them; changelog entries left as history. | `grep -c register_blueprint backend/app.py`; `grep -c axios package.json` | fix |
+| S7-11 | low | ALGORITHM_DEEP_DIVE said `cli_adapter.py` and `routes.py` reject sizes other than 11/15/21. The validators take 3 to 50 and the routes pass `--allow-nonstandard` themselves. | `validate_grid_request`, `validate_fill_request`; `allow_nonstandard` in `number_grid` and `CLIAdapter.fill` | fix |
+| S7-12 | med | CLI_SPEC said `fill --resume` and `resume` differ only on an older beam-type state. They also differ on which state resumes at its position (`fill --resume`: any CSP state with domains, whatever `-a`; `resume`: only under `trie` or `regex`) and on the algorithm when `-a` is omitted (recorded, against `fill`'s default `repair`). The workflow's step 5 said `resume` always continues from the saved position. | `resume_exact` in `fill`; `exact_resume` and `chosen_algorithm` in `_execute_resume` | fix |
+| S7-13 | low | ARCHITECTURE §6.2 step 1 and ALGORITHM_DEEP_DIVE's state-serialization bullets said every pause saves the algorithm's position (backtrack stack or beam). A `repair`, `beam` or `hybrid` pause saves only the grid and used words, and no fill writes a beam state. | `_save_degenerate_pause_state` in `cli.py`; `git grep -n save_beam_search_state` | fix |
+| S7-14 | low | CLI_SPEC's overview said the backend "adds no business logic of its own", against S7-4's list. API_REFERENCE's overview, which its changelog says names every in-process route, left out the pause/resume routes (the CLI's `PauseController` and `StateManager` in-process) and the two `with-progress` routes (their own `subprocess.Popen`). | imports in `pause_resume_routes.py`; `run_cli_with_progress` in `routes.py` | fix |
+| S7-15 | low | S7-7's CLI_SPEC half had not landed: `--theme-entries` there still had no algorithm condition. | the "were IGNORED" warning in `cli.py` | fix |
+| S7-16 | low | `openapi.yaml`'s `GridRequest` (`/number`) kept `size` as an enum with a default, while `validate_grid_request` requires it and takes 3 to 50. In `AutofillRequest`, `resume_task_id` named a 404 that `/fill/with-progress` did not list, `theme_entries`, `adaptive_mode` and `max_adaptations` were not marked with-progress only, and `hybrid`'s 30-second floor was not stated. | `validate_grid_request`; `TASK_NOT_FOUND` in `fill_with_progress`; `HybridAutofill.fill` | fix |
 
