@@ -39,7 +39,7 @@ live_docs() { git ls-files '*.md' | grep -vE "$EXCLUDE"; }
 # bundle, so the span read as a citation of a tracked file. Fixed in the doc.
 # Every other flag was correct documentation that a regex cannot distinguish
 # from a stale citation, because the difference lives in the surrounding prose.
-# Four such classes, all irreducible:
+# Six such classes, all irreducible (5 and 6 added by audit S8, below):
 #   1. negative assertion   -- the doc's point is that the file is absent
 #                              ("there is no setup.py")
 #   2. forward reference    -- a spec naming a module its own build order
@@ -49,11 +49,18 @@ live_docs() { git ls-files '*.md' | grep -vE "$EXCLUDE"; }
 #                              (isabs, xfail, psutil, pstats): real names,
 #                              never defined here, so no scope widening
 #                              absorbs them
+#   5. data value           -- a string from the data, not the code, that has
+#                              an identifier's shape (a word-list entry quoted
+#                              in a QA run)
+#   6. rejected alternative -- a design doc naming the file or placement it
+#                              decided against, which was never built
 # Class 4 surfaced during implementation, after the first three had already
-# been settled -- so treat this list as open, not closed. If a new flag fits
-# none of the four it is a TRUE POSITIVE: fix the document, do not annotate
-# it. The one real defect above was first misclassified as a forward
-# reference and nearly annotated, so a first classification is a draft.
+# been settled, and classes 5 and 6 when audit S8 tightened both predicates
+# (S8-6 suffix match, S8-7 word match) -- so treat this list as open, not
+# closed. If a new flag fits none of the six it is a TRUE POSITIVE: fix the
+# document, do not annotate it. The one real defect above was first
+# misclassified as a forward reference and nearly annotated, so a first
+# classification is a draft.
 #
 # BASELINE. Reaching green needed 17 new `docs-check: allow` annotations, on
 # top of 3 that predated this work. The tripwire is that standing total, not
@@ -64,7 +71,12 @@ live_docs() { git ls-files '*.md' | grep -vE "$EXCLUDE"; }
 # meaningless number:
 #   git ls-files '*.md' | grep -vE "$EXCLUDE" | tr '\n' '\0' \
 #     | xargs -0 grep -h 'docs-check: allow' | wc -l
-# That printed 20 on 2026-09-20, the day the predicates landed.
+# That printed 20 on 2026-09-20, the day the predicates landed. It printed 31
+# on 2026-12-12 with audit S8 (PR 155) applied, against 25 on main at aac6420
+# just before it: S8's tightened predicates needed five annotations, in
+# classes 1, 3, 5 and 6, and the command also counts a line of prose that
+# quotes the marker (the S8 note in docs/dev/audit/ledger.md). The growth from
+# 20 to 25 predates S8. The tripwire is now the 2026-12-12 total.
 #
 # (The first draft of this block asserted "17" beside a command that returns
 # 30. A hand-written value next to a command producing a different one is the
@@ -98,6 +110,29 @@ strip_fences() {
   ' "$1"
 }
 
+# Lexically resolve the `.` and `..` segments of a repo-relative path and
+# print the result. Fails, printing nothing, for an absolute path or one that
+# climbs above the repo root: neither names a tracked file. Lexical, not
+# realpath: the path need not exist, and `realpath -m` is not on macOS.
+collapse_path() {
+  local seg
+  local -a segs out=()
+  case "$1" in /*) return 1 ;; esac
+  IFS=/ read -ra segs <<< "$1"
+  for seg in "${segs[@]}"; do
+    case "$seg" in
+      ''|.) ;;
+      ..)
+        [ "${#out[@]}" -eq 0 ] && return 1
+        unset "out[$(( ${#out[@]} - 1 ))]"
+        ;;
+      *) out+=("$seg") ;;
+    esac
+  done
+  [ "${#out[@]}" -eq 0 ] && return 1
+  (IFS=/; printf '%s\n' "${out[*]}")
+}
+
 # Predicate 1: a `backtick-spanned` path-shaped citation must resolve to a
 # tracked file. Resolution is git ls-files, never a filesystem check -- see
 # the PRIMARY RECORD block above. A basename living only in
@@ -108,7 +143,7 @@ strip_fences() {
 check_cited_paths() {
   local exts='py|sh|js|jsx|mjs|ts|tsx|yml|yaml|ini|cfg|toml'
   local anchor="^[A-Za-z0-9_./-]+\\.($exts)\$"
-  local f line span inner base
+  local f line span inner resolved
   for f in "$@"; do
     if [[ "$f" =~ $PREDICATE_EXCLUDE ]]; then continue; fi
     while IFS= read -r line; do
@@ -117,8 +152,31 @@ check_cited_paths() {
         [ -z "$span" ] && continue
         inner="${span#\`}"; inner="${inner%\`}"
         if [[ "$inner" =~ $anchor ]]; then
-          base=$(basename -- "$inner")
-          if ! git ls-files -- "*/$base" "$base" | grep -q .; then
+          # Suffix match, not basename (audit S8-6): `fill/autofill.py` still
+          # resolves to cli/src/fill/autofill.py, but a citation whose
+          # directories are wrong -- a moved file -- no longer passes because
+          # its filename survives somewhere else.
+          inner="${inner#./}"
+          # An absolute path names a machine, not a tracked file: nothing
+          # here can decide it, so it is not checked. A `../` citation is
+          # resolved from the citing doc's directory and must then name a
+          # tracked file exactly; one that climbs out of the repo is dead.
+          # Both used to reach git ls-files as given, which refuses a
+          # pathspec outside the repository, and the refusal read as DEAD
+          # PATH (2026-12-12 review of PR 155).
+          case "$inner" in
+            /*) continue ;;
+            ../*)
+              if resolved=$(collapse_path "$(dirname -- "$f")/$inner") \
+                 && [ -n "$(git ls-files -- "$resolved" 2>/dev/null)" ]; then
+                continue
+              fi
+              echo "  DEAD PATH  $f: ${resolved:-$inner}"
+              echo "deadpath" >> "$MARKER"
+              continue
+              ;;
+          esac
+          if [ -z "$(git ls-files -- "$inner" "*/$inner")" ]; then
             echo "  DEAD PATH  $f: $inner"
             echo "deadpath" >> "$MARKER"
           fi
@@ -150,13 +208,46 @@ check_cited_identifiers() {
         inner="${span#\`}"; inner="${inner%\`}"
         if [[ "$inner" =~ $anchor ]]; then
           [[ "$inner" =~ $sha_anchor ]] && continue   # E4: commit-SHA-shaped token
-          if ! git grep -F -q -- "$inner" -- ':!*.md'; then
+          # -w (audit S8-7): a fixed-string match without it let a deleted
+          # name resolve through any surviving name that contains it. The
+          # generated user-guide site is out of scope: it is rendered from
+          # the Markdown being checked, so a citation found only there is
+          # finding itself (the SELF-REFERENCE TRAP above, one layer out).
+          if ! git grep -w -F -q -- "$inner" -- ':!*.md' ':!docs/user-guide/site/'; then
             echo "  DEAD ID    $f: $inner"
             echo "deadid" >> "$MARKER"
           fi
         fi
       done < <(grep -oE '`[^`]+`' <<<"$line")
     done < <(strip_fences "$f")
+  done
+}
+
+# Check 1: a relative Markdown link must name a tracked file or directory.
+# Input is arguments ($@ = docs to scan), the same contract as the citation
+# predicates, so --selftest can feed it a fixture.
+check_links() {
+  local f dir
+  for f in "$@"; do
+    dir=$(dirname -- "$f")
+    # markdown links to relative paths; skip urls, anchors, mailto
+    grep -oE '\]\([^)#][^)]*\)' "$f" 2>/dev/null | sed 's/^](//;s/)$//' | while IFS= read -r link; do
+      case "$link" in http*|mailto:*|'#'*) continue ;; esac
+      target="${link%%#*}"
+      [ -z "$target" ] && continue
+      # Resolved from the doc's own directory only, and against git's index,
+      # not the disk (audit S8-5). GitHub resolves a relative link from the
+      # doc's directory, so a root-relative fallback passed links that 404 on
+      # the rendered page; and a filesystem test passed links into gitignored
+      # or untracked files that no clone has. git normalises `..` in pathspecs.
+      # --literal-pathspecs: a target is a file name, not a pattern; as a
+      # pathspec, `*`, `?` and `[..]` matched real files and a broken link
+      # passed (2026-12-12 review of PR 155).
+      if [ -z "$(git --literal-pathspecs ls-files -- "$dir/$target" 2>/dev/null)" ]; then
+        echo "  DEAD LINK  $f -> $link"
+        echo "dead" >> "$MARKER"
+      fi
+    done
   done
 }
 
@@ -180,6 +271,8 @@ run_selftest() {
   fixture="$tmpdir/fixture.md"
   cat > "$fixture" <<EOF
 Live path: \`cli/src/fill/autofill.py\`
+Live path by suffix: \`fill/autofill.py\`
+Wrong-directory path whose basename lives elsewhere: \`cli/src/core/autofill.py\`
 Dead path: \`cli/src/fill/inverted_index.py\`
 Allowed dead path: \`cli/src/fill/inverted_index.py\` <!-- docs-check: allow (selftest) -->
 Glob, not a path: \`*.py\`
@@ -196,13 +289,13 @@ EOF
   flagged=$(grep -c '^deadpath$' "$MARKER" 2>/dev/null)
   flagged=${flagged:-0}
 
-  if [ "$flagged" -ne 2 ]; then
-    echo "SELFTEST FAILED: expected 2 flags (dead path + untracked-on-disk path), got $flagged"
+  if [ "$flagged" -ne 3 ] || ! grep -q "DEAD PATH.*cli/src/core/autofill.py\$" "$tmpdir/out.log"; then
+    echo "SELFTEST FAILED: expected 3 flags (dead, wrong-directory and untracked-on-disk paths), got $flagged"
     echo "--- output ---"
     cat "$tmpdir/out.log"
     rc=1
   else
-    echo "SELFTEST OK: check_cited_paths flags dead/untracked-on-disk paths; passes live/glob/command/allowed/fenced"
+    echo "SELFTEST OK: check_cited_paths flags dead/wrong-directory/untracked-on-disk paths; passes live/suffix/glob/command/allowed/fenced"
   fi
   return $rc
 }
@@ -231,11 +324,16 @@ run_selftest_identifiers() {
   # never written contiguously.
   ghost_id="hamming_distance_at_cross""ings"
   local multiword_frag="undefined_selftest_""phrase"
+  # Audit S8-7: a strict prefix of a live name (normalize_grid_to_cli) must
+  # flag; without -w it resolved through the longer name. Split for the same
+  # self-reference reason.
+  local substring_id="normalize_grid""_to"
   fixture="$tmpdir/fixture.md"
   cat > "$fixture" <<EOF
 Live identifier: \`canonical_words\`
 Positive control, must flag (removed from source, survives only in a stale
 gitignored .pyc): \`${ghost_id}\`
+Substring of a live name, must flag: \`${substring_id}\`
 SHA-shaped token, dropped by E4: \`cd75876\`
 Config key resolved via whole-tree scope (E5): \`testpaths\`
 Allowed dead identifier: \`${ghost_id}\` <!-- docs-check: allow (selftest) -->
@@ -258,16 +356,62 @@ EOF
   # backend" instead of the whole tree) can trade one false negative for
   # another and still land on flagged==1, passing for the wrong reason. Assert
   # WHICH identifier flagged, not just how many did.
-  if [ "$flagged" -ne 1 ] \
+  if [ "$flagged" -ne 2 ] \
      || ! grep -q "DEAD ID.*${ghost_id}\$" "$tmpdir/out.log" \
+     || ! grep -q "DEAD ID.*${substring_id}\$" "$tmpdir/out.log" \
      || grep -q "DEAD ID.*testpaths\$" "$tmpdir/out.log" \
      || grep -q "DEAD ID.*${multiword_frag}" "$tmpdir/out.log"; then
-    echo "SELFTEST FAILED: expected exactly 1 flag, naming the positive control ($ghost_id); got $flagged"
+    echo "SELFTEST FAILED: expected exactly 2 flags, naming $ghost_id and $substring_id; got $flagged"
     echo "--- output ---"
     cat "$tmpdir/out.log"
     rc=1
   else
-    echo "SELFTEST OK: check_cited_identifiers flags the positive control; passes live/sha/config/allowed/fenced/multi-word"
+    echo "SELFTEST OK: check_cited_identifiers flags the positive control and a substring of a live name; passes live/sha/config/allowed/fenced/multi-word"
+  fi
+  return $rc
+}
+
+# --selftest for what resolves against the citing doc's own directory: a
+# link, and a path citation that starts with `../`. The fixture sits inside the
+# repo (untracked, under docs/dev/) because those resolve from its directory;
+# a fixture under $TMPDIR has no in-repo directory to resolve from.
+# From the 2026-12-12 review of PR 155:
+#   - a `../` citation reached git ls-files as given; git refuses a pathspec
+#     outside the repository, the refusal went to stderr, the empty stdout
+#     read as DEAD PATH, and a citation that resolves from its doc was flagged;
+#   - a link target went to git ls-files as a pathspec, so `*`, `?` and `[..]`
+#     matched real files and a broken link passed.
+run_selftest_doc_relative() {
+  local fixture rc=0 out flagged
+  fixture="docs/dev/__docs_check_selftest_$$.md"
+  trap 'rm -f "$fixture"' RETURN
+  cat > "$fixture" <<'FIXTURE'
+Doc-relative citation that resolves: `../../cli/src/fill/autofill.py`
+Doc-relative citation that does not: `../cli/src/fill/autofill.py`
+Doc-relative citation that leaves the repo: `../../../outside_the_repo.py`
+Absolute path, a machine path rather than a citation of a tracked file: `/tmp/probe.py`
+[link that resolves](DEVELOPMENT.md)
+[link through ..](../../README.md)
+[glob that matches tracked files](*.md)
+[bracket glob that matches a tracked file](DEVELOPMENT.[m]d)
+FIXTURE
+
+  : > "$MARKER"
+  out=$( { check_cited_paths "$fixture"; check_links "$fixture"; } 2>&1 )
+  flagged=$(grep -c . "$MARKER")
+  if [ "$flagged" -ne 4 ] \
+     || ! grep -q 'DEAD PATH.*: docs/cli/src/fill/autofill.py$' <<< "$out" \
+     || grep -q 'DEAD PATH.*: \.\./\.\./cli/src/fill/autofill.py$' <<< "$out" \
+     || ! grep -q 'DEAD PATH.*outside_the_repo.py' <<< "$out" \
+     || grep -q 'DEAD PATH.*/tmp/probe.py' <<< "$out" \
+     || ! grep -q 'DEAD LINK.*-> \*\.md$' <<< "$out" \
+     || ! grep -q 'DEAD LINK.*-> DEVELOPMENT\.\[m\]d$' <<< "$out"; then
+    echo "SELFTEST FAILED: expected 4 flags (a ../ citation that misses, one that leaves the repo, two glob links); got $flagged"
+    echo "--- output ---"
+    printf '%s\n' "$out"
+    rc=1
+  else
+    echo "SELFTEST OK: doc-relative citations and links resolve from their doc; glob links and citations outside the repo flag; absolute paths are skipped"
   fi
   return $rc
 }
@@ -276,6 +420,7 @@ if [ "${1:-}" = "--selftest" ]; then
   rc=0
   run_selftest || rc=1
   run_selftest_identifiers || rc=1
+  run_selftest_doc_relative || rc=1
   exit $rc
 fi
 
@@ -317,7 +462,7 @@ live_code() {
       # That made the whole function an include list one layer below the one this
       # comment claims to have abolished: a .sh, .ts or .rs file matched neither
       # arm, failed the shebang test, and was never scanned. Measured cost: the
-      # guard's own source violated it -- scripts/docs-check.sh:26 quotes the
+      # guard's own source violated it -- the comment block above this function quotes the
       # "454k words" figure, matches BANNED, and passed for as long as the include  # docs-check: allow (names the banned figure to explain the rule)
       # list existed. Inverting is a strict superset, 209 files -> 326.
       *.md|*.pdf|*.png|*.jpg|*.jpeg|*.gif|*.ico|*.pkl|*.lock|*.woff|*.woff2|*.ttf) ;;
@@ -327,19 +472,9 @@ live_code() {
 }
 
 echo "==> Checking relative links"
-while IFS= read -r f; do
-  dir=$(dirname "$f")
-  # markdown links to relative paths; skip urls, anchors, mailto
-  grep -oE '\]\([^)#][^)]*\)' "$f" 2>/dev/null | sed 's/^](//;s/)$//' | while IFS= read -r link; do
-    case "$link" in http*|mailto:*|'#'*) continue ;; esac
-    target="${link%%#*}"
-    [ -z "$target" ] && continue
-    if [ ! -e "$dir/$target" ] && [ ! -e "$target" ]; then
-      echo "  DEAD LINK  $f -> $link"
-      echo "dead" >> "$MARKER"
-    fi
-  done
-done < <(live_docs)
+# Same pinned call shape as check_cited_paths below.
+# shellcheck disable=SC2046
+check_links $(live_docs)
 
 echo "==> Checking cited paths resolve"
 # git ls-files output has no spaces in this repo; check_cited_paths takes

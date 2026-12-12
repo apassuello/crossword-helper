@@ -37,7 +37,7 @@ plain-text extracts of those sections were used to write this document.
 | 1 | `lookup` is the first capability | grid-model spec first — no existing oracle |
 | 2 | per-(length, position, letter) bitset now [B-T01, B-T10] | CrossHatch inverted index [R-S5] — not rejected, queued as C1b |
 | 3 | library module + tests only | a CLI subcommand at the first layer |
-| 4 | placement: new package `cli/src/domain/` | `cli/src/fill/letter_bitset.py` beside the retiring matchers |
+| 4 | placement: new package `cli/src/domain/` | `cli/src/fill/letter_bitset.py` beside the retiring matchers | <!-- docs-check: allow (the rejected alternative placement, never built) -->
 | 5 | bitsets as NumPy `uint64` rows | Python bigints — no direct Rust analogue |
 | 6 | `crossing_counts` is a propagator primitive; **no ranking rule ships** — `applied.html`'s ranking findings attest no *option to choose among*: once domains are maintained, P05's product-of-crossing-counts and P06's minimal-cost rule are a formula over domain sizes, not a re-place-and-re-match loop. Ranking falls out of C3's propagator. Premise attested by decision 22. | P05 top-k + product [B-P05]; CrossHatch's formula [C-44] |
 | 7 | singleton not-equals propagation is implemented, cited to A-S3 model m2 (`[?]` resolved 2026-09-14) | leaving it out — a false "not refuted" on two same-length singletons |

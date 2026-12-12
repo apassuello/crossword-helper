@@ -6,7 +6,7 @@ Crossword puzzle construction toolkit: React frontend, Flask backend, Python CLI
 > statements go stale silently, then get asserted as fact into every session. For current state run
 > `pytest` and read `git log`. CI enforces this — do not re-add them.
 
-**Stack**: Python 3.9+ · Flask 3.0 · Click · NumPy · React 18 · Vite 5 · SCSS
+**Stack**: Python 3.9+ · Flask 3.1 · Click · NumPy · React 18 · Vite 5 · SCSS
 **Build**: pip + npm · **Test**: pytest + vitest
 
 ---
@@ -177,7 +177,7 @@ incomplete. Fixed in audit S3 (`docs/dev/audit/ledger.md`, S3-6) by coercing ins
 Guard 3 blocks the one case it can decide
 Why: both trees are gitignored (`.gitignore:106`, `:123`), so `git grep` (tracked only) and the
 ugrep-wrapped recursive `grep` return the *same* clean null — while `applied.html`, inside one of
-them, quotes live code by symbol. **Primary record: `scripts/check-guards.sh:121`.** That comment
+them, quotes live code by symbol. **Primary record: the Guard 3 comment block in `scripts/check-guards.sh`.** That comment
 block carries the genesis (`7b0060c` deleted `get_slot_by_id`; `b4253fd` restored it), why it was
 load-bearing, the name-extinction scope, the two cases that stay a non-blocking NOTE, and the
 measured true/false-positive counts. Amend the script, not this entry; a silent Guard 3 is not
@@ -209,7 +209,7 @@ measurement.
 ❌ Treating a guard's own source as out of its own scope → ✅ the guard must pass the guard
 Why: the guard that enforces a rule is the one file most likely to quote what it bans. <!-- docs-check: allow (the primary names the banned figure) -->
 **Primary record: `scripts/docs-check.sh`** — its header and `live_code()` comment blocks carry the
-genesis (the banned figure quoted at `:26`, the include list `1abbf61` claimed to abolish, the
+genesis (the banned figure quoted in the comment block above `live_code()`, the include list `1abbf61` claimed to abolish, the
 extension-layer inversion in `ff8e561`) and the measured true/false counts. Amend the script, not
 this entry. The one thing not recorded there: prove such a fix **red then green on the tracked
 file** — `live_code()` enumerates via `git ls-files`, so running a `/tmp` copy of the script scans

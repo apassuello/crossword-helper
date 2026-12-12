@@ -60,8 +60,8 @@ pip install -r requirements.txt
 ```
 
 `requirements.txt` at the repo root pulls in `pytest`, `pytest-cov`,
-`pytest-xdist`, and `pytest-mock` for you — there is no separate
-`cli/requirements.txt` install step and no pinned-version list to maintain
+`pytest-xdist`, and `pytest-mock` for you — there is no separate CLI
+requirements file to install and no pinned-version list to maintain
 here. Check `requirements.txt` itself for exact versions.
 
 ```bash
@@ -124,7 +124,7 @@ What the directories mean — the part that does *not* change per commit:
 
 **[NOTE]** `backend/tests/test_api.py` lives at the top of `backend/tests/`,
 not under `integration/` — a previous revision of this doc pointed at
-`backend/tests/integration/test_api.py`, which does not exist.
+`backend/tests/integration/test_api.py`, which does not exist. <!-- docs-check: allow (negative assertion: the path does not exist) -->
 
 `cli/tests/performance/` holds manual benchmark scripts
 (`benchmark_algorithms.py` and similar), not pytest tests — see
@@ -356,7 +356,7 @@ was ever wired into this project's actual CI. Not documented here.
   the fabricated CI/CD Integration section (GitHub Actions YAML, GitLab CI,
   pre-commit config, Dockerfile.test that did not match any file in the
   repo) and replaced it with pointers to the real `.github/workflows/test.yml`
-  and `.pre-commit-config.yaml`. Corrected `backend/tests/integration/test_api.py`
+  and `.pre-commit-config.yaml`. Corrected `backend/tests/integration/test_api.py` <!-- docs-check: allow (historical record of the corrected path) -->
   → `backend/tests/test_api.py`. Documented the `pytest -m unit`/`-m
   integration` dead-marker bug and the `COV_CORE_SOURCE` subprocess-slowdown
   bug as `[BUG]` blocks. Converted to HADS format.

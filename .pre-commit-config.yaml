@@ -54,7 +54,7 @@ repos:
         entry: python scripts/build_user_guide.py --check
         language: system
         pass_filenames: false
-        files: ^(docs/user-guide/|scripts/build_user_guide\.py|scripts/user_guide_site/)
+        files: ^(docs/user-guide/|scripts/build_user_guide\.py|scripts/user_guide_site/|requirements\.txt$)
 
       # --- commit-msg stage -----------------------------------------------
       # D12: a trailer naming one item of a multi-item issue still closes the
@@ -85,7 +85,8 @@ repos:
       #
       # Both gates are EXCLUSIONS, so a file type nobody anticipated runs
       # both suites rather than neither. The shared extension set mirrors
-      # scripts/docs-check.sh:66 -- change one, change the other.
+      # the skip-list case arm in scripts/docs-check.sh's live_code() -- change
+      # one, change the other.
       #
       # pytest-push is a FAST PRE-CHECK, not the gate (owner ruling, 2026-12-08).
       # CI is the gate: test.yml runs the full default suite, the slow suite and
