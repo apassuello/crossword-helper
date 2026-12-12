@@ -20,20 +20,42 @@ import { server } from './fixtures/apiMocks';
 // that copy. (Awaiting the resolution in a test cannot fix this: the update is the click's.)
 configure({ eventWrapper: (cb) => { let r; act(() => { r = cb(); }); return r; } });
 
-// Establish API mocking before all tests. An unmocked request is an error, not a warning:
-// with 'warn' it went to the network, failed, and a test of an error path passed on the
-// connection failure instead of the reply it meant to test (audit S6-2).
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+// Establish API mocking before all tests. An unmocked request fails the test (audit S6-2).
+// With 'warn' it went to the network and failed, and a test of an error path passed on the
+// connection failure instead of the reply it meant to test. The 'error' strategy alone does
+// not change that: it prints and rejects the fetch, which is the same failure the test
+// already swallowed. So the callback records the request, `print.error()` keeps the printed
+// line and the rejection, and the afterEach below fails the test that sent it.
+const unhandledRequests = [];
+function failOnUnhandledRequests() {
+  if (unhandledRequests.length === 0) return;
+  const sent = unhandledRequests.splice(0);
+  throw new Error(
+    `[MSW] request with no matching handler (add one in apiMocks.js or server.use):\n  ${sent.join('\n  ')}`,
+  );
+}
+beforeAll(() => server.listen({
+  onUnhandledRequest(request, print) {
+    unhandledRequests.push(`${request.method} ${request.url}`);
+    print.error();
+  },
+}));
 
 // Reset any request handlers that we may add during the tests,
-// so they don't affect other tests
+// so they don't affect other tests. Clean up first, then fail on an unmocked request, so a
+// failing test still leaves the next one a clean slate.
 afterEach(() => {
   server.resetHandlers();
   cleanup(); // Cleanup React Testing Library after each test
+  failOnUnhandledRequests();
 });
 
-// Clean up after the tests are finished
-afterAll(() => server.close());
+// Clean up after the tests are finished; a request still in flight after the file's last
+// test fails the file.
+afterAll(() => {
+  server.close();
+  failOnUnhandledRequests();
+});
 
 // Mock EventSource for SSE testing
 class MockEventSource {
