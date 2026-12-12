@@ -538,6 +538,11 @@ def test_list_no_title_is_null(tmp_path, mode):
     assert_report(tmp_path, theme_doc([{"text": "TINAFEY"}]), mode, expected)
 
 
+def test_list_an_empty_string_title_is_reported_as_the_empty_string_not_null(tmp_path, mode):
+    # Decision 10: "The file's `theme.title`, or `null` when there is none". An empty string is a title.
+    assert_report(tmp_path, {"size": 15, "theme": {"title": "", "entries": []}}, mode, report(title=""))
+
+
 def test_list_a_theme_that_holds_a_title_and_no_entries_is_an_empty_report_with_the_title(tmp_path, mode):
     assert_report(tmp_path, {"size": 15, "theme": {"title": "Only a title"}}, mode, report(title="Only a title"))
 
@@ -838,6 +843,36 @@ def test_two_faults_a_title_that_is_not_a_string_with_entries_that_is_not_an_arr
 def test_two_faults_two_marked_entries_with_a_title_that_is_not_a_string_row_8_decides(tmp_path, mode):
     doc = theme_doc([{"text": "KENNETH", "centre": True}, {"text": "TINAFEY", "centre": True}], title=3)
     assert_refused(tmp_path, doc, mode, theme_refusal(TITLE_NOT_STRING))
+
+
+def test_two_faults_a_size_of_2_with_a_title_that_is_not_a_string_row_6_decides_over_row_8(tmp_path, mode):
+    # Decision 13: "The rows are tried from the top and the first that applies decides." Row 6 before row 8.
+    assert_refused(
+        tmp_path,
+        {"size": 2, "theme": {"title": 3}},
+        mode,
+        refusal("Invalid grid size: 2. Must be between 3 and 25."),
+    )
+
+
+def test_two_faults_no_size_with_an_element_that_has_a_bad_text_row_5_decides_over_row_10(tmp_path, mode):
+    # Decision 13: "The rows are tried from the top and the first that applies decides." Row 5 before row 10.
+    assert_refused(
+        tmp_path,
+        {"theme": {"entries": [{"text": 1}]}},
+        mode,
+        refusal('Invalid grid data: missing "size"'),
+    )
+
+
+def test_two_faults_a_title_that_is_not_a_string_with_an_element_with_no_text_row_8_decides_over_row_10(tmp_path, mode):
+    # Decision 13: "The rows are tried from the top and the first that applies decides." Row 8 before row 10.
+    assert_refused(
+        tmp_path,
+        {"size": 15, "theme": {"title": 3, "entries": [{"centre": True}]}},
+        mode,
+        theme_refusal(TITLE_NOT_STRING),
+    )
 
 
 # --- keys the report ignores, and empty sets ----------------------------------
