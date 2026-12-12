@@ -718,12 +718,14 @@ def validate(grid_file: str, allow_nonstandard: bool):
 @click.option(
     "--state-dir",
     type=click.Path(),
-    help="Directory for saved solver state (StateManager storage_dir)",
+    help="Directory for saved solver state (StateManager storage_dir). "
+    "Default: $CROSSWORD_STATE_DIR, else /tmp/crossword_states.",
 )
 @click.option(
     "--pause-flag-dir",
     type=click.Path(),
-    help="Directory watched for the pause flag file (PauseController pause_dir)",
+    help="Directory watched for the pause flag file (PauseController pause_dir). "
+    "Default: $CROSSWORD_PAUSE_FLAG_DIR, else /tmp.",
 )
 @click.option(
     "--lock-filled/--no-lock-filled",
@@ -2353,7 +2355,7 @@ def build_cache(wordlist: str, output: Optional[str]):
     "--pause-flag-dir",
     type=click.Path(),
     help="Directory to write the pause flag into (PauseController pause_dir). Must "
-    "match the --pause-flag-dir the running fill used.",
+    "match the --pause-flag-dir the running fill used. Default: $CROSSWORD_PAUSE_FLAG_DIR, else /tmp.",
 )
 def pause(task_id: str, json_output: bool, pause_flag_dir: Optional[str]):
     """
@@ -2442,13 +2444,14 @@ def pause(task_id: str, json_output: bool, pause_flag_dir: Optional[str]):
 @click.option(
     "--state-dir",
     type=click.Path(),
-    help="Directory for saved solver state (StateManager storage_dir). Must match the " "--state-dir the paused fill used.",
+    help="Directory for saved solver state (StateManager storage_dir). Must match the "
+    "--state-dir the paused fill used. Default: $CROSSWORD_STATE_DIR, else /tmp/crossword_states.",
 )
 @click.option(
     "--pause-flag-dir",
     type=click.Path(),
     help="Directory watched for the pause flag file (PauseController pause_dir). Must "
-    "match the --pause-flag-dir the paused fill used.",
+    "match the --pause-flag-dir the paused fill used. Default: $CROSSWORD_PAUSE_FLAG_DIR, else /tmp.",
 )
 def resume(
     state_file: str,
@@ -2529,7 +2532,8 @@ def resume(
 @click.option(
     "--state-dir",
     type=click.Path(),
-    help="Directory holding saved solver state (StateManager storage_dir). Must match " "the --state-dir the fill used.",
+    help="Directory holding saved solver state (StateManager storage_dir). Must match "
+    "the --state-dir the fill used. Default: $CROSSWORD_STATE_DIR, else /tmp/crossword_states.",
 )
 def list_states(json_output: bool, sort_by: str, max_age_days: Optional[int], state_dir: Optional[str]):
     """

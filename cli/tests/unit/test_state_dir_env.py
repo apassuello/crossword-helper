@@ -45,3 +45,24 @@ def test_an_unset_or_empty_var_falls_back_to_the_default(tmp_path, monkeypatch, 
             monkeypatch.setenv(name, value)
     assert StateManager().storage_dir == tmp_path / "states"
     assert PauseController(task_id="t3").pause_dir == tmp_path / "flags"
+
+
+# The --help of every command that takes these flags names the variable it falls back to
+# (2026-12-12 review of PR 160): without it, a user who set the variable for the web app
+# could not tell from --help that a bare CLI run follows it.
+@pytest.mark.parametrize(
+    "command,flag,var",
+    [
+        ("fill", "state_dir", "$CROSSWORD_STATE_DIR"),
+        ("fill", "pause_flag_dir", "$CROSSWORD_PAUSE_FLAG_DIR"),
+        ("resume", "state_dir", "$CROSSWORD_STATE_DIR"),
+        ("resume", "pause_flag_dir", "$CROSSWORD_PAUSE_FLAG_DIR"),
+        ("pause", "pause_flag_dir", "$CROSSWORD_PAUSE_FLAG_DIR"),
+        ("list-states", "state_dir", "$CROSSWORD_STATE_DIR"),
+    ],
+)
+def test_dir_option_help_names_the_env_default(command, flag, var):
+    from cli.src.cli import cli
+
+    (option,) = [p for p in cli.commands[command].params if p.name == flag]
+    assert var in option.help
