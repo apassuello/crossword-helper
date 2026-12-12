@@ -113,7 +113,7 @@ The fields, `Keep` and `Delete` are disabled while autofill runs.
 
 | Control | What it does |
 |---|---|
-| `Export Format` | `JSON (for reimport)` (carries your clues), `HTML (printable)`, `Text (simple)` (no clues) |
+| `Export Format` | `JSON (for reimport)` (carries your clues and your theme words), `HTML (printable)`, `Text (simple)` (no clues) |
 | `Preview` | Shows the text or JSON in the panel (not available for HTML) |
 | `Export` | Downloads `crossword.json`, `crossword.html` or `crossword.txt` |
 
