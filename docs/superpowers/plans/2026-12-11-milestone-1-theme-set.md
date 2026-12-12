@@ -1,7 +1,7 @@
 # Milestone 1, a theme set: Implementation Plan
 
 > **For agentic workers:** slice 1 (Tasks 1 to 3) was run with superpowers:subagent-driven-development,
-> task by task. From slice 2 on, read "Execution protocol, from slice 2" at the end of this plan first: a
+> task by task. From slice 2 on, read the section "Execution protocol, from slice 2" first: a
 > worker session runs one task and is that skill's controller for it. Steps use checkbox (`- [ ]`) syntax.
 
 **Goal:** The constructor's theme set becomes part of the puzzle: saved with the grid, back after a reload,
@@ -24,7 +24,7 @@ both", to the option quoted here): "Agents dispatched from this session, each un
 agents per unit, at most two units at a time." The three agents of a task are one that writes the failing
 tests, one that writes the code, one that reviews. From slice 2 on, the owner's ruling of 2026-12-12 replaces
 it: a coordinating session per slice, a worker session per task, one worker writing code at a time. The rules
-are in "Execution protocol" at the end of this plan.
+are in the section "Execution protocol, from slice 2".
 
 ## Where the milestone stands
 
@@ -34,7 +34,7 @@ owner rebase-merges it.
 | Slice | Spec section | Tasks | Built | Review on `buildbox` | Seen by the owner | Rulings open |
 |---|---|---|---|---|---|---|
 | 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19, and !20 for the commits after Task 3: all four runs incomplete, see below | 2026-12-12, after the walk of Task 3's Step 4: "all worked perfectly" | None: the three rules of spec section 3 were ruled on 2026-12-12 ("go with defaults") |
-| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Tasks 4 and 5, at the end of this plan; not reviewed | | | | None: section 4's choices were ruled on 2026-12-12 ("go with defaults") |
+| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Tasks 4 and 5, under "Slice 2: the theme report in the CLI"; not reviewed | | | | None: section 4's choices were ruled on 2026-12-12 ("go with defaults") |
 | 3. Profile | Not written | Not written | | | | Values and their sources, before the tasks |
 | 4. Workbench, interface | Not written | Not written | | | | |
 | 5. Theme helpers | Not written | Not written | | | | |
@@ -528,6 +528,10 @@ reads "Execution protocol, from slice 2" above, then its task, then the decision
   parent commit.
 - **Task 4 is also the probe** the protocol asks for: its worker's report says how the session was started
   and what the fresh worktree needed before `pytest` ran.
+- **Which checkout was tested.** A worktree is where a pass against the wrong checkout would hide. Task 4's
+  report prints the resolved path of the `cli` package its tests imported
+  (`python -c "import cli, os; print(os.path.realpath(cli.__file__))"`, run where the tests ran); Task 5's
+  prints the adapter's `cli_path` as well. Both must lie inside the worker's worktree.
 - **File lists** come from two sweeps of 2026-12-12: `normalize` and `import-grid`; then `clues check`, the
   lists a new command or route joins, and the `/theme/*` routes. Slice 2 touches nothing in `src/`.
 - **Docstrings** cite a decision as "Decision N (milestone-1 spec, section 4)".
@@ -538,17 +542,24 @@ reads "Execution protocol, from slice 2" above, then its task, then the decision
 
 **Files:**
 - Create: `cli/src/core/theme_report.py`, the checks of Decision 13's rows 5 to 11 and the report of Decisions 10 to 12, with no Click in it, as `cli/src/core/clues.py` and `cli/src/core/grid_file.py` are built <!-- docs-check: allow (this task creates it) -->
-- Modify: `cli/src/cli.py`: a `theme` group after the `clues` group, and its `report` command, declared as
-  `clues_check` is (`click.Path(exists=True)`; `--json-output` accepted and unused)
+- Modify: `cli/src/cli.py`: a `theme` group after the `clues` group, and its `report` command. Its argument
+  and option are declared as `clues_check`'s are (`click.Path(exists=True)`; `--json-output` accepted and
+  unused). It does not load the file as `clues_check` does: `_load_grid_or_exit` builds a `Grid`, which a file
+  holding only `size` and `theme` cannot give, and prints other messages. Rows 2 to 4 of Decision 13 are
+  handled as `import_grid` handles them
 - Modify, to share and not to change behaviour: `cli/src/core/grid_file.py`. The size rule
-  (`IMPORT_MIN_SIZE`, `IMPORT_MAX_SIZE`), its message inside `read_grid_document`, and the message of
-  `_check_theme` each exist once; the report uses them and retypes none
+  (`IMPORT_MIN_SIZE`, `IMPORT_MAX_SIZE`) and its message, the message for a file that is not a JSON object
+  (both inside `read_grid_document`), and the message of `_check_theme` each exist once; the report uses them
+  and retypes none
 - Test: create `cli/tests/unit/test_theme_report.py`, which drives the command through `CliRunner` with and without `--json-output`, as `cli/tests/unit/test_clues_command.py` does <!-- docs-check: allow (this task creates it) -->
 - Documents: `docs/specs/CLI_SPEC.md` (a row in the "Command Reference" table; a section for the command
   beside the one for `clues check`; in "Grid File Format", the `theme` paragraph gains the three keys of
   Decision 9 and names the command); `cli/README.md` (one line beside the `clues check` line);
-  `docs/user-guide/reference/file-formats.md` (the `theme` part gains the three keys and says the app does not
-  write them yet), then `python scripts/build_user_guide.py`, which rewrites
+  `docs/user-guide/reference/file-formats.md` (the `theme` part gains the three keys and what the app does
+  with them today: it writes none of them; it keeps them when it opens, imports, saves or exports a set that
+  has them, because `themeSetOf` in `src/lib/gridEdits.js` returns a well-formed object unchanged; loading a
+  list replaces the set through `themeSetFromWords`, which builds texts only, so they are lost then. Read from
+  the code on 2026-12-12, not driven in a browser), then `python scripts/build_user_guide.py`, which rewrites
   `docs/user-guide/site/reference/file-formats.html`
 
 **Interfaces:**
@@ -561,8 +572,9 @@ reads "Execution protocol, from slice 2" above, then its task, then the decision
 
 **Normative cases:** one test row for each line of the spec's value-class table and for each item of the list
 under it. Where a row names `normalized`, the test takes the value from a run of the normaliser. And this
-file, whose report was worked out from the spec's words, by hand and by a throwaway script, before any
-implementation existed. If the built command prints something else, stop and report; change neither side.
+file, whose report was worked out from the spec's words with a throwaway script before any implementation
+existed. The test compares parsed JSON, not text. If the built command prints something else, stop and report;
+change neither side.
 
 ```json
 {"size": 15,
@@ -616,7 +628,7 @@ named row fails at its own assertion, and restore:
 | The `title` check runs after the check for two marked entries | Two marked entries with a `title` that is not a string |
 
 Then save the example above to a file and run `python -m cli.src.cli theme report <that file>`. Expected: exit
-0 and the object above. Then `scripts/docs-check.sh`: return code 0.
+0 and, once parsed, the object above. Then `scripts/docs-check.sh`: return code 0.
 
 - [ ] **Step 5: Commit**
 
