@@ -1,6 +1,6 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.2.1** · Claude with Arthur Passuello · 2026-12-12 · status: proposed by Claude, except where the
+**Version 0.2.2** · Claude with Arthur Passuello · 2026-12-12 · status: proposed by Claude, except where the
 owner's words are quoted; the choices of sections 3 and 4 are ruled by him. Covers slices 1 and 2. Each later slice is added here, and reviewed, before its tasks are written.
 
 ---
@@ -235,7 +235,7 @@ a down slot centred in the middle column, and a grid of even size has neither.
 | 5 | `size` is absent | Refused: `Invalid grid data: missing "size"` |
 | 6 | `size` is not a JSON integer from 3 to 25; `15.0`, `"15"` and `true` are not | Refused: `Invalid grid size: <value>. Must be between 3 and 25.` |
 | 7 | `theme` is present and is not an object; `null` is not | Refused with Decision 3's message |
-| 8 | `title` is present and is not a string | Refused: `Invalid theme: "title" must be a string` |
+| 8 | `title` is present and is not a string; `null` is not a string | Refused: `Invalid theme: "title" must be a string` |
 | 9 | `entries` is present and is not an array; `null` is not | Refused: `Invalid theme: "entries" must be a list of objects that each hold a string "text"` |
 | 10 | An element of `entries` has a fault. The elements are taken in order and the first one with a fault decides. Within an element, three checks in this order: it is an object holding a string `text`; its `centre`, when present, is `true` or `false`; its `revealer` likewise. `1`, `0`, `null` and `"true"` are not `true` or `false` | Refused: row 9's message for the first check; `Invalid theme: "centre" must be true or false` for the second; the same with `revealer` for the third |
 | 11 | More than one entry holds `"centre": true`, whatever their statuses would be | Refused: `Invalid theme: more than one entry is marked "centre"` |
@@ -358,6 +358,9 @@ the others had been listed to him as defaults taken unless he overrode them. Eac
 
 ## 5. Changelog
 
+- **0.2.2** (2026-12-12, Claude). Decision 13, row 8: `"title": null` is refused. This is what the row and the
+  ruled choice "a title that is not a string refuses the whole file" already said; rows 7 and 9 spell out
+  `null` and row 8 did not, so Task 4's worker asked. Nothing in the app or the CLI writes `theme.title`.
 - **0.2.1** (2026-12-12, Claude). The owner's ruling ("go with defaults") on section 4's choices and on the
   three rules of section 3 that were open.
 - **0.2.0** (2026-12-12, Claude). Section 4: slice 2, the theme report in the CLI, revised once after its
