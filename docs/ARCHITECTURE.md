@@ -47,7 +47,7 @@ Core algorithms (NumPy grid, pattern matching, CSP/Beam/Hybrid autofill)
 ```
 
 - Frontend: React 18 + Vite, talks to the backend over REST and SSE.
-- Backend: Flask 3.0, 7 blueprints under `backend/api/` (`routes`, `grid_routes`,
+- Backend: Flask 3.1, 7 blueprints under `backend/api/` (`routes`, `grid_routes`,
   `theme_routes`, `pause_resume_routes`, `wordlist_routes`, `progress_routes`,
   `constraint_routes`). No business logic — every blueprint delegates to `CLIAdapter`.
 - CLI: `cli/src/cli.py`, single source of truth for grid, autofill, pattern-matching, and
