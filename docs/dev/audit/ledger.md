@@ -187,13 +187,15 @@ other two turn on intent, not code.
 
 **[NOTE]** Reviewer: `/code-review high --max-findings 10` over `.github/workflows/test.yml`,
 `.pre-commit-config.yaml`, `scripts/`, `requirements.txt`, `package.json`, `pytest.ini`,
-`pyproject.toml`, `vite.config.js`, with S0-1 to S0-4 given as known. All ten reproduced; S8-11 to
-S8-13 are mine or the reviewer's cut items. Guard fixes are pinned by `tests/test_check_guards.py`
-(red on the old script for S8-1 and S8-2) and by new `scripts/docs-check.sh --selftest` cases (red
-on the old predicates for S8-6 and S8-7). Per the guard rule in `.claude/CLAUDE.md`, each tightened
-predicate was measured over the tree before landing: S8-5 flagged nothing new; S8-6 flagged two
-deliberate mentions of absent paths and S8-7 one word-list entry, each given a
-`docs-check: allow` with its class.
+`pyproject.toml`, `vite.config.js`, with S0-1 to S0-4 given as known. Every finding it returned
+reproduced; S8-11 to S8-13 are mine or the reviewer's cut items, and S8-14 to S8-17 came from the
+2026-12-12 review of PR 155. Guard fixes are pinned by `tests/test_check_guards.py` (red on the old
+script for S8-1 and S8-2), `tests/test_check_commit_msg.py` (S8-1's commit-msg half) and by new
+`scripts/docs-check.sh --selftest` cases (red on the old predicates for S8-6, S8-7, S8-14 and
+S8-15). Per the guard rule in `.claude/CLAUDE.md`, each tightened predicate was measured over the
+tree before landing: S8-5, S8-14 and S8-15 flagged nothing new; what S8-6 and S8-7 flagged was given
+a `docs-check: allow` naming its class, and those classes are recorded in the PRIMARY RECORD block
+of `scripts/docs-check.sh`.
 
 | id | sev | finding | reproduce | status |
 |----|-----|---------|-----------|--------|
@@ -204,11 +206,15 @@ deliberate mentions of absent paths and S8-7 one word-list entry, each given a
 | S8-5 | low | The dead-link check also accepted a target relative to the repo root and tested the disk, so a link that 404s on GitHub, or points into a gitignored file, passed. Now doc-relative only, against `git ls-files`. | `scripts/docs-check.sh` (relative links section) | fix |
 | S8-6 | low | Cited-path predicate matched the basename only, so a citation with the wrong directories (a moved file) passed if the filename lived anywhere. Now a path-suffix match. | `scripts/docs-check.sh --selftest` (wrong-directory case) | fix |
 | S8-7 | low | Cited-identifier predicate used `git grep -F` without `-w` (a deleted name resolved through any longer surviving name) and searched the generated user-guide site, which is rendered from the Markdown being checked. | `scripts/docs-check.sh --selftest` (substring case) | fix |
-| S8-8 | low | `Markdown>=3.5` was unpinned while the committed site is byte-compared to a fresh build, so a Markdown release could fail every PR; the site hook also ignored `requirements.txt`. Pinned (with a marker for the 3.9 floor, where 3.11.4 does not install) and added to the hook's `files:`. | `pip index versions Markdown`; the `user-guide-site` hook | fix |
-| S8-9 | nit | Formatter versions had two homes: pre-commit pins (black 25.1.0 …) and `requirements.txt` floors (`black>=24.0` …), plus unpinned CI installs. Current black reformats `cli/src/export/html_exporter.py`; the pinned one does not. Linters removed from `requirements.txt`; pre-commit is the only home. | `pip install black && black --check backend/ cli/` | fix |
+| S8-8 | low | `Markdown>=3.5` was unpinned while the committed site is byte-compared to a fresh build, so a Markdown release could fail every PR; the site hook also ignored `requirements.txt`. Pinned (with a marker for the 3.9 floor, where the pinned release does not install) and added to the hook's `files:`. | `pip index versions Markdown`; the `user-guide-site` hook | fix |
+| S8-9 | nit | Formatter versions had two homes: the `rev:` pins in `.pre-commit-config.yaml` and looser `requirements.txt` floors, plus unpinned CI installs. Current black reformats `cli/src/export/html_exporter.py`; the pinned one does not. Linters removed from `requirements.txt`; pre-commit is the only home. | `pip install black && black --check backend/ cli/` | fix |
 | S8-10 | nit | Line citations that drifted: `.pre-commit-config.yaml` "docs-check.sh:66", `docs-check.sh` ":26", CLAUDE.md "check-guards.sh:121" (lands in Guard 4). Now cited by name. | `grep -n "Guard 3" scripts/check-guards.sh` | fix |
 | S8-11 | low | `scripts/docs-check.sh --selftest` existed and nothing ran it, so a broken predicate left docs-check green. Now a step in CI's docs job. | `git grep -n -- "--selftest" .github` | fix |
-| S8-12 | low | `cli/requirements.txt` was a stale "Phase 2" file nothing installs, pinning the vulnerable `flask-cors 4.0.0` / `requests 2.31.0` and five packages nothing imports. Deleted; docs that described it updated. | `git grep -nE "^\s*(import\|from) (ahocorasick\|regex\|reportlab\|pypuz\|jinja2)\b" -- '*.py'` | fix |
+| S8-12 | low | `cli/requirements.txt` was a stale "Phase 2" file nothing installs, pinning the vulnerable flask-cors and requests of S0-2 and five packages nothing imports. Deleted; docs that described it updated. | `git grep -nE '^[[:space:]]*(import\|from)[[:space:]]+(ahocorasick\|regex\|reportlab\|pypuz\|jinja2)([^[:alnum:]_]\|$)' -- '*.py'` (POSIX classes: `\s` and `\b` match nothing under macOS `git grep -E`; put `numpy` in the list as a positive control) | fix |
 | S8-13 | nit | No `--strict-markers`: a misspelled `@pytest.mark.slow` only warned, and the test ran in the default suite and the pre-push hook. | `pytest --collect-only -q` | fix |
+| S8-14 | low | S8-6's `git ls-files` lookup took a `../` citation as given; git refuses a pathspec outside the repository, and the empty output read as DEAD PATH, so a citation that resolves from its doc was flagged. Now collapsed against the doc's directory (`collapse_path`); an absolute path is not checked. | `scripts/docs-check.sh --selftest` (doc-relative case) | fix |
+| S8-15 | low | S8-5's link lookup passed link targets to `git ls-files` as pathspecs, so `*`, `?` and `[..]` matched real files and a broken link passed. Now `git --literal-pathspecs`. | `scripts/docs-check.sh --selftest` (glob links) | fix |
+| S8-16 | nit | `tests/test_check_guards.py`'s scratch repo inherited the caller's git config (a global `commit.gpgsign=true` errored every test), looked for git on the caller's PATH while the guard ran with a fixed one, and had no timeout. | `GIT_CONFIG_GLOBAL=<file with commit.gpgsign=true> pytest tests/test_check_guards.py` | fix |
+| S8-17 | nit | S8-1's `check-commit-msg.sh` half had no test: reverting it left the suite green. | `test_partial_closure_is_rejected_in_a_long_message` | fix |
 | S8-R1 | — | Codecov upload has `fail_ci_if_error: true`, so a Codecov outage turns the 3.12 job red. Rejected: a red caused by an outage is visible and re-runnable; making the upload optional would let a missing report pass silently, and this repo takes no fork PRs. | the Codecov step in `test.yml` | rejected |
 
