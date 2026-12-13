@@ -24,10 +24,12 @@ or is marked as a convention the code does not enforce.
   - Enforced: `GridValidator._check_minimum_word_length`, called by `validate_all`.
 - Max 78 words for 15×15 themed puzzle
 - Max 72 words for 15×15 themeless puzzle
-  - Convention, not enforced: the validator checks no word count (`get_grid_stats` reports
-    `word_count` only). `BlackSquareSuggester.word_count_ranges` in
-    `backend/core/black_square_suggester.py` is a per-size target range used to score
-    black-square suggestions; it is not a limit and has no themed/themeless split.
+  - Convention, not enforced: `GridValidator.validate_all` checks no word count (`get_grid_stats`
+    reports `word_count`, `across_word_count` and `down_word_count`).
+    `BlackSquareSuggester.word_count_ranges` in `backend/core/black_square_suggester.py` is a
+    per-size target range, not a validity rule: it scores black-square suggestions, and the backend
+    validate route (`backend/api/grid_routes.py`) uses it for a non-blocking low/high word-count
+    suggestion. It has no themed/themeless split.
 - Black squares: at most 17% of the grid (38 for 15×15)
   - Enforced as a hard maximum, not a "typical" value: `validate_all` errors when the share
     exceeds 17%, so on 15×15 (17% is 38.25 squares) 38 pass and 39 fail.
@@ -36,8 +38,10 @@ or is marked as a convention the code does not enforce.
 - **11×11**: Compact daily puzzle
 - **15×15**: Standard daily puzzle
 - **21×21**: Sunday puzzle
-- Enforced: only these three sizes (`Grid.__init__` with its default `validate_size`;
-  `new --size`); `validate` and `number` take `--allow-nonstandard`. The labels are convention.
+- Enforced by default: `Grid.__init__` (`validate_size=True`) and `Grid.from_dict`
+  (`strict_size=True`) refuse other sizes, and `new --size` offers only these three.
+  `--allow-nonstandard` (on `validate`, `number`, `show`, `export`, `fill`, `clues check`) lifts
+  the check, and `analyze` and `fill --resume` load grids of any size. The labels are convention.
 
 ---
 
@@ -59,7 +63,7 @@ R  A  T  #  C  A  T
 #  T  #  #  #  T  #
 D  O  G  #  B  A  T
 
-Numbering (as GridNumbering computes it with a black row below):
+Numbering (as GridNumbering computes it on a 7x7 grid whose rows 4-7 are black):
 1:R (starts across)
 2:A (starts down)
 3:C (starts across)
@@ -110,7 +114,7 @@ Remove apostrophe
 
 ### Letter Frequency (for scoring)
 
-Word scoring in the code uses two letter classes, not three:
+Word scoring in the code gives each letter one of three weights:
 
 **Common (+10 each):**
 E, A, R, I, O, T, N, S
@@ -124,14 +128,15 @@ score read from a scored word-list file overrides the computed one. `score_word`
 `cli/src/core/scoring.py` is a simpler variant the fill does not call.
 
 **Scoring principle:**
-Words with more common letters score higher. Convention, not stated in code: they are easier to
-cross with other words.
+Words with more common letters score higher. Convention, not proved by the code (its comments say
+only that these letters are "good for crosswords"): they are easier to cross with other words.
 
 ---
 
 ## Crossword Fill Quality
 
-Convention, not enforced by `validate`. Only the items marked "Enforced" are implemented.
+Convention, not enforced by `validate`. Only the items marked "Enforced" are checked or filtered;
+letter frequency only shapes word scores (see Letter Frequency).
 
 ### Good Fill
 - Common words (everyday vocabulary)
@@ -152,7 +157,9 @@ Convention, not enforced by `validate`. Only the items marked "Enforced" are imp
 ### Best Practices
 - Use fresh, interesting words
 - Avoid repeating entries within puzzle
-  - Enforced by CSP autofill (`Autofill.used_words`); `validate` does not check duplicates.
+  - Enforced by the CSP (`Autofill.used_words`), beam-search (`BeamState.used_words`) and
+    iterative-repair (`used_words` in `IterativeRepair`) fills, each skipping a word already
+    placed; `validate` does not check duplicates.
 - Balance proper nouns with common words
 - Theme entries should be longest in grid
 
