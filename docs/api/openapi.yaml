@@ -879,6 +879,57 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /theme/report:
+    post:
+      tags:
+        - Theme Management
+      summary: Report on a theme set
+      description: |
+        Relays `crossword theme report`. Reads the body's `size` and `theme`
+        only, each when the body holds it, and replies with the CLI's report.
+        The CLI is the validator; the backend inspects neither value
+        (Decision 14, milestone-1 spec, section 4).
+      operationId: themeReport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThemeReportRequest'
+      responses:
+        '200':
+          description: The CLI's report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThemeReportResponse'
+        '400':
+          description: |
+            Bad request. Code `INVALID_THEME` when the CLI refuses the theme,
+            `INVALID_GRID` when it refuses anything else (a missing or invalid
+            `size`, a `theme` that is not an object), each with the CLI's
+            message; plus the content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: |
+            Theme report timeout. Code `TIMEOUT`, message `Theme report timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Internal error. Code `INTERNAL_ERROR`. Message
+            `Theme report returned unreadable output` when the CLI output is
+            not one JSON object, otherwise `Theme report failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   # ============================================================================
   # Pause/Resume
   # ============================================================================
@@ -2000,6 +2051,24 @@ components:
           additionalProperties: true
           description: Clue records keyed by "row,col,direction"; validated by the CLI
 
+    ThemeReportRequest:
+      type: object
+      description: |
+        Only `size` and `theme` are read, each when present; any other key
+        (`grid`, `clues`, ...) is ignored, so a whole grid document is a valid
+        body. The backend inspects neither value: the CLI refuses a missing or
+        invalid `size` and a `theme` that is not an object.
+      properties:
+        size:
+          type: integer
+        theme:
+          type: object
+          additionalProperties: true
+          description: |
+            `title` (string) and `entries` (a list of objects that each hold a
+            string `text`, and may hold `centre` and `revealer` as booleans);
+            validated by the CLI.
+
     GridExportRequest:
       type: object
       required:
@@ -2069,6 +2138,66 @@ components:
           additionalProperties:
             type: string
           description: Map of "row,col,direction" to clue status
+
+    ThemeReportResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        size:
+          type: integer
+        title:
+          type: string
+          nullable: true
+          description: The theme's `title`, or null when there is none
+        entries:
+          type: array
+          description: One object per element of `theme.entries`, in the file's order
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+                description: The element's position in `theme.entries`, from 0
+              text:
+                type: string
+              normalized:
+                type: string
+                description: The grid form of `text`
+              length:
+                type: integer
+                description: The number of characters of `normalized`
+              centre:
+                type: boolean
+              revealer:
+                type: boolean
+              status:
+                type: string
+                enum: [orphan, paired, centre, duplicate, too_short, too_long]
+        lengths:
+          type: array
+          items:
+            type: object
+            properties:
+              length:
+                type: integer
+              indexes:
+                type: array
+                items:
+                  type: integer
+        orphans:
+          type: array
+          items:
+            type: integer
+        centre:
+          type: object
+          nullable: true
+          description: The centre entry, or null when no entry is marked
+          properties:
+            index:
+              type: integer
+            fits:
+              type: boolean
 
     NumberingResponse:
       type: object

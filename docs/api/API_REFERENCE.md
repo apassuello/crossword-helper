@@ -221,6 +221,16 @@ Content-type, JSON and empty-body failures reply as for `/number`. Errors use th
 
 ---
 
+## Theme Report
+
+**[SPEC]**
+`POST /theme/report` takes a JSON object and relays `crossword theme report` with the body's
+`size` and `theme`, each only when the body holds it; any other key is ignored. It replies with
+the CLI's report. The reply status codes and bodies are defined by `openapi.yaml`'s
+`/theme/report` entry.
+
+---
+
 ## Grid File Import and Export
 
 **[SPEC]**
