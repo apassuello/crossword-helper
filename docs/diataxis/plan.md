@@ -312,7 +312,10 @@ The owner said the command line will not be used directly, only the web app. Cut
 below are marked `Cut (D8)`), and every command-line section inside the remaining pages. The finished CLI pages
 were moved out of the repository (not deleted) to the session scratchpad. `reference/file-formats.md` stays,
 limited to files the web app reads or writes (grid JSON for import/export, the theme word file, word list
-files, HTML export). The pause/resume finding (no pause control in the web app) stays out of the guide.
+files, HTML export). The pause/resume finding (no pause control in the web app) stays out of the guide. *Superseded by #52
+(PR #157): the web app now has `Pause` and `Resume` (`pause` and `resume` in `useAutofillMachine.js`,
+the `Pause` button in `AutofillPanel.jsx`), so the guide documents them in
+`how-to/autofill-a-grid.md` (claims A-21 to A-24, W-22); the CLI-only pause how-to stays cut.*
 Existing `docs/specs/CLI_SPEC.md` is untouched and remains the home of command-line detail.
 
 ### Hierarchy
