@@ -21,6 +21,7 @@ pytest                         # default suite; slow tests deselected
 pytest -m slow                 # slow suite
 npx vitest run                 # frontend tests
 python -m cli.src.cli --help   # lists the CLI commands; --help per command is authoritative
+python -c "import cli.src.cli as m; print(m.__file__)"   # which checkout a test run imports (`cli` is a namespace package: `cli.__file__` is None)
 ```
 
 ---
@@ -176,8 +177,8 @@ incomplete. Fixed in audit S3 (`docs/dev/audit/ledger.md`, S3-6) by coercing ins
 `from_blacks`; `test_from_blacks_stores_plain_ints` holds it.
 
 ❌ Sweeping for references with `git grep` or recursive `grep` and reading a null as "unreferenced"
-→ ✅ search `data/research/` and `.handoff/` by explicit path as well; `scripts/check-guards.sh`
-Guard 3 blocks the one case it can decide
+→ ✅ search `data/research/` and `.handoff/` by explicit path as well (and `.remember/` when `.handoff/` has
+nothing on a past session); `scripts/check-guards.sh` Guard 3 blocks the one case it can decide
 Why: both trees are gitignored (`.gitignore:106`, `:123`), so `git grep` (tracked only) and the
 ugrep-wrapped recursive `grep` return the *same* clean null — while `applied.html`, inside one of
 them, quotes live code by symbol. **Primary record: the Guard 3 comment block in `scripts/check-guards.sh`.** That comment
