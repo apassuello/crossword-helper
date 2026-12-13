@@ -171,6 +171,7 @@ controls); S4-7 is parked unproven. This note used to give a hand-written count 
 |----|-------|-----|---------|-----------|--------|
 | S4-P1 | S4 follow-up | `[?]` | `WordListManager()` defaults to the relative `data/wordlists`, so a server started from another directory lists no word lists while fill (absolute resolver path) still works. Over the cap; not reproduced. | `git grep -n "WordListManager()" -- backend` | open |
 | S4-P2 | S4 follow-up | `[?]` | `WordListManager` has no lock: concurrent `add_words` can lose an update, and `save_metadata` can serialise a dict another thread is changing. Over the cap; not reproduced. | read `add_words`, `save_metadata` | open |
+| S4-P3 | S4 follow-up | low | Pre-existing, found in the 2026-12-12 review of PR 161: a symlink inside the word-list directory that points at a shipped list lets PUT overwrite that list, because `_is_builtin` decides by the name requested, not by the resolved path. Tech debt by the owner's ruling (4a, 2026-12-13). | issue #164 | open, #164 |
 
 ### S5: src/ React
 
@@ -218,6 +219,7 @@ bodies, not double-counting. The reviewer cut four lower-ranked items at the cap
 |----|-------|-----|---------|-----------|--------|
 | S6-P1 | S6 follow-up | low | `demo_11x11_EMPTY.json`, `demo_11x11_FILLED.json`, `test_grid_11x11.json` and `demo_21x21_EMPTY.json` under `tests/fixtures/test_data/grids/` fail `GridValidator.validate_all`. Used for parsing and conversion tests, where validity does not matter; a fill test on them could not complete. | `GridValidator.validate_all(Grid.from_dict(...))` per file | open |
 | S6-P2 | S6 follow-up | low | Cut at the reviewer's cap, not verified: `EMPTY_5X5_FRONTEND` rows repeat one dict and module fixtures share objects; `completedGrid` (frontend) has only 2-letter runs; `inAct` waits a fixed 25ms; hand-written timings in the root `conftest.py`, `vite.config.js` and `apiMocks.js`; markers registered in both `pytest.ini` and `backend/tests/conftest.py`. | per item | open |
+| S6-P3 | S6 follow-up | nit | The 2026-12-12 review of PR 160 (nit 8): `test_cli_integration.py`'s `finally` built `PauseController`s, which can raise during teardown; they are now built before the fill and the `finally` only reads `pause_file`/`running_file`. A teardown-only change with no failing-first test: accepted as an exception to the review-fix pass's test-first rule (rule 5) by the owner's ruling (5a, 2026-12-13). | read `backend/tests/integration/test_cli_integration.py` | accepted |
 
 ### S8: CI, hooks, dependencies
 
