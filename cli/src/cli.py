@@ -2477,9 +2477,10 @@ def resume(
     also what `fill` defaults to, so a run that took no directory flags needs
     none here either.
 
-    Wordlists and algorithm default to what the saved state recorded, so a
-    plain `crossword resume TASK_ID` continues exactly where the paused fill
-    left off.
+    Wordlists and algorithm default to what the saved state recorded. Only a
+    CSP state resumed with the trie or regex algorithm continues exactly where
+    the paused fill left off; any other state (repair, beam, hybrid) starts a
+    fresh fill from the saved grid, and the command says so.
 
     Examples:
         crossword resume mytask
