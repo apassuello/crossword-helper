@@ -133,7 +133,7 @@ def validate_grid_request(data: dict) -> dict:
     Validate grid numbering request.
 
     Checks:
-    - size exists and is valid (11, 15, or 21)
+    - size exists and is an integer from 3 to 50
     - grid exists and is 2D array
     - numbering (if provided) is dictionary
 
