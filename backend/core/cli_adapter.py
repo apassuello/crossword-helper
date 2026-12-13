@@ -43,6 +43,10 @@ class GridFileOutputError(RuntimeError):
     """`import-grid` produced output that is not one JSON object. Not a ValueError, as above."""
 
 
+class ThemeReportOutputError(RuntimeError):
+    """`theme report` produced output that is not one JSON object. Not a ValueError, as above."""
+
+
 class CLIAdapter:
     """
     Adapter for calling crossword CLI commands from web API.
@@ -396,6 +400,46 @@ class CLIAdapter:
                 return json.loads(stdout)
             except json.JSONDecodeError:
                 raise ClueCheckOutputError("Clue check returned unreadable output") from None
+        finally:
+            Path(temp_path).unlink(missing_ok=True)
+
+    def theme_report(self, document: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Report on a theme set via ``crossword theme report``.
+
+        Decision 14 (milestone-1 spec, section 4): the backend passes the CLI's
+        report through. ``document`` is written to a temp file as given; the
+        adapter picks no keys and inspects no value. Exit 0 and exit 1 both carry
+        one JSON object, so both are returned parsed rather than raised.
+
+        Args:
+            document: The JSON object to report on (normally ``size`` and ``theme``)
+
+        Returns:
+            The CLI's parsed JSON: ``{"success": True, "size", "title", "entries",
+            "lengths", "orphans", "centre"}`` or ``{"success": False, ["code"],
+            "error"}``, for exit 0 and exit 1 alike
+
+        Raises:
+            ThemeReportOutputError: If stdout is not one JSON object. Its message
+                carries none of the CLI's output.
+            subprocess.TimeoutExpired: If command times out
+        """
+        import tempfile
+
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as f:
+            json.dump(document, f)
+            temp_path = f.name
+
+        try:
+            stdout, _, _ = self._run_command(["theme", "report", temp_path, "--json-output"], timeout=60, check_success=False)
+            try:
+                result = json.loads(stdout)
+            except json.JSONDecodeError:
+                raise ThemeReportOutputError("Theme report returned unreadable output") from None
+            if not isinstance(result, dict):
+                raise ThemeReportOutputError("Theme report returned unreadable output")
+            return result
         finally:
             Path(temp_path).unlink(missing_ok=True)
 

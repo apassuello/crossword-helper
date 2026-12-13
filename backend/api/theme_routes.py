@@ -1,20 +1,25 @@
 """
 Theme word API routes.
 
-Handles theme word uploads, placement suggestions, and validation.
+Handles theme word uploads, placement suggestions, validation, and the theme report.
 """
 
 import logging
+import subprocess
 
 from flask import Blueprint, jsonify, request
 
 from backend.api.errors import handle_error
+from backend.api.grid_file_routes import _json_body
+from backend.core.cli_adapter import ThemeReportOutputError, get_adapter
 from backend.core.placement_validation import apply_checked_placement, short_entries_left
 from backend.core.theme_placer import ThemePlacer
 
 logger = logging.getLogger(__name__)
 
 theme_api = Blueprint("theme", __name__)
+
+cli_adapter = get_adapter()
 
 
 def _skipped_line_warning(line):
@@ -345,3 +350,35 @@ def short_entries():
     except Exception as e:
         logger.error(f"Error finding short entries: {e}", exc_info=True)
         return handle_error("INTERNAL_ERROR", str(e), 500)
+
+
+@theme_api.route("/theme/report", methods=["POST"])
+def theme_report():
+    """POST /api/theme/report - the CLI's report on a theme set.
+
+    Decision 14 (milestone-1 spec, section 4). Only the body's ``size`` and
+    ``theme`` are handed to ``crossword theme report``, each when the body holds
+    it; neither is inspected here: the CLI is the validator. A refusal is a 400
+    ``INVALID_THEME`` when the CLI's object carries that code, ``INVALID_GRID``
+    otherwise.
+    """
+    try:
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
+
+        document = {key: data[key] for key in ("size", "theme") if key in data}
+        result = cli_adapter.theme_report(document)
+
+        if result.get("success") is True:
+            return jsonify(result), 200
+
+        code = "INVALID_THEME" if result.get("code") == "INVALID_THEME" else "INVALID_GRID"
+        return handle_error(code, str(result.get("error", "")), 400)
+
+    except ThemeReportOutputError:
+        return handle_error("INTERNAL_ERROR", "Theme report returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Theme report timed out", 504)
+    except Exception:
+        return handle_error("INTERNAL_ERROR", "Theme report failed", 500)
