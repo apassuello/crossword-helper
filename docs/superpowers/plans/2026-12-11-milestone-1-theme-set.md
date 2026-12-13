@@ -34,7 +34,7 @@ owner rebase-merges it.
 | Slice | Spec section | Tasks | Built | Review on `buildbox` | Seen by the owner | Rulings open |
 |---|---|---|---|---|---|---|
 | 1. The theme set in the document | Section 3, three choices ruled 2026-12-11 | Tasks 1 to 3, below | `a238ba0`, `92eabe9`, `c803baa` | !17, !18, !19, and !20 for the commits after Task 3: all four runs incomplete, see below | 2026-12-12, after the walk of Task 3's Step 4: "all worked perfectly" | None: the three rules of spec section 3 were ruled on 2026-12-12 ("go with defaults") |
-| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Tasks 4 and 5, under "Slice 2: the theme report in the CLI"; not reviewed | Task 4: `237eb53` (RED), `cf2b302` (GREEN), `f02f3b1` and `1dd6330` (tests, after two full reviews); Steps 2 and 4's commands, the example and the three document gates re-run by the coordinating session at `1dd6330`, each return code 0; Step 4's three mutation proofs are the worker's, not re-run | Task 4: !21 (`m1/s2-t4` into `m1/s2-base` @ `b11a4e5`): run incomplete, no findings; unread `cli/src/cli.py`, `cli/src/core/grid_file.py`, `cli/README.md` and the generated `file-formats.html` | | None: section 4's choices were ruled on 2026-12-12 ("go with defaults") |
+| 2. Workbench, CLI | Section 4, written and reviewed once on 2026-12-12; the findings were applied and not reviewed again | Tasks 4 and 5, under "Slice 2: the theme report in the CLI"; not reviewed | Task 4: `237eb53` (RED), `cf2b302` (GREEN), `f02f3b1` and `1dd6330` (tests, after two full reviews); Steps 2 and 4's commands, the example and the three document gates re-run by the coordinating session at `1dd6330`, each return code 0; Step 4's three mutation proofs are the worker's, not re-run. Task 5: `0bc1fc6` (RED), `f9d878a` (GREEN), REVIEW accepted with no fix wave and one Minor held (below); rebased from `2add744` onto `5179e78` without conflict, the content diff unchanged; Steps 2 and 4's commands, the adapter-at-import files, `docs-check.sh` and `check-guards.sh` re-run alone by the coordinating session at `f9d878a`, each return code 0, both checkout paths inside the worktree; Step 4's three mutation proofs are the worker's, not re-run | Task 4: !21 (`m1/s2-t4` into `m1/s2-base` @ `b11a4e5`): run incomplete, no findings; unread `cli/src/cli.py`, `cli/src/core/grid_file.py`, `cli/README.md` and the generated `file-formats.html`. Task 5: `m1/s2-t5` and `m1/s2-t5-base` (@ `5179e78`) pushed 2026-12-13; merge request not yet opened, because `glab` was refused a connection to `buildbox` on port 80 while `curl` to the same address answered | | None: section 4's choices were ruled on 2026-12-12 ("go with defaults") |
 | 3. Profile | Not written | Not written | | | | Values and their sources, before the tasks |
 | 4. Workbench, interface | Not written | Not written | | | | |
 | 5. Theme helpers | Not written | Not written | | | | |
@@ -53,6 +53,11 @@ the source before anything was changed.
 | !20, the five commits after Task 3 (the protocol, the ledger, the two fixes above); base `m1/s1-t3`, head `m1/s1-followup` | 2 of 4, `.claude/CLAUDE.md` and `docs/user-guide/reference/web-app.md` | None | |
 
 The files the reviewer did not read have had this slice's own review agents only; the two of !20 have had none.
+
+**Task 5's held Minor, 2026-12-13.** REVIEW's one Minor, confirmed by the coordinating session: the `400`
+description of `/theme/report` in `docs/api/openapi.yaml` names "a `theme` that is not an object" among the
+`INVALID_GRID` refusals, while the CLI answers it `INVALID_THEME` (Decision 13, row 7) and
+`test_null_theme_is_a_400_invalid_theme` pins that. Held for the slice-end design check, under the protocol.
 
 **Slice 2 before its tasks, 2026-12-12.** The sibling sweep covered the commands `normalize` and `import-grid`
 and where theme words are cleaned today. It did not cover `clues check`, the command the theme report is
@@ -711,8 +716,8 @@ routes of `backend/api/theme_routes.py`; `backend/app.py`.
 | The CLI times out | 504; `TIMEOUT`; `Theme report timed out` |
 | Any other failure | 500; `INTERNAL_ERROR`; `Theme report failed` |
 
-- [ ] **Step 1: Write the failing tests**
-- [ ] **Step 2: Run them and confirm they fail for the right reason**
+- [x] **Step 1: Write the failing tests**
+- [x] **Step 2: Run them and confirm they fail for the right reason**
 
 Run: `pytest backend/tests/unit/test_theme_report_adapter.py backend/tests/unit/test_theme_report_routes.py backend/tests/integration/test_theme_report_e2e.py -q` <!-- docs-check: allow (this task creates it) -->
 Expected: every test fails because the adapter has no such method and the route answers 404.
@@ -720,8 +725,8 @@ Expected: every test fails because the adapter has no such method and the route 
 Run: `pytest backend/tests/test_openapi_contract.py backend/tests/unit/test_clue_routes.py backend/tests/unit/test_theme_placer.py backend/tests/integration/test_clues_check_e2e.py -q`
 Expected: return code 0, as measured on 2026-12-12 at `9a6b0e5` before this task.
 
-- [ ] **Step 3: Implement**
-- [ ] **Step 4: Run them, then prove the real-process tests**
+- [x] **Step 3: Implement**
+- [x] **Step 4: Run them, then prove the real-process tests**
 
 Run both commands of Step 2 and `pytest backend/tests/unit/test_grid_file_routes.py -q`. Expected: return code
 0 for each. Then introduce each defect below, confirm the named test fails at its own assertion, and restore:
@@ -734,12 +739,12 @@ Run both commands of Step 2 and `pytest backend/tests/unit/test_grid_file_routes
 
 Then `scripts/docs-check.sh`: return code 0.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
+
+At least two commits under the protocol: RED's tests, then GREEN's code with the documents. GREEN's:
 
 ```bash
-git add backend/core/cli_adapter.py backend/api/theme_routes.py docs/api/openapi.yaml docs/api/API_REFERENCE.md \
-  backend/tests/unit/test_theme_report_adapter.py backend/tests/unit/test_theme_report_routes.py \
-  backend/tests/integration/test_theme_report_e2e.py
+git add backend/core/cli_adapter.py backend/api/theme_routes.py docs/api/openapi.yaml docs/api/API_REFERENCE.md
 git diff --cached --stat
 git commit -m "feat(backend): pass the theme report through an adapter method and a route"
 ```
