@@ -444,6 +444,11 @@ sessions on Opus 5.5 at high, their agents on Sonnet at high, extraction on Haik
   Work continues on the default.
 - **A worker's report** carries: its commits; where each gate's output is; every choice it needed made; every
   sentence of the spec or of this plan it found false.
+- **Starting and watching a worker.** Started from inside its worktree with
+  `claude --bg --model opus --effort high -n <name> "<prompt>"`; `claude logs <id>` prints raw terminal output,
+  so its reply is what follows the prompt's last sentence (Task 4's worker, 2026-12-12). Watch it by listing the
+  task branch's new commits (`git log <last seen>..<task branch>`), not by comparing the branch tip: a tip check
+  missed Task 4's GREEN commit between two polls.
 
 ### What a task section holds
 
