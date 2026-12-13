@@ -621,7 +621,9 @@ def test_search_skips_a_mis_encoded_list_and_warns_naming_it(client, wl_dir, cap
     with caplog.at_level("WARNING", logger="backend.data.wordlist_manager"):
         r = client.post("/api/wordlists/search", json={"pattern": "APP?E"})
     assert r.status_code == 200
-    assert r.get_json()["results"] == [{"word": "APPLE", "sources": ["core/shipped", "custom/t1"]}]
+    # sources come in directory-listing order, which differs between filesystems
+    results = [(x["word"], sorted(x["sources"])) for x in r.get_json()["results"]]
+    assert results == [("APPLE", ["core/shipped", "custom/t1"])]
     logged = " ".join(rec.getMessage() for rec in caplog.records if rec.levelname == "WARNING")
     assert "custom/badenc" in logged
 
