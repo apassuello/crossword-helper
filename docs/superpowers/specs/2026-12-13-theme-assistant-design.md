@@ -1,0 +1,594 @@
+# The theme assistant: specification
+
+**Version 0.1.3** · Claude with Arthur Passuello · 2026-12-13 · status: proposed by Claude, except where the
+owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
+ruled on summaries of it and has not read this text. Covers the `theme find` command and the chat in the
+theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
+
+---
+
+**What this document answers**
+
+- What is settled for the theme assistant, and by whom?
+- What must `theme find` do?
+- What must the chat's backend and its view do?
+- In what order is it built, and what proves each stage?
+
+The milestone-1 spec (`2026-12-11-milestone-1-theme-set-design.md`, which reaches `main` with slices 1 and
+2) has a row "5 Theme helpers". This document replaces what that row describes; section 7 says how. The
+outside dependency is decided in
+[ADR-0007](../../adr/0007-the-theme-assistant-is-an-optional-part-that-calls-an-outside-service.md).
+
+---
+
+## AI READING INSTRUCTION
+
+Read `[SPEC]` blocks for what the code must do. Read `[NOTE]` only for context. `[?]` blocks are proposals
+nobody has ruled on, or facts nobody has checked. Sentences in quotation marks are the owner's words, with
+their date. Decisions are numbered once across the document. Code that implements one cites it with its
+section, as "Decision N (theme-assistant spec, section 3)". Tasks are not in this document: they are written
+after it is reviewed, when the assistant is next to be built.
+
+---
+
+## 1. What is settled
+
+**[SPEC]**
+
+Ruled by the owner on 2026-12-13: Decisions 1 to 4 at 15:20 and 15:27, Decisions 5 to 10 at 17:25, and the decisions
+of the second table at 18:37. "What it beat" names the other options he was shown; "not recorded" means the
+record of that exchange does not name them.
+
+| # | Matter | The owner's words | What it beat |
+|---|---|---|---|
+| 1 | The assistant starts from a settled theme idea | "I don't need help to find the idea itself, let's drop that." | Help with finding the idea (`docs/out-of-scope/theme-idea-finding.md`) |
+| 2 | The interface is a chat in the app; the provider is Anthropic only; its scope is the theme task | "Why not integrate a chat tab, which would require an API key to work (only support anthropic for now) and implement (or integrate it) commands, KB, skills, tools that would help with the whole task ? (theme related task)" | Not recorded |
+| 3 | Letter work is done by tools; knowledge is kept per sub-task and fetched when needed | "we'll implement tools that may help claude with that like you said. Along with skills or commands to access excerpts of the KB that are relevant to each of the different kind of sub-tasks it could help us with." | Not recorded |
+| 4 | The conversation loop runs in the Flask backend with the Anthropic Python SDK, as a first try | "2. let's try A first yes" | Managed Agents; the Claude Agent SDK (ADR-0007) |
+| 5 | The assistant is an optional install that needs Python 3.10 or later; the core stays on 3.9 | "1. a and install python 3.10 (or later) on this machine" | Raising the whole project to 3.10; pinning an old SDK release (ADR-0007, `docs/out-of-scope/python-3-10-floor-for-the-assistant.md`) |
+| 6 | The assistant is specified now and built after slices 3 and 4 | "6. b" | Building it before the workbench (`docs/out-of-scope/theme-assistant-before-the-workbench.md`) |
+| 7 | The knowledge base is tracked notes in our own words, each naming its sources | "2. a" | Excerpts kept on one machine (`docs/out-of-scope/knowledge-base-of-source-excerpts.md`) |
+| 8 | The chat is a second view in the theme panel, built so it can be mounted elsewhere | "3. a" | Its own entry in the tool rail; a wide drawer over the grid |
+| 9 | Build order: the tools, then the harness and the interface, then the knowledge and the real chat | "Build the tools first, then the harness/scaffolding/interface, then the business logic and actual chat." | The chat's first slice before `theme find`; two code writers at once |
+| 10 | The Assistant view uses the app's bench look and the Set view is left as it is; the panel's width can be changed in the browser | "5. a, make the window's size editable in the browser too (e.g. widen the column or something)" | Restyling both views; a fixed 450px |
+
+At 18:37 the owner answered a list of Claude's recommendations with "as your recommend". Those three words
+are all he said: each row below gives one recommendation in Claude's words, as it was put to him in summary.
+A number below 25 is a proposal of version 0.1.1 that he ruled on; the others are new.
+
+| # | Ruled, as recommended | What it beat |
+|---|---|---|
+| 14 | The API key comes from one environment variable and from nowhere else | The sign-in that `ant auth login` stores, as a second source; a key field in the app (`docs/out-of-scope/assistant-credentials-from-a-sign-in-or-a-key-field.md`) |
+| 16 | The assistant's package is installed by a command the README names | `setup.sh` installing it unasked when Python is 3.10 or later (`docs/out-of-scope/assistant-package-installed-by-the-setup-script.md`) |
+| 17 | A running turn can be stopped | No Stop, a turn being bounded by its tool rounds alone (`docs/out-of-scope/thinner-assistant-view.md`) |
+| 20 | A request Anthropic's safety filter declines ends the turn | Anthropic's beta setting that runs it again on another of its models (`docs/out-of-scope/second-model-run-after-a-declined-request.md`) |
+| 25 | A turn is one request: the message goes up and the reply streams back on it. Stop is the browser ending that request | A request to start, a second to listen and a third to stop, with a turn id and a timer for a stream nobody reads, which was proposal 24 (`docs/out-of-scope/assistant-turns-and-conversations-kept-by-the-backend.md`) |
+| 26 | The view holds the conversation and sends it with every turn. The backend keeps none | The backend keeping the 20 most recently used, which was part of proposal 23, or keeping one (the same note) |
+| 27 | `theme find` searches lists and does not read the set | An option that marked each row as in the set or as a partner for an unpaired entry (`docs/out-of-scope/theme-find-reading-the-set.md`) |
+| 28 | `theme find` keeps its own reader of list lines | The fill loader's `WordList.parse_line` (`docs/out-of-scope/theme-find-on-the-fill-loaders-line-reader.md`) |
+| 29 | The Assistant view shows the set above the conversation | No strip, the set being seen in the Set view only (`docs/out-of-scope/thinner-assistant-view.md`) |
+| 30 | The panel's chosen width is kept across reloads. There is no double-click reset and no resizing from the keyboard | A width that is not kept; the reset and the keyboard path of version 0.1.1 |
+| 31 | The command buttons' texts are kept in the backend, beside the notes | Texts held in the view, the backend knowing only the message (`docs/out-of-scope/thinner-assistant-view.md`) |
+| 32 | A `theme find` result has no count per label, and a note being read is reported as a tool event | The count per label and the note event of version 0.1.1 |
+| 33 | Stage 2 starts with a proof of the stream on the project's own server and with one real turn against the API | The real turn at the end of stage 2 |
+
+**[NOTE]**
+
+The Python the owner asked for in Decision 5 was already on his machine: `python3` on his path and the
+project's `venv` are 3.12 (run 2026-12-13). Nothing was installed.
+
+Decision 9 ends with a question, "What do you think ?". Claude's answer was one addition, a real turn
+against the API in stage 2. It is Decision 33.
+
+**[?]**
+
+Proposed by Claude, not ruled. Each takes effect as written unless the owner says otherwise when he reads
+this document. Each row is one choice.
+
+| # | Proposal | Why, and what the other choice is |
+|---|---|---|
+| 11 | `theme find` gets a CLI command and an adapter method, and no HTTP route in the first cut | Only the chat's tool calls it, and tools call the adapter. The project's rule "never skip a layer" orders the layers for something the browser calls; here the browser reaches it through the chat, and the CLI and adapter layers are both there. The other choice is a route now, with its API description and tests, that nothing in the browser calls. The design draft had one |
+| 12 | `theme find` labels an entry that is exactly the word as `exact` | It answers "is it in the lists" without another tool. The other choice is two labels and no way to ask that |
+| 13 | `theme find` folds entries with the same grid form into one row | Otherwise most phrases appear twice: spaced from `broda.owl`, run together from another list. The other choice is one row per list line |
+| 15 | The model is `claude-opus-5-5`, set in one place in the backend | The current default in Anthropic's guidance |
+| 18 | Only a turn that ends normally is remembered: the view takes the conversation only from a turn that ends with `end`. A turn that is stopped, fails, is declined or is cut off stays on screen, marked as not remembered, and its typed message returns to the input | The conversation the view holds is then always one the API accepts. The other choice keeps half-finished turns and repairs them, which is more to get wrong. The cost: a turn that ends on its length limit or on its limit of tool rounds loses the tool work it did, and asking again pays for it again |
+| 19 | A candidate row has "Add to set" and no Copy action | Decision 6 puts the workbench first. How the set takes the candidate is fixed with slice 4's section |
+| 21 | The chat always searches `broda.owl` as well as the lists selected for autofill | It is the only shipped list that keeps word boundaries, which is what makes a whole-word match possible. The other choice is to search it only when selected, which needs it to be selectable first. A third choice is to search `broda.owl` alone, which would remove the `wordlists` field of a turn; the owner was shown it on 2026-12-13 and has not ruled |
+| 22 | The view has four command buttons: Expand, Repair, Check, Prune | One per sub-task that has a method in the craft sources (section 4.6) |
+| 23 | A conversation has no length limit of its own. When the API refuses one for length, the turn fails with a message that says to start a new one | The first cut does not summarise or trim |
+| 34 | Expand takes the constructor's word or category as the settled idea and proposes entries for it. It proposes no ideas | Decision 1 drops help with finding the idea, and version 0.1.1 did not say where Expand stops. The other choices are no Expand command, or no stated limit. Added in version 0.1.2 |
+
+---
+
+## 2. What exists today
+
+**[NOTE]**
+
+Read on 2026-12-13 at `f11b8a8` of `feat/m1-theme-set-document`. Slices 3 and 4 will change the theme panel
+before the assistant is built, so the task writer re-reads every line of this section first.
+
+- **CLI.** The `theme` group holds one command, `report`. `theme report GRID_FILE` prints one JSON object
+  and writes nothing: `success`, `size`, `title`, `entries`, `lengths`, `orphans`, `centre`. Each entry has
+  `index`, `text`, `normalized`, `length`, `centre`, `revealer`, `status`; `orphans` holds entry indexes. A
+  refusal exits 1 and prints `{"success": false, "error": ...}`, with `"code": "INVALID_THEME"` when the
+  fault is in the theme. A grid file that does not exist is refused by the option parser instead, with exit
+  2 and no JSON. The grid form of an entry comes from `ConventionHelper.normalize`.
+- **Adapter and route.** `CLIAdapter.theme_report(document)` writes the document to a temporary file, runs <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+  the command and returns the parsed object for exit 0 and exit 1 alike. `POST /api/theme/report` reads
+  `size` and `theme` and answers 200, or 400 with `INVALID_THEME` or `INVALID_GRID`, 504 `TIMEOUT`, 500
+  `INTERNAL_ERROR`. No function in `src/api/` calls it yet.
+- **Word lists.** A route takes list names in the field `wordlists`, default `["comprehensive"]`, and
+  `resolve_wordlist_paths_strict` turns them into paths or answers 400 `UNKNOWN_WORDLIST`. The resolver
+  finds `.txt` files only. `data/wordlists/external/broda.owl` is tracked, has a `word,score` header, and
+  keeps spaces, capitals and hyphens in its entries; some entries are in double quotes and hold a comma. No
+  name resolves to it today. The fill loader cannot use it: `WordList.parse_line` skips a quoted entry that
+  holds a comma, and `WordList.add_words` keeps only entries of 3 to 21 letters A to Z.
+- **Streaming.** Autofill posts to `/api/fill/with-progress`, gets a task id, and the browser opens
+  `GET /api/progress/<task_id>` through `openProgress` in `src/api/client.js`, an `EventSource` that reads
+  unnamed `data: <json>` lines. That stream cannot carry a chat: it forces `progress` upward, its payload is
+  a progress bar's (`progress`, `message`, `status`), and it has one live subscriber per task (a later one
+  receives only the final event, which the backend keeps for that purpose).
+- **Browser.** `scripts/check-guards.sh` bans `fetch(`, `axios` and `new EventSource` in `src/` outside
+  `src/api/`. The theme panel is `ThemeWordsPanel`, fixed to the right edge, `width: 450px`, full width
+  under 768px, white with a purple header; `App.jsx` holds `themeSet` and `showThemePanel`. The backend's
+  theme upload route skips every line that is not letters only. Nothing in `src/` is resized by dragging.
+  Settings that outlive a reload go through `usePersistentState`.
+- **Dependencies.** `requirements.txt` is the only declaration, and `setup.sh` installs it. Nothing in
+  `backend/` or `cli/src/` imports an HTTP client or a model SDK.
+
+---
+
+## 3. `theme find`
+
+**[SPEC]**
+
+`theme find WORD -w LIST [-w LIST ...] [--at start|end|any] [--length N ...] [--max-results N]`
+
+It prints one JSON object and writes nothing, as `theme report` does. All matching is on grid forms, from
+`ConventionHelper.normalize`.
+
+### 3.1 Reading a list
+
+Each `-w` is a list file path, as for `fill` and `pattern`. The command has its own reader and the fill
+loader is not changed. For each line:
+
+1. A blank line and a line that starts with `#` are skipped.
+2. The score is what follows the last `,` or `;` in the line, when that is a number. The text is what comes
+   before that separator.
+3. A line that holds a `,` or `;` but no score after the last one is skipped, as the fill loader skips it.
+   This is what drops the `word,score` header.
+4. A line with no `,` and no `;` is the text, with no score.
+5. A text wrapped in double quotes loses them, and a doubled quote inside it becomes one quote.
+6. The text is otherwise kept as the file has it, without the blanks around it.
+7. An entry whose grid form is shorter than 3 letters or longer than 21 is skipped.
+
+| Line in the file | Text | Score | Why |
+|---|---|---|---|
+| `word,score` | skipped | | Rule 3 |
+| `cat nap,80` | `cat nap` | 80 | Rule 2 |
+| `CATNAP;50` | `CATNAP` | 50 | Rule 2 |
+| `CATNAP` | `CATNAP` | none | Rule 4 |
+| `"si, senor",75` | `si, senor` | 75 | Rules 2 and 5: the last comma is the separator |
+| `Damn the torpedoes; full speed ahead,75` | skipped | | Rule 7: 30 letters |
+| `record scratch; freeze frame,80` | skipped | | Rule 7: 24 letters |
+| `"says ""ah""",59` | `says "ah"` | 59 | Rule 5 |
+| `café au lait,70` | `café au lait` | 70 | Rule 6: the text keeps its accent; its grid form is `CAFEAULAIT` |
+| `oh, hi` | skipped | | Rule 3 |
+| `ox,90` | skipped | | Rule 7 |
+
+### 3.2 Matching and labels
+
+`W` is the grid form of WORD. With `--at start` an entry matches when its grid form starts with `W`; with
+`end`, when it ends with `W`; with `any`, the default, when it contains `W`. `--length` may be given several
+times and keeps entries whose grid form has one of those lengths.
+
+A text is cut into pieces at spaces and hyphens. A piece with an empty grid form is dropped. WORD is cut the
+same way. Pieces are compared by their grid forms.
+
+Each match carries one label. The first row that applies decides.
+
+| Label | When |
+|---|---|
+| `exact` | The entry's grid form is `W` |
+| `word` | WORD's pieces appear among the entry's pieces, next to each other and in order; at the start of the entry for `--at start`, at its end for `--at end` |
+| `letters` | Any other match |
+
+WORD is `cat` unless the row says otherwise.
+
+| Entry as the list has it | `--at` | WORD | Result | Why |
+|---|---|---|---|---|
+| `cat` | any | | `exact` | The grid form is `W` |
+| `cat nap` | any | | `word` | A whole piece |
+| `cat nap` | start | | `word` | The first piece |
+| `cat nap` | end | | no match | Its grid form does not end with `W` |
+| `copy cat` | start | | no match | Its grid form does not start with `W` |
+| `copy cat` | end | | `word` | The last piece |
+| `Cat-like` | any | | `word` | Hyphens cut pieces; capitals do not matter |
+| `scatter plot` | any | | `letters` | `W` is inside a longer piece |
+| `catalog` | start | | `letters` | Starts with `W`, which is not a whole piece |
+| `tomcat` | end | | `letters` | Ends with `W`, which is not a whole piece <!-- docs-check: allow (an example entry, not an identifier) --> |
+| `fat cat sat` | start | | no match | |
+| `fat cat sat` | any | | `word` | A whole piece in the middle |
+| `mosaic atlas` | any | | `letters` | `W` runs across two pieces |
+| `CATNAP` | any | | `letters` | One piece, longer than `W` |
+| `cat's cradle` | any | | `letters` | The first piece is `cat's`, grid form `CATS` |
+| `cat & dog show` | any | `cat dog` | `word` | `&` has an empty grid form and is dropped, so `cat` and `dog` are next to each other |
+| `dog nap` | any | | no match | |
+| `ice cream` | any | `ice cream` | `exact` | |
+| `ICECREAM` | any | `ice cream` | `exact` | The grid form is `W` |
+| `ice cream cone` | any | `ice cream` | `word` | Both pieces, next to each other |
+| `ice cream cone` | start | `ice cream` | `word` | They are the first pieces |
+| `ice cream cone` | end | `ice cream` | no match | |
+| `vanilla ice cream` | end | `ice cream` | `word` | They are the last pieces |
+| `ice-cream cone` | any | `ice cream` | `word` | A hyphen cuts as a space does |
+| `ice cream cone` | any | `ice-cream` | `word` | WORD is cut the same way |
+| `nice cream` | any | `ice cream` | `letters` | The first piece is not whole |
+| `ice cold cream` | any | `ice cream` | no match | Its grid form does not contain `W` |
+
+### 3.3 Folding, order and the other options
+
+Matches with the same grid form become one row. The row kept is the first in this order: label (`exact`,
+`word`, `letters`); then the lists in the order given; then score from high to low, an entry with no score
+last; then text, compared without regard to capitals, then as written. The row names the list it came from
+in `list` and every list that holds that grid form in `lists`, both as the `-w` values were given. Rows are
+printed in the same order. Scores are not compared across lists.
+
+WORD is `cat` and the lists are given as `-w one.txt -w two.txt`.
+
+| `one.txt` | `two.txt` | Options | Rows, in order |
+|---|---|---|---|
+| `CATNAP,50` | `cat nap,80` and `Cat Nap,60` | none | One row: `cat nap`, `word`, score 80, `list` `two.txt`, `lists` both. The label decides before the list order |
+| `cat flap` and `Cat flap,70` | empty | none | One row: `Cat flap`, score 70. A score ranks before none |
+| `cat nap,80` and `cat,90` | empty | `--length 6` | One row: `cat nap`. `cat` has 3 letters |
+| `cat nap,80` and `catalog,70` and `cat,60` | empty | `--max-results 2` | `cat`, then `cat nap`; `total` 3, `truncated` true |
+
+### 3.4 Output and refusals
+
+`success`, `word`, `normalized`, `at`, `lengths`, `total` (rows before the cut), `truncated` and `results`.
+Each result has `text`, `normalized`, `length`, `score` (or null), `list`, `lists` and `match`.
+`--max-results` defaults to 100. <!-- docs-check: allow (planned by this spec, not built yet) -->
+
+Every refusal exits 1 and prints `{"success": false, "code": ..., "error": ...}` on standard output. The
+command checks its own options, so a bad value never reaches the option parser's own error. The first row
+that applies decides.
+
+| Case | Code |
+|---|---|
+| WORD's grid form has fewer than 2 letters or more than 21 | `INVALID_WORD` |
+| `--at` is not `start`, `end` or `any`; a `--length` is not a whole number from 3 to 21; `--max-results` is not a whole number above 0 | `INVALID_OPTION` |
+| No `-w` is given, or a list file is missing or cannot be read | `INVALID_WORDLIST` |
+
+### 3.5 Adapter and tests
+
+`CLIAdapter.theme_find(word, wordlist_paths, *, at="any", lengths=(), max_results=None)` runs the command <!-- docs-check: allow (planned by this spec, not built yet) -->
+and returns the parsed object for exit 0 and exit 1 alike, as `theme_report` does. Unreadable output raises, <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+and the 60-second limit applies, both as for `theme_report`. <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+
+CLI tests hold every row of the four tables above, on small list files, plus two rows read from
+`broda.owl`: one plain entry and one quoted entry that holds a comma. For the adapter, one test of the
+arguments the command accepts and one that runs the real subprocess.
+
+---
+
+## 4. The assistant's backend
+
+**[SPEC]**
+
+A new package, `backend/assistant/`, holds the conversation loop, the tools and the notes. It holds no
+crossword logic: every length, pairing and list fact reaches it through `CLIAdapter`.
+
+### 4.1 What the assistant holds to
+
+1. Every length, pairing and "is it in the lists" fact the view shows as a fact comes from the CLI: from a
+   tool result, or from `/api/theme/report` for the set strip. The model's own text is shown as ordinary
+   text, and the system prompt forbids it from stating such a fact without a tool result behind it.
+2. Tools only read. The set changes only when the constructor presses "Add to set".
+3. The backend chooses the list files. The model never names a path and never sees one: results name lists
+   by the names the constructor knows.
+4. The view holds the conversation and sends it with every turn. The backend keeps no conversation. It adds
+   the turn to what it was sent and edits nothing that came before, so every block the model returned goes
+   back to the model as it came. The view takes the new conversation only from a turn that ends with `end`.
+5. A conversation lives in the page. Reloading the page starts a new one; restarting the backend does not
+   lose it. Nothing of it is saved in the grid document or on disk.
+6. A `theme_find` result is capped and says how many rows there were before the cap. <!-- docs-check: allow (planned by this spec, not built yet) -->
+7. Without the package or credentials the rest of the app works unchanged.
+8. Credentials stay on the backend. No route returns them and no log or error message holds them.
+
+### 4.2 Whether it can run
+
+`GET /api/assistant/status` answers 200 with `available`, `missing` and `commands`.
+
+`missing` lists what stops the assistant: `python` (below 3.10), `package` (the SDK cannot be imported) and
+`credentials` (the variable `ANTHROPIC_API_KEY` is absent from the environment or empty). It lists every <!-- docs-check: allow (the Anthropic SDK's variable, not a name of this repo) -->
+item that can be told: below Python 3.10 it holds `python` alone, since the others cannot be checked. The check calls no outside service, so a key
+that exists but is wrong is found on the first turn. The backend runs no turn without that
+variable, whatever else the SDK could find on the machine. `commands` lists the preset commands of
+section 4.6 by `id` and `label`.
+
+The SDK is declared in `requirements-assistant.txt`, apart from `requirements.txt`, and the README names the
+command that installs it. `setup.sh` does not install it. The backend imports it only inside
+`backend/assistant/`, and only when a route of this section is called.
+
+### 4.3 A turn
+
+`POST /api/assistant/turns` runs one turn and answers with the turn's events as they happen. The body holds <!-- docs-check: allow (planned by this spec, not built yet) -->
+`conversation` (what the last turn that ended with `end` returned; absent to start a conversation),
+`message`, `command` (at least one of the two), `size`, `theme` (the current set, as `/api/theme/report`
+takes it; it may be empty) and `wordlists` (the names selected for autofill, read as the fill routes read
+that field, its default included).
+
+A refusal is decided before the stream starts and is an ordinary JSON answer, built by `handle_error` in
+`backend/api/errors.py`: an `error` object with a `code` and a `message` for the constructor, and `missing`
+in its `details` for a 503. The first row that applies decides.
+
+| Case | Answer |
+|---|---|
+| The assistant cannot run | 503 `ASSISTANT_UNAVAILABLE`, with `missing` |
+| The body is not as described, or the command is not one of `commands` | 400, with the code the body helper gives, or `INVALID_REQUEST` |
+| A list name is unknown | 400 `UNKNOWN_WORDLIST` |
+
+Otherwise the answer is 200 and its body is the stream of section 4.4. From then on a failure is an `error`
+event. The backend checks that `conversation` is a list and nothing more about it: one the API will not
+take ends the turn with an `error` event.
+
+Stop is the browser ending the request. A closed tab or a reload ends it the same way. There is no route for
+stopping, and a turn has no id. Once the backend finds that the request has ended, it closes its stream from
+the model and makes no further call to the model or to a tool. A tool that is already running is left to
+finish, and its result is dropped. A turn that is waiting on the model or on a tool still writes the keep-alive comment of section 4.4, as often as the progress stream writes its own.
+
+The lists the tools search are the named ones, in the order given, then
+`data/wordlists/external/broda.owl`, which the backend addresses itself, since no name resolves to it. If
+that file is absent the tools search the named lists alone. In results that file is named `broda`, and the
+system prompt says what it is.
+
+### 4.4 The stream
+
+The answer's body is unnamed `data: <json>` lines, in the progress stream's format and with the same
+keep-alive comment. An `EventSource` cannot send a body, so the view reads the stream with `fetch`, in a
+function of `src/api/`. Each object has a `type`.
+
+| `type` | Holds | Means |
+|---|---|---|
+| `text` | `text` | A piece of the model's reply, in order |
+| `tool` | `name`, `summary`, `result`, `failed` | A tool ran. `summary` is one line built by the backend from the result. Reading a note is a tool like the others |
+| `done` | `stop`, and `conversation` when `stop` is `end` | The turn ended: `end`, `declined`, `cut` (the reply hit its length limit) or `limit` (too many tool rounds) |
+| `error` | `code`, `message` | The turn failed. `message` is plain words for the constructor |
+
+`done` and `error` are the last event of a turn. A stream that ends with neither was cut off, and the view
+treats that turn as failed. A turn the constructor stops gets no last event, since nothing is left to read
+one: the view marks it as stopped itself.
+
+### 4.5 The loop
+
+The loop is written by hand on the Messages API, with streaming, and uses no beta loop helper. One turn:
+
+1. The constructor's message is appended to the conversation the request carried, followed by the current
+   size and set as data. A command's text comes first when there is one.
+2. The conversation, the tool definitions and the system prompt go to the model. The system prompt, the
+   tool definitions and the notes index are identical from turn to turn.
+3. Text is passed on as `text` events while it arrives.
+4. When the model stops to use tools, each tool input is checked against the tool's definition, then run.
+   An input that fails the check is answered with an error result and not run. All results of one reply go
+   back in one message, and step 2 repeats.
+5. Any other stop ends the turn with the matching `done` event, and a stop the table of section 4.4 does not
+   name ends it with an `error` event. The model may ask for tools 12 times in a turn; a thirteenth request
+   is not run and ends the turn with `limit`. A `done` with `end` carries the conversation with this turn
+   added.
+
+An API failure ends the turn with an `error` event whose message says which kind: credentials rejected, too
+many requests, no connection, the conversation too long (with the advice to start a new one), or another
+failure with its status.
+
+By rule 4 of section 4.1, a turn that ends any other way than `end` returns no conversation, so the one the
+view holds stays as it was before the turn.
+
+**[NOTE]**
+
+What the Anthropic guidance, read 2026-12-13, fixes for this model: reasoning cannot be turned off and its
+depth is set by an effort setting whose default is medium, so the request sets effort itself; a tool call
+cannot be forced; replies must be stored and replayed with every block unchanged, and removing the end of a
+conversation is allowed where editing its middle is not; a declined request is an ordinary reply with its
+own stop reason. The task writer reads the guidance again, since the SDK moves faster than this document.
+
+### 4.6 Tools, notes and commands
+
+**[SPEC]**
+
+| Tool | Input | Does |
+|---|---|---|
+| `theme_report` | `candidates`: up to 40 texts | Runs `theme report` on the current size and set with the candidates added after it. Returns the report <!-- docs-check: allow (on the milestone-1 branch, not on main yet) --> |
+| `theme_find` | `word`, `at`, `lengths` | Runs `theme find` on the turn's lists with at most 60 rows <!-- docs-check: allow (planned by this spec, not built yet) --> |
+
+A third tool, `read_note`, takes `name`, one of the notes, and returns that note. <!-- docs-check: allow (planned by this spec, not built yet) -->
+
+The tool definitions are strict: no other field is accepted. Before a `theme_find` result goes to the model <!-- docs-check: allow (planned by this spec, not built yet) -->
+or the view, the backend replaces each list path with the list's name and adds `searched`, the names of
+the lists searched. The CLI's `total` and `truncated` are what rule 6 of section 4.1 asks for.
+
+To find a partner for an entry that has none, the model reads the unpaired entries and their lengths from a
+`theme_report` result and calls `theme_find` with those lengths. The system prompt says so. <!-- docs-check: allow (planned by this spec, not built yet) -->
+
+When the CLI refuses, because the set is refused or for any other reason, the tool returns the refusal to
+the model as an error result, and the `tool` event has `failed` true and the refusal's message as its
+`summary`. The system prompt tells the model to pass the message on and not to guess.
+
+Candidate rows in the view come from `theme_report` tool events: the entries of the report after the <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+entries of the set that turn sent, by position. A row shows the report's `status`, and offers "Add to set"
+unless the status is `duplicate`, `too_short` or `too_long`, or its text has since been added to the set. <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+A status describes the set together with every candidate of the same call, so a candidate can be `paired`
+with another candidate: the row then says that its partner is not in the set. The system prompt tells the
+model to run `theme_report` on every entry it proposes, so that each proposal becomes a row. <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+The rows of an opened `theme_find` result offer no "Add to set": a <!-- docs-check: allow (planned by this spec, not built yet) -->
+find row has not been checked against the set.
+
+A note is a Markdown file in `backend/assistant/notes/`, written in our own words. Its header gives its
+name, one line on when to read it, and the ids of its sources in `docs/resources/SOURCES.md`. No sentence is
+copied from a source. The system prompt carries the index: each note's name and line.
+
+| Sub-task | Note covers | Command | The command needs |
+|---|---|---|---|
+| Expand from a word or a category | Berry's procedure; the pun chain; the theme kinds and their rules | Expand | Text in the input: the word or the category |
+| Repair a length | Inflected forms and pronouns; drop, swap, discard | Repair | A set that is not empty |
+| Check consistency | The consistency rules; misfit cases; the four faults | Check | A set that is not empty |
+| Prune | Sounding natural; whether it can be clued; one unifying idea | Prune | A set that is not empty |
+| Size, revealer, title | What each source advises; where a revealer goes | none | |
+| Freshness | Where to look for earlier puzzles | none | |
+
+A command is a preset message kept beside the notes. The view sends its `id`, with the input's text as
+`message` when there is any; the backend puts the command's text, then the message, in the conversation.
+The view disables a command button while what it needs is missing.
+
+**[?]**
+
+A source the notes need may be missing from `docs/resources/SOURCES.md`: the three books were not found in
+it on 2026-12-13. The notes task adds any missing source to the register before citing it.
+
+Proposal 34: Expand takes the constructor's word or category as the settled idea and proposes entries for
+it. Its command text and its note say that it proposes no ideas (Decision 1).
+
+---
+
+## 5. The view
+
+**[SPEC]**
+
+The theme panel gains two view buttons, `Set` and `Assistant`. The Assistant view is one component that
+takes the size, the set, the selected lists and an "add to set" function, so it can be mounted elsewhere.
+Its calls live in `src/api/`. The conversation on screen and a running turn are held above the panel, so
+closing the panel or switching to the Set view loses neither. A reload loses both.
+
+Top to bottom, the Assistant view shows:
+
+1. **The set strip.** The current set as chips, each with its length and whether it is paired or an orphan,
+   from `/api/theme/report`, read when the view opens and whenever the set changes. It is shown whether or
+   not the assistant can run. When the report refuses the
+   set, the strip shows the refusal's message in place of the chips. An empty set shows one line saying so.
+2. **The conversation.** The constructor's messages; the model's text as it arrives; a tool row per `tool`
+   event, one line (`summary`) that opens to the result; candidate rows as section 4.6 describes them, each
+   with the text, the length, the status and what it pairs with.
+3. **The command buttons**, from `commands`.
+4. **The input**, with Send. While a turn runs Send is replaced by Stop, which ends the request, and the
+   command buttons are disabled. "New conversation" clears the view and starts one; while a turn runs it
+   stops the turn first.
+
+Before the first message the view says, in one sentence, that messages and the theme set are sent to
+Anthropic.
+
+When the assistant cannot run, the conversation, the command buttons and the input are replaced by one
+plain sentence for each item of `missing`, saying what to do. When the status call itself fails, the view
+says the backend could not be reached and offers Retry.
+
+A turn that ends with anything but `end`, a turn that is stopped and a turn whose stream is cut off stay on
+screen with a line saying why and that the turn is not remembered, and the typed message is put back in the
+input. A refusal before the stream is shown as a line with its message, and the typed message is put back in the
+input. After a 503 the view reads the status again.
+
+**Width.** The panel's left edge can be dragged to widen it, for both views. The width stays between 450px
+and the smaller of 900px and 70% of the window. The chosen width is kept across reloads through
+`usePersistentState`; a kept width the window cannot give is narrowed for display and not overwritten. In a
+window too narrow for that range the panel behaves as it does today, full width under 768px, and the edge
+cannot be dragged.
+
+**Look.** The Assistant view uses the tokens of `src/styles/bench/tokens.css`. The Set view is not restyled
+by this work.
+
+**[?]**
+
+"Add to set" hands the candidate's text to the workbench as if the constructor had typed it. Slice 4 is not
+specified yet, so the function it calls, and what the workbench does with a text that holds spaces, are
+fixed when slice 4's section exists.
+
+---
+
+## 6. Stages
+
+**[SPEC]**
+
+The owner's order (Decision 9), one code writer at a time.
+
+| Stage | Built | Proved by |
+|---|---|---|
+| 1 Tools | `theme find` in the CLI; `CLIAdapter.theme_find` | The tests of section 3.5 <!-- docs-check: allow (planned by this spec, not built yet) --> |
+| 2 Harness and interface | `requirements-assistant.txt` and the README's install command; the status route; the turn route and its stream; the loop with `theme_report` and `theme_find`; the Assistant view; the panel's width | The two first tasks below; backend tests with a scripted stand-in for the model at the SDK's edge, for each case of sections 4.3 to 4.6; the status route with and without the package; view tests; a run in a real browser against the stand-in <!-- docs-check: allow (planned by this spec, not built yet) --> |
+| 3 Knowledge and the real chat | The six notes and their index; `read_note`; the system prompt; the four commands; sample theme tasks run with real credentials; the user-guide page; the API description | Each note's claims checked against its sources by a second reader; the sample transcripts read for any letter fact with no tool result behind it <!-- docs-check: allow (planned by this spec, not built yet) --> |
+
+The assistant's tests are skipped where the SDK is not installed, and the test workflow installs it on its
+Python 3.10 and later jobs.
+
+Stage 2 starts with two tasks, and nothing is built on what they check before they are done (Decision 33).
+
+1. A proof on the server `run.py` starts, reached through the dev server's proxy as the browser reaches it:
+   a `POST` answer arrives piece by piece; the backend finds out that the browser ended the request, and how
+   soon; another request is answered while a stream is open.
+2. One real turn against the API, run as a script, with `theme_report` and `theme_find` as its tools. It <!-- docs-check: allow (planned by this spec, not built yet) -->
+   needs the package and a key, it is one billed request, and it needs the owner's yes at the time. The
+   stand-in is then built to the shape this turn showed.
+
+If the proof fails, the question goes back to the owner before stage 2 goes on. The design to return to is
+in `docs/out-of-scope/assistant-turns-and-conversations-kept-by-the-backend.md`; rules 4 and 5 of section
+4.1, sections 4.3 to 4.5 and section 5 would change with it.
+
+**[?]**
+
+The notes are text, not code. They may be drafted beside stages 1 and 2 if the owner wants them sooner.
+
+---
+
+## 7. What this changes elsewhere, and what it leaves out
+
+**[SPEC]**
+
+The milestone-1 spec's row "5 Theme helpers" reads "Candidates by pattern, alternates of a needed length,
+theme size against the profile". When the assistant is built that row is rewritten to name this document,
+and its three items stand as follows.
+
+| The row's item | Here |
+|---|---|
+| Candidates by pattern | `theme find` searches around a word. Fixed-length patterns stay with the `pattern` command, which exists |
+| Alternates of a needed length | `theme find --length`, and the Repair command |
+| Theme size against the profile | Not in this document. The counts come from `theme report`; the limits come with the venue profile of slice 3, and the check that compares them is specified with that slice |
+
+Also changed when the stage that needs it is built: `docs/api/openapi.yaml` and `docs/api/API_REFERENCE.md`
+(the assistant's routes); the README's install section (the optional part and the command that installs it); the milestone-1 spec's row
+"Theme helpers are specified after the workbench is in use"; the roadmap's "Theme helpers" item.
+
+Left out of this document:
+
+- Letter checks per theme kind (hidden word, added or dropped letter, anagram). Added if the sample tasks
+  show the need.
+- Sound-alike search. It needs pronunciation data the project does not hold.
+- Saved conversations, and summarising or trimming a long one.
+- The same chat for the clue stage.
+- A second provider.
+- What the owner ruled out on 2026-12-13. Each has a note in `docs/out-of-scope/`, named in section 1.
+
+**[NOTE]**
+
+Costs and unknowns the owner should have in view. Each turn costs tokens on his account, and nothing has
+been measured. Chat answers vary, so the chat is judged on sample tasks while the tools are tested exactly.
+`broda.owl` states no licence, like the lists already shipped.
+
+**[?]**
+
+Not checked: that the server `run.py` starts sends a `POST` answer piece by piece, finds out when the
+browser ends the request, and answers another request meanwhile. Stop and the set strip depend on it. The
+first task of stage 2 checks it (section 6).
+
+---
+
+## 8. Changelog
+
+- 2026-12-13, Claude: 0.1.0, first text, from the design draft of the same day and the owner's rulings.
+- 2026-12-13, Claude: 0.1.1, after one review. A turn is remembered only when it ends normally; `theme find`
+  has its own reader rules and fuller fixtures; refusals, the stream's end, the width's range and the
+  proposals table are made definite; the milestone row's three items are placed.
+- 2026-12-13, Claude: 0.1.2, after a second reading by five agents, for what could be cut, and the owner's
+  "as your recommend" of 18:37. A turn is one request and the view holds the conversation; `theme find` no
+  longer reads the set or counts rows per label; a declined request is not run again; the key comes from the
+  environment only and the README names the install command; the width has no reset and no keyboard path;
+  stage 2 starts with the stream proof and the real turn. Proposal 34 is new.
+- 2026-12-13, Claude: 0.1.3, after one cold reading of 0.1.2, which found no ruling misrecorded. Decided
+  where 0.1.2 was silent: the model runs `theme_report` on every entry it proposes; a status covers the <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+  candidates of one call; rows are cut against the set their turn sent; `broda.owl` has a name in results;
+  the key's variable is named; a running tool is left to finish when a turn is stopped; the other controls
+  while a turn runs; refusals before the stream; unnamed stop reasons; the thirteenth tool request.
