@@ -62,16 +62,30 @@ fixed there: the phrase is deleted.
 
 **Slice 2's design check, 2026-12-13.** One fresh reviewer read `b11a4e5..f9d878a` (the plan excluded) against
 spec sections 1 and 4 at `d6e2299`, ran the slice's tests and drove the CLI by hand. No Critical or Important
-divergence; every row of Decisions 8 to 14 was matched to the line that satisfies it. Two Minor findings, both
-reproduced by the coordinating session and accepted, because `import-grid`, whose messages rows 2 to 6 follow,
-behaves the same, and through the backend Flask's own body parse answers first:
-- A file that is valid JSON but that Python's parser refuses (an integer of 5000 digits; arrays nested
-  100,000 deep) ends `theme report` with a traceback and return code 1, not the JSON refusal of row 3.
-- Python reads `NaN` and `Infinity`, which are not JSON, so `{"size": NaN}` is answered with row 6's size message
-  instead of row 3's `Invalid JSON`.
+divergence. It matched each row of Decisions 8 to 14 to a line of code; for row 7 it did not read the message,
+and the coordinating session did: `check_theme` raises Decision 3's message word for word. Two Minor findings,
+each run by the coordinating session on `theme report`, on `import-grid` and through `POST /api/theme/report`
+with the Flask test client:
+
+| Input | `theme report` and `import-grid` | `POST /api/theme/report` |
+|---|---|---|
+| `size` an integer of 5000 digits | a traceback, return code 1, no JSON; row 3 wants `Invalid JSON: <reason>` | 400, `INVALID_JSON`, from the body check |
+| a `theme` of arrays nested 100,000 deep | `theme report`: a traceback, return code 1 (`import-grid` not run) | 400, `INVALID_JSON`, from the body check |
+| `{"size": NaN}` (Python reads `NaN`; JSON has no such value) | row 6's `Invalid grid size: nan. Must be between 3 and 25.`, where row 3 would say `Invalid JSON` | 400, `INVALID_GRID`, the same message |
+
+Accepted by the coordinating session as its default, not ruled by the owner: `theme report` answers as
+`import-grid` does, whose messages rows 2 to 6 follow, and the route answers every case with a 400.
 
 The gate found nothing to fix in slice 2's code. Under "Gates" above, that makes it a candidate to drop; the
 owner decides.
+
+**Do the remaining slices' lines hold, 2026-12-13.** Yes, and in the same order: slice 2 touched nothing in
+`src/`, and the lines for slices 3 to 5 name no file. Three things for what follows. The sibling sweeps of
+slice 3 onward run after slices 1 and 2 are on `main`, which gained `cli/src/cli.py`, `docs/api/openapi.yaml`,
+`docs/api/API_REFERENCE.md` and backend test changes on 2026-12-13; the merge trial covers each of these files.
+Slice 4's spec section takes two inputs from slice 2: the backend's list load cleans theme words under another
+rule (section 4's note), and a title-only `theme` gets a report from the CLI while the interface does not take
+it as a set. Slice 3's next step is its values and their sources, shown to the owner before any task.
 
 **Slice 2 before its tasks, 2026-12-12.** The sibling sweep covered the commands `normalize` and `import-grid`
 and where theme words are cleaned today. It did not cover `clues check`, the command the theme report is
