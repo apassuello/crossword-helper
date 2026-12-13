@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.3** · Claude with Arthur Passuello · 2026-12-13 · status: proposed by Claude, except where the
+**Version 0.1.4** · Claude with Arthur Passuello · 2026-12-13 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -36,7 +36,7 @@ after it is reviewed, when the assistant is next to be built.
 **[SPEC]**
 
 Ruled by the owner on 2026-12-13: Decisions 1 to 4 at 15:20 and 15:27, Decisions 5 to 10 at 17:25, and the decisions
-of the second table at 18:37. "What it beat" names the other options he was shown; "not recorded" means the
+of the second and third tables at 18:37 and 19:48. "What it beat" names the other options he was shown; "not recorded" means the
 record of that exchange does not name them.
 
 | # | Matter | The owner's words | What it beat |
@@ -72,6 +72,17 @@ A number below 25 is a proposal of version 0.1.1 that he ruled on; the others ar
 | 32 | A `theme find` result has no count per label, and a note being read is reported as a tool event | The count per label and the note event of version 0.1.1 |
 | 33 | Stage 2 starts with a proof of the stream on the project's own server and with one real turn against the API | The real turn at the end of stage 2 |
 
+At 19:48 the owner answered five questions, each put to him with its options. His words are quoted in full.
+The matter and the options are in Claude's words.
+
+| # | Matter | The owner's words | What it beat |
+|---|---|---|---|
+| 11 | `theme find` gets an HTTP route in its first cut, with its API description and its tests, though nothing in the browser calls it yet | "1. b" | No route until a screen needs one, which Claude had proposed and recommended (`docs/out-of-scope/theme-find-without-a-route.md`) |
+| 15 | The model is `claude-opus-5-5`, set in one place in the backend | "2. a" | `claude-sonnet-5-5` first, at half the price |
+| 18 | Only a turn that ends normally is remembered: the view takes the conversation only from a turn that ends with `end`. A turn that is stopped, fails, is declined or is cut off stays on screen, marked as not remembered, and its typed message returns to the input. Such a turn loses the tool work it did, and asking again pays for it again | "5. a" | Keeping a turn that ended early, cut back to its last finished step (`docs/out-of-scope/remembering-a-turn-that-ended-early.md`) |
+| 21 | The chat searches `broda.owl` as well as the lists selected for autofill | "3. a" | `broda.owl` alone (`docs/out-of-scope/assistant-searching-the-phrase-list-alone.md`) |
+| 35 | Expand has no stated limit: this document does not rule on whether the model proposes ideas when it expands | "4. c - I don't care if the model ends up doing that, I want us to focus on making sure it does the others things we want it to do. This is a non-issue." | A stated limit, that Expand proposes no ideas, which was proposal 34 of version 0.1.3; no Expand command (`docs/out-of-scope/theme-idea-finding.md`) |
+
 **[NOTE]**
 
 The Python the owner asked for in Decision 5 was already on his machine: `python3` on his path and the
@@ -87,16 +98,11 @@ this document. Each row is one choice.
 
 | # | Proposal | Why, and what the other choice is |
 |---|---|---|
-| 11 | `theme find` gets a CLI command and an adapter method, and no HTTP route in the first cut | Only the chat's tool calls it, and tools call the adapter. The project's rule "never skip a layer" orders the layers for something the browser calls; here the browser reaches it through the chat, and the CLI and adapter layers are both there. The other choice is a route now, with its API description and tests, that nothing in the browser calls. The design draft had one |
 | 12 | `theme find` labels an entry that is exactly the word as `exact` | It answers "is it in the lists" without another tool. The other choice is two labels and no way to ask that |
 | 13 | `theme find` folds entries with the same grid form into one row | Otherwise most phrases appear twice: spaced from `broda.owl`, run together from another list. The other choice is one row per list line |
-| 15 | The model is `claude-opus-5-5`, set in one place in the backend | The current default in Anthropic's guidance |
-| 18 | Only a turn that ends normally is remembered: the view takes the conversation only from a turn that ends with `end`. A turn that is stopped, fails, is declined or is cut off stays on screen, marked as not remembered, and its typed message returns to the input | The conversation the view holds is then always one the API accepts. The other choice keeps half-finished turns and repairs them, which is more to get wrong. The cost: a turn that ends on its length limit or on its limit of tool rounds loses the tool work it did, and asking again pays for it again |
 | 19 | A candidate row has "Add to set" and no Copy action | Decision 6 puts the workbench first. How the set takes the candidate is fixed with slice 4's section |
-| 21 | The chat always searches `broda.owl` as well as the lists selected for autofill | It is the only shipped list that keeps word boundaries, which is what makes a whole-word match possible. The other choice is to search it only when selected, which needs it to be selectable first. A third choice is to search `broda.owl` alone, which would remove the `wordlists` field of a turn; the owner was shown it on 2026-12-13 and has not ruled |
 | 22 | The view has four command buttons: Expand, Repair, Check, Prune | One per sub-task that has a method in the craft sources (section 4.6) |
 | 23 | A conversation has no length limit of its own. When the API refuses one for length, the turn fails with a message that says to start a new one | The first cut does not summarise or trim |
-| 34 | Expand takes the constructor's word or category as the settled idea and proposes entries for it. It proposes no ideas | Decision 1 drops help with finding the idea, and version 0.1.1 did not say where Expand stops. The other choices are no Expand command, or no stated limit. Added in version 0.1.2 |
 
 ---
 
@@ -258,15 +264,24 @@ that applies decides.
 | `--at` is not `start`, `end` or `any`; a `--length` is not a whole number from 3 to 21; `--max-results` is not a whole number above 0 | `INVALID_OPTION` |
 | No `-w` is given, or a list file is missing or cannot be read | `INVALID_WORDLIST` |
 
-### 3.5 Adapter and tests
+### 3.5 Adapter, route and tests
 
 `CLIAdapter.theme_find(word, wordlist_paths, *, at="any", lengths=(), max_results=None)` runs the command <!-- docs-check: allow (planned by this spec, not built yet) -->
 and returns the parsed object for exit 0 and exit 1 alike, as `theme_report` does. Unreadable output raises, <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
 and the 60-second limit applies, both as for `theme_report`. <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
 
+`POST /api/theme/find` reads `word` and `wordlists`, and `at`, `lengths` and `max_results` when they are <!-- docs-check: allow (planned by this spec, not built yet) -->
+given, and answers 200 with the command's object (Decision 11). `wordlists` is read as the fill routes read
+that field. The route searches the lists the chat's tool searches (section 4.3) and names them in its
+answer as section 4.6 says: one function serves both. A refusal by the command is answered 400 with the
+command's code, an unknown list name 400 `UNKNOWN_WORDLIST`, a run over the limit 504 `TIMEOUT` and
+anything else 500 `INTERNAL_ERROR`, as `/api/theme/report` answers. No function in `src/api/` calls the
+route in this document's work: it is there for the first screen that needs it.
+
 CLI tests hold every row of the four tables above, on small list files, plus two rows read from
 `broda.owl`: one plain entry and one quoted entry that holds a comma. For the adapter, one test of the
-arguments the command accepts and one that runs the real subprocess.
+arguments the command accepts and one that runs the real subprocess. For the route, one test of each
+answer it can give.
 
 ---
 
@@ -436,15 +451,13 @@ copied from a source. The system prompt carries the index: each note's name and 
 
 A command is a preset message kept beside the notes. The view sends its `id`, with the input's text as
 `message` when there is any; the backend puts the command's text, then the message, in the conversation.
-The view disables a command button while what it needs is missing.
+The view disables a command button while what it needs is missing. The Expand command's text sets no limit
+on what the model may propose (Decision 35). Decision 1 means that nothing is built for finding the idea.
 
 **[?]**
 
 A source the notes need may be missing from `docs/resources/SOURCES.md`: the three books were not found in
 it on 2026-12-13. The notes task adds any missing source to the register before citing it.
-
-Proposal 34: Expand takes the constructor's word or category as the settled idea and proposes entries for
-it. Its command text and its note say that it proposes no ideas (Decision 1).
 
 ---
 
@@ -508,7 +521,7 @@ The owner's order (Decision 9), one code writer at a time.
 
 | Stage | Built | Proved by |
 |---|---|---|
-| 1 Tools | `theme find` in the CLI; `CLIAdapter.theme_find` | The tests of section 3.5 <!-- docs-check: allow (planned by this spec, not built yet) --> |
+| 1 Tools | `theme find` in the CLI; `CLIAdapter.theme_find`; the `theme find` route and its API description | The tests of section 3.5 <!-- docs-check: allow (planned by this spec, not built yet) --> |
 | 2 Harness and interface | `requirements-assistant.txt` and the README's install command; the status route; the turn route and its stream; the loop with `theme_report` and `theme_find`; the Assistant view; the panel's width | The two first tasks below; backend tests with a scripted stand-in for the model at the SDK's edge, for each case of sections 4.3 to 4.6; the status route with and without the package; view tests; a run in a real browser against the stand-in <!-- docs-check: allow (planned by this spec, not built yet) --> |
 | 3 Knowledge and the real chat | The six notes and their index; `read_note`; the system prompt; the four commands; sample theme tasks run with real credentials; the user-guide page; the API description | Each note's claims checked against its sources by a second reader; the sample transcripts read for any letter fact with no tool result behind it <!-- docs-check: allow (planned by this spec, not built yet) --> |
 
@@ -549,7 +562,8 @@ and its three items stand as follows.
 | Theme size against the profile | Not in this document. The counts come from `theme report`; the limits come with the venue profile of slice 3, and the check that compares them is specified with that slice |
 
 Also changed when the stage that needs it is built: `docs/api/openapi.yaml` and `docs/api/API_REFERENCE.md`
-(the assistant's routes); the README's install section (the optional part and the command that installs it); the milestone-1 spec's row
+(the `theme find` route with stage 1, the assistant's routes as section 6 places them); the README's
+install section (the optional part and the command that installs it); the milestone-1 spec's row
 "Theme helpers are specified after the workbench is in use"; the roadmap's "Theme helpers" item.
 
 Left out of this document:
@@ -592,3 +606,6 @@ first task of stage 2 checks it (section 6).
   candidates of one call; rows are cut against the set their turn sent; `broda.owl` has a name in results;
   the key's variable is named; a running tool is left to finish when a turn is stopped; the other controls
   while a turn runs; refusals before the stream; unnamed stop reasons; the thirteenth tool request.
+- 2026-12-13, Claude: 0.1.4, on the owner's five answers of 19:48. `theme find` gets a route in stage 1;
+  the model, the lists the chat searches and the rule on a turn that ends early stand as they were
+  proposed; Expand has no stated limit, and proposal 34 is withdrawn.
