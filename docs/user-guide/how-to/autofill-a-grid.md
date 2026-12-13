@@ -72,9 +72,7 @@ like any run instead [?].
 If you change the grid while a run is paused, `Resume` is greyed out with a note: a resumed run would not
 see your changes. Click `Discard` and start a new run instead [?].
 
-![Autofill running: the grid paused, a progress bar and a Cancel button](../images/autofill-running.png)
-
-*This picture was taken before `Pause` was added; the panel now shows `Pause` beside `Cancel`.*
+![Autofill running: the grid paused, a progress bar, and Pause and Cancel buttons](../images/autofill-running.png)
 
 ### 3. Read the result
 
