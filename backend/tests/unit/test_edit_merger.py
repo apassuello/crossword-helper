@@ -377,6 +377,31 @@ class TestMergeEdits:
 
         assert result.domains[across] == ["A" * GRID_SIZE]
 
+    def test_merge_raises_when_a_replaced_word_empties_a_crossing_domain(self):
+        """The ValueError path for a REPLACED word (review of #157, 2026-12-12): row 0 is
+        already filled and the user overwrites it, so its across slot lands in
+        `modified_slots`, not `filled_slots`. Every down slot's saved domain holds only
+        words that start with the old letter 'B', so the new 'A' empties them."""
+        saved = _make_grid_dict(letters=_fill_row(0, "B" * GRID_SIZE))
+        slots, sid_map = _make_slot_list_and_id_map(saved)
+        across = _find_slot_id(slots, sid_map, 0, 0, "across")
+        down = _find_slot_id(slots, sid_map, 0, 0, "down")
+        domains = {idx: ["B" * slot["length"]] for idx, slot in enumerate(slots)}
+        state = self._build_state_with_domains(saved, domains=domains)
+        edited = _make_grid_dict(letters=_fill_row(0, "A" * GRID_SIZE))
+
+        changes = self.merger._detect_changes(
+            Grid.from_dict(saved, strict_size=False),
+            Grid.from_dict(edited, strict_size=False),
+            state.slot_list,
+            state.slot_id_map,
+        )
+        assert across in changes.modified_slots and across not in changes.filled_slots
+        assert down not in changes.modified_slots
+
+        with pytest.raises(ValueError, match="unsolvable"):
+            self.merger.merge_edits(state, edited)
+
     def test_merge_updates_used_words(self):
         """New words from filled slots appear in used_words."""
         grid_dict = _make_grid_dict()
