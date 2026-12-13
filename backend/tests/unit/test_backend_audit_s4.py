@@ -624,3 +624,23 @@ def test_search_skips_a_mis_encoded_list_and_warns_naming_it(client, wl_dir, cap
     assert r.get_json()["results"] == [{"word": "APPLE", "sources": ["core/shipped", "custom/t1"]}]
     logged = " ".join(rec.getMessage() for rec in caplog.records if rec.levelname == "WARNING")
     assert "custom/badenc" in logged
+
+
+def test_search_skips_a_list_whose_load_raises_valueerror_and_warns(client, wl_dir, caplog, monkeypatch):
+    from backend.api import wordlist_routes
+
+    manager = wordlist_routes.wordlist_manager
+    real_load = manager.load
+
+    def load(name):
+        if name == "custom/t1":
+            raise ValueError("a malformed line")
+        return real_load(name)
+
+    monkeypatch.setattr(manager, "load", load)
+    with caplog.at_level("WARNING", logger="backend.data.wordlist_manager"):
+        r = client.post("/api/wordlists/search", json={"pattern": "APP?E"})
+    assert r.status_code == 200
+    assert r.get_json()["results"] == [{"word": "APPLE", "sources": ["core/shipped"]}]
+    logged = " ".join(rec.getMessage() for rec in caplog.records if rec.levelname == "WARNING")
+    assert "custom/t1" in logged

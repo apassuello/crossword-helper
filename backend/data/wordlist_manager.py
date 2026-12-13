@@ -280,10 +280,10 @@ class WordListManager:
             List of (word, source_wordlist) tuples
 
         A list that is missing, or that ``path_for`` refuses, is skipped. So is
-        a list that cannot be read or decoded (``load`` raises ``OSError`` or
-        ``UnicodeDecodeError``), but with a warning naming it: one bad custom
-        list must not turn a search over all lists into a 500, and must not
-        vanish from it without a trace.
+        a list that ``load`` cannot read, decode or parse (``OSError`` or
+        ``ValueError``, which covers ``UnicodeDecodeError``), but with a warning
+        naming it: one bad custom list must not turn a search over all lists
+        into a 500, and must not vanish from it without a trace.
         """
         if wordlists is None:
             wordlists = self.list_available()
@@ -301,7 +301,7 @@ class WordListManager:
                 words = self.load(wordlist_name)
             except FileNotFoundError:
                 continue
-            except (OSError, UnicodeDecodeError) as exc:
+            except (OSError, ValueError) as exc:
                 logger.warning("Skipping wordlist %r in search: %s", wordlist_name, exc)
                 continue
             for word in words:
