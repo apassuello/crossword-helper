@@ -609,3 +609,18 @@ def test_resolver_treats_a_path_on_another_drive_as_outside(tmp_path, monkeypatc
 
     monkeypatch.setattr(os.path, "commonpath", other_drive)
     assert resolve_wordlist_paths_strict(["core/real"], data_dir) == ([], ["core/real"])
+
+
+# 2026-12-13 fix-diff review of PR 161: search_pattern caught every ValueError,
+# so a mis-encoded list (UnicodeDecodeError is one) vanished from a search with
+# no trace -----------------------------------------------------------------------
+
+
+def test_search_skips_a_mis_encoded_list_and_warns_naming_it(client, wl_dir, caplog):
+    (wl_dir / "custom" / "badenc.txt").write_bytes(b"APPLE\n\xff\xfe\xfa\n")
+    with caplog.at_level("WARNING", logger="backend.data.wordlist_manager"):
+        r = client.post("/api/wordlists/search", json={"pattern": "APP?E"})
+    assert r.status_code == 200
+    assert r.get_json()["results"] == [{"word": "APPLE", "sources": ["core/shipped", "custom/t1"]}]
+    logged = " ".join(rec.getMessage() for rec in caplog.records if rec.levelname == "WARNING")
+    assert "custom/badenc" in logged

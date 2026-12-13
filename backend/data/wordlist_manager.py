@@ -7,12 +7,15 @@ categories, metadata, and advanced operations.
 """
 
 import json
+import logging
 import os
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend.core.wordlist_reader import line_key, read_wordlist_words_ordered
+
+logger = logging.getLogger(__name__)
 
 
 def _written_line(text: str) -> str:
@@ -276,7 +279,11 @@ class WordListManager:
         Returns:
             List of (word, source_wordlist) tuples
 
-        A list that is missing, or that ``path_for`` refuses, is skipped.
+        A list that is missing, or that ``path_for`` refuses, is skipped. So is
+        a list that cannot be read or decoded (``load`` raises ``OSError`` or
+        ``UnicodeDecodeError``), but with a warning naming it: one bad custom
+        list must not turn a search over all lists into a 500, and must not
+        vanish from it without a trace.
         """
         if wordlists is None:
             wordlists = self.list_available()
@@ -287,16 +294,23 @@ class WordListManager:
 
         for wordlist_name in wordlists:
             try:
+                self.path_for(wordlist_name)
+            except ValueError:
+                continue  # a name path_for refuses names no list
+            try:
                 words = self.load(wordlist_name)
-                for word in words:
-                    if len(word) != pattern_len:
-                        continue
-
-                    # Check pattern match
-                    if all(p == "?" or p == w for p, w in zip(pattern_upper, word)):
-                        results.append((word, wordlist_name))
-            except (FileNotFoundError, ValueError):
+            except FileNotFoundError:
                 continue
+            except (OSError, UnicodeDecodeError) as exc:
+                logger.warning("Skipping wordlist %r in search: %s", wordlist_name, exc)
+                continue
+            for word in words:
+                if len(word) != pattern_len:
+                    continue
+
+                # Check pattern match
+                if all(p == "?" or p == w for p, w in zip(pattern_upper, word)):
+                    results.append((word, wordlist_name))
 
         return results
 
