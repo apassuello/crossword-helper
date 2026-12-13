@@ -57,7 +57,21 @@ The files the reviewer did not read have had this slice's own review agents only
 **Task 5's held Minor, 2026-12-13.** REVIEW's one Minor, confirmed by the coordinating session: the `400`
 description of `/theme/report` in `docs/api/openapi.yaml` names "a `theme` that is not an object" among the
 `INVALID_GRID` refusals, while the CLI answers it `INVALID_THEME` (Decision 13, row 7) and
-`test_null_theme_is_a_400_invalid_theme` pins that. Held for the slice-end design check, under the protocol.
+`test_null_theme_is_a_400_invalid_theme` pins that. Held for the slice-end design check, under the protocol, and
+fixed there: the phrase is deleted.
+
+**Slice 2's design check, 2026-12-13.** One fresh reviewer read `b11a4e5..f9d878a` (the plan excluded) against
+spec sections 1 and 4 at `d6e2299`, ran the slice's tests and drove the CLI by hand. No Critical or Important
+divergence; every row of Decisions 8 to 14 was matched to the line that satisfies it. Two Minor findings, both
+reproduced by the coordinating session and accepted, because `import-grid`, whose messages rows 2 to 6 follow,
+behaves the same, and through the backend Flask's own body parse answers first:
+- A file that is valid JSON but that Python's parser refuses (an integer of 5000 digits; arrays nested
+  100,000 deep) ends `theme report` with a traceback and return code 1, not the JSON refusal of row 3.
+- Python reads `NaN` and `Infinity`, which are not JSON, so `{"size": NaN}` is answered with row 6's size message
+  instead of row 3's `Invalid JSON`.
+
+The gate found nothing to fix in slice 2's code. Under "Gates" above, that makes it a candidate to drop; the
+owner decides.
 
 **Slice 2 before its tasks, 2026-12-12.** The sibling sweep covered the commands `normalize` and `import-grid`
 and where theme words are cleaned today. It did not cover `clues check`, the command the theme report is

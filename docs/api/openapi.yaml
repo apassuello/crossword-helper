@@ -907,7 +907,7 @@ paths:
           description: |
             Bad request. Code `INVALID_THEME` when the CLI refuses the theme,
             `INVALID_GRID` when it refuses anything else (a missing or invalid
-            `size`, a `theme` that is not an object), each with the CLI's
+            `size`), each with the CLI's
             message; plus the content-type, JSON and empty-body codes.
           content:
             application/json:
