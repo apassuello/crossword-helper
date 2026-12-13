@@ -143,7 +143,7 @@ collapse_path() {
 check_cited_paths() {
   local exts='py|sh|js|jsx|mjs|ts|tsx|yml|yaml|ini|cfg|toml'
   local anchor="^[A-Za-z0-9_./-]+\\.($exts)\$"
-  local f line span inner resolved
+  local f line span inner resolved rel top
   for f in "$@"; do
     if [[ "$f" =~ $PREDICATE_EXCLUDE ]]; then continue; fi
     while IFS= read -r line; do
@@ -157,15 +157,35 @@ check_cited_paths() {
           # directories are wrong -- a moved file -- no longer passes because
           # its filename survives somewhere else.
           inner="${inner#./}"
-          # An absolute path names a machine, not a tracked file: nothing
-          # here can decide it, so it is not checked. A `../` citation is
-          # resolved from the citing doc's directory and must then name a
-          # tracked file exactly; one that climbs out of the repo is dead.
-          # Both used to reach git ls-files as given, which refuses a
-          # pathspec outside the repository, and the refusal read as DEAD
-          # PATH (2026-12-12 review of PR 155).
+          # A `/`-led citation is either repo-rooted (`/cli/src/x.py`: its
+          # first segment is a top-level entry tracked in this repo) or a
+          # machine path (`/Users/...`, `/tmp/...`). A repo-rooted one is
+          # checked as the repo path with the leading `/` removed and must
+          # name a tracked file exactly; a machine path names no tracked
+          # file, nothing here can decide it, and it is skipped. A `../`
+          # citation is resolved from the citing doc's directory and must
+          # then name a tracked file exactly; one that climbs out of the
+          # repo is dead. Both used to reach git ls-files as given, which
+          # refuses a pathspec outside the repository, and the refusal read
+          # as DEAD PATH (2026-12-12 review of PR 155). Skipping every
+          # `/`-led citation, as the first fix did, also skipped the
+          # repo-rooted ones that main checked by basename.
           case "$inner" in
-            /*) continue ;;
+            /*)
+              rel="${inner#/}"
+              top="${rel%%/*}"
+              if [ -z "$top" ] \
+                 || [ -z "$(git --literal-pathspecs ls-files -- "$top" 2>/dev/null)" ]; then
+                continue
+              fi
+              if resolved=$(collapse_path "$rel") \
+                 && [ -n "$(git ls-files -- "$resolved" 2>/dev/null)" ]; then
+                continue
+              fi
+              echo "  DEAD PATH  $f: ${resolved:-$rel}"
+              echo "deadpath" >> "$MARKER"
+              continue
+              ;;
             ../*)
               if resolved=$(collapse_path "$(dirname -- "$f")/$inner") \
                  && [ -n "$(git ls-files -- "$resolved" 2>/dev/null)" ]; then
@@ -389,7 +409,9 @@ run_selftest_doc_relative() {
 Doc-relative citation that resolves: `../../cli/src/fill/autofill.py`
 Doc-relative citation that does not: `../cli/src/fill/autofill.py`
 Doc-relative citation that leaves the repo: `../../../outside_the_repo.py`
-Absolute path, a machine path rather than a citation of a tracked file: `/tmp/probe.py`
+Machine path (first segment is no tracked top-level entry), skipped: `/tmp/probe.py`
+Repo-rooted citation that resolves: `/cli/src/fill/autofill.py`
+Repo-rooted citation that does not: `/cli/src/fill/no_such_module_xyz.py`
 [link that resolves](DEVELOPMENT.md)
 [link through ..](../../README.md)
 [glob that matches tracked files](*.md)
@@ -399,19 +421,21 @@ FIXTURE
   : > "$MARKER"
   out=$( { check_cited_paths "$fixture"; check_links "$fixture"; } 2>&1 )
   flagged=$(grep -c . "$MARKER")
-  if [ "$flagged" -ne 4 ] \
+  if [ "$flagged" -ne 5 ] \
      || ! grep -q 'DEAD PATH.*: docs/cli/src/fill/autofill.py$' <<< "$out" \
      || grep -q 'DEAD PATH.*: \.\./\.\./cli/src/fill/autofill.py$' <<< "$out" \
      || ! grep -q 'DEAD PATH.*outside_the_repo.py' <<< "$out" \
      || grep -q 'DEAD PATH.*/tmp/probe.py' <<< "$out" \
+     || ! grep -q 'DEAD PATH.*: cli/src/fill/no_such_module_xyz.py$' <<< "$out" \
+     || grep -q 'DEAD PATH.*: cli/src/fill/autofill.py$' <<< "$out" \
      || ! grep -q 'DEAD LINK.*-> \*\.md$' <<< "$out" \
      || ! grep -q 'DEAD LINK.*-> DEVELOPMENT\.\[m\]d$' <<< "$out"; then
-    echo "SELFTEST FAILED: expected 4 flags (a ../ citation that misses, one that leaves the repo, two glob links); got $flagged"
+    echo "SELFTEST FAILED: expected 5 flags (a ../ citation that misses, one that leaves the repo, a dead repo-rooted one, two glob links); got $flagged"
     echo "--- output ---"
     printf '%s\n' "$out"
     rc=1
   else
-    echo "SELFTEST OK: doc-relative citations and links resolve from their doc; glob links and citations outside the repo flag; absolute paths are skipped"
+    echo "SELFTEST OK: doc-relative citations and links resolve from their doc; glob links, citations outside the repo and dead repo-rooted citations flag; machine paths are skipped"
   fi
   return $rc
 }
