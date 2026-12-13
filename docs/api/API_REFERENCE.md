@@ -31,7 +31,9 @@ own classes (ARCHITECTURE.md lists these as known deviations); and the pause/res
 (`/fill/pause`, `/fill/cancel`, `/fill/resume`, `/fill/state/{task_id}`, `/fill/states`,
 `/fill/states/cleanup`, `/fill/edit-summary`), which import the CLI's `PauseController` and
 `StateManager` to read and write the flag and state files directly; `/fill/resume` then runs the
-fill through `CLIAdapter.fill_with_resume`. There is no database and no authentication layer —
+fill through `CLIAdapter.fill_with_resume`; and the progress-tracker routes (`/progress/{task_id}`,
+`/progress/start`, `/progress/{task_id}/update`), which keep one in-memory queue per task
+(`progress_queues` in `backend/api/progress_routes.py`) and never reach the CLI. There is no database and no authentication layer —
 see [ARCHITECTURE.md](../ARCHITECTURE.md) for the full picture.
 
 **[SPEC]**
