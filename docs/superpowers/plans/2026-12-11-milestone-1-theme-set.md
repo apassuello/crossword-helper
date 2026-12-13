@@ -777,3 +777,88 @@ git add backend/core/cli_adapter.py backend/api/theme_routes.py docs/api/openapi
 git diff --cached --stat
 git commit -m "feat(backend): pass the theme report through an adapter method and a route"
 ```
+
+---
+
+## Before the merge: the theme set has one owner in the interface
+
+The simplification pass of 2026-12-13 over the branch found the Theme panel holding the word list twice (its
+own `ownWords` beside the document's set) and guarding against stale answers four ways (a keyed suggestion
+state, `wordsKeyRef`, `requestedKeyRef`, a request counter), because the list could change under a mounted
+panel. Slice 4 builds candidate entry, pruning and marking on this state. Owner, 2026-12-13: "Let's fix 1. in
+this branch. Then we can merge", where "1." was that finding (the pass's items 2 and 3).
+
+Not fixed here, the same pass's other root: a grid document has no single representation in the CLI, so a new
+top-level field is added by hand to `CARRIED_KEYS`, `read_grid_document` and `write_grid_document`, and "key
+absent" against "key holds null" is solved twice, by `NULL_CLUES` in `clues.py` and `NO_THEME` in
+`grid_file.py`. Milestone 1's later slices add keys inside `theme`, not new top-level fields, so it is debt
+until the first proposal of another top-level field; that proposal starts here. Not filed as an issue.
+
+### Task 6: The Theme panel shows the document's set, and remounts with the document
+
+**Spec:** section 3, Decision 6, and the ruled "A list load that answers after the document was replaced is
+dropped". No spec sentence changes: this task changes how the interface meets Decision 6, not what it does.
+
+**The design, decided by the coordinating session** (the worker does not reopen it):
+- `src/App.jsx` gives the panel `key={docEpoch}`, as it does the Clues panel. All three outside writes of the
+  set (Open saved, New grid, import) call `replaceDocument()`, which bumps `docEpoch`; the fourth write is the
+  panel's own load. So within one mount the words change only through the panel's own load, and a
+  replacement is the lifecycle a close and reopen already has.
+- The panel is controlled: `themeWords` and `onThemeLoad` are required. `ownWords`, `fromDocument`, their
+  branches and the JSDoc sentence "Without `themeWords` the panel keeps its own list" go.
+- `wordsKey`, `wordsKeyRef`, the keyed `suggestionState` (back to a plain suggestions state),
+  `requestedKeyRef`, the check `requestKey !== wordsKeyRef.current` and the effect on `[wordsKey, fromDocument]`
+  go. In their place one mount effect: a non-empty set is analysed with `analyzePlacements(themeWords,
+  { silent: true })`; an empty set sends nothing.
+- The existing unmount cleanup (the effect that clears `mountedRef`) also bumps `requestTokenRef`, so an
+  analysis answer that arrives after the panel unmounted, success or error, shows nothing. This keeps today's
+  behaviour across a replacement (today the mounted panel's words check drops it) and also silences a closed
+  panel's late toasts, which today still fire: the one change a user could see, taken as the default.
+- `src/main.jsx` runs under `React.StrictMode`, so in development the mount effect runs twice; the token bump
+  in the cleanup between the two runs drops the first answer. One visible result, not two.
+- Rejected: analysing only from an effect and dropping the load's own analysis. It moves the load's overlay
+  and toasts, which a user would see.
+
+**Must not change**, each with its pin today (from the 2026-12-13 test inventory):
+
+| Behaviour | Pinned today |
+|---|---|
+| A load shows the loading overlay, then `Loaded N theme words`, then `Found placement suggestions for N words!` | the second toast only, `ThemeWordsPanel.test.jsx`; overlay and first toast unpinned |
+| A set present at mount is analysed once, silently: no overlay, no success toast | the request, at App level in `App.themeSave.test.jsx`; the silence unpinned |
+| An empty set sends no request | App level only |
+| A refused load (`onThemeLoad` returns `false`) toasts nothing of its own and sends no analysis | App level, indirect |
+| The old set's suggestions never show under new words | App level only |
+| The grid-change refetch (debounced, silent) | panel level, many tests |
+| An analysis answer after a replacement or a close shows nothing | unpinned; fails on today's code for a close |
+
+**Files:**
+- Modify: `src/components/ThemeWordsPanel.jsx`, `src/App.jsx` (the `key` only)
+- Test: `src/__tests__/components/ThemeWordsPanel.test.jsx`. Every mount passes no `themeWords` today and
+  fills the list by uploading, so the file gets a host that holds the set in state and passes `themeWords`
+  and `onThemeLoad`; no test there rerenders with a changed `themeWords`
+- Test: create `src/__tests__/App.themePanelRemount.test.jsx` for App-level pins the panel file cannot hold <!-- docs-check: allow (this task creates it) -->
+
+**Leaves alone:** `src/__tests__/App.themeSave.test.jsx` (it must pass with an empty `git diff`); the upload's
+own toasts and single Apply's error toast after an unmount (the same instance shows them today across a
+replacement, so keying changes nothing there); the pass's items 4 and 5; `cli/` and `backend/`.
+
+- [ ] **Step 1: The test commit.** The host above, every mount moved to it, and a pin for each unpinned row
+  of the table. Every test passes on today's source except the last row's close case, which fails at its
+  own assertion: that failure is this task's RED.
+- [ ] **Step 2: Run them.** `npx vitest run src/__tests__/components/ThemeWordsPanel.test.jsx
+  src/__tests__/App.themeSave.test.jsx src/__tests__/App.themePanelRemount.test.jsx`: the one expected
+  failure, and no other. <!-- docs-check: allow (this task creates it) -->
+- [ ] **Step 3: Implement** the design above.
+- [ ] **Step 4: Run, then prove.** Step 2's command: return code 0. `npx vitest run` and `npm run build`, each
+  return code 0. `git diff <base> -- src/__tests__/App.themeSave.test.jsx` empty. `git grep -nE
+  'ownWords|fromDocument|requestedKeyRef|wordsKeyRef' -- src` empty. Then introduce each defect, confirm the
+  named test fails at its own assertion, and restore:
+
+  | Defect | The test that must fail |
+  |---|---|
+  | `key={docEpoch}` removed from the panel's mount | an App-level test of a set arriving while the panel is open (New grid or Open saved) |
+  | The token bump removed from the unmount cleanup | the pin of an analysis answer after a close |
+  | The mount effect analyses an empty set too | the pin that an empty set sends no request |
+
+  Then `scripts/docs-check.sh`: return code 0.
+- [ ] **Step 5: Commit.** At least two commits under the protocol: the test commit, then the source.
