@@ -330,3 +330,112 @@ def test_fill_resume_of_a_full_grid_writes_output(tmp_path, json_flag):
 
     assert result.exit_code == 0, result.output
     assert json.loads(out.read_text())["grid"] == rows
+
+
+# --- fill --resume takes the recorded algorithm when -a is omitted (#163) ------
+
+_ENGINE_FILLS = {
+    "beam": "cli.src.fill.beam_search.orchestrator.BeamSearchOrchestrator.fill",
+    "repair": "cli.src.fill.iterative_repair.IterativeRepair.fill",
+    "hybrid": "cli.src.fill.hybrid_autofill.HybridAutofill.fill",
+}
+
+
+@pytest.fixture
+def paused_state(tmp_path):
+    """Write the state a paused beam or hybrid fill leaves, with the real writer."""
+    wordlist = tmp_path / "w.txt"
+    wordlist.write_text("CAT\nBAT\nACE\n")
+    grid = Grid.from_dict({"size": 5, "grid": [["."] * 5 for _ in range(5)]}, strict_size=False)
+
+    def write(algorithm):
+        return _save_degenerate_pause_state(
+            StateManager(storage_dir=tmp_path / "in"),
+            "tp",
+            grid,
+            algorithm=algorithm,
+            slots_filled=0,
+            total_slots=len(grid.get_word_slots()),
+            wordlists=[str(wordlist)],
+            min_score=0,
+            timeout=30,
+            clues_carry={},
+        )
+
+    return tmp_path, grid, write
+
+
+def _fill_resume(tmp_path, state_file, *extra):
+    return CliRunner().invoke(
+        cli,
+        ["fill", "--resume", str(state_file), "-t", "30", "--allow-nonstandard", "-o", str(tmp_path / "out.json")]
+        + ["--state-dir", str(tmp_path / "state"), "--pause-flag-dir", str(tmp_path / "flags")]
+        + list(extra),
+    )
+
+
+def _spy_engines(monkeypatch, grid):
+    ran = []
+    for name, target in _ENGINE_FILLS.items():
+
+        def fake_fill(self, *args, _name=name, **kwargs):
+            ran.append(_name)
+            return FillResult(
+                success=False,
+                grid=grid.clone(),
+                time_elapsed=0.1,
+                slots_filled=0,
+                total_slots=len(grid.get_word_slots()),
+                problematic_slots=[],
+                iterations=1,
+            )
+
+        monkeypatch.setattr(target, fake_fill)
+    return ran
+
+
+@pytest.mark.parametrize("recorded", ["beam", "hybrid"])
+def test_fill_resume_without_a_runs_the_recorded_algorithm(paused_state, monkeypatch, recorded):
+    """#163: `fill --resume` with no -a used to re-seed with repair, fill's -a default."""
+    tmp_path, grid, write = paused_state
+    state_file = write(recorded)
+    ran = _spy_engines(monkeypatch, grid)
+
+    result = _fill_resume(tmp_path, state_file)
+
+    assert result.exit_code == 0, result.output
+    assert ran == [recorded]
+    assert f"Algorithm: {recorded} (" in result.output
+
+
+def test_fill_resume_with_an_explicit_a_still_wins(paused_state, monkeypatch):
+    tmp_path, grid, write = paused_state
+    state_file = write("beam")
+    ran = _spy_engines(monkeypatch, grid)
+
+    # -a repair is fill's default value, given explicitly: the parameter source, not
+    # the value, is what separates it from an omitted -a.
+    result = _fill_resume(tmp_path, state_file, "-a", "repair")
+
+    assert result.exit_code == 0, result.output
+    assert ran == ["repair"]
+
+
+@pytest.mark.parametrize("recorded", [None, "csp", "BEAM"])
+def test_fill_resume_ignores_a_record_that_is_not_a_fill_algorithm(tmp_path, monkeypatch, recorded):
+    """A missing or unknown record leaves fill's own default, repair, in place."""
+    wordlist = tmp_path / "w.txt"
+    wordlist.write_text("CAT\nBAT\nACE\n")
+    grid = Grid.from_dict({"size": 5, "grid": [["."] * 5 for _ in range(5)]}, strict_size=False)
+    metadata = {"wordlists": [str(wordlist)]}
+    if recorded is not None:
+        metadata["algorithm"] = recorded
+    state_file = StateManager(storage_dir=tmp_path / "in").save_csp_state(
+        task_id="tp", csp_state=_degenerate(grid), metadata=metadata
+    )
+    ran = _spy_engines(monkeypatch, grid)
+
+    result = _fill_resume(tmp_path, state_file)
+
+    assert result.exit_code == 0, result.output
+    assert ran == ["repair"]

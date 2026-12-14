@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.3.0**
+**Version 3.3.1**
 
 ---
 
@@ -208,8 +208,15 @@ uses). `<id>`, `<id>.json` and `<id>.json.gz` are all accepted. `-w` wins for
 wordlists, falling back to the paths recorded in the saved state. A pause of a
 current beam, repair or hybrid run is saved by `_save_degenerate_pause_state` as
 a CSP envelope with empty domains (#124), so both commands accept it and both
-re-seed a fresh fill from the saved grid. The two commands then decide differently
-in three ways:
+re-seed a fresh fill from the saved grid.
+
+With `-a` omitted, both take the algorithm recorded in the state
+(`metadata["algorithm"]`); an explicit `-a` wins in both (#163). `fill` tells an
+omitted `-a` from an explicit one by Click's parameter source, so `-a repair` given
+explicitly still overrides a recorded `beam`. Where the record is missing, the two
+fall back differently: `resume` to `trie` for a CSP state, `fill --resume` to its own
+default, `repair` (a record that is not one of `fill`'s algorithms counts as missing).
+The two commands then decide differently in two ways:
 
 - *Which state resumes at its position.* `fill --resume` continues at the saved
   position whenever the CSP state has non-empty domains (`resume_exact` in `fill`),
@@ -217,12 +224,6 @@ in three ways:
   when the algorithm it settles on is `trie` or `regex` (`exact_resume` in
   `_execute_resume`); with `beam`, `repair` or `hybrid` it re-seeds that engine
   fresh from the saved grid and gives the position up.
-- *The algorithm when `-a` is omitted.* `resume` takes the algorithm recorded in the
-  state (`metadata["algorithm"]`, else `trie` for a CSP state), so it resumes a CSP
-  state at its position only when that record is `trie` or `regex`. `fill --resume`
-  takes `fill`'s own default, `repair`, so a degenerate state from a paused beam or
-  hybrid run is re-seeded with the recorded engine by `resume` and with `repair` by
-  `fill --resume`.
 - *An older state file whose top-level algorithm is `beam`.* `fill --resume` calls
   `load_csp_state` directly, which rejects it with
   `ValueError: Wrong algorithm: beam (expected 'csp')` — surfaced cleanly via
@@ -972,6 +973,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.3.1** — `fill --resume` with no `-a` takes the algorithm recorded in the state, as `resume` does (#163); it used to take `fill`'s default, `repair`.
 - **3.3.0** — Audit S7: `resume` re-seeds a beam state as a fresh fill (it was described as an exact beam resume); dead `cli.py` and `cli_adapter.py` line citations replaced by names; how `fill --resume` and `resume` differ, the theme-entry algorithm condition, and the backend's in-process deviations (PR 152 review).
 - **3.2.1** — Audit S6: `StateManager` and `PauseController` defaults read
   `CROSSWORD_STATE_DIR` / `CROSSWORD_PAUSE_FLAG_DIR`, as the backend does; the

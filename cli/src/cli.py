@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Optional
 
 import click
+from click.core import ParameterSource
 
 from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, validate_clues
 from .core.grid import Grid
@@ -32,6 +33,9 @@ from .fill.locked_letters import (
 )
 from .fill.pattern_matcher import PatternMatcher
 from .fill.word_list import WordList
+
+# The engines `fill` and `resume` accept for -a/--algorithm.
+FILL_ALGORITHMS = ("regex", "trie", "beam", "repair", "hybrid")
 
 
 @click.group()
@@ -654,7 +658,7 @@ def validate(grid_file: str, allow_nonstandard: bool):
 @click.option(
     "--algorithm",
     "-a",
-    type=click.Choice(["regex", "trie", "beam", "repair", "hybrid"]),
+    type=click.Choice(FILL_ALGORITHMS),
     default="repair",
     help="Fill algorithm (regex/trie=classic CSP, beam=beam search, repair=iterative repair, hybrid=beam+repair)",
 )
@@ -871,6 +875,16 @@ def fill(
                     hint="Re-run with -w data/wordlists/comprehensive.txt (or your " "original wordlists).",
                 )
             wordlists = tuple(recorded)
+
+        # Algorithm fallback, same rule as _execute_resume's algorithm_explicit (#163):
+        # an explicit -a wins, else the engine recorded in the state. Click fills
+        # `algorithm` with fill's own default (repair) when -a is omitted, so only the
+        # parameter source tells the two apart. A record that is not one of fill's
+        # algorithms is ignored and the default stands.
+        if click.get_current_context().get_parameter_source("algorithm") is ParameterSource.DEFAULT:
+            recorded_algorithm = resume_metadata.get("algorithm")
+            if recorded_algorithm in FILL_ALGORITHMS:
+                algorithm = recorded_algorithm
 
         clues_carry = carry_clues(resume_metadata, {})
         grid = Grid.from_dict(resume_csp_state.grid_dict, strict_size=False)
@@ -2493,7 +2507,7 @@ def pause(task_id: str, json_output: bool, pause_flag_dir: Optional[str]):
 @click.option(
     "--algorithm",
     "-a",
-    type=click.Choice(["regex", "trie", "beam", "repair", "hybrid"]),
+    type=click.Choice(FILL_ALGORITHMS),
     default=None,
     help="Fill algorithm for resumption (defaults to the algorithm recorded in the saved state)",
 )
