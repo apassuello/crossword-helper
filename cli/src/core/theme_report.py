@@ -1,6 +1,7 @@
 """The theme report: what ``theme report`` says about a theme set, and what it refuses.
 
-Implements Decisions 8 to 13 (milestone-1 spec, section 4). The report reads two keys of a parsed
+Implements Decisions 8 to 13 (milestone-1 spec, section 4) and Decision 29 (milestone-1 spec, section 6),
+which adds the ``aside`` mark, status and entry field. The report reads two keys of a parsed
 grid file, ``size`` and ``theme``, and no other (Decision 8), so a file that holds only those two is
 valid input. There is no Click here: ``cli.py``'s ``theme report`` reads the file and prints what
 this module returns or raises.
@@ -40,6 +41,9 @@ _ENTRIES_BAD = 'Invalid theme: "entries" must be a list of objects that each hol
 def check_document(data: Any) -> Dict[str, Any]:
     """
     Decision 13, rows 4 to 11 (milestone-1 spec, section 4): the file's parsed JSON, or a refusal.
+    Decision 29 (milestone-1 spec, section 6) adds a fourth check to row 10, after ``revealer``: an
+    entry's ``aside``, when present, is ``true`` or ``false``. It does not change row 11: an entry
+    that is set aside and marked ``centre`` still counts toward the one allowed ``centre``.
 
     Returns ``{"size", "title", "entries"}``: the checked ``size``, the ``theme``'s ``title`` (None
     when absent) and its ``entries`` (``[]`` when ``theme`` or ``entries`` is absent). The checks run
@@ -84,21 +88,29 @@ def check_document(data: Any) -> Dict[str, Any]:
                     raise _invalid_theme('Invalid theme: "centre" must be true or false')
                 if "revealer" in element and not isinstance(element["revealer"], bool):
                     raise _invalid_theme('Invalid theme: "revealer" must be true or false')
+                if "aside" in element and not isinstance(element["aside"], bool):
+                    raise _invalid_theme('Invalid theme: "aside" must be true or false')
             entries = raw
             if sum(1 for element in entries if element.get("centre") is True) > 1:
                 raise _invalid_theme('Invalid theme: more than one entry is marked "centre"')
     return {"size": size, "title": title, "entries": entries}
 
 
-def _statuses(size: int, forms: List[str], centres: List[bool]) -> List[str]:
+def _statuses(size: int, forms: List[str], centres: List[bool], asides: List[bool]) -> List[str]:
     """
     Decision 10 (milestone-1 spec, section 4): each entry's status, the first row that applies.
+    Decision 29 (milestone-1 spec, section 6) adds the first row, ``aside``, for an entry marked
+    ``"aside": true``, and limits ``duplicate`` to an earlier entry that is not set aside.
 
     Decision 11: ``orphan`` and ``paired`` are by length, among the entries no earlier row took.
     """
     statuses: List[Optional[str]] = []
     seen = set()
-    for form, marked in zip(forms, centres):
+    for form, marked, set_aside in zip(forms, centres, asides):
+        if set_aside:
+            # Not counted for pairs, and not an earlier entry for `duplicate` (Decision 29).
+            statuses.append("aside")
+            continue
         if len(form) < MIN_ENTRY_LENGTH:
             status: Optional[str] = "too_short"
         elif len(form) > size:
@@ -109,7 +121,7 @@ def _statuses(size: int, forms: List[str], centres: List[bool]) -> List[str]:
             status = "centre"
         else:
             status = None  # counted: orphan or paired, decided below
-        seen.add(form)  # every earlier entry counts for `duplicate`, whatever its status
+        seen.add(form)  # every earlier entry that is not set aside counts for `duplicate`, whatever its status
         statuses.append(status)
 
     per_length: Dict[int, int] = {}
@@ -124,7 +136,9 @@ def _statuses(size: int, forms: List[str], centres: List[bool]) -> List[str]:
 
 def build_report(data: Any) -> Dict[str, Any]:
     """
-    Decisions 10 to 12 (milestone-1 spec, section 4): the report on a parsed grid file.
+    Decisions 10 to 12 (milestone-1 spec, section 4): the report on a parsed grid file. Decision 29
+    (milestone-1 spec, section 6): each entry also holds ``aside``, ``True`` only when the element
+    holds ``"aside": true``.
 
     Returns the object ``theme report`` prints on success, ``success`` included. Decision 11: pairs are
     by length and the report assumes half-turn symmetry. Decision 12: ``centre`` is None when no entry
@@ -138,7 +152,8 @@ def build_report(data: Any) -> Dict[str, Any]:
     helper = ConventionHelper()
     forms = [helper.normalize(element["text"])[0] for element in checked["entries"]]
     centres = [element.get("centre") is True for element in checked["entries"]]
-    statuses = _statuses(size, forms, centres)
+    asides = [element.get("aside") is True for element in checked["entries"]]
+    statuses = _statuses(size, forms, centres, asides)
 
     entries = [
         {
@@ -148,9 +163,12 @@ def build_report(data: Any) -> Dict[str, Any]:
             "length": len(form),
             "centre": marked,
             "revealer": element.get("revealer") is True,
+            "aside": aside,
             "status": status,
         }
-        for index, (element, form, marked, status) in enumerate(zip(checked["entries"], forms, centres, statuses))
+        for index, (element, form, marked, aside, status) in enumerate(
+            zip(checked["entries"], forms, centres, asides, statuses)
+        )
     ]
 
     by_length: Dict[int, List[int]] = {}

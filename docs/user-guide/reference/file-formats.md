@@ -52,16 +52,18 @@ The theme words for this grid: their texts, with no positions. Its shape is `ent
 "theme": {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
 ```
 
-Three more keys may be present, and the CLI's `theme report` reads them. On an entry, `centre` and `revealer` are each `true` or
-`false`: `centre` marks the entry meant for the centre of the grid, where it needs no partner (at most one entry
-may hold `true`), and `revealer` marks a revealer (any number may). On the `theme` object, `title` is a string,
+Four more keys may be present, and the CLI's `theme report` reads them. On an entry, `centre`, `revealer` and
+`aside` are each `true` or `false`: `centre` marks the entry meant for the centre of the grid, where it needs no
+partner (at most one entry may hold `true`), `revealer` marks a revealer (any number may), and `aside` sets the
+entry aside: the report gives it the status `aside`, counts it for no pair, and does not take it as the earlier
+entry of a `duplicate`. On the `theme` object, `title` is a string,
 the puzzle's title; it is not an entry. An absent key means `false`, or no title.
 
 ```json
 "theme": {"title": "Thirty Rock", "entries": [{"text": "TINAFEY"}, {"text": "Kenneth", "centre": true}]}
 ```
 
-The app writes none of these three keys. It keeps them when it opens, imports, saves or exports a set that has
+The app writes none of these four keys. It keeps them when it opens, imports, saves or exports a set that has
 them, because it passes a well-formed `theme` object on unchanged. Loading a list of theme words replaces the
 set with one that holds texts only, so they are lost then. This was read from the app's code, not driven in a
 browser.
