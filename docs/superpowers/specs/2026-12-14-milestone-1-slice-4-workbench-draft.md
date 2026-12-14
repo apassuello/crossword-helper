@@ -1,9 +1,9 @@
 # Milestone 1, slice 4: the theme workbench on screen (draft section)
 
-**Draft 0.4** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude and reviewed once, by a
-cold reader whose ten findings are answered since draft 0.3; draft 0.4 adds the two `[?]` blocks of sections 2
-and 3, which answer the cold review of the task sections; the owner ruled on the two choices of section 6
-and on nothing else in it. It becomes the slice-4 section of the
+**Draft 0.5** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude and reviewed once, by a
+cold reader whose ten findings are answered since draft 0.3; draft 0.4 added the two `[?]` blocks of sections 2
+and 3, which answer the cold review of the task sections; draft 0.5 writes in the owner's rulings C to E. The
+owner ruled on the five choices of section 6 and on nothing else in it. It becomes the slice-4 section of the
 [milestone-1 spec](2026-12-11-milestone-1-theme-set-design.md) when the session that coordinates the
 milestone merges it there. Its decisions are lettered W1 to W15 here and get that document's numbers then.
 
@@ -123,10 +123,12 @@ list is empty and while no report for what is on screen has answered. Suggestion
 placeable list they were asked for: when the list changes they are dropped and the button is offered again.
 Suggestions are fetched unasked, without messages, once each time the panel opens on a document or the
 document is replaced while it is open (New grid, Open saved, an import; not a save that gives the document a
-new id), as soon as the first report for it has answered with a list that is not empty. A change of the grid
-still refetches them, as today. When the placement route refuses a list, for more than 50 words for
-instance, its message is shown as a line in the placement block, for an asked and an unasked fetch alike.
-Nothing else in the placement block changes.
+new id), as soon as the first report for it has answered with a list that is not empty. A document opened or
+replaced with no entry gets no unasked fetch: entries added to it get their suggestions from "Find
+placements" (ruling D). A change of the grid still refetches them, as today. When the placement route
+refuses a list, for more than 50 words for instance, or the request fails, its message is shown as a line in
+the placement block, for an asked and an unasked fetch alike, and no toast shows (ruling E). Nothing else in
+the placement block changes.
 
 **W15: while a fill runs.** The add box, From file, the title, the marks, Set aside, Bring back and Remove
 are disabled while editing is paused, as "Apply This Placement" is today.
@@ -141,11 +143,8 @@ written unless the owner says otherwise.
   aside.
 - From file says `Added 1 entry` for one line. A file with no line to add changes nothing and says `No
   entries in the file`.
-- The unasked fetch of W8, for a document opened or replaced with no entry, waits for the first report that
-  answers with a placeable list that is not empty: entries typed into a new grid fetch suggestions once,
-  unasked.
 - A failed report or placement request whose message is empty shows `The theme report failed` or `Placement
-  suggestions failed`. The placement block's line replaces today's error toast, for the asked fetch as well.
+  suggestions failed`.
 
 ---
 
@@ -253,7 +252,7 @@ part of an entry's text and the normaliser drops it.
 
 ---
 
-## 6. The two choices the owner ruled on
+## 6. The choices the owner ruled on
 
 **[SPEC]**
 
@@ -265,7 +264,16 @@ other one. He answered at 12:42: "A and B approced as proposed."
 | A | A candidate not wanted for now | It can be set aside: kept in the document, not counted for pairs, not handed to placement (W4, W11) | Remove only, what is in the list being the set (`docs/out-of-scope/theme-workbench-with-remove-only.md`) |
 | B | Loading a file when the list has entries | The file's lines are added (W2, W13). This replaces the first rule of Decision 6, ruled on 2026-12-11 | The file replacing the list, as before (`docs/out-of-scope/theme-file-load-replacing-the-list.md`) |
 
+Put to the owner on 2026-12-14 at 14:57, each with what the app does today, what the plan said, the options
+and their cost. He answered at 16:31: "1. remove it I guess.", "2. b)", "3. a)".
+
+| | Matter | Ruled | What it beat |
+|---|---|---|---|
+| C | The backend route a theme file went through | The browser reads the file and the route `/api/theme/upload` goes, with all that exists only for it (W13) | Keeping the route, unused (`docs/out-of-scope/theme-upload-route-kept.md`) |
+| D | Suggestions on a document opened with no entry | No unasked fetch; "Find placements" asks (W8) | A fetch after the first report; a refetch after every change (`docs/out-of-scope/theme-suggestions-fetched-while-typing.md`) |
+| E | Where a failed placement request shows | A line in the placement block, and no toast (W8) | The line and today's toast together |
+
 Everything else in sections 2 to 4 is Claude's default and not ruled. He saw the first sketch and one
 paragraph. The rules added in draft 0.3 to answer the review (the marks of a set-aside entry, what shows
 while a report is awaited or has failed, when placements are fetched unasked, the empty set, W15) were not
-shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sections 2 and 3.
+shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sections 2 and 3, apart from C to E.

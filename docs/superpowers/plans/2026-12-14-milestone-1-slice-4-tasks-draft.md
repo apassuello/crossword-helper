@@ -3,7 +3,8 @@
 **Draft 0.2** · Claude · 2026-12-14 · written from the
 [slice-4 draft section](../specs/2026-12-14-milestone-1-slice-4-workbench-draft.md) at its draft 0.3, after
 its one review and the sibling sweep; corrected after one cold review against the code on `main` `99e94b2`,
-with the draft section moved to 0.4 for the defaults that review found missing. The session that coordinates milestone 1 moves these
+with the draft section moved to 0.4 for the defaults that review found missing, then to 0.5 for the
+owner's rulings C to E. The session that coordinates milestone 1 moves these
 sections into [the plan](2026-12-11-milestone-1-theme-set.md), gives them its task numbers, and re-measures
 every baseline at each task's base commit: slice 3 is built first and may change files named here.
 
@@ -301,8 +302,8 @@ Task A's command would.
 | has a box holding only blanks | Add is disabled |
 | sets every entry aside | the summary reads `0 in the set` |
 | has entries of lengths 7, 10 and 10, one without a partner | the summary reads `3 in the set · 1×7, 2×10 · 1 without a partner` |
-| types two entries into a new, empty grid with the panel open | one placement request unasked, after the first report that answers |
-| gets a failed report or placement request with an empty message | `The theme report failed` or `Placement suggestions failed`; no toast for a placement failure |
+| types two entries into a new, empty grid with the panel open | reports, and no placement request until "Find placements" is pressed (ruling D) |
+| gets a failed report or placement request with an empty message | `The theme report failed` or `Placement suggestions failed`; no toast for a placement failure (ruling E) |
 | chooses a file, then New grid before the read ends | nothing added; today's message that the grid changed |
 | chooses a file larger than 1,048,576 bytes | nothing added; `File too large (max 1MB)` |
 | has a fill running | every workbench control is disabled, as the apply buttons are |
