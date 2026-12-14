@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.5** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
+**Version 0.1.6** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-14, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -291,6 +291,28 @@ CLI tests hold every row of the four tables above, on small list files, plus two
 `broda.owl`: one plain entry and one quoted entry that holds a comma. For the adapter, one test of the
 arguments the command accepts and one that runs the real subprocess. For the route, one test of each
 answer it can give.
+
+**[?]**
+
+Seven things sections 3.1 to 3.5 did not say, found on 2026-12-14 by working their tables through a throwaway
+script before the tasks were written. Each is Claude's default and is built as written unless the owner says
+otherwise.
+
+- A score is a whole number written in digits. A line whose last `,` or `;` is followed by anything else is
+  skipped by rule 3.
+- A result's `score` is that number, or null.
+- A result's `lists` is in the order the `-w` values were given.
+- The output's `lengths` is the list of `--length` values as given, and `[]` when there is none.
+- The function that section 3.5 says serves the route and the chat's tool is built in stage 1, in the
+  backend's core beside the list resolver. It takes list names and gives the files to search with the name
+  each has in results: the named lists as the fill routes resolve them, then `broda.owl` when the file is
+  there, named `broda`. The route's answer is the command's object with every `list` and `lists` value
+  replaced by that name, and `searched` added (section 4.6).
+- The command accepts `--json-output` and ignores it, as `theme report` does, and the adapter passes it. <!-- docs-check: allow (on main since slices 1 and 2 were merged; this branch was cut before) -->
+- The route checks its body as `/api/theme/report` checks its own. A `word` that is absent or not a string
+  is answered 400 `INVALID_WORD` without running the command. An absent `wordlists` is `["comprehensive"]`,
+  as for the fill routes. `at`, `lengths` and `max_results` go to the command as they came, so a bad value
+  gets the command's `INVALID_OPTION`.
 
 ---
 
@@ -624,3 +646,5 @@ first task of stage 2 checks it (section 6).
 - 2026-12-14, Claude: 0.1.5, on the owner's "Accept all" of 11:54. Proposals 12, 13, 19, 22 and 23 are
   ruled. A replaced document starts a new conversation (Decision 36). Seven choices of 0.1.3 and 0.1.4 get
   the numbers 37 to 43, their text unchanged.
+- 2026-12-14, Claude: 0.1.6, before stage 1's tasks. Section 3 gains a block of seven defaults where its
+  text was silent; all 42 rows of its tables agree with a script written from its words.
