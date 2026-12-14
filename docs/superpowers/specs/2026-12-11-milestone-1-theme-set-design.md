@@ -1,7 +1,8 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.2.2** · Claude with Arthur Passuello · 2026-12-12 · status: proposed by Claude, except where the
-owner's words are quoted; the choices of sections 3 and 4 are ruled by him. Covers slices 1 and 2. Each later slice is added here, and reviewed, before its tasks are written.
+**Version 0.3.0** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
+owner's words are quoted; the choices of sections 3 and 4, and the numbers of section 5, are ruled by him.
+Covers slices 1 to 3. Each later slice is added here, and reviewed, before its tasks are written.
 
 ---
 
@@ -51,7 +52,7 @@ Proposed by Claude and revised once after a simplicity review; the owner approve
 |---|---|---|
 | 1 Document | The theme list loaded in the theme panel is saved with the grid and comes back | Section 3 |
 | 2 Workbench, CLI | Normalised form, length, pairs by length, orphans, centre entry, revealer and title | Section 4 |
-| 3 Profile | One set of limits per size, read by the CLI's standards check and the backend's grid check | Not yet |
+| 3 Profile | One set of limits per size, read by the CLI's standards check and the backend's grid check | Section 5 |
 | 4 Workbench, interface | Type, paste or load candidates, prune, mark, hand the set to placement | Not yet |
 | 5 Theme helpers | Candidates by pattern, alternates of a needed length, theme size against the profile | Not yet |
 
@@ -356,8 +357,83 @@ the others had been listed to him as defaults taken unless he overrode them. Eac
 
 ---
 
-## 5. Changelog
+## 5. Slice 3: one set of limits per size
 
+**[NOTE]**
+
+The owner saw the numbers and where each comes from on 2026-12-14, as ADR-0006 asks, and answered "sure". He
+added: "Let's not go overboard with such strict rules for now", "Just don't overdo it", and, to the proposal
+to leave out the three-letter guidance and symmetry, "No 3 letters is ok to keep, symmetry you can drop." The
+numbers of Decision 15 are ruled by that "sure". Decisions 16 to 18 are Claude's, kept small on those words,
+and had no separate review.
+
+**[SPEC]**
+
+**Decision 15: the sets.** They are in `cli/src/core/profile.py` and nowhere else.
+
+| Size | Word ceiling | Black-square limit | Three-letter words |
+|---|---|---|---|
+| 11 | none | 20 | none |
+| 15 | 78 | 38 | 20 |
+| 21 | 140 | 74 | none |
+
+Any other size has no set.
+
+**Decision 16: going over is a warning, never an error.** One function builds the lines, so the CLI and the
+backend say the same words:
+
+- `{n} words: the usual maximum for {size}x{size} is {max}.`
+- `{n} black squares: the usual maximum for {size}x{size} is {max}.`
+- `{n} three-letter words: more than {max} is a lot for {size}x{size}.`
+
+A line appears when the count is above the number, and not at the number. A size with no set gives no line,
+and neither does a limit that is "none". Words are the slots of `Grid.get_word_slots()`, three-letter words
+are those of length 3, and black squares are `Grid.get_black_squares()`.
+
+**Decision 17: the CLI's standards check.** `GridValidator.validate_all` loses its error above 17% black
+squares and keeps its signature; symmetry, connectivity and the minimum length of 3 stay errors.
+`GridValidator.limit_warnings(grid)` returns the lines of Decision 16. The `validate` command prints them
+under `Warnings:`, and its return code depends on the errors alone. `meets_nyt_standards` in
+`GridValidator.get_grid_stats` is true when there is no error and no line.
+
+**Decision 18: the backend's grid check.** In the answer of `POST /api/grid/validate`:
+
+- `warnings` gains the lines of `GridValidator.limit_warnings`, from the same `Grid` the structural check
+  builds. A grid that check cannot read gets no line, as it gets no structural check.
+- `validate_grid_for_black_squares` loses its warning above 16%.
+- The three suggestions go (low word count, high word count, above 20% black). `suggestions` stays in the
+  answer, as an empty list.
+- `limits` replaces `word_count_range`: `{"word_ceiling": 78, "black_limit": 38, "three_letter_words": 20}`
+  at 15x15, with `null` for "none", and `"limits": null` for a size with no set. `docs/api/openapi.yaml`
+  changes in the same task.
+
+**[NOTE]**
+
+Where the numbers come from. The sources are listed in [SOURCES.md](../../resources/SOURCES.md); the books
+are held in the project's untracked research files.
+
+- **Word ceilings.** The New York Times' submissions page, the one venue text read first-hand: "78 words for
+  a 15x15 (72 for a themeless); 140 for a 21x21. Maximums may be exceeded slightly at the editor's
+  discretion, if the theme warrants." Other venues allow more at 21x21, up to 150. The themeless 72 is not
+  held: the app does not know whether a grid is themed.
+- **Black squares.** No venue text held gives a number today; the same page says "Black squares should be
+  used in moderation." 38 and 74 are the construction books' numbers (Berry, 2004: "For a 15x15 crossword, a
+  maximum of 38 black squares is the industry standard"; Rosen and Kurzban's 1995 handbook gives 74 at
+  21x21), and they are what the 17% rule allowed.
+- **11x11.** No source held states a limit for this size. 20 is what the 17% rule allowed there, and what
+  the books' "about a sixth" gives.
+- **Three-letter words.** Berry's own guideline: "(For a 15x15 grid, I'd try not to exceed 20.)"
+
+Left as they are: symmetry; the minimum length of 3, which the profile does not hold, so the theme report of
+section 4 keeps its own; and `word_count_ranges` in `backend/core/black_square_suggester.py`, which ranks
+black-square suggestions and is not the grid check. Its numbers have no source.
+
+---
+
+## 6. Changelog
+
+- **0.3.0** (2026-12-14, Claude). Section 5: slice 3, one set of limits per size. The owner's "sure" on the
+  numbers and their sources.
 - **0.2.2** (2026-12-12, Claude). Decision 13, row 8: `"title": null` is refused. This is what the row and the
   ruled choice "a title that is not a string refuses the whole file" already said; rows 7 and 9 spell out
   `null` and row 8 did not, so Task 4's worker asked. Nothing in the app or the CLI writes `theme.title`.
