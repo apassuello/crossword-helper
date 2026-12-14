@@ -26,7 +26,7 @@ What each control in the web app is called, what it does, and its default. For i
 | Tools: `Grid`, `Search`, `Autofill`, `Clues`, `Theme`, `Lists`, `Import`, `Export` | Switch the right-hand panel |
 | VIEW > `Symmetry` | On by default. While on, turning a square black also turns black its 180° opposite |
 | GRID block | `Total` squares, `Black` (count and percentage), `Filled` (percentage), `Words` |
-| VIOLATIONS | Messages about the pattern: advice (a high black-square count, a low word count) and warnings about the grid itself (isolated white regions, a word under three letters, with positions counted from 0). Shown only when there are any; tagged `(unverified)` while a check is pending. Never blocks anything |
+| VIOLATIONS | Messages about the pattern: limit lines (only on 11×11, 15×15 and 21×21: a count of black squares, words or three-letter words above the usual maximum for that size) and warnings about the grid itself (isolated white regions, a word under three letters, with positions counted from 0). Shown only when there are any; tagged `(unverified)` while a check is pending. Never blocks anything |
 
 ## Grid tool
 

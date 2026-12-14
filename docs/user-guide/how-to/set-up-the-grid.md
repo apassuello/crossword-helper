@@ -41,9 +41,11 @@ Clue numbers appear in the squares where words start and update as you edit.
 
 The **GRID** block in the left
 rail shows `Total`, `Black` (count and percentage of the grid), `Filled` and `Words`. Below it, a
-**VIOLATIONS** block lists messages about the pattern. Some are advice, such as a high black-square count or a
-low word count; others are warnings about the grid itself, such as isolated white regions or a word under three
-letters (positions in these messages count from 0). None of them stops you from editing, filling or exporting.
+**VIOLATIONS** block lists messages about the pattern. Some are limit lines, which appear only on an 11×11,
+15×15 or 21×21 grid and only when a count is above the usual maximum for that size, such as "40 black squares:
+the usual maximum for 15x15 is 38."; others are warnings about the grid itself, such as isolated white regions
+or a word under three letters (positions in these messages count from 0). None of them stops you from editing,
+filling or exporting.
 
 ### 5. Move around with the keyboard
 
