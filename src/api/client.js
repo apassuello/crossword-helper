@@ -320,6 +320,11 @@ export const api = {
     return post('/api/theme/apply-placement', { grid, placement });
   },
 
+  // Decision 25 (milestone-1 spec, section 6): the report on `theme` for a document of `size`.
+  themeReport({ size, theme }) {
+    return post('/api/theme/report', { size, theme });
+  },
+
   // #111: the empty 1-2 cell entries beside `blackSquares` in the grid the panel kept.
   themeShortEntries({ grid, blackSquares }) {
     return post('/api/theme/short-entries', { grid, black_squares: blackSquares });

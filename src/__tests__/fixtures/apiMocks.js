@@ -334,6 +334,42 @@ export const handlers = [
   // Clue check (clue_routes.check_clues): no CLI statuses, so callers keep the browser's own.
   http.post(`${API_BASE}/clues/check`, () => HttpResponse.json({ success: true, statuses: {} })),
 
+  // Theme report (theme_routes, `ThemeReportResponse` in docs/api/openapi.yaml): every entry that is
+  // not set aside is an orphan, so a test that needs another status overrides this with `server.use`.
+  http.post(`${API_BASE}/theme/report`, async ({ request }) => {
+    const body = await request.json();
+    const theme = body.theme || {};
+    const entries = (theme.entries || []).map((e, index) => {
+      const normalized = String(e.text).toUpperCase().replace(/[^A-Z]/g, '');
+      const aside = e.aside === true;
+      return {
+        index,
+        text: e.text,
+        normalized,
+        length: normalized.length,
+        centre: e.centre === true,
+        revealer: e.revealer === true,
+        aside,
+        status: aside ? 'aside' : 'orphan',
+      };
+    });
+    const live = entries.filter((e) => !e.aside);
+    const byLength = new Map();
+    live.forEach((e) => byLength.set(e.length, [...(byLength.get(e.length) || []), e.index]));
+    const centred = entries.find((e) => e.centre);
+    return HttpResponse.json({
+      success: true,
+      size: body.size,
+      title: theme.title ?? null,
+      entries,
+      lengths: [...byLength.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([length, indexes]) => ({ length, indexes })),
+      orphans: live.map((e) => e.index),
+      centre: centred ? { index: centred.index, fits: false } : null,
+    });
+  }),
+
   // Short entries beside added black squares (theme_routes.short_entries): none.
   http.post(`${API_BASE}/theme/short-entries`, () => HttpResponse.json({ short_entries: [] })),
 
