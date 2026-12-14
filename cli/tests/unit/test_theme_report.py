@@ -1,5 +1,6 @@
 """
-Tests for ``crossword theme report`` (milestone-1 spec, section 4, Decisions 8 to 13).
+Tests for ``crossword theme report`` (milestone-1 spec, section 4, Decisions 8 to 13, and
+section 6, Decision 29, which adds the status and the field ``aside``).
 
 Decision 8 says the output is the same with or without ``--json-output``, so every row runs in both
 modes (a module-level parametrisation of ``mode``) and asserts the same exit code and the same parsed
@@ -9,8 +10,9 @@ rows 2 to 6) or ``{"success": False, "code": "INVALID_THEME", "error": msg}`` (r
 or a missing key fails.
 
 Where a row names a ``normalized`` value, the test takes it from a run of the ``normalize`` command
-(``ent`` below), not from the spec's table and not from the code under test. The one literal is the
-plan's worked example. The messages of Decision 13 are written out here, copied from the spec, except
+(``ent`` below), not from the spec's table and not from the code under test. The two literals are the
+plan's worked examples: the one of Task 4 and the one of Task 7 (``aside``).
+The messages of Decision 13 are written out here, copied from the spec, except
 the parts the spec leaves to Python or to the OS (``<type>``, ``<value>``, ``<reason>``): for those the
 refusal is compared whole with what ``import-grid`` prints for the same file, which the spec says is
 the same message ("The messages of rows 2, 3, 4 and 6 are the ones `import-grid` prints").
@@ -36,6 +38,7 @@ TITLE_NOT_STRING = 'Invalid theme: "title" must be a string'
 ENTRIES_BAD = 'Invalid theme: "entries" must be a list of objects that each hold a string "text"'
 CENTRE_BAD = 'Invalid theme: "centre" must be true or false'
 REVEALER_BAD = 'Invalid theme: "revealer" must be true or false'
+ASIDE_BAD = 'Invalid theme: "aside" must be true or false'
 TWO_CENTRES = 'Invalid theme: more than one entry is marked "centre"'
 
 
@@ -50,7 +53,7 @@ def norm(text):
     return json.loads(result.stdout)["normalized"]
 
 
-def ent(index, text, status, *, centre=False, revealer=False):
+def ent(index, text, status, *, centre=False, revealer=False, aside=False):
     """The expected report object of one entry; ``normalized`` and ``length`` come from the normaliser."""
     grid_form = norm(text)
     return {
@@ -60,6 +63,7 @@ def ent(index, text, status, *, centre=False, revealer=False):
         "length": len(grid_form),
         "centre": centre,
         "revealer": revealer,
+        "aside": aside,
         "status": status,
     }
 
@@ -189,6 +193,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "length": 7,
                 "centre": False,
                 "revealer": False,
+                "aside": False,
                 "status": "orphan",
             },
             {
@@ -198,6 +203,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "length": 10,
                 "centre": False,
                 "revealer": False,
+                "aside": False,
                 "status": "paired",
             },
             {
@@ -207,6 +213,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "length": 10,
                 "centre": False,
                 "revealer": False,
+                "aside": False,
                 "status": "paired",
             },
             {
@@ -216,6 +223,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "length": 7,
                 "centre": True,
                 "revealer": False,
+                "aside": False,
                 "status": "centre",
             },
             {
@@ -225,6 +233,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "length": 7,
                 "centre": False,
                 "revealer": False,
+                "aside": False,
                 "status": "duplicate",
             },
             {
@@ -234,6 +243,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "length": 2,
                 "centre": False,
                 "revealer": False,
+                "aside": False,
                 "status": "too_short",
             },
             {
@@ -243,6 +253,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "length": 17,
                 "centre": False,
                 "revealer": True,
+                "aside": False,
                 "status": "too_long",
             },
         ],
@@ -250,6 +261,151 @@ def test_worked_example_of_the_plan(tmp_path, mode):
         "orphans": [0],
         "centre": {"index": 3, "fits": True},
     }
+    assert_report(tmp_path, doc, mode, expected)
+
+
+def aside_example_entries():
+    """The six elements of Task 7's worked example (file at size 15)."""
+    return [
+        {"text": "Tina Fey"},
+        {"text": "AMYPOEHLER"},
+        {"text": "Seth Meyers", "aside": True},
+        {"text": "tinafey", "aside": True},
+        {"text": "TINA FEY"},
+        {"text": "seth meyers"},
+    ]
+
+
+def test_aside_worked_example_of_task_7(tmp_path, mode):
+    # Transcribed literally from the plan's table, not built with ``ent``.
+    expected = {
+        "success": True,
+        "size": 15,
+        "title": None,
+        "entries": [
+            {
+                "index": 0,
+                "text": "Tina Fey",
+                "normalized": "TINAFEY",
+                "length": 7,
+                "centre": False,
+                "revealer": False,
+                "aside": False,
+                "status": "orphan",
+            },
+            {
+                "index": 1,
+                "text": "AMYPOEHLER",
+                "normalized": "AMYPOEHLER",
+                "length": 10,
+                "centre": False,
+                "revealer": False,
+                "aside": False,
+                "status": "paired",
+            },
+            {
+                "index": 2,
+                "text": "Seth Meyers",
+                "normalized": "SETHMEYERS",
+                "length": 10,
+                "centre": False,
+                "revealer": False,
+                "aside": True,
+                "status": "aside",
+            },
+            {
+                "index": 3,
+                "text": "tinafey",
+                "normalized": "TINAFEY",
+                "length": 7,
+                "centre": False,
+                "revealer": False,
+                "aside": True,
+                "status": "aside",
+            },
+            {
+                "index": 4,
+                "text": "TINA FEY",
+                "normalized": "TINAFEY",
+                "length": 7,
+                "centre": False,
+                "revealer": False,
+                "aside": False,
+                "status": "duplicate",
+            },
+            {
+                "index": 5,
+                "text": "seth meyers",
+                "normalized": "SETHMEYERS",
+                "length": 10,
+                "centre": False,
+                "revealer": False,
+                "aside": False,
+                "status": "paired",
+            },
+        ],
+        "lengths": [{"length": 7, "indexes": [0]}, {"length": 10, "indexes": [1, 5]}],
+        "orphans": [0],
+        "centre": None,
+    }
+    assert_report(tmp_path, theme_doc(aside_example_entries()), mode, expected)
+
+
+def test_aside_example_without_index_5_leaves_index_1_an_orphan(tmp_path, mode):
+    # Decision 29: a set-aside entry is not counted for pairs, so the 10-letter entry 1 has no partner.
+    expected = report(
+        entries=[
+            ent(0, "Tina Fey", "orphan"),
+            ent(1, "AMYPOEHLER", "orphan"),
+            ent(2, "Seth Meyers", "aside", aside=True),
+            ent(3, "tinafey", "aside", aside=True),
+            ent(4, "TINA FEY", "duplicate"),
+        ],
+        lengths=lengths_of((7, 0), (10, 1)),
+        orphans=[0, 1],
+    )
+    assert_report(tmp_path, theme_doc(aside_example_entries()[:5]), mode, expected)
+
+
+# --- Decision 29: the status `aside` and the field `aside` ----------------------
+
+
+def test_aside_a_set_aside_entry_that_is_too_short_has_the_status_aside(tmp_path, mode):
+    expected = report(entries=[ent(0, "Hi", "aside", aside=True)])
+    assert_report(tmp_path, theme_doc([{"text": "Hi", "aside": True}]), mode, expected)
+
+
+def test_aside_a_set_aside_entry_that_is_too_long_has_the_status_aside(tmp_path, mode):
+    expected = report(entries=[ent(0, "It's a Wonderful Life", "aside", aside=True)])
+    assert_report(tmp_path, theme_doc([{"text": "It's a Wonderful Life", "aside": True}], size=15), mode, expected)
+
+
+def test_aside_a_set_aside_repeat_of_an_earlier_entry_has_the_status_aside(tmp_path, mode):
+    expected = report(
+        entries=[ent(0, "TINAFEY", "orphan"), ent(1, "tinafey", "aside", aside=True)],
+        lengths=lengths_of((7, 0)),
+        orphans=[0],
+    )
+    doc = theme_doc([{"text": "TINAFEY"}, {"text": "tinafey", "aside": True}])
+    assert_report(tmp_path, doc, mode, expected)
+
+
+def test_aside_a_set_aside_entry_marked_centre_is_aside_and_the_centre_does_not_fit(tmp_path, mode):
+    # Length 7 and size 15 are both odd: `fits` would be true if the status were ignored.
+    expected = report(
+        entries=[ent(0, "Kenneth", "aside", centre=True, aside=True)],
+        centre={"index": 0, "fits": False},
+    )
+    doc = theme_doc([{"text": "Kenneth", "centre": True, "aside": True}], size=15)
+    assert_report(tmp_path, doc, mode, expected)
+
+
+def test_aside_false_is_accepted_and_counts_for_nothing(tmp_path, mode):
+    expected = report(
+        entries=[ent(0, "APPLE", "paired"), ent(1, "MANGO", "paired")],
+        lengths=lengths_of((5, 0, 1)),
+    )
+    doc = theme_doc([{"text": "APPLE", "aside": False}, {"text": "MANGO"}])
     assert_report(tmp_path, doc, mode, expected)
 
 
@@ -750,6 +906,11 @@ def test_row_10_a_revealer_that_is_not_true_or_false_is_refused(tmp_path, mode, 
     assert_refused(tmp_path, theme_doc([{"text": "TINAFEY", "revealer": value}]), mode, theme_refusal(REVEALER_BAD))
 
 
+@pytest.mark.parametrize("value", BAD_MARKS, ids=BAD_MARK_IDS)
+def test_row_10_an_aside_that_is_not_true_or_false_is_refused(tmp_path, mode, value):
+    assert_refused(tmp_path, theme_doc([{"text": "TINAFEY", "aside": value}]), mode, theme_refusal(ASIDE_BAD))
+
+
 def test_row_10_marks_that_are_true_or_false_are_accepted_and_false_marks_count_for_nothing(tmp_path, mode):
     expected = report(
         entries=[ent(0, "KENNETH", "centre", centre=True), ent(1, "TINAFEY", "orphan")],
@@ -789,7 +950,32 @@ def test_row_10_within_an_element_a_bad_centre_decides_over_a_bad_revealer(tmp_p
     assert_refused(tmp_path, doc, mode, theme_refusal(CENTRE_BAD))
 
 
+def test_row_10_within_an_element_a_bad_revealer_decides_over_a_bad_aside(tmp_path, mode):
+    doc = theme_doc([{"text": "TINAFEY", "revealer": 1, "aside": 1}])
+    assert_refused(tmp_path, doc, mode, theme_refusal(REVEALER_BAD))
+
+
+def test_row_10_within_an_element_a_bad_centre_decides_over_a_bad_aside(tmp_path, mode):
+    doc = theme_doc([{"text": "TINAFEY", "centre": 1, "aside": 1}])
+    assert_refused(tmp_path, doc, mode, theme_refusal(CENTRE_BAD))
+
+
+def test_row_10_within_an_element_a_missing_text_decides_over_a_bad_aside(tmp_path, mode):
+    assert_refused(tmp_path, theme_doc([{"aside": 1}]), mode, theme_refusal(ENTRIES_BAD))
+
+
+def test_row_10_a_faulty_first_aside_decides_over_a_second_element_with_no_text(tmp_path, mode):
+    doc = theme_doc([{"text": "TINAFEY", "aside": "true"}, {"centre": False}])
+    assert_refused(tmp_path, doc, mode, theme_refusal(ASIDE_BAD))
+
+
 # --- Decision 13, row 11: more than one entry holds "centre": true ------------
+
+
+def test_row_11_a_set_aside_entry_and_another_both_marked_centre_are_refused(tmp_path, mode):
+    # The set-aside one is second: a count that skipped set-aside entries would return a report.
+    doc = theme_doc([{"text": "KENNETH", "centre": True}, {"text": "JORDAN", "centre": True, "aside": True}])
+    assert_refused(tmp_path, doc, mode, theme_refusal(TWO_CENTRES))
 
 
 def test_row_11_two_marked_entries_one_of_which_would_be_a_duplicate_are_refused(tmp_path, mode):

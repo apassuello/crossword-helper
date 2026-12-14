@@ -48,6 +48,7 @@ EXPECTED = {
             "length": 7,
             "centre": False,
             "revealer": False,
+            "aside": False,
             "status": "orphan",
         },
         {
@@ -57,6 +58,7 @@ EXPECTED = {
             "length": 10,
             "centre": False,
             "revealer": False,
+            "aside": False,
             "status": "paired",
         },
         {
@@ -66,6 +68,7 @@ EXPECTED = {
             "length": 10,
             "centre": False,
             "revealer": False,
+            "aside": False,
             "status": "paired",
         },
         {
@@ -75,6 +78,7 @@ EXPECTED = {
             "length": 7,
             "centre": True,
             "revealer": False,
+            "aside": False,
             "status": "centre",
         },
         {
@@ -84,6 +88,7 @@ EXPECTED = {
             "length": 7,
             "centre": False,
             "revealer": False,
+            "aside": False,
             "status": "duplicate",
         },
         {
@@ -93,6 +98,7 @@ EXPECTED = {
             "length": 2,
             "centre": False,
             "revealer": False,
+            "aside": False,
             "status": "too_short",
         },
         {
@@ -102,12 +108,96 @@ EXPECTED = {
             "length": 17,
             "centre": False,
             "revealer": True,
+            "aside": False,
             "status": "too_long",
         },
     ],
     "lengths": [{"length": 7, "indexes": [0]}, {"length": 10, "indexes": [1, 2]}],
     "orphans": [0],
     "centre": {"index": 3, "fits": True},
+}
+
+# Task 7's example (milestone-1 spec, Decision 29), transcribed from the plan's table. Not computed.
+ASIDE_THEME = {
+    "entries": [
+        {"text": "Tina Fey"},
+        {"text": "AMYPOEHLER"},
+        {"text": "Seth Meyers", "aside": True},
+        {"text": "tinafey", "aside": True},
+        {"text": "TINA FEY"},
+        {"text": "seth meyers"},
+    ]
+}
+
+ASIDE_EXPECTED = {
+    "success": True,
+    "size": 15,
+    "title": None,
+    "entries": [
+        {
+            "index": 0,
+            "text": "Tina Fey",
+            "normalized": "TINAFEY",
+            "length": 7,
+            "centre": False,
+            "revealer": False,
+            "aside": False,
+            "status": "orphan",
+        },
+        {
+            "index": 1,
+            "text": "AMYPOEHLER",
+            "normalized": "AMYPOEHLER",
+            "length": 10,
+            "centre": False,
+            "revealer": False,
+            "aside": False,
+            "status": "paired",
+        },
+        {
+            "index": 2,
+            "text": "Seth Meyers",
+            "normalized": "SETHMEYERS",
+            "length": 10,
+            "centre": False,
+            "revealer": False,
+            "aside": True,
+            "status": "aside",
+        },
+        {
+            "index": 3,
+            "text": "tinafey",
+            "normalized": "TINAFEY",
+            "length": 7,
+            "centre": False,
+            "revealer": False,
+            "aside": True,
+            "status": "aside",
+        },
+        {
+            "index": 4,
+            "text": "TINA FEY",
+            "normalized": "TINAFEY",
+            "length": 7,
+            "centre": False,
+            "revealer": False,
+            "aside": False,
+            "status": "duplicate",
+        },
+        {
+            "index": 5,
+            "text": "seth meyers",
+            "normalized": "SETHMEYERS",
+            "length": 10,
+            "centre": False,
+            "revealer": False,
+            "aside": False,
+            "status": "paired",
+        },
+    ],
+    "lengths": [{"length": 7, "indexes": [0]}, {"length": 10, "indexes": [1, 5]}],
+    "orphans": [0],
+    "centre": None,
 }
 
 # Decision 10 and the paragraph under Decision 13: a report on an empty set.
@@ -166,6 +256,12 @@ def test_size_and_theme_reach_the_browser_as_the_report(client):
     resp = _post(client, {"size": 15, "theme": THEME})
     assert resp.status_code == 200
     assert resp.get_json() == EXPECTED
+
+
+def test_a_set_aside_entry_reaches_the_browser_as_the_report(client):
+    resp = _post(client, {"size": 15, "theme": ASIDE_THEME})
+    assert resp.status_code == 200
+    assert resp.get_json() == ASIDE_EXPECTED
 
 
 def test_whole_document_reaches_the_browser_as_the_same_report(client):
