@@ -212,6 +212,11 @@ class TestImportGridCommand:
         assert "Infinity" not in result.output
         assert json.loads(result.output) == {"success": False, "error": "Invalid JSON: the number 1e400 is out of range"}
 
+    def test_a_long_overflowing_float_is_quoted_cut_short(self, tmp_path):
+        # A float has no digit limit, so the refused text can be as long as the file; the message is not.
+        code, out = self._run(tmp_path, '{"size": ' + "9" * 5000 + '.0, "grid": []}')
+        assert (code, out) == (1, {"success": False, "error": "Invalid JSON: the number " + "9" * 20 + "... is out of range"})
+
     def test_finite_numbers_still_read(self, tmp_path):
         code, out = self._run(tmp_path, json.dumps({**CAT, "theme": {"x": 1.5e300, "y": -7}}))
         assert (code, out["theme"]) == (0, {"x": 1.5e300, "y": -7})

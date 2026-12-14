@@ -5,6 +5,7 @@ Provides commands for creating, filling, validating, and exporting crossword gri
 """
 
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Optional
@@ -93,16 +94,25 @@ def _refuse_json_constant(name: str):
     raise ValueError(f"{name} is not a JSON value")
 
 
+_NUMBER_SHOWN = 20  # characters of a refused number that its message quotes
+
+
 def _json_float(text: str) -> float:
-    """``parse_float`` hook: refuse a number too large for a float (``1e400``), which Python reads as infinity."""
+    """
+    ``parse_float`` hook: refuse a number too large for a float (``1e400``), which Python reads as infinity.
+
+    The message quotes the number, cut to ``_NUMBER_SHOWN`` characters: a float has no digit limit, so the
+    text can be as long as the file, and the backend hands the message to the browser.
+    """
     value = float(text)
-    if value in (float("inf"), float("-inf")):
-        raise ValueError(f"the number {text} is out of range")
+    if math.isinf(value):
+        shown = text if len(text) <= _NUMBER_SHOWN else text[:_NUMBER_SHOWN] + "..."
+        raise ValueError(f"the number {shown} is out of range")
     return value
 
 
 def _json_int(text: str) -> int:
-    """``parse_int`` hook: Python refuses an integer of more than 4300 digits; say so without its hint."""
+    """``parse_int`` hook: Python refuses an integer longer than its digit limit; say so without its hint."""
     try:
         return int(text)
     except ValueError:
