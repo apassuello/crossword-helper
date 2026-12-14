@@ -608,6 +608,22 @@ BIG_13 = [
     "...#....##...",
 ]
 
+# 11x11, 10 black squares, 34 words, 4 three-letter words: symmetric, connected, no word under 3 letters,
+# under every limit of the 11x11 set (20 black squares), so no line and no error.
+CLEAN_11 = [
+    "#....#.....",
+    ".....#.....",
+    "...........",
+    "....#......",
+    ".......#...",
+    "...........",
+    "...#.......",
+    "......#....",
+    "...........",
+    ".....#.....",
+    ".....#....#",
+]
+
 
 # 15x15, 69 black squares, 88 words, 76 three-letter words: four bands of 3x3 blocks, the last block of
 # each band 3x7. Over all three limits, with the words count (88) different from the three-letter
@@ -829,3 +845,128 @@ class TestValidateCommandWarnings:
         ):
             assert line in result.output, result.output
             assert result.output.index("Warnings:") < result.output.index(line), result.output
+
+
+class TestASizeWithNoSetNeverMeetsTheStandards:
+    """Decision 17 (milestone-1 spec, section 5, 0.3.2): ``meets_nyt_standards`` is true when the size
+    has a set, there is no error and there is no line; ``validate`` prints "Meets NYT standards" and the
+    banner "Grid meets all standards!" only then. "Has a set" is ``limits_for(size) is not None``.
+    Rows are numbered as in the behaviour table of the option-A brief."""
+
+    _write = staticmethod(TestValidateCommandWarnings._write)
+
+    @staticmethod
+    def _error_free_13():
+        """BIG_13: symmetric, connected, no short word, no error, and no line because 13 has no set."""
+        grid = _grid_from_rows(BIG_13, validate_size=False)
+        _assert_no_error(grid)
+        assert grid.size == 13
+        assert len(grid.get_black_squares()) == 40
+        assert len(grid.get_word_slots()) == 66
+        assert _three_letter_words(grid) == 37
+        assert GridValidator.limit_warnings(grid) == []
+        return grid
+
+    # Row 1: a size with a set, no error, no line.
+    def test_row1_clean_15x15_meets_the_standards_and_validate_says_so(self, tmp_path):
+        grid = _grid_from_rows(CLEAN_15)
+        _assert_no_error(grid)
+        assert GridValidator.limit_warnings(grid) == []
+        assert GridValidator.get_grid_stats(grid)["meets_nyt_standards"] is True
+
+        result = CliRunner().invoke(cli_module.cli, ["validate", self._write(tmp_path, CLEAN_15)])
+
+        assert result.exit_code == 0, (result.output, result.exception)
+        assert "VALID - Grid meets all standards!" in result.output
+        assert "Meets NYT standards" in result.output
+
+    # Row 2: a size with a set, no error, one line.
+    def test_row2_15x15_over_a_limit_does_not_meet_the_standards(self, tmp_path):
+        grid = _grid_from_rows(OVER_BLACK_15)
+        _assert_no_error(grid)
+        assert GridValidator.limit_warnings(grid) == ["40 black squares: the usual maximum for 15x15 is 38."]
+        assert GridValidator.get_grid_stats(grid)["meets_nyt_standards"] is False
+
+        result = CliRunner().invoke(cli_module.cli, ["validate", self._write(tmp_path, OVER_BLACK_15)])
+
+        assert result.exit_code == 0, (result.output, result.exception)
+        assert "VALID - no errors" in result.output
+        assert "Meets NYT standards" not in result.output
+        assert "meets all standards" not in result.output
+
+    # Row 3: another size with a set (11 has a black-square limit of 20 only).
+    def test_row3_clean_11x11_meets_the_standards_and_validate_says_so(self, tmp_path):
+        grid = _grid_from_rows(CLEAN_11)
+        _assert_no_error(grid)
+        assert len(grid.get_black_squares()) == 10
+        assert len(grid.get_word_slots()) == 34
+        assert GridValidator.limit_warnings(grid) == []
+        assert GridValidator.get_grid_stats(grid)["meets_nyt_standards"] is True
+
+        result = CliRunner().invoke(cli_module.cli, ["validate", self._write(tmp_path, CLEAN_11)])
+
+        assert result.exit_code == 0, (result.output, result.exception)
+        assert "VALID - Grid meets all standards!" in result.output
+        assert "Meets NYT standards" in result.output
+
+    # Row 4: a size with no set, no error. The flag and the line are what the 0.3.2 ruling changes.
+    def test_row4_stats_flag_is_false_for_an_error_free_13x13(self):
+        grid = self._error_free_13()
+
+        assert GridValidator.get_grid_stats(grid)["meets_nyt_standards"] is False
+
+    def test_row4_validate_says_no_errors_and_not_meets_the_standards_for_an_error_free_13x13(self, tmp_path):
+        self._error_free_13()
+        path = self._write(tmp_path, BIG_13)
+
+        result = CliRunner().invoke(cli_module.cli, ["validate", path, "--allow-nonstandard"])
+
+        assert result.exit_code == 0, (result.output, result.exception)
+        assert "VALID - no errors" in result.output
+        assert "meets all standards" not in result.output
+        assert "Meets NYT standards" not in result.output
+
+    # Row 5: a size with no set, with an error. Guard: the INVALID branch is untouched.
+    def test_row5_13x13_with_an_error_is_invalid_and_exits_1(self, tmp_path):
+        rows = list(BIG_13)
+        rows[0] = "#" + rows[0][1:]  # one black square with no partner at (12, 12): breaks symmetry
+        grid = _grid_from_rows(rows, validate_size=False)
+        is_valid, errors = GridValidator.validate_all(grid)
+        assert not is_valid and any("symmetry" in e for e in errors), errors
+        assert GridValidator.get_grid_stats(grid)["meets_nyt_standards"] is False
+        path = self._write(tmp_path, rows)
+
+        result = CliRunner().invoke(cli_module.cli, ["validate", path, "--allow-nonstandard"])
+
+        assert result.exit_code == 1, (result.output, result.exception)
+        assert "INVALID - Grid has errors:" in result.output
+        assert "Meets NYT standards" not in result.output
+        assert "meets all standards" not in result.output
+
+    # Row 6: ``number`` reads the same flag through get_grid_stats.
+    def test_row6_number_json_reports_false_for_an_error_free_13x13(self, tmp_path):
+        self._error_free_13()
+        path = self._write(tmp_path, BIG_13)
+
+        result = CliRunner().invoke(cli_module.cli, ["number", path, "--json-output", "--allow-nonstandard"])
+
+        assert result.exit_code == 0, (result.output, result.exception)
+        info = json.loads(result.output)["grid_info"]
+        assert info["size"] == [13, 13]
+        assert info["meets_nyt_standards"] is False
+
+    # Row 7: "has a set" comes from limits_for (the profile table), not from a list of sizes.
+    def test_row7_a_set_given_to_13_makes_the_error_free_13x13_meet_the_standards(self, monkeypatch):
+        import src.core.profile as profile  # the copy GridValidator (src.core.validator) reads
+
+        grid = self._error_free_13()
+        assert profile.limits_for(13) is None
+        monkeypatch.setitem(
+            profile._LIMITS,
+            13,
+            profile.SizeLimits(word_ceiling=999, black_limit=999, three_letter_words=999),
+        )
+        assert profile.limits_for(13) is not None
+        assert GridValidator.limit_warnings(grid) == []  # no line: 66 words, 40 black, 37 threes are under 999
+
+        assert GridValidator.get_grid_stats(grid)["meets_nyt_standards"] is True
