@@ -172,7 +172,7 @@ crossword fill [GRID_FILE] -w/--wordlists PATH [...] [OPTIONS]
 | `--wordlists`, `-w` | Path, multiple | required unless `--resume` state recorded its own | — |
 | `--timeout`, `-t` | int | `300` | Seconds. `repair` rejects values &lt;10; **`hybrid` rejects &lt;30**. Either exits `1` |
 | `--min-score` | int | `30` | 1–100 |
-| `--algorithm`, `-a` | Choice `regex`\|`trie`\|`beam`\|`repair`\|`hybrid` | **`repair`** | See note below |
+| `--algorithm`, `-a` | Choice `regex`\|`trie`\|`beam`\|`repair`\|`hybrid` | **`repair`**; with `--resume`, the algorithm recorded in the saved state | See note below |
 | `--beam-width` | int | `5` | Beam search / hybrid |
 | `--output`, `-o` | Path | overwrites `grid_file` | — |
 | `--allow-nonstandard` | flag | off | — |
@@ -192,7 +192,9 @@ crossword fill [GRID_FILE] -w/--wordlists PATH [...] [OPTIONS]
 
 **[NOTE]** The Click default for `--algorithm` is `repair`, not `hybrid`. A
 caller that omits `-a` believing it gets the "hybrid" behavior described in
-older documentation is silently running iterative repair instead.
+older documentation is silently running iterative repair instead. With
+`--resume`, an omitted `-a` takes the algorithm recorded in the saved state, and
+`repair` only when there is no usable record (see the resolution note below).
 
 ```bash
 python -m cli.src.cli fill puzzle.json -w data/wordlists/comprehensive.txt -t 10 --min-score 30
@@ -335,7 +337,7 @@ When not blocked, typed (locked) words that are not in the lists add the warning
   `{"success": false, "error": ...}` on stdout.
 - `beam` and the classic algorithms have no floor.
 
-**[NOTE]** `repair` (and therefore the default run) can report
+**[NOTE]** `repair` (and therefore the default run without `--resume`) can report
 `all_slots_filled: true` together with `success: false` — every slot has a
 letter, but some crossing words are not valid dictionary words
 (`problematic_slots_count > 0`). Check both fields, not just one.

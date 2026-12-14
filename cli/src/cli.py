@@ -660,7 +660,10 @@ def validate(grid_file: str, allow_nonstandard: bool):
     "-a",
     type=click.Choice(FILL_ALGORITHMS),
     default="repair",
-    help="Fill algorithm (regex/trie=classic CSP, beam=beam search, repair=iterative repair, hybrid=beam+repair)",
+    help=(
+        "Fill algorithm (regex/trie=classic CSP, beam=beam search, repair=iterative repair, "
+        "hybrid=beam+repair). With --resume, defaults to the algorithm recorded in the saved state"
+    ),
 )
 @click.option(
     "--beam-width",
