@@ -395,10 +395,11 @@ squares and keeps its signature; symmetry, connectivity and the minimum length o
 `GridValidator.limit_warnings(grid)` returns the lines of Decision 16. The `validate` command prints them
 under `Warnings:`, and its return code depends on the errors alone. `meets_nyt_standards` in
 `GridValidator.get_grid_stats` is true when the size has a set, there is no error and there is no line.
-For a size with no set, `validate` does not print "Meets NYT standards" and does not say the grid meets all
-standards: a grid with no error gets the banner `VALID - no errors`, as a grid with a line does. The owner
-ruled this on 2026-12-14 ("About the decision : A"), over keeping both claims for such sizes and over a
-black-square limit for every size.
+For a size with no set, `validate` does not print "Meets NYT standards". The owner ruled the flag and that
+line on 2026-12-14 ("About the decision : A"), over keeping them for such sizes and over a black-square
+limit for every size. Claude's default, in the same spirit: such a grid with no error gets the banner
+`VALID - no errors`, as a grid with a line does, not "Grid meets all standards!". Only
+`--allow-nonstandard` reaches such a size, since the CLI's standard sizes are the three with a set.
 
 **Decision 18: the backend's grid check.** In the answer of `POST /api/grid/validate`:
 
@@ -437,8 +438,8 @@ black-square suggestions and is not the grid check. Its numbers have no source.
 
 ## 6. Changelog
 
-- **0.3.2** (2026-12-14, Claude). Decision 17: a size with no set never meets the standards, and `validate`
-  says only `VALID - no errors` for it; the owner's "A".
+- **0.3.2** (2026-12-14, Claude). Decision 17: a size with no set never meets the standards (the owner's
+  "A"), and `validate` says only `VALID - no errors` for it (Claude's default).
 - **0.3.1** (2026-12-14, Claude). Section 5: the source note cites the two books by their `SOURCES.md` rows,
   M1-S1 and M1-S2, which that file did not have. No decision changes.
 - **0.3.0** (2026-12-14, Claude). Section 5: slice 3, one set of limits per size. The owner's "sure" on the
