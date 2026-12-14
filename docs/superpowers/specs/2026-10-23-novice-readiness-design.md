@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.29** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.30** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -235,7 +235,11 @@ new work, together with named saves and a list (owner, 2026-10-23: "All 3").
   `invalid_word`. Repair and hybrid fill invalid words rather than leave `?`, so (a) alone is `[]` on
   them; counting every slot with an empty cell would over-report on a timeout. `[]` when the fill is
   complete. Tests: `"stuck_cells"` (a), a slot with an empty cell whose pattern matches nothing, and
-  (b), a filled `invalid_word` slot under repair.
+  (b), a filled `invalid_word` slot under repair. (a) also reports the input's **unlocked** letters that
+  the result grid still holds unchanged (0.2.30, #75): regex, trie and beam keep such a letter as a fixed
+  constraint, so a give-up on one that fits no word (CH2) otherwise showed no red cell. They take no part
+  in (b), which is repair's verdict, and repair may rewrite them. Tests: an unlocked `Q` that fits no word
+  is `[[0, 0]]` under regex, trie and beam; `[]` under repair, which rewrites it.
 - **Result keys (C11).** The four `--json-output` fill results (the main result, the already-filled
   early return, the paused payload and the blocked result) carry `"blocked"` (bool), `"blocked_cells"`,
   `"off_list_cells"` and `"stuck_cells"` (lists, `[]` when empty). Errors from `_fail_fill`
@@ -331,9 +335,10 @@ before relying on case 3 (b) outside repair and hybrid.
   repair and hybrid may rewrite an unlocked pre-placed letter, which is intended under G12. Regex, trie and
   beam keep it as a fixed constraint and fill nothing when no complete fill keeps it, whether it fits no word
   (CH2) or fits one (CH2b: `O` fits `ORE`). Until 0.2.29 beam rewrote it in CH2b, because a scoring step erased
-  it. No red cell shows in the fill-nothing cases, because `stuck_cells` covers locked cells only.
-  This is a known limitation (owner ruling 2026-10-23, re-affirmed 2026-10-24 with the corrected beam
-  premise), tracked as issue #75. This spec adds no mechanism.
+  it. This was a known limitation (owner ruling 2026-10-23, re-affirmed 2026-10-24 with the corrected beam
+  premise), tracked as issue #75. Since 0.2.30 the CH2 case shows its red cell: `"stuck_cells"` (a) covers a
+  kept unlocked letter (§2.1 case 3), and the outcome table's stuck text applies. No solver behaviour
+  changed. CH2b still shows none: `O` fits `ORE`, so no slot through it is dead, as for a locked `O`.
 - **Document id (M1).** The machine receives the document id as an argument to `start` and stores it
   with the snapshot. `App` passes its current document id (§3.4) with every merge and with "Keep
   partial fill"; each compares it with the stored one. A save fork (§3.4 S4) is the same document
@@ -973,7 +978,7 @@ invent them silently. Ids are the plan's (`PD-<phase>-…`).
 | ★ PD-2-PREC | §2.1 | A dead slot that has no word of its length at all and also holds a typed letter: case 1 or B2? | B2: a slot is a length block when `count_matches("?" * n, min_score=0) == 0`; it reports `"no_word_of_length"` with no red cell whether or not it holds a typed letter (P8: one unrelated typed letter never changes the outcome). Only the other dead slots are case 1. |
 | PD-2-OUT | §2.1 | Text-mode blocked lines: stream, order, files | stdout; length lines in ascending length; no `-o` file (and no input-file write) on a block. |
 | PD-2-WARN | §2.1 | Order and repeats in the off-list warning | Slot-model order; a word typed twice is listed twice. |
-| PD-2-STUCK | §2.1 | "the locked cells" of case 3 | The input lock set (not the cells `--theme-entries` adds inside the solver). |
+| PD-2-STUCK | §2.1 | "the locked cells" of case 3 | The input lock set (not the cells `--theme-entries` adds inside the solver). For (a) only, plus the input's unlocked letters the result grid still holds (0.2.30, #75). |
 | PD-2-PAUSE | §2.1 | `"stuck_cells"` on the paused payload | `[]`. |
 | PD-2-D2 | §2.1 | "holds a letter" for adaptive's black-square drop | Checked on the skeleton grid adaptive restarts from. |
 | PD-2-C13 | §2.1 | Does a lock-conflict failed placement fire `on_backtrack`? | No, as for a `used_words` skip. |
@@ -1251,3 +1256,10 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   state's own grid and undid them with `remove_word`, which clears unlocked cells. Fixed in the PR that stops a
   fill from repeating a word completed by crossings, made by Claude on Arthur's request; awaiting owner review.
   #75's limitation now covers beam in CH2b too.
+- 0.2.30 (2026-12-14): §2.1 case 3 (a) and PD-2-STUCK also cover the input's unlocked letters that the result
+  grid still holds unchanged, and §2.3's `[NOTE]` is updated. Regex, trie and beam gave up on CH2's unlocked `Q`
+  (it fits no word) with `"stuck_cells": []`, so the panel said `Partial: 0/6 slots (0%)` with nothing red
+  (#75). Report only: no solver writes anything different. (b) stays locked-only. Beat: (B) clearing unlocked
+  letters before regex, trie and beam, which discards Keep partial's letters for them; (C) hiding Beam and
+  Classic CSP. Owner ruling 2026-12-14 (option A, red cell only); it supersedes the 2026-10-23/24 "record, no
+  product change" rulings for the red cell only.

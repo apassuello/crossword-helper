@@ -15,6 +15,7 @@ from cli.src.fill.locked_letters import (
     blocked_text_lines,
     cell_list,
     input_lock_letters,
+    input_unlocked_letters,
     off_list_warning,
     preflight,
     stuck_cells,
@@ -334,6 +335,59 @@ def test_sc8_resume_empty_lock_set_never_touches_the_index():
     grid = _grid(SC_ROWS_OPEN, locked=set())
     assert stuck_cells(grid, set(), [SC_INVALID], None, 30) == []
     assert stuck_cells(grid, set(), [SC_INVALID], _Untouchable(), 30) == []
+
+
+# ---------------------------------------------------------------------------
+# stuck_cells on kept unlocked letters
+# novice-readiness spec 0.2.30 §2.1 (#75)
+# ---------------------------------------------------------------------------
+
+L6_WORDS = [(w, 50) for w in ("CAT", "ORE", "WED", "COW", "ARE", "TED")]
+
+
+def test_input_unlocked_letters_are_the_white_lettered_cells_outside_the_lock_set():
+    grid = _grid(["QA#", "...", "..."], locked=[(0, 1)])
+    assert input_unlocked_letters(grid) == {(0, 0): "Q"}
+
+
+def test_sc9_kept_unlocked_letter_in_a_dead_slot_is_stuck():
+    """CH2's give-up: regex, trie and beam keep an unlocked `Q` and fill nothing (#75)."""
+    grid = _grid(["Q..", "...", "..."], locked=[])
+    index = LetterBitsetIndex.from_word_list(WordList(L6_WORDS))
+    assert stuck_cells(grid, set(), [], index, 0, {(0, 0): "Q"}) == [[0, 0]]
+
+
+def test_sc10_rewritten_unlocked_letter_is_not_stuck():
+    """Repair's shape: the final grid no longer holds the input letter, so it is not reported
+    even though the slot it now sits in is dead (`CQ?` here)."""
+    grid = _grid(["CQ.", "...", "..."], locked=[])
+    index = LetterBitsetIndex.from_word_list(WordList(L6_WORDS))
+    assert stuck_cells(grid, set(), [], index, 0, {(0, 0): "Q"}) == []
+    assert stuck_cells(grid, set(), [], index, 0, {(0, 1): "Q"}) == [[0, 1]]
+
+
+def test_sc11_unlocked_letter_blacked_out_is_not_stuck():
+    """Adaptive may black a cell out; the input letter is gone, so it is not reported."""
+    grid = _grid(["#..", "...", "..."], locked=[])
+    index = LetterBitsetIndex.from_word_list(WordList(L6_WORDS))
+    assert stuck_cells(grid, set(), [], index, 0, {(0, 0): "Q"}) == []
+
+
+def test_sc12_kept_unlocked_letter_takes_no_part_in_invalid_word():
+    """(b) is repair's verdict, and repair may rewrite unlocked letters: only locked cells count."""
+    entry = {"slot": (0, 0, "across"), "pattern": "CAX", "reason": "invalid_word"}
+    unlocked = {(0, 0): "C", (0, 1): "A", (0, 2): "X"}
+    assert _sc(SC_ROWS_FULL, [("COT", 50)], 30, [entry], locked=set()) == []
+    grid = _grid(SC_ROWS_FULL, locked=set())
+    index = LetterBitsetIndex.from_word_list(WordList([("COT", 50)]))
+    assert stuck_cells(grid, set(), [entry], index, 30, unlocked) == []
+
+
+def test_sc13_kept_unlocked_letter_in_a_matching_slot_is_not_stuck():
+    """CH2b's `O` fits ORE, so check (a) finds no dead slot: #75's fix covers CH2, not CH2b."""
+    grid = _grid(["O..", "...", "..."], locked=[])
+    index = LetterBitsetIndex.from_word_list(WordList(L6_WORDS))
+    assert stuck_cells(grid, set(), [], index, 0, {(0, 0): "O"}) == []
 
 
 # ---------------------------------------------------------------------------

@@ -26,6 +26,7 @@ from .fill.locked_letters import (
     candidate_index,
     changed_locked_cells,
     input_lock_letters,
+    input_unlocked_letters,
     off_list_warning,
     preflight,
     stuck_cells,
@@ -875,6 +876,7 @@ def fill(
         clues_carry = carry_clues(resume_metadata, {})
         grid = Grid.from_dict(resume_csp_state.grid_dict, strict_size=False)
         input_letters = {}  # §2.1 last bullet: no input lock set on --resume
+        unlocked_letters = {}  # nor input unlocked letters (spec 0.2.30 §2.1, #75)
     else:
         if not json_output:
             click.echo(f"Loading grid from {grid_file}...")
@@ -896,6 +898,7 @@ def fill(
             _fail_fill(str(e), json_output)
         apply_lock_mode(grid, data, lock_filled)
         input_letters = input_lock_letters(grid)
+        unlocked_letters = input_unlocked_letters(grid)
 
     # Pause/resume wiring: with --task-id, honor `crossword pause TASK_ID`.
     # Any stale pause flag for this task id is cleared before starting, and a
@@ -1562,7 +1565,8 @@ def fill(
             # reported both. Dropping them would narrow the seam contract.
             "task_id": task_id,
             "wordlists": [str(w) for w in wordlists],
-            # novice-readiness spec 0.2.4 §2.1 (C11, C2): the red-cell lists.
+            # novice-readiness spec 0.2.4 §2.1 (C11, C2): the red-cell lists; stuck_cells
+            # also reports kept unlocked letters (spec 0.2.30 §2.1, #75).
             "blocked": False,
             "blocked_cells": [],
             "off_list_cells": preflight_result.off_list_cells if preflight_result else [],
@@ -1572,6 +1576,7 @@ def fill(
                 result.problematic_slots,
                 preflight_result.index if preflight_result else stuck_index,
                 min_score,
+                unlocked_letters,
             ),
         }
         if warnings:

@@ -49,6 +49,22 @@ def input_lock_letters(grid: Grid) -> Dict[Tuple[int, int], str]:
     return {(row, col): grid.get_cell(row, col) for row, col in grid.locked_cells}
 
 
+def input_unlocked_letters(grid: Grid) -> Dict[Tuple[int, int], str]:
+    """
+    ``{(row, col): letter}`` for every white lettered cell not in ``grid.locked_cells``.
+
+    novice-readiness spec 0.2.30 §2.1 (#75): the input's unlocked letters (autofilled
+    ones the UI sends unlocked, G12), which ``stuck_cells`` check (a) also reports
+    when the run kept them. Call after ``apply_lock_mode``.
+    """
+    return {
+        (row, col): grid.get_cell(row, col)
+        for row in range(grid.size)
+        for col in range(grid.size)
+        if not grid.is_black(row, col) and not grid.is_empty(row, col) and (row, col) not in grid.locked_cells
+    }
+
+
 POSTCONDITION_MESSAGE = "Autofill changed a locked letter; nothing was written."
 
 
@@ -189,26 +205,40 @@ def stuck_cells(
     problematic_slots: Sequence[Mapping],
     index: Optional[LetterBitsetIndex],
     min_score: int,
+    unlocked_letters: Optional[Mapping[Tuple[int, int], str]] = None,
 ) -> List[List[int]]:
     """
-    Locked cells the solver could not fill around (novice-readiness spec 0.2.4
-    §2.1, C11/C2): the cell list of ``locked`` cells lying in
+    Input cells the solver could not fill around (novice-readiness spec 0.2.4
+    §2.1, C11/C2; 0.2.30 §2.1, #75): the cell list of
 
-    (a) a slot of ``final_grid`` with an empty cell whose pattern matches no word
-        of ``index`` at ``min_score``, or
-    (b) a slot named by a ``problematic_slots`` entry with ``"reason":
-        "invalid_word"`` (``IterativeRepair._build_result``'s shape; entries
-        without a ``"reason"``, as beam and classic return, contribute nothing).
+    (a) ``locked`` cells, and ``unlocked_letters`` cells that ``final_grid`` still
+        holds with the same letter, lying in a slot of ``final_grid`` with an empty
+        cell whose pattern matches no word of ``index`` at ``min_score``, and
+    (b) ``locked`` cells lying in a slot named by a ``problematic_slots`` entry with
+        ``"reason": "invalid_word"`` (``IterativeRepair._build_result``'s shape;
+        entries without a ``"reason"``, as beam and classic return, contribute nothing).
 
-    ``index`` is ``None`` only on ``--resume``, where the lock set is empty: with no
-    locked cell the result is ``[]`` and ``index`` is never touched. A fresh
+    An unlocked letter the run kept is a fixed constraint of that run as far as the
+    final grid shows: regex, trie and beam never rewrite one, so without (a) for it
+    their give-up on a letter that fits no word showed no red cell (#75). It takes no
+    part in (b): that is repair's verdict, and repair may rewrite unlocked letters,
+    so an invalid word through one is not the letter's doing.
+
+    ``index`` is ``None`` only on ``--resume``, where both input sets are empty: with no
+    input cell the result is ``[]`` and ``index`` is never touched. A fresh
     ``--adaptive`` run skips pre-flight but passes ``candidate_index(...)``.
     """
     locked_set = {(int(r), int(c)) for r, c in locked}
-    if not locked_set:
+    kept_set = {
+        (int(r), int(c))
+        for (r, c), letter in (unlocked_letters or {}).items()
+        if not final_grid.is_black(int(r), int(c)) and final_grid.get_cell(int(r), int(c)) == letter
+    }
+    if not locked_set and not kept_set:
         return []
 
     stuck = set()
+    check_a = locked_set | kept_set
 
     model = SlotModel.from_grid(final_grid)
     fixed = fixed_from_grid(final_grid)
@@ -218,7 +248,7 @@ def stuck_cells(
         if "?" not in slot_pattern:
             continue
         if index is not None and index.count_matches(slot_pattern, min_score=min_score) == 0:
-            stuck.update((cell // size, cell % size) for cell in slot.cells if (cell // size, cell % size) in locked_set)
+            stuck.update((cell // size, cell % size) for cell in slot.cells if (cell // size, cell % size) in check_a)
 
     for entry in problematic_slots:
         if entry.get("reason") != "invalid_word":
