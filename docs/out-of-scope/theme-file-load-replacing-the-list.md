@@ -8,6 +8,6 @@ way to enter a set. Claude put keeping it to the owner as the other option on 20
 A load that replaces would delete typed entries, and undo does not bring the theme set back. Claude
 recommended that a file's lines are added and the owner answered "A and B approced as proposed."
 (2026-12-14, 12:42): choice B of the
-[slice-4 draft](../superpowers/specs/2026-12-14-milestone-1-slice-4-workbench-draft.md).
+[milestone-1 spec, section 6.6](../superpowers/specs/2026-12-11-milestone-1-theme-set-design.md).
 
 **Came up.** 2026-12-14.

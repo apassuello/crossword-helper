@@ -7,6 +7,6 @@ restores its role.
 hidden centre or revealer, and marking another entry centre would need a rule for two entries claiming it.
 Clearing the marks costs one re-mark after bringing an entry back. Claude recommended clearing them and the
 owner answered "4. A" (2026-12-14, 17:03): ruling F of the
-[slice-4 draft](../superpowers/specs/2026-12-14-milestone-1-slice-4-workbench-draft.md).
+[milestone-1 spec, section 6.6](../superpowers/specs/2026-12-11-milestone-1-theme-set-design.md).
 
 **Came up.** 2026-12-14.
