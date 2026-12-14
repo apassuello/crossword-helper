@@ -609,6 +609,17 @@ BIG_13 = [
 ]
 
 
+# 15x15, 69 black squares, 88 words, 76 three-letter words: three bands of 3x3 blocks, the last block of
+# each band 3x7. Over all three limits, with the words count (88) different from the three-letter
+# count (76). Not connected, which limit_warnings does not look at.
+WORDS_AND_THREES_DIFFER_15 = ["###############" if r in (3, 7, 11) else "...#...#......." for r in range(15)]
+
+# 15x15, 81 black squares, 84 words of 3 letters or more, 96 runs of 1 letter or more, 72 three-letter
+# words: a 2-letter-wide column between 3-letter-wide ones, so every row has a 2-letter across run. Not
+# connected and full of short-word errors, which limit_warnings does not look at.
+TWO_LETTER_RUNS_15 = ["###############" if r in (3, 7, 11) else "...#..#...#...." for r in range(15)]
+
+
 def _grid_from_rows(rows, validate_size=True):
     grid = Grid(len(rows), validate_size=validate_size)
     for r, line in enumerate(rows):
@@ -670,6 +681,36 @@ class TestLimitWarnings:
             "96 words: the usual maximum for 15x15 is 78.",
             "81 black squares: the usual maximum for 15x15 is 38.",
             "96 three-letter words: more than 20 is a lot for 15x15.",
+        ]
+
+    def test_the_words_count_is_the_grids_words_not_its_three_letter_words(self):
+        """Decision 16 (milestone-1 spec, section 5): words are the slots of ``get_word_slots()``, so
+        the words line carries every slot, three-letter or not, and its count differs from the
+        three-letter line's when the grid has longer words."""
+        grid = _grid_from_rows(WORDS_AND_THREES_DIFFER_15)
+        assert len(grid.get_word_slots()) == 88
+        assert _three_letter_words(grid) == 76
+        assert len(grid.get_black_squares()) == 69
+
+        assert GridValidator.limit_warnings(grid) == [
+            "88 words: the usual maximum for 15x15 is 78.",
+            "69 black squares: the usual maximum for 15x15 is 38.",
+            "76 three-letter words: more than 20 is a lot for 15x15.",
+        ]
+
+    def test_runs_of_one_and_two_letters_are_not_words_in_the_lines(self):
+        """Decision 16 (milestone-1 spec, section 5): words are the slots of ``get_word_slots()``, whose
+        default hides runs under 3 letters. Counted as words they would make the grid 96, not 84."""
+        grid = _grid_from_rows(TWO_LETTER_RUNS_15)
+        assert len(grid.get_word_slots(min_length=1)) == 96  # the runs of 1 and 2 letters are there
+        assert len(grid.get_word_slots()) == 84
+        assert _three_letter_words(grid) == 72
+        assert len(grid.get_black_squares()) == 81
+
+        assert GridValidator.limit_warnings(grid) == [
+            "84 words: the usual maximum for 15x15 is 78.",
+            "81 black squares: the usual maximum for 15x15 is 38.",
+            "72 three-letter words: more than 20 is a lot for 15x15.",
         ]
 
     def test_a_clean_15x15_under_every_limit_returns_nothing(self):
@@ -767,3 +808,24 @@ class TestValidateCommandWarnings:
 
         assert result.exit_code == 1, (result.output, result.exception)
         assert "symmetry" in result.output
+
+    def test_a_grid_with_errors_and_over_a_limit_prints_the_warnings_and_exits_1(self, tmp_path):
+        """Decision 17 (milestone-1 spec, section 5): the lines are printed under ``Warnings:`` whether
+        or not the grid has errors, and the return code is the errors' alone."""
+        grid = _grid_from_rows(TWO_LETTER_RUNS_15)
+        is_valid, errors = GridValidator.validate_all(grid)
+        assert not is_valid and errors  # premise: the grid has errors
+        path = self._write(tmp_path, TWO_LETTER_RUNS_15)
+
+        result = CliRunner().invoke(cli_module.cli, ["validate", path])
+
+        assert result.exit_code == 1, (result.output, result.exception)
+        assert "INVALID" in result.output
+        assert "Warnings:" in result.output
+        for line in (
+            "84 words: the usual maximum for 15x15 is 78.",
+            "81 black squares: the usual maximum for 15x15 is 38.",
+            "72 three-letter words: more than 20 is a lot for 15x15.",
+        ):
+            assert line in result.output, result.output
+            assert result.output.index("Warnings:") < result.output.index(line), result.output
