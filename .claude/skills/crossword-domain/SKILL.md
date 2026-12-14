@@ -29,10 +29,10 @@ or is marked as a convention the code does not enforce.
     `BlackSquareSuggester.word_count_ranges` in `backend/core/black_square_suggester.py` is a
     per-size target range, not a validity rule: it scores black-square suggestions. It has no
     themed/themeless split.
-  - The usual maxima per size are in `cli/src/core/profile.py` (78 words at 15×15, 140 at 21×21);
+  - The usual maxima per size are in `cli/src/core/profile.py`, their one home;
     `GridValidator.limit_warnings` returns a warning line above them, and the backend validate
     route (`backend/api/grid_routes.py`) adds the same lines to its `warnings`.
-- Black squares: usual maximum 38 for 15×15 (20 for 11×11, 74 for 21×21)
+- Black squares: a usual maximum per size, in `cli/src/core/profile.py`
   - A warning, not an error: `limit_warnings` returns a line above the limit in
     `cli/src/core/profile.py`; `validate_all` has no black-square error.
 
