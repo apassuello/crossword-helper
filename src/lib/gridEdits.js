@@ -64,31 +64,41 @@ export function gridHasContent(grid) {
  * confirm": true if the grid has content or there is at least one clue, i.e. replacing the
  * document would lose work. An absent clue map counts as `{}`. A theme set counts as content too
  * (Decision 6, milestone-1 spec, section 3: a theme change is unsaved work); a `theme` that is no
- * set (Decision 7) does not.
+ * set (Decision 28, milestone-1 spec, section 6) does not.
  */
 export function documentHasContent(grid, clues, theme) {
   return gridHasContent(grid) || Object.keys(clues || {}).length > 0 || themeSetOf(theme) !== null;
 }
 
 /**
- * Implements Decision 7 (milestone-1 spec, section 3): a `theme` is a set only when it is an object
- * whose `entries` is a non-empty array of objects that each hold a string `text`. Anything else is
- * no set, and `themeSetOf` answers `null` for it; a valid value is returned as it is, so keys a
- * later slice adds to the object ride along.
+ * Implements Decision 28 (milestone-1 spec, section 6), which replaces Decision 7: a `theme` is well
+ * formed when it is an object, its `entries`, when present, is an array of objects that each hold a
+ * string `text` and no `centre`, `revealer` or `aside` other than `true` or `false`, and its `title`,
+ * when present, is a string. A well-formed `theme` is a set when it has an entry or a title that is
+ * non-empty once trimmed; the value itself is returned, so keys the interface does not know ride
+ * along. Anything else is no set, and `themeSetOf` answers `null` for it.
  */
 export function themeSetOf(theme) {
   if (theme === null || typeof theme !== 'object' || Array.isArray(theme)) return null;
-  const { entries } = theme;
-  if (!Array.isArray(entries) || entries.length === 0) return null;
-  const wellFormed = entries.every(
-    (e) => e !== null && typeof e === 'object' && typeof e.text === 'string'
-  );
-  return wellFormed ? theme : null;
+  const { entries, title } = theme;
+  if (entries !== undefined) {
+    if (!Array.isArray(entries)) return null;
+    const wellFormed = entries.every(
+      (e) =>
+        e !== null &&
+        typeof e === 'object' &&
+        typeof e.text === 'string' &&
+        THEME_MARKS.every((k) => e[k] === undefined || typeof e[k] === 'boolean')
+    );
+    if (!wellFormed) return null;
+  }
+  if (title !== undefined && typeof title !== 'string') return null;
+  return hasEntryOrTitle(theme) ? theme : null;
 }
 
-/** The words of a theme set, in loading order; `[]` for no set. */
+/** The words of a theme set, in loading order; `[]` for no set or a set with no `entries` key. */
 export function themeWordsOf(themeSet) {
-  return themeSet ? themeSet.entries.map((e) => e.text) : [];
+  return themeSet ? (themeSet.entries ?? []).map((e) => e.text) : [];
 }
 
 /**
@@ -97,6 +107,122 @@ export function themeWordsOf(themeSet) {
  */
 export function themeSetFromWords(words) {
   return Array.isArray(words) && words.length > 0 ? { entries: words.map((text) => ({ text })) } : null;
+}
+
+// ---- The operations on a theme set (milestone-1 spec, section 6) ----
+// Each takes a set (a value `themeSetOf` answers as a set) or `null` and returns a new set, or `null`
+// when the result has no entry and no title that is non-empty once trimmed (Decision 27: `null` is the
+// interface's value for no set, and any key the interface did not know goes with it). Only `true` is
+// written; a `false` mark read from a file is dropped from every entry on the first change; unknown keys
+// stay; every key keeps its place, and a key that is added goes last (Decisions 27 and 30). An index
+// out of range is no change: the set comes back as it was.
+
+const THEME_MARKS = ['centre', 'revealer', 'aside'];
+
+const hasEntryOrTitle = (theme) =>
+  (Array.isArray(theme.entries) && theme.entries.length > 0) ||
+  (typeof theme.title === 'string' && theme.title.trim() !== '');
+
+/** A copy of `obj` without the named keys, the other keys in the order read. */
+const withoutKeys = (obj, keys) =>
+  Object.fromEntries(Object.entries(obj).filter(([k]) => !keys.includes(k)));
+
+/** An entry without its marks that read `false`. */
+const withoutFalseMarks = (entry) =>
+  Object.fromEntries(Object.entries(entry).filter(([k, v]) => !(THEME_MARKS.includes(k) && v === false)));
+
+const cleanedEntries = (themeSet) => ((themeSet && themeSet.entries) || []).map(withoutFalseMarks);
+
+const validIndex = (themeSet, index) =>
+  themeSet !== null && Number.isInteger(index) && index >= 0 && index < (themeSet.entries || []).length;
+
+/** The next set: `entries` in place of the old ones (or after the last key), the title as given if `title` is passed. */
+function nextThemeSet(themeSet, entries, title) {
+  const next = { ...(themeSet || {}), entries };
+  if (title !== undefined) {
+    if (title.trim() === '') delete next.title;
+    else next.title = title;
+  }
+  return hasEntryOrTitle(next) ? next : null;
+}
+
+/** `entries` with `change` applied to the entry at `index`, every entry cleaned of `false` marks. */
+const changedEntries = (themeSet, index, change) =>
+  cleanedEntries(themeSet).map((e, i) => (i === index ? change(e) : e));
+
+/**
+ * Decision 27 (milestone-1 spec, section 6): split `text` on newlines, trim each line, drop the blank
+ * ones, and append one `{text}` entry per line, in order, duplicates kept. No line: the set is unchanged.
+ */
+export function addThemeLines(themeSet, text) {
+  const lines = String(text).split('\n').map((l) => l.trim()).filter((l) => l !== '');
+  if (lines.length === 0) return themeSet;
+  return nextThemeSet(themeSet, [...cleanedEntries(themeSet), ...lines.map((t) => ({ text: t }))]);
+}
+
+/** Decision 24 (milestone-1 spec, section 6): delete the entry at `index`, at once. */
+export function removeThemeEntry(themeSet, index) {
+  if (!validIndex(themeSet, index)) return themeSet;
+  return nextThemeSet(themeSet, cleanedEntries(themeSet).filter((_, i) => i !== index));
+}
+
+/** Decision 22 (milestone-1 spec, section 6): the entry holds `"aside": true` and loses `centre` and `revealer`. */
+export function setThemeEntryAside(themeSet, index) {
+  if (!validIndex(themeSet, index)) return themeSet;
+  return nextThemeSet(
+    themeSet,
+    changedEntries(themeSet, index, (e) => {
+      const kept = withoutKeys(e, ['centre', 'revealer']);
+      return kept.aside === true ? kept : { ...kept, aside: true };
+    })
+  );
+}
+
+/** Decision 22 (milestone-1 spec, section 6): a set-aside entry loses `aside`, keeps its place, and has no mark. */
+export function bringThemeEntryBack(themeSet, index) {
+  if (!validIndex(themeSet, index) || themeSet.entries[index].aside !== true) return themeSet;
+  return nextThemeSet(
+    themeSet,
+    changedEntries(themeSet, index, (e) => withoutKeys(e, THEME_MARKS))
+  );
+}
+
+/**
+ * Decision 23 (milestone-1 spec, section 6): `mark` on the entry at `index` when off, off when on;
+ * other entries' marks are untouched. A set-aside entry cannot be marked (Decision 22).
+ */
+function toggledMark(themeSet, index, mark) {
+  const entry = themeSet.entries[index];
+  const isOn = entry[mark] === true;
+  if (!isOn && entry.aside === true) return themeSet;
+  return nextThemeSet(
+    themeSet,
+    changedEntries(themeSet, index, (e) => (isOn ? withoutKeys(e, [mark]) : { ...e, [mark]: true }))
+  );
+}
+
+/** Decision 23 (milestone-1 spec, section 6): the revealer mark on if off, off if on. */
+export function toggleThemeRevealer(themeSet, index) {
+  return validIndex(themeSet, index) ? toggledMark(themeSet, index, 'revealer') : themeSet;
+}
+
+/**
+ * Decision 23 (milestone-1 spec, section 6): the centre mark on if off, off if on; putting it on
+ * takes it off every other entry, a set-aside one read from a file included.
+ */
+export function toggleThemeCentre(themeSet, index) {
+  if (!validIndex(themeSet, index)) return themeSet;
+  const next = toggledMark(themeSet, index, 'centre');
+  if (next === themeSet || next === null || next.entries[index].centre !== true) return next;
+  return {
+    ...next,
+    entries: next.entries.map((e, i) => (i === index ? e : withoutKeys(e, ['centre']))),
+  };
+}
+
+/** Decisions 23 and 27 (milestone-1 spec, section 6): write `title` as typed; one empty once trimmed removes the key. */
+export function setThemeTitle(themeSet, title) {
+  return nextThemeSet(themeSet, cleanedEntries(themeSet), String(title));
 }
 
 /** Flip black on (row, col) and, with symmetry, on its 180-degree partner. */
