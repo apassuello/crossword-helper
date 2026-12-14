@@ -124,7 +124,8 @@ class GridValidator:
     @staticmethod
     def validate_structural(grid: Grid) -> Tuple[bool, List[str]]:
         """Connectivity + short-word(<3) only. Excludes symmetry (owned elsewhere) and the limits per
-        size, which are warnings, not errors: ``limit_warnings`` builds them (Decision 17).
+        size, which are warnings, not errors: ``limit_warnings`` builds them (Decision 17,
+        milestone-1 spec, section 5).
         Short-word detection routes through _check_minimum_word_length -- the single
         implementation of the min-word-length rule (see #10). There is no separate
         run-length walker; both call paths share the same messages and the same

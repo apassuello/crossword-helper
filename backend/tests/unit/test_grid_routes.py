@@ -135,7 +135,7 @@ BIG_13 = [
 ]
 
 # 15x15, 81 black squares, 84 words, 72 three-letter words: over all three limits, and not connected
-# (the structural check says so) with a 2-letter across run on every row.
+# (the structural check says so) with a 2-letter across run on every row that is not all black.
 INVALID_OVER_LIMITS_15 = ["###############" if r in (3, 7, 11) else "...#..#...#...." for r in range(15)]
 
 WORDS_LINE = re.compile(r"^\d+ words:")
