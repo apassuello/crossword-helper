@@ -170,19 +170,14 @@ class TestMinimumWordLength:
 class TestBlackSquarePercentage:
     """Test black square percentage validation."""
 
-    def test_low_black_square_percentage_passes(self):
-        """Test that grid with <17% black squares passes."""
+    def test_black_squares_at_the_11x11_limit_give_no_line(self):
+        """Decision 16: 20 black squares at 11x11 is the limit itself, so no line."""
         grid = Grid(11)
-        # 11×11 = 121 cells, 17% = ~20 cells
-        # Add 10 black squares (with symmetry = 20 total) = 16.5%
         for i in range(10):
             grid.set_black_square(0, i)
+        assert len(grid.get_black_squares()) == 20
 
-        is_valid, errors = GridValidator.validate_all(grid)
-
-        # Should have no black square percentage errors
-        percentage_errors = [e for e in errors if "black square" in e.lower() and "%" in e]
-        assert len(percentage_errors) == 0
+        assert GridValidator.limit_warnings(grid) == []
 
     def test_high_black_square_percentage_is_not_an_error(self):
         """Decision 17 (milestone-1 spec, section 5): above 17% black is no longer an error.
@@ -661,6 +656,22 @@ class TestLimitWarnings:
 
         assert GridValidator.limit_warnings(grid) == ["31 three-letter words: more than 20 is a lot for 15x15."]
 
+    def test_over_the_word_ceiling_returns_the_words_line_first_with_the_grids_count(self):
+        """Decision 17: the words count is the grid's own. 3x3 blocks between black rows and
+        columns 3, 7 and 11 give 16 blocks of 6 three-letter words. The grid is not connected,
+        which limit_warnings does not look at."""
+        rows = ["###############" if r in (3, 7, 11) else "...#...#...#..." for r in range(15)]
+        grid = _grid_from_rows(rows)
+        assert len(grid.get_word_slots()) == 96
+        assert len(grid.get_black_squares()) == 81
+        assert _three_letter_words(grid) == 96
+
+        assert GridValidator.limit_warnings(grid) == [
+            "96 words: the usual maximum for 15x15 is 78.",
+            "81 black squares: the usual maximum for 15x15 is 38.",
+            "96 three-letter words: more than 20 is a lot for 15x15.",
+        ]
+
     def test_a_clean_15x15_under_every_limit_returns_nothing(self):
         grid = _grid_from_rows(CLEAN_15)
         _assert_other_rules_hold(grid)
@@ -744,6 +755,8 @@ class TestValidateCommandWarnings:
         assert "Warnings:" in result.output
         assert "40 black squares: the usual maximum for 15x15 is 38." in result.output
         assert result.output.index("Warnings:") < result.output.index("40 black squares:")
+        assert "VALID - no errors" in result.output
+        assert "meets all standards" not in result.output
 
     def test_a_real_error_still_exits_1(self, tmp_path):
         rows = list(CLEAN_15)
