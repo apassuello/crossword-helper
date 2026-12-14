@@ -134,6 +134,10 @@ BIG_13 = [
     "...#....##...",
 ]
 
+# 15x15, 81 black squares, 84 words, 72 three-letter words: over all three limits, and not connected
+# (the structural check says so) with a 2-letter across run on every row.
+INVALID_OVER_LIMITS_15 = ["###############" if r in (3, 7, 11) else "...#..#...#...." for r in range(15)]
+
 WORDS_LINE = re.compile(r"^\d+ words:")
 
 
@@ -214,3 +218,18 @@ class TestValidateGridLimits:
         assert data["valid"] is True
         assert data["warnings"] == []
         assert data["suggestions"] == []
+
+    def test_15x15_the_structural_check_reads_but_finds_invalid_still_gets_the_limit_lines(self, client):
+        """Decision 18 (milestone-1 spec, section 5): the lines come from the same ``Grid`` the structural
+        check builds, so a grid it can read but rejects has them as well as its errors."""
+        data = _validate(client, _cli_cells(INVALID_OVER_LIMITS_15), 15)
+
+        # Premises: the structural check read the grid and rejected it, and the grid is over all three limits.
+        assert data["valid"] is False
+        assert any("isolated" in w.lower() for w in data["warnings"]), data["warnings"]
+        assert data["black_square_count"] == 81
+        assert data["warnings"][-3:] == [
+            "84 words: the usual maximum for 15x15 is 78.",
+            "81 black squares: the usual maximum for 15x15 is 38.",
+            "72 three-letter words: more than 20 is a lot for 15x15.",
+        ]

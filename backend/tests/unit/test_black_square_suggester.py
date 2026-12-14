@@ -361,12 +361,15 @@ class TestValidateGridForBlackSquares:
         assert result["valid"] is True
         assert result["warnings"] == []
 
-    def test_acceptable_black_square_count_no_warning(self):
+    def test_just_over_16_percent_black_gives_no_warning(self):
+        """Decision 18 (milestone-1 spec, section 5): the 16% warning is gone. 16% of 225 is 36 squares;
+        37 is the nearest count the old check warned on. Replaces ``test_acceptable_black_square_count_no_warning``,
+        which placed two squares, under the old threshold, and so could not fail."""
         grid = _empty_grid(15)
-        # Place just a few black squares (well under 16%)
-        grid[0][0] = _black_cell()
-        grid[14][14] = _black_cell()
+        for i in range(37):
+            grid[i // 15][i % 15] = _black_cell()
         result = validate_grid_for_black_squares(grid, 15)
+        assert result["valid"] is True
         assert result["warnings"] == []
 
 
