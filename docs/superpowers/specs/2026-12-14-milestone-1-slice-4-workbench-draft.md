@@ -1,7 +1,8 @@
 # Milestone 1, slice 4: the theme workbench on screen (draft section)
 
-**Draft 0.3** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude and reviewed once, by a
-cold reader whose ten findings are answered in this version; the owner ruled on the two choices of section 6
+**Draft 0.4** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude and reviewed once, by a
+cold reader whose ten findings are answered since draft 0.3; draft 0.4 adds the two `[?]` blocks of sections 2
+and 3, which answer the cold review of the task sections; the owner ruled on the two choices of section 6
 and on nothing else in it. It becomes the slice-4 section of the
 [milestone-1 spec](2026-12-11-milestone-1-theme-set-design.md) when the session that coordinates the
 milestone merges it there. Its decisions are lettered W1 to W15 here and get that document's numbers then.
@@ -130,6 +131,22 @@ Nothing else in the placement block changes.
 **W15: while a fill runs.** The add box, From file, the title, the marks, Set aside, Bring back and Remove
 are disabled while editing is paused, as "Apply This Placement" is today.
 
+**[?]**
+
+Claude's defaults, added in draft 0.4 where sections W1 to W8 leave something a user sees open. Built as
+written unless the owner says otherwise.
+
+- The summary line joins its parts with ` · `: `N in the set`, the lengths, `K without a partner`. A part
+  with nothing to give is left out (no lengths; `K` = 0), and `0 in the set` shows when every entry is set
+  aside.
+- From file says `Added 1 entry` for one line. A file with no line to add changes nothing and says `No
+  entries in the file`.
+- The unasked fetch of W8, for a document opened or replaced with no entry, waits for the first report that
+  answers with a placeable list that is not empty: entries typed into a new grid fetch suggestions once,
+  unasked.
+- A failed report or placement request whose message is empty shows `The theme report failed` or `Placement
+  suggestions failed`. The placement block's line replaces today's error toast, for the asked fetch as well.
+
 ---
 
 ## 3. What is written, and what the CLI learns
@@ -164,6 +181,17 @@ gains `aside` and the status value.
 **W12: a set that differs from the saved one marks the document unsaved**, by value, as Decision 6 says of a
 change of the theme set: adding an entry and removing it again leaves the document as saved. The banner rule
 and the replacement confirm of section 3 stand.
+
+**[?]**
+
+Claude's defaults, added in draft 0.4 where W9, W10 and W12 meet.
+
+- A set read with a title and no `entries` is kept as read; the first change writes `entries` (W9). Every
+  function that lists a set's entries reads a missing `entries` as none.
+- W9 wins over W12 once: a saved set holding a `false` mark is unsaved after its first change, even one undone
+  by hand, since that change drops the mark. Any other saved set gives back its saved value exactly, compared
+  as `JSON.stringify` compares it, after an entry is added and removed again: a change keeps every entry it
+  does not touch, and the order of keys, as read.
 
 ---
 
@@ -239,4 +267,4 @@ other one. He answered at 12:42: "A and B approced as proposed."
 Everything else in sections 2 to 4 is Claude's default and not ruled. He saw the first sketch and one
 paragraph. The rules added in draft 0.3 to answer the review (the marks of a set-aside entry, what shows
 while a report is awaited or has failed, when placements are fetched unasked, the empty set, W15) were not
-shown to him.
+shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sections 2 and 3.

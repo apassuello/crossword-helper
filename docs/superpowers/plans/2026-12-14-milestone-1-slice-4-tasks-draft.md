@@ -1,8 +1,9 @@
 # Milestone 1, slice 4: task sections (draft)
 
-**Draft 0.1** · Claude · 2026-12-14 · written from the
+**Draft 0.2** · Claude · 2026-12-14 · written from the
 [slice-4 draft section](../specs/2026-12-14-milestone-1-slice-4-workbench-draft.md) at its draft 0.3, after
-its one review and the sibling sweep. Not reviewed. The session that coordinates milestone 1 moves these
+its one review and the sibling sweep; corrected after one cold review against the code on `main` `99e94b2`,
+with the draft section moved to 0.4 for the defaults that review found missing. The session that coordinates milestone 1 moves these
 sections into [the plan](2026-12-11-milestone-1-theme-set.md), gives them its task numbers, and re-measures
 every baseline at each task's base commit: slice 3 is built first and may change files named here.
 
@@ -10,8 +11,8 @@ How a task is run, who writes the briefs, the gates and the merge requests are i
 protocol, from slice 2". A worker reads its task section, the decisions it cites (W1 to W15 of the draft
 section, and the milestone-1 spec's Decisions where named) and nothing else.
 
-**Order:** A, B, C, D, E, one worker at a time. A and B do not depend on each other. C needs B. D needs A, B
-and C. E needs D.
+**Order:** A, B, C, D, E, one worker at a time. A, B and C do not depend on each other. D needs A, B and C.
+E needs D.
 
 **Baselines, measured on 2026-12-14 in the main checkout at `3cc9521` (`main` `99e94b2` and one plan
 commit), each run alone, return code 0 for each:**
@@ -42,20 +43,21 @@ run prints stack traces from tests that provoke errors on purpose; its summary l
 - Test: `cli/tests/unit/test_theme_report.py`: new rows; its helper that builds an expected entry gains the
   field, so every expected entry of the file holds `"aside": false`
 - Test: `backend/tests/integration/test_theme_report_e2e.py`: one row through the real CLI process whose
-  request has a set-aside entry. `backend/tests/unit/test_theme_report_routes.py` and
+  request has a set-aside entry; its whole-report `EXPECTED`, compared whole against real CLI output, gains
+  `"aside": false` in every entry. `backend/tests/unit/test_theme_report_routes.py` and
   `backend/tests/unit/test_theme_report_adapter.py` build their own expected reports: where one is compared
   whole against CLI output it gains the field, and where the CLI is patched it is left alone
 - Documents: `docs/api/openapi.yaml` (the request schema's entry gains `aside`; the response schema's entry
   gains `aside` and the status list gains the value); `docs/specs/CLI_SPEC.md` (the section on `theme report`
   and the `theme` paragraph of "Grid File Format"); `docs/user-guide/reference/file-formats.md` (the `theme`
   part), then `python scripts/build_user_guide.py`, which rewrites
-  `docs/user-guide/site/reference/file-formats.html`; the docstring of `theme_report` in
-  `backend/core/cli_adapter.py`, which lists the keys
+  `docs/user-guide/site/reference/file-formats.html`
 
 **Interfaces:**
 - Produces: the report of Decision 10 with one more status and one more entry field. Task D reads both.
 
-**Leaves alone:** `backend/api/theme_routes.py` and the adapter's code (they pass the document through);
+**Leaves alone:** `backend/api/theme_routes.py` and the adapter, its docstring included (it lists the
+report's top-level keys, and `aside` is a key of an entry);
 `src/`; rows 1 to 9 and 11 of Decision 13; Decision 12; `cli/src/core/grid_file.py` and `CARRIED_KEYS`.
 
 **Normative cases.** This file, at size 15, and its report, worked out from W11's words before any code:
@@ -92,13 +94,14 @@ run prints stack traces from tests that provoke errors on purpose; its summary l
 | A set-aside entry with `"centre": true`, no other entry marked | A report; that entry `aside`; `centre` is `{"index": i, "fits": false}` |
 | A set-aside entry and another entry both with `"centre": true` | Refused as today: more than one entry is marked `centre` |
 | No entry has the key | The report of today plus `"aside": false` in every entry |
+| The example above without index 5 | Index 1 is `orphan`: the set-aside index 2 is no partner |
 
 - [ ] **Step 1: Write the failing tests**
 - [ ] **Step 2: Run them and confirm they fail for the right reason**
 
-Run the CLI baseline command. Expected: the new rows fail because the report has no `aside` field and no
-such status, and every row that compares a whole entry fails on the missing field; no row fails for another
-reason.
+Run the CLI baseline command and `pytest backend/tests/integration/test_theme_report_e2e.py -q`. Expected:
+the new rows fail because the report has no `aside` field and no such status, and every row that compares a
+whole entry or report fails on the missing field; no row fails for another reason.
 
 - [ ] **Step 3: Implement**
 - [ ] **Step 4: Run, then prove three rows**
@@ -110,7 +113,7 @@ confirm the named row fails at its own assertion, and restore:
 |---|---|
 | `aside` is tried after `duplicate` | Index 3 of the example |
 | A set-aside entry still enters the `seen` set | Index 5 of the example |
-| A set-aside entry is counted for pairs | Index 1 of the example, with index 5 removed from the file: `orphan`, not `paired` |
+| A set-aside entry is counted for pairs | The row of the example without index 5 |
 
 Then `python scripts/build_user_guide.py --check` and `scripts/docs-check.sh`: return code 0 for each.
 
@@ -126,13 +129,20 @@ Then `python scripts/build_user_guide.py --check` and `scripts/docs-check.sh`: r
 - Modify: `src/lib/gridEdits.js`. `themeSetOf` follows W10: it answers the set for a well-formed `theme` that
   holds one and `null` otherwise. New pure functions beside it, each taking a set (or `null`) and returning
   the next set (or `null` when it is empty, W9): add lines; remove an entry; set aside and bring back; put on
-  and take off the revealer mark; put on and take off the centre mark; set the title. `themeWordsOf` and
-  `themeSetFromWords` stay until Tasks C and D stop calling them
+  and take off the revealer mark; put on and take off the centre mark; set the title. A change keeps every
+  entry it does not touch, and the order of keys, as read (draft section 3's `[?]` block). `themeWordsOf`
+  reads a missing `entries` as none, since `App.jsx` calls it on every render and a title-only set is a set
+  after this task. `themeWordsOf` and `themeSetFromWords` stay until Task D stops calling them
+- `documentHasContent` in the same file follows W10 through `themeSetOf` with no change of its own
 - Modify: `src/api/client.js`: one function that posts `size` and `theme` to `/api/theme/report`, beside the
   other theme functions
-- Modify: `src/__tests__/fixtures/apiMocks.js`: a handler for that route
+- Modify: `src/__tests__/fixtures/apiMocks.js`: a default handler for that route, answering a report in which
+  each entry of the request has `normalized` (its text upper-cased, letters only), `length`, `aside` (as sent,
+  else `false`) and the status `aside` or `orphan`, with `lengths`, `orphans` and `centre` to match; a test that
+  needs another status overrides it
 - Test: `src/lib/__tests__/gridEdits.test.js` (its `themeSetOf` rows change with W10: a title with no entry
-  is a set, a faulty mark is none, an empty object is none), `src/api/__tests__/client.test.js`
+  is a set, a faulty mark is none, an empty object is none; its describe 'documentHasContent with a theme
+  set' gains the title rows below), `src/api/__tests__/client.test.js`
 - Not modified, and must pass: `src/__tests__/App.themeSave.test.jsx`, whose row "a `theme` with no entries
   is no set" still holds for an object with neither entry nor title
 
@@ -158,11 +168,14 @@ Then `python scripts/build_user_guide.py --check` and `scripts/docs-check.sh`: r
 | one entry, no title | remove it | `null` |
 | one entry and a title | remove the entry | `{"title": ..., "entries": []}` |
 | `{"entries": [{"text": "A", "source": "x"}], "note": 1}` | add `"B"` | `note` and `source` are still there |
-| an entry read with `"revealer": false` | any change | the key is gone from that entry |
+| an entry read with `"revealer": false` | any change | the key is gone from that entry (W9) |
+| a set read with no `false` mark | add `"X"`, then remove that entry | `JSON.stringify` of the result equals that of the start (W12) |
 
 `themeSetOf`, by value: `{"title": "X"}` and `{"title": "X", "entries": []}` are sets; `{}`,
 `{"entries": []}` and `{"title": " "}` are `null`; an entry with `"aside": "yes"` or `"centre": 1` makes the
-whole value `null`; `{"entries": [{"text": "TINAFEY"}]}` is returned as it is.
+whole value `null`; `{"entries": [{"text": "TINAFEY"}]}` and `{"title": "X"}` are returned as they are.
+`themeWordsOf({"title": "X"})` is `[]`. `documentHasContent` is true for an empty grid whose theme is
+`{"title": "X"}`, and false for one whose theme is `{"title": " "}`.
 
 - [ ] **Step 1: Write the failing tests**
 - [ ] **Step 2: Run them and confirm they fail for the right reason**
@@ -180,6 +193,8 @@ Run the frontend baseline. Expected: return code 0. Then:
 |---|---|
 | Marking centre leaves the mark on a set-aside entry | The row on a set-aside entry read with `"centre": true` |
 | An unknown key of `theme` is dropped by an operation | The `note` and `source` row |
+| An operation rebuilds the entries it does not touch with their keys in another order | The add-then-remove row |
+| `themeWordsOf` reads `entries` without a guard | `themeWordsOf({"title": "X"})` |
 
 Then `scripts/check-guards.sh`: return code 0.
 
@@ -212,9 +227,14 @@ counter, the keyed suggestion state) and every effect that uses them; `src/App.j
 The plan's section "Before the merge: Task 6, written and withdrawn" says why the guards stay: the set can
 change under a mounted panel.
 
+No failing test is written first: the task changes no behaviour. Its RED is Step 1, run green on the
+unchanged panel, and its proof that the tests do not pass vacuously is Step 3.
+
 - [ ] **Step 1: Change the tests' renders to the host.** Run the panel's test file. Expected: return code 0
   on the unchanged panel, since it accepts a passed set today.
-- [ ] **Step 2: Remove the own list.** Run the frontend baseline. Expected: return code 0.
+- [ ] **Step 2: Remove the own list.** Run the frontend baseline, then `npx vitest run
+  src/__tests__/App.gate.test.jsx src/__tests__/undoWiring.test.jsx src/__tests__/App.cluesWiring.test.jsx
+  src/__tests__/App.cluesNotAnEntry.test.jsx`. Expected: return code 0 for each.
 - [ ] **Step 3: Prove the tests no longer lean on the own list.** Make the panel ignore `themeWords` (show an
   empty list): the test "shows placement suggestions after upload" must fail. Restore.
 - [ ] **Step 4: Commit.** One commit is enough: the task removes code and adds no behaviour.
@@ -230,13 +250,20 @@ change under a mounted panel.
   becomes the workbench of W1. The placement block below it keeps its code
 - Modify: `src/App.jsx`: the panel is given the set and one function per operation of Task B, each applied
   to `themeSet`; the function that adds lines keeps `loadThemeWords`' check of the document id for a file read
-  (W13) and its message; `documentHasContent`'s callers get W10 through `themeSetOf`
-- Modify: `src/__tests__/fixtures/apiMocks.js`: the upload handler is no longer used by these tests (Task E
-  removes it)
+  (W13) and its message. The panel takes that id when the file is chosen, in `handleFileSelect`, and not when
+  the read ends as `handleFileContent` does today; it clears the file control after each choice, so the same
+  file can be chosen again in a browser (W2)
+- Modify: `src/lib/gridEdits.js`: `themeWordsOf` and `themeSetFromWords` go once nothing calls them (Step 4's
+  `git grep`), with their rows in `src/lib/__tests__/gridEdits.test.js`
+- Not modified: `src/__tests__/fixtures/apiMocks.js`; its upload handler goes in Task E
 - Test: `src/__tests__/components/ThemeWordsPanel.test.jsx` (the tests that reach a word list through an
-  upload now pass the set to the host; the tests of the upload's own messages go to Task E's list),
+  upload now pass the set to the host; the tests of the upload's own messages are deleted, so no test in the
+  file reaches `/theme/upload` or spies on `themeUpload`),
   `src/__tests__/App.themeSave.test.jsx` (its rows on a loaded list follow W13: a file adds),
   `src/__tests__/App.themeRailClose.test.jsx` (it spies on the upload today)
+- Not modified, and must pass: `src/__tests__/components/App.test.jsx`, whose test "Save grid still opens
+  the name prompt with the panel open" mounts the real panel: the workbench keeps the classes
+  `.theme-words-panel` and `.close-btn`
 - Documents: none in this task; Task E rewrites the user guide
 
 **Interfaces:**
@@ -269,6 +296,12 @@ Task A's command would.
 | saves under a new id with the panel open | no new placement request |
 | gets a refusal from the placement route | its message as a line in the placement block, for the asked and the unasked fetch |
 | chooses a file of three lines with one entry in the list | four entries; `Added 3 entries`; choosing the same file again adds three more |
+| chooses a file of one line; a file of blank lines only | `Added 1 entry`; nothing added and `No entries in the file` |
+| has a box holding only blanks | Add is disabled |
+| sets every entry aside | the summary reads `0 in the set` |
+| has entries of lengths 7, 10 and 10, one without a partner | the summary reads `3 in the set · 1×7, 2×10 · 1 without a partner` |
+| types two entries into a new, empty grid with the panel open | one placement request unasked, after the first report that answers |
+| gets a failed report or placement request with an empty message | `The theme report failed` or `Placement suggestions failed`; no toast for a placement failure |
 | chooses a file, then New grid before the read ends | nothing added; today's message that the grid changed |
 | chooses a file larger than 1,048,576 bytes | nothing added; `File too large (max 1MB)` |
 | has a fill running | every workbench control is disabled, as the apply buttons are |
@@ -292,12 +325,16 @@ Then:
 | The suggestions are kept when the placeable list changes | "then sets a placeable entry aside" |
 | A file's lines are added after the document was replaced | "chooses a file, then New grid" |
 
-Then `scripts/check-guards.sh`: return code 0 (no request outside `src/api/`).
+Then `git grep -n "themeWordsOf\|themeSetFromWords" -- src`: no line. `git grep -n "themeUpload\|theme/upload"
+-- src`: only `src/api/client.js` and `src/__tests__/fixtures/apiMocks.js` (the mock at
+`src/__tests__/App.themeSave.test.jsx`'s upload is gone with its rows). `scripts/check-guards.sh`: return code
+0 (no request outside `src/api/`).
 
 - [ ] **Step 5: Drive it in a browser.** With `python run.py` and `npm run dev`: add entries by typing and by
   file at 15x15, see statuses, set one aside, mark a centre entry and a revealer, set a title, find
   placements, apply one, save, reload, and find the set, its marks, the title and the set-aside entry back.
-  Report what was seen, with one screenshot of the panel.
+  Choose the same file twice in a row: its lines are added twice. Report what was seen against each of these,
+  with one screenshot of the panel.
 - [ ] **Step 6: Commit**
 
 ---
@@ -308,22 +345,23 @@ Then `scripts/check-guards.sh`: return code 0 (no request outside `src/api/`).
 
 **Files:**
 - Modify: `backend/api/theme_routes.py`: `upload_theme_words` and `_skipped_line_warning` go. Nothing else
-  in the module used only by them stays
+  in the module used only by them stays, and the module docstring no longer names uploads
 - Modify: `src/api/client.js` (the upload function), `src/__tests__/fixtures/apiMocks.js` (its handler)
 - Test, removed or rewritten: in `backend/tests/unit/test_theme_placer.py`, the test of the upload's cap
   error, the upload helper and the class of tests on skipped lines; in
   `backend/tests/integration/workflows/test_theme_placement_workflow.py`, the workflow starts from a list of
-  words instead of an upload; any test of the upload's messages left in
-  `src/__tests__/components/ThemeWordsPanel.test.jsx` by Task D
-- Modify: `scripts/capture_guide_screenshots.py`: it fills the panel through the add box or the file control
-  of the workbench; `scripts/guide_fixtures/theme-words.txt` stays if it is still read
+  words instead of an upload (the file is marked `slow`, so the backend baseline deselects it)
+- Modify: `scripts/capture_guide_screenshots.py`: it fills the panel through the workbench's file control
+  with `scripts/guide_fixtures/theme-words.txt`, and waits for the workbench's controls; then
+  `docs/user-guide/images/theme-suggestions.png` and `theme-applied.png` are taken again with it against a
+  running app (its `--url`)
 - Documents: `docs/api/openapi.yaml` (the path `/theme/upload` and its response schema go);
   `docs/api/API_REFERENCE.md` (the example that calls the upload, in "Theme words → placement suggestion →
   locked fill"); `docs/user-guide/how-to/add-theme-words.md`, `docs/user-guide/reference/web-app.md` (the
   Theme tool), `docs/user-guide/reference/file-formats.md` (the theme word file, and what the app writes in
   `theme`), `docs/user-guide/how-to/troubleshoot.md`, then `python scripts/build_user_guide.py`;
-  `README.md` (the line on loading theme words); `docs/diataxis/claims.md` (the rows on the theme word file
-  and the upload); `docs/roadmap.md` (Milestone 1's workbench and marks lines, ticked, and "Today the app only
+  `README.md` (the line on loading theme words); `docs/diataxis/claims.md` (rows H-01 to H-06, R-11, W-10,
+  W-11, Z-07, V-03 and V-05, each rewritten for the workbench or removed); `docs/roadmap.md` (Milestone 1's workbench and marks lines, ticked, and "Today the app only
   loads a finished list from a file" removed)
 - Not modified, and must pass: `backend/tests/test_openapi_contract.py`, whose
   `test_openapi_documents_no_dead_routes` fails while the path is documented without its route
@@ -335,18 +373,24 @@ was.
 
 - [ ] **Step 1: Show nothing calls the upload.** `git grep -n "themeUpload\|theme/upload" -- src` returns
   only `src/api/client.js` and the mock. If another caller shows, stop and report.
-- [ ] **Step 2: Remove the route, the client function, the mock and their tests; rewrite the workflow test.**
-  Run the backend baseline and the frontend baseline. Expected: return code 0 for each.
-- [ ] **Step 3: Rewrite the documents and the screenshot script.** Run
+- [ ] **Step 2: Remove the route with its path and response schema in `docs/api/openapi.yaml`, the client
+  function, the mock and their tests; rewrite the workflow test.** The API description changes in this step
+  because the backend baseline's contract test fails while it documents a path with no route. Run the backend
+  baseline, the frontend baseline and `pytest -m slow
+  backend/tests/integration/workflows/test_theme_placement_workflow.py -q`. Expected: return code 0 for each.
+- [ ] **Step 3: Rewrite the other documents and the screenshot script, and retake the two images.** Look at
+  both images: each shows the workbench. Run
   `python scripts/build_user_guide.py --check`, `scripts/docs-check.sh` and `scripts/check-guards.sh`.
-  Expected: return code 0 for each. Run `git grep -n "Upload Theme Words\|theme/upload" -- . ':!docs/dev/qa'
-  ':!docs/archive' ':!docs/superpowers' ':!docs/out-of-scope'`. Expected: no line.
+  Expected: return code 0 for each. Run `git grep -n "Upload Theme Words\|theme/upload\|Choose File\|Loaded Words\|Analyze Placements" -- .
+  ':!docs/dev/qa' ':!docs/archive' ':!.archive' ':!docs/superpowers' ':!docs/out-of-scope'`. Expected: no
+  line.
 - [ ] **Step 4: Commit**
 
 ---
 
 ## After Task E, for the coordinating session
 
-Not a worker's task. The slice's end gates are in the plan: the design check, the owner's look in the
-browser, and the walk at 15x15 and 21x21. The draft section's W-letters get the milestone spec's numbers
+Not a worker's task. The slice's end gates are in the plan: the owner's look in the browser, and whether the
+remaining slices' lines still hold. The design check is dropped from slice 3 on, and the walk at 15x15 and
+21x21 is the plan's closing check, after the last slice. The draft section's W-letters get the milestone spec's numbers
 when it is merged there, and the code's docstrings cite those numbers.
