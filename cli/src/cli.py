@@ -620,12 +620,11 @@ def validate(grid_file: str, allow_nonstandard: bool):
 
     click.echo(f"\n{'='*60}")
 
-    if is_valid and warning_lines:
-        click.echo(click.style("✓ VALID - no errors", fg="green", bold=True))
-    elif is_valid:
+    if is_valid and stats["meets_nyt_standards"]:
         click.echo(click.style("✓ VALID - Grid meets all standards!", fg="green", bold=True))
-        if stats["meets_nyt_standards"]:
-            click.echo(click.style("✓ Meets NYT standards", fg="green"))
+        click.echo(click.style("✓ Meets NYT standards", fg="green"))
+    elif is_valid:
+        click.echo(click.style("✓ VALID - no errors", fg="green", bold=True))
     else:
         click.echo(click.style("✗ INVALID - Grid has errors:", fg="red", bold=True))
         for error in errors:
