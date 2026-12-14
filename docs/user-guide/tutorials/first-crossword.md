@@ -99,9 +99,9 @@ squares in the pattern shown by the table and its mirror image.
 Below the grid, a hint line lists the keys that work in the grid: "Type letters · Arrows move · Space or .
 black square · Enter switch direction · Tab next word · Backspace clear".
 
-The VIOLATIONS block on the left now shows advice such as "High black square count (20). Adding more may
-reduce grid quality." and "Low word count (42). Try adding black squares to reach 60-68." This advice is
-only a suggestion. Ignore it for this puzzle.
+No VIOLATIONS block appears on the left. Twenty black squares is the usual maximum for 11x11, and a line
+such as "21 black squares: the usual maximum for 11x11 is 20." shows only above it. Such a line is only a
+warning: it never stops you.
 
 ### 5. Type your first word
 
