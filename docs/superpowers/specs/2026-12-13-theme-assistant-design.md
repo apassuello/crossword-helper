@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.9** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
+**Version 0.1.10** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-14, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -559,11 +559,17 @@ cannot be dragged.
 **Look.** The Assistant view uses the tokens of `src/styles/bench/tokens.css`. The Set view is not restyled
 by this work.
 
-**[?]**
+**[SPEC]**
 
-"Add to set" hands the candidate's text to the workbench as if the constructor had typed it. Slice 4 is not
-specified yet, so the function it calls, and what the workbench does with a text that holds spaces, are
-fixed when slice 4's section exists.
+"Add to set" calls the function that the workbench's Add calls, with the candidate's text as one line
+(milestone-1 spec, Decision 20 and section 6.5). A text that holds spaces is one entry: the blanks at its ends
+are removed and it is otherwise kept as written, so `Tina Fey` is added as `Tina Fey` and the report gives its
+grid form. Nothing is upper-cased, cleaned or compared in the browser, and the set asks for a report as after
+any change (Decision 25 there). While a fill runs, "Add to set" is disabled, as the workbench's Add is
+(Decision 33 there).
+
+Claude's default, read from section 6 of the milestone-1 spec at 0.4.0, itself Claude's default outside the
+owner's rulings A to F; not ruled by the owner.
 
 ---
 
@@ -694,3 +700,6 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 - 2026-12-14, Claude: 0.1.9, on the owner's "4. b" of 16:31. Decision 44: the route checks only that
   `lengths` is an array and hands the other option values to the command as text; 0.1.8's type check by the
   route goes. A malformed `wordlists` is answered `INVALID_REQUEST`, as other routes answer a malformed body.
+- 2026-12-14, Claude: 0.1.10. Section 5's `[?]` on "Add to set" is settled from the milestone-1 spec's section 6
+  (0.4.0): it calls the function the workbench's Add calls, with one line, so a text with spaces is one entry
+  kept as written; it is disabled while a fill runs. Claude's default, not ruled.
