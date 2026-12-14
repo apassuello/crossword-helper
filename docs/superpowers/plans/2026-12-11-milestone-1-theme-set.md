@@ -28,8 +28,29 @@ are in the section "Execution protocol, from slice 2".
 
 ## Where the milestone stands
 
-Written by the coordinating session only, at a task boundary. Commit ids are this branch's and change when the
-owner rebase-merges it.
+Written by the coordinating session only, at a task boundary. Commit ids in this plan are the work branch's.
+The owner rebase-merged slices 1 and 2 as PR #166 on 2026-12-14, which gave each commit a new id on `main`.
+The ids below stay as written: a measurement or a re-run names the tree it ran on, and an id after `@` names
+a frozen branch on `buildbox`. Each cited commit's id on `main`, matched by its subject:
+
+| Cited here | On `main` | Subject |
+|---|---|---|
+| `a238ba0` | `aff05a0` | docs(user-guide): the app's Import already refuses a theme that is not an object |
+| `92eabe9` | `7587beb` | feat(backend): pass the theme set through grid import and export |
+| `c803baa` | `3b8661a` | docs(theme): record slice 1's three unruled rules in the spec; the replace confirm counts theme words |
+| `9a6b0e5` | `16df106` | docs(spec): record the owner's ruling on sections 3 and 4 |
+| `b11a4e5` | `a8923bc` | docs(plan): Tasks 4 and 5 name their loader, their shared messages and the checkout they test |
+| `237eb53` | `72b093f` | test(cli): failing tests for Task 4 |
+| `cf2b302` | `cec52a9` | feat(cli): report on a theme set with theme report |
+| `f02f3b1` | `51eb8a9` | test(cli): pin the order of lengths, orphans and refusal rows |
+| `1dd6330` | `bcb70a8` | test(cli): pin the size and title checks before the entry checks |
+| `2add744` | `7a39154` | docs(spec,plan): row 8 refuses a null title; what Task 4's worker learned, for Task 5 |
+| `5179e78` | `b18fbff` | docs: distill the 2026-10-29 to 2026-12-13 handoff decisions |
+| `0bc1fc6` | `c4e227c` | test(backend): failing tests for Task 5, the theme report route |
+| `f9d878a` | `9c119ca` | feat(backend): pass the theme report through an adapter method and a route |
+| `d6e2299` | `5dacf32` | docs(plan): Task 5 taken in; its Step 5 corrected to RED and GREEN commits; its held Minor |
+| `deab138` | `af0e63b` | docs(api,plan): /theme/report's 400 no longer files a non-object theme under INVALID_GRID; slice 2's design check |
+| `948e766` | `2c591ff` | docs(plan): Task 6, the Theme panel shows the document's set and remounts with the document |
 
 | Slice | Spec section | Tasks | Built | Review on `buildbox` | Seen by the owner | Rulings open |
 |---|---|---|---|---|---|---|
