@@ -8,6 +8,6 @@ and no change to the theme report.
 with one list the extra candidates must be deleted first. Undo does not cover the theme set, so a deleted
 entry is gone. Claude recommended an entry that can be set aside and kept in the document, and the owner
 answered "A and B approced as proposed." (2026-12-14, 12:42): choice A of the
-[slice-4 draft](../superpowers/specs/2026-12-14-milestone-1-slice-4-workbench-draft.md).
+[milestone-1 spec, section 6.6](../superpowers/specs/2026-12-11-milestone-1-theme-set-design.md).
 
 **Came up.** 2026-12-14.
