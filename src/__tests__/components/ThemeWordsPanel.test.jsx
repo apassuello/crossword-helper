@@ -27,6 +27,19 @@ vi.mock('react-hot-toast', () => ({
 // What App returns for a reply it wrote (spec 0.2.24 §3.8, #104); anything else is a drop.
 const APPLIED = { applied: true, addedBlackSquares: 0 };
 
+// What App is to the panel: it owns the theme words and hands the panel the set and the function
+// that changes it (Decision 32, milestone-1 spec, section 6). Declared once at module scope, so a
+// `rerender` keeps its state: a host defined inside a helper would be a new type on every call
+// and React would remount it, resetting the words. `onThemeLoad` does not return `false`, which
+// the panel reads as App refusing the list.
+function ThemeSetHost(props) {
+  const [themeWords, setThemeWords] = useState([]);
+  const onThemeLoad = (words) => {
+    setThemeWords(words);
+  };
+  return <ThemeWordsPanel {...props} themeWords={themeWords} onThemeLoad={onThemeLoad} />;
+}
+
 const BOUNDARY_CONFLICT =
   'Boundary black square at (7, 4) requires a symmetric black square at (7, 10), ' +
   'which is occupied by this word — placement would break grid symmetry';
@@ -44,7 +57,7 @@ describe('ThemeWordsPanel Component', () => {
   });
 
   it('renders file upload button', () => {
-    render(<ThemeWordsPanel {...defaultProps} />);
+    render(<ThemeSetHost {...defaultProps} />);
     expect(screen.getByRole('button', { name: /choose file/i })).toBeInTheDocument();
   });
 
@@ -67,7 +80,7 @@ describe('ThemeWordsPanel Component', () => {
       suggestions: [],
     });
 
-    render(<ThemeWordsPanel {...defaultProps} />);
+    render(<ThemeSetHost {...defaultProps} />);
 
     const file = new File(['BIRTHDAY\nCELEBRATION'], 'theme.txt', { type: 'text/plain' });
     const input = document.querySelector('input[type="file"]');
@@ -114,7 +127,7 @@ describe('ThemeWordsPanel Component', () => {
       ],
     });
 
-    render(<ThemeWordsPanel {...defaultProps} />);
+    render(<ThemeSetHost {...defaultProps} />);
 
     const file = new File(['BIRTHDAY'], 'theme.txt', { type: 'text/plain' });
     const input = document.querySelector('input[type="file"]');
@@ -146,7 +159,7 @@ describe('ThemeWordsPanel Component', () => {
       ],
     });
 
-    render(<ThemeWordsPanel {...defaultProps} />);
+    render(<ThemeSetHost {...defaultProps} />);
 
     const file = new File(['BIRTHDAY'], 'theme.txt', { type: 'text/plain' });
     await user.upload(document.querySelector('input[type="file"]'), file);
@@ -188,7 +201,7 @@ describe('ThemeWordsPanel Component', () => {
       ],
     });
 
-    render(<ThemeWordsPanel {...defaultProps} />);
+    render(<ThemeSetHost {...defaultProps} />);
 
     const file = new File(['BIRTHDAY'], 'theme.txt', { type: 'text/plain' });
     const input = document.querySelector('input[type="file"]');
@@ -214,7 +227,7 @@ describe('ThemeWordsPanel Component', () => {
     // component's own fallback text, never the synthesised 'HTTP_500' code.
     mockApiEndpoint('post', '/theme/suggest-placements', {}, 500);
 
-    render(<ThemeWordsPanel {...defaultProps} />);
+    render(<ThemeSetHost {...defaultProps} />);
 
     const file = new File(['BIRTHDAY'], 'theme.txt', { type: 'text/plain' });
     const input = document.querySelector('input[type="file"]');
@@ -253,7 +266,7 @@ describe('ThemeWordsPanel Component', () => {
       ],
     });
 
-    render(<ThemeWordsPanel {...defaultProps} />);
+    render(<ThemeSetHost {...defaultProps} />);
 
     const file = new File(['BIRTHDAY'], 'theme.txt', { type: 'text/plain' });
     const input = document.querySelector('input[type="file"]');
@@ -286,7 +299,7 @@ describe('ThemeWordsPanel Component', () => {
       validation: { valid: true, errors: [], warnings: [] },
     });
     mockApiEndpoint('post', '/theme/suggest-placements', { suggestions: [] });
-    render(<ThemeWordsPanel {...defaultProps} />);
+    render(<ThemeSetHost {...defaultProps} />);
     const input = document.querySelector('input[type="file"]');
     expect(input.hasAttribute('accept')).toBe(false);
     await user.upload(input, new File(['BIRTHDAY'], 'theme.dict'), { applyAccept: false });
@@ -303,7 +316,7 @@ describe('ThemeWordsPanel Component', () => {
       validation: { valid: true, errors: [], warnings: [warning] },
     });
     mockApiEndpoint('post', '/theme/suggest-placements', { suggestions: [] });
-    render(<ThemeWordsPanel {...defaultProps} />);
+    render(<ThemeSetHost {...defaultProps} />);
     await user.upload(document.querySelector('input[type="file"]'), new File(['JAZZ'], 'theme.txt'));
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast.mock.calls[0][0]).toBe(warning);
@@ -331,7 +344,7 @@ describe('ThemeWordsPanel while editingPaused (Task 4.4, D1)', () => {
       ],
     });
     render(
-      <ThemeWordsPanel
+      <ThemeSetHost
         grid={emptyGrid15x15}
         gridSize={15}
         onApplyPlacement={vi.fn()}
@@ -435,7 +448,7 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
   };
 
   const panel = (grid, extra = {}) => (
-    <ThemeWordsPanel
+    <ThemeSetHost
       grid={grid}
       gridSize={15}
       onApplyPlacement={onApply}
@@ -726,7 +739,7 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
       setG(next);
       return { applied: true, addedBlackSquares: blacks };
     };
-    return <ThemeWordsPanel grid={g} gridSize={15} onApplyPlacement={onApply} onClose={vi.fn()} />;
+    return <ThemeSetHost grid={g} gridSize={15} onApplyPlacement={onApply} onClose={vi.fn()} />;
   };
 
   const showList = async (words, overrides, { initial = createEmptyGrid(15), blacks } = {}) => {
@@ -972,7 +985,7 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     });
     const check = vi.spyOn(api, 'themeShortEntries').mockResolvedValue({ short_entries: [] });
     const onApply = () => ({ applied: true, addedBlackSquares: 1 });
-    const ui = (g) => <ThemeWordsPanel grid={g} gridSize={15} onApplyPlacement={onApply} onClose={vi.fn()} />;
+    const ui = (g) => <ThemeSetHost grid={g} gridSize={15} onApplyPlacement={onApply} onClose={vi.fn()} />;
     const { rerender } = render(ui(createEmptyGrid(15)));
     fireEvent.change(document.querySelector('input[type="file"]'), {
       target: { files: [new File([words.join('\n')], 'theme.txt', { type: 'text/plain' })] },
@@ -1068,7 +1081,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     const onApply = vi.fn().mockReturnValue(APPLIED);
     const sent = createEmptyGrid(15);
     render(
-      <ThemeWordsPanel grid={sent} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
+      <ThemeSetHost grid={sent} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
     );
     upload(words);
     await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(1));
@@ -1092,7 +1105,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     const onApply = vi.fn().mockReturnValue(APPLIED);
     const sent = createEmptyGrid(15);
     render(
-      <ThemeWordsPanel grid={sent} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
+      <ThemeSetHost grid={sent} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
     );
     upload(words);
     await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2));
@@ -1118,7 +1131,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       .mockResolvedValueOnce({ grid: gridWith(2) });
     const onApply = vi.fn().mockReturnValue(APPLIED);
     render(
-      <ThemeWordsPanel grid={createEmptyGrid(15)} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
+      <ThemeSetHost grid={createEmptyGrid(15)} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
     );
     upload(words);
     await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2));
@@ -1145,7 +1158,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       .mockImplementationOnce(() => first.promise)
       .mockResolvedValue({ grid: gridWith(2) });
     const { unmount } = render(
-      <ThemeWordsPanel
+      <ThemeSetHost
         grid={createEmptyGrid(15)}
         gridSize={15}
         docId="doc-1"
@@ -1181,7 +1194,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       .mockImplementationOnce(() => first.promise)
       .mockResolvedValue({ grid: gridWith(2) });
     const props = { gridSize: 15, docId: 'doc-1', onApplyPlacement: vi.fn().mockReturnValue(APPLIED), onClose: vi.fn() };
-    const { rerender } = render(<ThemeWordsPanel grid={createEmptyGrid(15)} {...props} />);
+    const { rerender } = render(<ThemeSetHost grid={createEmptyGrid(15)} {...props} />);
     upload(words);
     await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2));
     await act(async () => {
@@ -1193,7 +1206,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     [...'BETA'].forEach((letter, c) => {
       live[2][c] = { ...live[2][c], letter, isThemeLocked: true };
     });
-    rerender(<ThemeWordsPanel grid={live} {...props} />);
+    rerender(<ThemeSetHost grid={live} {...props} />);
     await act(async () => {
       first.resolve({ grid: gridWith(1) });
     });
@@ -1216,7 +1229,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     });
     const applySpy = vi.spyOn(api, 'themeApplyPlacement').mockResolvedValue({ grid: reply });
     render(
-      <ThemeWordsPanel grid={createEmptyGrid(15)} gridSize={15} docId="doc-1" onApplyPlacement={vi.fn().mockReturnValue(APPLIED)} onClose={vi.fn()} />
+      <ThemeSetHost grid={createEmptyGrid(15)} gridSize={15} docId="doc-1" onApplyPlacement={vi.fn().mockReturnValue(APPLIED)} onClose={vi.fn()} />
     );
     upload(words);
     await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2));
@@ -1236,20 +1249,26 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     const words = ['ALPHA'];
     const up = deferred();
     vi.spyOn(api, 'themeUpload').mockReturnValue(up.promise);
+    const firstReply = deferred();
     const suggest = vi
       .spyOn(api, 'themeSuggestPlacements')
+      .mockImplementationOnce(() => firstReply.promise)
       .mockResolvedValue({ suggestions: listFor(words) });
     const applySpy = vi.spyOn(api, 'themeApplyPlacement').mockResolvedValue({ grid: gridWith(1) });
     const gridA = createEmptyGrid(15);
     const gridB = createEmptyGrid(15);
     gridB[7][7].letter = 'Q';
     const props = { gridSize: 15, docId: 'doc-1', onApplyPlacement: vi.fn(), onClose: vi.fn() };
-    const { rerender } = render(<ThemeWordsPanel grid={gridA} {...props} />);
+    const { rerender } = render(<ThemeSetHost grid={gridA} {...props} />);
     upload(words);
     await flush();
-    rerender(<ThemeWordsPanel grid={gridB} {...props} />); // edited while themeUpload is pending
+    rerender(<ThemeSetHost grid={gridB} {...props} />); // edited while themeUpload is pending
     await act(async () => {
       up.resolve(UPLOAD_OK(words));
+    });
+    // The reply lands after the host has committed the words the upload loaded.
+    await act(async () => {
+      firstReply.resolve({ suggestions: listFor(words) });
     });
     await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(1));
     expect(suggest).toHaveBeenCalledTimes(1);
@@ -1278,7 +1297,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
         .spyOn(api, 'themeApplyPlacement')
         .mockImplementation(async () => ({ grid: gridWith(1) }));
       const panel = (g) => (
-        <ThemeWordsPanel grid={g} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
+        <ThemeSetHost grid={g} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
       );
       const { rerender } = render(panel(createEmptyGrid(15)));
       showGrid = (g) => rerender(panel(g)); // App's write of the grid it kept
@@ -1445,7 +1464,7 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     const onBatchBegin = vi.fn(() => events.push('begin'));
     const onBatchEnd = vi.fn(() => events.push('end'));
     const ui = (docId, grid = EMPTY) => (
-      <ThemeWordsPanel
+      <ThemeSetHost
         grid={grid}
         gridSize={15}
         docId={docId}
