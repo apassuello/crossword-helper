@@ -1,9 +1,9 @@
 # Milestone 1, slice 4: the theme workbench on screen (draft section)
 
-**Draft 0.5** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude and reviewed once, by a
+**Draft 0.6** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude and reviewed once, by a
 cold reader whose ten findings are answered since draft 0.3; draft 0.4 added the two `[?]` blocks of sections 2
-and 3, which answer the cold review of the task sections; draft 0.5 writes in the owner's rulings C to E. The
-owner ruled on the five choices of section 6 and on nothing else in it. It becomes the slice-4 section of the
+and 3, which answer the cold review of the task sections; draft 0.5 writes in the owner's rulings C to E, and
+draft 0.6 his ruling F. The owner ruled on the six choices of section 6 and on nothing else in it. It becomes the slice-4 section of the
 [milestone-1 spec](2026-12-11-milestone-1-theme-set-design.md) when the session that coordinates the
 milestone merges it there. Its decisions are lettered W1 to W15 here and get that document's numbers then.
 
@@ -273,7 +273,14 @@ and their cost. He answered at 16:31: "1. remove it I guess.", "2. b)", "3. a)".
 | D | Suggestions on a document opened with no entry | No unasked fetch; "Find placements" asks (W8) | A fetch after the first report; a refetch after every change (`docs/out-of-scope/theme-suggestions-fetched-while-typing.md`) |
 | E | Where a failed placement request shows | A line in the placement block, and no toast (W8) | The line and today's toast together |
 
+Put to the owner as card 4 of the project page, with what he would see, the options and their cost. He
+answered on 2026-12-14 at 17:03: "4. A".
+
+| | Matter | Ruled | What it beat |
+|---|---|---|---|
+| F | The centre and revealer marks of an entry that is set aside | Setting an entry aside takes its marks off, and it comes back unmarked (W4) | The marks kept while it is aside (`docs/out-of-scope/theme-marks-kept-on-a-set-aside-entry.md`) |
+
 Everything else in sections 2 to 4 is Claude's default and not ruled. He saw the first sketch and one
 paragraph. The rules added in draft 0.3 to answer the review (the marks of a set-aside entry, what shows
 while a report is awaited or has failed, when placements are fetched unasked, the empty set, W15) were not
-shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sections 2 and 3, apart from C to E.
+shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sections 2 and 3, apart from C to F.
