@@ -1,14 +1,15 @@
 # The theme assistant, stage 1: task sections (draft)
 
-**Draft 0.1** · Claude · 2026-12-14 · written from
+**Draft 0.2** · Claude · 2026-12-14 · written from
 [the theme-assistant spec](../specs/2026-12-13-theme-assistant-design.md) at 0.1.6, section 3, after a
-sibling sweep on `main`. Not reviewed. Stage 1 is built after slices 3 and 4 of milestone 1 (the spec's
+sibling sweep on `main`; corrected after one cold review against the spec at 0.1.7 and the code on `main`
+`99e94b2`, with the spec moved to 0.1.8 for the three defaults the review found missing. Stage 1 is built after slices 3 and 4 of milestone 1 (the spec's
 Decision 6), so every path, identifier and baseline here is re-measured at the task's base commit before a
 worker starts: slice 3 may change `cli/src/cli.py`, and this file was written at `main` `99e94b2`.
 
 A task is run as the milestone-1 plan's "Execution protocol, from slice 2" says: one worker session per
 task, its three agents, the failing tests first. A worker reads its task section, the spec's section 3 with
-its `[?]` block, and Decisions 11, 12, 13, 27, 28 and 32.
+its `[?]` block, and the Decisions its Spec line names.
 
 **Order:** Task 1, then Task 2.
 
@@ -16,7 +17,8 @@ its `[?]` block, and Decisions 11, 12, 13, 27, 28 and 32.
 
 ### Task 1: the CLI's `theme find`
 
-**Spec:** sections 3.1 to 3.4, the first four bullets and the sixth of section 3's `[?]` block.
+**Spec:** sections 3.1 to 3.4; Decisions 12, 13, 27, 28 and 32; the first four bullets and the sixth of
+section 3's `[?]` block.
 
 **Files:**
 - Create: `cli/src/core/theme_find.py`: the reader of section 3.1, the matching and labels of 3.2, the folding and order of 3.3 and the result object of 3.4, with no Click in it, as the module behind `theme report` is built <!-- docs-check: allow (this task creates it) -->
@@ -30,7 +32,7 @@ its `[?]` block, and Decisions 11, 12, 13, 27, 28 and 32.
 
 **Leaves alone:** `WordList.parse_line`, `WordList.add_words` and the rest of `cli/src/fill/` (Decision 28: the command has its own reader); `theme report`; `backend/` and `src/`.
 
-**Normative cases:** one test row for every row of the tables of sections 3.1, 3.2, 3.3 and 3.4. All 42 rows of the first three were run on 2026-12-14 through a throwaway script written from the spec's words, and agreed. And this example, worked out the same way before any implementation. The test compares parsed JSON. If the built command prints something else, stop and report; change neither side.
+**Normative cases:** one test row for every row of the tables of sections 3.1, 3.2, 3.3 and 3.4. All 42 rows of the first three were run on 2026-12-14 through a throwaway script written from the spec's words, and agreed. A row of 3.1 whose line is skipped searches a WORD the line would match if it were kept (`hi` for `oh, hi`) and asserts that no result has that line's text. Two rows more: with no `--max-results`, a list of 101 lines that all match gives 100 results, `total` 101 and `truncated` true; a WORD that starts with a hyphen is taken as a word when it follows `--` (`theme find -w LIST -- -ing`). And this example, worked out the same way before any implementation. The test compares parsed JSON. If the built command prints something else, stop and report; change neither side.
 
 `one.txt`:
 
@@ -103,7 +105,8 @@ row fails at its own assertion, and restore:
 | `--max-results` cuts before `total` is counted | The last row of the table of section 3.3 |
 
 Then write the two files above and run the command on them. Expected: exit 0 and, once parsed, the object
-above. Then `scripts/docs-check.sh`: return code 0.
+above. Then `python -m cli.src.cli theme find --help`: return code 0, and the text names WORD, `-w`, `--at`,
+`--length` and `--max-results`. Then `scripts/docs-check.sh`: return code 0.
 
 - [ ] **Step 5: Commit** (RED's tests, then GREEN's code with the documents)
 
@@ -111,17 +114,18 @@ above. Then `scripts/docs-check.sh`: return code 0.
 
 ### Task 2: the backend passes `theme find` through
 
-**Spec:** section 3.5, Decision 11, the fifth and seventh bullets of section 3's `[?]` block; section 4.3's
+**Spec:** section 3.5; Decisions 11, 21, 42 and 43; the fifth, seventh, eighth, ninth and tenth bullets of
+section 3's `[?]` block; section 4.3's
 paragraph on the lists the tools search, and section 4.6's sentence on list names, for the shared function.
 
 **Files:**
-- Modify: `backend/core/cli_adapter.py`: one method beside the one for `theme report`, built as it is (`timeout=60`, `check_success=False`, the parsed object returned for exit 0 and exit 1 alike), with the signature of section 3.5 and an output-error class of its own beside the existing ones. No temporary file: the arguments carry the word and the list paths
+- Modify: `backend/core/cli_adapter.py`: one method beside the one for `theme report`, built as it is (`timeout=60`, `check_success=False`, the parsed object returned for exit 0 and exit 1 alike), with the signature of section 3.5 and an output-error class of its own beside the existing ones. No temporary file: the arguments carry the list paths and, after `--`, the word (the eighth bullet)
 - Modify: `backend/core/wordlist_resolver.py`: the shared function of the fifth bullet. It uses `resolve_wordlist_paths_strict` for the names and adds `data/wordlists/external/broda.owl` itself, since no name resolves to that file
 - Modify: `backend/api/theme_routes.py`: the route `POST /api/theme/find` on `theme_api`, after the route for the report. Its body check is the one that route uses
 - Modify: `docs/api/openapi.yaml`: the path after the report's, tag `Theme Management`, a request and a response schema, and the 400, 504 and 500 answers
 - Modify: `docs/api/API_REFERENCE.md`: a section beside "Theme Report" <!-- docs-check: allow (on main since slices 1 and 2 were merged; this branch was cut before) -->
 - Test: create `backend/tests/unit/test_theme_find_adapter.py`, `backend/tests/unit/test_theme_find_routes.py` and `backend/tests/integration/test_theme_find_e2e.py`, each as its `theme report` sibling: the adapter with `_run_command` patched; the route with `_run_command` patched so the real adapter's JSON handling runs; one test that hands the adapter's arguments to the real Click parser, and tests through the Flask client with a real CLI process and nothing mocked <!-- docs-check: allow (this task creates it) -->
-- Test: `backend/tests/unit/` gains rows for the shared function, in the resolver's existing test file if there is one
+- Test: create `backend/tests/unit/test_theme_find_lists.py` for the shared function (no test file of `wordlist_resolver.py` exists on `main`) <!-- docs-check: allow (this task creates it) -->
 - Not modified, and must pass: `backend/tests/test_openapi_contract.py`, which fails while the route exists without its entry in the API description
 
 **Interfaces:**
@@ -138,9 +142,15 @@ paragraph on the lists the tools search, and section 4.6's sentence on list name
 | `{"word": "cat"}` | 200; as the row above |
 | The same with `broda.owl` moved away (the test points the function at a folder without it) | 200; `searched` is `["comprehensive"]` |
 | `{"word": "cat", "wordlists": ["nope"]}` | 400; `UNKNOWN_WORDLIST`; the message and `details` the fill routes give |
+| `{"word": "cat", "wordlists": []}` | 400; `NO_WORDLIST`; the command is not run |
+| `{"word": "cat", "wordlists": "comprehensive"}`; `{"word": "cat", "wordlists": [3]}` | 400; `INVALID_WORDLISTS`; the command is not run |
+| Two names that resolve to the same file | 200; the file searched once; `searched` holds the first name only |
+| `{"word": "-ing"}` | 200; the arguments handed to the command hold `--` right before `-ing` |
 | `{"wordlists": ["comprehensive"]}`; `{"word": 3}` | 400; `INVALID_WORD`; the command is not run |
 | `{"word": "a"}` | 400; `INVALID_WORD`, from the command |
 | `{"word": "cat", "at": "middle"}`; `"lengths": [2]`; `"max_results": 0` | 400; `INVALID_OPTION`, from the command |
+| `"at": 3`; `"lengths": 6`; `"lengths": [true]`; `"max_results": true`; `"max_results": 5.0` | 400; `INVALID_OPTION`; the command is not run |
+| The command refuses with `INVALID_WORDLIST` (`_run_command` patched) | 400; `INVALID_WORDLIST` |
 | `{"word": "cat", "at": "start", "lengths": [6, 7], "max_results": 5}` | 200; the arguments handed to the command hold `--at start`, `--length 6`, `--length 7` and `--max-results 5` |
 | A content type that is not JSON; malformed JSON; a body of `null`; a body of `[]` | 400 with the codes the report's route gives for each |
 | The command's output is not one JSON object | 500; `INTERNAL_ERROR`; none of the output in the body |
