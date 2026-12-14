@@ -1,7 +1,8 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.3.2** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
-owner's words are quoted; the choices of sections 3 and 4, and the numbers of section 5, are ruled by him.
+**Version 0.3.3** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
+owner's words are quoted; the choices of sections 3 and 4, and the numbers of section 5 with its two
+warning-only rules, are ruled by him.
 Covers slices 1 to 3. Each later slice is added here, and reviewed, before its tasks are written.
 
 ---
@@ -365,7 +366,12 @@ The owner saw the numbers and where each comes from on 2026-12-14, as ADR-0006 a
 added: "Let's not go overboard with such strict rules for now", "Just don't overdo it", and, to the proposal
 to leave out the three-letter guidance and symmetry, "No 3 letters is ok to keep, symmetry you can drop." The
 numbers of Decision 15 are ruled by that "sure". Decisions 16 to 18 are Claude's, kept small on those words,
-and had no separate review, except Decision 17's clause on a size with no set, which the owner ruled (0.3.2).
+and had no separate review, except for two parts the owner ruled. Decision 17's clause on a size with no set
+(0.3.2). And, on 2026-12-14 ("7. A", to the question "Should limits only warn, and should the backend's own
+black-square advice go?"), Decision 16's rule that going over is a warning and never an error, and Decision
+18's removal of the backend's warning above 16% and its three suggestions (0.3.3). That answer beat making the
+word and black-square limits errors, and keeping the backend's warning and suggestions beside the profile's
+lines.
 
 **[SPEC]**
 
@@ -440,6 +446,8 @@ black-square suggestions and is not the grid check. Its numbers have no source.
 
 ## 6. Changelog
 
+- **0.3.3** (2026-12-14, Claude). Section 5's note: the owner's "7. A" rules Decision 16's warning-only rule
+  and Decision 18's removal of the backend's 16% warning and three suggestions, as built. No decision changes.
 - **0.3.2** (2026-12-14, Claude). Decision 17: a size with no set never meets the standards and `validate`
   prints no "Meets NYT standards" line for it (the owner's "A"); such a grid with no error gets the banner
   `VALID - no errors` (Claude's default).
