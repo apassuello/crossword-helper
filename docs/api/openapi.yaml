@@ -525,8 +525,9 @@ paths:
         - Grid Helpers
       summary: Validate grid quality
       description: |
-        Validate grid quality metrics including word count, black square percentage,
-        and symmetry. Provides suggestions for improvement.
+        Validate grid quality metrics including word count and black square percentage.
+        `warnings` carries the structural errors and a line for each count above the limits
+        of the grid size (`limits`); `suggestions` is an empty list.
       operationId: validateGrid
       requestBody:
         required: true
@@ -2484,12 +2485,20 @@ components:
         black_square_percentage:
           type: number
           format: float
-        word_count_range:
-          type: array
-          items:
-            type: integer
-          minItems: 2
-          maxItems: 2
+        limits:
+          type: object
+          nullable: true
+          description: The limits of the grid size; null for a size with no set (not 11, 15 or 21).
+          properties:
+            word_ceiling:
+              type: integer
+              nullable: true
+            black_limit:
+              type: integer
+              nullable: true
+            three_letter_words:
+              type: integer
+              nullable: true
         warnings:
           type: array
           items:

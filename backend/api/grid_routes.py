@@ -5,6 +5,7 @@ Handles grid manipulation helpers like black square suggestions.
 """
 
 import logging
+from dataclasses import asdict
 
 from flask import Blueprint, jsonify, request
 
@@ -13,6 +14,7 @@ from backend.core.black_square_suggester import (
     BlackSquareSuggester,
     validate_grid_for_black_squares,
 )
+from cli.src.core.profile import limits_for
 
 logger = logging.getLogger(__name__)
 
@@ -212,9 +214,15 @@ def validate_grid():
         "word_count": 76,
         "black_square_count": 38,
         "black_square_percentage": 16.8,
+        "limits": {"word_ceiling": 78, "black_limit": 38, "three_letter_words": 20},
         "warnings": [],
         "suggestions": []
     }
+
+    Decision 18 (milestone-1 spec, section 5): ``warnings`` carries the limit lines of
+    ``GridValidator.limit_warnings`` (none for a grid the structural check cannot read),
+    ``suggestions`` is an empty list, and ``limits`` is the grid size's set from
+    ``cli.src.core.profile`` (null for a size with none).
     """
     try:
         data = request.get_json()
@@ -243,12 +251,14 @@ def validate_grid():
         # below. Always preserves HTTP 200.
         structural_valid = True
         structural_errors = []
+        limit_warnings = []
         try:
             from cli.src.core.grid import Grid
             from cli.src.core.validator import GridValidator
 
             structural_grid = Grid.from_dict({"grid": grid, "size": grid_size}, strict_size=False)
             structural_valid, structural_errors = GridValidator.validate_structural(structural_grid)
+            limit_warnings = GridValidator.limit_warnings(structural_grid)
         except Exception as exc:
             logger.warning(f"Structural validation skipped (grid not CLI-string format?): {exc}")
 
@@ -264,18 +274,7 @@ def validate_grid():
         total_cells = grid_size * grid_size
         black_percentage = (black_count / total_cells) * 100
 
-        # Get word count range
-        min_words, max_words = suggester.word_count_ranges.get(grid_size, (70, 80))
-
-        # Generate suggestions
-        suggestions = []
-        if word_count < min_words:
-            suggestions.append(f"Low word count ({word_count}). Try adding black squares to reach {min_words}-{max_words}.")
-        elif word_count > max_words:
-            suggestions.append(f"High word count ({word_count}). Consider removing some black squares.")
-
-        if black_percentage > 20:
-            suggestions.append(f"High black square percentage ({black_percentage:.1f}%). Standard is ~16-18%.")
+        limits = limits_for(grid_size)
 
         return (
             jsonify(
@@ -284,9 +283,9 @@ def validate_grid():
                     "word_count": word_count,
                     "black_square_count": black_count,
                     "black_square_percentage": round(black_percentage, 1),
-                    "word_count_range": [min_words, max_words],
-                    "warnings": validation.get("warnings", []) + structural_errors,
-                    "suggestions": suggestions,
+                    "limits": asdict(limits) if limits is not None else None,
+                    "warnings": validation.get("warnings", []) + structural_errors + limit_warnings,
+                    "suggestions": [],
                 }
             ),
             200,
