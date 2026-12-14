@@ -1087,8 +1087,8 @@ class IterativeRepair:
         # a repeat in a slot no step chose a word for. Flagged here, the repair loop
         # swaps it out, a swap that makes one counts against itself, and a result
         # that keeps one is not a success. Every copy the solver may change is
-        # flagged; a fully locked copy is the user's (B1 above), so two fully locked
-        # copies flag nothing.
+        # flagged; a fully locked copy is the user's, so two fully locked copies
+        # flag nothing (novice-readiness spec 0.2.4 §2.1 (B1)).
         slots_by_word: Dict[str, List[Dict]] = {}
         for slot in slots:
             pattern = grid.get_pattern_for_slot(slot)
