@@ -2,7 +2,7 @@
 
 Generated 2026-09-02 from the four deep-research runs' own SOURCES tables. Rows are copied, not re-verified; open the run report before citing.
 The four reports, with their evidence and claims files, are in `docs/resources/research/run-{A,B,C,R}/`. The corpus (saved papers, pages, cloned repositories; 47 unique PDFs, about 80 MB) stays in the run directories under `/Users/apa/projects/crossword-helper/data/research/deep-research-2026-09/` — present in the working tree but excluded by `.gitignore` (`data/research/`), so it is never committed; `saved_path` is relative to the run directory named in each section.
-What the runs hold beyond this index, per run directory: the report (findings, 3,236 lines across the four), `evidence.jsonl` (865 machine-verified quotes with locators), `claims.jsonl` (213 claims, A/B/C), and `corpus/` (saved papers, pages, cloned repositories). This file indexes the sources only.
+What the runs hold beyond this index, per run directory: the report (findings, 3,236 lines across the four), `evidence.jsonl` (865 machine-verified quotes with locators), `claims.jsonl` (213 claims, A/B/C), and `corpus/` (saved papers, pages, cloned repositories). This file indexes the sources only. The last section (two printed books) was added 2026-12-14 for slice 3 and is not from a run.
 Retrieval status is the run's own label: FETCHED = full text read from a saved file; ABSTRACT = abstract or landing page only; SNIPPET = search results only.
 
 
@@ -221,6 +221,17 @@ Rows: 15
 | R-S14 | tool-doc | Qxw project page, quinapalus.com. | https://www.quinapalus.com/qxw.html | 2020 | FETCHED | `corpus/qxw.html` | Public web page | Licence/provenance for S7 | States "Qxw is a free (GPL) crossword construction program" and links the download page. |
 | R-S15 | tool-doc | Qxw download page, quinapalus.com. | https://www.quinapalus.com/qxwdownload.html | 2020 | FETCHED | `corpus/qxwdownload.html` | Public web page | Licence/release for S7 | Confirms 20200708 as the current release and that both Linux and Windows versions are licensed under **version 2** of the GPL. Source tarball link used to retrieve S7. |
 
+## Milestone 1, slice 3: two printed books
+
+Added 2026-12-14, not from a deep-research run: the two books behind the black-square limits and the three-letter guideline of `cli/src/core/profile.py` (spec `docs/superpowers/specs/2026-12-11-milestone-1-theme-set-design.md`, section 5). Both are held as OCR text, not the print sheets; the text is gitignored and never committed.  
+Corpus (in working tree, gitignored, not committed): `/Users/apa/projects/crossword-helper/data/research/workflow-mining-2026-12/craft/`  
+Rows: 2
+
+| id | type | citation | url or doi | year | retrieval | saved path | licence / access | relevance | what it gives us |
+|---|---|---|---|---|---|---|---|---|---|
+| M1-S1 | book | Berry, P. *Crossword Puzzle Challenges For Dummies*. Wiley Publishing, Indianapolis, 2004. ISBN 0-7645-5622-3. | — | 2004 | FETCHED | `berry_dummies_2004.txt` | Copyrighted print book; OCR of a copy the file header marks "Digitized by the Internet Archive in 2024" | The 38 black squares at 15x15 and the three-letter guideline of 20 | Berry's own text: "For a 15x15 crossword, a maximum of 38 black squares is the industry standard." (`berry_dummies_2004.txt:7584-7585`) and, on three-letter entries, "(For a 15x15 grid, I'd try not to exceed 20.)" (`:7637`). The 20 is his own guideline, not a venue's. |
+| M1-S2 | book | Rosen, M.; Kurzban, S. *The Random House Puzzlemaker's Handbook*. First Times Books Edition, Times Books / Random House, New York, 1995 (copyright 1995; earlier edition 1981). ISBN 0-8129-2544-0. The title is read from the acknowledgments ("Regarding The Random House Puzzlemaker's Handbook"); the OCR of the title page is unreadable. | — | 1995 | FETCHED | `rosen_kurzban_handbook.txt` | Copyrighted print book; OCR text, no digitisation mark in the file | The 74 black squares at 21x21 (and the 38 at 15x15) | The table of black-square limit and word limit by grid size, row "21x21 74 142" (`rosen_kurzban_handbook.txt:4561`); "No more than about a sixth (1/6) of a diagram's squares should be black" (`:4540`). The table's header and some digits are OCR-damaged, so read the row against the Berry figures above. |
+
 ## Totals
 
 | run | rows | FETCHED |
@@ -229,5 +240,6 @@ Rows: 15
 | B | 59 | 56 |
 | C | 52 | 47 |
 | R | 15 | 13 |
+| M1 slice 3 | 2 | 2 |
 
 Cross-run notes: Meehan and Gray 1997 is held by Runs A and C (Run B reports it unobtainable). Mazlack 1976 is abstract-only in every run. Run B's `claims.jsonl` marks claim support as asserted rather than checked per claim.

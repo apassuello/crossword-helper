@@ -1,6 +1,6 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.3.0** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
+**Version 0.3.1** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
 owner's words are quoted; the choices of sections 3 and 4, and the numbers of section 5, are ruled by him.
 Covers slices 1 to 3. Each later slice is added here, and reviewed, before its tasks are written.
 
@@ -409,8 +409,9 @@ under `Warnings:`, and its return code depends on the errors alone. `meets_nyt_s
 
 **[NOTE]**
 
-Where the numbers come from. The sources are listed in [SOURCES.md](../../resources/SOURCES.md); the books
-are held in the project's untracked research files.
+Where the numbers come from. The sources are listed in [SOURCES.md](../../resources/SOURCES.md), the two
+books as M1-S1 (Berry, 2004) and M1-S2 (Rosen and Kurzban, 1995); the books are held in the project's
+untracked research files.
 
 - **Word ceilings.** The New York Times' submissions page, the one venue text read first-hand: "78 words for
   a 15x15 (72 for a themeless); 140 for a 21x21. Maximums may be exceeded slightly at the editor's
@@ -432,6 +433,8 @@ black-square suggestions and is not the grid check. Its numbers have no source.
 
 ## 6. Changelog
 
+- **0.3.1** (2026-12-14, Claude). Section 5: the source note cites the two books by their `SOURCES.md` rows,
+  M1-S1 and M1-S2, which that file did not have. No decision changes.
 - **0.3.0** (2026-12-14, Claude). Section 5: slice 3, one set of limits per size. The owner's "sure" on the
   numbers and their sources.
 - **0.2.2** (2026-12-12, Claude). Decision 13, row 8: `"title": null` is refused. This is what the row and the
