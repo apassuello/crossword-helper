@@ -272,7 +272,9 @@ plus `hint` only when one applies) carries none of them.
 - `stuck_cells` (main result only) names the locked input cells in a slot that
   still has an empty cell and whose pattern matches no word at `--min-score`, or
   in a slot `repair` reports as `invalid_word`. The first case also names the
-  unlocked input letters the result grid still holds unchanged (#75). It is `[]`
+  unlocked input letters the result grid still holds unchanged, when that slot's
+  pattern on the input letters alone also matches no word (#75); under
+  `--no-lock-filled` every typed letter is unlocked. It is `[]`
   on a complete fill, on `--resume` (no input letters), on the paused payload and
   on the early return.
 

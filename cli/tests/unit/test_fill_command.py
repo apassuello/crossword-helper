@@ -700,6 +700,21 @@ def test_fill_reports_a_kept_unlocked_letter_that_fits_no_word_as_stuck(tmp_path
     assert result["stuck_cells"] == [[0, 0]]
 
 
+def test_fill_no_lock_filled_reports_a_kept_typed_letter_that_fits_no_word_as_stuck(tmp_path):
+    """--no-lock-filled unlocks every typed letter (spec §2.1, C12), so they take the
+    unlocked path of #75's check: a kept `Q` that fits no word is reported."""
+    grid_path, words = _g33_letter_at_origin(tmp_path, "Q")
+    stdout, stderr, code = run_fill(
+        [str(grid_path), "-w", str(words), "--allow-nonstandard", "--json-output", "--timeout", "10"]
+        + ["--algorithm", "trie", "--no-lock-filled"]
+    )
+    assert code == 0, (stdout, stderr)
+    result = last_json(stdout)
+    assert result is not None, (stdout, stderr)
+    assert result["grid"][0][0] == "Q"
+    assert result["stuck_cells"] == [[0, 0]]
+
+
 def test_fill_repair_rewrites_the_unlocked_letter_and_reports_no_stuck_cell(tmp_path):
     """#75's control: repair rewrites the same unlocked `Q` (CH2), so nothing is stuck."""
     grid_path, words = _g33_letter_at_origin(tmp_path, "Q", locked=[])

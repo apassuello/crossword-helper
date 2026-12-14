@@ -211,44 +211,57 @@ def stuck_cells(
     Input cells the solver could not fill around (novice-readiness spec 0.2.4
     §2.1, C11/C2; 0.2.30 §2.1, #75): the cell list of
 
-    (a) ``locked`` cells, and ``unlocked_letters`` cells that ``final_grid`` still
-        holds with the same letter, lying in a slot of ``final_grid`` with an empty
-        cell whose pattern matches no word of ``index`` at ``min_score``, and
+    (a) ``locked`` cells lying in a slot of ``final_grid`` with an empty cell whose
+        pattern matches no word of ``index`` at ``min_score``;
+    (a') ``unlocked_letters`` cells that ``final_grid`` still holds with the same
+        letter, lying in such a slot whose pattern on the **input letters alone**
+        (``locked`` cells and ``unlocked_letters``; every other cell ``?``) also
+        matches no word; and
     (b) ``locked`` cells lying in a slot named by a ``problematic_slots`` entry with
         ``"reason": "invalid_word"`` (``IterativeRepair._build_result``'s shape;
         entries without a ``"reason"``, as beam and classic return, contribute nothing).
 
-    An unlocked letter the run kept is a fixed constraint of that run as far as the
-    final grid shows: regex, trie and beam never rewrite one, so without (a) for it
-    their give-up on a letter that fits no word showed no red cell (#75). It takes no
-    part in (b): that is repair's verdict, and repair may rewrite unlocked letters,
-    so an invalid word through one is not the letter's doing.
+    (a') is #75: regex, trie and beam keep an unlocked letter as a fixed constraint,
+    so their give-up on one that fits no word showed no red cell. It reads the slot on
+    the input letters because a solver that stops partway can leave a slot dead with
+    letters of its own: the unlocked letters it shares (after Keep partial fill, every
+    autofilled letter) did not cause that. Unlocked letters take no part in (b): that
+    is repair's verdict, and repair may rewrite them.
 
     ``index`` is ``None`` only on ``--resume``, where both input sets are empty: with no
     input cell the result is ``[]`` and ``index`` is never touched. A fresh
     ``--adaptive`` run skips pre-flight but passes ``candidate_index(...)``.
     """
     locked_set = {(int(r), int(c)) for r, c in locked}
+    unlocked = {(int(r), int(c)): letter for (r, c), letter in (unlocked_letters or {}).items()}
     kept_set = {
-        (int(r), int(c))
-        for (r, c), letter in (unlocked_letters or {}).items()
-        if not final_grid.is_black(int(r), int(c)) and final_grid.get_cell(int(r), int(c)) == letter
+        cell for cell, letter in unlocked.items() if not final_grid.is_black(*cell) and final_grid.get_cell(*cell) == letter
     }
     if not locked_set and not kept_set:
         return []
 
     stuck = set()
-    check_a = locked_set | kept_set
 
     model = SlotModel.from_grid(final_grid)
     fixed = fixed_from_grid(final_grid)
     size = model.size
+    # The input letters on the final grid's cells: locked letters are unchanged (the
+    # D3 postcondition runs before this), unlocked ones come from the input.
+    input_fixed = tuple(
+        fixed[i] if (i // size, i % size) in locked_set else unlocked.get((i // size, i % size), "")
+        for i in range(size * size)
+    )
     for slot in model.slots:
         slot_pattern = pattern(model, slot.id, fixed)
         if "?" not in slot_pattern:
             continue
-        if index is not None and index.count_matches(slot_pattern, min_score=min_score) == 0:
-            stuck.update((cell // size, cell % size) for cell in slot.cells if (cell // size, cell % size) in check_a)
+        if index is None or index.count_matches(slot_pattern, min_score=min_score) != 0:
+            continue
+        cells = [(cell // size, cell % size) for cell in slot.cells]
+        stuck.update(cell for cell in cells if cell in locked_set)
+        kept_here = [cell for cell in cells if cell in kept_set]
+        if kept_here and index.count_matches(pattern(model, slot.id, input_fixed), min_score=min_score) == 0:
+            stuck.update(kept_here)
 
     for entry in problematic_slots:
         if entry.get("reason") != "invalid_word":

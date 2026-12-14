@@ -390,6 +390,24 @@ def test_sc13_kept_unlocked_letter_in_a_matching_slot_is_not_stuck():
     assert stuck_cells(grid, set(), [], index, 0, {(0, 0): "O"}) == []
 
 
+def test_sc14_slot_dead_only_by_the_solvers_letters_does_not_mark_a_kept_unlocked_letter():
+    """A run that stops partway can leave a slot dead with its own letters: the input's
+    unlocked `C` fits CAT and COW, so only the solver's `X` killed `CX?` and `C` is not
+    reported. A locked `C` in the same place is, as before 0.2.30 (check (a))."""
+    grid = _grid(["CX.", "...", "..."], locked=[])
+    index = LetterBitsetIndex.from_word_list(WordList(L6_WORDS))
+    assert stuck_cells(grid, set(), [], index, 0, {(0, 0): "C"}) == []
+    assert stuck_cells(grid, {(0, 0)}, [], index, 0) == [[0, 0]]
+
+
+def test_sc15_input_pattern_reads_locked_and_unlocked_input_letters_together():
+    """The input pattern holds the locked letters as well as the unlocked ones: `CX?` from a
+    locked `C` and an unlocked `X` matches no word, so both cells are reported."""
+    grid = _grid(["CX.", "...", "..."], locked=[(0, 0)])
+    index = LetterBitsetIndex.from_word_list(WordList(L6_WORDS))
+    assert stuck_cells(grid, {(0, 0)}, [], index, 0, {(0, 1): "X"}) == [[0, 0], [0, 1]]
+
+
 # ---------------------------------------------------------------------------
 # preflight with theme words: novice-readiness spec 0.2.7 §2.1
 # "Theme entries are candidate words" -- position-agnostic extra words.
