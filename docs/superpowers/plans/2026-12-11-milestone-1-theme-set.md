@@ -505,14 +505,18 @@ sessions on Opus 5.5 at high, their agents on Sonnet at high, extraction on Haik
   `claude --bg --model opus --effort high -n <name> "<prompt>"`; `claude logs <id>` prints raw terminal output,
   so its reply is what follows the prompt's last sentence (Task 4's worker, 2026-12-12). Watch it by listing the
   task branch's new commits (`git log <last seen>..<task branch>`), not by comparing the branch tip: a tip check
-  missed Task 4's GREEN commit between two polls.
+  missed Task 4's GREEN commit between two polls. A worker launched with `!` from a session runs as that
+  session's background task, and stays alive, idle, after it has reported (2026-12-13).
 
 ### What a task section holds
 
 A worker starts with no other context, and its worktree holds tracked files only: no `.handoff/`, no
 `data/research/`. So a task section names, in itself or by a path to a tracked file:
 
-- the spec decisions it implements;
+- the spec decisions it implements, and every other decision whose rows its tests exercise: the worker reads
+  only what is cited. When task sections are moved or renumbered, each Spec line is checked against the rows
+  its tests use; a count of single cites misses ranges such as "Decisions 19 to 26" (slice 4's Task 8 tested
+  Decisions 22 and 23 without citing them, 2026-12-14);
 - its files, taken from the sibling sweep below and not from reading;
 - each done-when as a command or a browser observation with its expected result, measured before it is
   written here;

@@ -237,6 +237,12 @@ Why: macOS resolves `/tmp` → `/private/tmp` and pytest reports the realpath, s
 `realpath(reported).startswith(realpath(run_root))` is `True`. Every run misfires, on a comparison
 that looks obviously correct.
 
+❌ Removing guards in a simplification because they look "patched on" → ✅ prove each guarded path
+unreachable first, or keep the guard
+Why: a 2026-12-13 simplification pass on the theme panel called four stale-answer guards "patched on"; two
+were load-bearing (a load outliving its panel, and an Open of the same id). Neither the pass nor two
+investigations by the coordinator caught it; the worker's stop rule did.
+
 ❌ Deleting an unreferenced override whose base declares it `@abstractmethod` → ✅ delete the
 abstract declaration with it, or not at all
 Why: leaving the abstract half makes the subclass uninstantiable at import. `7b0060c` had to remove
