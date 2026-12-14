@@ -105,14 +105,14 @@ const SUPERSEDED_MSG = 'Suggestions updated for the changed grid.';
 /**
  * Decision 6 (milestone-1 spec, section 3): the panel's words are the document's theme set. App
  * passes it as `themeWords` (the set's words, `[]` for none) and takes a successfully loaded list
- * back through `onThemeLoad`; a refused load calls neither. Without `themeWords` the panel keeps
- * its own list, as it did before the set was document state.
+ * back through `onThemeLoad`; a refused load calls neither. Decision 32 (milestone-1 spec, section
+ * 6): both are required, and the panel has no list of its own.
  */
 function ThemeWordsPanel({
   grid,
   gridSize,
   docId,
-  themeWords: documentWords,
+  themeWords,
   onThemeLoad,
   onApplyPlacement,
   onBatchBegin,
@@ -121,9 +121,6 @@ function ThemeWordsPanel({
   editingPaused = false,
 }) {
   const [file, setFile] = useState(null);
-  const [ownWords, setOwnWords] = useState([]);
-  const fromDocument = Array.isArray(documentWords);
-  const themeWords = fromDocument ? documentWords : ownWords;
   // The showing suggestions are kept with the words they were computed for, and show only while
   // those are the panel's words: a set replaced from outside leaves none of the old set's on show.
   const wordsKey = JSON.stringify(themeWords);
@@ -227,10 +224,8 @@ function ThemeWordsPanel({
         });
       }
 
-      if (fromDocument) {
-        // `false` is App refusing a list that answered for a replaced document: no toast, no analysis.
-        if (onThemeLoad?.(data.words, loadDocId) === false) return;
-      } else setOwnWords(data.words);
+      // `false` is App refusing a list that answered for a replaced document: no toast, no analysis.
+      if (onThemeLoad(data.words, loadDocId) === false) return;
       toast.success(`Loaded ${data.count} theme words`);
 
       // Auto-analyze placements
@@ -290,7 +285,7 @@ function ThemeWordsPanel({
       if (token !== requestTokenRef.current) return;
       if (silent && requestSig !== gridSigRef.current) return;
       // The words changed under the request (another set arrived from outside): not its answer.
-      if (fromDocument && requestKey !== wordsKeyRef.current) return;
+      if (requestKey !== wordsKeyRef.current) return;
 
       // Ensure suggestions are in correct format
       if (data.suggestions && Array.isArray(data.suggestions)) {
@@ -317,9 +312,8 @@ function ThemeWordsPanel({
   // Decision 6 (milestone-1 spec, section 3): a set that arrives from outside (the panel opened on
   // a document that holds one, or New grid, Open saved or an import replacing it while the panel
   // is open) is shown at once, and its placement suggestions are fetched without a file being
-  // chosen. Only for a document-held set: a standalone panel keeps its own list as before.
+  // chosen.
   useEffect(() => {
-    if (!fromDocument) return;
     setSuggestionState((prev) => (prev && prev.key !== wordsKey ? null : prev));
     if (requestedKeyRef.current === wordsKey) return;
     if (themeWords.length > 0) {
@@ -330,7 +324,7 @@ function ThemeWordsPanel({
     }
     // analyzePlacements reads the grid at fire time; the trigger is the set.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wordsKey, fromDocument]);
+  }, [wordsKey]);
 
   // A list is superseded while the grid signature differs from the one it was
   // fetched with (derived, not a timer flag): novice-readiness spec 0.2.7 §3.8 (TH2b).
