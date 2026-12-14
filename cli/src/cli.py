@@ -88,6 +88,56 @@ def _load_grid_or_exit(grid_file: str, allow_nonstandard: bool = False, json_out
     return data, grid
 
 
+def _refuse_json_constant(name: str):
+    """``parse_constant`` hook: ``NaN``, ``Infinity`` and ``-Infinity`` are Python's extensions, not JSON."""
+    raise ValueError(f"{name} is not a JSON value")
+
+
+def _json_float(text: str) -> float:
+    """``parse_float`` hook: refuse a number too large for a float (``1e400``), which Python reads as infinity."""
+    value = float(text)
+    if value in (float("inf"), float("-inf")):
+        raise ValueError(f"the number {text} is out of range")
+    return value
+
+
+def _json_int(text: str) -> int:
+    """``parse_int`` hook: Python refuses an integer of more than 4300 digits; say so without its hint."""
+    try:
+        return int(text)
+    except ValueError:
+        raise ValueError(f"an integer of {len(text.lstrip('-'))} digits is too long") from None
+
+
+def _read_grid_json_or_exit(grid_file: str):
+    """
+    Read and parse a grid file for ``import-grid`` and ``theme report``, or print the refusal and exit 1.
+
+    Decision 13, rows 2 and 3 (milestone-1 spec, section 4), which both commands share: bytes that cannot
+    be read are ``Cannot read <file>: <reason>``, and anything Python's JSON reader refuses is
+    ``Invalid JSON: <reason>`` (#165). That is more than ``json.JSONDecodeError``: an over-long integer
+    raises a plain ``ValueError`` and deep nesting a ``RecursionError``. ``NaN``, ``Infinity`` and
+    ``-Infinity``, which the reader accepts by default, and a float that overflows to infinity are refused
+    too, so no non-finite number reaches the size check or the printed output.
+
+    The file is read before it is parsed so that a ``UnicodeDecodeError`` (a ``ValueError``) stays row 2.
+    """
+    try:
+        with open(grid_file, "r", encoding="utf-8") as f:
+            text = f.read()
+    except (OSError, UnicodeDecodeError) as e:
+        click.echo(json.dumps({"success": False, "error": f"Cannot read {grid_file}: {e}"}))
+        sys.exit(1)
+    try:
+        return json.loads(text, parse_constant=_refuse_json_constant, parse_float=_json_float, parse_int=_json_int)
+    except RecursionError:
+        reason = "arrays or objects are nested too deeply"
+    except ValueError as e:  # json.JSONDecodeError and the hooks' refusals
+        reason = str(e)
+    click.echo(json.dumps({"success": False, "error": f"Invalid JSON: {reason}"}))
+    sys.exit(1)
+
+
 def _validation_words(word_list: WordList) -> set:
     """Words `fill` treats as valid: exactly those in the loaded list, no directory read.
 
@@ -1801,16 +1851,9 @@ def import_grid(grid_file: str):
     Example:
         crossword import-grid crossword.json
     """
+    data = _read_grid_json_or_exit(grid_file)
     try:
-        with open(grid_file, "r", encoding="utf-8") as f:
-            data = json.load(f)
         document = read_grid_document(data)
-    except json.JSONDecodeError as e:
-        click.echo(json.dumps({"success": False, "error": f"Invalid JSON: {e}"}))
-        sys.exit(1)
-    except (OSError, UnicodeDecodeError) as e:
-        click.echo(json.dumps({"success": False, "error": f"Cannot read {grid_file}: {e}"}))
-        sys.exit(1)
     except GridFileError as e:
         click.echo(json.dumps({"success": False, "error": str(e)}))
         sys.exit(1)
@@ -2192,16 +2235,9 @@ def theme_report(grid_file: str, json_output: bool):
     Example:
         crossword theme report puzzle.json
     """
+    data = _read_grid_json_or_exit(grid_file)
     try:
-        with open(grid_file, "r", encoding="utf-8") as f:
-            data = json.load(f)
         report = build_report(data)
-    except json.JSONDecodeError as e:
-        click.echo(json.dumps({"success": False, "error": f"Invalid JSON: {e}"}))
-        sys.exit(1)
-    except (OSError, UnicodeDecodeError) as e:
-        click.echo(json.dumps({"success": False, "error": f"Cannot read {grid_file}: {e}"}))
-        sys.exit(1)
     except ThemeReportError as e:
         refusal = {"success": False, "error": str(e)}
         if e.code is not None:

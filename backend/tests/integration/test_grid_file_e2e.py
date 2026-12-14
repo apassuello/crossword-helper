@@ -80,6 +80,10 @@ def test_import_of_a_valid_file_reaches_the_browser_normalized(client):
     "text,message",
     [
         ("{oops", "Invalid JSON: "),
+        # #165: the file is a string in the body, so Flask's body check never parses it; before the fix the
+        # first was a CLI traceback (500 INTERNAL_ERROR) and the second reached the size check.
+        ('{"size": ' + "9" * 5000 + ', "grid": []}', "Invalid JSON: an integer of 5000 digits is too long"),
+        ('{"size": NaN, "grid": []}', "Invalid JSON: NaN is not a JSON value"),
         (json.dumps({"size": 2, "grid": [["."] * 2] * 2}), "Invalid grid size: 2. Must be between 3 and 25."),
         (json.dumps({"size": 3, "grid": [["?", ".", "."], ["."] * 3, ["."] * 3]}), "Invalid cell value at (0, 0): '?'"),
     ],
