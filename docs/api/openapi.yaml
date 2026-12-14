@@ -2067,7 +2067,7 @@ components:
           additionalProperties: true
           description: |
             `title` (string) and `entries` (a list of objects that each hold a
-            string `text`, and may hold `centre` and `revealer` as booleans);
+            string `text`, and may hold `centre`, `revealer` and `aside` as booleans);
             validated by the CLI.
 
     GridExportRequest:
@@ -2172,9 +2172,11 @@ components:
                 type: boolean
               revealer:
                 type: boolean
+              aside:
+                type: boolean
               status:
                 type: string
-                enum: [orphan, paired, centre, duplicate, too_short, too_long]
+                enum: [aside, orphan, paired, centre, duplicate, too_short, too_long]
         lengths:
           type: array
           items:
