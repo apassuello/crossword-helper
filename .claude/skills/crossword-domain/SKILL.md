@@ -29,8 +29,9 @@ or is marked as a convention the code does not enforce.
     `BlackSquareSuggester.word_count_ranges` in `backend/core/black_square_suggester.py` is a
     per-size target range, not a validity rule: it scores black-square suggestions. It has no
     themed/themeless split.
-  - The 72 is a separate convention, not a profile value: the profile holds one word ceiling per size
-    and no themed/themeless split, because the app does not know whether a grid is themed.
+  - The 72 is a separate convention, not a profile value: the profile holds at most one word ceiling
+    per size (11x11 has none) and no themed/themeless split, because the app does not know whether a
+    grid is themed.
   - The usual maxima per size are in `cli/src/core/profile.py`, their one home;
     `GridValidator.limit_warnings` returns a warning line above them, and the backend validate
     route (`backend/api/grid_routes.py`) adds the same lines to its `warnings`.

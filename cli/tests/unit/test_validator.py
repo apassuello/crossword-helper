@@ -609,7 +609,7 @@ BIG_13 = [
 ]
 
 
-# 15x15, 69 black squares, 88 words, 76 three-letter words: three bands of 3x3 blocks, the last block of
+# 15x15, 69 black squares, 88 words, 76 three-letter words: four bands of 3x3 blocks, the last block of
 # each band 3x7. Over all three limits, with the words count (88) different from the three-letter
 # count (76). Not connected, which limit_warnings does not look at.
 WORDS_AND_THREES_DIFFER_15 = ["###############" if r in (3, 7, 11) else "...#...#......." for r in range(15)]
@@ -698,7 +698,7 @@ class TestLimitWarnings:
             "76 three-letter words: more than 20 is a lot for 15x15.",
         ]
 
-    def test_runs_of_one_and_two_letters_are_not_words_in_the_lines(self):
+    def test_two_letter_runs_are_not_words_in_the_lines(self):
         """Decision 16 (milestone-1 spec, section 5): words are the slots of ``get_word_slots()``, whose
         default hides runs under 3 letters. Counted as words they would make the grid 96, not 84."""
         grid = _grid_from_rows(TWO_LETTER_RUNS_15)
