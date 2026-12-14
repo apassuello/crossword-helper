@@ -45,7 +45,7 @@ typed.
 | G-07 | set-up-the-grid | `Symmetry` is on by default and mirrors black squares 180° | ToolRail `viewToggles.symmetry`; observed class `on`; 10 clicks gave Black 20 | verified | tut2.js |
 | G-08 | set-up-the-grid | Clicking `Symmetry` turns mirroring off | `onToggleView('symmetry')` ToolRail.jsx | unverified | toggle not clicked in a run |
 | G-09 | set-up-the-grid | The GRID block shows Total, Black (count·percent), Filled, Words | `xw-rail-stat` rows ToolRail.jsx | verified | browser stats text |
-| G-10 | set-up-the-grid | VIOLATIONS lists advisory messages and does not block editing | ToolRail.jsx comment "advisory, live"; observed text "High black square count (20)…" | verified | tut2.js |
+| G-10 | set-up-the-grid | VIOLATIONS lists advisory messages and does not block editing | ToolRail.jsx comment "advisory, live"; observed text "40 black squares: the usual maximum for 15x15 is 38." (browser, 2026-12-14, slice 3) | verified | slice-3 browser look |
 | G-11 | set-up-the-grid | Clue numbers appear at word starts and update | cell number rendering CrosswordGrid.jsx (`cell.number`); screenshots | verified | s2-autofill-end.png |
 | G-12 | set-up-the-grid | Key hint text and key roles (Enter, Tab, Backspace) | hint line observed; CrosswordGrid.jsx:123-160 | verified | first.png |
 | G-13 | set-up-the-grid | Undo/Redo keys: Cmd+Z, Cmd+Shift+Z; Ctrl+Z / Ctrl+Y on others | App.jsx undo listener (`k === 'z'`, `'y' && e.ctrlKey`); README.md:63 | verified (code) | not run. NOTE: the page says `Ctrl+Shift+Z` on Linux; code accepts Ctrl+Shift+Z (ctrlKey and shiftKey → redo) |
