@@ -4,13 +4,17 @@ Grid validation functions.
 Validates crossword grids against NYT-style construction rules:
 - Connectivity (all white squares connected)
 - Minimum word length (3 letters)
-- Black square percentage (at most 17%)
 - Symmetry (180° rotational)
+
+Black squares are not an error: going over the limits of the grid's size (words, black squares,
+three-letter words, from ``profile.py``) is a warning line, see ``GridValidator.limit_warnings``
+(Decision 17, milestone-1 spec, section 5).
 """
 
 from typing import List, Tuple
 
 from .grid import Grid
+from .profile import limit_lines
 
 
 class GridValidator:
@@ -20,6 +24,9 @@ class GridValidator:
     def validate_all(grid: Grid) -> Tuple[bool, List[str]]:
         """
         Validate grid against all rules.
+
+        Decision 17 (milestone-1 spec, section 5): symmetry, connectivity and the minimum word
+        length are errors; black squares are not (see ``limit_warnings``).
 
         Args:
             grid: Grid to validate
@@ -41,12 +48,23 @@ class GridValidator:
         min_word_errors = GridValidator._check_minimum_word_length(grid)
         errors.extend(min_word_errors)
 
-        # Check black square percentage
-        black_pct = GridValidator._get_black_square_percentage(grid)
-        if black_pct > 17.0:
-            errors.append(f"Black square percentage ({black_pct:.1f}%) exceeds 17% limit")
-
         return (len(errors) == 0, errors)
+
+    @staticmethod
+    def limit_warnings(grid: Grid) -> List[str]:
+        """
+        Decision 17 (milestone-1 spec, section 5): the warning lines of Decision 16 for this grid.
+
+        Words are the slots of ``Grid.get_word_slots()``, three-letter words those of length 3,
+        black squares ``Grid.get_black_squares()``. A size with no set gives no line.
+        """
+        slots = grid.get_word_slots()
+        return limit_lines(
+            grid.size,
+            len(slots),
+            len(grid.get_black_squares()),
+            sum(1 for s in slots if s["length"] == 3),
+        )
 
     @staticmethod
     def _check_connectivity(grid: Grid) -> bool:
@@ -156,6 +174,9 @@ class GridValidator:
         """
         Get comprehensive grid statistics.
 
+        Decision 17 (milestone-1 spec, section 5): ``meets_nyt_standards`` is true when there is
+        no error and no limit line.
+
         Returns:
             Dictionary with grid statistics
         """
@@ -178,5 +199,5 @@ class GridValidator:
             "down_word_count": len(down_words),
             "is_symmetric": grid.check_symmetry(),
             "is_connected": GridValidator._check_connectivity(grid),
-            "meets_nyt_standards": GridValidator.validate_all(grid)[0],
+            "meets_nyt_standards": GridValidator.validate_all(grid)[0] and not GridValidator.limit_warnings(grid),
         }

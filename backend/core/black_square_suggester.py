@@ -449,6 +449,9 @@ def validate_grid_for_black_squares(grid: List[List], grid_size: int) -> Dict:
     """
     Validate if grid is suitable for black square suggestions.
 
+    Decision 18 (milestone-1 spec, section 5): no warning on the black-square count here; the
+    limit lines come from ``GridValidator.limit_warnings`` in the route.
+
     Returns:
         Dict with 'valid', 'errors', 'warnings'
     """
@@ -458,15 +461,5 @@ def validate_grid_for_black_squares(grid: List[List], grid_size: int) -> Dict:
     # Check grid size
     if len(grid) != grid_size or len(grid[0]) != grid_size:
         errors.append(f"Grid size mismatch: expected {grid_size}×{grid_size}")
-
-    # Count current black squares
-    black_count = sum(
-        1 for row in grid for cell in row if (isinstance(cell, dict) and cell.get("isBlack", False)) or cell == "#"
-    )
-
-    # Warn when black square count exceeds the maximum ratio
-    max_black = grid_size * grid_size * 0.16
-    if black_count > max_black:
-        warnings.append(f"High black square count ({black_count}). " "Adding more may reduce grid quality.")
 
     return {"valid": len(errors) == 0, "errors": errors, "warnings": warnings}

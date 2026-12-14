@@ -590,12 +590,17 @@ def new(size: str, output: str):
     help="Allow non-standard grid sizes (not 11/15/21)",
 )
 def validate(grid_file: str, allow_nonstandard: bool):
-    """Validate a crossword grid against NYT standards."""
+    """Validate a crossword grid against NYT standards.
+
+    Decision 17 (milestone-1 spec, section 5): going over a limit of the grid's size is a warning;
+    the return code depends on the errors alone.
+    """
     # Load grid
     _, grid = _load_grid_or_exit(grid_file, allow_nonstandard=allow_nonstandard)
 
     # Validate
     is_valid, errors = GridValidator.validate_all(grid)
+    warning_lines = GridValidator.limit_warnings(grid)
 
     # Get stats
     stats = GridValidator.get_grid_stats(grid)
@@ -623,6 +628,11 @@ def validate(grid_file: str, allow_nonstandard: bool):
         click.echo(click.style("✗ INVALID - Grid has errors:", fg="red", bold=True))
         for error in errors:
             click.echo(click.style(f"  • {error}", fg="red"))
+
+    if warning_lines:
+        click.echo(click.style("Warnings:", fg="yellow", bold=True))
+        for line in warning_lines:
+            click.echo(click.style(f"  • {line}", fg="yellow"))
 
     click.echo(f"{'='*60}\n")
 

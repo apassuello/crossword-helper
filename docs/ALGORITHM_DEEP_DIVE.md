@@ -64,7 +64,7 @@ Enforces NYT-style construction standards:
 | **180° rotational symmetry** | `check_symmetry()` | Every black square has a symmetric partner |
 | **Full connectivity** | `_check_connectivity()` | Flood-fill DFS from first white cell; all whites reachable |
 | **Minimum word length** | `_check_minimum_word_length()` | All entries must be ≥3 letters |
-| **Black square density** | `_get_black_square_percentage()` | Maximum 17% of grid |
+| **Black square count** | `limit_warnings()` | Not an error: a warning above the limit of the grid size (`cli/src/core/profile.py`) |
 
 ---
 
