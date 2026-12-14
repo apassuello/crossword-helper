@@ -220,10 +220,11 @@ The two commands then decide differently in two ways:
 
 - *Which state resumes at its position.* `fill --resume` continues at the saved
   position whenever the CSP state has non-empty domains (`resume_exact` in `fill`),
-  whatever `--algorithm` says: it forces classic `Autofill`, and runs it as the
-  recorded `trie` or `regex` (`trie` when the record is neither), so the run reports,
-  records and re-pauses as that engine. An explicit `-a beam`, `repair` or `hybrid`
-  gets a note that it is not used. Before #163 the run kept the given name, and a
+  whatever `--algorithm` says: it forces classic `Autofill`. The engine it runs as is
+  `trie` or `regex`: the one `-a` names, if it names one, else the recorded one, else
+  `trie`. The run reports, records and re-pauses as that engine. An explicit `-a beam`,
+  `repair` or `hybrid` is not used, and text output says so in a note (`--json-output`
+  prints none). Before #163 the run kept the given name, and a
   second pause wrote a degenerate state over the position the engine had just saved
   under the same task id. `resume` does so only
   when the algorithm it settles on is `trie` or `regex` (`exact_resume` in

@@ -496,6 +496,7 @@ def test_fill_resume_at_position_re_pauses_without_losing_the_position(positione
 
     assert result.exit_code == 0, result.output
     assert json.loads(result.output.splitlines()[-1])["paused"] is True
+    assert "is not used" not in result.output  # the note is text output only
     env = _read_envelope(state_file)
     assert env["state_data"]["domains"], "the saved position was overwritten by a degenerate state"
     assert env["metadata"]["algorithm"] == recorded
@@ -537,3 +538,20 @@ def test_fill_resume_at_position_with_a_non_classic_record_runs_trie_silently(po
     assert "Algorithm: trie (" in result.output
     env = _read_envelope(state_file)
     assert env["state_data"]["domains"] and env["metadata"]["algorithm"] == "trie"
+
+
+@pytest.mark.parametrize("recorded, given", [("trie", "regex"), ("regex", "trie")])
+def test_fill_resume_at_position_runs_an_explicit_classic_a(positioned_state, monkeypatch, recorded, given):
+    """An explicit -a that names a classic engine can take the position, so it wins over
+    the record, as -a does everywhere else, and the state re-pauses under that name."""
+    tmp_path, write = positioned_state
+    state_file = write(recorded)
+    monkeypatch.setattr(PauseController, "should_pause", lambda self: True)
+
+    result = _resume_positioned(tmp_path, state_file, "-a", given)
+
+    assert result.exit_code == 0, result.output
+    assert "is not used" not in result.output
+    assert f"Algorithm: {given} (" in result.output
+    env = _read_envelope(state_file)
+    assert env["state_data"]["domains"] and env["metadata"]["algorithm"] == given
