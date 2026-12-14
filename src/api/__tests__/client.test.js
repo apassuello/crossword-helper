@@ -374,3 +374,101 @@ describe('api.importGrid and api.exportGrid (#114)', () => {
     expect('theme' in without).toBe(false);
   });
 });
+
+// Milestone 1, Task 8 (milestone-1 spec, Decision 25, first sentence): the interface posts the
+// document's size and `theme` to /api/theme/report through a function in this module.
+describe('api.themeReport (Decision 25)', () => {
+  let fetchMock;
+  const theme = { title: 'T', entries: [{ text: 'A', aside: true }], note: 1 };
+
+  beforeEach(() => {
+    fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('POSTs exactly {size, theme} as JSON to /api/theme/report and returns the body untouched', async () => {
+    const reply = { entries: [], lengths: [], orphans: [], centre: null };
+    fetchMock.mockResolvedValue(res(reply));
+
+    const out = await api.themeReport({ size: 15, theme });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, opts] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/theme/report');
+    expect(opts.method).toBe('POST');
+    expect(opts.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(opts.body)).toStrictEqual({ size: 15, theme });
+    expect(out).toStrictEqual(reply);
+  });
+
+  it('a 400 envelope rejects with an ApiError carrying the envelope code and message', async () => {
+    fetchMock.mockResolvedValue(
+      res(
+        {
+          error: {
+            code: 'INVALID_THEME',
+            message: 'Invalid theme: "aside" must be true or false',
+          },
+        },
+        400
+      )
+    );
+
+    let caught;
+    try {
+      await api.themeReport({ size: 15, theme });
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toBeInstanceOf(ApiError);
+    expect(caught.status).toBe(400);
+    expect(caught.code).toBe('INVALID_THEME');
+    expect(caught.message).toBe('Invalid theme: "aside" must be true or false');
+  });
+});
+
+// The default handler in src/__tests__/fixtures/apiMocks.js (no fetch stub: setupTests runs MSW).
+describe('api.themeReport against the default handler', () => {
+  it('reports each entry, the lengths of the entries not set aside, the orphans, and no centre', async () => {
+    const out = await api.themeReport({
+      size: 15,
+      theme: {
+        title: 'T',
+        entries: [{ text: 'Tina Fey' }, { text: 'Amy Poehler', aside: true }, { text: '30 Rock' }],
+      },
+    });
+
+    expect(out.entries).toHaveLength(3);
+    expect(out.entries[0]).toMatchObject({
+      index: 0, text: 'Tina Fey', normalized: 'TINAFEY', length: 7, aside: false, status: 'orphan',
+    });
+    expect(out.entries[1]).toMatchObject({
+      index: 1, text: 'Amy Poehler', normalized: 'AMYPOEHLER', length: 10, aside: true, status: 'aside',
+    });
+    expect(out.entries[2]).toMatchObject({
+      index: 2, text: '30 Rock', normalized: 'ROCK', length: 4, aside: false, status: 'orphan',
+    });
+    expect(out.lengths).toEqual([
+      { length: 4, indexes: [2] },
+      { length: 7, indexes: [0] },
+    ]);
+    expect(out.orphans).toEqual([0, 2]);
+    expect(out.centre).toBeNull();
+  });
+
+  it('names the entry marked centre, with `fits` false, and counts it as an orphan', async () => {
+    const out = await api.themeReport({
+      size: 15,
+      theme: { entries: [{ text: 'Tina Fey' }, { text: '30 Rock', centre: true }] },
+    });
+
+    expect(out.centre).toEqual({ index: 1, fits: false });
+    expect(out.entries[1]).toMatchObject({ centre: true, status: 'orphan' });
+    expect(out.orphans).toEqual([0, 1]);
+  });
+});
