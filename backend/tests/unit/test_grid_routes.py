@@ -1,5 +1,7 @@
 """Unit tests for backend/api/grid_routes.py — POST /api/grid/validate."""
 
+import re
+
 import pytest
 
 from backend.app import create_app
@@ -63,3 +65,152 @@ class TestValidateGridRejectsBadShape:
         resp = client.post("/api/grid/validate", json={"grid": grid, "grid_size": 15})
         assert resp.status_code == 200, resp_diag(resp)
         assert resp.get_json()["valid"] is False
+
+
+# --- Slice 3 (milestone-1 spec, section 5, Decision 18) ------------------------------------------------
+#
+# Grids are drawn once ('#' black, '.' white), turned into the CLI-string cells the structural check
+# reads, and each test asserts its own premise from the route's own answer (word and black-square
+# counts, valid) so a test cannot pass or fail because the grid breaks another rule.
+
+# 15x15, 40 black squares, 68 words, 19 three-letter words: over the black-square limit (38) only.
+OVER_BLACK_15 = [
+    "....##...###...",
+    "....##.....#...",
+    ".....#.....#...",
+    "........#......",
+    "......#........",
+    "......#......##",
+    ".....#.....#...",
+    "...###...###...",
+    "...#.....#.....",
+    "##......#......",
+    "........#......",
+    "......#........",
+    "...#.....#.....",
+    "...#.....##....",
+    "...###...##....",
+]
+
+# 21x21, 64 black squares, 116 words: above the old 100-word range, under the ceiling of 140.
+WORDS_101_TO_140_21 = [
+    "....##...#..........#",
+    ".....................",
+    ".....................",
+    "...#......#.....#....",
+    ".........##...#......",
+    "....#.....#..........",
+    "#...##......##.......",
+    "#...###....##...#....",
+    "...#.......#....##...",
+    ".......#........#...#",
+    ".......#.....#.......",
+    "#...#........#.......",
+    "...##....#.......#...",
+    "....#...##....###...#",
+    ".......##......##...#",
+    "..........#.....#....",
+    "......#...##.........",
+    "....#.....#......#...",
+    ".....................",
+    ".....................",
+    "#..........#...##....",
+]
+
+# 13x13, 40 black squares: more than any set holds, and 13 has none.
+BIG_13 = [
+    "...##....#...",
+    "...#.....#...",
+    ".............",
+    "###....##...#",
+    "#....##...###",
+    "....##...#...",
+    ".............",
+    "...#...##....",
+    "###...##....#",
+    "#...##....###",
+    ".............",
+    "...#.....#...",
+    "...#....##...",
+]
+
+WORDS_LINE = re.compile(r"^\d+ words:")
+
+
+def _cli_cells(rows):
+    return [list(line) for line in rows]
+
+
+def _dict_cells(rows):
+    """The webapp's cell form, which Grid.from_dict refuses, so the structural check is skipped."""
+    return [[{"letter": "", "isBlack": ch == "#"} for ch in line] for line in rows]
+
+
+def _validate(client, grid, size):
+    resp = client.post("/api/grid/validate", json={"grid": grid, "grid_size": size})
+    assert resp.status_code == 200, resp_diag(resp)
+    return resp.get_json()
+
+
+class TestValidateGridLimits:
+    """Decision 18: the limit lines join ``warnings``, ``suggestions`` is an empty list and ``limits``
+    replaces ``word_count_range``."""
+
+    def test_15x15_over_the_black_square_limit_warns_with_the_exact_line(self, client):
+        data = _validate(client, _cli_cells(OVER_BLACK_15), 15)
+
+        # Premises: 40 black squares, 68 words, and the grid is valid for every other rule.
+        assert data["black_square_count"] == 40
+        assert data["word_count"] == 68
+        assert data["valid"] is True
+        # The only warning is the Decision 16 line; the 16% warning of the old check is gone.
+        assert data["warnings"] == ["40 black squares: the usual maximum for 15x15 is 38."]
+
+    def test_15x15_over_the_black_square_limit_has_no_suggestions(self, client):
+        data = _validate(client, _cli_cells(OVER_BLACK_15), 15)
+
+        assert data["word_count"] == 68  # 68 words was "Low word count" (below 72) to the old check
+        assert data["suggestions"] == []
+
+    def test_15x15_limits_replace_word_count_range(self, client):
+        data = _validate(client, _cli_cells(OVER_BLACK_15), 15)
+
+        assert data.get("limits") == {"word_ceiling": 78, "black_limit": 38, "three_letter_words": 20}
+        assert "word_count_range" not in data
+
+    def test_21x21_between_101_and_140_words_gets_no_words_line_and_no_suggestion(self, client):
+        data = _validate(client, _cli_cells(WORDS_101_TO_140_21), 21)
+
+        # Premises: the word count the route reports is in range; 64 black squares is under 74.
+        assert 101 <= data["word_count"] <= 140
+        assert data["black_square_count"] == 64
+        assert data["valid"] is True
+        assert not any(WORDS_LINE.match(w) for w in data["warnings"]), data["warnings"]
+        assert data["warnings"] == []
+        assert data["suggestions"] == []
+        assert data.get("limits") == {"word_ceiling": 140, "black_limit": 74, "three_letter_words": None}
+
+    def test_11x11_with_few_words_has_no_suggestion_and_none_for_its_two_nones(self, client):
+        data = _validate(client, _cli_cells(["." * 11] * 11), 11)
+
+        assert data["word_count"] == 22  # far below the old 60-68 range for 11x11
+        assert data["warnings"] == []
+        assert data["suggestions"] == []
+        assert data.get("limits") == {"word_ceiling": None, "black_limit": 20, "three_letter_words": None}
+
+    def test_13x13_has_limits_null_and_no_limit_line(self, client):
+        data = _validate(client, _cli_cells(BIG_13), 13)
+
+        assert data["black_square_count"] == 40  # more than any set allows
+        assert data["valid"] is True
+        assert "limits" in data and data["limits"] is None
+        assert data["warnings"] == []
+        assert data["suggestions"] == []
+
+    def test_15x15_with_cells_the_structural_check_cannot_read_gets_no_limit_line(self, client):
+        data = _validate(client, _dict_cells(OVER_BLACK_15), 15)
+
+        assert data["black_square_count"] == 40  # the same grid, over the limit
+        assert data["valid"] is True
+        assert data["warnings"] == []
+        assert data["suggestions"] == []

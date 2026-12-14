@@ -2,9 +2,14 @@
 Unit tests for GridValidator class.
 """
 
+import json
+
 import pytest
+from click.testing import CliRunner
 from src.core.grid import Grid
 from src.core.validator import GridValidator
+
+import cli.src.cli as cli_module
 
 
 class TestSymmetryValidation:
@@ -179,11 +184,11 @@ class TestBlackSquarePercentage:
         percentage_errors = [e for e in errors if "black square" in e.lower() and "%" in e]
         assert len(percentage_errors) == 0
 
-    def test_high_black_square_percentage_fails(self):
-        """Test that grid with >17% black squares fails."""
+    def test_high_black_square_percentage_is_not_an_error(self):
+        """Decision 17 (milestone-1 spec, section 5): above 17% black is no longer an error.
+        Was ``test_high_black_square_percentage_fails``, which pinned the error."""
         grid = Grid(11)
-        # 11×11 = 121 cells, 17% = ~20 cells
-        # Add 30 black squares (with symmetry = 60 total) = 49.6%
+        # 11×11 = 121 cells. Add 30 black squares (with symmetry = 60 total) = 49.6%
         for i in range(30):
             row = i // 11
             col = i % 11
@@ -192,8 +197,7 @@ class TestBlackSquarePercentage:
 
         is_valid, errors = GridValidator.validate_all(grid)
 
-        assert not is_valid
-        assert any("black square" in e.lower() and ("%" in e or "percentage" in e.lower()) for e in errors)
+        assert not any("black square" in e.lower() and ("%" in e or "percentage" in e.lower()) for e in errors)
 
 
 class TestValidateAll:
@@ -284,7 +288,7 @@ class TestGridStats:
 
         stats = GridValidator.get_grid_stats(grid)
 
-        # Should meet NYT standards (symmetric, connected, <17% black, no short words)
+        # Should meet NYT standards (symmetric, connected, no short words, no limit line)
         assert "meets_nyt_standards" in stats
         assert stats["meets_nyt_standards"] is True
 
@@ -507,3 +511,246 @@ class TestShortWordWalkerEquivalence:
     )
     def test_walkers_agree_on_short_words(self, grid):
         assert _short_words_from_runs(grid) == _short_words_from_slots(grid)
+
+
+# --- Slice 3 (milestone-1 spec, section 5, Decisions 15 to 17) --------------------------------------
+#
+# The grids below are drawn once ('#' black, '.' white) and each test asserts its own premise first
+# (symmetric, connected, no word under 3 letters, and the counts it relies on), so a test cannot pass
+# or fail because the grid breaks some other rule.
+
+# 15x15, 40 black squares, 68 words, 19 three-letter words: over the black-square limit (38) only.
+OVER_BLACK_15 = [
+    "....##...###...",
+    "....##.....#...",
+    ".....#.....#...",
+    "........#......",
+    "......#........",
+    "......#......##",
+    ".....#.....#...",
+    "...###...###...",
+    "...#.....#.....",
+    "##......#......",
+    "........#......",
+    "......#........",
+    "...#.....#.....",
+    "...#.....##....",
+    "...###...##....",
+]
+
+# 15x15, 38 black squares, 66 words, 17 three-letter words: under every limit.
+CLEAN_15 = [
+    "....##...###...",
+    "....##.....#...",
+    ".....#.....#...",
+    "........#......",
+    "......#........",
+    "......#......##",
+    "...........#...",
+    "...###...###...",
+    "...#...........",
+    "##......#......",
+    "........#......",
+    "......#........",
+    "...#.....#.....",
+    "...#.....##....",
+    "...###...##....",
+]
+
+# 15x15, 38 black squares, 68 words, 20 three-letter words: at the limit on two counts.
+AT_LIMITS_15 = [
+    ".....#...##....",
+    ".........#.....",
+    "...............",
+    ".......#...#...",
+    ".......##.....#",
+    "#.....##......#",
+    "...##....#.....",
+    "...###...###...",
+    ".....#....##...",
+    "#......##.....#",
+    "#.....##.......",
+    "...#...#.......",
+    "...............",
+    ".....#.........",
+    "....##...#.....",
+]
+
+# 15x15, 38 black squares (16.9%, under the old 17% error), 68 words, 31 three-letter words: over the
+# three-letter limit (20) only.
+MANY_THREES_15 = [
+    "......###.....#",
+    "..............#",
+    "..............#",
+    "##...#.........",
+    "#...#...#......",
+    "...##.....##...",
+    "......#.......#",
+    ".....#...#.....",
+    "#.......#......",
+    "...##.....##...",
+    "......#...#...#",
+    ".........#...##",
+    "#..............",
+    "#..............",
+    "#.....###......",
+]
+
+# 13x13, 40 black squares, 66 words, 37 three-letter words: more than any set holds, and 13 has none.
+BIG_13 = [
+    "...##....#...",
+    "...#.....#...",
+    ".............",
+    "###....##...#",
+    "#....##...###",
+    "....##...#...",
+    ".............",
+    "...#...##....",
+    "###...##....#",
+    "#...##....###",
+    ".............",
+    "...#.....#...",
+    "...#....##...",
+]
+
+
+def _grid_from_rows(rows, validate_size=True):
+    grid = Grid(len(rows), validate_size=validate_size)
+    for r, line in enumerate(rows):
+        for c, ch in enumerate(line):
+            if ch == "#":
+                grid.set_black_square(r, c, enforce_symmetry=False)
+    return grid
+
+
+def _three_letter_words(grid):
+    return sum(1 for s in grid.get_word_slots() if s["length"] == 3)
+
+
+def _assert_no_error(grid):
+    """The grid breaks no rule at all: validate_all finds nothing."""
+    is_valid, errors = GridValidator.validate_all(grid)
+    assert (is_valid, errors) == (True, []), errors
+
+
+def _assert_other_rules_hold(grid):
+    """Symmetric, connected, no word under 3 letters. Stated without validate_all, so it holds
+    whatever validate_all says about black squares (it said 17% before Decision 17)."""
+    assert grid.check_symmetry()
+    assert GridValidator.validate_structural(grid) == (True, [])
+
+
+class TestLimitWarnings:
+    """Decision 17: ``GridValidator.limit_warnings(grid)`` returns the lines of Decision 16."""
+
+    def test_over_the_black_square_limit_returns_the_black_squares_line_with_the_grids_count(self):
+        grid = _grid_from_rows(OVER_BLACK_15)
+        _assert_other_rules_hold(grid)
+        assert len(grid.get_black_squares()) == 40
+        assert len(grid.get_word_slots()) == 68
+        assert _three_letter_words(grid) == 19
+
+        assert GridValidator.limit_warnings(grid) == ["40 black squares: the usual maximum for 15x15 is 38."]
+
+    def test_over_the_three_letter_limit_returns_the_three_letter_line_with_the_grids_count(self):
+        grid = _grid_from_rows(MANY_THREES_15)
+        _assert_other_rules_hold(grid)
+        assert len(grid.get_black_squares()) == 38
+        assert len(grid.get_word_slots()) == 68
+        assert _three_letter_words(grid) == 31
+
+        assert GridValidator.limit_warnings(grid) == ["31 three-letter words: more than 20 is a lot for 15x15."]
+
+    def test_a_clean_15x15_under_every_limit_returns_nothing(self):
+        grid = _grid_from_rows(CLEAN_15)
+        _assert_other_rules_hold(grid)
+        assert len(grid.get_black_squares()) == 38
+        assert len(grid.get_word_slots()) == 66
+        assert _three_letter_words(grid) == 17
+
+        assert GridValidator.limit_warnings(grid) == []
+
+    def test_a_15x15_at_the_black_square_and_three_letter_limits_returns_nothing(self):
+        grid = _grid_from_rows(AT_LIMITS_15)
+        _assert_other_rules_hold(grid)
+        assert len(grid.get_black_squares()) == 38
+        assert _three_letter_words(grid) == 20
+
+        assert GridValidator.limit_warnings(grid) == []
+
+    def test_a_13x13_built_with_non_standard_sizes_allowed_returns_nothing(self):
+        grid = _grid_from_rows(BIG_13, validate_size=False)
+        _assert_other_rules_hold(grid)
+        assert grid.size == 13
+        assert len(grid.get_black_squares()) == 40
+
+        assert GridValidator.limit_warnings(grid) == []
+
+    def test_limit_warnings_does_not_change_validate_all_or_validate_structural(self):
+        grid = _grid_from_rows(OVER_BLACK_15)
+        before = (GridValidator.validate_all(grid), GridValidator.validate_structural(grid))
+        GridValidator.limit_warnings(grid)
+        assert (GridValidator.validate_all(grid), GridValidator.validate_structural(grid)) == before
+
+
+class TestMeetsNytStandardsFollowsLimitLines:
+    """Decision 17: ``meets_nyt_standards`` is true when there is no error and no line."""
+
+    def test_false_for_a_grid_with_no_error_and_one_limit_line(self):
+        grid = _grid_from_rows(MANY_THREES_15)
+        _assert_other_rules_hold(grid)
+        # 38 black squares is 16.9%, under the old 17% error; 68 words and 38 black squares are at or
+        # under their limits. The only limit crossed is 31 three-letter words against 20.
+        assert len(grid.get_black_squares()) == 38
+        assert len(grid.get_word_slots()) == 68
+        assert _three_letter_words(grid) == 31
+
+        assert GridValidator.get_grid_stats(grid)["meets_nyt_standards"] is False
+
+    def test_true_for_a_grid_with_neither(self):
+        grid = _grid_from_rows(CLEAN_15)
+        _assert_other_rules_hold(grid)
+        assert len(grid.get_black_squares()) == 38
+        assert len(grid.get_word_slots()) == 66
+        assert _three_letter_words(grid) == 17
+
+        assert GridValidator.get_grid_stats(grid)["meets_nyt_standards"] is True
+
+    def test_stays_false_for_a_grid_with_an_error_and_no_line(self):
+        grid = Grid(11)
+        grid.set_black_square(0, 0, enforce_symmetry=False)  # breaks symmetry
+        assert GridValidator.get_grid_stats(grid)["meets_nyt_standards"] is False
+
+
+class TestValidateCommandWarnings:
+    """Decision 17: the ``validate`` command prints the lines under ``Warnings:`` and its return code
+    depends on the errors alone."""
+
+    @staticmethod
+    def _write(tmp_path, rows):
+        path = tmp_path / "grid.json"
+        path.write_text(json.dumps({"size": len(rows), "grid": [list(line) for line in rows]}))
+        return str(path)
+
+    def test_over_the_black_square_limit_is_a_warning_and_exit_0(self, tmp_path):
+        grid = _grid_from_rows(OVER_BLACK_15)
+        _assert_no_error(grid)  # symmetric, connected, no word under 3 letters, so only the limit is in play
+        assert len(grid.get_black_squares()) == 40
+        path = self._write(tmp_path, OVER_BLACK_15)
+
+        result = CliRunner().invoke(cli_module.cli, ["validate", path])
+
+        assert result.exit_code == 0, (result.output, result.exception)
+        assert "Warnings:" in result.output
+        assert "40 black squares: the usual maximum for 15x15 is 38." in result.output
+        assert result.output.index("Warnings:") < result.output.index("40 black squares:")
+
+    def test_a_real_error_still_exits_1(self, tmp_path):
+        rows = list(CLEAN_15)
+        rows[0] = "#" + rows[0][1:]  # one black square with no partner at (14, 14): breaks symmetry
+        path = self._write(tmp_path, rows)
+
+        result = CliRunner().invoke(cli_module.cli, ["validate", path])
+
+        assert result.exit_code == 1, (result.output, result.exception)
+        assert "symmetry" in result.output

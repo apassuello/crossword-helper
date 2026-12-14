@@ -342,9 +342,12 @@ class TestValidateGridForBlackSquares:
         assert len(result["errors"]) == 1
         assert "mismatch" in result["errors"][0].lower()
 
-    def test_too_many_black_squares_warning(self):
+    def test_many_black_squares_give_no_warning(self):
+        """Decision 18 (milestone-1 spec, section 5): the 16% warning is gone; the limit lines that
+        replace it come from GridValidator.limit_warnings in the route, not from this function.
+        Was ``test_too_many_black_squares_warning``, which pinned the warning."""
         grid = _empty_grid(15)
-        # 16% of 225 = 36; place 40 black squares to trigger warning
+        # 16% of 225 = 36; place 40 black squares, which the old check warned on
         count = 0
         for r in range(15):
             for c in range(15):
@@ -355,9 +358,8 @@ class TestValidateGridForBlackSquares:
             if count >= 40:
                 break
         result = validate_grid_for_black_squares(grid, 15)
-        assert result["valid"] is True  # warning, not error
-        assert len(result["warnings"]) == 1
-        assert "black square count" in result["warnings"][0].lower()
+        assert result["valid"] is True
+        assert result["warnings"] == []
 
     def test_acceptable_black_square_count_no_warning(self):
         grid = _empty_grid(15)
