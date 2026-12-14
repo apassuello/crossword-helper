@@ -1,6 +1,6 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.4.0** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
+**Version 0.4.1** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
 owner's words are quoted; the choices of sections 3 and 4, the numbers of section 5 with its two
 warning-only rules, and the six choices A to F of section 6, are ruled by him.
 Covers slices 1 to 4. Each later slice is added here, and reviewed, before its tasks are written.
@@ -587,6 +587,21 @@ written unless the owner says otherwise.
   entries in the file`.
 - A failed report or placement request whose message is empty shows `The theme report failed` or `Placement
   suggestions failed`.
+- Added in 0.4.1, from Task 10's worker report (2026-12-14), not shown to the owner before it was built on:
+  - Between a change of the entries and the answer of the report asked for it, the placeable list is not
+    known: suggestions on screen are hidden and "Find placements" is disabled. When that report answers, the
+    suggestions show again if the placeable list equals the one they were asked for; otherwise they are
+    dropped and the button is offered. It beats keeping the last known list, under which the Apply buttons
+    of an entry just removed or set aside stay live until the answer, against "the old set's suggestions
+    never show under new entries".
+  - The unasked fetch of Decision 26 is decided by the first report for the document alone. When that report
+    answers with an empty placeable list, fails, or is dropped because the entries changed while it was out,
+    the document gets no unasked fetch; "Find placements" asks. It beats waiting for the first report with a
+    non-empty list, which would fetch unasked for entries added after opening, against ruling D.
+  - While the report has failed, no summary line shows: the line with the message stands alone above the
+    list. It beats `Checking…` beside the message, which would claim a request that is not running.
+  - Ruling E covers every failed placement request, the refetch on a grid change included: its failure is a
+    line in the placement block, and the toast it gives today goes.
 
 ### 6.3 What is written, and what the CLI learns
 
@@ -717,12 +732,16 @@ answered on 2026-12-14 at 17:03: "4. A".
 Everything else in sections 6.2 to 6.4 is Claude's default and not ruled. He saw the first sketch and one
 paragraph. The rules added in draft 0.3 to answer the review (the marks of a set-aside entry, what shows
 while a report is awaited or has failed, when placements are fetched unasked, the empty set, Decision 33) were not
-shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sections 6.2 and 6.3, apart from C to F.
+shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sections 6.2 and 6.3, apart from C to F. Nor were the four 0.4.1 adds to section 6.2's `[?]` block when Task 10 was built on them; they were reported to him the same day.
 
 ---
 
 ## 7. Changelog
 
+- **0.4.1** (2026-12-14, Claude). Section 6.2's `[?]` block: four defaults that Task 10's worker found open (the
+  placeable list while a report is awaited, the unasked fetch when the first report gives no list, no summary
+  line while the report has failed, ruling E's reach to the grid refetch). Section 6.6's closing paragraph
+  follows.
 - **0.4.0** (2026-12-14, Claude). Section 6: slice 4, the theme workbench on screen, from draft 0.6
   (`be49ae7`). The draft's W1 to W15 are Decisions 19 to 33; the owner's rulings A to F are in 6.6 and the rest
   is Claude's default. Pointers forward added to Decisions 6, 7, 10 and 13, whose text Decisions 28, 29 and 31
