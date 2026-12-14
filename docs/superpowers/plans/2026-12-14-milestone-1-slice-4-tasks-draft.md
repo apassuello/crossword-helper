@@ -129,7 +129,8 @@ Then `python scripts/build_user_guide.py --check` and `scripts/docs-check.sh`: r
 **Files:**
 - Modify: `src/lib/gridEdits.js`. `themeSetOf` follows W10: it answers the set for a well-formed `theme` that
   holds one and `null` otherwise. New pure functions beside it, each taking a set (or `null`) and returning
-  the next set (or `null` when it is empty, W9): add lines; remove an entry; set aside and bring back; put on
+  the next set (or `null` when it is empty, W9: `null` is the interface's value for no set, and `App.jsx`
+  writes no `theme` key for it, as on `main`): add lines; remove an entry; set aside and bring back; put on
   and take off the revealer mark; put on and take off the centre mark; set the title. A change keeps every
   entry it does not touch, and the order of keys, as read (draft section 3's `[?]` block). `themeWordsOf`
   reads a missing `entries` as none, since `App.jsx` calls it on every render and a title-only set is a set
