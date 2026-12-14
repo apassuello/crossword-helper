@@ -3,7 +3,8 @@
 **Draft 0.2** · Claude · 2026-12-14 · written from
 [the theme-assistant spec](../specs/2026-12-13-theme-assistant-design.md) at 0.1.6, section 3, after a
 sibling sweep on `main`; corrected after one cold review against the spec at 0.1.7 and the code on `main`
-`99e94b2`, with the spec moved to 0.1.8 for the three defaults the review found missing. Stage 1 is built after slices 3 and 4 of milestone 1 (the spec's
+`99e94b2`, with the spec moved to 0.1.8 for the three defaults the review found missing, then to 0.1.9 for the
+owner's Decision 44. Stage 1 is built after slices 3 and 4 of milestone 1 (the spec's
 Decision 6), so every path, identifier and baseline here is re-measured at the task's base commit before a
 worker starts: slice 3 may change `cli/src/cli.py`, and this file was written at `main` `99e94b2`.
 
@@ -114,7 +115,7 @@ above. Then `python -m cli.src.cli theme find --help`: return code 0, and the te
 
 ### Task 2: the backend passes `theme find` through
 
-**Spec:** section 3.5; Decisions 11, 21, 42 and 43; the fifth, seventh, eighth, ninth and tenth bullets of
+**Spec:** section 3.5; Decisions 11, 21, 42, 43 and 44; the fifth, seventh, eighth and ninth bullets of
 section 3's `[?]` block; section 4.3's
 paragraph on the lists the tools search, and section 4.6's sentence on list names, for the shared function.
 
@@ -143,13 +144,14 @@ paragraph on the lists the tools search, and section 4.6's sentence on list name
 | The same with `broda.owl` moved away (the test points the function at a folder without it) | 200; `searched` is `["comprehensive"]` |
 | `{"word": "cat", "wordlists": ["nope"]}` | 400; `UNKNOWN_WORDLIST`; the message and `details` the fill routes give |
 | `{"word": "cat", "wordlists": []}` | 400; `NO_WORDLIST`; the command is not run |
-| `{"word": "cat", "wordlists": "comprehensive"}`; `{"word": "cat", "wordlists": [3]}` | 400; `INVALID_WORDLISTS`; the command is not run |
+| `{"word": "cat", "wordlists": "comprehensive"}`; `{"word": "cat", "wordlists": [3]}` | 400; `INVALID_REQUEST`; the command is not run |
 | Two names that resolve to the same file | 200; the file searched once; `searched` holds the first name only |
 | `{"word": "-ing"}` | 200; the arguments handed to the command hold `--` right before `-ing` |
 | `{"wordlists": ["comprehensive"]}`; `{"word": 3}` | 400; `INVALID_WORD`; the command is not run |
 | `{"word": "a"}` | 400; `INVALID_WORD`, from the command |
 | `{"word": "cat", "at": "middle"}`; `"lengths": [2]`; `"max_results": 0` | 400; `INVALID_OPTION`, from the command |
-| `"at": 3`; `"lengths": 6`; `"lengths": [true]`; `"max_results": true`; `"max_results": 5.0` | 400; `INVALID_OPTION`; the command is not run |
+| `"lengths": 6` | 400; `INVALID_OPTION`; the command is not run (Decision 44) |
+| `"at": 3`; `"lengths": [true]`; `"max_results": true`; `"max_results": 5.0` | 400; `INVALID_OPTION`, from the command: the arguments handed to it hold `3`, `True`, `True` and `5.0` as text (Decision 44) |
 | The command refuses with `INVALID_WORDLIST` (`_run_command` patched) | 400; `INVALID_WORDLIST` |
 | `{"word": "cat", "at": "start", "lengths": [6, 7], "max_results": 5}` | 200; the arguments handed to the command hold `--at start`, `--length 6`, `--length 7` and `--max-results 5` |
 | A content type that is not JSON; malformed JSON; a body of `null`; a body of `[]` | 400 with the codes the report's route gives for each |

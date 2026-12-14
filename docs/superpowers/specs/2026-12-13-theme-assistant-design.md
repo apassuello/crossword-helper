@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.8** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
+**Version 0.1.9** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-14, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -104,6 +104,13 @@ the text of versions 0.1.3 and 0.1.4, without a number.
 | 41 | The key's variable is the one section 4.2 names, and an empty value counts as absent | No other option was put to him |
 | 42 | `broda.owl` is named `broda` in results (section 4.3) | No other option was put to him |
 | 43 | The `theme find` route searches the lists the chat's tool searches, `broda.owl` included, through one function (section 3.5) | No other option was put to him |
+
+Put to the owner on 2026-12-14 at 14:57, with the project's rule that the CLI holds the logic, what the spec
+said and the gap; he answered at 16:31 "4. b".
+
+| # | Matter | The owner's words | What it beat |
+|---|---|---|---|
+| 44 | The `theme find` route checks only that `lengths` is an array; it hands `at`, each `lengths` value and `max_results` to the command as text, and the command judges them (section 3's `[?]` block) | "4. b" | The route checking the type of every option itself, a second checker beside the CLI's (`docs/out-of-scope/theme-find-route-checking-option-types.md`) |
 
 **[NOTE]**
 
@@ -295,8 +302,8 @@ answer it can give.
 **[?]**
 
 Seven things sections 3.1 to 3.5 did not say, found on 2026-12-14 by working their tables through a throwaway
-script before the tasks were written, and three more found by the cold review of stage 1's tasks the same day
-(the last three bullets; the seventh is changed by the last). Each is Claude's default and is built as written
+script before the tasks were written, and two more found by the cold review of stage 1's tasks the same day
+(the last two bullets). The seventh's last sentence is Decision 44, ruled by the owner. Each is Claude's default and is built as written
 unless the owner says otherwise.
 
 - A score is a whole number written in digits. A line whose last `,` or `;` is followed by anything else is
@@ -312,17 +319,16 @@ unless the owner says otherwise.
 - The command accepts `--json-output` and ignores it, as `theme report` does, and the adapter passes it. <!-- docs-check: allow (on main since slices 1 and 2 were merged; this branch was cut before) -->
 - The route checks its body as `/api/theme/report` checks its own. A `word` that is absent or not a string
   is answered 400 `INVALID_WORD` without running the command. An absent `wordlists` is `["comprehensive"]`,
-  as for the fill routes. `at`, `lengths` and `max_results` go to the command as they came, so a bad value
-  gets the command's `INVALID_OPTION`.
+  as for the fill routes. `at`, each value of `lengths` and `max_results` go to the command as text, so a bad
+  value gets the command's `INVALID_OPTION`; a `lengths` that is not an array is answered 400
+  `INVALID_OPTION` by the route, without running the command (Decision 44).
 - The adapter puts `--` before WORD, so a word that starts with a hyphen (`-ing`) reaches the command as a
   word and not as an option.
 - `wordlists` given as `[]` is answered 400 `NO_WORDLIST`, as the pattern route answers it; a `wordlists`
-  that is not an array of strings is answered 400 `INVALID_WORDLISTS` without running the command. A list
+  that is not an array of strings is answered 400 `INVALID_REQUEST`, as other routes answer a malformed
+  body, without running the command. A list
   is named in results as it was given in the request; two names that resolve to the same file search it
   once, under the first name.
-- The route checks the types of the options before the command runs: `at` a string, `lengths` an array of
-  integers, `max_results` an integer, `true` and `false` being none of these; any other type is answered 400
-  `INVALID_OPTION` without running the command. The command still checks the values.
 
 ---
 
@@ -685,3 +691,6 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 - 2026-12-14, Claude: 0.1.8, after one cold review of stage 1's tasks. Section 3's `[?]` block gains three
   defaults: `--` before WORD, the shapes of `wordlists` the route refuses, and the route's type check of the
   options, which narrows "as they came".
+- 2026-12-14, Claude: 0.1.9, on the owner's "4. b" of 16:31. Decision 44: the route checks only that
+  `lengths` is an array and hands the other option values to the command as text; 0.1.8's type check by the
+  route goes. A malformed `wordlists` is answered `INVALID_REQUEST`, as other routes answer a malformed body.
