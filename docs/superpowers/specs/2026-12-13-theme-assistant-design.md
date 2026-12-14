@@ -1,8 +1,8 @@
 # The theme assistant: specification
 
-**Version 0.1.4** · Claude with Arthur Passuello · 2026-12-13 · status: proposed by Claude, except where the
+**Version 0.1.5** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
-ruled on summaries of it and has not read this text. Covers the `theme find` command and the chat in the
+ruled on summaries of it, the last on 2026-12-14, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
 
 ---
@@ -36,7 +36,7 @@ after it is reviewed, when the assistant is next to be built.
 **[SPEC]**
 
 Ruled by the owner on 2026-12-13: Decisions 1 to 4 at 15:20 and 15:27, Decisions 5 to 10 at 17:25, and the decisions
-of the second and third tables at 18:37 and 19:48. "What it beat" names the other options he was shown; "not recorded" means the
+of the second and third tables at 18:37 and 19:48. The fourth table he ruled on 2026-12-14. "What it beat" names the other options he was shown; "not recorded" means the
 record of that exchange does not name them.
 
 | # | Matter | The owner's words | What it beat |
@@ -83,6 +83,28 @@ The matter and the options are in Claude's words.
 | 21 | The chat searches `broda.owl` as well as the lists selected for autofill | "3. a" | `broda.owl` alone (`docs/out-of-scope/assistant-searching-the-phrase-list-alone.md`) |
 | 35 | Expand has no stated limit: this document does not rule on whether the model proposes ideas when it expands | "4. c - I don't care if the model ends up doing that, I want us to focus on making sure it does the others things we want it to do. This is a non-issue." | A stated limit, that Expand proposes no ideas, which was proposal 34 of version 0.1.3; no Expand command (`docs/out-of-scope/theme-idea-finding.md`) |
 
+On 2026-12-14 at 11:54 the owner answered a list of thirteen choices Claude had made itself with "Accept
+all". Three were put to him with their other option and Claude's recommendation, ten as defaults. Those two
+words are all he said on them: each row below is in Claude's words, as it was put to him. Numbers 12 to 23
+were proposals of earlier versions. Decision 36 is new in version 0.1.5. Decisions 37 to 43 were already in
+the text of versions 0.1.3 and 0.1.4, without a number.
+
+| # | Ruled, as put to him | What it beat |
+|---|---|---|
+| 12 | `theme find` labels an entry that is exactly the word as `exact` | No other option was put to him. The other choice is two labels and no way to ask "is it in the lists" |
+| 13 | `theme find` folds entries with the same grid form into one row | No other option was put to him. The other choice is one row per list line, most phrases then appearing twice: spaced from `broda.owl`, run together from another list |
+| 19 | A candidate row has "Add to set" and no Copy action. How the set takes the candidate is fixed with slice 4's section | No other option was put to him |
+| 22 | The view has four command buttons: Expand, Repair, Check, Prune, one per sub-task that has a method in the craft sources (section 4.6) | Fewer buttons, or none, the constructor typing every request (`docs/out-of-scope/assistant-with-fewer-command-buttons.md`) |
+| 23 | A conversation has no length limit of its own. When the API refuses one for length, the turn fails with a message that says to start a new one | No other option was put to him. The first cut does not summarise or trim |
+| 36 | Replacing the document, by New grid, Open saved or an import, stops a running turn and starts a new conversation | The conversation and its candidate rows staying, so that a row could be added to another puzzle's set (`docs/out-of-scope/assistant-conversation-kept-across-a-replaced-document.md`) |
+| 37 | The system prompt tells the model to run the report tool on every entry it proposes, so that each proposal is a row with checked facts (section 4.6) | Proposals in plain text, checked only when the constructor asks (`docs/out-of-scope/assistant-proposals-shown-unchecked.md`) |
+| 38 | The model may ask for tools 12 times in a turn, and a thirteenth request ends the turn (section 4.5) | No other option was put to him |
+| 39 | A tool already running when a turn is stopped is left to finish, and its result is dropped (section 4.3) | No other option was put to him |
+| 40 | While a turn runs the command buttons are disabled, and "New conversation" stops the turn first (section 5) | No other option was put to him |
+| 41 | The key's variable is the one section 4.2 names, and an empty value counts as absent | No other option was put to him |
+| 42 | `broda.owl` is named `broda` in results (section 4.3) | No other option was put to him |
+| 43 | The `theme find` route searches the lists the chat's tool searches, `broda.owl` included, through one function (section 3.5) | No other option was put to him |
+
 **[NOTE]**
 
 The Python the owner asked for in Decision 5 was already on his machine: `python3` on his path and the
@@ -90,19 +112,6 @@ project's `venv` are 3.12 (run 2026-12-13). Nothing was installed.
 
 Decision 9 ends with a question, "What do you think ?". Claude's answer was one addition, a real turn
 against the API in stage 2. It is Decision 33.
-
-**[?]**
-
-Proposed by Claude, not ruled. Each takes effect as written unless the owner says otherwise when he reads
-this document. Each row is one choice.
-
-| # | Proposal | Why, and what the other choice is |
-|---|---|---|
-| 12 | `theme find` labels an entry that is exactly the word as `exact` | It answers "is it in the lists" without another tool. The other choice is two labels and no way to ask that |
-| 13 | `theme find` folds entries with the same grid form into one row | Otherwise most phrases appear twice: spaced from `broda.owl`, run together from another list. The other choice is one row per list line |
-| 19 | A candidate row has "Add to set" and no Copy action | Decision 6 puts the workbench first. How the set takes the candidate is fixed with slice 4's section |
-| 22 | The view has four command buttons: Expand, Repair, Check, Prune | One per sub-task that has a method in the craft sources (section 4.6) |
-| 23 | A conversation has no length limit of its own. When the API refuses one for length, the turn fails with a message that says to start a new one | The first cut does not summarise or trim |
 
 ---
 
@@ -304,7 +313,8 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
    the turn to what it was sent and edits nothing that came before, so every block the model returned goes
    back to the model as it came. The view takes the new conversation only from a turn that ends with `end`.
 5. A conversation lives in the page. Reloading the page starts a new one; restarting the backend does not
-   lose it. Nothing of it is saved in the grid document or on disk.
+   lose it. Replacing the document starts a new one too (Decision 36). Nothing of it is saved in the grid
+   document or on disk.
 6. A `theme_find` result is capped and says how many rows there were before the cap. <!-- docs-check: allow (planned by this spec, not built yet) -->
 7. Without the package or credentials the rest of the app works unchanged.
 8. Credentials stay on the backend. No route returns them and no log or error message holds them.
@@ -468,7 +478,9 @@ it on 2026-12-13. The notes task adds any missing source to the register before 
 The theme panel gains two view buttons, `Set` and `Assistant`. The Assistant view is one component that
 takes the size, the set, the selected lists and an "add to set" function, so it can be mounted elsewhere.
 Its calls live in `src/api/`. The conversation on screen and a running turn are held above the panel, so
-closing the panel or switching to the Set view loses neither. A reload loses both.
+closing the panel or switching to the Set view loses neither. A reload loses both. So does a replacement
+of the document, by New grid, Open saved or an import: a running turn is stopped as Stop stops it, and the
+view starts a new conversation (Decision 36).
 
 Top to bottom, the Assistant view shows:
 
@@ -609,3 +621,6 @@ first task of stage 2 checks it (section 6).
 - 2026-12-13, Claude: 0.1.4, on the owner's five answers of 19:48. `theme find` gets a route in stage 1;
   the model, the lists the chat searches and the rule on a turn that ends early stand as they were
   proposed; Expand has no stated limit, and proposal 34 is withdrawn.
+- 2026-12-14, Claude: 0.1.5, on the owner's "Accept all" of 11:54. Proposals 12, 13, 19, 22 and 23 are
+  ruled. A replaced document starts a new conversation (Decision 36). Seven choices of 0.1.3 and 0.1.4 get
+  the numbers 37 to 43, their text unchanged.
