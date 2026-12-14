@@ -899,8 +899,8 @@ def fill(
             if algorithm_explicit and not json_output:
                 click.echo(
                     click.style(
-                        f"Note: this state continues at its saved position, which only the "
-                        f"{classic} engine can do; -a {algorithm} is not used.",
+                        f"Note: this state continues at its saved position, which needs a "
+                        f"classic engine (trie or regex); running {classic}, -a {algorithm} is not used.",
                         fg="yellow",
                     )
                 )

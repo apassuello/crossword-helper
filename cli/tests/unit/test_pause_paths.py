@@ -519,7 +519,7 @@ def test_fill_resume_at_position_says_an_explicit_a_is_not_used(positioned_state
     result = _resume_positioned(tmp_path, state_file, "-a", "beam")
 
     assert result.exit_code == 0, result.output
-    assert "only the regex engine can do; -a beam is not used" in result.output
+    assert "running regex, -a beam is not used" in result.output
     assert "Algorithm: regex (" in result.output
 
 
