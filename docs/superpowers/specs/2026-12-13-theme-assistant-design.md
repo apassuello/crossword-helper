@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.6** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
+**Version 0.1.7** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-14, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -381,7 +381,11 @@ take ends the turn with an `error` event.
 Stop is the browser ending the request. A closed tab or a reload ends it the same way. There is no route for
 stopping, and a turn has no id. Once the backend finds that the request has ended, it closes its stream from
 the model and makes no further call to the model or to a tool. A tool that is already running is left to
-finish, and its result is dropped. A turn that is waiting on the model or on a tool still writes the keep-alive comment of section 4.4, as often as the progress stream writes its own.
+finish, and its result is dropped. A turn that is waiting on the model or on a tool writes the keep-alive comment of section 4.4 every 2
+seconds while it writes nothing else. The backend learns that the request has ended only by writing, and at
+the second write after the end (section 7's note), so a stop is noticed within about 4 seconds. The progress
+stream's own comment comes every 30 seconds, which would leave a stopped turn running, and billed, for up to
+a minute.
 
 The lists the tools search are the named ones, in the order given, then
 `data/wordlists/external/broda.owl`, which the backend addresses itself, since no name resolves to it. If
@@ -564,11 +568,13 @@ Python 3.10 and later jobs.
 
 Stage 2 starts with two tasks, and nothing is built on what they check before they are done (Decision 33).
 
-1. A proof on the server `run.py` starts, reached through the dev server's proxy as the browser reaches it:
+1. (Run on 2026-12-14, ahead of stage 1; it holds, with one finding. Section 7's note has the result.) A
+   proof on the server `run.py` starts, reached through the dev server's proxy as the browser reaches it:
    a `POST` answer arrives piece by piece; the backend finds out that the browser ended the request, and how
    soon; another request is answered while a stream is open.
 2. One real turn against the API, run as a script, with `theme_report` and `theme_find` as its tools. It <!-- docs-check: allow (planned by this spec, not built yet) -->
-   needs the package and a key, it is one billed request, and it needs the owner's yes at the time. The
+   needs the package and a key, it is one billed turn (a request to the API for each round of tools), and
+   it needs the owner's yes at the time. The
    stand-in is then built to the shape this turn showed.
 
 If the proof fails, the question goes back to the owner before stage 2 goes on. The design to return to is
@@ -616,11 +622,26 @@ Costs and unknowns the owner should have in view. Each turn costs tokens on his 
 been measured. Chat answers vary, so the chat is judged on sample tasks while the tools are tested exactly.
 `broda.owl` states no licence, like the lists already shipped.
 
+**[NOTE]**
+
+Checked on 2026-12-14, one run of each case, with no file of the repository changed: the real Flask app,
+started by the call `run.py` makes with debug off, given one throwaway streaming route; the project's Vite
+dev server in front of it; Firefox reading a `POST` answer with `fetch` on a page of that dev server.
+
+- Five pieces written one second apart were read 4, 1011, 2021, 3026 and 4032 ms after the request.
+- A `GET /api/health` sent 2.2 seconds into the open stream was answered in 89 ms.
+- After the browser ended the request, the backend's next write still succeeded and the one after it
+  failed: with a piece every second the generator was closed 1.5 seconds after the end, with a keep-alive
+  comment every 5 seconds 8.5 seconds after, with one every 2 seconds 2.5 seconds after. A generator that
+  wrote nothing never learned of it and ran to its end.
+- A closed tab ended the stream as an ended request does; the moment of the close was not timed.
+
+Not measured: another browser; `FLASK_DEBUG=1`; the backend reached without the proxy; a second stream open
+at the same time.
+
 **[?]**
 
-Not checked: that the server `run.py` starts sends a `POST` answer piece by piece, finds out when the
-browser ends the request, and answers another request meanwhile. Stop and the set strip depend on it. The
-first task of stage 2 checks it (section 6).
+The 2 seconds between keep-alive comments (section 4.3) are Claude's default from this result, not ruled.
 
 ---
 
@@ -648,3 +669,6 @@ first task of stage 2 checks it (section 6).
   the numbers 37 to 43, their text unchanged.
 - 2026-12-14, Claude: 0.1.6, before stage 1's tasks. Section 3 gains a block of seven defaults where its
   text was silent; all 42 rows of its tables agree with a script written from its words.
+- 2026-12-14, Claude: 0.1.7, after the stream proof of stage 2 was run early. It holds. One finding: the
+  backend notices an ended request at its second write after the end, so the keep-alive comment comes every 2
+  seconds and not as often as the progress stream's. The real turn is one billed turn, not one request.
