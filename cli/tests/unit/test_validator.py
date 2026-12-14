@@ -631,8 +631,8 @@ CLEAN_11 = [
 WORDS_AND_THREES_DIFFER_15 = ["###############" if r in (3, 7, 11) else "...#...#......." for r in range(15)]
 
 # 15x15, 81 black squares, 84 words of 3 letters or more, 96 runs of 1 letter or more, 72 three-letter
-# words: a 2-letter-wide column between 3-letter-wide ones, so every row has a 2-letter across run. Not
-# connected and full of short-word errors, which limit_warnings does not look at.
+# words: a 2-letter-wide column between 3-letter-wide ones, so every row that is not all black has a
+# 2-letter across run. Not connected and full of short-word errors, which limit_warnings does not look at.
 TWO_LETTER_RUNS_15 = ["###############" if r in (3, 7, 11) else "...#..#...#...." for r in range(15)]
 
 
@@ -718,7 +718,7 @@ class TestLimitWarnings:
         """Decision 16 (milestone-1 spec, section 5): words are the slots of ``get_word_slots()``, whose
         default hides runs under 3 letters. Counted as words they would make the grid 96, not 84."""
         grid = _grid_from_rows(TWO_LETTER_RUNS_15)
-        assert len(grid.get_word_slots(min_length=1)) == 96  # the runs of 1 and 2 letters are there
+        assert len(grid.get_word_slots(min_length=1)) == 96  # the 2-letter runs are there (the grid has no 1-letter run)
         assert len(grid.get_word_slots()) == 84
         assert _three_letter_words(grid) == 72
         assert len(grid.get_black_squares()) == 81
@@ -762,7 +762,7 @@ class TestLimitWarnings:
 
 
 class TestMeetsNytStandardsFollowsLimitLines:
-    """Decision 17: ``meets_nyt_standards`` is true when there is no error and no line."""
+    """Decision 17: ``meets_nyt_standards`` is true when the size has a set, there is no error and no line."""
 
     def test_false_for_a_grid_with_no_error_and_one_limit_line(self):
         grid = _grid_from_rows(MANY_THREES_15)
