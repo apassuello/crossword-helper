@@ -1,0 +1,48 @@
+# The theme assistant, stage 2: its two opening tasks (draft)
+
+**Draft 0.1** · Claude · 2026-12-14 · written from
+[the theme-assistant spec](../specs/2026-12-13-theme-assistant-design.md) at 0.1.7, section 6. Not reviewed.
+The spec's Decision 33: nothing of stage 2 is built on what these two tasks check before they are done. The
+other tasks of stage 2 are written after Task 4 below, since the stand-in for the model is built to the shape
+that task records.
+
+---
+
+### Task 3: the stream proof (done)
+
+Run on 2026-12-14 by the design session, ahead of stage 1, with a throwaway route and no file of the
+repository changed. The result is the `[NOTE]` of the spec's section 7, and its one finding is in section
+4.3: the keep-alive comment comes every 2 seconds. Nothing is left to do, unless the owner wants it run again
+in another browser or with `FLASK_DEBUG=1`, which were not measured.
+
+---
+
+### Task 4: one real turn against the API
+
+**Spec:** section 6, the second opening task; sections 4.5 and 4.6 for what a turn is and which tools it
+has; Decisions 14, 15, 33 and 41; rule 8 of section 4.1 (credentials).
+
+**Needs first:** stage 1's two tasks, since the turn's tools run `theme report` and `theme find` through the
+adapter. Python 3.10 or later. The owner's yes at the time: it is one billed turn.
+
+**This is a probe with one kept result, not a feature.** No route, no loop module and no view is built here.
+
+**Files:**
+- Create: `requirements-assistant.txt` with the SDK, pinned to the release the worker installs <!-- docs-check: allow (this task creates it) -->
+- Create: a script under `scripts/` that runs one turn and writes what it saw: for each request, the list of stream event types in order, and for each content block its type and the names of its fields, with every value of free text replaced by its length. No key, no header and no request id is written
+- Create: that record as a fixture under `backend/tests/fixtures/`, which the stand-in of the next tasks is built to <!-- docs-check: allow (this task creates it) -->
+- Modify: `README.md`: the command that installs the assistant's package (Decision 16)
+
+**How it is run:**
+- The worker reads the SDK's current documentation for streaming, tool use and stop reasons before writing the script, and does not write it from memory. The model is the one Decision 15 names. The loop is written by hand on the Messages API with streaming and no beta loop helper (section 4.5)
+- The key is read from the environment variable of section 4.2 and from nowhere else. An absent or empty variable ends the script before any request, with one line saying so
+- The turn: the system prompt is one sentence; the tools are the two of stage 1's adapter methods, defined with a name, a description and an input schema; the message asks for two entries that could pair with a set of two given entries at size 15, each checked with the report tool. The script answers each tool request by running the adapter, and stops at the model's end of turn or after four rounds
+- Before the first request the worker stops and reports the exact script and the model. The coordinating session asks the owner. The worker sends the request only on his yes
+
+**Done when:**
+- The record exists and names, for a turn with at least one tool round: the event types of a streamed reply, in order; how a tool request and its input arrive; the stop reason of a reply that asks for tools and of one that ends the turn; what the reply's usage holds
+- A sentence in the worker's report for each place where sections 4.4 to 4.6 of the spec say something the record contradicts. The worker changes neither the spec nor the script to make them agree
+- `git grep -n "sk-ant" -- .` returns no line, and the record holds no value longer than a field name except lengths
+- `scripts/docs-check.sh` and `scripts/check-guards.sh`: return code 0 for each
+
+**Leaves alone:** `backend/`, `cli/` and `src/`. `requirements.txt` and `setup.sh` (Decision 16).
