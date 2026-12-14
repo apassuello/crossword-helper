@@ -365,7 +365,7 @@ The owner saw the numbers and where each comes from on 2026-12-14, as ADR-0006 a
 added: "Let's not go overboard with such strict rules for now", "Just don't overdo it", and, to the proposal
 to leave out the three-letter guidance and symmetry, "No 3 letters is ok to keep, symmetry you can drop." The
 numbers of Decision 15 are ruled by that "sure". Decisions 16 to 18 are Claude's, kept small on those words,
-and had no separate review.
+and had no separate review, except Decision 17's clause on a size with no set, which the owner ruled (0.3.2).
 
 **[SPEC]**
 
@@ -399,7 +399,9 @@ For a size with no set, `validate` does not print "Meets NYT standards". The own
 line on 2026-12-14 ("About the decision : A"), over keeping them for such sizes and over a black-square
 limit for every size. Claude's default, in the same spirit: such a grid with no error gets the banner
 `VALID - no errors`, as a grid with a line does, not "Grid meets all standards!". Only
-`--allow-nonstandard` reaches such a size, since the CLI's standard sizes are the three with a set.
+`--allow-nonstandard` reaches such a size, since the CLI's standard sizes are the three with a set; the
+backend passes that flag itself for any other size, so `/api/number`'s `meets_nyt_standards` is false for
+such a grid from the web app, which does not read it.
 
 **Decision 18: the backend's grid check.** In the answer of `POST /api/grid/validate`:
 
@@ -438,8 +440,9 @@ black-square suggestions and is not the grid check. Its numbers have no source.
 
 ## 6. Changelog
 
-- **0.3.2** (2026-12-14, Claude). Decision 17: a size with no set never meets the standards (the owner's
-  "A"), and `validate` says only `VALID - no errors` for it (Claude's default).
+- **0.3.2** (2026-12-14, Claude). Decision 17: a size with no set never meets the standards and `validate`
+  prints no "Meets NYT standards" line for it (the owner's "A"); such a grid with no error gets the banner
+  `VALID - no errors` (Claude's default).
 - **0.3.1** (2026-12-14, Claude). Section 5: the source note cites the two books by their `SOURCES.md` rows,
   M1-S1 and M1-S2, which that file did not have. No decision changes.
 - **0.3.0** (2026-12-14, Claude). Section 5: slice 3, one set of limits per size. The owner's "sure" on the
