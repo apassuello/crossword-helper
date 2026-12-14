@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.7** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
+**Version 0.1.8** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-14, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -295,8 +295,9 @@ answer it can give.
 **[?]**
 
 Seven things sections 3.1 to 3.5 did not say, found on 2026-12-14 by working their tables through a throwaway
-script before the tasks were written. Each is Claude's default and is built as written unless the owner says
-otherwise.
+script before the tasks were written, and three more found by the cold review of stage 1's tasks the same day
+(the last three bullets; the seventh is changed by the last). Each is Claude's default and is built as written
+unless the owner says otherwise.
 
 - A score is a whole number written in digits. A line whose last `,` or `;` is followed by anything else is
   skipped by rule 3.
@@ -313,6 +314,15 @@ otherwise.
   is answered 400 `INVALID_WORD` without running the command. An absent `wordlists` is `["comprehensive"]`,
   as for the fill routes. `at`, `lengths` and `max_results` go to the command as they came, so a bad value
   gets the command's `INVALID_OPTION`.
+- The adapter puts `--` before WORD, so a word that starts with a hyphen (`-ing`) reaches the command as a
+  word and not as an option.
+- `wordlists` given as `[]` is answered 400 `NO_WORDLIST`, as the pattern route answers it; a `wordlists`
+  that is not an array of strings is answered 400 `INVALID_WORDLISTS` without running the command. A list
+  is named in results as it was given in the request; two names that resolve to the same file search it
+  once, under the first name.
+- The route checks the types of the options before the command runs: `at` a string, `lengths` an array of
+  integers, `max_results` an integer, `true` and `false` being none of these; any other type is answered 400
+  `INVALID_OPTION` without running the command. The command still checks the values.
 
 ---
 
@@ -672,3 +682,6 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 - 2026-12-14, Claude: 0.1.7, after the stream proof of stage 2 was run early. It holds. One finding: the
   backend notices an ended request at its second write after the end, so the keep-alive comment comes every 2
   seconds and not as often as the progress stream's. The real turn is one billed turn, not one request.
+- 2026-12-14, Claude: 0.1.8, after one cold review of stage 1's tasks. Section 3's `[?]` block gains three
+  defaults: `--` before WORD, the shapes of `wordlists` the route refuses, and the route's type check of the
+  options, which narrows "as they came".
