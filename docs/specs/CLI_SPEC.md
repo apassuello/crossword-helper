@@ -220,7 +220,12 @@ The two commands then decide differently in two ways:
 
 - *Which state resumes at its position.* `fill --resume` continues at the saved
   position whenever the CSP state has non-empty domains (`resume_exact` in `fill`),
-  whatever `--algorithm` says: it forces classic `Autofill`. `resume` does so only
+  whatever `--algorithm` says: it forces classic `Autofill`, and runs it as the
+  recorded `trie` or `regex` (`trie` when the record is neither), so the run reports,
+  records and re-pauses as that engine. An explicit `-a beam`, `repair` or `hybrid`
+  gets a note that it is not used. Before #163 the run kept the given name, and a
+  second pause wrote a degenerate state over the position the engine had just saved
+  under the same task id. `resume` does so only
   when the algorithm it settles on is `trie` or `regex` (`exact_resume` in
   `_execute_resume`); with `beam`, `repair` or `hybrid` it re-seeds that engine
   fresh from the saved grid and gives the position up.
@@ -973,7 +978,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
-- **3.3.1** — `fill --resume` with no `-a` takes the algorithm recorded in the state, as `resume` does (#163); it used to take `fill`'s default, `repair`.
+- **3.3.1** — `fill --resume` with no `-a` takes the algorithm recorded in the state, as `resume` does (#163); it used to take `fill`'s default, `repair`. A position-exact `fill --resume` given `-a beam`, `repair` or `hybrid` now runs, records and re-pauses as the classic engine; a second pause used to overwrite the saved position with a degenerate state.
 - **3.3.0** — Audit S7: `resume` re-seeds a beam state as a fresh fill (it was described as an exact beam resume); dead `cli.py` and `cli_adapter.py` line citations replaced by names; how `fill --resume` and `resume` differ, the theme-entry algorithm condition, and the backend's in-process deviations (PR 152 review).
 - **3.2.1** — Audit S6: `StateManager` and `PauseController` defaults read
   `CROSSWORD_STATE_DIR` / `CROSSWORD_PAUSE_FLAG_DIR`, as the backend does; the

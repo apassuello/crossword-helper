@@ -439,3 +439,101 @@ def test_fill_resume_ignores_a_record_that_is_not_a_fill_algorithm(tmp_path, mon
 
     assert result.exit_code == 0, result.output
     assert ran == ["repair"]
+
+
+# --- a position-exact resume re-pauses as the classic engine it is (#163) -----
+
+_CSP_WORDS = ["CAT", "COT", "CUT", "DOG", "EAT", "TEA", "ATE", "OAT", "TOT", "TAT", "ACT", "TAB", "BAT", "CAB"]
+
+
+@pytest.fixture
+def positioned_state(tmp_path):
+    """A real CSP pause (non-empty domains) recorded as `recorded`, saved by the engine itself."""
+    from cli.src.fill.autofill import Autofill
+
+    wordlist = tmp_path / "w.txt"
+    wordlist.write_text("\n".join(_CSP_WORDS) + "\n")
+    state_dir = tmp_path / "state"
+
+    def write(recorded):
+        grid = Grid(11)
+        autofill = Autofill(
+            grid,
+            WordList(_CSP_WORDS),
+            None,
+            60,
+            0,
+            recorded,
+            None,
+            state_manager=StateManager(storage_dir=state_dir),
+        )
+        autofill.wordlist_paths = [str(wordlist)]
+        slots = grid.get_empty_slots()
+        autofill._initialize_csp(slots)
+        autofill.slots_sorted = autofill._sort_slots_by_constraint(slots)
+        autofill._handle_pause(0, "tp", len(slots))
+        return state_dir / "tp.json.gz"
+
+    return tmp_path, write
+
+
+@pytest.mark.parametrize("given", ["beam", "repair", "hybrid"])
+@pytest.mark.parametrize("recorded", ["trie", "regex"])
+def test_fill_resume_at_position_re_pauses_without_losing_the_position(positioned_state, monkeypatch, recorded, given):
+    """#163: `-a beam|repair|hybrid` on a real CSP state still continues under classic
+    Autofill (DD3), but the pause block took the given name and wrote a degenerate state
+    over the position the engine had just saved."""
+    tmp_path, write = positioned_state
+    state_file = write(recorded)
+    monkeypatch.setattr(PauseController, "should_pause", lambda self: True)
+
+    result = CliRunner().invoke(
+        cli,
+        ["fill", "--resume", str(state_file), "-a", given, "-t", "30", "--allow-nonstandard"]
+        + ["-o", str(tmp_path / "out.json"), "--json-output"]
+        + ["--state-dir", str(tmp_path / "state"), "--pause-flag-dir", str(tmp_path / "flags")],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output.splitlines()[-1])["paused"] is True
+    env = _read_envelope(state_file)
+    assert env["state_data"]["domains"], "the saved position was overwritten by a degenerate state"
+    assert env["metadata"]["algorithm"] == recorded
+
+
+def _resume_positioned(tmp_path, state_file, *extra):
+    return CliRunner().invoke(
+        cli,
+        ["fill", "--resume", str(state_file), "-t", "30", "--allow-nonstandard", "-o", str(tmp_path / "out.json")]
+        + ["--state-dir", str(tmp_path / "state"), "--pause-flag-dir", str(tmp_path / "flags")]
+        + list(extra),
+    )
+
+
+def test_fill_resume_at_position_says_an_explicit_a_is_not_used(positioned_state, monkeypatch):
+    tmp_path, write = positioned_state
+    state_file = write("regex")
+    monkeypatch.setattr(PauseController, "should_pause", lambda self: True)
+
+    result = _resume_positioned(tmp_path, state_file, "-a", "beam")
+
+    assert result.exit_code == 0, result.output
+    assert "only the regex engine can do; -a beam is not used" in result.output
+    assert "Algorithm: regex (" in result.output
+
+
+def test_fill_resume_at_position_with_a_non_classic_record_runs_trie_silently(positioned_state, monkeypatch):
+    """A positioned state recorded as beam (what the #163 bug's classic run wrote) and no
+    -a: the record is not an engine that can take the position, so trie does, and the
+    user, who chose nothing, gets no note about a choice."""
+    tmp_path, write = positioned_state
+    state_file = write("beam")
+    monkeypatch.setattr(PauseController, "should_pause", lambda self: True)
+
+    result = _resume_positioned(tmp_path, state_file)
+
+    assert result.exit_code == 0, result.output
+    assert "is not used" not in result.output
+    assert "Algorithm: trie (" in result.output
+    env = _read_envelope(state_file)
+    assert env["state_data"]["domains"] and env["metadata"]["algorithm"] == "trie"

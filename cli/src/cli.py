@@ -881,10 +881,30 @@ def fill(
         # `algorithm` with fill's own default (repair) when -a is omitted, so only the
         # parameter source tells the two apart. A record that is not one of fill's
         # algorithms is ignored and the default stands.
-        if click.get_current_context().get_parameter_source("algorithm") is ParameterSource.DEFAULT:
+        algorithm_explicit = click.get_current_context().get_parameter_source("algorithm") is not ParameterSource.DEFAULT
+        if not algorithm_explicit:
             recorded_algorithm = resume_metadata.get("algorithm")
             if recorded_algorithm in FILL_ALGORITHMS:
                 algorithm = recorded_algorithm
+
+        # A state with non-empty domains resumes at its position under classic Autofill
+        # whatever -a says (DD3, `resume_exact` below), so the engine that runs is
+        # trie or regex. Name it as such before anything reads `algorithm`: the pause
+        # block below saves a degenerate state for any other name, over the real
+        # position _handle_pause has just written under the same task id (#163), and
+        # Autofill records the name it is given as the state's algorithm.
+        if resume_csp_state.domains and algorithm not in ("regex", "trie"):
+            recorded_algorithm = resume_metadata.get("algorithm")
+            classic = recorded_algorithm if recorded_algorithm in ("regex", "trie") else "trie"
+            if algorithm_explicit and not json_output:
+                click.echo(
+                    click.style(
+                        f"Note: this state continues at its saved position, which only the "
+                        f"{classic} engine can do; -a {algorithm} is not used.",
+                        fg="yellow",
+                    )
+                )
+            algorithm = classic
 
         clues_carry = carry_clues(resume_metadata, {})
         grid = Grid.from_dict(resume_csp_state.grid_dict, strict_size=False)
