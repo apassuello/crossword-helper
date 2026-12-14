@@ -14,7 +14,7 @@ three-letter words, from ``profile.py``) is a warning line, see ``GridValidator.
 from typing import List, Tuple
 
 from .grid import Grid
-from .profile import limit_lines
+from .profile import limit_lines, limits_for
 
 
 class GridValidator:
@@ -176,8 +176,9 @@ class GridValidator:
         """
         Get comprehensive grid statistics.
 
-        Decision 17 (milestone-1 spec, section 5): ``meets_nyt_standards`` is true when there is
-        no error and no limit line.
+        Decision 17 (milestone-1 spec, section 5, 0.3.2): ``meets_nyt_standards`` is true when the
+        size has a set, there is no error and there is no line. A size with no set never meets the
+        standards.
 
         Returns:
             Dictionary with grid statistics
@@ -201,5 +202,9 @@ class GridValidator:
             "down_word_count": len(down_words),
             "is_symmetric": grid.check_symmetry(),
             "is_connected": GridValidator._check_connectivity(grid),
-            "meets_nyt_standards": GridValidator.validate_all(grid)[0] and not GridValidator.limit_warnings(grid),
+            "meets_nyt_standards": (
+                limits_for(grid.size) is not None
+                and GridValidator.validate_all(grid)[0]
+                and not GridValidator.limit_warnings(grid)
+            ),
         }
