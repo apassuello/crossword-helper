@@ -188,8 +188,9 @@ Claude's defaults, added in draft 0.4 where W9, W10 and W12 meet.
 
 - A set read with a title and no `entries` is kept as read; the first change writes `entries` (W9). Every
   function that lists a set's entries reads a missing `entries` as none.
-- W9 wins over W12 once: a saved set holding a `false` mark is unsaved after its first change, even one undone
-  by hand, since that change drops the mark. Any other saved set gives back its saved value exactly, compared
+- W9 wins over W12 in two cases, each once: a saved set holding a `false` mark, whose first change drops the
+  mark, and a saved set with a title and no `entries` key, whose first change writes `entries`; each is unsaved
+  after that change, even one undone by hand. Any other saved set gives back its saved value exactly, compared
   as `JSON.stringify` compares it, after an entry is added and removed again: a change keeps every entry it
   does not touch, and the order of keys, as read.
 

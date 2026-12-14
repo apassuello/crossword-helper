@@ -169,7 +169,8 @@ Then `python scripts/build_user_guide.py --check` and `scripts/docs-check.sh`: r
 | one entry and a title | remove the entry | `{"title": ..., "entries": []}` |
 | `{"entries": [{"text": "A", "source": "x"}], "note": 1}` | add `"B"` | `note` and `source` are still there |
 | an entry read with `"revealer": false` | any change | the key is gone from that entry (W9) |
-| a set read with no `false` mark | add `"X"`, then remove that entry | `JSON.stringify` of the result equals that of the start (W12) |
+| a set read with an `entries` key and no `false` mark | add `"X"`, then remove that entry | `JSON.stringify` of the result equals that of the start (W12) |
+| `{"title": "T"}` | add `"X"`, then remove that entry | `{"title": "T", "entries": []}` (draft section 3's `[?]` block) |
 
 `themeSetOf`, by value: `{"title": "X"}` and `{"title": "X", "entries": []}` are sets; `{}`,
 `{"entries": []}` and `{"title": " "}` are `null`; an entry with `"aside": "yes"` or `"centre": 1` makes the
@@ -352,9 +353,8 @@ Then `git grep -n "themeWordsOf\|themeSetFromWords" -- src`: no line. `git grep 
   `backend/tests/integration/workflows/test_theme_placement_workflow.py`, the workflow starts from a list of
   words instead of an upload (the file is marked `slow`, so the backend baseline deselects it)
 - Modify: `scripts/capture_guide_screenshots.py`: it fills the panel through the workbench's file control
-  with `scripts/guide_fixtures/theme-words.txt`, and waits for the workbench's controls; then
-  `docs/user-guide/images/theme-suggestions.png` and `theme-applied.png` are taken again with it against a
-  running app (its `--url`)
+  with `scripts/guide_fixtures/theme-words.txt`, and waits for the workbench's controls. The images it takes
+  are retaken after this task, by the coordinating session
 - Documents: `docs/api/openapi.yaml` (the path `/theme/upload` and its response schema go);
   `docs/api/API_REFERENCE.md` (the example that calls the upload, in "Theme words → placement suggestion →
   locked fill"); `docs/user-guide/how-to/add-theme-words.md`, `docs/user-guide/reference/web-app.md` (the
@@ -378,8 +378,7 @@ was.
   because the backend baseline's contract test fails while it documents a path with no route. Run the backend
   baseline, the frontend baseline and `pytest -m slow
   backend/tests/integration/workflows/test_theme_placement_workflow.py -q`. Expected: return code 0 for each.
-- [ ] **Step 3: Rewrite the other documents and the screenshot script, and retake the two images.** Look at
-  both images: each shows the workbench. Run
+- [ ] **Step 3: Rewrite the other documents and the screenshot script.** Run
   `python scripts/build_user_guide.py --check`, `scripts/docs-check.sh` and `scripts/check-guards.sh`.
   Expected: return code 0 for each. Run `git grep -n "Upload Theme Words\|theme/upload\|Choose File\|Loaded Words\|Analyze Placements" -- .
   ':!docs/dev/qa' ':!docs/archive' ':!.archive' ':!docs/superpowers' ':!docs/out-of-scope'`. Expected: no
@@ -392,5 +391,11 @@ was.
 
 Not a worker's task. The slice's end gates are in the plan: the owner's look in the browser, and whether the
 remaining slices' lines still hold. The design check is dropped from slice 3 on, and the walk at 15x15 and
-21x21 is the plan's closing check, after the last slice. The draft section's W-letters get the milestone spec's numbers
+21x21 is the plan's closing check, after the last slice.
+
+Before the owner's look, the coordinating session retakes `docs/user-guide/images/theme-suggestions.png` and
+`theme-applied.png` with `python3 scripts/capture_guide_screenshots.py --only theme-suggestions
+theme-applied`, set up as the script's header says (`npm run build`, then `PORT=5077 python3 run.py`).
+Playwright is installed for the system `python3` and not in the project's `venv` (checked 2026-12-14); the two
+names are the script's own, and one `--only` takes both (`nargs="*"`). It looks at both images and commits them. The draft section's W-letters get the milestone spec's numbers
 when it is merged there, and the code's docstrings cite those numbers.
