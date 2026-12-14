@@ -420,13 +420,23 @@ class IterativeRepair:
                     # Pass 0: strict gibberish check
                     if pass_num == 0 and self._would_create_gibberish(word, slot, all_slots, min_filled=2):
                         continue
+                    was_open = open_crossings(self.grid, slot)
+                    saved = self.grid.snapshot_slot(slot)
                     try:
                         self.grid.place_word(word, slot["row"], slot["col"], slot["direction"])
-                        used_words.add(word)
-                        placed += 1
-                        break
                     except ValueError:
                         continue
+                    crossing = completed_words(self.grid, was_open)
+                    # #146: a crossing this word completes must not repeat a word. Repeats
+                    # only: pass 0's gibberish check already rejects a non-word crossing,
+                    # and the relaxed passes leave one for the repair loop by design.
+                    if bad_completion(word, crossing, used_words, is_word=lambda _w: True):
+                        self.grid.restore_cells(saved)
+                        continue
+                    used_words.add(word)
+                    used_words.update(w for _s, w in crossing)
+                    placed += 1
+                    break
 
             if placed == 0:
                 break
@@ -980,12 +990,15 @@ class IterativeRepair:
         """
         Find all crossing conflicts AND invalid words in grid.
 
-        CRITICAL FIX: Now validates BOTH:
+        Validates:
         1. Crossing conflicts (letters mismatch at intersections)
         2. Word validity (word must exist in wordlist)
+        3. Repeats (a complete word in more than one slot, #146)
+        4. Partly filled slots whose crossings leave no candidate
 
-        A grid is ONLY valid if ALL words are in the wordlist AND
-        all intersections match.
+        A grid is ONLY valid if ALL words are in the wordlist, none repeats,
+        and all intersections match. ``_build_result`` reports a repeated slot,
+        like a non-word, with reason ``"invalid_word"``.
 
         Example:
             DRAMA (across) has 'A' at position 2
@@ -1065,6 +1078,36 @@ class IterativeRepair:
                         position1=0,
                         position2=0,
                         letter1=pattern[0] if pattern else "?",
+                        letter2="?",
+                    )
+                )
+
+        # STEP 2b: Flag repeated words as pseudo-conflicts (#146). Placing a word
+        # changes the slots it crosses, so a greedy pass or a repair swap can complete
+        # a repeat in a slot no step chose a word for. Flagged here, the repair loop
+        # swaps it out, a swap that makes one counts against itself, and a result
+        # that keeps one is not a success. Every copy the solver may change is
+        # flagged; a fully locked copy is the user's (B1 above), so two fully locked
+        # copies flag nothing.
+        slots_by_word: Dict[str, List[Dict]] = {}
+        for slot in slots:
+            pattern = grid.get_pattern_for_slot(slot)
+            if "?" not in pattern:
+                slots_by_word.setdefault(pattern, []).append(slot)
+        for word, copies in slots_by_word.items():
+            if len(copies) < 2:
+                continue
+            for slot in copies:
+                if self._slot_fully_locked(slot):
+                    continue
+                slot_id = (slot["row"], slot["col"], slot["direction"])
+                conflicts.append(
+                    Conflict(
+                        slot1_id=slot_id,
+                        slot2_id=slot_id,
+                        position1=0,
+                        position2=0,
+                        letter1=word[0],
                         letter2="?",
                     )
                 )

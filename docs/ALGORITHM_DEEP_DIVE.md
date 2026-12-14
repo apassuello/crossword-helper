@@ -396,6 +396,7 @@ inverting the order the code actually uses.
 - **Region-based fill**: Finds dead-end slots → identifies blocking words → strips region → CSP backtrack fills the conflict zone → greedy fills remainder
 - **Multi-pass greedy**: Pass 0 strict gibberish check, passes 1–2 relaxed, randomized for restart diversity
 - **Tabu search**: Tracks recent swaps, tenure = √(num_slots), swaps words to reduce conflicts, restores best-seen solution
+- **No repeats** (#146): a greedy placement is skipped when a crossing it completes repeats a word on the grid, and `_find_conflicts` counts each copy of a repeated word that the solver may change as a conflict, so the tabu loop swaps it out and a result that keeps one is not a success
 
 ---
 
