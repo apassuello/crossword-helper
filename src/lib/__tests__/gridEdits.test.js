@@ -22,6 +22,14 @@ import {
   planClean,
   clearAllErrors,
   themeSetOf,
+  themeWordsOf,
+  addThemeLines,
+  removeThemeEntry,
+  setThemeEntryAside,
+  bringThemeEntryBack,
+  toggleThemeRevealer,
+  toggleThemeCentre,
+  setThemeTitle,
 } from '../gridEdits';
 
 const cell = (over = {}) => ({ ...makeCell(), ...over });
@@ -630,7 +638,10 @@ describe('documentHasContent', () => {
   });
 });
 
-// ---- Milestone 1, Task 3: the theme set (milestone-1 spec, section 3, Decisions 6 and 7) ----
+// ---- Milestone 1, Task 3 and Task 8: the theme set ----
+// What the interface takes as a set is Decision 28 (milestone-1 spec, section 6), which replaces
+// Decision 7 (section 3): a title with no entry is a set, a faulty mark makes the whole value none,
+// an empty object is none.
 describe('themeSetOf', () => {
   const THEME = { entries: [{ text: 'TINAFEY' }, { text: 'AMYPOEHLER' }] };
 
@@ -643,12 +654,50 @@ describe('themeSetOf', () => {
     ['{"entries": []}', { entries: [] }],
     ['{"entries": [{"text": 3}]}', { entries: [{ text: 3 }] }],
     ['{"entries": [{"text": "A"}, {"text": 3}]}', { entries: [{ text: 'A' }, { text: 3 }] }],
+    ['{"title": " "}', { title: ' ' }],
+    ['{"title": " ", "entries": []}', { title: ' ', entries: [] }],
+    ['{"title": 3}', { title: 3 }],
+    ['{"title": null}', { title: null }],
+    // A faulty title beside a good entry: no lenient reading passes it.
+    ['{"title": 3, "entries": [{"text": "A"}]}', { title: 3, entries: [{ text: 'A' }] }],
+    // Faulty entries beside a good title.
+    ['{"title": "X", "entries": "x"}', { title: 'X', entries: 'x' }],
+    ['an entry with "aside": "yes"', { entries: [{ text: 'A', aside: 'yes' }] }],
+    ['an entry with "centre": 1', { entries: [{ text: 'A', centre: 1 }] }],
+    ['an entry with "revealer": null', { entries: [{ text: 'A', revealer: null }] }],
+    [
+      'one faulty mark beside a title and a good entry',
+      { title: 'X', entries: [{ text: 'A' }, { text: 'B', centre: 1 }] },
+    ],
   ])('a `theme` of %s is no set', (_name, value) => {
     expect(themeSetOf(value)).toBeNull();
   });
 
   it('a `theme` of one object per word, each with a string text, is the set', () => {
     expect(themeSetOf(THEME)).toEqual(THEME);
+  });
+
+  it.each([
+    ['a title and no entries key', { title: 'X' }],
+    ['a title and an empty entries', { title: 'X', entries: [] }],
+    ['one entry and no title', { entries: [{ text: 'TINAFEY' }] }],
+    [
+      'entries with false marks',
+      { entries: [{ text: 'A', centre: false, revealer: true, aside: false }] },
+    ],
+    ['unknown keys in the set and in an entry', { note: 1, entries: [{ text: 'A', source: 'x' }] }],
+  ])('a `theme` of %s is returned as it is', (_name, value) => {
+    expect(themeSetOf(value)).toBe(value);
+  });
+});
+
+describe('themeWordsOf', () => {
+  it('reads a title-only set as no words', () => {
+    expect(themeWordsOf({ title: 'X' })).toEqual([]);
+  });
+
+  it('reads no set as no words', () => {
+    expect(themeWordsOf(null)).toEqual([]);
   });
 });
 
@@ -665,5 +714,276 @@ describe('documentHasContent with a theme set', () => {
     ['{"entries": [{"text": 3}]}', { entries: [{ text: 3 }] }],
   ])('is false for a blank grid with no clues and a `theme` of %s', (_name, value) => {
     expect(documentHasContent(mk(3), {}, value)).toBe(false);
+  });
+
+  it('is true for a blank grid with no clues and a title with no entry', () => {
+    expect(documentHasContent(mk(3), {}, { title: 'X' })).toBe(true);
+  });
+
+  it('is false for a blank grid with no clues and a title that is empty once trimmed', () => {
+    expect(documentHasContent(mk(3), {}, { title: ' ' })).toBe(false);
+  });
+});
+
+// ---- Task 8: the pure operations on a theme set (Decisions 22, 23, 27, 30) ----
+// A set is `{title?, entries: [{text, aside?, centre?, revealer?, ...}], ...}` or `null` for no set.
+const deepFreeze = (v) => {
+  if (v !== null && typeof v === 'object' && !Object.isFrozen(v)) {
+    Object.freeze(v);
+    Object.values(v).forEach(deepFreeze);
+  }
+  return v;
+};
+// A fresh deep-frozen four-entry set: the result of adding "Tina Fey\n\n  Amy Poehler  \n30 Rock\ntina fey".
+const s1 = () =>
+  deepFreeze({
+    entries: [
+      { text: 'Tina Fey' },
+      { text: 'Amy Poehler' },
+      { text: '30 Rock' },
+      { text: 'tina fey' },
+    ],
+  });
+const abc = (over = {}) =>
+  deepFreeze({
+    entries: [
+      { text: 'A', ...(over[0] || {}) },
+      { text: 'B', ...(over[1] || {}) },
+      { text: 'C', ...(over[2] || {}) },
+    ],
+  });
+const texts = (set) => set.entries.map((e) => e.text);
+
+describe('addThemeLines', () => {
+  it('splits on newlines, trims, drops blank lines and appends one entry per line in order', () => {
+    const out = addThemeLines(null, 'Tina Fey\n\n  Amy Poehler  \n30 Rock\ntina fey\n   ');
+    expect(out).toEqual({
+      entries: [
+        { text: 'Tina Fey' },
+        { text: 'Amy Poehler' },
+        { text: '30 Rock' },
+        { text: 'tina fey' },
+      ],
+    });
+  });
+
+  it('appends after the entries already there, in order', () => {
+    const out = addThemeLines(deepFreeze({ entries: [{ text: 'A' }, { text: 'B' }] }), 'C');
+    expect(texts(out)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('keeps an unknown key of the set and of an entry', () => {
+    const start = deepFreeze({ entries: [{ text: 'A', source: 'x' }], note: 1 });
+    expect(addThemeLines(start, 'B')).toEqual({
+      entries: [{ text: 'A', source: 'x' }, { text: 'B' }],
+      note: 1,
+    });
+  });
+
+  it('with no line at all answers null, not an empty entries', () => {
+    expect(addThemeLines(null, '  \n \n')).toBeNull();
+  });
+});
+
+describe('setThemeEntryAside and bringThemeEntryBack (Decision 22)', () => {
+  it('sets the entry at the index aside and leaves the others as they were', () => {
+    const out = setThemeEntryAside(s1(), 1);
+    expect(out.entries[1]).toEqual({ text: 'Amy Poehler', aside: true });
+    [0, 2, 3].forEach((i) => expect(out.entries[i]).toEqual(s1().entries[i]));
+  });
+
+  it('takes the centre and revealer marks off an entry set aside', () => {
+    const start = s1();
+    const marked = deepFreeze({
+      entries: [{ text: 'Tina Fey', centre: true, revealer: true }, ...start.entries.slice(1)],
+    });
+    const out = setThemeEntryAside(marked, 0);
+    expect(out.entries[0]).toEqual({ text: 'Tina Fey', aside: true });
+    expect(Object.keys(out.entries[0])).toEqual(['text', 'aside']);
+  });
+
+  it('writes back an unknown key of the entry set aside', () => {
+    const start = deepFreeze({ entries: [{ text: 'A', source: 'x', centre: true }] });
+    expect(setThemeEntryAside(start, 0).entries[0]).toEqual({
+      text: 'A',
+      source: 'x',
+      aside: true,
+    });
+  });
+
+  it('brings an entry back with no mark, in the same place', () => {
+    const aside = setThemeEntryAside(s1(), 1);
+    const out = bringThemeEntryBack(deepFreeze(aside), 1);
+    expect(out.entries[1]).toEqual({ text: 'Amy Poehler' });
+    expect(out.entries).toHaveLength(4);
+    expect(texts(out)).toEqual(['Tina Fey', 'Amy Poehler', '30 Rock', 'tina fey']);
+  });
+
+  it('brings back an entry read from a file with aside, centre and revealer: no mark is left', () => {
+    const start = deepFreeze({
+      entries: [{ text: 'A', aside: true, centre: true, revealer: true }],
+    });
+    expect(bringThemeEntryBack(start, 0).entries[0]).toEqual({ text: 'A' });
+  });
+});
+
+describe('toggleThemeCentre (Decision 23)', () => {
+  it('puts the mark on the entry and takes it off the one that held it', () => {
+    const out = toggleThemeCentre(abc({ 0: { centre: true } }), 2);
+    expect(out.entries[2].centre).toBe(true);
+    expect('centre' in out.entries[0]).toBe(false);
+  });
+
+  it('pressed again takes the mark off and writes no `centre: false`', () => {
+    const out = toggleThemeCentre(abc({ 2: { centre: true } }), 2);
+    out.entries.forEach((e) => expect('centre' in e).toBe(false));
+  });
+
+  it('takes the mark off a set-aside entry read with `centre: true`', () => {
+    const start = deepFreeze({
+      entries: [{ text: 'A', aside: true, centre: true }, { text: 'B' }],
+    });
+    const out = toggleThemeCentre(start, 1);
+    expect('centre' in out.entries[0]).toBe(false);
+    expect(out.entries[0].aside).toBe(true);
+    expect(out.entries[1].centre).toBe(true);
+  });
+});
+
+describe('toggleThemeRevealer (Decision 23)', () => {
+  it('puts the mark on and, pressed again, takes it off with no key left', () => {
+    const on = toggleThemeRevealer(abc(), 1);
+    expect(on.entries[1].revealer).toBe(true);
+    const off = toggleThemeRevealer(deepFreeze(on), 1);
+    expect('revealer' in off.entries[1]).toBe(false);
+  });
+
+  it('is not exclusive: another entry keeps its mark', () => {
+    const out = toggleThemeRevealer(abc({ 0: { revealer: true } }), 1);
+    expect(out.entries[0].revealer).toBe(true);
+    expect(out.entries[1].revealer).toBe(true);
+  });
+});
+
+describe('setThemeTitle (Decisions 23 and 27)', () => {
+  it('a title empty once trimmed removes the key and leaves the entries', () => {
+    const start = deepFreeze({ title: 'T', entries: [{ text: 'A' }] });
+    const out = setThemeTitle(start, '  ');
+    expect('title' in out).toBe(false);
+    expect(out.entries).toEqual([{ text: 'A' }]);
+  });
+
+  it('a title empty once trimmed on a set with no entry is no set', () => {
+    expect(setThemeTitle(deepFreeze({ title: 'T', entries: [] }), '  ')).toBeNull();
+  });
+
+  it('writes the title as typed, spaces included', () => {
+    expect(setThemeTitle(abc(), '  Hi ').title).toBe('  Hi ');
+  });
+
+  it('the first change on a title-only set writes `entries`', () => {
+    expect(setThemeTitle(deepFreeze({ title: 'T' }), 'U')).toEqual({ title: 'U', entries: [] });
+  });
+
+  it('a title on no set makes a set with the title and an empty entries', () => {
+    expect(setThemeTitle(null, 'X')).toEqual({ title: 'X', entries: [] });
+  });
+
+  it('keeps the order of keys as read', () => {
+    const start = deepFreeze({ entries: [{ text: 'A' }], title: 'A', note: 1 });
+    expect(JSON.stringify(setThemeTitle(start, 'B'))).toBe(
+      '{"entries":[{"text":"A"}],"title":"B","note":1}'
+    );
+  });
+});
+
+describe('removeThemeEntry (Decisions 24 and 27)', () => {
+  it('removing the only entry of a set with no title gives no set', () => {
+    expect(removeThemeEntry(deepFreeze({ entries: [{ text: 'A' }] }), 0)).toBeNull();
+  });
+
+  it('removing the only entry of a set with a title keeps the title and an empty entries', () => {
+    const start = deepFreeze({ title: 'T', entries: [{ text: 'A' }] });
+    expect(removeThemeEntry(start, 0)).toEqual({ title: 'T', entries: [] });
+  });
+
+  it('removes the entry at the index and keeps the others in order', () => {
+    expect(texts(removeThemeEntry(abc(), 1))).toEqual(['A', 'C']);
+  });
+
+  it('with no entry and no title the unknown key of the set goes too', () => {
+    expect(removeThemeEntry(deepFreeze({ note: 1, entries: [{ text: 'A' }] }), 0)).toBeNull();
+  });
+});
+
+describe('a `false` mark is dropped by the first change (Decision 27)', () => {
+  const fixture = () =>
+    deepFreeze({
+      entries: [
+        { text: 'A', centre: false, revealer: false, aside: false, source: 'x' },
+        { text: 'B' },
+        { text: 'C', aside: true },
+      ],
+    });
+
+  it.each([
+    ['add a line', (s) => addThemeLines(s, 'D')],
+    ['remove an entry', (s) => removeThemeEntry(s, 1)],
+    ['set an entry aside', (s) => setThemeEntryAside(s, 1)],
+    ['bring an entry back', (s) => bringThemeEntryBack(s, 2)],
+    ['toggle the revealer of another entry', (s) => toggleThemeRevealer(s, 1)],
+    ['toggle the centre of another entry', (s) => toggleThemeCentre(s, 1)],
+    ['set the title', (s) => setThemeTitle(s, 'T')],
+  ])('after %s the untouched entry has no false mark', (_name, op) => {
+    const first = op(fixture()).entries[0];
+    expect(first).toEqual({ text: 'A', source: 'x' });
+    expect(Object.keys(first)).toEqual(['text', 'source']);
+  });
+});
+
+describe('add then remove gives back the start (Decision 30)', () => {
+  it('the result serialises as the start did: entry keys and set keys in the order read', () => {
+    // Load-bearing fixture: the first entry's keys are not text-first and the set's keys are not
+    // entries-first, so rebuilding either one in a fixed order changes the string.
+    const start = deepFreeze({
+      note: 1,
+      entries: [{ source: 'x', text: 'A', revealer: true }, { text: 'B', aside: true }],
+      title: 'T',
+    });
+    const out = removeThemeEntry(addThemeLines(start, 'X'), 2);
+    expect(JSON.stringify(out)).toBe(JSON.stringify(start));
+  });
+
+  it('a set with a title and no entries key comes back with an empty entries', () => {
+    const out = removeThemeEntry(addThemeLines(deepFreeze({ title: 'T' }), 'X'), 0);
+    expect(out).toEqual({ title: 'T', entries: [] });
+  });
+});
+
+describe('the operations never mutate their input', () => {
+  const fixture = () =>
+    deepFreeze({
+      title: 'T',
+      entries: [
+        { text: 'A' },
+        { text: 'B', aside: true },
+        { text: 'C', centre: true, revealer: true },
+      ],
+      note: 1,
+    });
+
+  it.each([
+    ['addThemeLines', (s) => addThemeLines(s, 'D\nE')],
+    ['removeThemeEntry', (s) => removeThemeEntry(s, 0)],
+    ['setThemeEntryAside', (s) => setThemeEntryAside(s, 0)],
+    ['bringThemeEntryBack', (s) => bringThemeEntryBack(s, 1)],
+    ['toggleThemeRevealer', (s) => toggleThemeRevealer(s, 2)],
+    ['toggleThemeCentre', (s) => toggleThemeCentre(s, 0)],
+    ['setThemeTitle', (s) => setThemeTitle(s, 'X')],
+  ])('%s leaves a deep-frozen input as it was', (_name, op) => {
+    const input = fixture();
+    const before = structuredClone(input);
+    expect(() => op(input)).not.toThrow();
+    expect(input).toEqual(before);
   });
 });
