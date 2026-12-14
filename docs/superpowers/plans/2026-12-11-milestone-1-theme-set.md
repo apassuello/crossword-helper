@@ -869,7 +869,8 @@ run prints stack traces from tests that provoke errors on purpose; its summary l
 
 ### Task 7: the theme report learns `aside`
 
-**Spec:** Decision 29.
+**Spec:** Decision 29, and what it changes or keeps: Decision 10 (the report and its status table), Decision
+12, and rows 10 and 11 of Decision 13.
 
 **Files:**
 - Modify: `cli/src/core/theme_report.py`. Three places: the check of an entry's marks in the function that
