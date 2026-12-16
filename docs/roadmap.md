@@ -1,7 +1,7 @@
 # Roadmap: construction workflow
 
 **Status (2026-12-08): proposed by Claude, not ruled by the owner.** The goal is the owner's, signed. The
-milestones, their order and every item under them are a first attempt. Nothing here is started.
+milestones, their order and every item under them are a first attempt.
 
 **What this document answers**
 
