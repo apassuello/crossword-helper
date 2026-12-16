@@ -1,18 +1,40 @@
 /**
- * Tests for ThemeWordsPanel - theme word management
- * Tests file upload, placement suggestions, conflict detection, apply placements
+ * Tests for ThemeWordsPanel - the theme workbench (milestone-1 spec, section 6, Decisions 19 to 26,
+ * 31 to 33) and the placement block beneath it: suggestions, conflict detection, apply placements.
+ *
+ * The panel takes the set from its host only (Decision 32). `ThemeSetHost` below is that host: it
+ * holds the set, passes it with one function per operation of Task 8, and applies each to the state.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import React, { useState } from 'react';
-import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, act, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import toast from 'react-hot-toast';
 import ThemeWordsPanel, { SUGGESTION_REFETCH_DEBOUNCE_MS, shortEntriesText } from '../../components/ThemeWordsPanel';
 import { api } from '../../api/client';
+import {
+  addThemeLines,
+  removeThemeEntry,
+  setThemeEntryAside,
+  bringThemeEntryBack,
+  toggleThemeRevealer,
+  toggleThemeCentre,
+  setThemeTitle,
+} from '../../lib/gridEdits';
 import { createEmptyGrid, emptyGrid15x15 } from '../fixtures/gridFixtures';
 import { http, HttpResponse } from 'msw';
 import { mockApiEndpoint, server } from '../fixtures/apiMocks';
+import {
+  deferred,
+  setOf,
+  reportFor,
+  textsOf,
+  routeReport,
+  routePlacements,
+  suggestionsFor,
+  refusedPlacement,
+} from '../themeWorkbench';
 
 // Mock react-hot-toast
 vi.mock('react-hot-toast', () => ({
@@ -27,22 +49,49 @@ vi.mock('react-hot-toast', () => ({
 // What App returns for a reply it wrote (spec 0.2.24 §3.8, #104); anything else is a drop.
 const APPLIED = { applied: true, addedBlackSquares: 0 };
 
-// What App is to the panel: it owns the theme words and hands the panel the set and the function
-// that changes it (Decision 32, milestone-1 spec, section 6). Declared once at module scope, so a
-// `rerender` keeps its state: a host defined inside a helper would be a new type on every call
-// and React would remount it, resetting the words. `onThemeLoad` does not return `false`, which
-// the panel reads as App refusing the list.
-function ThemeSetHost(props) {
-  const [themeWords, setThemeWords] = useState([]);
-  const onThemeLoad = (words) => {
-    setThemeWords(words);
+// What the host last held, and a way to replace the whole document under the panel (New grid, Open
+// saved, an import: the set changes and `docEpoch` with it).
+const hostSeen = { set: null, replaceDocument: null };
+
+// What App is to the panel: it owns the set (Decision 32, milestone-1 spec, section 6) and hands the
+// panel the seven operations of Task 8, each applied to the state. Declared once at module scope, so a
+// `rerender` keeps its state: a host defined inside a helper would be a new type on every call and
+// React would remount it, resetting the set. `onAddLines` does not return `false`, which the panel
+// reads as App refusing a file's lines. `initialSet` is the set the document opens with (a set given
+// at mount is a document opened with entries); `docEpoch` is passed through.
+function ThemeSetHost({ initialSet = null, docEpoch = 0, ...props }) {
+  const [themeSet, setThemeSet] = useState(initialSet);
+  const [epoch, setEpoch] = useState(docEpoch);
+  hostSeen.set = themeSet;
+  hostSeen.replaceDocument = (set) => {
+    setThemeSet(set);
+    setEpoch((e) => e + 1);
   };
-  return <ThemeWordsPanel {...props} themeWords={themeWords} onThemeLoad={onThemeLoad} />;
+  return (
+    <ThemeWordsPanel
+      {...props}
+      themeSet={themeSet}
+      docEpoch={epoch}
+      onAddLines={(text) => {
+        setThemeSet((s) => addThemeLines(s, text));
+      }}
+      onRemoveEntry={(i) => setThemeSet((s) => removeThemeEntry(s, i))}
+      onSetEntryAside={(i) => setThemeSet((s) => setThemeEntryAside(s, i))}
+      onBringEntryBack={(i) => setThemeSet((s) => bringThemeEntryBack(s, i))}
+      onToggleRevealer={(i) => setThemeSet((s) => toggleThemeRevealer(s, i))}
+      onToggleCentre={(i) => setThemeSet((s) => toggleThemeCentre(s, i))}
+      onSetTitle={(t) => setThemeSet((s) => setThemeTitle(s, t))}
+    />
+  );
 }
 
 const BOUNDARY_CONFLICT =
   'Boundary black square at (7, 4) requires a symmetric black square at (7, 10), ' +
   'which is occupied by this word — placement would break grid symmetry';
+
+// The wait for a list to show: a set given at mount is reported (after the debounce, at most) and then
+// fetched unasked, so a showing list costs more than waitFor's 1000 ms default.
+const LIST_WAIT = { timeout: 4000 };
 
 describe('ThemeWordsPanel Component', () => {
   const defaultProps = {
@@ -56,58 +105,19 @@ describe('ThemeWordsPanel Component', () => {
     vi.clearAllMocks();
   });
 
-  it('renders file upload button', () => {
+  it('renders the From file button', () => {
     render(<ThemeSetHost {...defaultProps} />);
-    expect(screen.getByRole('button', { name: /choose file/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'From file' })).toBeInTheDocument();
   });
 
-  it('validates uploaded theme words', async () => {
-    const user = userEvent.setup();
-
-    // Mock the upload endpoint to return valid words with required validation field
-    mockApiEndpoint('post', '/theme/upload', {
-      words: ['BIRTHDAY', 'CELEBRATION'],
-      count: 2,
-      validation: {
-        valid: true,
-        errors: [],
-        warnings: [],
-      },
-    });
-
-    // Mock suggest-placements to return empty (auto-called after upload)
-    mockApiEndpoint('post', '/theme/suggest-placements', {
-      suggestions: [],
-    });
-
-    render(<ThemeSetHost {...defaultProps} />);
-
-    const file = new File(['BIRTHDAY\nCELEBRATION'], 'theme.txt', { type: 'text/plain' });
-    const input = document.querySelector('input[type="file"]');
-
-    await user.upload(input, file);
-
-    await waitFor(() => {
-      expect(screen.getByText('BIRTHDAY')).toBeInTheDocument();
-      expect(screen.getByText('CELEBRATION')).toBeInTheDocument();
-    });
+  it('lists the set it is given, one row per entry, with the texts as typed', () => {
+    render(<ThemeSetHost {...defaultProps} initialSet={setOf('Birthday', 'Celebration')} />);
+    expect(
+      Array.from(document.querySelectorAll('.theme-set .theme-entry-text')).map((el) => el.textContent)
+    ).toEqual(['Birthday', 'Celebration']);
   });
 
-  it('shows placement suggestions after upload', async () => {
-    const user = userEvent.setup();
-
-    // Mock upload endpoint
-    mockApiEndpoint('post', '/theme/upload', {
-      words: ['BIRTHDAY'],
-      count: 1,
-      validation: {
-        valid: true,
-        errors: [],
-        warnings: [],
-      },
-    });
-
-    // Mock suggest-placements to return suggestions
+  it('shows placement suggestions for a set given at mount, unasked', async () => {
     mockApiEndpoint('post', '/theme/suggest-placements', {
       suggestions: [
         {
@@ -127,26 +137,15 @@ describe('ThemeWordsPanel Component', () => {
       ],
     });
 
-    render(<ThemeSetHost {...defaultProps} />);
-
-    const file = new File(['BIRTHDAY'], 'theme.txt', { type: 'text/plain' });
-    const input = document.querySelector('input[type="file"]');
-    await user.upload(input, file);
+    render(<ThemeSetHost {...defaultProps} initialSet={setOf('BIRTHDAY')} />);
 
     await waitFor(() => {
       // Placement Suggestions section appears
       expect(screen.getByText('Placement Suggestions')).toBeInTheDocument();
-    });
+    }, LIST_WAIT);
   });
 
   it('labels a placement with 1-based row and column, matching the grid (#94)', async () => {
-    const user = userEvent.setup();
-
-    mockApiEndpoint('post', '/theme/upload', {
-      words: ['BIRTHDAY'],
-      count: 1,
-      validation: { valid: true, errors: [], warnings: [] },
-    });
     mockApiEndpoint('post', '/theme/suggest-placements', {
       suggestions: [
         {
@@ -159,29 +158,14 @@ describe('ThemeWordsPanel Component', () => {
       ],
     });
 
-    render(<ThemeSetHost {...defaultProps} />);
-
-    const file = new File(['BIRTHDAY'], 'theme.txt', { type: 'text/plain' });
-    await user.upload(document.querySelector('input[type="file"]'), file);
+    render(<ThemeSetHost {...defaultProps} initialSet={setOf('BIRTHDAY')} />);
 
     await waitFor(() => {
       expect(screen.getByText('Row 7, Col 8 (across)')).toBeInTheDocument();
-    });
+    }, LIST_WAIT);
   });
 
   it('shows apply button for each placement suggestion', async () => {
-    const user = userEvent.setup();
-
-    mockApiEndpoint('post', '/theme/upload', {
-      words: ['BIRTHDAY'],
-      count: 1,
-      validation: {
-        valid: true,
-        errors: [],
-        warnings: [],
-      },
-    });
-
     mockApiEndpoint('post', '/theme/suggest-placements', {
       suggestions: [
         {
@@ -201,52 +185,34 @@ describe('ThemeWordsPanel Component', () => {
       ],
     });
 
-    render(<ThemeSetHost {...defaultProps} />);
-
-    const file = new File(['BIRTHDAY'], 'theme.txt', { type: 'text/plain' });
-    const input = document.querySelector('input[type="file"]');
-    await user.upload(input, file);
+    render(<ThemeSetHost {...defaultProps} initialSet={setOf('BIRTHDAY')} />);
 
     await waitFor(() => {
       // There may be multiple apply buttons (one per suggestion)
-      const applyButtons = screen.getAllByRole('button', { name: /apply this placement/i });
-      expect(applyButtons.length).toBeGreaterThan(0);
-    });
+      const buttons = screen.getAllByRole('button', { name: /apply this placement/i });
+      expect(buttons.length).toBeGreaterThan(0);
+    }, LIST_WAIT);
   });
 
   it('RED-1: synthesised code must not reach the user on an empty-body 500', async () => {
-    const user = userEvent.setup();
-
-    mockApiEndpoint('post', '/theme/upload', {
-      words: ['BIRTHDAY'],
-      count: 1,
-      validation: { valid: true, errors: [], warnings: [] },
-    });
-
-    // Empty body -> ApiError.message is '' -> must fall through to the
-    // component's own fallback text, never the synthesised 'HTTP_500' code.
+    // Empty body -> ApiError.message is '' -> must fall through to the panel's own fallback
+    // text, never the synthesised 'HTTP_500' code. It shows as a line in the placement block
+    // and not as a toast (spec 0.4.1, ruling E).
     mockApiEndpoint('post', '/theme/suggest-placements', {}, 500);
 
-    render(<ThemeSetHost {...defaultProps} />);
-
-    const file = new File(['BIRTHDAY'], 'theme.txt', { type: 'text/plain' });
-    const input = document.querySelector('input[type="file"]');
-    await user.upload(input, file);
+    render(<ThemeSetHost {...defaultProps} initialSet={setOf('BIRTHDAY')} />);
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith('Failed to analyze placements');
-    });
+      expect(document.querySelector('.theme-placement-error')).not.toBeNull();
+    }, LIST_WAIT);
+    expect(document.querySelector('.theme-placement-error').textContent).toBe('Placement suggestions failed');
+    expect(document.body.textContent).not.toContain('HTTP_500');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('RED-2: apply-placement conflict text must reach the user', async () => {
     const user = userEvent.setup();
 
-    mockApiEndpoint('post', '/theme/upload', {
-      words: ['BIRTHDAY'],
-      count: 1,
-      validation: { valid: true, errors: [], warnings: [] },
-    });
-
     mockApiEndpoint('post', '/theme/suggest-placements', {
       suggestions: [
         {
@@ -266,15 +232,11 @@ describe('ThemeWordsPanel Component', () => {
       ],
     });
 
-    render(<ThemeSetHost {...defaultProps} />);
-
-    const file = new File(['BIRTHDAY'], 'theme.txt', { type: 'text/plain' });
-    const input = document.querySelector('input[type="file"]');
-    await user.upload(input, file);
+    render(<ThemeSetHost {...defaultProps} initialSet={setOf('BIRTHDAY')} />);
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /apply this placement/i })).toBeInTheDocument();
-    });
+    }, LIST_WAIT);
 
     // Override the default 200 apply-placement handler for this test only.
     mockApiEndpoint(
@@ -291,46 +253,24 @@ describe('ThemeWordsPanel Component', () => {
     });
   });
 
-  it('does not gate on extension: a .dict file is read and uploaded', async () => {
+  it('does not gate on extension: a .dict file is read and its lines are added', async () => {
     const user = userEvent.setup();
-    mockApiEndpoint('post', '/theme/upload', {
-      words: ['BIRTHDAY'],
-      count: 1,
-      validation: { valid: true, errors: [], warnings: [] },
-    });
     mockApiEndpoint('post', '/theme/suggest-placements', { suggestions: [] });
     render(<ThemeSetHost {...defaultProps} />);
     const input = document.querySelector('input[type="file"]');
     expect(input.hasAttribute('accept')).toBe(false);
     await user.upload(input, new File(['BIRTHDAY'], 'theme.dict'), { applyAccept: false });
     expect(toast.error).not.toHaveBeenCalledWith(expect.stringMatching(/\.txt/));
-    await waitFor(() => expect(screen.getByText('BIRTHDAY')).toBeInTheDocument());
-  });
-
-  it('regression pin: a warning in the upload reply is toasted verbatim', async () => {
-    const user = userEvent.setup();
-    const warning = 'ICE CREAM: skipped (contains a space; write ICECREAM)';
-    mockApiEndpoint('post', '/theme/upload', {
-      words: ['JAZZ'],
-      count: 1,
-      validation: { valid: true, errors: [], warnings: [warning] },
-    });
-    mockApiEndpoint('post', '/theme/suggest-placements', { suggestions: [] });
-    render(<ThemeSetHost {...defaultProps} />);
-    await user.upload(document.querySelector('input[type="file"]'), new File(['JAZZ'], 'theme.txt'));
-    await waitFor(() => expect(toast).toHaveBeenCalled());
-    expect(toast.mock.calls[0][0]).toBe(warning);
+    await waitFor(() =>
+      expect(
+        Array.from(document.querySelectorAll('.theme-set .theme-entry-text')).map((el) => el.textContent)
+      ).toEqual(['BIRTHDAY'])
+    );
   });
 });
 
 describe('ThemeWordsPanel while editingPaused (Task 4.4, D1)', () => {
   const showSuggestions = async (extraProps) => {
-    const user = userEvent.setup();
-    mockApiEndpoint('post', '/theme/upload', {
-      words: ['BIRTHDAY'],
-      count: 1,
-      validation: { valid: true, errors: [], warnings: [] },
-    });
     mockApiEndpoint('post', '/theme/suggest-placements', {
       suggestions: [
         {
@@ -347,14 +287,13 @@ describe('ThemeWordsPanel while editingPaused (Task 4.4, D1)', () => {
       <ThemeSetHost
         grid={emptyGrid15x15}
         gridSize={15}
+        initialSet={setOf('BIRTHDAY')}
         onApplyPlacement={vi.fn()}
         onClose={vi.fn()}
         {...extraProps}
       />
     );
-    const input = document.querySelector('input[type="file"]');
-    await user.upload(input, new File(['BIRTHDAY'], 'theme.txt', { type: 'text/plain' }));
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2));
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2), LIST_WAIT);
   };
 
   it('control: not paused, apply buttons and Apply All are enabled', async () => {
@@ -412,11 +351,6 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.spyOn(api, 'themeUpload').mockResolvedValue({
-      words: WORDS,
-      count: WORDS.length,
-      validation: { valid: true, errors: [], warnings: [] },
-    });
     suggestSpy = vi
       .spyOn(api, 'themeSuggestPlacements')
       .mockResolvedValue({ suggestions: listFor(WORDS, 'First list') });
@@ -429,20 +363,14 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
     vi.restoreAllMocks();
   });
 
-  // Upload with real timers (FileReader), then switch to fake timers for the debounce.
-  // fireEvent + waitFor (not user.upload): the FileReader callback then lands inside
-  // waitFor's act handling, so the new tests add no `not wrapped in act` warnings.
-  const uploadFile = (words) => {
-    const input = document.querySelector('input[type="file"]');
-    fireEvent.change(input, {
-      target: { files: [new File([words.join('\n')], 'theme.txt', { type: 'text/plain' })] },
-    });
-  };
-
-  const showList = async (ui, words = WORDS) => {
+  // The panel mounts on a document that holds WORDS: the first report answers (real timers, msw), and
+  // the list is fetched unasked. Then fake timers take over for the debounce of the grid refetch.
+  const showList = async (ui) => {
     const utils = render(ui);
-    uploadFile(words);
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBeGreaterThan(0));
+    await waitFor(
+      () => expect(document.querySelectorAll('.apply-btn').length).toBeGreaterThan(0),
+      LIST_WAIT
+    );
     vi.useFakeTimers();
     return utils;
   };
@@ -451,6 +379,7 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
     <ThemeSetHost
       grid={grid}
       gridSize={15}
+      initialSet={setOf(...WORDS)}
       onApplyPlacement={onApply}
       onClose={vi.fn()}
       {...extra}
@@ -475,7 +404,7 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
     expect(SUGGESTION_REFETCH_DEBOUNCE_MS).toBe(400);
   });
 
-  it('upload auto-analyze records its signature: no further call without a grid change', async () => {
+  it('the unasked fetch records its signature: no further call without a grid change', async () => {
     await showList(panel(base));
     expect(suggestSpy).toHaveBeenCalledTimes(1);
     await advance(SUGGESTION_REFETCH_DEBOUNCE_MS * 5);
@@ -558,9 +487,9 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
   });
 
   it('a grid change before any suggestions load fetches nothing', async () => {
-    const { rerender } = render(panel(base));
+    const { rerender } = render(panel(base, { initialSet: null }));
     vi.useFakeTimers();
-    rerender(panel(letterChanged('X')));
+    rerender(panel(letterChanged('X'), { initialSet: null }));
     await advance(SUGGESTION_REFETCH_DEBOUNCE_MS * 3);
     expect(suggestSpy).not.toHaveBeenCalled();
   });
@@ -568,8 +497,12 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
   it('a grid change after a failed analyze fetches nothing', async () => {
     suggestSpy.mockRejectedValueOnce(new Error('boom'));
     const { rerender } = render(panel(base));
-    uploadFile(WORDS);
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('boom'));
+    // the unasked fetch fails: its message is a line in the placement block, and no toast (ruling E)
+    await waitFor(
+      () => expect(document.querySelector('.theme-placement-error')?.textContent).toBe('boom'),
+      LIST_WAIT
+    );
+    expect(toast.error).not.toHaveBeenCalled();
     vi.useFakeTimers();
     rerender(panel(letterChanged('X')));
     await advance(SUGGESTION_REFETCH_DEBOUNCE_MS * 3);
@@ -578,20 +511,22 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
 
   it('the refetch is silent: no "Found placement suggestions" toast for it', async () => {
     const { rerender } = await showList(panel(base));
-    expect(toast.success).toHaveBeenCalledWith('Found placement suggestions for 1 words!');
-    toast.success.mockClear();
+    // the first fetch was the unasked one: silent too, so nothing has toasted yet
+    expect(toast.success).not.toHaveBeenCalled();
     rerender(panel(letterChanged('X')));
     await advance(SUGGESTION_REFETCH_DEBOUNCE_MS);
     expect(suggestSpy).toHaveBeenCalledTimes(2);
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it('a failed refetch toasts the error, keeps the old list, and leaves it superseded', async () => {
+  it('a failed refetch shows the error as a line, keeps the old list, and leaves it superseded', async () => {
     const { rerender } = await showList(panel(base));
     suggestSpy.mockRejectedValueOnce(new Error('refetch down'));
     rerender(panel(letterChanged('X')));
     await advance(SUGGESTION_REFETCH_DEBOUNCE_MS);
-    expect(toast.error).toHaveBeenCalledWith('refetch down');
+    // spec 0.4.1, ruling E: the refetch's failure is a line in the placement block, and no toast
+    expect(document.querySelector('.theme-placement-error').textContent).toBe('refetch down');
+    expect(toast.error).not.toHaveBeenCalled();
     expect(screen.getByText('First list')).toBeInTheDocument();
 
     await act(async () => {
@@ -643,11 +578,6 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
     const words = ['ONE', 'TWO', 'THREE'];
     suggestSpy.mockReset();
     suggestSpy.mockResolvedValueOnce({ suggestions: listFor(words, 'First list') });
-    api.themeUpload.mockResolvedValue({
-      words,
-      count: 3,
-      validation: { valid: true, errors: [], warnings: [] },
-    });
     const gridAfter = (n) => gridWith((g) => { for (let i = 0; i < n; i++) g[i][0].letter = 'A'; });
     const third = deferred();
     applySpy.mockReset();
@@ -659,6 +589,7 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
     const Host = () => {
       const [g, setG] = useState(base);
       return panel(g, {
+        initialSet: setOf(...words),
         onApplyPlacement: (next) => {
           onApply(next);
           setG(next);
@@ -666,7 +597,7 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
         },
       });
     };
-    await showList(<Host />, words);
+    await showList(<Host />);
     expect(suggestSpy).toHaveBeenCalledTimes(1);
     suggestSpy.mockResolvedValue({ suggestions: listFor(words, 'Second list') });
 
@@ -689,12 +620,6 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
 });
 
 describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14, TH3)', () => {
-  const UPLOAD_OK = (words) => ({
-    words,
-    count: words.length,
-    validation: { valid: true, errors: [], warnings: [] },
-  });
-
   // One entry per word; `sugs` overrides the single default suggestion.
   const listFor = (words, overrides = {}) =>
     words.map((w, i) => ({
@@ -732,26 +657,31 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     );
   };
 
-  // `blacks`: the black squares App reports writing for each reply.
-  const Host = ({ initial, blacks = 0 }) => {
+  // `words`: the set the document opens with. `blacks`: the black squares App reports writing for
+  // each reply.
+  const Host = ({ initial, words, blacks = 0 }) => {
     const [g, setG] = useState(initial);
     const onApply = (next) => {
       setG(next);
       return { applied: true, addedBlackSquares: blacks };
     };
-    return <ThemeSetHost grid={g} gridSize={15} onApplyPlacement={onApply} onClose={vi.fn()} />;
+    return (
+      <ThemeSetHost
+        grid={g}
+        gridSize={15}
+        initialSet={setOf(...words)}
+        onApplyPlacement={onApply}
+        onClose={vi.fn()}
+      />
+    );
   };
 
   const showList = async (words, overrides, { initial = createEmptyGrid(15), blacks } = {}) => {
-    vi.spyOn(api, 'themeUpload').mockResolvedValue(UPLOAD_OK(words));
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({
       suggestions: listFor(words, overrides),
     });
-    const utils = render(<Host initial={initial} blacks={blacks} />);
-    fireEvent.change(document.querySelector('input[type="file"]'), {
-      target: { files: [new File([words.join('\n')], 'theme.txt', { type: 'text/plain' })] },
-    });
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBeGreaterThan(0));
+    const utils = render(<Host initial={initial} words={words} blacks={blacks} />);
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBeGreaterThan(0), LIST_WAIT);
     return utils;
   };
 
@@ -847,16 +777,12 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     const words = ['ALPHA', 'BETA'];
     const suggestSpy = vi.spyOn(api, 'themeSuggestPlacements');
     suggestSpy.mockResolvedValueOnce({ suggestions: listFor(words) });
-    vi.spyOn(api, 'themeUpload').mockResolvedValue(UPLOAD_OK(words));
     const applySpy = vi
       .spyOn(api, 'themeApplyPlacement')
       .mockResolvedValueOnce({ grid: gridWith(1) })
       .mockResolvedValueOnce({ grid: gridWith(2) });
-    render(<Host initial={createEmptyGrid(15)} />);
-    fireEvent.change(document.querySelector('input[type="file"]'), {
-      target: { files: [new File([words.join('\n')], 'theme.txt', { type: 'text/plain' })] },
-    });
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2));
+    render(<Host initial={createEmptyGrid(15)} words={words} />);
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2), LIST_WAIT);
     vi.useFakeTimers();
 
     // The single apply changes the grid prop, so the list is superseded (6.13).
@@ -974,7 +900,6 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
 
   it('a failed last word: the check runs on the grid the user has now (Greptile, PR #137)', async () => {
     const words = ['ALPHA', 'BETA'];
-    vi.spyOn(api, 'themeUpload').mockResolvedValue(UPLOAD_OK(words));
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions: listFor(words) });
     let failBeta;
     vi.spyOn(api, 'themeApplyPlacement').mockImplementation(async ({ placement }) => {
@@ -985,12 +910,11 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     });
     const check = vi.spyOn(api, 'themeShortEntries').mockResolvedValue({ short_entries: [] });
     const onApply = () => ({ applied: true, addedBlackSquares: 1 });
-    const ui = (g) => <ThemeSetHost grid={g} gridSize={15} onApplyPlacement={onApply} onClose={vi.fn()} />;
+    const ui = (g) => (
+      <ThemeSetHost grid={g} gridSize={15} initialSet={setOf(...words)} onApplyPlacement={onApply} onClose={vi.fn()} />
+    );
     const { rerender } = render(ui(createEmptyGrid(15)));
-    fireEvent.change(document.querySelector('input[type="file"]'), {
-      target: { files: [new File([words.join('\n')], 'theme.txt', { type: 'text/plain' })] },
-    });
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBeGreaterThan(0));
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBeGreaterThan(0), LIST_WAIT);
     await clickApplyAll();
     await waitFor(() => expect(failBeta).toBeDefined());
     // while BETA's request is out, the user blacks out the square ALPHA's warning would name
@@ -1029,11 +953,6 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
  * what the panel hands App, when it stops sending, and the request/signature snapshot.
  */
 describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
-  const UPLOAD_OK = (words) => ({
-    words,
-    count: words.length,
-    validation: { valid: true, errors: [], warnings: [] },
-  });
   const listFor = (words) =>
     words.map((w, i) => ({
       word: w,
@@ -1047,10 +966,6 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     for (let i = 0; i < n; i++) g[i][0].letter = 'A';
     return g;
   };
-  const upload = (words) =>
-    fireEvent.change(document.querySelector('input[type="file"]'), {
-      target: { files: [new File([words.join('\n')], 'theme.txt', { type: 'text/plain' })] },
-    });
   const flush = () =>
     act(async () => {
       await Promise.resolve();
@@ -1075,16 +990,14 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
 
   it('single Apply hands App the grid it sent and the docId the request was sent under', async () => {
     const words = ['ALPHA'];
-    vi.spyOn(api, 'themeUpload').mockResolvedValue(UPLOAD_OK(words));
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions: listFor(words) });
     vi.spyOn(api, 'themeApplyPlacement').mockResolvedValue({ grid: gridWith(1) });
     const onApply = vi.fn().mockReturnValue(APPLIED);
     const sent = createEmptyGrid(15);
     render(
-      <ThemeSetHost grid={sent} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
+      <ThemeSetHost initialSet={setOf(...words)} grid={sent} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
     );
-    upload(words);
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(1));
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(1), LIST_WAIT);
     await act(async () => {
       screen.getByRole('button', { name: /apply this placement/i }).click();
     });
@@ -1095,7 +1008,6 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
 
   it('Apply All: each word is sent the previous reply, and that reply is its sentGrid', async () => {
     const words = ['ALPHA', 'BETA'];
-    vi.spyOn(api, 'themeUpload').mockResolvedValue(UPLOAD_OK(words));
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions: listFor(words) });
     const r1 = gridWith(1);
     const r2 = gridWith(2);
@@ -1105,10 +1017,9 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     const onApply = vi.fn().mockReturnValue(APPLIED);
     const sent = createEmptyGrid(15);
     render(
-      <ThemeSetHost grid={sent} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
+      <ThemeSetHost initialSet={setOf(...words)} grid={sent} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
     );
-    upload(words);
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2));
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2), LIST_WAIT);
     await act(async () => {
       screen.getByRole('button', { name: /apply all best placements/i }).click();
     });
@@ -1123,7 +1034,6 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
   // spec 0.2.24 §3.8 (#104): App counts what it wrote, so the panel passes the server's list on.
   it('both apply paths hand App the reply\'s added_black_squares; a reply without it hands []', async () => {
     const words = ['ALPHA', 'BETA'];
-    vi.spyOn(api, 'themeUpload').mockResolvedValue(UPLOAD_OK(words));
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions: listFor(words) });
     vi.spyOn(api, 'themeApplyPlacement')
       .mockResolvedValueOnce({ grid: gridWith(1), added_black_squares: [[0, 4], [10, 6]] })
@@ -1131,10 +1041,9 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       .mockResolvedValueOnce({ grid: gridWith(2) });
     const onApply = vi.fn().mockReturnValue(APPLIED);
     render(
-      <ThemeSetHost grid={createEmptyGrid(15)} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
+      <ThemeSetHost initialSet={setOf(...words)} grid={createEmptyGrid(15)} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
     );
-    upload(words);
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2));
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2), LIST_WAIT);
     await act(async () => {
       screen.getAllByRole('button', { name: /apply this placement/i })[0].click();
     });
@@ -1150,7 +1059,6 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
 
   it('Apply All over 3 words: closing the panel after the first reply sends no further request', async () => {
     const words = ['ALPHA', 'BETA', 'GAMMA'];
-    vi.spyOn(api, 'themeUpload').mockResolvedValue(UPLOAD_OK(words));
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions: listFor(words) });
     const first = deferred();
     const applySpy = vi
@@ -1158,7 +1066,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       .mockImplementationOnce(() => first.promise)
       .mockResolvedValue({ grid: gridWith(2) });
     const { unmount } = render(
-      <ThemeSetHost
+      <ThemeSetHost initialSet={setOf(...words)}
         grid={createEmptyGrid(15)}
         gridSize={15}
         docId="doc-1"
@@ -1166,8 +1074,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
         onClose={vi.fn()}
       />
     );
-    upload(words);
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(3));
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(3), LIST_WAIT);
     await act(async () => {
       screen.getByRole('button', { name: /apply all best placements/i }).click();
     });
@@ -1186,7 +1093,6 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
   // out is on the live grid but not in the chained reply; it is skipped all the same.
   it('Apply All skips a later word the user locked in place while an earlier request was pending', async () => {
     const words = ['ALPHA', 'BETA'];
-    vi.spyOn(api, 'themeUpload').mockResolvedValue(UPLOAD_OK(words));
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions: listFor(words) });
     const first = deferred();
     const applySpy = vi
@@ -1194,9 +1100,8 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       .mockImplementationOnce(() => first.promise)
       .mockResolvedValue({ grid: gridWith(2) });
     const props = { gridSize: 15, docId: 'doc-1', onApplyPlacement: vi.fn().mockReturnValue(APPLIED), onClose: vi.fn() };
-    const { rerender } = render(<ThemeSetHost grid={createEmptyGrid(15)} {...props} />);
-    upload(words);
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2));
+    const { rerender } = render(<ThemeSetHost initialSet={setOf(...words)} grid={createEmptyGrid(15)} {...props} />);
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2), LIST_WAIT);
     await act(async () => {
       screen.getByRole('button', { name: /apply all best placements/i }).click();
     });
@@ -1206,7 +1111,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     [...'BETA'].forEach((letter, c) => {
       live[2][c] = { ...live[2][c], letter, isThemeLocked: true };
     });
-    rerender(<ThemeSetHost grid={live} {...props} />);
+    rerender(<ThemeSetHost initialSet={setOf(...words)} grid={live} {...props} />);
     await act(async () => {
       first.resolve({ grid: gridWith(1) });
     });
@@ -1221,7 +1126,6 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
 
   it('Apply All skips a word the chained reply holds locked in place even if the live grid does not', async () => {
     const words = ['ALPHA', 'BETA'];
-    vi.spyOn(api, 'themeUpload').mockResolvedValue(UPLOAD_OK(words));
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions: listFor(words) });
     const reply = gridWith(1); // ALPHA's reply also holds BETA locked at (2, 0) across
     [...'BETA'].forEach((letter, c) => {
@@ -1229,10 +1133,9 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     });
     const applySpy = vi.spyOn(api, 'themeApplyPlacement').mockResolvedValue({ grid: reply });
     render(
-      <ThemeSetHost grid={createEmptyGrid(15)} gridSize={15} docId="doc-1" onApplyPlacement={vi.fn().mockReturnValue(APPLIED)} onClose={vi.fn()} />
+      <ThemeSetHost initialSet={setOf(...words)} grid={createEmptyGrid(15)} gridSize={15} docId="doc-1" onApplyPlacement={vi.fn().mockReturnValue(APPLIED)} onClose={vi.fn()} />
     );
-    upload(words);
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2));
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2), LIST_WAIT);
     await act(async () => {
       screen.getByRole('button', { name: /apply all best placements/i }).click();
     });
@@ -1245,65 +1148,22 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     expect(applySpy).toHaveBeenCalledTimes(1);
   });
 
-  it('a grid edit while themeUpload is pending: the list lands superseded and one refetch runs', async () => {
-    const words = ['ALPHA'];
-    const up = deferred();
-    vi.spyOn(api, 'themeUpload').mockReturnValue(up.promise);
-    const firstReply = deferred();
-    const suggest = vi
-      .spyOn(api, 'themeSuggestPlacements')
-      .mockImplementationOnce(() => firstReply.promise)
-      .mockResolvedValue({ suggestions: listFor(words) });
-    const applySpy = vi.spyOn(api, 'themeApplyPlacement').mockResolvedValue({ grid: gridWith(1) });
-    const gridA = createEmptyGrid(15);
-    const gridB = createEmptyGrid(15);
-    gridB[7][7].letter = 'Q';
-    const props = { gridSize: 15, docId: 'doc-1', onApplyPlacement: vi.fn(), onClose: vi.fn() };
-    const { rerender } = render(<ThemeSetHost grid={gridA} {...props} />);
-    upload(words);
-    await flush();
-    rerender(<ThemeSetHost grid={gridB} {...props} />); // edited while themeUpload is pending
-    await act(async () => {
-      up.resolve(UPLOAD_OK(words));
-    });
-    // The reply lands after the host has committed the words the upload loaded.
-    await act(async () => {
-      firstReply.resolve({ suggestions: listFor(words) });
-    });
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(1));
-    expect(suggest).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      screen.getByRole('button', { name: /apply this placement/i }).click();
-    });
-    await flush();
-    expect(toast).toHaveBeenCalledWith('Suggestions updated for the changed grid.');
-    expect(applySpy).not.toHaveBeenCalled();
-
-    await act(async () => {
-      await sleep(SUGGESTION_REFETCH_DEBOUNCE_MS + 150);
-    });
-    expect(suggest).toHaveBeenCalledTimes(2);
-    expect(suggest.mock.calls[1][0].existingGrid[7][7]).toBe('Q');
-  });
-
   // novice-readiness spec 0.2.8 §3.8 (PD-6-G12): onApplyPlacement returns false when
   // App dropped the reply; the panel honours it and never re-derives App's gates.
   describe('when onApplyPlacement returns false (reply dropped by App)', () => {
     const setup = async (words, onApply) => {
-      vi.spyOn(api, 'themeUpload').mockResolvedValue(UPLOAD_OK(words));
       vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions: listFor(words) });
       const applySpy = vi
         .spyOn(api, 'themeApplyPlacement')
         .mockImplementation(async () => ({ grid: gridWith(1) }));
       const panel = (g) => (
-        <ThemeSetHost grid={g} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
+        <ThemeSetHost initialSet={setOf(...words)} grid={g} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
       );
       const { rerender } = render(panel(createEmptyGrid(15)));
       showGrid = (g) => rerender(panel(g)); // App's write of the grid it kept
-      upload(words);
-      await waitFor(() =>
-        expect(document.querySelectorAll('.apply-btn').length).toBe(words.length)
+        await waitFor(
+        () => expect(document.querySelectorAll('.apply-btn').length).toBe(words.length),
+        LIST_WAIT
       );
       return applySpy;
     };
@@ -1442,20 +1302,11 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
         { word: w, row: i * 2, col: 0, direction: 'across', score: 90, reasoning: 'Good placement' },
       ],
     }));
-  const upload = () =>
-    fireEvent.change(document.querySelector('input[type="file"]'), {
-      target: { files: [new File([words.join('\n')], 'theme.txt', { type: 'text/plain' })] },
-    });
 
   const EMPTY = createEmptyGrid(15);
   // `events` records the order of batch signals, host replies and API requests.
   const setup = async (onApply) => {
     const events = [];
-    vi.spyOn(api, 'themeUpload').mockResolvedValue({
-      words,
-      count: words.length,
-      validation: { valid: true, errors: [], warnings: [] },
-    });
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions: listFor(words) });
     vi.spyOn(api, 'themeApplyPlacement').mockImplementation(async () => {
       events.push('request');
@@ -1465,6 +1316,7 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     const onBatchEnd = vi.fn(() => events.push('end'));
     const ui = (docId, grid = EMPTY) => (
       <ThemeSetHost
+        initialSet={setOf(...words)}
         grid={grid}
         gridSize={15}
         docId={docId}
@@ -1478,8 +1330,7 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
       />
     );
     const { unmount, rerender } = render(ui('doc-1'));
-    upload();
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(3));
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(3), LIST_WAIT);
     return {
       events,
       onBatchBegin,
@@ -1683,6 +1534,732 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     await waitFor(() => expect(api.themeApplyPlacement).toHaveBeenCalledTimes(1));
     expect(onBatchBegin).not.toHaveBeenCalled();
     expect(onBatchEnd).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Task 10 (milestone-1 spec, section 6): the workbench above the placement block. Each test's name
+ * starts with the first column of the plan's normative table. Requests are counted at the msw routes
+ * (`routeReport`, `routePlacements`), never through spies on `api`, so a count is what the server was
+ * sent. The report is debounced 400 ms (Decision 25) on real timers: a test that asserts "no request"
+ * waits past that first.
+ */
+describe('ThemeWordsPanel workbench (Task 10)', () => {
+  let reports;
+  let placements;
+  const onApplyPlacement = vi.fn();
+  const onClose = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    hostSeen.set = null;
+    reports = routeReport();
+    placements = routePlacements();
+  });
+
+  const GRID = emptyGrid15x15;
+  const ui = (grid = GRID, props = {}) => (
+    <ThemeSetHost grid={grid} gridSize={15} onApplyPlacement={onApplyPlacement} onClose={onClose} {...props} />
+  );
+  const renderPanel = (props = {}) => render(ui(GRID, props));
+
+  const sleep = (ms) =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+    });
+  const until = (fn) => waitFor(fn, { timeout: 4000 });
+
+  const box = () => screen.getByRole('textbox', { name: 'Add entries' });
+  const titleBox = () => screen.getByRole('textbox', { name: 'Title' });
+  const addBtn = () => screen.getByRole('button', { name: 'Add' });
+  const fromFileBtn = () => screen.getByRole('button', { name: 'From file' });
+  const findBtn = () => screen.getByRole('button', { name: 'Find placements' });
+  const fileInput = () => document.querySelector('input[type="file"]');
+  const addText = async (user, text) => {
+    fireEvent.change(box(), { target: { value: text } });
+    await user.click(addBtn());
+  };
+
+  const textsIn = (selector) =>
+    Array.from(document.querySelectorAll(`${selector} .theme-entry .theme-entry-text`)).map((el) => el.textContent);
+  const inSet = () => textsIn('.theme-set');
+  const asideTexts = () => textsIn('.theme-aside');
+  const row = (text) =>
+    Array.from(document.querySelectorAll('.theme-entry')).find(
+      (r) => r.querySelector('.theme-entry-text').textContent === text
+    );
+  const press = (user, text, name) => user.click(within(row(text)).getByRole('button', { name }));
+  const summary = () => document.querySelector('.theme-summary');
+  const reportError = () => document.querySelector('.theme-report-error');
+  const placementError = () => document.querySelector('.theme-placement-error');
+  const factCells = () => document.querySelectorAll('.theme-entry-form, .theme-entry-length, .theme-entry-status');
+  const suggestionWords = () =>
+    Array.from(document.querySelectorAll('.word-suggestions h4')).map((h) => h.firstChild.textContent.trim());
+  const statusOf = (r) => r.querySelector('.theme-entry-status').textContent.trim();
+  // A report for what is on screen has answered: a summary that is not `Checking…`, no error line.
+  const answered = () =>
+    until(() => {
+      expect(summary()).not.toBeNull();
+      expect(summary().textContent).not.toBe('Checking…');
+      expect(reportError()).toBeNull();
+    });
+  const toastTexts = () =>
+    [toast, toast.success, toast.error, toast.loading].flatMap((fn) => fn.mock.calls.map((c) => String(c[0])));
+
+  const LONG = 'Supercalifragilisticexpialidocious';
+
+  it("pastes the six lines of Task 8's first row and presses Add: four rows, an empty box, one report 400 ms later", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    fireEvent.change(box(), { target: { value: 'Tina Fey\n\n  Amy Poehler  \n30 Rock\ntina fey\n   ' } });
+    const clicked = Date.now();
+    await user.click(addBtn());
+    expect(inSet()).toEqual(['Tina Fey', 'Amy Poehler', '30 Rock', 'tina fey']);
+    expect(box()).toHaveValue('');
+    expect(reports).toHaveLength(0);
+    await until(() => expect(reports).toHaveLength(1));
+    expect(reports[0].at - clicked).toBeGreaterThanOrEqual(380);
+    expect(reports[0].body.theme).toEqual({
+      entries: [{ text: 'Tina Fey' }, { text: 'Amy Poehler' }, { text: '30 Rock' }, { text: 'tina fey' }],
+    });
+    expect(reports[0].body.size).toBe(15);
+    await sleep(700);
+    expect(reports).toHaveLength(1);
+  });
+
+  it('before the answer: rows hold their texts alone, the summary reads Checking…, Find placements is disabled', async () => {
+    const user = userEvent.setup();
+    const gate = deferred();
+    reports = routeReport(async (body) => {
+      await gate.promise;
+      return reportFor(body);
+    });
+    renderPanel();
+    await addText(user, 'Tina Fey\nAmy Poehler');
+    expect(inSet()).toEqual(['Tina Fey', 'Amy Poehler']);
+    expect(summary().textContent).toBe('Checking…');
+    await until(() => expect(reports).toHaveLength(1)); // asked, and held
+    expect(factCells()).toHaveLength(0);
+    expect(summary().textContent).toBe('Checking…');
+    expect(findBtn()).toBeDisabled();
+    gate.resolve();
+    await answered();
+  });
+
+  describe('after the answer: each row shows its form, length and status; the summary as Decision 25 gives it', () => {
+    const FULL = {
+      entries: [
+        { text: 'Tina Fey' },
+        { text: 'Amy Poehler' },
+        { text: 'Seth Meyers' },
+        { text: 'tina fey' },
+        { text: 'Al' },
+        { text: LONG },
+        { text: 'Conan OBrien', centre: true },
+        { text: 'Jon Stewart', aside: true },
+      ],
+    };
+
+    it('after the answer: pairs, no partner, already in the list, shorter than 3, longer than the grid, centre fits', async () => {
+      reports = routeReport((body) =>
+        reportFor(body, {
+          statuses: {
+            'Tina Fey': 'orphan',
+            'Amy Poehler': 'paired',
+            'Seth Meyers': 'paired',
+            'tina fey': 'duplicate',
+            Al: 'too_short',
+            [LONG]: 'too_long',
+          },
+          fits: true,
+        })
+      );
+      renderPanel({ initialSet: FULL });
+      await answered();
+      const rows = Array.from(document.querySelectorAll('.theme-set .theme-entry'));
+      const read = (r) => [
+        r.querySelector('.theme-entry-text').textContent,
+        r.querySelector('.theme-entry-form').textContent.trim(),
+        r.querySelector('.theme-entry-length').textContent.replace(/\D/g, ''),
+        statusOf(r),
+      ];
+      expect(rows.map(read)).toEqual([
+        ['Tina Fey', 'TINAFEY', '7', 'no partner'],
+        ['Amy Poehler', 'AMYPOEHLER', '10', 'pairs'],
+        ['Seth Meyers', 'SETHMEYERS', '10', 'pairs'],
+        ['tina fey', 'TINAFEY', '7', 'already in the list'],
+        ['Al', 'AL', '2', 'shorter than 3'],
+        [LONG, 'SUPERCALIFRAGILISTICEXPIALIDOCIOUS', '34', 'longer than the grid'],
+        ['Conan OBrien', 'CONANOBRIEN', '11', 'centre, fits'],
+      ]);
+      // the set-aside entry is listed apart with its form and length, and no status
+      expect(screen.getByText('Set aside (1)')).toBeInTheDocument();
+      const aside = document.querySelector('.theme-aside .theme-entry');
+      expect(aside.querySelector('.theme-entry-text').textContent).toBe('Jon Stewart');
+      expect(aside.querySelector('.theme-entry-form').textContent.trim()).toBe('JONSTEWART');
+      expect(aside.querySelector('.theme-entry-length').textContent.replace(/\D/g, '')).toBe('10');
+      expect(aside.querySelector('.theme-entry-status')).toBeNull();
+      // seven entries are not set aside; the report's lengths, shortest first; one orphan
+      expect(summary().textContent).toBe('7 in the set · 1×7, 2×10 · 1 without a partner');
+    });
+
+    it('after the answer: centre, does not fit; a summary with no lengths and no orphan keeps only its count', async () => {
+      reports = routeReport((body) => reportFor(body, { fits: false }));
+      renderPanel({ initialSet: { entries: [{ text: 'Conan OBrien', centre: true }] } });
+      await answered();
+      const r = document.querySelector('.theme-set .theme-entry');
+      expect(statusOf(r)).toBe('centre, does not fit');
+      expect(summary().textContent).toBe('1 in the set');
+    });
+  });
+
+  it('types a title: the set gains it as typed, no report is asked, a shown report stays shown', async () => {
+    const user = userEvent.setup();
+    renderPanel({ initialSet: setOf('Tina Fey') });
+    await until(() => expect(document.querySelector('.theme-entry-status')).not.toBeNull());
+    const asked = reports.length;
+    await user.type(titleBox(), 'Late Night');
+    expect(hostSeen.set.title).toBe('Late Night');
+    expect(hostSeen.set.entries).toEqual([{ text: 'Tina Fey' }]);
+    expect(document.querySelector('.theme-entry-status')).not.toBeNull();
+    expect(summary().textContent).not.toBe('Checking…');
+    await sleep(700);
+    expect(reports).toHaveLength(asked);
+    expect(document.querySelector('.theme-entry-status')).not.toBeNull();
+    expect(summary().textContent).not.toBe('Checking…');
+  });
+
+  it('sets a row aside: it moves under Set aside with Bring back and Remove, its marks go, one report follows', async () => {
+    const user = userEvent.setup();
+    renderPanel({
+      initialSet: { entries: [{ text: 'Tina Fey', centre: true, revealer: true }, { text: 'Amy Poehler' }] },
+    });
+    await answered();
+    const asked = reports.length;
+    await press(user, 'Tina Fey', 'Set aside');
+    expect(inSet()).toEqual(['Amy Poehler']);
+    expect(asideTexts()).toEqual(['Tina Fey']);
+    const moved = within(row('Tina Fey'));
+    expect(moved.getByRole('button', { name: 'Bring back' })).toBeInTheDocument();
+    expect(moved.getByRole('button', { name: 'Remove' })).toBeInTheDocument();
+    expect(moved.queryByRole('button', { name: 'Revealer' })).toBeNull();
+    expect(moved.queryByRole('button', { name: 'Centre' })).toBeNull();
+    expect(hostSeen.set.entries[0]).toStrictEqual({ text: 'Tina Fey', aside: true });
+    await until(() => expect(reports).toHaveLength(asked + 1));
+    expect(reports[asked].body.theme.entries[0]).toStrictEqual({ text: 'Tina Fey', aside: true });
+    await sleep(700);
+    expect(reports).toHaveLength(asked + 1);
+  });
+
+  it('marks a second entry centre: the first loses the mark, one report follows', async () => {
+    const user = userEvent.setup();
+    renderPanel({ initialSet: { entries: [{ text: 'Tina Fey', centre: true }, { text: 'Amy Poehler' }] } });
+    await answered();
+    const asked = reports.length;
+    const pressed = (text) => within(row(text)).getByRole('button', { name: 'Centre' }).getAttribute('aria-pressed');
+    expect(pressed('Tina Fey')).toBe('true');
+    await press(user, 'Amy Poehler', 'Centre');
+    expect(pressed('Tina Fey')).toBe('false');
+    expect(pressed('Amy Poehler')).toBe('true');
+    await until(() => expect(reports).toHaveLength(asked + 1));
+    await sleep(700);
+    expect(reports).toHaveLength(asked + 1);
+  });
+
+  it('removes a row: it is gone at once, a report follows for the rest; with no entry left, no request and no summary', async () => {
+    const user = userEvent.setup();
+    const gate = deferred();
+    reports = routeReport(async (body, n) => {
+      if (n === 1) await gate.promise;
+      return reportFor(body);
+    });
+    renderPanel({ initialSet: setOf('Tina Fey', 'Amy Poehler') });
+    await answered();
+    await press(user, 'Tina Fey', 'Remove');
+    expect(inSet()).toEqual(['Amy Poehler']); // before any report answers
+    await until(() => expect(reports).toHaveLength(2));
+    expect(textsOf(reports[1].body)).toEqual(['Amy Poehler']);
+    gate.resolve();
+    await answered();
+    await press(user, 'Amy Poehler', 'Remove');
+    expect(inSet()).toEqual([]);
+    expect(summary()).toBeNull();
+    await sleep(700);
+    expect(reports).toHaveLength(2);
+    expect(summary()).toBeNull();
+    expect(hostSeen.set).toBeNull();
+  });
+
+  it('changes the set while a report is out: the late answer changes nothing on screen, the later one shows', async () => {
+    const user = userEvent.setup();
+    const gateA = deferred();
+    const gateB = deferred();
+    // The hold is keyed on what the request carried. A's answer calls the one entry paired, with a
+    // length of 7; B's calls both entries orphans.
+    reports = routeReport(async (body) => {
+      if (textsOf(body).length === 1) {
+        await gateA.promise;
+        return reportFor(body, { statuses: { 'Tina Fey': 'paired' } });
+      }
+      await gateB.promise;
+      return reportFor(body);
+    });
+    renderPanel();
+    await addText(user, 'Tina Fey');
+    await until(() => expect(reports).toHaveLength(1)); // A is out
+    await addText(user, 'Amy Poehler');
+    await until(() => expect(reports).toHaveLength(2)); // B is out, A not yet answered
+    gateA.resolve();
+    await sleep(150);
+    expect(factCells()).toHaveLength(0);
+    expect(summary().textContent).toBe('Checking…');
+    gateB.resolve();
+    await until(() => expect(summary().textContent).toBe('2 in the set · 1×7, 1×10 · 2 without a partner'));
+    expect(Array.from(document.querySelectorAll('.theme-set .theme-entry')).map(statusOf)).toEqual([
+      'no partner',
+      'no partner',
+    ]);
+  });
+
+  describe('gets a refused, failed or timed-out report', () => {
+    const FAILURES = [
+      [
+        'a 400 refusal',
+        () =>
+          HttpResponse.json(
+            { error: { code: 'INVALID_THEME', message: 'Invalid theme: "aside" must be true or false' } },
+            { status: 400 }
+          ),
+        'Invalid theme: "aside" must be true or false',
+      ],
+      [
+        'a 500',
+        () => HttpResponse.json({ error: { code: 'INTERNAL_ERROR', message: 'Theme report failed' } }, { status: 500 }),
+        'Theme report failed',
+      ],
+      ['a network failure', () => HttpResponse.error(), null],
+      [
+        'a 504 for the timeout',
+        () => HttpResponse.json({ error: { code: 'TIMEOUT', message: 'Theme report timed out' } }, { status: 504 }),
+        'Theme report timed out',
+      ],
+    ];
+
+    it.each(FAILURES)('gets a refused, failed or timed-out report: %s', async (_name, fail, message) => {
+      const user = userEvent.setup();
+      reports = routeReport((body, n) => (n === 0 ? fail() : reportFor(body)));
+      renderPanel();
+      await addText(user, 'Tina Fey\nAmy Poehler');
+      await until(() => expect(reportError()).not.toBeNull());
+      if (message) expect(reportError().textContent).toBe(message);
+      else expect(reportError().textContent.trim().length).toBeGreaterThan(0);
+      expect(reportError().textContent).not.toMatch(/HTTP_/);
+      expect(summary()).toBeNull();
+      expect(inSet()).toEqual(['Tina Fey', 'Amy Poehler']);
+      expect(factCells()).toHaveLength(0);
+      expect(findBtn()).toBeDisabled();
+      // the next change of the entries asks again
+      await addText(user, 'Seth Meyers');
+      await until(() => expect(reports).toHaveLength(2));
+      await answered();
+      expect(reportError()).toBeNull();
+      expect(document.querySelectorAll('.theme-set .theme-entry-form')).toHaveLength(3);
+    });
+  });
+
+  it('presses "Find placements": one placement request holding the placeable list of Decision 26, in the order of the entries', async () => {
+    const user = userEvent.setup();
+    reports = routeReport((body) =>
+      reportFor(body, {
+        statuses: {
+          [LONG]: 'too_long',
+          'Amy Poehler': 'paired',
+          'tina fey': 'duplicate',
+          Al: 'too_short',
+        },
+        fits: false,
+      })
+    );
+    renderPanel();
+    // Entries typed in an order that is neither alphabetical nor by length. Conan OBrien is marked
+    // centre (it does not fit), Seth Meyers is set aside, and four more are not placeable.
+    await addText(user, ['Conan OBrien', 'Seth Meyers', LONG, 'Tina Fey', 'Amy Poehler', 'tina fey', 'Al'].join('\n'));
+    await press(user, 'Conan OBrien', 'Centre');
+    await press(user, 'Seth Meyers', 'Set aside');
+    await answered();
+    expect(statusOf(row('Conan OBrien'))).toBe('centre, does not fit');
+    expect(placements).toHaveLength(0); // a document opened with no entry is fetched only on request
+    await until(() => expect(findBtn()).toBeEnabled());
+    await user.click(findBtn());
+    await until(() => expect(placements).toHaveLength(1));
+    expect(placements[0].body.theme_words).toEqual(['CONANOBRIEN', 'TINAFEY', 'AMYPOEHLER']);
+    expect(placements[0].body.grid_size).toBe(15);
+    await until(() => expect(suggestionWords()).toEqual(['CONANOBRIEN', 'TINAFEY', 'AMYPOEHLER']));
+    expect(toast.success).toHaveBeenCalledWith('Found placement suggestions for 3 words!');
+    await sleep(700);
+    expect(placements).toHaveLength(1);
+  });
+
+  describe('the window between a change of the entries and the answer of its report', () => {
+    const showAsked = async (user, lines, statuses) => {
+      const gate = deferred();
+      reports = routeReport(async (body, n) => {
+        if (n === 1) await gate.promise;
+        return reportFor(body, { statuses });
+      });
+      renderPanel();
+      await addText(user, lines.join('\n'));
+      await answered();
+      await until(() => expect(findBtn()).toBeEnabled());
+      await user.click(findBtn());
+      await until(() => expect(suggestionWords().length).toBeGreaterThan(0));
+      expect(placements).toHaveLength(1);
+      return gate;
+    };
+
+    it('then sets a placeable entry aside: suggestions are hidden and the button disabled while the report is awaited, then dropped and the button offered', async () => {
+      const user = userEvent.setup();
+      const gate = await showAsked(user, ['Tina Fey', 'Amy Poehler']);
+      expect(suggestionWords()).toEqual(['TINAFEY', 'AMYPOEHLER']);
+      await press(user, 'Tina Fey', 'Set aside');
+      // at once, and while the report for the change is held
+      expect(document.querySelector('.suggestions-section')).toBeNull();
+      expect(suggestionWords()).toEqual([]);
+      await until(() => expect(reports).toHaveLength(2));
+      expect(suggestionWords()).toEqual([]);
+      expect(findBtn()).toBeDisabled();
+      gate.resolve();
+      await answered();
+      expect(suggestionWords()).toEqual([]);
+      expect(document.querySelector('.suggestions-section')).toBeNull();
+      expect(findBtn()).toBeEnabled();
+      await sleep(700);
+      expect(placements).toHaveLength(1); // nothing was fetched for the change
+    });
+
+    it('then sets a `too_long` entry aside: suggestions are hidden while the report is awaited and show again when it answers, with no new request', async () => {
+      const user = userEvent.setup();
+      const gate = await showAsked(user, ['Tina Fey', LONG, 'Amy Poehler'], { [LONG]: 'too_long' });
+      expect(suggestionWords()).toEqual(['TINAFEY', 'AMYPOEHLER']);
+      await press(user, LONG, 'Set aside');
+      expect(suggestionWords()).toEqual([]);
+      await until(() => expect(reports).toHaveLength(2));
+      expect(suggestionWords()).toEqual([]);
+      expect(findBtn()).toBeDisabled();
+      gate.resolve();
+      await answered();
+      await until(() => expect(suggestionWords()).toEqual(['TINAFEY', 'AMYPOEHLER']));
+      await sleep(700);
+      expect(placements).toHaveLength(1);
+    });
+  });
+
+  describe('gets a refusal from the placement route', () => {
+    it('gets a refusal from the placement route: the asked fetch shows its message as a line and no toast', async () => {
+      const user = userEvent.setup();
+      placements = routePlacements(() => refusedPlacement());
+      renderPanel();
+      await addText(user, 'Tina Fey');
+      await answered();
+      await until(() => expect(findBtn()).toBeEnabled());
+      await user.click(findBtn());
+      await until(() => expect(placementError()).not.toBeNull());
+      expect(placementError().textContent).toBe('Invalid theme words');
+      expect(toast).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it('gets a refusal from the placement route: the unasked fetch (a set given at mount) shows its message as a line and no toast', async () => {
+      placements = routePlacements(() => refusedPlacement());
+      renderPanel({ initialSet: setOf('Tina Fey') });
+      await until(() => expect(placementError()).not.toBeNull());
+      expect(placementError().textContent).toBe('Invalid theme words');
+      expect(placements).toHaveLength(1);
+      expect(toast).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it('gets a refusal from the placement route: the refetch on a grid change shows its message as a line and no toast', async () => {
+      placements = routePlacements((body, n) =>
+        n === 0 ? { suggestions: suggestionsFor(body.theme_words) } : refusedPlacement()
+      );
+      const { rerender } = renderPanel({ initialSet: setOf('Tina Fey') });
+      await until(() => expect(suggestionWords()).toEqual(['TINAFEY']));
+      expect(placementError()).toBeNull();
+      const edited = createEmptyGrid(15);
+      edited[0][0].letter = 'X';
+      rerender(ui(edited));
+      await until(() => expect(placementError()).not.toBeNull());
+      expect(placementError().textContent).toBe('Invalid theme words');
+      expect(placements).toHaveLength(2);
+      expect(toast).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('chooses a file', () => {
+    it('chooses a file of three lines with one entry in the list: four entries, Added 3 entries; the same file again adds three more', async () => {
+      const user = userEvent.setup();
+      renderPanel({ initialSet: setOf('Tina Fey') });
+      // One File object for both choices: user-event fires no change for a file that is already
+      // selected, so a second add proves the control was reset after the first.
+      const file = new File(['Amy Poehler\nSeth Meyers\nConan OBrien'], 'theme.txt', { type: 'text/plain' });
+      await user.upload(fileInput(), file);
+      await until(() => expect(inSet()).toEqual(['Tina Fey', 'Amy Poehler', 'Seth Meyers', 'Conan OBrien']));
+      expect(toastTexts().filter((t) => t === 'Added 3 entries')).toHaveLength(1);
+      await user.upload(fileInput(), file);
+      await until(() => expect(inSet()).toHaveLength(7));
+      expect(inSet()).toEqual([
+        'Tina Fey',
+        'Amy Poehler',
+        'Seth Meyers',
+        'Conan OBrien',
+        'Amy Poehler',
+        'Seth Meyers',
+        'Conan OBrien',
+      ]);
+      expect(toastTexts().filter((t) => t === 'Added 3 entries')).toHaveLength(2);
+    });
+
+    it('chooses a file of one line; a file of blank lines only: one line says Added 1 entry', async () => {
+      const user = userEvent.setup();
+      renderPanel();
+      await user.upload(fileInput(), new File(['  Tina Fey  \n'], 'one.txt'));
+      await until(() => expect(inSet()).toEqual(['Tina Fey']));
+      expect(toastTexts()).toContain('Added 1 entry');
+    });
+
+    it('chooses a file of one line; a file of blank lines only: blank lines add nothing and say No entries in the file', async () => {
+      const user = userEvent.setup();
+      renderPanel({ initialSet: setOf('Tina Fey') });
+      const before = hostSeen.set;
+      await user.upload(fileInput(), new File(['\n   \n\t\n'], 'blank.txt'));
+      await until(() => expect(toastTexts()).toContain('No entries in the file'));
+      expect(inSet()).toEqual(['Tina Fey']);
+      expect(hostSeen.set).toBe(before);
+      expect(toastTexts().filter((t) => /^Added/.test(t))).toEqual([]);
+    });
+
+    it('chooses a file larger than 1,048,576 bytes: nothing is added and it says File too large (max 1MB)', async () => {
+      const user = userEvent.setup();
+      renderPanel();
+      await user.upload(fileInput(), new File([' '.repeat(1048577)], 'big.txt'));
+      await until(() => expect(toastTexts()).toContain('File too large (max 1MB)'));
+      await sleep(100);
+      expect(inSet()).toEqual([]);
+      expect(toastTexts().filter((t) => /^Added/.test(t))).toEqual([]);
+    });
+
+    it('chooses a file larger than 1,048,576 bytes: a file of exactly 1,048,576 bytes is read', async () => {
+      const user = userEvent.setup();
+      renderPanel();
+      const head = 'Tina Fey\n';
+      await user.upload(fileInput(), new File([head + ' '.repeat(1048576 - head.length)], 'edge.txt'));
+      await until(() => expect(inSet()).toEqual(['Tina Fey']));
+      expect(toastTexts()).not.toContain('File too large (max 1MB)');
+      expect(toastTexts()).toContain('Added 1 entry');
+    });
+  });
+
+  it('has a box holding only blanks: Add is disabled', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    expect(addBtn()).toBeDisabled();
+    fireEvent.change(box(), { target: { value: '   \n\t \n  ' } });
+    expect(addBtn()).toBeDisabled();
+    fireEvent.change(box(), { target: { value: '   \n x \n' } });
+    expect(addBtn()).toBeEnabled();
+    await user.click(addBtn());
+    expect(inSet()).toEqual(['x']);
+    expect(addBtn()).toBeDisabled();
+  });
+
+  it('adds a line equal to the text of an entry already in the set: a second row, which the report calls already in the list', async () => {
+    const user = userEvent.setup();
+    reports = routeReport((body) => reportFor(body, { statuses: { 1: 'duplicate' } }));
+    renderPanel({ initialSet: setOf('Tina Fey') });
+    await answered();
+    await addText(user, 'Tina Fey');
+    expect(inSet()).toEqual(['Tina Fey', 'Tina Fey']);
+    await until(() => expect(textsOf(reports[reports.length - 1].body)).toEqual(['Tina Fey', 'Tina Fey']));
+    await answered();
+    const rows = Array.from(document.querySelectorAll('.theme-set .theme-entry'));
+    expect(rows.map(statusOf)).toEqual(['no partner', 'already in the list']);
+  });
+
+  it('changes the placeable list while a placement request is out: the late placement answer is not shown, and no success toast shows', async () => {
+    const user = userEvent.setup();
+    const gateP = deferred();
+    const gateR = deferred();
+    placements = routePlacements(async (body) => {
+      await gateP.promise;
+      return { suggestions: suggestionsFor(body.theme_words) };
+    });
+    reports = routeReport(async (body, n) => {
+      if (n === 1) await gateR.promise;
+      return reportFor(body);
+    });
+    renderPanel();
+    await addText(user, 'Tina Fey\nAmy Poehler');
+    await answered();
+    await until(() => expect(findBtn()).toBeEnabled());
+    await user.click(findBtn());
+    await until(() => expect(placements).toHaveLength(1)); // asked for TINAFEY, AMYPOEHLER; held
+    await press(user, 'Tina Fey', 'Set aside');
+    await until(() => expect(reports).toHaveLength(2)); // the report for the change is held
+    expect(suggestionWords()).toEqual([]);
+    gateR.resolve();
+    await answered(); // the placeable list is now AMYPOEHLER alone
+    expect(suggestionWords()).toEqual([]);
+    gateP.resolve(); // only now does the placement answer for the old list arrive
+    await sleep(300);
+    expect(suggestionWords()).toEqual([]);
+    expect(document.querySelector('.suggestions-section')).toBeNull();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toastTexts().filter((t) => /Found placement suggestions/.test(t))).toEqual([]);
+    await until(() => expect(findBtn()).toBeEnabled());
+  });
+
+  it('sets every entry aside: the summary reads 0 in the set', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await addText(user, 'Tina Fey\nAmy Poehler');
+    await answered();
+    await press(user, 'Tina Fey', 'Set aside');
+    await press(user, 'Amy Poehler', 'Set aside');
+    expect(inSet()).toEqual([]);
+    expect(asideTexts()).toEqual(['Tina Fey', 'Amy Poehler']);
+    await until(() => expect(summary()?.textContent).toBe('0 in the set'));
+  });
+
+  it('has entries of lengths 7, 10 and 10, one without a partner: the summary reads 3 in the set · 1×7, 2×10 · 1 without a partner', async () => {
+    reports = routeReport((body) =>
+      reportFor(body, { statuses: { 'Amy Poehler': 'paired', 'Seth Meyers': 'paired' } })
+    );
+    renderPanel({ initialSet: setOf('Tina Fey', 'Amy Poehler', 'Seth Meyers') });
+    await until(() => expect(summary()?.textContent).toBe('3 in the set · 1×7, 2×10 · 1 without a partner'));
+  });
+
+  describe('gets a failed report or placement request with an empty message', () => {
+    it('gets a failed report or placement request with an empty message: the report line reads The theme report failed', async () => {
+      reports = routeReport(() => new HttpResponse(null, { status: 500 }));
+      renderPanel({ initialSet: setOf('Tina Fey') });
+      await until(() => expect(reportError()).not.toBeNull());
+      expect(reportError().textContent).toBe('The theme report failed');
+      expect(reportError().textContent).not.toMatch(/HTTP_/);
+    });
+
+    it('gets a failed report or placement request with an empty message: the placement line reads Placement suggestions failed, with no toast', async () => {
+      placements = routePlacements(() => new HttpResponse(null, { status: 500 }));
+      renderPanel({ initialSet: setOf('Tina Fey') });
+      await until(() => expect(placementError()).not.toBeNull());
+      expect(placementError().textContent).toBe('Placement suggestions failed');
+      expect(toast).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('opens a document whose first report gives no placeable entry, then adds one', () => {
+    it('opens a document whose first report gives no placeable entry, then adds one: every entry too long, then a placeable one: no placement request until Find placements', async () => {
+      const user = userEvent.setup();
+      reports = routeReport((body) => reportFor(body, { statuses: { [LONG]: 'too_long' } }));
+      renderPanel({ initialSet: setOf(LONG) });
+      await answered();
+      await addText(user, 'Tina Fey');
+      await until(() => expect(reports).toHaveLength(2));
+      await answered();
+      await until(() => expect(findBtn()).toBeEnabled());
+      await sleep(700);
+      expect(placements).toHaveLength(0);
+      await user.click(findBtn());
+      await until(() => expect(placements).toHaveLength(1));
+      expect(placements[0].body.theme_words).toEqual(['TINAFEY']);
+    });
+
+    it('opens a document whose first report gives no placeable entry, then adds one: a first report that fails: no placement request', async () => {
+      const user = userEvent.setup();
+      reports = routeReport((body, n) =>
+        n === 0 ? new HttpResponse(null, { status: 500 }) : reportFor(body)
+      );
+      renderPanel({ initialSet: setOf('Tina Fey') });
+      await until(() => expect(reportError()).not.toBeNull());
+      await addText(user, 'Amy Poehler');
+      await until(() => expect(reports).toHaveLength(2));
+      await answered();
+      await sleep(700);
+      expect(placements).toHaveLength(0);
+      await until(() => expect(findBtn()).toBeEnabled());
+    });
+
+    it('opens a document whose first report gives no placeable entry, then adds one: a first report that is dropped: no placement request', async () => {
+      const user = userEvent.setup();
+      const gate0 = deferred();
+      const gate1 = deferred();
+      reports = routeReport(async (body, n) => {
+        if (n === 0) await gate0.promise;
+        if (n === 1) await gate1.promise;
+        return reportFor(body);
+      });
+      renderPanel({ initialSet: setOf('Tina Fey') });
+      await until(() => expect(reports).toHaveLength(1)); // the first report is out
+      await addText(user, 'Amy Poehler');
+      await until(() => expect(reports).toHaveLength(2)); // the second is out, the first not answered
+      gate0.resolve(); // the first answers for entries that are no longer on screen
+      await sleep(150);
+      gate1.resolve(); // the second answers with a placeable list that is not empty
+      await answered();
+      await sleep(700);
+      expect(placements).toHaveLength(0);
+      await until(() => expect(findBtn()).toBeEnabled());
+    });
+  });
+
+  it('a replaced document (docEpoch changes) that holds a set gets one unasked fetch for the new set', async () => {
+    renderPanel({ initialSet: setOf('Tina Fey') });
+    await until(() => expect(placements).toHaveLength(1));
+    expect(placements[0].body.theme_words).toEqual(['TINAFEY']);
+    act(() => hostSeen.replaceDocument(setOf('Amy Poehler')));
+    await until(() => expect(placements).toHaveLength(2));
+    expect(placements[1].body.theme_words).toEqual(['AMYPOEHLER']);
+    await until(() => expect(suggestionWords()).toEqual(['AMYPOEHLER']));
+    await sleep(700);
+    expect(placements).toHaveLength(2);
+  });
+
+  it('has a fill running: every control Decision 33 names is disabled, Find placements is not', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderPanel();
+    await addText(user, 'Tina Fey\nAmy Poehler');
+    await answered();
+    await press(user, 'Amy Poehler', 'Set aside');
+    await answered();
+    await until(() => expect(findBtn()).toBeEnabled());
+    fireEvent.change(box(), { target: { value: 'Seth Meyers' } }); // so that Add would be enabled
+    const controls = () => [
+      box(),
+      addBtn(),
+      fromFileBtn(),
+      fileInput(),
+      titleBox(),
+      within(row('Tina Fey')).getByRole('button', { name: 'Revealer' }),
+      within(row('Tina Fey')).getByRole('button', { name: 'Centre' }),
+      within(row('Tina Fey')).getByRole('button', { name: 'Set aside' }),
+      within(row('Tina Fey')).getByRole('button', { name: 'Remove' }),
+      within(row('Amy Poehler')).getByRole('button', { name: 'Bring back' }),
+      within(row('Amy Poehler')).getByRole('button', { name: 'Remove' }),
+    ];
+    expect(controls()).toHaveLength(11);
+    controls().forEach((c) => expect(c).toBeEnabled());
+    // the same host, paused: its state is kept
+    rerender(ui(GRID, { editingPaused: true }));
+    expect(inSet()).toEqual(['Tina Fey']);
+    expect(asideTexts()).toEqual(['Amy Poehler']);
+    expect(box()).toHaveValue('Seth Meyers');
+    controls().forEach((c) => expect(c).toBeDisabled());
+    expect(findBtn()).toBeEnabled();
   });
 });
 
