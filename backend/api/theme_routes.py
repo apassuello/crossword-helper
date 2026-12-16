@@ -1,7 +1,7 @@
 """
 Theme word API routes.
 
-Handles theme word uploads, placement suggestions, validation, and the theme report.
+Handles placement suggestions, validation, and the theme report.
 """
 
 import logging
@@ -20,105 +20,6 @@ logger = logging.getLogger(__name__)
 theme_api = Blueprint("theme", __name__)
 
 cli_adapter = get_adapter()
-
-
-def _skipped_line_warning(line):
-    """Warning text for an upload line that is not purely alphabetic."""
-    reasons = []
-    if any(c.isspace() for c in line):
-        reasons.append("a space")
-    if "-" in line:
-        reasons.append("a hyphen")
-    has_digit = any(c.isdigit() for c in line)
-    if has_digit:
-        reasons.append("a digit")
-    if any(not (c.isalpha() or c.isspace() or c == "-" or c.isdigit()) for c in line):
-        reasons.append("other characters")
-
-    if len(reasons) == 1:
-        joined = reasons[0]
-    else:
-        joined = ", ".join(reasons[:-1]) + " and " + reasons[-1]
-
-    text = f"{line}: skipped (contains {joined}"
-    hint = "".join(c for c in line if c.isalpha())
-    if hint and not has_digit:
-        text += f"; write {hint}"
-    return text + ")"
-
-
-@theme_api.route("/theme/upload", methods=["POST"])
-def upload_theme_words():
-    """
-    POST /api/theme/upload
-
-    Upload theme words from file content.
-
-    Request:
-    {
-        "content": "WORD1\\nWORD2\\nWORD3",
-        "grid_size": 15
-    }
-
-    Lines that are not purely alphabetic are left out of "words" and reported
-    in "validation.warnings", e.g. "ICE CREAM: skipped (contains a space;
-    write ICECREAM)".
-
-    Response:
-    {
-        "words": ["WORD1", "WORD2", "WORD3"],
-        "count": 3,
-        "validation": {
-            "valid": true,
-            "errors": [],
-            "warnings": []
-        }
-    }
-    """
-    try:
-        data = request.get_json()
-
-        if not data or "content" not in data:
-            return jsonify({"error": "Missing content"}), 400
-
-        grid_size = data.get("grid_size", 15)
-
-        # Parse words from content
-        lines = data["content"].split("\n")
-        words = [line.strip().upper() for line in lines if line.strip()]
-
-        # Remove duplicates while preserving order
-        seen = set()
-        unique_words = []
-        skipped = []
-        for word in words:
-            if word in seen:
-                continue
-            seen.add(word)
-            if word.isalpha():
-                unique_words.append(word)
-            else:
-                skipped.append(_skipped_line_warning(word))
-
-        # Validate words
-        placer = ThemePlacer(grid_size)
-        validation = placer.validate_theme_words(unique_words)
-        validation["warnings"] = skipped + list(validation["warnings"])
-
-        return (
-            jsonify(
-                {
-                    "words": unique_words,
-                    "count": len(unique_words),
-                    "validation": validation,
-                }
-            ),
-            200,
-        )
-
-    except Exception as e:
-        logger.error(f"Error uploading theme words: {e}", exc_info=True)
-        return handle_error("INTERNAL_ERROR", str(e), 500)
 
 
 @theme_api.route("/theme/suggest-placements", methods=["POST"])

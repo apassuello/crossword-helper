@@ -128,12 +128,12 @@ export function routePlacements(
   return calls;
 }
 
-/** What the real route answers for a list of more than 50 words (backend/api/theme_routes.py). */
+/** What the placement route answers for a list of more than 50 words (backend/api/theme_routes.py). */
 export const refusedPlacement = () =>
   HttpResponse.json(
     {
       error: 'Invalid theme words',
-      validation: { valid: false, errors: ['Too many theme words (max 50)'], warnings: [] },
+      validation: { valid: false, errors: ['Too many theme words: 51 (maximum 50)'], warnings: [] },
     },
     { status: 400 }
   );
