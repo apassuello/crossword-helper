@@ -73,17 +73,19 @@ than the grid needs if you like: you choose later which ones to place.</p>
 <p>Type or paste into the box, one entry per line, and click <code>Add</code>. Each line that has something on it becomes one
 entry, after the entries already there. The blanks at the ends of the line are dropped and the rest is kept as
 you typed it, spaces included: <code>Tina Fey</code> stays <code>Tina Fey</code>. A repeat is added too; step 3 shows how it reads.
-<code>Add</code> empties the box, and it is greyed out while the box has no text.</p>
+<code>Add</code> empties the box, and it is greyed out while the box has no text, or only blanks and empty lines.</p>
 <p><code>From file</code> adds the lines of a text file in the same way. A message says <code>Added 4 entries</code> (<code>Added 1 entry</code> for
 one). A file with no line to add changes nothing and says <code>No entries in the file</code>. A file of more than 1 MB is
 refused with <code>File too large (max 1MB)</code>.</p>
 <h3 id="3-read-the-rows">3. Read the rows</h3>
 <p>Each entry is a row. It shows the text as you typed it, then the grid form, the length and a status, and the
 controls <code>Revealer</code>, <code>Centre</code>, <code>Set aside</code> and <code>Remove</code>.</p>
-<p>The grid form is what would go into the grid: capitals and letters only. Accents are dropped, so <code>Café Noir</code> is
-<code>CAFENOIR</code>. Spaces, punctuation and digits are dropped too: <code>The 39 Steps</code> is <code>THESTEPS</code> and <code>ROUTE 66</code> is
+<p>The grid form is what would go into the grid: capitals and letters only. An accented letter becomes its plain
+letter, so <code>Café Noir</code> is <code>CAFENOIR</code>. A letter that has no plain form, such as <code>Æ</code> or <code>Ø</code>, stays as it is: <code>Æon Flux</code>
+is <code>ÆONFLUX</code>. Spaces, punctuation and digits are dropped too: <code>The 39 Steps</code> is <code>THESTEPS</code> and <code>ROUTE 66</code> is
 <code>ROUTE</code>. A number has to be spelled out, as <code>ROUTESIXTYSIX</code>. The text of an entry cannot be edited in its row: to
-correct one, <code>Remove</code> it and add it again. The new entry goes to the end of the list.</p>
+correct one, <code>Remove</code> it and add it again. The new entry goes to the end of the list and has no marks, so put
+them on again.</p>
 <p>The summary line reads, for example, <code>4 in the set · 2×5, 1×8, 1×9 · 2 without a partner</code>: how many entries are in
 the set, how many of each length (<code>2×5</code> is two entries of five letters), and how many have no partner. Entries
 set aside are not counted. The lengths count only entries that read <code>pairs</code> or <code>no partner</code>. A part with nothing
@@ -159,7 +161,9 @@ does not fit</code>. The others stay in the list and are left out. The button is
 until the app has checked the entries. At most 50 entries can go at once: with more, the line <code>Invalid theme words</code>
 shows under the button and says nothing else. Set some aside or remove them.</p>
 <p>When you open the Theme tool on a grid that has entries, the suggestions are found without a click, once each time
-you open it. Entries you add to a grid that had none need <code>Find placements</code>.</p>
+you open it, provided at least one entry is one that <code>Find placements</code> takes. If every entry is set aside, too
+short, too long or a repeat, nothing is found, and <code>Find placements</code> is needed later. Entries you add to a grid
+that had none need <code>Find placements</code>.</p>
 <p>After a change to the entries, the suggestions are hidden for a moment while the app checks them again. They come
 back if the entries that placement takes are the same as before. If you added, removed, set aside or brought back
 one that placement takes, they are dropped and <code>Find placements</code> shows again. A change to the title alone leaves

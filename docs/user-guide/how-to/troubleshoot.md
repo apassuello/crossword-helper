@@ -86,10 +86,11 @@ grid as it is. Clear the squares that are in its way, or choose another entry.
 
 ### The grid form of an entry is not what I typed
 
-The grid form keeps capitals and letters only: spaces, punctuation and digits are dropped and accents are removed.
+The grid form keeps capitals and letters only: spaces, punctuation and digits are dropped, an accented letter becomes its plain letter, and a letter with no plain
+form, such as `Æ` or `Ø`, stays as it is.
 `The 39 Steps` becomes `THESTEPS` and `ROUTE 66` becomes `ROUTE`, which is shorter than you meant and may read
-`no partner` or `shorter than 3`. To use the number, `Remove` the entry and add it again with the number spelled out, `ROUTE SIXTY SIX`: its grid form
-is `ROUTESIXTYSIX`, and the new entry goes to the end of the list.
+`no partner` or `shorter than 3`. To use the number, `Remove` the entry and add it again with the number spelled out, `ROUTE SIXTY SIX`: its
+grid form is `ROUTESIXTYSIX`. The new entry goes to the end of the list and has no marks, so put them on again.
 
 ### `Find placements` shows the line `Invalid theme words`
 
