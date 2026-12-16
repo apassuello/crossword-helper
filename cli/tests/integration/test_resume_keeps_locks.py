@@ -53,6 +53,13 @@ def spin_rows() -> list:
     ]
 
 
+def finishable_rows() -> list:
+    """XQZ typed, an open 3-cell row 2 and an open 4-cell row 4: repair finishes at once on SPIN_WORDS,
+    so a guard run that only needs a resumed fill to end does not spin for its whole timeout."""
+    blank = ["#"] * 9
+    return [_row("XQZ"), blank[:], _row("..."), blank[:], _row("...."), blank[:], blank[:], blank[:], blank[:]]
+
+
 def write_spin_grid(path: Path, locked=None, rows=None) -> Path:
     data = {"size": 9, "grid": rows or spin_rows()}
     data["locked"] = XQZ_CELLS if locked is None else locked
@@ -174,11 +181,11 @@ def _grid_with_xqz(locked: bool, rows=None) -> Grid:
     return grid
 
 
-# --- T1, T4 ----------------------------------------------------------------------------
+# --- two pauses, two resumes ----------------------------------------------------------
 
 
 def test_xqz_stays_locked_through_pause_resume_pause_resume(tmp_path):
-    """T1 [R1 R2 R3]: fill -> pause -> `fill --resume` (pause) -> `resume` (finish).
+    """Fill -> pause -> `fill --resume` (pause) -> `resume` (finish).
 
     After each stage XQZ is still on row 0; both paused states list exactly the three XQZ
     cells (not the LAMB or row 8 letters). The final `-o` file carries no locks."""
@@ -196,7 +203,7 @@ def test_xqz_stays_locked_through_pause_resume_pause_resume(tmp_path):
     assert row_text(grid_dict["grid"], 0)[:3] == "XQZ"
     assert grid_dict.get("locked") == XQZ_CELLS
 
-    # Stage 2: `fill --resume`, paused again. The resume wins over the grid file's own lock key.
+    # Stage 2: `fill --resume`, paused again.
     resume_args = [
         "fill",
         "--resume",
@@ -247,15 +254,15 @@ def test_xqz_stays_locked_through_pause_resume_pause_resume(tmp_path):
     assert out.get("paused") is not True, out
     written = json.loads(final_out.read_text())
     assert row_text(written["grid"], 0)[:3] == "XQZ"
-    # R6: the output file carries no locks.
+    # The output file carries no locks.
     assert "locked" not in written
 
 
-# --- T2 --------------------------------------------------------------------------------
+# --- --no-lock-filled -----------------------------------------------------------------
 
 
 def test_no_lock_filled_run_records_an_empty_lock_set(tmp_path):
-    """T2a [R3]: a `--no-lock-filled` run records `"locked": []`, not every letter."""
+    """A `--no-lock-filled` run records `"locked": []`, not every letter."""
     words = write_spin_words(tmp_path / "words.txt")
     grid_file = write_spin_grid(tmp_path / "grid.json")
     state_dir, flags_dir = tmp_path / "state", tmp_path / "flags"
@@ -270,10 +277,10 @@ def test_no_lock_filled_run_records_an_empty_lock_set(tmp_path):
 
 
 def test_unlocked_xqz_is_still_swapped_after_resume(tmp_path):
-    """T2b [R3] guard: a state written from a grid holding XQZ with an empty lock set, resumed, loses
-    XQZ. Cannot follow from T2a, whose first run swaps XQZ itself before the pause."""
+    """Guard: A state written from a grid holding XQZ with an empty lock set, resumed, loses
+    XQZ. The test above cannot show this: its first run swaps XQZ itself before the pause."""
     words = write_spin_words(tmp_path / "words.txt")
-    state_file = _degenerate_state(tmp_path, "t2b", _grid_with_xqz(locked=False), words)
+    state_file = _degenerate_state(tmp_path, "t2b", _grid_with_xqz(locked=False, rows=finishable_rows()), words)
     final_out = tmp_path / "final.json"
     code, out, err = run_to_end(
         [
@@ -298,11 +305,11 @@ def test_unlocked_xqz_is_still_swapped_after_resume(tmp_path):
     assert row_text(json.loads(final_out.read_text())["grid"], 0)[:3] != "XQZ"
 
 
-# --- T3 --------------------------------------------------------------------------------
+# --- a state saved without locks ------------------------------------------------------
 
 
 def test_state_without_a_locked_key_behaves_as_before(tmp_path):
-    """T3 [R4] guard: take a paused state, delete its `"locked"` key, resume: XQZ is swapped and
+    """Guard: Take a paused state, delete its `"locked"` key, resume: XQZ is swapped and
     the run exits 0. A state saved before the fix loads and behaves as it did."""
     words = write_spin_words(tmp_path / "words.txt")
     grid_file = write_spin_grid(tmp_path / "grid.json")
@@ -342,15 +349,15 @@ def test_state_without_a_locked_key_behaves_as_before(tmp_path):
     assert row_text(json.loads(final_out.read_text())["grid"], 0)[:3] != "XQZ"
 
 
-# --- T4 --------------------------------------------------------------------------------
+# --- red cells and output files -------------------------------------------------------
 
 
 def test_fill_resume_keeps_red_cell_lists_empty_and_writes_no_locks(tmp_path):
-    """T4 [R6] guard: a finished `fill --resume` reports `stuck_cells`, `off_list_cells` and
+    """Guard: A finished `fill --resume` reports `stuck_cells`, `off_list_cells` and
     `blocked_cells` as `[]` and its `-o` file has no `"locked"` key. Expected to pass at base; it
     must still pass once the locked-letter postcondition also covers `--resume`."""
     words = write_spin_words(tmp_path / "words.txt")
-    state_file = _degenerate_state(tmp_path, "t4", _grid_with_xqz(locked=True), words)
+    state_file = _degenerate_state(tmp_path, "t4", _grid_with_xqz(locked=True, rows=finishable_rows()), words)
     final_out = tmp_path / "final.json"
     code, out, err = run_to_end(
         [
@@ -379,7 +386,7 @@ def test_fill_resume_keeps_red_cell_lists_empty_and_writes_no_locks(tmp_path):
     assert "locked" not in json.loads(final_out.read_text())
 
 
-# --- T5 --------------------------------------------------------------------------------
+# --- every other engine's saved list --------------------------------------------------
 
 BLOCK_ALGORITHMS = ["beam", "hybrid"]
 CSP_ALGORITHMS = ["trie", "regex"]
@@ -405,7 +412,7 @@ def _typed_pause_grid(path: Path, algorithm: str) -> tuple:
 @pytest.mark.slow
 @pytest.mark.parametrize("algorithm", BLOCK_ALGORITHMS + CSP_ALGORITHMS)
 def test_paused_state_lists_exactly_the_typed_cells(tmp_path, algorithm):
-    """T5 [R1]: a real paused beam, hybrid, trie or regex run writes a state whose `"locked"` list is
+    """A real paused beam, hybrid, trie or regex run writes a state whose `"locked"` list is
     exactly the typed cells (the letters the solver placed are not listed)."""
     grid_file, typed = _typed_pause_grid(tmp_path / "grid.json", algorithm)
     state_dir, flags_dir = tmp_path / "state", tmp_path / "flags"
@@ -435,11 +442,11 @@ def test_paused_state_lists_exactly_the_typed_cells(tmp_path, algorithm):
     assert state_grid_dict(state_dir / f"{task_id}.json.gz").get("locked") == typed
 
 
-# --- T6 --------------------------------------------------------------------------------
+# --- theme entries --------------------------------------------------------------------
 
 
 def test_theme_entry_cells_are_in_the_paused_lock_list(tmp_path):
-    """T6 [R1]: a run with `--theme-entries` under repair also records the theme word's cells, which
+    """A run with `--theme-entries` under repair also records the theme word's cells, which
     the solver locks itself."""
     words = write_spin_words(tmp_path / "words.txt")
     grid_file = write_spin_grid(tmp_path / "grid.json")
@@ -453,12 +460,12 @@ def test_theme_entry_cells_are_in_the_paused_lock_list(tmp_path):
     assert locked == XQZ_CELLS + [[8, 0], [8, 1], [8, 2]]
 
 
-# --- T7 --------------------------------------------------------------------------------
+# --- hybrid's repair phase ------------------------------------------------------------
 
 
 @pytest.mark.slow
 def test_hybrid_resume_keeps_a_locked_word_through_its_repair_phase(tmp_path):
-    """T7 [R1]: a hybrid state written by `_save_degenerate_pause_state` with XQZ locked, resumed
+    """A hybrid state written by `_save_degenerate_pause_state` with XQZ locked, resumed
     with `-t 30` on a grid whose beam phase cannot succeed, so the repair phase runs: XQZ is kept.
 
     Row 6 is six open cells and the word list has no six-letter word, so no beam can fill it. With
