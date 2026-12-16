@@ -1,8 +1,8 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.4.4** · Claude with Arthur Passuello · 2026-12-16 · status: proposed by Claude, except where the
+**Version 0.4.5** · Claude with Arthur Passuello · 2026-12-16 · status: proposed by Claude, except where the
 owner's words are quoted; the choices of sections 3 and 4, the numbers of section 5 with its two
-warning-only rules, and the six choices A to F of section 6, are ruled by him.
+warning-only rules, and the choices A to M of section 6, are ruled by him.
 Covers slices 1 to 4. Each later slice is added here, and reviewed, before its tasks are written.
 
 ---
@@ -587,8 +587,8 @@ written unless the owner says otherwise.
   entries in the file`.
 - A failed report or placement request whose message is empty shows `The theme report failed` or `Placement
   suggestions failed`.
-- Added in 0.4.1, from Task 10's worker report (2026-12-14). The first is Claude's default, shown to the owner and
-  not ruled; the owner ruled the other three as written (section 6.6, rows G, I and J):
+- Added in 0.4.1, from Task 10's worker report (2026-12-14). The owner ruled all four as written (section 6.6, rows
+  K, G, I and J):
   - Between a change of the entries and the answer of the report asked for it, the placeable list is not
     known: suggestions on screen are hidden and "Find placements" is disabled. When that report answers, the
     suggestions show again if the placeable list equals the one they were asked for; otherwise they are
@@ -606,7 +606,7 @@ written unless the owner says otherwise.
 - Added in 0.4.3, from Task 10's report (2026-12-16), built so and not ruled: a placement answer that arrives while a
   report is awaited is dropped, even when the report then gives the same placeable list, and "Find placements" asks
   again. It beats holding the answer until the report, which would spare that press and needs its own test.
-- Added in 0.4.4, from the branch review (2026-12-16), not ruled:
+- Added in 0.4.4, from the branch review (2026-12-16). The owner ruled both as written (section 6.6, rows L and M):
   - While Apply All runs, the controls Decision 33 names are disabled, as while a fill runs, and they come back when the
     run ends. The run places the list it started with, so an entry removed or set aside during it would be placed and
     locked all the same. It beats checking each word against the set just before it is placed, under which the list, the
@@ -743,8 +743,7 @@ answered on 2026-12-14 at 17:03: "4. A".
 
 Put to the owner on 2026-12-14, and again on 2026-12-16 with a drawing of the panel, each with what shows on screen.
 The owner answered on 2026-12-16 at 08:20: "2. approved", "3. approved", "4. approved", "5. approved". There was no answer to
-number 1, what the suggestions on screen do while a report is awaited: that stays Claude's default (6.2's `[?]`
-block).
+number 1, what the suggestions on screen do while a report is awaited; it is row K below.
 
 | | Matter | Ruled, as proposed | What it beat |
 |---|---|---|---|
@@ -752,6 +751,18 @@ block).
 | H | "Find placements" while a fill runs | It stays usable: Decision 33's list is the whole list | Disabling it with the other controls |
 | I | What shows above the list when the report has failed | The line with the message alone, no summary line | `Checking…` beside the message |
 | J | A failed refetch of the placements after a grid change | A line in the placement block and no toast, as ruling E says of the others | Today's toast, for this one case |
+
+Put to the owner on 2026-12-16 at 12:36 with three screenshots of the running panel, each as built, with what it
+would cost to change K. He answered at 12:43: "it's all good."
+
+| | Matter | Ruled, as built | What it beat |
+|---|---|---|---|
+| K | The suggestions on screen while a report is awaited | They are hidden, and show again when the list that placement takes is the same (6.2's `[?]` block) | The suggestions kept on screen, greyed out (`docs/out-of-scope/theme-suggestions-greyed-while-checking.md`) |
+| L | The set while Apply All runs | Its controls are disabled until the run ends (6.2's `[?]` block) | A set that can be changed during the run (`docs/out-of-scope/theme-set-edited-during-apply-all.md`) |
+| M | What a refused placement list says | The route's message with its first reason (6.2's `[?]` block) | `Invalid theme words` alone |
+
+In the same answer he accepted two changes of style: the panel's heading is white on its coloured bar, and the
+disabled "Find placements" is dark grey on light grey.
 
 Everything else in sections 6.2 to 6.4 is Claude's default and not ruled. He saw the first sketch and one
 paragraph. The rules added in draft 0.3 to answer the review (the marks of a set-aside entry, what shows
@@ -762,6 +773,8 @@ shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sectio
 
 ## 7. Changelog
 
+- **0.4.5** (2026-12-16, Claude). Section 6.6: the owner's rulings K, L and M on defaults of 0.4.1 and 0.4.4, and two
+  changes of style. No other behaviour changes.
 - **0.4.4** (2026-12-16, Claude). Section 6.2's `[?]` block, from the branch review: the set's controls are disabled
   while Apply All runs, and the placement route's refusal gives its first reason.
 - **0.4.3** (2026-12-16, Claude). Section 6.2's `[?]` block: a placement answer that arrives while a report is awaited

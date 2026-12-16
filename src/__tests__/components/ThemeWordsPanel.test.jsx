@@ -1248,6 +1248,10 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       expect(summary(toast.success)).toEqual([]);
       expect(summary(toast.error)).toEqual([]);
       expect(toast.dismiss).toHaveBeenCalledWith('apply-all'); // the loading toast does not linger
+      // the run is over, so the set can be changed again
+      const removes = screen.getAllByRole('button', { name: 'Remove' });
+      expect(removes).toHaveLength(3);
+      removes.forEach((b) => expect(b).toBeEnabled());
     });
 
     it('a host that returns undefined is a drop: no Applied toast', async () => {
