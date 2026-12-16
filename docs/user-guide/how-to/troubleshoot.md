@@ -92,9 +92,10 @@ form, such as `Æ` or `Ø`, stays as it is.
 `no partner` or `shorter than 3`. To use the number, `Remove` the entry and add it again with the number spelled out, `ROUTE SIXTY SIX`: its
 grid form is `ROUTESIXTYSIX`. The new entry goes to the end of the list and has no marks, so put them on again.
 
-### `Find placements` shows the line `Invalid theme words`
+### `Find placements` shows a line starting `Invalid theme words:`
 
-More than 50 entries are going to placement, and the line does not say so. Set some aside, or remove them, until
+The line ends with the reason. `Too many theme words: 51 (maximum 50)` gives the number of entries going to
+placement, 51 here. Set some aside, or remove them, until
 the entries that read `pairs`, `no partner`, `centre, fits` or `centre, does not fit` number 50 or fewer, then
 click `Find placements` again.
 

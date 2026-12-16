@@ -103,8 +103,8 @@ with none. ([Save, reopen and recover your work](save-open-and-recover.md).)
 
 `Find placements` asks for suggestions for the entries that read `pairs`, `no partner`, `centre, fits` or `centre,
 does not fit`. The others stay in the list and are left out. The button is greyed out when there are none, and
-until the app has checked the entries. At most 50 entries can go at once: with more, the line `Invalid theme words`
-shows under the button and says nothing else. Set some aside or remove them.
+until the app has checked the entries. At most 50 entries can go at once: with 51, the line `Invalid theme words: Too
+many theme words: 51 (maximum 50)` shows under the button. Set some aside or remove them.
 
 When you open the Theme tool on a grid that has entries, the suggestions are found without a click, once each time
 you open it, provided at least one entry is one that `Find placements` takes. If every entry is set aside, too
@@ -127,7 +127,7 @@ Hovering over a suggestion does not change the grid. Click `✓ Apply This Place
 To place everything at once, click `Apply All Best Placements`. It applies each word's best suggestion in
 turn and skips a word that has no valid placement, whose best placement conflicts with something already in
 the grid, or that is already locked in its best placement (`already on grid`); the skipped words are listed with
-the reason.
+the reason. While it runs, the title, the box and the buttons of the set are greyed out.
 
 Placing a word can add black squares to the grid, so the `Black` count may rise; the message after a placement
 says how many it added. Those black squares can leave an empty entry of 1 or 2 squares, which a finished grid may
