@@ -224,6 +224,10 @@ def _save_degenerate_pause_state(
     path: resume used to have no such save at all, so re-pausing a resumed
     repair, beam or hybrid fill reported paused and left nothing to resume (#124).
 
+    The grid is saved with its lock set (`"locked"` in `grid_dict`, `[]` when the run
+    locked nothing), so a resume locks the same cells again and the engine's own
+    letters stay changeable.
+
     Pause-flag lifecycle (#21.2): whoever durably writes the paused state clears
     the flag immediately afterwards -- here, after save_csp_state returns, never
     before it. Clearing earlier would consume the pause request while the state
@@ -237,7 +241,7 @@ def _save_degenerate_pause_state(
     from .fill.state_manager import CSPState
 
     degenerate = CSPState(
-        grid_dict=paused_grid.to_dict(),
+        grid_dict=paused_grid.to_dict(include_locks=True),
         domains={},
         constraints={},
         used_words=sorted(paused_grid.get_filled_words()),
@@ -873,12 +877,10 @@ def fill(
     # discriminator for DD3: non-empty domains → exact-position CSP resume; empty
     # domains → degenerate re-seed of the requested engine.
     # DD4: the degenerate re-seed reconstructs the grid from grid_dict and runs the
-    # requested engine. It does NOT re-derive theme/user locks — Grid.to_dict does not
-    # persist locked_cells and Task 13's degenerate save records no theme_entries
-    # channel (reconciliation note 1), so M1 preserves grid structure + black squares
-    # only; repair may legitimately strip non-locked pre-filled cells. (Follow-up: if
-    # lock leakage matters, fix it in Task 13's save contract, not here.) metadata is
-    # read on load only for its CARRIED_KEYS keys (Decision 6, clue-authoring spec 0.1.4,
+    # requested engine. The state's grid carries its locks ("locked" in grid_dict), so
+    # the cells locked in the original run are locked again; a state saved without that
+    # key resumes with none locked, and repair may then strip its pre-filled cells.
+    # metadata is read on load only for its CARRIED_KEYS keys (Decision 6, clue-authoring spec 0.1.4,
     # section 1, section 3.5; Decision 2, milestone-1 spec, section 3): the state is
     # authoritative for them, and a grid file given alongside --resume is not read for them.
     resume_csp_state = None
@@ -972,8 +974,8 @@ def fill(
 
         clues_carry = carry_clues(resume_metadata, {})
         grid = Grid.from_dict(resume_csp_state.grid_dict, strict_size=False)
-        input_letters = {}  # §2.1 last bullet: no input lock set on --resume
-        unlocked_letters = {}  # nor input unlocked letters (spec 0.2.30 §2.1, #75)
+        input_letters = input_lock_letters(grid)  # the state's locks, for the locked-letter postcondition
+        unlocked_letters = {}  # no input unlocked letters on --resume (spec 0.2.30 §2.1, #75)
     else:
         if not json_output:
             click.echo(f"Loading grid from {grid_file}...")
@@ -1669,7 +1671,8 @@ def fill(
             "off_list_cells": preflight_result.off_list_cells if preflight_result else [],
             "stuck_cells": stuck_cells(
                 result.grid,
-                input_letters.keys(),
+                # spec 0.2.31 §2.1: no red cells on --resume, though the state's locks are known
+                () if resume_state_file else input_letters.keys(),
                 result.problematic_slots,
                 preflight_result.index if preflight_result else stuck_index,
                 min_score,
