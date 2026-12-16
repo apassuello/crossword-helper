@@ -488,3 +488,102 @@ class TestMergeEdits:
 
         assert result.iteration_count == 42
         assert result.timestamp == "2026-03-24T12:00:00"
+
+
+# ---------------------------------------------------------------------------
+# Tests: the lock set a resumed state carries (R4, R5)
+# ---------------------------------------------------------------------------
+
+
+class TestMergeEditsLockedCells:
+    """merge_edits keeps the state's `"locked"` list in step with the user's edits.
+
+    The saved grid holds A and B locked at (0,0) and (0,1) and a solver letter C at (5,5).
+    The edited grid is what the web app sends: `Grid.to_dict()`, so no `"locked"` key.
+    Domains are empty so no pruning or validation runs; these tests are about the lock list."""
+
+    def setup_method(self):
+        self.merger = EditMerger()
+
+    @staticmethod
+    def _saved_dict(with_key=True):
+        grid = Grid(GRID_SIZE, validate_size=True)
+        grid.set_letter(0, 0, "A")
+        grid.set_letter(0, 1, "B")
+        grid.set_letter(5, 5, "C")
+        grid.locked_cells = {(0, 0), (0, 1)}
+        return grid.to_dict(include_locks=with_key)
+
+    @staticmethod
+    def _edited_dict(letters=None, erase=()):
+        """The saved grid's letters, with `letters` {(r, c): letter} typed and `erase` cells emptied."""
+        grid = Grid(GRID_SIZE, validate_size=True)
+        for (r, c), ch in {(0, 0): "A", (0, 1): "B", (5, 5): "C", **(letters or {})}.items():
+            if (r, c) not in erase:
+                grid.set_letter(r, c, ch)
+        return grid.to_dict()
+
+    def _merge(self, saved_dict, edited):
+        state = _make_csp_state(saved_dict, domains={})
+        return self.merger.merge_edits(state, edited)
+
+    @staticmethod
+    def _locked(result):
+        """The result's `"locked"` list sorted, or None when the key is missing."""
+        locked = result.grid_dict.get("locked")
+        return None if locked is None else sorted([r, c] for r, c in locked)
+
+    def test_no_change_keeps_the_saved_list(self):
+        """M1 [R5]: nothing edited, the same cells stay locked and the solver's C is not added."""
+        result = self._merge(self._saved_dict(), self._edited_dict())
+
+        assert self._locked(result) == [[0, 0], [0, 1]]
+
+    def test_a_locked_letter_replaced_stays_listed(self):
+        """M2 [R5]: the letter may change, the cell stays locked."""
+        result = self._merge(self._saved_dict(), self._edited_dict(letters={(0, 0): "Q"}))
+
+        assert self._locked(result) == [[0, 0], [0, 1]]
+
+    def test_a_locked_letter_erased_is_not_listed(self):
+        """M3 [R5]: an erased cell has no letter, and `Grid.from_dict` refuses a locked cell with none."""
+        result = self._merge(self._saved_dict(), self._edited_dict(erase={(0, 1)}))
+
+        assert self._locked(result) == [[0, 0]]
+        assert Grid.from_dict(result.grid_dict, strict_size=False).locked_cells == {(0, 0)}
+
+    def test_a_new_letter_typed_in_an_open_cell_is_listed(self):
+        """M4 [R5]: the user typed it, so it is locked."""
+        result = self._merge(self._saved_dict(), self._edited_dict(letters={(7, 7): "Z"}))
+
+        assert self._locked(result) == [[0, 0], [0, 1], [7, 7]]
+
+    def test_a_solver_letter_the_user_overwrote_is_listed(self):
+        """M4b [R5]: a cell whose edited letter differs from the saved one was typed by the user."""
+        result = self._merge(self._saved_dict(), self._edited_dict(letters={(5, 5): "X"}))
+
+        assert self._locked(result) == [[0, 0], [0, 1], [5, 5]]
+
+    def test_a_solver_letter_left_as_it_was_is_not_listed(self):
+        """M5 [R5]: the solver's C at (5,5) stays changeable."""
+        result = self._merge(self._saved_dict(), self._edited_dict(letters={(7, 7): "Z"}))
+
+        assert self._locked(result) == [[0, 0], [0, 1], [7, 7]]
+
+    def test_a_state_without_the_key_gets_none(self):
+        """M6 [R4] guard: a state saved before the fix has no `"locked"` key, and merging edits
+        into it, a typed letter included, does not add one."""
+        result = self._merge(self._saved_dict(with_key=False), self._edited_dict(letters={(7, 7): "Z"}))
+
+        assert "locked" not in result.grid_dict
+
+    def test_the_edited_grid_dict_is_not_mutated(self):
+        """M7 guard: merge_edits returns the list in its result and leaves its argument as it was."""
+        import copy
+
+        edited = self._edited_dict(letters={(7, 7): "Z"})
+        before = copy.deepcopy(edited)
+
+        self._merge(self._saved_dict(), edited)
+
+        assert edited == before
