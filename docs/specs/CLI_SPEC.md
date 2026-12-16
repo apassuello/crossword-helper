@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.3.0**
+**Version 3.3.1**
 
 ---
 
@@ -172,7 +172,7 @@ crossword fill [GRID_FILE] -w/--wordlists PATH [...] [OPTIONS]
 | `--wordlists`, `-w` | Path, multiple | required unless `--resume` state recorded its own | — |
 | `--timeout`, `-t` | int | `300` | Seconds. `repair` rejects values &lt;10; **`hybrid` rejects &lt;30**. Either exits `1` |
 | `--min-score` | int | `30` | 1–100 |
-| `--algorithm`, `-a` | Choice `regex`\|`trie`\|`beam`\|`repair`\|`hybrid` | **`repair`** | See note below |
+| `--algorithm`, `-a` | Choice `regex`\|`trie`\|`beam`\|`repair`\|`hybrid` | **`repair`**; with `--resume`, the algorithm recorded in the saved state | See note below |
 | `--beam-width` | int | `5` | Beam search / hybrid |
 | `--output`, `-o` | Path | overwrites `grid_file` | — |
 | `--allow-nonstandard` | flag | off | — |
@@ -192,7 +192,9 @@ crossword fill [GRID_FILE] -w/--wordlists PATH [...] [OPTIONS]
 
 **[NOTE]** The Click default for `--algorithm` is `repair`, not `hybrid`. A
 caller that omits `-a` believing it gets the "hybrid" behavior described in
-older documentation is silently running iterative repair instead.
+older documentation is silently running iterative repair instead. With
+`--resume`, an omitted `-a` takes the algorithm recorded in the saved state, and
+`repair` only when there is no usable record (see the resolution note below).
 
 ```bash
 python -m cli.src.cli fill puzzle.json -w data/wordlists/comprehensive.txt -t 10 --min-score 30
@@ -208,21 +210,28 @@ uses). `<id>`, `<id>.json` and `<id>.json.gz` are all accepted. `-w` wins for
 wordlists, falling back to the paths recorded in the saved state. A pause of a
 current beam, repair or hybrid run is saved by `_save_degenerate_pause_state` as
 a CSP envelope with empty domains (#124), so both commands accept it and both
-re-seed a fresh fill from the saved grid. The two commands then decide differently
-in three ways:
+re-seed a fresh fill from the saved grid.
+
+With `-a` omitted, both take the algorithm recorded in the state
+(`metadata["algorithm"]`); an explicit `-a` wins in both (#163). `fill` tells an
+omitted `-a` from an explicit one by Click's parameter source, so `-a repair` given
+explicitly still overrides a recorded `beam`. Where the record is missing, the two
+fall back differently: `resume` to `trie` for a CSP state, `fill --resume` to its own
+default, `repair` (a record that is not one of `fill`'s algorithms counts as missing).
+The two commands then decide differently in two ways:
 
 - *Which state resumes at its position.* `fill --resume` continues at the saved
   position whenever the CSP state has non-empty domains (`resume_exact` in `fill`),
-  whatever `--algorithm` says: it forces classic `Autofill`. `resume` does so only
+  whatever `--algorithm` says: it forces classic `Autofill`. The engine it runs as is
+  `trie` or `regex`: the one `-a` names, if it names one, else the recorded one, else
+  `trie`. The run reports, records and re-pauses as that engine. An explicit `-a beam`,
+  `repair` or `hybrid` is not used, and text output says so in a note (`--json-output`
+  prints none). Before #163 the run kept the given name, and a
+  second pause wrote a degenerate state over the position the engine had just saved
+  under the same task id. `resume` does so only
   when the algorithm it settles on is `trie` or `regex` (`exact_resume` in
   `_execute_resume`); with `beam`, `repair` or `hybrid` it re-seeds that engine
   fresh from the saved grid and gives the position up.
-- *The algorithm when `-a` is omitted.* `resume` takes the algorithm recorded in the
-  state (`metadata["algorithm"]`, else `trie` for a CSP state), so it resumes a CSP
-  state at its position only when that record is `trie` or `regex`. `fill --resume`
-  takes `fill`'s own default, `repair`, so a degenerate state from a paused beam or
-  hybrid run is re-seeded with the recorded engine by `resume` and with `repair` by
-  `fill --resume`.
 - *An older state file whose top-level algorithm is `beam`.* `fill --resume` calls
   `load_csp_state` directly, which rejects it with
   `ValueError: Wrong algorithm: beam (expected 'csp')` — surfaced cleanly via
@@ -328,7 +337,7 @@ When not blocked, typed (locked) words that are not in the lists add the warning
   `{"success": false, "error": ...}` on stdout.
 - `beam` and the classic algorithms have no floor.
 
-**[NOTE]** `repair` (and therefore the default run) can report
+**[NOTE]** `repair` (and therefore the default run without `--resume`) can report
 `all_slots_filled: true` together with `success: false` — every slot has a
 letter, but some crossing words are not valid dictionary words
 (`problematic_slots_count > 0`). Check both fields, not just one.
@@ -974,6 +983,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.3.1** — `fill --resume` with no `-a` takes the algorithm recorded in the state, as `resume` does (#163); it used to take `fill`'s default, `repair`. A position-exact `fill --resume` given `-a beam`, `repair` or `hybrid` now runs, records and re-pauses as the classic engine; a second pause used to overwrite the saved position with a degenerate state.
 - **3.3.0** — Audit S7: `resume` re-seeds a beam state as a fresh fill (it was described as an exact beam resume); dead `cli.py` and `cli_adapter.py` line citations replaced by names; how `fill --resume` and `resume` differ, the theme-entry algorithm condition, and the backend's in-process deviations (PR 152 review).
 - **3.2.1** — Audit S6: `StateManager` and `PauseController` defaults read
   `CROSSWORD_STATE_DIR` / `CROSSWORD_PAUSE_FLAG_DIR`, as the backend does; the

@@ -297,8 +297,8 @@ class TestResumeCommand:
         resolves the argument itself; every other test in this file exercises the
         `resume` command instead, which still goes through _execute_resume.
 
-        -a is passed explicitly: `fill`'s Click default is `repair`, not the state's
-        recorded algorithm (see CLI_SPEC.md's NOTE).
+        -a trie matches the state's recorded algorithm; with -a omitted `fill --resume`
+        takes the recorded one too (#163, `test_pause_paths.py`).
         """
         task_id, _ = stored_state
         out = temp_dir / "out.json"

@@ -330,3 +330,228 @@ def test_fill_resume_of_a_full_grid_writes_output(tmp_path, json_flag):
 
     assert result.exit_code == 0, result.output
     assert json.loads(out.read_text())["grid"] == rows
+
+
+# --- fill --resume takes the recorded algorithm when -a is omitted (#163) ------
+
+_ENGINE_FILLS = {
+    "beam": "cli.src.fill.beam_search.orchestrator.BeamSearchOrchestrator.fill",
+    "repair": "cli.src.fill.iterative_repair.IterativeRepair.fill",
+    "hybrid": "cli.src.fill.hybrid_autofill.HybridAutofill.fill",
+}
+
+
+@pytest.fixture
+def paused_state(tmp_path):
+    """Write the state a paused beam or hybrid fill leaves, with the real writer."""
+    wordlist = tmp_path / "w.txt"
+    wordlist.write_text("CAT\nBAT\nACE\n")
+    grid = Grid.from_dict({"size": 5, "grid": [["."] * 5 for _ in range(5)]}, strict_size=False)
+
+    def write(algorithm):
+        return _save_degenerate_pause_state(
+            StateManager(storage_dir=tmp_path / "in"),
+            "tp",
+            grid,
+            algorithm=algorithm,
+            slots_filled=0,
+            total_slots=len(grid.get_word_slots()),
+            wordlists=[str(wordlist)],
+            min_score=0,
+            timeout=30,
+            clues_carry={},
+        )
+
+    return tmp_path, grid, write
+
+
+def _fill_resume(tmp_path, state_file, *extra):
+    return CliRunner().invoke(
+        cli,
+        ["fill", "--resume", str(state_file), "-t", "30", "--allow-nonstandard", "-o", str(tmp_path / "out.json")]
+        + ["--state-dir", str(tmp_path / "state"), "--pause-flag-dir", str(tmp_path / "flags")]
+        + list(extra),
+    )
+
+
+def _spy_engines(monkeypatch, grid):
+    ran = []
+    for name, target in _ENGINE_FILLS.items():
+
+        def fake_fill(self, *args, _name=name, **kwargs):
+            ran.append(_name)
+            return FillResult(
+                success=False,
+                grid=grid.clone(),
+                time_elapsed=0.1,
+                slots_filled=0,
+                total_slots=len(grid.get_word_slots()),
+                problematic_slots=[],
+                iterations=1,
+            )
+
+        monkeypatch.setattr(target, fake_fill)
+    return ran
+
+
+@pytest.mark.parametrize("recorded", ["beam", "hybrid"])
+def test_fill_resume_without_a_runs_the_recorded_algorithm(paused_state, monkeypatch, recorded):
+    """#163: `fill --resume` with no -a used to re-seed with repair, fill's -a default."""
+    tmp_path, grid, write = paused_state
+    state_file = write(recorded)
+    ran = _spy_engines(monkeypatch, grid)
+
+    result = _fill_resume(tmp_path, state_file)
+
+    assert result.exit_code == 0, result.output
+    assert ran == [recorded]
+    assert f"Algorithm: {recorded} (" in result.output
+
+
+def test_fill_resume_with_an_explicit_a_still_wins(paused_state, monkeypatch):
+    tmp_path, grid, write = paused_state
+    state_file = write("beam")
+    ran = _spy_engines(monkeypatch, grid)
+
+    # -a repair is fill's default value, given explicitly: the parameter source, not
+    # the value, is what separates it from an omitted -a.
+    result = _fill_resume(tmp_path, state_file, "-a", "repair")
+
+    assert result.exit_code == 0, result.output
+    assert ran == ["repair"]
+
+
+@pytest.mark.parametrize("recorded", [None, "csp", "BEAM"])
+def test_fill_resume_ignores_a_record_that_is_not_a_fill_algorithm(tmp_path, monkeypatch, recorded):
+    """A missing or unknown record leaves fill's own default, repair, in place."""
+    wordlist = tmp_path / "w.txt"
+    wordlist.write_text("CAT\nBAT\nACE\n")
+    grid = Grid.from_dict({"size": 5, "grid": [["."] * 5 for _ in range(5)]}, strict_size=False)
+    metadata = {"wordlists": [str(wordlist)]}
+    if recorded is not None:
+        metadata["algorithm"] = recorded
+    state_file = StateManager(storage_dir=tmp_path / "in").save_csp_state(
+        task_id="tp", csp_state=_degenerate(grid), metadata=metadata
+    )
+    ran = _spy_engines(monkeypatch, grid)
+
+    result = _fill_resume(tmp_path, state_file)
+
+    assert result.exit_code == 0, result.output
+    assert ran == ["repair"]
+
+
+# --- a position-exact resume re-pauses as the classic engine it is (#163) -----
+
+_CSP_WORDS = ["CAT", "COT", "CUT", "DOG", "EAT", "TEA", "ATE", "OAT", "TOT", "TAT", "ACT", "TAB", "BAT", "CAB"]
+
+
+@pytest.fixture
+def positioned_state(tmp_path):
+    """A real CSP pause (non-empty domains) recorded as `recorded`, saved by the engine itself."""
+    from cli.src.fill.autofill import Autofill
+
+    wordlist = tmp_path / "w.txt"
+    wordlist.write_text("\n".join(_CSP_WORDS) + "\n")
+    state_dir = tmp_path / "state"
+
+    def write(recorded):
+        grid = Grid(11)
+        autofill = Autofill(
+            grid,
+            WordList(_CSP_WORDS),
+            None,
+            60,
+            0,
+            recorded,
+            None,
+            state_manager=StateManager(storage_dir=state_dir),
+        )
+        autofill.wordlist_paths = [str(wordlist)]
+        slots = grid.get_empty_slots()
+        autofill._initialize_csp(slots)
+        autofill.slots_sorted = autofill._sort_slots_by_constraint(slots)
+        autofill._handle_pause(0, "tp", len(slots))
+        return state_dir / "tp.json.gz"
+
+    return tmp_path, write
+
+
+@pytest.mark.parametrize("given", ["beam", "repair", "hybrid"])
+@pytest.mark.parametrize("recorded", ["trie", "regex"])
+def test_fill_resume_at_position_re_pauses_without_losing_the_position(positioned_state, monkeypatch, recorded, given):
+    """#163: `-a beam|repair|hybrid` on a real CSP state still continues under classic
+    Autofill (DD3), but the pause block took the given name and wrote a degenerate state
+    over the position the engine had just saved."""
+    tmp_path, write = positioned_state
+    state_file = write(recorded)
+    monkeypatch.setattr(PauseController, "should_pause", lambda self: True)
+
+    result = CliRunner().invoke(
+        cli,
+        ["fill", "--resume", str(state_file), "-a", given, "-t", "30", "--allow-nonstandard"]
+        + ["-o", str(tmp_path / "out.json"), "--json-output"]
+        + ["--state-dir", str(tmp_path / "state"), "--pause-flag-dir", str(tmp_path / "flags")],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.output.splitlines()[-1])["paused"] is True
+    assert "is not used" not in result.output  # the note is text output only
+    env = _read_envelope(state_file)
+    assert env["state_data"]["domains"], "the saved position was overwritten by a degenerate state"
+    assert env["metadata"]["algorithm"] == recorded
+
+
+def _resume_positioned(tmp_path, state_file, *extra):
+    return CliRunner().invoke(
+        cli,
+        ["fill", "--resume", str(state_file), "-t", "30", "--allow-nonstandard", "-o", str(tmp_path / "out.json")]
+        + ["--state-dir", str(tmp_path / "state"), "--pause-flag-dir", str(tmp_path / "flags")]
+        + list(extra),
+    )
+
+
+def test_fill_resume_at_position_says_an_explicit_a_is_not_used(positioned_state, monkeypatch):
+    tmp_path, write = positioned_state
+    state_file = write("regex")
+    monkeypatch.setattr(PauseController, "should_pause", lambda self: True)
+
+    result = _resume_positioned(tmp_path, state_file, "-a", "beam")
+
+    assert result.exit_code == 0, result.output
+    assert "running regex, -a beam is not used" in result.output
+    assert "Algorithm: regex (" in result.output
+
+
+def test_fill_resume_at_position_with_a_non_classic_record_runs_trie_silently(positioned_state, monkeypatch):
+    """A positioned state recorded as beam (what the #163 bug's classic run wrote) and no
+    -a: the record is not an engine that can take the position, so trie does, and the
+    user, who chose nothing, gets no note about a choice."""
+    tmp_path, write = positioned_state
+    state_file = write("beam")
+    monkeypatch.setattr(PauseController, "should_pause", lambda self: True)
+
+    result = _resume_positioned(tmp_path, state_file)
+
+    assert result.exit_code == 0, result.output
+    assert "is not used" not in result.output
+    assert "Algorithm: trie (" in result.output
+    env = _read_envelope(state_file)
+    assert env["state_data"]["domains"] and env["metadata"]["algorithm"] == "trie"
+
+
+@pytest.mark.parametrize("recorded, given", [("trie", "regex"), ("regex", "trie")])
+def test_fill_resume_at_position_runs_an_explicit_classic_a(positioned_state, monkeypatch, recorded, given):
+    """An explicit -a that names a classic engine can take the position, so it wins over
+    the record, as -a does everywhere else, and the state re-pauses under that name."""
+    tmp_path, write = positioned_state
+    state_file = write(recorded)
+    monkeypatch.setattr(PauseController, "should_pause", lambda self: True)
+
+    result = _resume_positioned(tmp_path, state_file, "-a", given)
+
+    assert result.exit_code == 0, result.output
+    assert "is not used" not in result.output
+    assert f"Algorithm: {given} (" in result.output
+    env = _read_envelope(state_file)
+    assert env["state_data"]["domains"] and env["metadata"]["algorithm"] == given

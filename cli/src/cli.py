@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Optional
 
 import click
+from click.core import ParameterSource
 
 from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, validate_clues
 from .core.grid import Grid
@@ -32,6 +33,9 @@ from .fill.locked_letters import (
 )
 from .fill.pattern_matcher import PatternMatcher
 from .fill.word_list import WordList
+
+# The engines `fill` and `resume` accept for -a/--algorithm.
+FILL_ALGORITHMS = ("regex", "trie", "beam", "repair", "hybrid")
 
 
 @click.group()
@@ -654,9 +658,12 @@ def validate(grid_file: str, allow_nonstandard: bool):
 @click.option(
     "--algorithm",
     "-a",
-    type=click.Choice(["regex", "trie", "beam", "repair", "hybrid"]),
+    type=click.Choice(FILL_ALGORITHMS),
     default="repair",
-    help="Fill algorithm (regex/trie=classic CSP, beam=beam search, repair=iterative repair, hybrid=beam+repair)",
+    help=(
+        "Fill algorithm (regex/trie=classic CSP, beam=beam search, repair=iterative repair, "
+        "hybrid=beam+repair). With --resume, defaults to the algorithm recorded in the saved state"
+    ),
 )
 @click.option(
     "--beam-width",
@@ -871,6 +878,36 @@ def fill(
                     hint="Re-run with -w data/wordlists/comprehensive.txt (or your " "original wordlists).",
                 )
             wordlists = tuple(recorded)
+
+        # Algorithm fallback, same rule as _execute_resume's algorithm_explicit (#163):
+        # an explicit -a wins, else the engine recorded in the state. Click fills
+        # `algorithm` with fill's own default (repair) when -a is omitted, so only the
+        # parameter source tells the two apart. A record that is not one of fill's
+        # algorithms is ignored and the default stands.
+        algorithm_explicit = click.get_current_context().get_parameter_source("algorithm") is not ParameterSource.DEFAULT
+        if not algorithm_explicit:
+            recorded_algorithm = resume_metadata.get("algorithm")
+            if recorded_algorithm in FILL_ALGORITHMS:
+                algorithm = recorded_algorithm
+
+        # A state with non-empty domains resumes at its position under classic Autofill
+        # whatever -a says (DD3, `resume_exact` below), so the engine that runs is
+        # trie or regex. Name it as such before anything reads `algorithm`: the pause
+        # block below saves a degenerate state for any other name, over the real
+        # position _handle_pause has just written under the same task id (#163), and
+        # Autofill records the name it is given as the state's algorithm.
+        if resume_csp_state.domains and algorithm not in ("regex", "trie"):
+            recorded_algorithm = resume_metadata.get("algorithm")
+            classic = recorded_algorithm if recorded_algorithm in ("regex", "trie") else "trie"
+            if algorithm_explicit and not json_output:
+                click.echo(
+                    click.style(
+                        f"Note: this state continues at its saved position, which needs a "
+                        f"classic engine (trie or regex); running {classic}, -a {algorithm} is not used.",
+                        fg="yellow",
+                    )
+                )
+            algorithm = classic
 
         clues_carry = carry_clues(resume_metadata, {})
         grid = Grid.from_dict(resume_csp_state.grid_dict, strict_size=False)
@@ -2494,7 +2531,7 @@ def pause(task_id: str, json_output: bool, pause_flag_dir: Optional[str]):
 @click.option(
     "--algorithm",
     "-a",
-    type=click.Choice(["regex", "trie", "beam", "repair", "hybrid"]),
+    type=click.Choice(FILL_ALGORITHMS),
     default=None,
     help="Fill algorithm for resumption (defaults to the algorithm recorded in the saved state)",
 )
