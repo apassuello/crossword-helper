@@ -48,38 +48,125 @@
     <article class="g-article">
 <h1 id="add-theme-words">Add theme words</h1>
 <h2 id="goal">Goal</h2>
-<p>Load your theme words, place them in the grid, and lock them so autofill keeps them. Use this when your puzzle
-has set entries (a theme, names, a date) that must survive the fill.</p>
+<p>Collect your theme entries, see which ones pair by length, place the ones you choose in the grid, and lock them
+so autofill keeps them. Use this when your puzzle has set entries (a theme, names, a date) that must survive the
+fill.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>The app is running and a grid is open, with the black squares you want
   (<a href="set-up-the-grid.html">Set up the grid</a>). The panel reads the current grid size, so choose the size first.</li>
-<li>A plain text file with one theme word per line.</li>
+<li>A text file with one entry per line is optional. You can type or paste the entries instead.</li>
 </ul>
 <h2 id="steps">Steps</h2>
-<h3 id="1-prepare-the-theme-file">1. Prepare the theme file</h3>
-<p>One word per line, letters only (the full rules are in <a href="../reference/file-formats.html#theme-word-file">File formats</a>).
-A line that contains a space, hyphen or digit is skipped and reported with a warning, so write <code>ICECREAM</code>, not
-<code>ICE CREAM</code>. A list of more than 50 words (the limit <code>MAX_THEME_WORDS</code> in <code>backend/core/theme_placer.py</code>), a
-word shorter than 3 letters or a word longer than the grid is wide is an error, and any one error rejects the
-whole list: fix the file and load it again.</p>
-<h3 id="2-load-the-words">2. Load the words</h3>
-<p>Open the <strong>Theme</strong> tool in the left rail. In <code>Upload Theme Words</code>, click <code>Choose File</code> and pick your file.</p>
-<p>The app validates the list. If something is wrong, it shows an error toast starting <code>Invalid theme words:</code> and
-lists each problem. If the list is valid, it shows a ⚠️ toast for each skipped line, for example
-<code>ICE CREAM: skipped (contains a space; write ICECREAM)</code>, then reports <code>Loaded N theme words</code> and immediately
-works out where each word could go. The words appear under <code>Loaded Words</code>. If the file has an error as well as
-skipped lines, only the error shows; the skipped-line warnings appear once the error is fixed.</p>
-<p>The loaded list is saved with the grid. Loading a list marks the grid as having unsaved changes, and the next
-save keeps the words: when you open the saved grid, the Theme tool shows them under <code>Loaded Words</code>, with their
-placement suggestions, without choosing the file again. A list that is refused leaves the words you had. A new
-grid starts with no theme words, and <code>Undo</code> and <code>Redo</code> do not change them. (<a href="save-open-and-recover.html">Save, reopen and recover your
-work</a>.)</p>
-<h3 id="3-place-the-words">3. Place the words</h3>
+<h3 id="1-open-the-theme-tool">1. Open the Theme tool</h3>
+<p>Click <strong>Theme</strong> in the left rail. The panel is headed <code>Theme</code>, with <code>×</code> to close it. From the top it holds:</p>
+<ul>
+<li><code>Title</code>, a field for the name of the theme.</li>
+<li><code>Add</code>: a box with the hint <code>one entry per line, typed or pasted</code>, and the buttons <code>Add</code> and <code>From file</code>.</li>
+<li>A summary line, once there is an entry.</li>
+<li>The entries, then <code>Set aside (N)</code> for the ones you put aside.</li>
+<li><code>Find placements</code>, and under it <code>Placement Suggestions</code>.</li>
+</ul>
+<p>The title, the entries and their marks are called the set. The set is saved with the grid. It holds more entries
+than the grid needs if you like: you choose later which ones to place.</p>
+<h3 id="2-add-entries">2. Add entries</h3>
+<p>Type or paste into the box, one entry per line, and click <code>Add</code>. Each line that has something on it becomes one
+entry, after the entries already there. The blanks at the ends of the line are dropped and the rest is kept as
+you typed it, spaces included: <code>Tina Fey</code> stays <code>Tina Fey</code>. A repeat is added too; step 3 shows how it reads.
+<code>Add</code> empties the box, and it is greyed out while the box has no text.</p>
+<p><code>From file</code> adds the lines of a text file in the same way. A message says <code>Added 4 entries</code> (<code>Added 1 entry</code> for
+one). A file with no line to add changes nothing and says <code>No entries in the file</code>. A file of more than 1 MB is
+refused with <code>File too large (max 1MB)</code>.</p>
+<h3 id="3-read-the-rows">3. Read the rows</h3>
+<p>Each entry is a row. It shows the text as you typed it, then the grid form, the length and a status, and the
+controls <code>Revealer</code>, <code>Centre</code>, <code>Set aside</code> and <code>Remove</code>.</p>
+<p>The grid form is what would go into the grid: capitals and letters only. Accents are dropped, so <code>Café Noir</code> is
+<code>CAFENOIR</code>. Spaces, punctuation and digits are dropped too: <code>The 39 Steps</code> is <code>THESTEPS</code> and <code>ROUTE 66</code> is
+<code>ROUTE</code>. A number has to be spelled out, as <code>ROUTESIXTYSIX</code>.</p>
+<p>The summary line reads, for example, <code>4 in the set · 2×5, 1×8, 1×9 · 2 without a partner</code>: how many entries are in
+the set, how many of each length (<code>2×5</code> is two entries of five letters), and how many have no partner. Entries
+set aside are not counted. The lengths count only entries that read <code>pairs</code> or <code>no partner</code>. A part with nothing
+to say is left out. Until the app has checked the entries, the line reads <code>Checking…</code> and the rows show their
+texts alone.</p>
+<p>The status says what the entry can do in the grid:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pairs</code></td>
+<td>Another entry has the same length, so the two can sit opposite each other in a symmetric grid</td>
+</tr>
+<tr>
+<td><code>no partner</code></td>
+<td>No other entry has the same length</td>
+</tr>
+<tr>
+<td><code>already in the list</code></td>
+<td>Its grid form is the same as an earlier entry's. <code>Tina Fey</code> and <code>tinafey</code> give the same form</td>
+</tr>
+<tr>
+<td><code>shorter than 3</code></td>
+<td>Its grid form has fewer than 3 letters</td>
+</tr>
+<tr>
+<td><code>longer than the grid</code></td>
+<td>Its grid form is longer than the grid is wide</td>
+</tr>
+<tr>
+<td><code>centre, fits</code></td>
+<td>Marked <code>Centre</code>, and the grid size and the length are both odd, so it can sit in the middle</td>
+</tr>
+<tr>
+<td><code>centre, does not fit</code></td>
+<td>Marked <code>Centre</code>, but the grid size or the length is even</td>
+</tr>
+</tbody>
+</table></div>
+<p>Three entries of one length all read <code>pairs</code>: the status does not promise that each has a partner of its own. An
+entry that reads <code>already in the list</code>, <code>shorter than 3</code>, <code>longer than the grid</code>, <code>centre, fits</code> or <code>centre, does
+not fit</code>, and an entry set aside, is not the other entry of a pair. An entry that is marked <code>Centre</code> and is also
+too short, too long or a repeat shows that status, not a centre one.</p>
+<figure class="g-figure is-narrow"><a href="../../images/theme-suggestions.png"><img alt="The Theme panel with four entries added from a file, and the heading Placement Suggestions under them" src="../../images/theme-suggestions.png" width="459" height="870" loading="lazy"></a><figcaption>The Theme panel after adding four entries from a file to an empty 15×15 grid and clicking <code>Find placements</code>: the
+summary line, each entry with its grid form, length and status, and the heading <code>Placement Suggestions</code>.</figcaption></figure>
+<h3 id="4-shape-the-set">4. Shape the set</h3>
+<ul>
+<li><strong>Title.</strong> Type a name in <code>Title</code>. The title is saved as you typed it. Empty it and the title is gone.</li>
+<li><strong>Revealer.</strong> Marks the entry as a revealer. Any number of entries can be revealers. Click it again to take the
+  mark off.</li>
+<li><strong>Centre.</strong> Marks the entry meant for the middle of the grid, where it needs no partner. One entry can be the
+  centre: marking another moves the mark. Click it again to take the mark off.</li>
+<li><strong>Set aside.</strong> Keeps the entry with the grid but takes it out of the set: it is listed apart under
+  <code>Set aside (N)</code> with its grid form and length, loses its marks, counts for no pair, and is not placed. <code>Bring
+  back</code> returns it to its place in the list, without marks.</li>
+<li><strong>Remove.</strong> Deletes the entry at once, with no question. <code>Undo</code> and <code>Redo</code> do not change the set, so a removed
+  entry stays removed. Use <code>Set aside</code> for an entry you may want again.</li>
+</ul>
+<p>The marks are kept with the set. They do not change where <code>Find placements</code> suggests a word: it gets the words
+alone. While autofill runs, the title, the box, the buttons of the set and the apply buttons are greyed out;
+<code>Find placements</code> is not.</p>
+<p>The set is saved with the grid. A change to it marks the grid as having unsaved changes, and the next save keeps
+it, title and marks included. When you open the saved grid, the Theme tool shows the set again. A new grid starts
+with none. (<a href="save-open-and-recover.html">Save, reopen and recover your work</a>.)</p>
+<h3 id="5-find-placements">5. Find placements</h3>
+<p><code>Find placements</code> asks for suggestions for the entries that read <code>pairs</code>, <code>no partner</code>, <code>centre, fits</code> or <code>centre,
+does not fit</code>. The others stay in the list and are left out. The button is greyed out when there are none, and
+until the app has checked the entries. At most 50 entries can go at once: with more, the line <code>Invalid theme words</code>
+shows under the button and says nothing else. Set some aside or remove them.</p>
+<p>When you open the Theme tool on a grid that has entries, the suggestions are found without a click, once each time
+you open it. Entries you add to a grid that had none need <code>Find placements</code>.</p>
+<p>After a change to the entries, the suggestions are hidden for a moment while the app checks them again. They come
+back if the entries that placement takes are the same as before. If you added, removed, set aside or brought back
+one that placement takes, they are dropped and <code>Find placements</code> shows again. A change to the title alone leaves
+them as they are.</p>
+<h3 id="6-place-the-words">6. Place the words</h3>
 <p>The <code>Placement Suggestions</code> section lists each word with its candidate positions. Each suggestion shows
 <code>Row r, Col c (direction)</code> (counted from 1, like the labels on the grid), a score out of 100 and a short reason.
 Hovering over a suggestion does not change the grid. Click <code>✓ Apply This Placement</code> to place and lock that word.</p>
-<figure class="g-figure is-narrow"><a href="../../images/theme-suggestions.png"><img alt="The Theme panel with four loaded words and their placement suggestions" src="../../images/theme-suggestions.png" width="459" height="870" loading="lazy"></a><figcaption>The Theme panel after loading four words into an empty 15×15 grid.</figcaption></figure>
 <figure class="g-figure is-diagram"><a href="../../images/diagram-theme-placement.svg"><img alt="Diagram: placing COMET writes and locks its letters and adds a black square at its open end" src="../../images/diagram-theme-placement.svg" width="720" height="300" loading="lazy"></a></figure>
 <p>To place everything at once, click <code>Apply All Best Placements</code>. It applies each word's best suggestion in
 turn and skips a word that has no valid placement, whose best placement conflicts with something already in
@@ -94,7 +181,7 @@ mirror, which is often another named square, so skip any square that has already
 on it again turns both back to white). Otherwise the grid fails the 3-letter minimum every entry must meet.
 <code>Undo</code> reverses a placement.</p>
 <figure class="g-figure"><a href="../../images/theme-applied.png"><img alt="The grid after Apply All Best Placements, with the result messages" src="../../images/theme-applied.png" width="1440" height="900" loading="lazy"></a><figcaption>After Apply All Best Placements: three words placed and locked (red corners), eight black squares added, and STARLIGHT skipped because its R would land on MOONBEAM's N.</figcaption></figure>
-<h3 id="4-know-what-a-lock-does">4. Know what a lock does</h3>
+<h3 id="7-know-what-a-lock-does">7. Know what a lock does</h3>
 <p>A placed theme word is theme-locked: its squares show a small coloured corner, you cannot overwrite them by
 typing or clear them with <code>Backspace</code>, you cannot make one of them black, <code>Clean grid</code> leaves them alone, and
 autofill treats them as fixed.</p>
@@ -102,7 +189,7 @@ autofill treats them as fixed.</p>
 on Linux). The same action unlocks it.</p>
 <p>If you change the grid so a suggestion no longer fits, the suggestions are refreshed for the changed grid.</p>
 <h2 id="final-result">Final Result</h2>
-<p>The theme words are in the grid, marked as locked, and they are still there after an autofill.</p>
+<p>The theme entries you chose are in the grid, marked as locked, and they are still there after an autofill.</p>
 <h2 id="known-problems">Known problems</h2>
 <ul>
 <li>A JSON export keeps letters and black squares but not which words are theme-locked, so after importing it the
@@ -112,7 +199,7 @@ on Linux). The same action unlocks it.</p>
 <h2 id="next-steps">Next Steps</h2>
 <ul>
 <li>Fill around the theme: <a href="autofill-a-grid.html">Autofill a grid</a>.</li>
-<li>The theme word file: <a href="../reference/file-formats.html">File formats</a>.</li>
+<li>The theme file and the <code>theme</code> object: <a href="../reference/file-formats.html">File formats</a>.</li>
 </ul>
     </article>
     <nav class="g-pager" aria-label="Previous and next page"><a class="is-prev" href="use-your-own-word-lists.html"><small>Previous</small>Use your own word lists</a><a class="is-next" href="autofill-a-grid.html"><small>Next</small>Autofill a grid</a></nav>
@@ -120,7 +207,7 @@ on Linux). The same action unlocks it.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-prepare-the-theme-file">1. Prepare the theme file</a></li><li><a href="#2-load-the-words">2. Load the words</a></li><li><a href="#3-place-the-words">3. Place the words</a></li><li><a href="#4-know-what-a-lock-does">4. Know what a lock does</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-open-the-theme-tool">1. Open the Theme tool</a></li><li><a href="#2-add-entries">2. Add entries</a></li><li><a href="#3-read-the-rows">3. Read the rows</a></li><li><a href="#4-shape-the-set">4. Shape the set</a></li><li><a href="#5-find-placements">5. Find placements</a></li><li><a href="#6-place-the-words">6. Place the words</a></li><li><a href="#7-know-what-a-lock-does">7. Know what a lock does</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

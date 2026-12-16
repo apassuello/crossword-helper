@@ -73,18 +73,44 @@ The upload preview reports how many lines were skipped and why. If no line is va
 [Use your own word lists](use-your-own-word-lists.md) for what a valid line is. The shipped lists cannot be
 overwritten or deleted; the app tells you to create a custom list instead.
 
-### A theme word file is rejected
+### An entry in the Theme tool gets no suggestions
 
-The toast starts `Invalid theme words:` and the panel lists each problem: a word that is too short (under 3
-letters) or longer than the grid, or a list of more than 50 words. Any one problem rejects the whole list, so
-fix the file and load it again. A file over 1 MB is refused with `File too large (max 1MB)`. See
-[Add theme words](add-theme-words.md).
+`Find placements` takes only the entries whose status reads `pairs`, `no partner`, `centre, fits` or `centre, does
+not fit`. An entry that reads `already in the list`, `shorter than 3` or `longer than the grid` stays in the list
+and is left out, and so is an entry under `Set aside (N)`. Change the entry, or `Remove` it, or `Bring back` the
+entry you set aside. The statuses are explained in [Add theme words](add-theme-words.md).
 
-### A theme word is missing from `Loaded Words`
+An entry that is in the suggestions but shows `⚠️ No valid placements found for this word` has no position in the
+grid as it is. Clear the squares that are in its way, or choose another entry.
 
-A line that contains a space, hyphen or digit is skipped, and a ⚠️ warning toast names the line and, where it
-can, what to write instead, for example `ICE CREAM: skipped (contains a space; write ICECREAM)`. Fix the line in
-the file and load it again. If the file also has an error, only the error shows until you fix it.
+### The grid form of an entry is not what I typed
+
+The grid form keeps capitals and letters only: spaces, punctuation and digits are dropped and accents are removed.
+`The 39 Steps` becomes `THESTEPS` and `ROUTE 66` becomes `ROUTE`, which is shorter than you meant and may read
+`no partner` or `shorter than 3`. Type a number as words, `ROUTE SIXTY SIX`, and the grid form is `ROUTESIXTYSIX`.
+
+### `Find placements` shows the line `Invalid theme words`
+
+More than 50 entries are going to placement, and the line does not say so. Set some aside, or remove them, until
+the entries that read `pairs`, `no partner`, `centre, fits` or `centre, does not fit` number 50 or fewer, then
+click `Find placements` again.
+
+### `Find placements` is greyed out, or a line with a message stands above the entries
+
+While the summary line reads `Checking…`, the app is still checking the entries, and `Find placements` waits for
+it. It is also greyed out when no entry reads one of the statuses `Find placements` takes. If a line with a message stands above the list instead, the check failed: the rows show their texts alone and
+`Find placements` stays greyed out. The line gives the reason when there is one, and reads `The theme report
+failed` when there is none. If the top bar says `offline`, see [above](#the-top-bar-says-offline). Add or remove
+an entry, or use a mark: the next change of the entries checks again.
+
+### A message appears when you choose a file in `From file`
+
+| Message | Cause |
+|---|---|
+| `File too large (max 1MB)` | The file is more than 1 MB. Split it or cut it down, and choose it again |
+| `No entries in the file` | The file has no line with anything on it. Nothing was added |
+| `Failed to read file` | The browser could not read the file. Choose it again |
+| `The theme list was not loaded because the grid changed while it loaded.` | The grid was replaced before the file was read, for example by a new grid, a saved grid you opened or an import. Nothing was added. Choose the file again |
 
 ### An import is rejected
 

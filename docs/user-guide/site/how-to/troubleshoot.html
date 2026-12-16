@@ -92,15 +92,54 @@ Open issues are listed under "Known Limitations" in the <a href="https://github.
 <p>The upload preview reports how many lines were skipped and why. If no line is valid the upload is refused. See
 <a href="use-your-own-word-lists.html">Use your own word lists</a> for what a valid line is. The shipped lists cannot be
 overwritten or deleted; the app tells you to create a custom list instead.</p>
-<h3 id="a-theme-word-file-is-rejected">A theme word file is rejected</h3>
-<p>The toast starts <code>Invalid theme words:</code> and the panel lists each problem: a word that is too short (under 3
-letters) or longer than the grid, or a list of more than 50 words. Any one problem rejects the whole list, so
-fix the file and load it again. A file over 1 MB is refused with <code>File too large (max 1MB)</code>. See
-<a href="add-theme-words.html">Add theme words</a>.</p>
-<h3 id="a-theme-word-is-missing-from-loaded-words">A theme word is missing from <code>Loaded Words</code></h3>
-<p>A line that contains a space, hyphen or digit is skipped, and a ⚠️ warning toast names the line and, where it
-can, what to write instead, for example <code>ICE CREAM: skipped (contains a space; write ICECREAM)</code>. Fix the line in
-the file and load it again. If the file also has an error, only the error shows until you fix it.</p>
+<h3 id="an-entry-in-the-theme-tool-gets-no-suggestions">An entry in the Theme tool gets no suggestions</h3>
+<p><code>Find placements</code> takes only the entries whose status reads <code>pairs</code>, <code>no partner</code>, <code>centre, fits</code> or <code>centre, does
+not fit</code>. An entry that reads <code>already in the list</code>, <code>shorter than 3</code> or <code>longer than the grid</code> stays in the list
+and is left out, and so is an entry under <code>Set aside (N)</code>. Change the entry, or <code>Remove</code> it, or <code>Bring back</code> the
+entry you set aside. The statuses are explained in <a href="add-theme-words.html">Add theme words</a>.</p>
+<p>An entry that is in the suggestions but shows <code>⚠️ No valid placements found for this word</code> has no position in the
+grid as it is. Clear the squares that are in its way, or choose another entry.</p>
+<h3 id="the-grid-form-of-an-entry-is-not-what-i-typed">The grid form of an entry is not what I typed</h3>
+<p>The grid form keeps capitals and letters only: spaces, punctuation and digits are dropped and accents are removed.
+<code>The 39 Steps</code> becomes <code>THESTEPS</code> and <code>ROUTE 66</code> becomes <code>ROUTE</code>, which is shorter than you meant and may read
+<code>no partner</code> or <code>shorter than 3</code>. Type a number as words, <code>ROUTE SIXTY SIX</code>, and the grid form is <code>ROUTESIXTYSIX</code>.</p>
+<h3 id="find-placements-shows-the-line-invalid-theme-words"><code>Find placements</code> shows the line <code>Invalid theme words</code></h3>
+<p>More than 50 entries are going to placement, and the line does not say so. Set some aside, or remove them, until
+the entries that read <code>pairs</code>, <code>no partner</code>, <code>centre, fits</code> or <code>centre, does not fit</code> number 50 or fewer, then
+click <code>Find placements</code> again.</p>
+<h3 id="find-placements-is-greyed-out-or-a-line-with-a-message-stands-above-the-entries"><code>Find placements</code> is greyed out, or a line with a message stands above the entries</h3>
+<p>While the summary line reads <code>Checking…</code>, the app is still checking the entries, and <code>Find placements</code> waits for
+it. It is also greyed out when no entry reads one of the statuses <code>Find placements</code> takes. If a line with a message stands above the list instead, the check failed: the rows show their texts alone and
+<code>Find placements</code> stays greyed out. The line gives the reason when there is one, and reads <code>The theme report
+failed</code> when there is none. If the top bar says <code>offline</code>, see <a href="#the-top-bar-says-offline">above</a>. Add or remove
+an entry, or use a mark: the next change of the entries checks again.</p>
+<h3 id="a-message-appears-when-you-choose-a-file-in-from-file">A message appears when you choose a file in <code>From file</code></h3>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>File too large (max 1MB)</code></td>
+<td>The file is more than 1 MB. Split it or cut it down, and choose it again</td>
+</tr>
+<tr>
+<td><code>No entries in the file</code></td>
+<td>The file has no line with anything on it. Nothing was added</td>
+</tr>
+<tr>
+<td><code>Failed to read file</code></td>
+<td>The browser could not read the file. Choose it again</td>
+</tr>
+<tr>
+<td><code>The theme list was not loaded because the grid changed while it loaded.</code></td>
+<td>The grid was replaced before the file was read, for example by a new grid, a saved grid you opened or an import. Nothing was added. Choose the file again</td>
+</tr>
+</tbody>
+</table></div>
 <h3 id="an-import-is-rejected">An import is rejected</h3>
 <p>The message says which part of the file is wrong, for example <code>Invalid file type. Please select a .json file.</code>
 or <code>Grid row 2 must have 15 columns, got 14</code>. See <a href="import-and-export-grids.html">Import and export grids</a> for the
@@ -117,7 +156,7 @@ format.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#installing-and-starting">Installing and starting</a><ul><li><a href="#setup-stops-with-a-line-starting-missing">Setup stops with a line starting Missing:</a></li><li><a href="#setup-prints-install-python3-venv-for-example-sudo-apt-install-python3-venv-then-run-setupsh-again">Setup prints Install python3-venv (for example: sudo apt install python3-venv), then run ./setup.sh again</a></li><li><a href="#setup-prints-error-npm-ci-failed-output-above">Setup prints Error: npm ci failed (output above). ...</a></li><li><a href="#runpy-prints-port-5000-is-in-use-start-with-portother-python3-runpy">run.py prints Port 5000 is in use. Start with PORT=&lt;other&gt; python3 run.py</a></li><li><a href="#the-browser-shows-development-mode-the-frontend-hasnt-been-built-yet">The browser shows "Development Mode — The frontend hasn't been built yet"</a></li></ul></li><li><a href="#while-using-the-app">While using the app</a><ul><li><a href="#the-top-bar-says-offline">The top bar says offline</a></li><li><a href="#the-top-bar-says-degraded">The top bar says degraded</a></li><li><a href="#autofill-finished-but-the-grid-did-not-change">Autofill finished but the grid did not change</a></li><li><a href="#autofills-result-has-entries-that-are-not-words">Autofill's result has entries that are not words</a></li><li><a href="#a-save-fails-could-not-save-browser-storage-is-full-delete-a-saved-grid-or-export-this-one">A save fails: Could not save: browser storage is full. Delete a saved grid or export this one.</a></li><li><a href="#a-word-list-upload-is-refused">A word list upload is refused</a></li><li><a href="#a-theme-word-file-is-rejected">A theme word file is rejected</a></li><li><a href="#a-theme-word-is-missing-from-loaded-words">A theme word is missing from Loaded Words</a></li><li><a href="#an-import-is-rejected">An import is rejected</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#installing-and-starting">Installing and starting</a><ul><li><a href="#setup-stops-with-a-line-starting-missing">Setup stops with a line starting Missing:</a></li><li><a href="#setup-prints-install-python3-venv-for-example-sudo-apt-install-python3-venv-then-run-setupsh-again">Setup prints Install python3-venv (for example: sudo apt install python3-venv), then run ./setup.sh again</a></li><li><a href="#setup-prints-error-npm-ci-failed-output-above">Setup prints Error: npm ci failed (output above). ...</a></li><li><a href="#runpy-prints-port-5000-is-in-use-start-with-portother-python3-runpy">run.py prints Port 5000 is in use. Start with PORT=&lt;other&gt; python3 run.py</a></li><li><a href="#the-browser-shows-development-mode-the-frontend-hasnt-been-built-yet">The browser shows "Development Mode — The frontend hasn't been built yet"</a></li></ul></li><li><a href="#while-using-the-app">While using the app</a><ul><li><a href="#the-top-bar-says-offline">The top bar says offline</a></li><li><a href="#the-top-bar-says-degraded">The top bar says degraded</a></li><li><a href="#autofill-finished-but-the-grid-did-not-change">Autofill finished but the grid did not change</a></li><li><a href="#autofills-result-has-entries-that-are-not-words">Autofill's result has entries that are not words</a></li><li><a href="#a-save-fails-could-not-save-browser-storage-is-full-delete-a-saved-grid-or-export-this-one">A save fails: Could not save: browser storage is full. Delete a saved grid or export this one.</a></li><li><a href="#a-word-list-upload-is-refused">A word list upload is refused</a></li><li><a href="#an-entry-in-the-theme-tool-gets-no-suggestions">An entry in the Theme tool gets no suggestions</a></li><li><a href="#the-grid-form-of-an-entry-is-not-what-i-typed">The grid form of an entry is not what I typed</a></li><li><a href="#find-placements-shows-the-line-invalid-theme-words">Find placements shows the line Invalid theme words</a></li><li><a href="#find-placements-is-greyed-out-or-a-line-with-a-message-stands-above-the-entries">Find placements is greyed out, or a line with a message stands above the entries</a></li><li><a href="#a-message-appears-when-you-choose-a-file-in-from-file">A message appears when you choose a file in From file</a></li><li><a href="#an-import-is-rejected">An import is rejected</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

@@ -45,8 +45,8 @@ breaks these rules, or whose key lies outside the grid, stops the import. See [W
 
 ### The `theme` object
 
-The theme words for this grid: their texts, with no positions. Its shape is `entries`, a list with one
-`{"text": ...}` object per word.
+The theme set for this grid: its entries, as typed, with no positions. An entry is an object with a string `text`,
+and `entries` is the list of them.
 
 ```json
 "theme": {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
@@ -63,10 +63,11 @@ the puzzle's title; it is not an entry. An absent key means `false`, or no title
 "theme": {"title": "Thirty Rock", "entries": [{"text": "TINAFEY"}, {"text": "Kenneth", "centre": true}]}
 ```
 
-The app writes none of these four keys. It keeps them when it opens, imports, saves or exports a set that has
-them, because it passes a well-formed `theme` object on unchanged. Loading a list of theme words replaces the
-set with one that holds texts only, so they are lost then. This was read from the app's code, not driven in a
-browser.
+What the app writes: `entries` always, in the order the entries were added; `title` only when it is not empty; in an
+entry, `text` and, only when the mark is on, `centre`, `revealer` and `aside`. A mark that is off is not written.
+It keeps any other key of the `theme` object or of an entry that it read, and writes it back as it was. A mark
+read as `false` is dropped the first time you change the set. With no entry and no title the app writes no `theme`
+key at all, and any other key it read in `theme` goes with it.
 
 The command `python -m cli.src.cli theme report GRID_FILE` reads the `size` and `theme` of a grid file and prints,
 as JSON, each entry's text beside its grid form, its length and a status, the lengths found, the entries with no
@@ -80,13 +81,14 @@ including a pause state, and a resume keeps the pause state's value. The CLI's `
 or a number) with `Invalid grid data: "theme" must be an object`; a file with no `theme` gives a document with
 none. The app's Import tool runs `import-grid`, so it refuses such a file too.
 
-The app keeps the set with the grid. `Export` writes `theme` last, after `clues`, only when a list of theme words
-has been loaded for the grid, one `{"text": ...}` object per word in the order the list was loaded; a grid with no
-set exports no `theme` key. Importing a file replaces the grid's set with the file's, or with none when the file
-has no `theme`. The app takes a `theme` as a set only when `entries` is a list of at least one object that each
-hold a string `text`; any other object (`{}`, `{"entries": []}`, an entry without a `text`) is read as no set, and
-the grid is opened all the same. Saved grids (`Save grid`) keep the set in the same shape. Rules: milestone-1 spec,
-section 3.
+The app keeps the set with the grid. `Export` writes `theme` last, after `clues`, only when the grid has a set,
+in the shape above. Importing a file replaces the grid's set with the file's, or with none when the file has no
+`theme`. The app takes a `theme` as a set when all of this holds: it is an object; its `entries`, if present, is a
+list of objects that each hold a string `text` and have no `centre`, `revealer` or `aside` other than `true` or
+`false`; its `title`, if present, is a string; and it has at least one entry or a title that is not empty once
+the blanks are removed. Any other `theme` (`{}`, `{"entries": []}`, an entry without a `text`, a mark that is
+neither `true` nor `false`) is read as no set, and the grid is opened all the same. Saved grids (`Save grid`) keep
+the set in the same shape. Rules: milestone-1 spec, section 3.
 
 ## HTML export
 
@@ -102,17 +104,17 @@ Written by `Export` with `Text (simple)` as `crossword.txt`: a plain-text grid w
 
 ## Theme word file
 
-A plain text file read by the Theme tool.
+A plain text file read by `From file` in the Theme tool. Its lines are added to the set as if you had typed
+them in the `Add` box.
 
 | Rule | Detail |
 |---|---|
-| Entries | One word per line |
-| Case | Converted to capitals |
-| Duplicates | Dropped, keeping the first |
-| Lines with a space, hyphen or digit | Skipped, with a warning naming the line |
-| Length | At least 3 letters and no more than the grid size, else reported as an error |
-| List size | More than 50 words (`MAX_THEME_WORDS`) is refused. Any one error rejects the whole list |
-| File size | Under 1 MB |
+| Entries | One per line. A line with nothing on it is ignored. The blanks at the ends of a line are dropped |
+| Case and spelling | Kept as written. The Theme tool shows the grid form beside it: capitals and letters only, with spaces, punctuation and digits dropped and accents removed |
+| Repeats | Added, and the later one reads `already in the list` |
+| Length | Not checked when the file is read. An entry shorter than 3 letters or longer than the grid reads `shorter than 3` or `longer than the grid`, and is left out of placement |
+| List size | Not checked when the file is read. `Find placements` refuses more than 50 entries at once with `Invalid theme words` |
+| File size | At most 1 MB. A larger file is refused with `File too large (max 1MB)` |
 
 ## Word list file
 

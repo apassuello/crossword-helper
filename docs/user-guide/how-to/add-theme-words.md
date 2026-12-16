@@ -2,50 +2,120 @@
 
 ## Goal
 
-Load your theme words, place them in the grid, and lock them so autofill keeps them. Use this when your puzzle
-has set entries (a theme, names, a date) that must survive the fill.
+Collect your theme entries, see which ones pair by length, place the ones you choose in the grid, and lock them
+so autofill keeps them. Use this when your puzzle has set entries (a theme, names, a date) that must survive the
+fill.
 
 ## Prerequisites
 
 - The app is running and a grid is open, with the black squares you want
   ([Set up the grid](set-up-the-grid.md)). The panel reads the current grid size, so choose the size first.
-- A plain text file with one theme word per line.
+- A text file with one entry per line is optional. You can type or paste the entries instead.
 
 ## Steps
 
-### 1. Prepare the theme file
+### 1. Open the Theme tool
 
-One word per line, letters only (the full rules are in [File formats](../reference/file-formats.md#theme-word-file)).
-A line that contains a space, hyphen or digit is skipped and reported with a warning, so write `ICECREAM`, not
-`ICE CREAM`. A list of more than 50 words (the limit `MAX_THEME_WORDS` in `backend/core/theme_placer.py`), a
-word shorter than 3 letters or a word longer than the grid is wide is an error, and any one error rejects the
-whole list: fix the file and load it again.
+Click **Theme** in the left rail. The panel is headed `Theme`, with `×` to close it. From the top it holds:
 
-### 2. Load the words
+- `Title`, a field for the name of the theme.
+- `Add`: a box with the hint `one entry per line, typed or pasted`, and the buttons `Add` and `From file`.
+- A summary line, once there is an entry.
+- The entries, then `Set aside (N)` for the ones you put aside.
+- `Find placements`, and under it `Placement Suggestions`.
 
-Open the **Theme** tool in the left rail. In `Upload Theme Words`, click `Choose File` and pick your file.
+The title, the entries and their marks are called the set. The set is saved with the grid. It holds more entries
+than the grid needs if you like: you choose later which ones to place.
 
-The app validates the list. If something is wrong, it shows an error toast starting `Invalid theme words:` and
-lists each problem. If the list is valid, it shows a ⚠️ toast for each skipped line, for example
-`ICE CREAM: skipped (contains a space; write ICECREAM)`, then reports `Loaded N theme words` and immediately
-works out where each word could go. The words appear under `Loaded Words`. If the file has an error as well as
-skipped lines, only the error shows; the skipped-line warnings appear once the error is fixed.
+### 2. Add entries
 
-The loaded list is saved with the grid. Loading a list marks the grid as having unsaved changes, and the next
-save keeps the words: when you open the saved grid, the Theme tool shows them under `Loaded Words`, with their
-placement suggestions, without choosing the file again. A list that is refused leaves the words you had. A new
-grid starts with no theme words, and `Undo` and `Redo` do not change them. ([Save, reopen and recover your
-work](save-open-and-recover.md).)
+Type or paste into the box, one entry per line, and click `Add`. Each line that has something on it becomes one
+entry, after the entries already there. The blanks at the ends of the line are dropped and the rest is kept as
+you typed it, spaces included: `Tina Fey` stays `Tina Fey`. A repeat is added too; step 3 shows how it reads.
+`Add` empties the box, and it is greyed out while the box has no text.
 
-### 3. Place the words
+`From file` adds the lines of a text file in the same way. A message says `Added 4 entries` (`Added 1 entry` for
+one). A file with no line to add changes nothing and says `No entries in the file`. A file of more than 1 MB is
+refused with `File too large (max 1MB)`.
+
+### 3. Read the rows
+
+Each entry is a row. It shows the text as you typed it, then the grid form, the length and a status, and the
+controls `Revealer`, `Centre`, `Set aside` and `Remove`.
+
+The grid form is what would go into the grid: capitals and letters only. Accents are dropped, so `Café Noir` is
+`CAFENOIR`. Spaces, punctuation and digits are dropped too: `The 39 Steps` is `THESTEPS` and `ROUTE 66` is
+`ROUTE`. A number has to be spelled out, as `ROUTESIXTYSIX`.
+
+The summary line reads, for example, `4 in the set · 2×5, 1×8, 1×9 · 2 without a partner`: how many entries are in
+the set, how many of each length (`2×5` is two entries of five letters), and how many have no partner. Entries
+set aside are not counted. The lengths count only entries that read `pairs` or `no partner`. A part with nothing
+to say is left out. Until the app has checked the entries, the line reads `Checking…` and the rows show their
+texts alone.
+
+The status says what the entry can do in the grid:
+
+| Status | Meaning |
+|---|---|
+| `pairs` | Another entry has the same length, so the two can sit opposite each other in a symmetric grid |
+| `no partner` | No other entry has the same length |
+| `already in the list` | Its grid form is the same as an earlier entry's. `Tina Fey` and `tinafey` give the same form |
+| `shorter than 3` | Its grid form has fewer than 3 letters |
+| `longer than the grid` | Its grid form is longer than the grid is wide |
+| `centre, fits` | Marked `Centre`, and the grid size and the length are both odd, so it can sit in the middle |
+| `centre, does not fit` | Marked `Centre`, but the grid size or the length is even |
+
+Three entries of one length all read `pairs`: the status does not promise that each has a partner of its own. An
+entry that reads `already in the list`, `shorter than 3`, `longer than the grid`, `centre, fits` or `centre, does
+not fit`, and an entry set aside, is not the other entry of a pair. An entry that is marked `Centre` and is also
+too short, too long or a repeat shows that status, not a centre one.
+
+![The Theme panel with four entries added from a file, and the heading Placement Suggestions under them](../images/theme-suggestions.png)
+
+*The Theme panel after adding four entries from a file to an empty 15×15 grid and clicking `Find placements`: the
+summary line, each entry with its grid form, length and status, and the heading `Placement Suggestions`.*
+
+### 4. Shape the set
+
+- **Title.** Type a name in `Title`. The title is saved as you typed it. Empty it and the title is gone.
+- **Revealer.** Marks the entry as a revealer. Any number of entries can be revealers. Click it again to take the
+  mark off.
+- **Centre.** Marks the entry meant for the middle of the grid, where it needs no partner. One entry can be the
+  centre: marking another moves the mark. Click it again to take the mark off.
+- **Set aside.** Keeps the entry with the grid but takes it out of the set: it is listed apart under
+  `Set aside (N)` with its grid form and length, loses its marks, counts for no pair, and is not placed. `Bring
+  back` returns it to its place in the list, without marks.
+- **Remove.** Deletes the entry at once, with no question. `Undo` and `Redo` do not change the set, so a removed
+  entry stays removed. Use `Set aside` for an entry you may want again.
+
+The marks are kept with the set. They do not change where `Find placements` suggests a word: it gets the words
+alone. While autofill runs, the title, the box, the buttons of the set and the apply buttons are greyed out;
+`Find placements` is not.
+
+The set is saved with the grid. A change to it marks the grid as having unsaved changes, and the next save keeps
+it, title and marks included. When you open the saved grid, the Theme tool shows the set again. A new grid starts
+with none. ([Save, reopen and recover your work](save-open-and-recover.md).)
+
+### 5. Find placements
+
+`Find placements` asks for suggestions for the entries that read `pairs`, `no partner`, `centre, fits` or `centre,
+does not fit`. The others stay in the list and are left out. The button is greyed out when there are none, and
+until the app has checked the entries. At most 50 entries can go at once: with more, the line `Invalid theme words`
+shows under the button and says nothing else. Set some aside or remove them.
+
+When you open the Theme tool on a grid that has entries, the suggestions are found without a click, once each time
+you open it. Entries you add to a grid that had none need `Find placements`.
+
+After a change to the entries, the suggestions are hidden for a moment while the app checks them again. They come
+back if the entries that placement takes are the same as before. If you added, removed, set aside or brought back
+one that placement takes, they are dropped and `Find placements` shows again. A change to the title alone leaves
+them as they are.
+
+### 6. Place the words
 
 The `Placement Suggestions` section lists each word with its candidate positions. Each suggestion shows
 `Row r, Col c (direction)` (counted from 1, like the labels on the grid), a score out of 100 and a short reason.
 Hovering over a suggestion does not change the grid. Click `✓ Apply This Placement` to place and lock that word.
-
-![The Theme panel with four loaded words and their placement suggestions](../images/theme-suggestions.png)
-
-*The Theme panel after loading four words into an empty 15×15 grid.*
 
 ![Diagram: placing COMET writes and locks its letters and adds a black square at its open end](../images/diagram-theme-placement.svg)
 
@@ -67,7 +137,7 @@ on it again turns both back to white). Otherwise the grid fails the 3-letter min
 
 *After Apply All Best Placements: three words placed and locked (red corners), eight black squares added, and STARLIGHT skipped because its R would land on MOONBEAM's N.*
 
-### 4. Know what a lock does
+### 7. Know what a lock does
 
 A placed theme word is theme-locked: its squares show a small coloured corner, you cannot overwrite them by
 typing or clear them with `Backspace`, you cannot make one of them black, `Clean grid` leaves them alone, and
@@ -80,7 +150,7 @@ If you change the grid so a suggestion no longer fits, the suggestions are refre
 
 ## Final Result
 
-The theme words are in the grid, marked as locked, and they are still there after an autofill.
+The theme entries you chose are in the grid, marked as locked, and they are still there after an autofill.
 
 ## Known problems
 
@@ -92,4 +162,4 @@ It is tracked under "Known Limitations" in the [README](../../../README.md).
 ## Next Steps
 
 - Fill around the theme: [Autofill a grid](autofill-a-grid.md).
-- The theme word file: [File formats](../reference/file-formats.md).
+- The theme file and the `theme` object: [File formats](../reference/file-formats.md).

@@ -42,10 +42,10 @@ The app checks the shape, shows a `Preview` with the grid's statistics, and repo
 
 ### 3. Import it
 
-Click `Import Grid`. If the current grid has letters, black squares, clues or loaded theme words, the app first asks
-`Replace the current grid? Unsaved changes are lost.`; click `Replace` to continue. `Clear` throws the preview
-away instead. An import starts a new document: `Undo` cannot step back across it, so save the grid you were
-working on first ([Save, reopen and recover your work](save-open-and-recover.md)).
+Click `Import Grid`. If the current grid has letters, black squares, clues or a theme set (entries, or a title),
+the app first asks `Replace the current grid? Unsaved changes are lost.`; click `Replace` to continue. `Clear`
+throws the preview away instead. An import starts a new document: `Undo` cannot step back across it, so save the
+grid you were working on first ([Save, reopen and recover your work](save-open-and-recover.md)).
 
 If the file has a `clues` entry, the app checks the clues before it imports anything. A clue that breaks the
 rules stops the import and the message appears in the panel, for example `Invalid clue "0,0,across": text must

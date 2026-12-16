@@ -350,10 +350,13 @@ def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> N
     # --- Theme words on an empty 15x15 ----------------------------------------------------
     new_grid(page, "15×15")
     tool(page, "Theme")
-    page.locator(".xw-inspector-shell input[type=file], .theme-words-panel input[type=file]").first.set_input_files(
-        str(FIXTURES / "theme-words.txt")
-    )
-    page.get_by_text("Placement Suggestions", exact=False).first.wait_for(timeout=20000)
+    page.locator(".theme-words-panel input[type=file]").set_input_files(str(FIXTURES / "theme-words.txt"))
+    # The workbench shows the summary line once the entries have been checked; the grid is empty, so
+    # nothing is found until Find placements is clicked. The heading is waited for by role: the
+    # toast "Found placement suggestions for 4 words!" also holds the words.
+    page.locator(".theme-summary", has_text="in the set").wait_for(timeout=20000)
+    button(page, "Find placements").click()
+    page.get_by_role("heading", name="Placement Suggestions").wait_for(timeout=20000)
     page.get_by_role("button", name="Apply This Placement", exact=False).first.wait_for(timeout=20000)
     page.wait_for_timeout(500)
     dismiss_toasts(page)

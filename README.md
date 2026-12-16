@@ -58,8 +58,8 @@ Open http://localhost:5000. The tool rail on the left switches between tools:
 - **Lists** -- the word lists the app searches and fills from; upload your own with `Upload`.
 - **Search** -- type a pattern such as `C?T` (`?` is an unknown letter), tick the word lists to
   search in, and press `Search`.
-- **Theme** -- load your theme words with `Choose File`, then `Apply All Best Placements` to put
-  them in the grid.
+- **Theme** -- type, paste or load (`From file`) your theme entries, see which ones pair by length, then
+  `Find placements` and `Apply All Best Placements` to put them in the grid.
 - **Autofill** -- choose an `Algorithm` and the word lists, then press `Start Autofill`.
 - **Clues** -- one row for each word in the grid; write a clue in its field, and `Keep` or `Delete` a clue
   whose word has changed or gone.
