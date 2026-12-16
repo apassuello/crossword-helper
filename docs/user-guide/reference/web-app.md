@@ -90,14 +90,14 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 | Control | What it does |
 |---|---|
 | `Title` | A field for the puzzle's title. Written as typed; emptied, it is removed |
-| `Add` box and `Add` | The box takes entries, one per line, typed or pasted (hint `one entry per line, typed or pasted`). `Add` appends each line that has something on it as an entry, as typed, and empties the box. Disabled while the box has no text |
+| `Add` box and `Add` | The box takes entries, one per line, typed or pasted (hint `one entry per line, typed or pasted`). `Add` appends each line that has something on it as an entry, as typed, and empties the box. Disabled while the box has no text, or only blanks and empty lines |
 | `From file` | Adds the lines of a text file the same way and says `Added N entries`. Says `No entries in the file` when there is none. A file over 1 MB gives `File too large (max 1MB)` |
 | Summary line | `N in the set · 2×5, 1×8 · K without a partner`: the entries in the set, how many of each length, how many have no partner. `Checking…` until the entries have been checked |
 | An entry's row | The text as typed, the grid form, the length and the status, then `Revealer`, `Centre`, `Set aside` and `Remove` |
 | `Revealer`, `Centre` | Put a mark on the entry and, pressed again, take it off. Any number of revealers, at most one centre: marking another moves it |
 | `Set aside`, `Bring back` | `Set aside` lists the entry under `Set aside (N)`, off the set and without its marks. `Bring back` returns it to its place, without marks |
 | `Remove` | Deletes the entry at once, with no question. `Undo` does not bring it back |
-| `Find placements` | Asks for suggestions for the entries that read `pairs`, `no partner`, `centre, fits` or `centre, does not fit`. Disabled when there are none and until the entries have been checked. The suggestions are also found when the panel opens on a grid that has entries |
+| `Find placements` | Asks for suggestions for the entries that read `pairs`, `no partner`, `centre, fits` or `centre, does not fit`. Disabled when there are none and until the entries have been checked. The suggestions are also found when the panel opens on a grid that has entries, if at least one of them is one that `Find placements` takes |
 | `Placement Suggestions` > `✓ Apply This Placement` | Places and locks one suggestion. Each suggestion shows `Row r, Col c (direction)` (from 1), a score out of 100 and a reason; hovering changes nothing on the grid |
 | `Apply All Best Placements` | Places every word's best non-conflicting suggestion and lists the words it skipped. Placing can add black squares |
 | `×` | Closes the panel |

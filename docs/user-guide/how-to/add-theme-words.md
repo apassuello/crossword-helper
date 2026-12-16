@@ -32,7 +32,7 @@ than the grid needs if you like: you choose later which ones to place.
 Type or paste into the box, one entry per line, and click `Add`. Each line that has something on it becomes one
 entry, after the entries already there. The blanks at the ends of the line are dropped and the rest is kept as
 you typed it, spaces included: `Tina Fey` stays `Tina Fey`. A repeat is added too; step 3 shows how it reads.
-`Add` empties the box, and it is greyed out while the box has no text.
+`Add` empties the box, and it is greyed out while the box has no text, or only blanks and empty lines.
 
 `From file` adds the lines of a text file in the same way. A message says `Added 4 entries` (`Added 1 entry` for
 one). A file with no line to add changes nothing and says `No entries in the file`. A file of more than 1 MB is
@@ -43,10 +43,12 @@ refused with `File too large (max 1MB)`.
 Each entry is a row. It shows the text as you typed it, then the grid form, the length and a status, and the
 controls `Revealer`, `Centre`, `Set aside` and `Remove`.
 
-The grid form is what would go into the grid: capitals and letters only. Accents are dropped, so `Café Noir` is
-`CAFENOIR`. Spaces, punctuation and digits are dropped too: `The 39 Steps` is `THESTEPS` and `ROUTE 66` is
+The grid form is what would go into the grid: capitals and letters only. An accented letter becomes its plain
+letter, so `Café Noir` is `CAFENOIR`. A letter that has no plain form, such as `Æ` or `Ø`, stays as it is: `Æon Flux`
+is `ÆONFLUX`. Spaces, punctuation and digits are dropped too: `The 39 Steps` is `THESTEPS` and `ROUTE 66` is
 `ROUTE`. A number has to be spelled out, as `ROUTESIXTYSIX`. The text of an entry cannot be edited in its row: to
-correct one, `Remove` it and add it again. The new entry goes to the end of the list.
+correct one, `Remove` it and add it again. The new entry goes to the end of the list and has no marks, so put
+them on again.
 
 The summary line reads, for example, `4 in the set · 2×5, 1×8, 1×9 · 2 without a partner`: how many entries are in
 the set, how many of each length (`2×5` is two entries of five letters), and how many have no partner. Entries
@@ -105,7 +107,9 @@ until the app has checked the entries. At most 50 entries can go at once: with m
 shows under the button and says nothing else. Set some aside or remove them.
 
 When you open the Theme tool on a grid that has entries, the suggestions are found without a click, once each time
-you open it. Entries you add to a grid that had none need `Find placements`.
+you open it, provided at least one entry is one that `Find placements` takes. If every entry is set aside, too
+short, too long or a repeat, nothing is found, and `Find placements` is needed later. Entries you add to a grid
+that had none need `Find placements`.
 
 After a change to the entries, the suggestions are hidden for a moment while the app checks them again. They come
 back if the entries that placement takes are the same as before. If you added, removed, set aside or brought back
