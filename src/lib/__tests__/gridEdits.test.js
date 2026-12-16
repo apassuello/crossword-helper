@@ -930,6 +930,62 @@ describe('a `false` mark is dropped by the first change (Decision 27)', () => {
   });
 });
 
+describe('an operation that changes nothing answers the very set it was given', () => {
+  // A `false` mark on the first entry: a copy cleaned of it would differ from the set, so `toBe` tells
+  // "the set as it was" from "an equal-looking copy". The second entry has no mark, the third is aside.
+  const fixture = () =>
+    deepFreeze({
+      entries: [{ text: 'A', centre: false, source: 'x' }, { text: 'B' }, { text: 'C', aside: true }],
+    });
+
+  const operations = [
+    ['removeThemeEntry', removeThemeEntry],
+    ['setThemeEntryAside', setThemeEntryAside],
+    ['bringThemeEntryBack', bringThemeEntryBack],
+    ['toggleThemeRevealer', toggleThemeRevealer],
+    ['toggleThemeCentre', toggleThemeCentre],
+  ];
+
+  describe.each([
+    ['an index of -1', () => -1],
+    ['an index of the length', (s) => s.entries.length],
+    ['an index of 1.5', () => 1.5],
+  ])('with %s', (_label, indexFor) => {
+    it.each(operations)('%s', (_name, op) => {
+      const set = fixture();
+      expect(op(set, indexFor(set))).toBe(set);
+    });
+  });
+
+  it('bringThemeEntryBack on an entry that is not set aside', () => {
+    const set = fixture();
+    expect(bringThemeEntryBack(set, 1)).toBe(set);
+  });
+
+  it.each([
+    ['toggleThemeRevealer', toggleThemeRevealer],
+    ['toggleThemeCentre', toggleThemeCentre],
+  ])('%s putting its mark on a set-aside entry that does not hold it', (_name, op) => {
+    const set = fixture();
+    expect(op(set, 2)).toBe(set);
+  });
+
+  it('addThemeLines with blank lines only', () => {
+    const set = fixture();
+    expect(addThemeLines(set, '  \n \t\n')).toBe(set);
+  });
+
+  it('setThemeEntryAside on an entry already set aside is a change: a cleaned copy, the entry with its keys in their order', () => {
+    const set = deepFreeze({
+      entries: [{ text: 'A', centre: false, source: 'x' }, { aside: true, text: 'C', source: 'y' }],
+    });
+    const out = setThemeEntryAside(set, 1);
+    expect(out).not.toBe(set);
+    expect(out.entries[0]).toEqual({ text: 'A', source: 'x' }); // the `false` mark went
+    expect(JSON.stringify(out.entries[1])).toBe(JSON.stringify(set.entries[1]));
+  });
+});
+
 describe('add then remove gives back the start (Decision 30)', () => {
   it('the result serialises as the start did: entry keys and set keys in the order read', () => {
     // Load-bearing fixture: the first entry's keys are not text-first and the set's keys are not

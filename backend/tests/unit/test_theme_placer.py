@@ -496,6 +496,25 @@ class TestMaxThemeWords:
         assert resp.status_code == 400, resp.get_data(as_text=True)[:200]
         assert any("Too many theme words" in e for e in resp.get_json()["validation"]["errors"])
 
+    def test_suggest_route_message_ends_with_the_first_reason_only(self, client):
+        # 51 entries of which one is too short: two reasons, so "the first" is told apart from "all"
+        words = _distinct_words(50) + ["AB"]
+        resp = client.post("/api/theme/suggest-placements", json={"theme_words": words, "grid_size": 7})
+        assert resp.status_code == 400, resp.get_data(as_text=True)[:200]
+        body = resp.get_json()
+        assert body["error"] == "Invalid theme words: Too many theme words: 51 (maximum 50)"
+        assert body["validation"]["errors"] == [
+            "Too many theme words: 51 (maximum 50)",
+            "AB: Too short (minimum 3 letters)",
+        ]
+
+    def test_suggest_route_message_for_one_short_entry_gives_its_own_reason(self, client):
+        resp = client.post("/api/theme/suggest-placements", json={"theme_words": ["CAT", "AB"], "grid_size": 7})
+        assert resp.status_code == 400, resp.get_data(as_text=True)[:200]
+        body = resp.get_json()
+        assert body["error"] == "Invalid theme words: AB: Too short (minimum 3 letters)"
+        assert body["validation"]["errors"] == ["AB: Too short (minimum 3 letters)"]
+
     def test_validate_route_reports_the_cap_error(self, client):
         resp = client.post("/api/theme/validate", json={"theme_words": _distinct_words(1100), "grid_size": 7})
         assert resp.status_code == 200

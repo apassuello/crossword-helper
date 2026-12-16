@@ -132,7 +132,7 @@ export function routePlacements(
 export const refusedPlacement = () =>
   HttpResponse.json(
     {
-      error: 'Invalid theme words',
+      error: 'Invalid theme words: Too many theme words: 51 (maximum 50)',
       validation: { valid: false, errors: ['Too many theme words: 51 (maximum 50)'], warnings: [] },
     },
     { status: 400 }
