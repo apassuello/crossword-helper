@@ -109,7 +109,8 @@
       font-weight: 500;
       cursor: pointer;
 
-      &:hover:not(:disabled) {
+      // not pressed: this rule outranks the pressed one and would replace its gradient under white text
+      &:hover:not(:disabled):not([aria-pressed='true']) {
         background: #667eea15;
       }
 
