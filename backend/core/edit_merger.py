@@ -153,15 +153,18 @@ class EditMerger:
 
         Saved locked cells that still hold a letter (the letter may have changed),
         plus every cell whose edited letter is non-empty and differs from the saved
-        one (the user typed it). A black or empty cell is never listed:
-        ``Grid.from_dict`` refuses a locked cell with no letter.
+        one (the user typed it); a letter outside the saved grid's size counts as
+        typed. A black or empty cell is never listed: ``Grid.from_dict`` refuses a
+        locked cell with no letter.
         """
         locked = set()
         for row in range(edited_grid.size):
             for col in range(edited_grid.size):
                 if not edited_grid.has_letter(row, col):
                     continue
-                if (row, col) in saved_grid.locked_cells or edited_grid.get_cell(row, col) != saved_grid.get_cell(row, col):
+                if row >= saved_grid.size or col >= saved_grid.size:
+                    locked.add((row, col))
+                elif (row, col) in saved_grid.locked_cells or edited_grid.get_cell(row, col) != saved_grid.get_cell(row, col):
                     locked.add((row, col))
         return [[row, col] for row, col in sorted(locked)]
 
