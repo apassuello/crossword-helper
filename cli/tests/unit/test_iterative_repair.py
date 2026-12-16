@@ -460,8 +460,16 @@ class TestIterativeRepair:
         empty_slots_after = grid.get_empty_slots()
         assert len(empty_slots_after) <= len(empty_slots_before)
 
-    def test_fill_partial_grid(self, word_list, pattern_matcher_trie):
-        """Test filling a partial grid."""
+    def test_fill_partial_grid(self, word_list):
+        """Test filling a partial grid.
+
+        The fixture's 3-letter words fill the open 3x3 only as a symmetric square
+        (RAT / ARE / TEA down and across), which repeats every word; this test
+        passed on that fill until #146. COW, ORE, TED and WED add a fill that
+        repeats nothing: CAT / ORE / WED across, COW / ARE / TED down.
+        """
+        words = WordList([(w.text, w.score) for w in word_list.words] + [(w, 50) for w in ("COW", "ORE", "TED", "WED")])
+        pattern_matcher_trie = TriePatternMatcher(words)
         # Create simple grid
         grid = Grid(11)
         # Make most of it black to simplify
@@ -474,7 +482,7 @@ class TestIterativeRepair:
                 else:
                     grid.set_black_square(row, col, enforce_symmetry=False)
 
-        repair = IterativeRepair(grid, word_list, pattern_matcher_trie, max_iterations=100)
+        repair = IterativeRepair(grid, words, pattern_matcher_trie, max_iterations=100)
 
         result = repair.fill(timeout=10)
 
@@ -482,6 +490,8 @@ class TestIterativeRepair:
         assert result.time_elapsed < 10.0
         assert result.iterations >= 0
         assert result.slots_filled == result.total_slots
+        filled = [grid.get_pattern_for_slot(s) for s in grid.get_word_slots()]
+        assert len(set(filled)) == len(filled)
 
 
 class _RecordingMatcher:

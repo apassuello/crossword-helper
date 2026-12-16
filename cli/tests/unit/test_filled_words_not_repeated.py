@@ -279,3 +279,111 @@ def test_mac_propagates_from_the_placed_word_not_the_slot_s_whole_domain(monkeyp
 
     assert seen, "MAC never ran"
     assert all(len(domain) == 1 for domain in seen), seen
+
+
+# --- repair and hybrid (#146) --------------------------------------------------
+#
+# BAT / ARE / TEN is a symmetric word square: its downs spell its acrosses, so on
+# an open 3x3 every fill from these three words repeats all three. Repair's greedy
+# pass placed the acrosses (each new to its used set) and completed the downs as
+# repeats; nothing in the repair loop counted a repeat as a conflict, so the run
+# reported success. Hybrid's repair phase returned the same grid.
+SQUARE_WORDS = [("BAT", 50), ("ARE", 50), ("TEN", 50)]
+
+
+def _repeats(grid: Grid):
+    words = [w for w in _all_words(grid) if "?" not in w]
+    return sorted(w for w, n in Counter(words).items() if n > 1)
+
+
+@pytest.mark.parametrize("algorithm", sorted(ENGINES))
+def test_a_fill_that_can_only_repeat_is_left_unfinished(algorithm):
+    wl, pm = _words(*SQUARE_WORDS)
+    result = ENGINES[algorithm](Grid(3, validate_size=False), wl, pm).fill(timeout=_timeout(algorithm))
+
+    assert _repeats(result.grid) == []
+    assert not result.success
+
+
+def _repair_solver(grid: Grid, *entries) -> IterativeRepair:
+    wl, pm = _words(*entries)
+    return IterativeRepair(grid, wl, pm, min_score=0)
+
+
+def test_repair_greedy_pass_never_completes_a_repeat():
+    """_multi_pass_greedy_fill is the fallback when repair's CSP phase fails,
+    which it always does on the square."""
+    grid = Grid(3, validate_size=False)
+    solver = _repair_solver(grid, *SQUARE_WORDS)
+
+    solver._multi_pass_greedy_fill(grid.get_word_slots(), timeout=5, randomize=False)
+
+    assert any("?" not in w for w in _all_words(grid)), "the pass must place something"
+    assert _repeats(grid) == []
+
+
+def _two_rows(top: str, bottom: str, lock_top=False, lock_bottom=False) -> Grid:
+    """``top`` / ### / ``bottom``: two across slots that share no cell."""
+    grid = Grid(3, validate_size=False)
+    for col in range(3):
+        grid.set_black_square(1, col)
+    grid.place_word(top, 0, 0, "across", lock=lock_top)
+    grid.place_word(bottom, 2, 0, "across", lock=lock_bottom)
+    return grid
+
+
+def _flagged(grid: Grid, solver: IterativeRepair):
+    conflicts = solver._find_conflicts(grid, grid.get_word_slots())
+    return sorted(c.slot1_id for c in conflicts if c.slot1_id == c.slot2_id)
+
+
+TOP, BOTTOM = (0, 0, "across"), (2, 0, "across")
+
+
+@pytest.mark.parametrize(
+    "lock_top, lock_bottom, expected",
+    [
+        (False, False, [TOP, BOTTOM]),
+        (True, False, [BOTTOM]),
+        (False, True, [TOP]),
+        (True, True, []),  # both copies are the user's (B1): nothing to repair
+    ],
+    ids=["both-free", "top-locked", "bottom-locked", "both-locked"],
+)
+def test_find_conflicts_flags_each_changeable_copy_of_a_repeat(lock_top, lock_bottom, expected):
+    grid = _two_rows("CAT", "CAT", lock_top, lock_bottom)
+    solver = _repair_solver(grid, ("CAT", 50), ("DOG", 50))
+
+    assert _flagged(grid, solver) == expected
+
+
+def test_find_conflicts_flags_no_slot_when_nothing_repeats():
+    grid = _two_rows("CAT", "DOG")
+    assert _flagged(grid, _repair_solver(grid, ("CAT", 50), ("DOG", 50))) == []
+
+
+def test_repair_loop_swaps_out_a_repeat():
+    grid = _two_rows("CAT", "CAT")
+    solver = _repair_solver(grid, ("CAT", 50), ("DOG", 50))
+    slots = grid.get_word_slots()
+
+    solver._repair_invalid_words(slots, timeout=5, randomize=False)
+
+    assert sorted(_all_words(grid)) == ["CAT", "DOG"]
+    assert solver._find_conflicts(grid, slots) == []
+
+
+def test_repair_result_reports_a_kept_repeat_as_a_problem():
+    """A repeat the loop cannot remove is not a success: _build_result names
+    each copy, with the reason it gives a non-word."""
+    grid = _two_rows("CAT", "CAT")
+    solver = _repair_solver(grid, ("CAT", 50))
+    slots = grid.get_word_slots()
+
+    result = solver._build_result(slots, len(slots))
+
+    assert not result.success
+    assert result.problematic_slots == [
+        {"slot": TOP, "pattern": "CAT", "reason": "invalid_word"},
+        {"slot": BOTTOM, "pattern": "CAT", "reason": "invalid_word"},
+    ]
