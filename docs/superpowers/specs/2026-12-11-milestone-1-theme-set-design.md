@@ -1,6 +1,6 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.4.1** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
+**Version 0.4.2** · Claude with Arthur Passuello · 2026-12-16 · status: proposed by Claude, except where the
 owner's words are quoted; the choices of sections 3 and 4, the numbers of section 5 with its two
 warning-only rules, and the six choices A to F of section 6, are ruled by him.
 Covers slices 1 to 4. Each later slice is added here, and reviewed, before its tasks are written.
@@ -587,7 +587,8 @@ written unless the owner says otherwise.
   entries in the file`.
 - A failed report or placement request whose message is empty shows `The theme report failed` or `Placement
   suggestions failed`.
-- Added in 0.4.1, from Task 10's worker report (2026-12-14), not shown to the owner before it was built on:
+- Added in 0.4.1, from Task 10's worker report (2026-12-14). The first is Claude's default, shown to the owner and
+  not ruled; the owner ruled the other three as written (section 6.6, rows G, I and J):
   - Between a change of the entries and the answer of the report asked for it, the placeable list is not
     known: suggestions on screen are hidden and "Find placements" is disabled. When that report answers, the
     suggestions show again if the placeable list equals the one they were asked for; otherwise they are
@@ -729,15 +730,30 @@ answered on 2026-12-14 at 17:03: "4. A".
 |---|---|---|---|
 | F | The centre and revealer marks of an entry that is set aside | Setting an entry aside takes its marks off, and it comes back unmarked (Decision 22) | The marks kept while it is aside (`docs/out-of-scope/theme-marks-kept-on-a-set-aside-entry.md`) |
 
+Put to the owner on 2026-12-14, and again on 2026-12-16 with a drawing of the panel, each with what shows on screen.
+The owner answered on 2026-12-16 at 08:20: "2. approved", "3. approved", "4. approved", "5. approved". There was no answer to
+number 1, what the suggestions on screen do while a report is awaited: that stays Claude's default (6.2's `[?]`
+block).
+
+| | Matter | Ruled, as proposed | What it beat |
+|---|---|---|---|
+| G | The unasked fetch when a document's first report gives nothing placeable | None for that document; "Find placements" asks (6.2's `[?]` block) | A fetch at the first later report that gives a list |
+| H | "Find placements" while a fill runs | It stays usable: Decision 33's list is the whole list | Disabling it with the other controls |
+| I | What shows above the list when the report has failed | The line with the message alone, no summary line | `Checking…` beside the message |
+| J | A failed refetch of the placements after a grid change | A line in the placement block and no toast, as ruling E says of the others | Today's toast, for this one case |
+
 Everything else in sections 6.2 to 6.4 is Claude's default and not ruled. He saw the first sketch and one
 paragraph. The rules added in draft 0.3 to answer the review (the marks of a set-aside entry, what shows
 while a report is awaited or has failed, when placements are fetched unasked, the empty set, Decision 33) were not
-shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sections 6.2 and 6.3, apart from C to F. Nor were the four 0.4.1 adds to section 6.2's `[?]` block when Task 10 was built on them; they were reported to him the same day.
+shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sections 6.2 and 6.3, apart from C to F.
 
 ---
 
 ## 7. Changelog
 
+- **0.4.2** (2026-12-16, Claude). Section 6.6: the owner's rulings G to J, on three of the 0.4.1 defaults and on
+  "Find placements" during a fill. What the suggestions do while a report is awaited stays a default. No behaviour
+  changes.
 - **0.4.1** (2026-12-14, Claude). Section 6.2's `[?]` block: four defaults that Task 10's worker found open (the
   placeable list while a report is awaited, the unasked fetch when the first report gives no list, no summary
   line while the report has failed, ruling E's reach to the grid refetch). Section 6.6's closing paragraph
