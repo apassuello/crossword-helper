@@ -88,7 +88,7 @@ list of objects that each hold a string `text` and have no `centre`, `revealer` 
 `false`; its `title`, if present, is a string; and it has at least one entry or a title that is not empty once
 the blanks are removed. Any other `theme` (`{}`, `{"entries": []}`, an entry without a `text`, a mark that is
 neither `true` nor `false`) is read as no set, and the grid is opened all the same. Saved grids (`Save grid`) keep
-the set in the same shape. Rules: milestone-1 spec, section 3.
+the set in the same shape. Rules: milestone-1 spec, sections 3 and 6.
 
 ## HTML export
 
