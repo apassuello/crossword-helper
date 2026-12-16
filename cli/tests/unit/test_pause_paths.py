@@ -555,3 +555,144 @@ def test_fill_resume_at_position_runs_an_explicit_classic_a(positioned_state, mo
     assert f"Algorithm: {given} (" in result.output
     env = _read_envelope(state_file)
     assert env["state_data"]["domains"] and env["metadata"]["algorithm"] == given
+
+
+# --- the locks a `fill --resume` carries (spec 0.2.31 section 2.1) ------------
+#
+# In process, with the repair engine replaced: what `fill` does with a state's lock set around
+# the solver. The real-subprocess runs are in cli/tests/integration/test_resume_keeps_locks.py.
+
+LOCK_ROWS = [list("XQZ"), list("..."), list("...")]
+
+
+def _locked_state(tmp_path, locked, rows=LOCK_ROWS):
+    """A repair state whose grid carries the lock list `locked`; returns (state file, word list)."""
+    wordlist = tmp_path / "w.txt"
+    wordlist.write_text("CAT\nORE\nWED\n")
+    grid_dict = Grid.from_dict({"size": 3, "grid": rows}, strict_size=False).to_dict()
+    grid_dict["locked"] = locked
+    state = _degenerate(Grid(3, validate_size=False))
+    state.grid_dict = grid_dict
+    state_file = StateManager(storage_dir=tmp_path / "in").save_csp_state(
+        task_id="lk", csp_state=state, metadata={"algorithm": "repair", "wordlists": [str(wordlist)]}
+    )
+    return state_file, wordlist
+
+
+def _stub_repair_engine(monkeypatch, result_for):
+    """Replace IterativeRepair with a stub returning `result_for(grid)`; returns what it saw.
+
+    `seen["locked"]` is the grid's `locked_cells` when the engine was constructed."""
+    import cli.src.fill.iterative_repair as repair_module
+
+    seen = {}
+
+    class _Stub:
+        def __init__(self, grid, *args, **kwargs):
+            self.grid = grid
+            seen["locked"] = set(grid.locked_cells)
+
+        def fill(self, timeout=None):
+            return result_for(self.grid)
+
+    monkeypatch.setattr(repair_module, "IterativeRepair", _Stub)
+    return seen
+
+
+def _fill_resume_args(tmp_path, state_file, out, *extra, grid_file=None):
+    return (
+        ["fill"]
+        + ([str(grid_file)] if grid_file else [])
+        + ["--resume", str(state_file), "--allow-nonstandard", "--json-output", "-t", "10"]
+        + ["--state-dir", str(tmp_path / "state"), "--pause-flag-dir", str(tmp_path / "flags"), "-o", str(out)]
+        + list(extra)
+    )
+
+
+def _finished(grid, success=True, problematic_slots=()):
+    return FillResult(
+        success=success,
+        grid=grid,
+        time_elapsed=0.1,
+        slots_filled=6 if success else 2,
+        total_slots=6,
+        problematic_slots=list(problematic_slots),
+        iterations=1,
+    )
+
+
+def test_fill_resume_refuses_a_result_that_changed_a_locked_letter(tmp_path, monkeypatch):
+    """The locked-letter postcondition covers `--resume`, from the
+    state's own locks: the engine changes the locked X, so the run exits 1 with the message and writes no `-o`.
+
+    Mutant it catches: `input_letters = {}` on the resume branch of `fill`."""
+    from cli.src.fill.locked_letters import POSTCONDITION_MESSAGE
+
+    def changed(grid):
+        out = grid.clone()
+        out.locked_cells = set()
+        out.set_letter(0, 0, "D")
+        return _finished(out)
+
+    _stub_repair_engine(monkeypatch, changed)
+    state_file, _ = _locked_state(tmp_path, [[0, 0], [0, 1], [0, 2]])
+    out = tmp_path / "out.json"
+
+    result = CliRunner().invoke(cli, _fill_resume_args(tmp_path, state_file, out))
+
+    assert result.exit_code == 1, (result.output, result.exception)
+    assert json.loads(result.output.strip().splitlines()[-1])["error"] == POSTCONDITION_MESSAGE
+    assert not out.exists()
+
+
+def test_fill_resume_reports_no_red_cells_though_the_state_has_locks(tmp_path, monkeypatch):
+    """This pins the current rule (spec 0.2.31 section 2.1): a resumed run reports
+    `stuck_cells` as `[]` even when the engine names the slot holding a locked letter as an invalid
+    word, which on a fresh run would make that letter a red cell. The state's locks are known on
+    resume; the rule is that they are not reported. Change the rule in the spec first.
+
+    Mutant it catches: passing `input_letters.keys()` to `stuck_cells` whatever `resume_state_file` is."""
+
+    def invalid_word(grid):
+        entry = {"slot": (0, 0, "across"), "pattern": "XQZ", "reason": "invalid_word"}
+        return _finished(grid, success=False, problematic_slots=[entry])
+
+    _stub_repair_engine(monkeypatch, invalid_word)
+    state_file, _ = _locked_state(tmp_path, [[0, 0], [0, 1], [0, 2]])
+
+    result = CliRunner().invoke(cli, _fill_resume_args(tmp_path, state_file, tmp_path / "out.json"))
+
+    assert result.exit_code == 0, (result.output, result.exception)
+    payload = json.loads(result.output.strip().splitlines()[-1])
+    assert payload["success"] is False
+    assert payload["stuck_cells"] == []
+
+
+@pytest.mark.parametrize(
+    "state_locked, file_locked, flag, expected",
+    [
+        pytest.param([[0, 0], [0, 1], [0, 2]], [[2, 0]], "--no-lock-filled", {(0, 0), (0, 1), (0, 2)}, id="no-lock-filled"),
+        pytest.param([], None, "--lock-filled", set(), id="lock-filled-file-without-key"),
+        pytest.param([], [[2, 0]], "--lock-filled", set(), id="lock-filled-file-with-other-key"),
+    ],
+)
+def test_the_state_decides_the_locks_not_the_command_line(tmp_path, monkeypatch, state_locked, file_locked, flag, expected):
+    """With `--resume`, neither `--lock-filled/--no-lock-filled` nor the grid file's own `"locked"`
+    key has any effect: the engine's grid carries exactly the state's lock set.
+
+    Mutant it catches: calling `apply_lock_mode(grid, <the grid file's data>, lock_filled)` on the
+    resume branch after the state's grid is built. Only the first and second cases catch that mutant (a
+    file `"locked"` key under `--lock-filled` leaves the set as it was); the third pins the other
+    reading, locks taken from the file's key."""
+    seen = _stub_repair_engine(monkeypatch, lambda grid: _finished(grid))
+    state_file, _ = _locked_state(tmp_path, state_locked)
+    file_data = {"size": 3, "grid": [list("XQZ"), list("..."), list("A..")]}
+    if file_locked is not None:
+        file_data["locked"] = file_locked
+    grid_file = tmp_path / "file.json"
+    grid_file.write_text(json.dumps(file_data))
+
+    result = CliRunner().invoke(cli, _fill_resume_args(tmp_path, state_file, tmp_path / "out.json", flag, grid_file=grid_file))
+
+    assert result.exit_code == 0, (result.output, result.exception)
+    assert seen["locked"] == expected

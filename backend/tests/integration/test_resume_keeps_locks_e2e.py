@@ -85,7 +85,7 @@ def cleanup():
 
 
 def test_resume_route_keeps_a_locked_word_and_saves_it_locked(client, tmp_path, cleanup):
-    """E1 [R1 R2]: POST /api/fill/resume without edits. The result grid keeps XQZ, and the state
+    """POST /api/fill/resume without edits. The result grid keeps XQZ, and the state
     saved under `new_task_id` lists the XQZ cells."""
     task_id = _plant_state(tmp_path)
     cleanup.append(task_id)
@@ -100,7 +100,7 @@ def test_resume_route_keeps_a_locked_word_and_saves_it_locked(client, tmp_path, 
 
 
 def test_resume_route_with_an_edit_keeps_both_the_locked_and_the_typed_word(client, tmp_path, cleanup):
-    """E2 [R5]: `edited_grid` holds an extra off-list word typed into an open slot (QXQ in row 2).
+    """`edited_grid` holds an extra off-list word typed into an open slot (QXQ in row 2).
     Both words are kept, and both are in the list the route saves."""
     task_id = _plant_state(tmp_path)
     cleanup.append(task_id)
@@ -119,7 +119,7 @@ def test_resume_route_with_an_edit_keeps_both_the_locked_and_the_typed_word(clie
 
 
 def test_with_progress_resume_keeps_the_locked_word(client, tmp_path, cleanup):
-    """E3 [R1]: the web app's own path. POST /api/fill/with-progress with `resume_task_id`, the body
+    """The web app's own path. POST /api/fill/with-progress with `resume_task_id`, the body
     the app sends (a grid, `locked_cells`, `algorithm: repair`); the final event's grid keeps XQZ."""
     task_id = _plant_state(tmp_path)
     cleanup.append(task_id)

@@ -632,7 +632,7 @@ class TestLockedCellsInCspState:
         return grid
 
     def test_capture_save_load_restore_keeps_the_locked_set(self, tmp_path):
-        """U1 [R1]: locked and unlocked letters, then capture -> save -> load -> restore."""
+        """Locked and unlocked letters, then capture -> save -> load -> restore."""
         grid = self._grid_11_with_down_word()
         grid.locked_cells = {(0, 0), (1, 0)}  # A and B locked, C is the solver's own
         wl = WordList(words={"ABC": 90})
@@ -649,7 +649,7 @@ class TestLockedCellsInCspState:
         assert restored.grid.locked_cells == {(0, 0), (1, 0)}
 
     def test_exact_position_resume_does_not_unwind_a_locked_word(self, tmp_path):
-        """U2 [R1]: the saved position is a dead end (the row-2 slot has no candidate), so the
+        """The saved position is a dead end (the row-2 slot has no candidate), so the
         resume falls back to `_resume_by_unwinding`, which strips the crossing words around it.
         ABC is locked, so it must stay; at base the lock is not saved and it is stripped."""
         grid = self._grid_11_with_down_word()
