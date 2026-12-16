@@ -1697,7 +1697,7 @@ describe('App Theme panel and the top bar (§3.6 TH5)', () => {
     const save = screen.getByRole('button', { name: /save grid/i });
     expect(save).toBeEnabled();
     await user.click(save);
-    expect(await screen.findByRole('textbox')).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: 'Name this grid' })).toBeInTheDocument();
     await user.click(container.querySelector('.close-btn'));
     expect(container.querySelector('.theme-words-panel')).toBeNull();
   });
