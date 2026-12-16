@@ -2,7 +2,7 @@
 E2E workflow test: Theme Word Placement
 
 This test simulates theme-based crossword creation:
-1. Upload theme words
+1. Start from a list of theme words
 2. Get placement suggestions
 3. Apply placements (lock cells)
 4. Run autofill with theme preservation
@@ -25,28 +25,18 @@ def create_empty_grid(size=15):
 class TestThemePlacementWorkflow:
     """Test complete theme word workflow."""
 
-    def test_theme_upload_suggest_apply_workflow(self, client):
+    def test_theme_words_suggest_apply_workflow(self, client):
         """
         Complete theme workflow:
-        1. Upload theme words file
-        2. Get placement suggestions
-        3. Apply best placement
-        4. Verify locked cells
+        1. Get placement suggestions for a list of theme words
+        2. Apply best placement
+        3. Verify locked cells
         """
         grid = create_empty_grid(15)
 
-        # Step 1: Upload theme words
-        response = client.post(
-            "/api/theme/upload",
-            data=json.dumps({"content": "BIRTHDAY\nCELEBRATION\nPARTY"}),
-            content_type="application/json",
-        )
+        theme_words = ["BIRTHDAY", "CELEBRATION", "PARTY"]
 
-        assert response.status_code == 200, resp_diag(response)
-        theme_words = response.json.get("words", [])
-        assert "BIRTHDAY" in theme_words
-
-        # Step 2: Get placement suggestions
+        # Step 1: Get placement suggestions
         response = client.post(
             "/api/theme/suggest-placements",
             data=json.dumps({"grid": grid, "size": 15, "theme_words": theme_words}),
@@ -60,7 +50,7 @@ class TestThemePlacementWorkflow:
         # Extract first suggestion from first word
         assert len(suggestions[0]["suggestions"]) > 0
 
-        # Step 3: Apply first placement
+        # Step 2: Apply first placement
         placement = suggestions[0]["suggestions"][0]
         response = client.post(
             "/api/theme/apply-placement",
@@ -82,7 +72,7 @@ class TestThemePlacementWorkflow:
         assert response.json["applied"]
         modified_grid = response.json["grid"]
 
-        # Step 4: Verify theme word is in grid
+        # Step 3: Verify theme word is in grid
         word = placement["word"]
         if placement["direction"] == "across":
             row = placement["row"]
