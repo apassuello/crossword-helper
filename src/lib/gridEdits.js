@@ -96,19 +96,6 @@ export function themeSetOf(theme) {
   return hasEntryOrTitle(theme) ? theme : null;
 }
 
-/** The words of a theme set, in loading order; `[]` for no set or a set with no `entries` key. */
-export function themeWordsOf(themeSet) {
-  return themeSet ? (themeSet.entries ?? []).map((e) => e.text) : [];
-}
-
-/**
- * Decision 1 (milestone-1 spec, section 3): the set a loaded list becomes, one object per word,
- * in loading order; no set for an empty list.
- */
-export function themeSetFromWords(words) {
-  return Array.isArray(words) && words.length > 0 ? { entries: words.map((text) => ({ text })) } : null;
-}
-
 // ---- The operations on a theme set (milestone-1 spec, section 6) ----
 // Each takes a set (a value `themeSetOf` answers as a set) or `null` and returns a new set, or `null`
 // when the result has no entry and no title that is non-empty once trimmed (Decision 27: `null` is the

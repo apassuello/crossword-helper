@@ -102,37 +102,113 @@ function gridSigOf(grid, gridSize) {
 
 const SUPERSEDED_MSG = 'Suggestions updated for the changed grid.';
 
+// Decision 21 (milestone-1 spec, section 6): how a report status reads in a row.
+const STATUS_TEXT = {
+  paired: 'pairs',
+  orphan: 'no partner',
+  duplicate: 'already in the list',
+  too_short: 'shorter than 3',
+  too_long: 'longer than the grid',
+};
+
+// Decision 26 (milestone-1 spec, section 6): the statuses whose grid forms go to placement.
+const PLACEABLE_STATUSES = ['paired', 'orphan', 'centre'];
+
+function statusText(entry, report) {
+  if (entry.status === 'centre') return report.centre && report.centre.fits === false ? 'centre, does not fit' : 'centre, fits';
+  return STATUS_TEXT[entry.status] ?? entry.status;
+}
+
+// Decision 26 (milestone-1 spec, section 6): the grid forms of the entries that are paired, orphans or
+// the centre, in the order of `entries`.
+const placeableOf = (report) =>
+  report.entries.filter((e) => PLACEABLE_STATUSES.includes(e.status)).map((e) => e.normalized);
+
+// Decision 20 (milestone-1 spec, section 6): a line that is not empty once the blanks at its ends are
+// removed is one entry. The set's own `addThemeLines` applies the same rule; this counts for the message.
+const countLines = (text) => String(text).split('\n').filter((line) => line.trim() !== '').length;
+
+// Decision 25 (milestone-1 spec, section 6): the summary line of a report that has answered, with the
+// ` · ` joins and the left-out parts of the 0.4 defaults (section 6.2).
+function summaryOf(report) {
+  const inSet = report.entries.filter((e) => !e.aside).length;
+  const parts = [`${inSet} in the set`];
+  const lengths = [...(report.lengths || [])]
+    .sort((a, b) => a.length - b.length)
+    .map((l) => `${l.indexes.length}×${l.length}`);
+  if (lengths.length > 0) parts.push(lengths.join(', '));
+  const orphans = (report.orphans || []).length;
+  if (orphans > 0) parts.push(`${orphans} without a partner`);
+  return parts.join(' · ');
+}
+
 /**
- * Decision 6 (milestone-1 spec, section 3): the panel's words are the document's theme set. App
- * passes it as `themeWords` (the set's words, `[]` for none) and takes a successfully loaded list
- * back through `onThemeLoad`; a refused load calls neither. Decision 32 (milestone-1 spec, section
- * 6): both are required, and the panel has no list of its own.
+ * Decisions 19 to 26, 31 and 33 (milestone-1 spec, section 6): the theme workbench above the placement
+ * block. App holds the document's set and passes it, with `docEpoch` and one function per operation
+ * (Decision 32: all required; the panel has no list of its own). `docEpoch` changes exactly when App
+ * replaces the document.
  */
 function ThemeWordsPanel({
   grid,
   gridSize,
   docId,
-  themeWords,
-  onThemeLoad,
+  themeSet,
+  docEpoch,
+  onAddLines,
+  onRemoveEntry,
+  onSetEntryAside,
+  onBringEntryBack,
+  onToggleRevealer,
+  onToggleCentre,
+  onSetTitle,
   onApplyPlacement,
   onBatchBegin,
   onBatchEnd,
   onClose,
   editingPaused = false,
 }) {
-  const [file, setFile] = useState(null);
-  // The showing suggestions are kept with the words they were computed for, and show only while
-  // those are the panel's words: a set replaced from outside leaves none of the old set's on show.
-  const wordsKey = JSON.stringify(themeWords);
-  const wordsKeyRef = useRef(wordsKey);
-  wordsKeyRef.current = wordsKey;
+  const entries = (themeSet && themeSet.entries) || [];
+  const [addText, setAddText] = useState('');
+
+  // Decision 25 (milestone-1 spec, section 6): what a report is for is the pair (the size, the entries).
+  // The title is not part of it, so a title change neither asks nor makes a shown report stale
+  // (Decision 23).
+  const reportKey = JSON.stringify([gridSize, entries]);
+  const reportKeyRef = useRef(reportKey);
+  reportKeyRef.current = reportKey;
+  const themeSetRef = useRef(themeSet);
+  themeSetRef.current = themeSet;
+  const entryCountRef = useRef(entries.length);
+  entryCountRef.current = entries.length;
+  const docEpochRef = useRef(docEpoch);
+  docEpochRef.current = docEpoch;
+  // { key, report } | { key, error } | null: shown only while `key` is what is on screen.
+  const [reportState, setReportState] = useState(null);
+  const shownReport = reportState && reportState.key === reportKey ? reportState : null;
+  const report = shownReport && shownReport.report ? shownReport.report : null;
+  const reportError = shownReport && shownReport.error ? shownReport.error : null;
+
+  // Decision 26 (milestone-1 spec, section 6): the placeable list, known only from a report for what is
+  // on screen. Between a change of the entries and that report's answer it is `null` (default,
+  // milestone-1 spec, section 6.2): the suggestions are hidden and Find placements is disabled.
+  const placeable = report ? placeableOf(report) : null;
+  const placeableKey = placeable ? JSON.stringify(placeable) : null;
+  const placeableKeyRef = useRef(placeableKey);
+  placeableKeyRef.current = placeableKey;
+  const placeableRef = useRef(placeable);
+  placeableRef.current = placeable;
+
+  // Decision 32 (milestone-1 spec, section 6): the showing suggestions are kept with the placeable list
+  // they were asked for, and show only while that is the list on screen.
   const [suggestionState, setSuggestionState] = useState(null); // { key, list } | null
-  const suggestions = suggestionState && suggestionState.key === wordsKey ? suggestionState.list : null;
-  // The words key the latest suggestion request was made for, so a set arriving from outside is
-  // analysed once, and not again when a load of it has just asked.
-  const requestedKeyRef = useRef(null);
+  const suggestions =
+    placeableKey !== null && suggestionState && suggestionState.key === placeableKey ? suggestionState.list : null;
+  // Decision 26 and ruling E (milestone-1 spec, sections 6.2 and 6.6): a refused or failed placement
+  // request is a line in the placement block, for the list it was asked for.
+  const [placementFailure, setPlacementFailure] = useState(null); // { key, message } | null
+  const placementError =
+    placementFailure && placementFailure.key === placeableKey ? placementFailure.message : null;
   const [loading, setLoading] = useState(false);
-  const [validationErrors, setValidationErrors] = useState([]);
   const [applyingAll, setApplyingAll] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -172,8 +248,15 @@ function ThemeWordsPanel({
     };
   }, []);
 
+  // Decision 20 (milestone-1 spec, section 6): "From file" reads the file here, in the browser, and
+  // adds its lines as typed text is added. Decision 31: the document is the one open when the file was
+  // chosen; App compares it with the one open when the read ends and refuses a replaced one. The add is
+  // not gated on this panel still being mounted.
   const handleFileSelect = (e) => {
     const selectedFile = e.target.files[0];
+    const chosenDocId = docId;
+    // Decision 20: reset so the same file can be chosen again in a browser.
+    e.target.value = '';
     if (!selectedFile) return;
 
     // Validate file size (max 1MB)
@@ -182,12 +265,9 @@ function ThemeWordsPanel({
       return;
     }
 
-    setFile(selectedFile);
-
-    // Read file content
     const reader = new FileReader();
     reader.onload = (event) => {
-      handleFileContent(event.target.result);
+      handleFileContent(event.target.result, chosenDocId);
     };
     reader.onerror = () => {
       toast.error('Failed to read file');
@@ -195,58 +275,31 @@ function ThemeWordsPanel({
     reader.readAsText(selectedFile);
   };
 
-  const handleFileContent = async (content) => {
-    // The document this load starts on: App drops the list when the document has been replaced by
-    // the time it is answered (the panel may be unmounted by then, so the guard is App's).
-    const loadDocId = docIdRef.current;
-    setLoading(true);
-    setValidationErrors([]);
-
-    try {
-      // Upload to backend for parsing and validation
-      const data = await api.themeUpload({
-        content: content,
-        gridSize: gridSize
-      });
-
-      // Check validation
-      if (!data.validation.valid) {
-        setValidationErrors(data.validation.errors);
-        toast.error(`Invalid theme words: ${data.validation.errors[0]}`);
-        setLoading(false);
-        return;
-      }
-
-      // Show warnings if any
-      if (data.validation.warnings.length > 0) {
-        data.validation.warnings.forEach(warning => {
-          toast(warning, { icon: '⚠️', duration: 4000 });
-        });
-      }
-
-      // `false` is App refusing a list that answered for a replaced document: no toast, no analysis.
-      if (onThemeLoad(data.words, loadDocId) === false) return;
-      toast.success(`Loaded ${data.count} theme words`);
-
-      // Auto-analyze placements
-      await analyzePlacements(data.words);
-
-    } catch (error) {
-      console.error('Error uploading theme words:', error);
-      toast.error('Failed to upload theme words');
-    } finally {
-      setLoading(false);
+  const handleFileContent = (content, chosenDocId) => {
+    const count = countLines(content);
+    if (count === 0) {
+      toast('No entries in the file');
+      return;
     }
+    // `false` is App refusing lines read for a document that has been replaced: it said so itself.
+    if (onAddLines(content, chosenDocId) === false) return;
+    toast.success(`Added ${count} ${count === 1 ? 'entry' : 'entries'}`);
   };
 
-  // `silent` is the grid-change refetch (PD-6-G16): no loading overlay, no success toast.
+  // Decision 20 (milestone-1 spec, section 6): Add takes the box's lines and empties the box.
+  const handleAdd = () => {
+    onAddLines(addText);
+    setAddText('');
+  };
+
+  // `silent` is the unasked fetch and the grid-change refetch (PD-6-G16): no loading overlay, no success toast.
   const analyzePlacements = async (words, { silent = false } = {}) => {
     // novice-readiness spec 0.2.8 §3.8 (G#77-ThemeWordsPanel.jsx:133): the signature
     // comes from the grid this request sends, not from a ref read after an await.
     const requestSig = gridSigOf(grid, gridSize);
     const token = ++requestTokenRef.current;
-    const requestKey = JSON.stringify(words || themeWords);
-    requestedKeyRef.current = requestKey;
+    const requestKey = JSON.stringify(words);
+    setPlacementFailure(null);
     if (!silent) setLoading(true);
 
     // Convert frontend grid format to backend format if needed
@@ -274,7 +327,7 @@ function ThemeWordsPanel({
 
     try {
       const data = await api.themeSuggestPlacements({
-        themeWords: words || themeWords,
+        themeWords: words,
         gridSize: gridSize,
         existingGrid: convertGrid(grid),
         maxSuggestions: 3
@@ -284,8 +337,9 @@ function ThemeWordsPanel({
       // latest grid signature, is dropped (novice-readiness spec 0.2.7 §3.8 (TH2b)).
       if (token !== requestTokenRef.current) return;
       if (silent && requestSig !== gridSigRef.current) return;
-      // The words changed under the request (another set arrived from outside): not its answer.
-      if (requestKey !== wordsKeyRef.current) return;
+      // Decision 32 (milestone-1 spec, section 6): the placeable list changed under the request, or is
+      // unknown while a report is awaited: not its answer, and it shows nothing, its toast included.
+      if (requestKey !== placeableKeyRef.current) return;
 
       // Ensure suggestions are in correct format
       if (data.suggestions && Array.isArray(data.suggestions)) {
@@ -302,45 +356,86 @@ function ThemeWordsPanel({
     } catch (error) {
       if (token !== requestTokenRef.current) return;
       console.error('Error analyzing placements:', error);
-      const errorMsg = error.message || 'Failed to analyze placements';
-      toast.error(errorMsg);
+      if (requestKey !== placeableKeyRef.current) return;
+      // Decision 26 and ruling E (milestone-1 spec, sections 6 and 6.6; ruling J for the refetch): the
+      // message is a line in the placement block for an asked, an unasked and a refetch request alike,
+      // and no toast.
+      setPlacementFailure({ key: requestKey, message: error.message || 'Placement suggestions failed' });
     } finally {
       if (!silent) setLoading(false);
     }
   };
 
-  // Decision 6 (milestone-1 spec, section 3): a set that arrives from outside (the panel opened on
-  // a document that holds one, or New grid, Open saved or an import replacing it while the panel
-  // is open) is shown at once, and its placement suggestions are fetched without a file being
-  // chosen.
+  // Decision 26 (milestone-1 spec, section 6): the unasked fetch is armed when the panel opens on a
+  // document with an entry, or the document is replaced; ruling G (milestone-1 spec, section 6.6): the
+  // first report asked for that document alone decides whether it goes.
+  const unaskedArmedRef = useRef(false);
+  // The unasked fetch reads the grid at fire time, as the refetch does.
+  const analyzePlacementsRef = useRef(analyzePlacements);
+  analyzePlacementsRef.current = analyzePlacements;
   useEffect(() => {
-    setSuggestionState((prev) => (prev && prev.key !== wordsKey ? null : prev));
-    if (requestedKeyRef.current === wordsKey) return;
-    if (themeWords.length > 0) {
-      analyzePlacements(themeWords, { silent: true });
-    } else {
-      requestedKeyRef.current = wordsKey;
-      requestTokenRef.current += 1; // an answer for the set that went is dropped
+    unaskedArmedRef.current = entryCountRef.current > 0;
+  }, [docEpoch]);
+
+  const askReport = (key) => {
+    const first = unaskedArmedRef.current;
+    unaskedArmedRef.current = false;
+    const epoch = docEpochRef.current;
+    // An answer is used only when the entries and the size, and the document, are still the ones on screen.
+    const stale = () => !mountedRef.current || key !== reportKeyRef.current || epoch !== docEpochRef.current;
+    api
+      .themeReport({ size: gridSize, theme: themeSetRef.current })
+      .then((answer) => {
+        if (stale()) return;
+        if (!answer || !Array.isArray(answer.entries)) throw new Error('');
+        setReportState({ key, report: answer });
+        if (!first) return;
+        const list = placeableOf(answer);
+        // The list is known from now on, before React renders it: the request below may answer first.
+        placeableKeyRef.current = JSON.stringify(list);
+        if (list.length > 0) analyzePlacementsRef.current(list, { silent: true });
+      })
+      .catch((error) => {
+        if (stale()) return;
+        setReportState({ key, error: (error && error.message) || 'The theme report failed' });
+      });
+  };
+  // Decision 25 (milestone-1 spec, section 6): ask 400 ms after the last change of the entries or the
+  // size, and when the document is replaced; with no entry nothing is asked.
+  useEffect(() => {
+    if (entryCountRef.current === 0) {
+      unaskedArmedRef.current = false; // Decision 26: a document with no entry gets no unasked fetch (ruling D)
+      return undefined;
     }
-    // analyzePlacements reads the grid at fire time; the trigger is the set.
+    const timer = setTimeout(() => askReport(reportKey), SUGGESTION_REFETCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+    // askReport reads the set at fire time; the triggers are the key and the document.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wordsKey]);
+  }, [reportKey, docEpoch]);
+
+  // Decision 26 (milestone-1 spec, section 6): when the placeable list changes, suggestions for the old
+  // one are dropped. While it is unknown they are only hidden (they may show again).
+  useEffect(() => {
+    if (placeableKey === null) return;
+    setSuggestionState((prev) => (prev && prev.key !== placeableKey ? null : prev));
+  }, [placeableKey]);
 
   // A list is superseded while the grid signature differs from the one it was
   // fetched with (derived, not a timer flag): novice-readiness spec 0.2.7 §3.8 (TH2b).
   const isSuperseded = () => listSigRef.current !== gridSigRef.current;
 
   // novice-readiness spec 0.2.7 §3.8 (TH2b, PD-6-G13/G15): while suggestions show,
-  // a grid change refetches for the same words after the debounce; suspended while
+  // a grid change refetches for the same list after the debounce; suspended while
   // Apply All runs, then one refetch if the grid differs from the list's.
   useEffect(() => {
     if (!suggestions || applyingAll) return undefined;
     if (listSigRef.current === gridSig) return undefined;
     const timer = setTimeout(() => {
-      analyzePlacements(themeWords, { silent: true });
+      // Unknown while a report is awaited: the list shows again, and this effect runs again, then.
+      if (placeableRef.current) analyzePlacements(placeableRef.current, { silent: true });
     }, SUGGESTION_REFETCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-    // analyzePlacements and themeWords are read at fire time; the triggers are these.
+    // analyzePlacements is read at fire time; the triggers are these.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gridSig, suggestions, applyingAll]);
 
@@ -527,74 +622,154 @@ function ThemeWordsPanel({
     }
   };
 
+
+  const hasSuggestions = !!suggestions && suggestions.length > 0;
+  const hasAddable = countLines(addText) > 0;
+  const inSetRows = [];
+  const asideRows = [];
+
+  // Decision 21 (milestone-1 spec, section 6): the text as typed, then the grid form, the length and
+  // the status, shown only from a report for what is on screen; Decision 22: a set-aside row has no
+  // status and two controls; Decision 23: Revealer and Centre toggle a mark; Decision 24: Remove deletes
+  // at once; Decision 33: every control is disabled while editing is paused.
+  const renderRow = (entry, index, aside) => {
+    const fact = report && report.entries[index];
+    return (
+      <li key={index} className="theme-entry">
+        <span className="theme-entry-text">{entry.text}</span>
+        {fact && (
+          <>
+            <span className="theme-entry-form">{fact.normalized}</span>
+            <span className="theme-entry-length">{fact.length}</span>
+            {!aside && <span className="theme-entry-status">{statusText(fact, report)}</span>}
+          </>
+        )}
+        <span className="theme-entry-controls">
+          {aside ? (
+            <button type="button" disabled={editingPaused} onClick={() => onBringEntryBack(index)}>
+              Bring back
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                aria-pressed={entry.revealer === true ? 'true' : 'false'}
+                disabled={editingPaused}
+                onClick={() => onToggleRevealer(index)}
+              >
+                Revealer
+              </button>
+              <button
+                type="button"
+                aria-pressed={entry.centre === true ? 'true' : 'false'}
+                disabled={editingPaused}
+                onClick={() => onToggleCentre(index)}
+              >
+                Centre
+              </button>
+              <button type="button" disabled={editingPaused} onClick={() => onSetEntryAside(index)}>
+                Set aside
+              </button>
+            </>
+          )}
+          <button type="button" disabled={editingPaused} onClick={() => onRemoveEntry(index)}>
+            Remove
+          </button>
+        </span>
+      </li>
+    );
+  };
+  entries.forEach((entry, index) => {
+    if (entry.aside === true) asideRows.push(renderRow(entry, index, true));
+    else inSetRows.push(renderRow(entry, index, false));
+  });
+
   return (
     <div className="theme-words-panel">
       <div className="panel-header">
-        <h2>🎯 Theme Words</h2>
+        <h2>Theme</h2>
         <button className="close-btn" onClick={onClose}>×</button>
       </div>
 
       <div className="panel-content">
-        {/* File Upload Section */}
-        <div className="upload-section">
-          <h3>Upload Theme Words</h3>
-          <p className="help-text">
-            Upload a text file with one word per line (e.g., partner's name, special dates)
-          </p>
-
-          <div className="file-upload">
+        {/* Decision 19 (milestone-1 spec, section 6): the workbench, top to bottom */}
+        <div className="theme-workbench">
+          <div className="theme-field">
+            <label htmlFor="theme-title-field">Title</label>
+            {/* Decision 23: written as typed; Decision 33: disabled while a fill runs */}
             <input
-              ref={fileInputRef}
-              type="file"
-              onChange={handleFileSelect}
-              style={{ display: 'none' }}
+              id="theme-title-field"
+              type="text"
+              value={(themeSet && themeSet.title) || ''}
+              disabled={editingPaused}
+              onChange={(e) => onSetTitle(e.target.value)}
             />
-            <button
-              className="upload-btn"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={loading}
-            >
-              📤 Choose File
-            </button>
-            {file && <span className="file-name">{file.name}</span>}
           </div>
 
-          {validationErrors.length > 0 && (
-            <div className="validation-errors">
-              {validationErrors.map((error, i) => (
-                <div key={i} className="error">{error}</div>
-              ))}
+          <div className="theme-add">
+            <span className="theme-add-label">Add</span>
+            <textarea
+              aria-label="Add entries"
+              placeholder="one entry per line, typed or pasted"
+              rows={3}
+              value={addText}
+              disabled={editingPaused}
+              onChange={(e) => setAddText(e.target.value)}
+            />
+            <div className="theme-add-buttons">
+              <button type="button" disabled={editingPaused || !hasAddable} onClick={handleAdd}>
+                Add
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                onChange={handleFileSelect}
+                disabled={editingPaused}
+                style={{ display: 'none' }}
+              />
+              <button
+                type="button"
+                disabled={editingPaused}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                From file
+              </button>
+            </div>
+          </div>
+
+          {/* Decision 25 and ruling I (milestone-1 spec, sections 6 and 6.6): a failed report is one line with its message, and no summary line */}
+          {reportError && <div className="theme-report-error">{reportError}</div>}
+          {entries.length > 0 && !reportError && (
+            <div className="theme-summary">{report ? summaryOf(report) : 'Checking…'}</div>
+          )}
+
+          {inSetRows.length > 0 && <ul className="theme-set">{inSetRows}</ul>}
+          {asideRows.length > 0 && (
+            <div className="theme-aside">
+              <h3>Set aside ({asideRows.length})</h3>
+              <ul>{asideRows}</ul>
             </div>
           )}
         </div>
 
-        {/* Theme Words List */}
-        {themeWords.length > 0 && (
-          <div className="words-list">
-            <h3>Loaded Words ({themeWords.length})</h3>
-            <div className="words-chips">
-              {themeWords.map((word, i) => (
-                <span key={i} className="word-chip">
-                  {word} <small>({word.length})</small>
-                </span>
-              ))}
-            </div>
-            {/* Manual analyze button if no suggestions yet */}
-            {!suggestions && (
-              <button
-                className="analyze-btn"
-                onClick={() => analyzePlacements(themeWords)}
-                disabled={loading}
-                style={{ marginTop: '10px', padding: '8px 16px' }}
-              >
-                📍 Analyze Placements
-              </button>
-            )}
-          </div>
-        )}
+        {/* Placement block (Decision 26): Find placements, the failure line, the suggestions */}
+        <div className="theme-placement">
+          {!hasSuggestions && (
+            <button
+              className="analyze-btn"
+              onClick={() => analyzePlacements(placeable)}
+              // ruling H (milestone-1 spec, section 6.6): not disabled by a fill, as Analyze was not
+              disabled={loading || !placeable || placeable.length === 0}
+            >
+              Find placements
+            </button>
+          )}
+          {placementError && <div className="theme-placement-error">{placementError}</div>}
+        </div>
 
         {/* Placement Suggestions */}
-        {suggestions && suggestions.length > 0 && (
+        {hasSuggestions && (
+
           <div className="suggestions-section">
             <h3>Placement Suggestions</h3>
             <p className="help-text">

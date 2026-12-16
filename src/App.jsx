@@ -31,8 +31,13 @@ import {
   canToggleBlack,
   documentHasContent,
   themeSetOf,
-  themeWordsOf,
-  themeSetFromWords,
+  addThemeLines,
+  removeThemeEntry,
+  setThemeEntryAside,
+  bringThemeEntryBack,
+  toggleThemeRevealer,
+  toggleThemeCentre,
+  setThemeTitle,
 } from './lib/gridEdits';
 import { TopBar } from './components/bench/TopBar';
 import SaveNamePrompt from './components/bench/SaveNamePrompt';
@@ -446,7 +451,7 @@ function App() {
       const restoredClues = entry.clues ?? {};
       cluesRef.current = restoredClues;
       setClues(restoredClues);
-      // Decision 7 (milestone-1 spec, section 3): a malformed `theme` is no set, and the entry is
+      // Decision 28 (milestone-1 spec, section 6): a malformed `theme` is no set, and the entry is
       // adopted all the same (`isAdoptableEntry` does not read it).
       const restoredTheme = themeSetOf(entry.theme);
       setThemeSet(restoredTheme);
@@ -844,7 +849,7 @@ function App() {
     cluesRef.current = importedClues;
     setClues(importedClues);
     // Decision 6 (milestone-1 spec, section 3): the file's theme set replaces the document's, or
-    // none when the file has none; Decision 7: a malformed `theme` is no set.
+    // none when the file has none; Decision 28 (milestone-1 spec, section 6): a malformed `theme` is no set.
     const importedTheme = themeSetOf(importedData.theme);
     setThemeSet(importedTheme);
     setSavedThemeSig(themeSigOf(importedTheme));
@@ -899,26 +904,25 @@ function App() {
   // path as its x (closeThemePanel), so the unmount-time stop of a running Apply All (0.2.19)
   // runs identically.
   const closeThemePanel = () => setShowThemePanel(false);
-  // Decision 6 (milestone-1 spec, section 3): a list the Theme panel loaded successfully becomes the
-  // document's set, replacing the one held; the panel never calls this for a refused load.
-  // The panel passes the `docId` it captured when the load started. A reply for a document that has
-  // since been replaced (New grid, Open, import, a forking save) is dropped here, not in the panel,
-  // which may be unmounted by then; the return value tells the panel whether the load was accepted.
-  const loadThemeWords = useCallback(
-    (words, loadDocId) => {
-      if (loadDocId !== docIdRef.current) {
+  // Decision 20 and Decision 31 (milestone-1 spec, section 6): the lines of typed text or of a file are added to
+  // the document's set. The panel passes the `docId` it captured when the file was chosen; a read that
+  // ends after the document was replaced (New grid, Open, import, a forking save) adds nothing, here and
+  // not in the panel, which may be unmounted by then, and the return value `false` tells the panel so.
+  // Typed text passes no id and is never checked.
+  const addThemeEntries = useCallback(
+    (text, fileDocId) => {
+      if (fileDocId !== undefined && fileDocId !== docIdRef.current) {
         pushToast({
           kind: 'info',
           message: 'The theme list was not loaded because the grid changed while it loaded.',
         });
         return false;
       }
-      setThemeSet(themeSetFromWords(words));
+      setThemeSet((prev) => addThemeLines(prev, text));
       return true;
     },
     [pushToast]
   );
-  const themeWords = useMemo(() => themeWordsOf(themeSet), [themeSet]);
   const selectTool = (id) => {
     if (id === 'theme') {
       setShowThemePanel(true);
@@ -1145,8 +1149,17 @@ function App() {
           grid={grid}
           gridSize={gridSize}
           docId={docId}
-          themeWords={themeWords}
-          onThemeLoad={loadThemeWords}
+          // Decision 19 and Decision 32 (milestone-1 spec, section 6): the panel takes the set and one
+          // function per operation, each applied to the set App holds.
+          themeSet={themeSet}
+          docEpoch={docEpoch}
+          onAddLines={addThemeEntries}
+          onRemoveEntry={(index) => setThemeSet((prev) => removeThemeEntry(prev, index))}
+          onSetEntryAside={(index) => setThemeSet((prev) => setThemeEntryAside(prev, index))}
+          onBringEntryBack={(index) => setThemeSet((prev) => bringThemeEntryBack(prev, index))}
+          onToggleRevealer={(index) => setThemeSet((prev) => toggleThemeRevealer(prev, index))}
+          onToggleCentre={(index) => setThemeSet((prev) => toggleThemeCentre(prev, index))}
+          onSetTitle={(title) => setThemeSet((prev) => setThemeTitle(prev, title))}
           onApplyPlacement={handleThemeWordApplied}
           onBatchBegin={beginBatch}
           onBatchEnd={commitBatch}

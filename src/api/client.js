@@ -296,10 +296,6 @@ export const api = {
   },
 
   // ---- theme ----
-  themeUpload({ content, gridSize }) {
-    return post('/api/theme/upload', clean({ content, grid_size: gridSize }));
-  },
-
   themeValidate({ themeWords, gridSize }) {
     return post('/api/theme/validate', clean({ theme_words: themeWords, grid_size: gridSize }));
   },
