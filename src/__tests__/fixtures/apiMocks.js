@@ -324,8 +324,9 @@ export const handlers = [
   // Clue check (clue_routes.check_clues): no CLI statuses, so callers keep the browser's own.
   http.post(`${API_BASE}/clues/check`, () => HttpResponse.json({ success: true, statuses: {} })),
 
-  // Theme report (theme_routes, `ThemeReportResponse` in docs/api/openapi.yaml): every entry that is
-  // not set aside is an orphan, so a test that needs another status overrides this with `server.use`.
+  // Theme report (theme_routes, `ThemeReportResponse` in docs/api/openapi.yaml): an entry set
+  // aside is `aside`, one marked centre is `centre` and every other one an orphan, so a test that needs
+  // another status overrides this with `server.use`.
   http.post(`${API_BASE}/theme/report`, async ({ request }) => {
     const body = await request.json();
     const theme = body.theme || {};
@@ -340,12 +341,12 @@ export const handlers = [
         centre: e.centre === true,
         revealer: e.revealer === true,
         aside,
-        status: aside ? 'aside' : 'orphan',
+        status: aside ? 'aside' : e.centre === true ? 'centre' : 'orphan',
       };
     });
-    const live = entries.filter((e) => !e.aside);
+    const orphans = entries.filter((e) => e.status === 'orphan');
     const byLength = new Map();
-    live.forEach((e) => byLength.set(e.length, [...(byLength.get(e.length) || []), e.index]));
+    orphans.forEach((e) => byLength.set(e.length, [...(byLength.get(e.length) || []), e.index]));
     const centred = entries.find((e) => e.centre);
     return HttpResponse.json({
       success: true,
@@ -355,8 +356,13 @@ export const handlers = [
       lengths: [...byLength.entries()]
         .sort(([a], [b]) => a - b)
         .map(([length, indexes]) => ({ length, indexes })),
-      orphans: live.map((e) => e.index),
-      centre: centred ? { index: centred.index, fits: false } : null,
+      orphans: orphans.map((e) => e.index),
+      centre: centred
+        ? {
+            index: centred.index,
+            fits: centred.status === 'centre' && body.size % 2 === 1 && centred.length % 2 === 1,
+          }
+        : null,
     });
   }),
 

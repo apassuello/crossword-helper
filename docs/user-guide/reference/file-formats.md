@@ -113,7 +113,7 @@ them in the `Add` box.
 |---|---|
 | Entries | One per line. A line with nothing on it is ignored. The blanks at the ends of a line are dropped |
 | Case and spelling | Kept as written. The Theme tool shows the grid form beside it: capitals and letters only, with spaces, punctuation and digits dropped, an accented letter made plain, and a letter with no plain form (`Æ`, `Ø`) kept |
-| Repeats | Added, and the later one reads `already in the list` |
+| Repeats | Added. The later one reads `already in the list`, unless the earlier one is set aside |
 | Length | Not checked when the file is read. An entry shorter than 3 letters or longer than the grid reads `shorter than 3` or `longer than the grid`, and is left out of placement |
 | List size | Not checked when the file is read. `Find placements` refuses more than 50 entries at once with a line such as `Invalid theme words: Too many theme words: 51 (maximum 50)` |
 | File size | At most 1 MB. A larger file is refused with `File too large (max 1MB)` |
