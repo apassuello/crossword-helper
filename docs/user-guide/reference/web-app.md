@@ -103,7 +103,8 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 | `×` | Closes the panel |
 
 The title, the entries and their marks are saved with the grid. While autofill runs, every control above is disabled
-except `Find placements` and `×`.
+except `Find placements` and `×`. While `Apply All Best Placements` runs, it is disabled itself, and so are the title, the
+`Add` box and button, `From file` and the buttons of every row.
 
 ## Lists tool
 

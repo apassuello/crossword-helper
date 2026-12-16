@@ -677,7 +677,10 @@ paths:
         The words are listed with the joint plan's members first, in plan
         order, then the rest, so applying each word's first suggestion from
         top to bottom applies the plan before any word it leaves out.
-        A list of more than 50 words is refused with 400 and the error `Too many theme words`.
+        A list that fails validation, one of more than 50 words for instance, is refused with
+        400. `error` is `Invalid theme words: ` followed by the first reason; for 51 words it is
+        `Invalid theme words: Too many theme words: 51 (maximum 50)`. `validation.errors` holds
+        every reason.
       operationId: suggestThemePlacements
       requestBody:
         required: true

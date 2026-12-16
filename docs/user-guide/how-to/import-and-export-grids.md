@@ -60,8 +60,8 @@ The imported words appear in the Theme tool the next time you open it
 
 1. Open the **Export** tool.
 2. Choose `Export Format`:
-   - `JSON (for reimport)` downloads `crossword.json`: the grid, its numbers, your clues and, when you have loaded
-     theme words, those words, which the Import tool reads back.
+   - `JSON (for reimport)` downloads `crossword.json`: the grid, its numbers, your clues and, when the grid has a theme
+     set, that set, which the Import tool reads back.
    - `HTML (printable)` downloads `crossword.html`, a web page with the grid, its numbers and your letters.
    - `Text (simple)` downloads `crossword.txt`, a plain-text grid with `■` for black squares.
 3. Click `Preview` to look at the result in the panel (the HTML preview is not available; use `Export`), then
