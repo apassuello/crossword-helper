@@ -610,3 +610,70 @@ class TestCleanupAgeAcrossDST:
 
         assert StateManager(storage_dir=tmp_path).cleanup_old_states(max_age_days=7) == 0
         assert recent.exists()
+
+
+class TestLockedCellsInCspState:
+    """A cell locked in the original run is locked again after a resume (CSP writer).
+
+    `capture_csp_state` used to store `grid.to_dict()`, which leaves the lock set out, so a
+    restored grid held every letter as the solver's own."""
+
+    @staticmethod
+    def _grid_11_with_down_word() -> Grid:
+        """ABC down column 0 (rows 0-2) and the across slot of row 2 (cols 0-2); every other
+        cell black. The across slot reads `C??`, which no word of the list starts."""
+        grid = Grid(11)
+        open_cells = {(0, 0), (1, 0), (2, 0), (2, 1), (2, 2)}
+        for row in range(11):
+            for col in range(11):
+                if (row, col) not in open_cells:
+                    grid.set_black_square(row, col, enforce_symmetry=False)
+        grid.place_word("ABC", 0, 0, "down")
+        return grid
+
+    def test_capture_save_load_restore_keeps_the_locked_set(self, tmp_path):
+        """U1 [R1]: locked and unlocked letters, then capture -> save -> load -> restore."""
+        grid = self._grid_11_with_down_word()
+        grid.locked_cells = {(0, 0), (1, 0)}  # A and B locked, C is the solver's own
+        wl = WordList(words={"ABC": 90})
+        autofill = Autofill(grid=grid, word_list=wl, min_score=0, timeout=60)
+
+        manager = StateManager(storage_dir=tmp_path)
+        state = StateManager.capture_csp_state(autofill, current_slot_index=0)
+        manager.save_csp_state("u1", state, metadata={})
+        loaded, _ = manager.load_csp_state("u1")
+
+        restored = Autofill(grid=Grid(11), word_list=wl, min_score=0, timeout=60)
+        StateManager.restore_to_autofill(restored, loaded)
+
+        assert restored.grid.locked_cells == {(0, 0), (1, 0)}
+
+    def test_exact_position_resume_does_not_unwind_a_locked_word(self, tmp_path):
+        """U2 [R1]: the saved position is a dead end (the row-2 slot has no candidate), so the
+        resume falls back to `_resume_by_unwinding`, which strips the crossing words around it.
+        ABC is locked, so it must stay; at base the lock is not saved and it is stripped."""
+        grid = self._grid_11_with_down_word()
+        grid.locked_cells = {(0, 0), (1, 0), (2, 0)}
+        wl = WordList(words={"ABC": 90, "XYZ": 40})
+        from cli.src.fill.trie_pattern_matcher import TriePatternMatcher
+
+        pm = TriePatternMatcher(wl)
+        manager = StateManager(storage_dir=tmp_path)
+        autofill = Autofill(grid, wl, pm, 10, 0, "trie", state_manager=manager)
+        across = {"row": 2, "col": 0, "length": 3, "direction": "across"}
+        autofill.domains = {0: set()}
+        autofill.constraints = {}
+        autofill.used_words = {"ABC"}
+        autofill.slot_id_map = {(2, 0, "across"): 0}
+        autofill.slot_list = [across]
+        autofill.slots_sorted = [across]
+        autofill.iterations = 0
+
+        manager.save_csp_state("u2", StateManager.capture_csp_state(autofill, current_slot_index=0), metadata={})
+        loaded, _ = manager.load_csp_state("u2")
+
+        resumed = Autofill(Grid(11), wl, pm, 10, 0, "trie", state_manager=manager)
+        resumed.fill(timeout=10, resume_state=loaded)
+
+        down = {"row": 0, "col": 0, "length": 3, "direction": "down"}
+        assert resumed.grid.get_pattern_for_slot(down) == "ABC"
