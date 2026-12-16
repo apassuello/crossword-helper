@@ -22,7 +22,7 @@ Click **Theme** in the left rail. The panel is headed `Theme`, with `×` to clos
 - `Add`: a box with the hint `one entry per line, typed or pasted`, and the buttons `Add` and `From file`.
 - A summary line, once there is an entry.
 - The entries, then `Set aside (N)` for the ones you put aside.
-- `Find placements`, and under it `Placement Suggestions`.
+- `Find placements`. Once suggestions are found, they take its place, under the heading `Placement Suggestions`.
 
 The title, the entries and their marks are called the set. The set is saved with the grid. It holds more entries
 than the grid needs if you like: you choose later which ones to place.
