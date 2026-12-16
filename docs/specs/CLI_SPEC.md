@@ -213,9 +213,10 @@ a CSP envelope with empty domains (#124), so both commands accept it and both
 re-seed a fresh fill from the saved grid.
 
 A pause state records the run's lock set as the `"locked"` key of its grid
-(typed letters, `"locked"` cells and the theme entries the solver locked; `[]`
-for a `--no-lock-filled` run), and both commands lock those cells again on a
-resume; the letters the solver placed stay changeable. A state saved without the
+(typed letters, `"locked"` cells and the theme entries the solver locked), and
+both commands lock those cells again on a resume; the letters the solver placed
+stay changeable. Under `--no-lock-filled` the input's letters are left out, so
+the list is `[]` unless the solver locked theme entries. A state saved without the
 key resumes with nothing locked. `--lock-filled` and a grid file's `"locked"` key
 do not apply: the state decides.
 

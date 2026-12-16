@@ -257,9 +257,9 @@ new work, together with named saves and a list (owner, 2026-10-23: "All 3").
   after each early exit (C6).
 - **`--resume` takes its locks from the state (0.2.31).** Neither `--lock-filled` nor a grid file's
   `"locked"` key applies: a pause state's `grid_dict` carries the run's lock set (typed letters, `"locked"`
-  cells and the theme entries the solver locked; `[]` for a `--no-lock-filled` run), and the resumed grid
-  locks those cells again. The solver's own letters are not listed and stay changeable. A state saved
-  without the key resumes with nothing locked, as before. The locked-letter postcondition (D3) covers a
+  cells and the theme entries the solver locked; under `--no-lock-filled` the input's letters are left out, so
+  the list is `[]` unless the solver locked theme entries), and the resumed grid locks those cells again. The
+  solver's own letters are not listed and stay changeable. A state saved without the key resumes with nothing locked, as before. The locked-letter postcondition (D3) covers a
   resume from that set; pre-flight does not run, and `stuck_cells`, `off_list_cells` and `blocked_cells`
   stay `[]`. `POST /api/fill/resume` with `edited_grid` re-saves the list as the saved locked cells that
   still hold a letter plus every cell the user typed; a state without the key stays without it.
@@ -395,7 +395,7 @@ before relying on case 3 (b) outside repair and hybrid.
   | blocked, `"no_word_of_length"` | the snapshot | — | `The selected word lists have no words of length N.` |
   | `complete` without a grid | the snapshot | — | `No solution found` (unchanged) |
   | cancelled | the snapshot | "Keep partial fill" if any progress grid filled at least one cell | `Cancelled by user` (unchanged) |
-  | paused (no UI control; only an API pause reaches it) | the snapshot | as for cancelled | `Autofill was paused outside the app.` |
+  | paused (the panel's Pause button, #157, or an API pause) | the snapshot | "Resume" and "Discard", and "Keep partial fill" as for cancelled | `Paused at X/Y slots.`, or `Autofill was paused outside the app.` when the panel did not ask for the pause |
   | `error` event, or lost contact (§2.4) | the snapshot | as for cancelled | the error, or `Lost contact with the autofill run.` |
 
 - A blocked run arrives as a `complete` event with `data.blocked === true` (§2.2); `handleEvent`'s
@@ -1277,4 +1277,5 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   and `resume` treated every typed letter as the solver's own, and repair could swap a typed word that is in no
   word list or one copy of a word typed twice. This replaces the part of the old bullet that rested on
   "pause/resume has no UI": #157 added that UI. A state saved without the key resumes with no locks, as before.
-  `-o` files and progress snapshots still carry none. Requested by Arthur 2026-12-16.
+  `-o` files and progress snapshots still carry none. §2.3's outcome table: the paused row now describes the
+  panel's Pause, Resume and Discard (#157). Requested by Arthur 2026-12-16.
