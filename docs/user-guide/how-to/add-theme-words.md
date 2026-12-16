@@ -18,7 +18,7 @@ fill.
 
 Click **Theme** in the left rail. The panel is headed `Theme`, with `×` to close it. From the top it holds:
 
-- `Title`, a field for the name of the theme.
+- `Title`, a field for the puzzle's title.
 - `Add`: a box with the hint `one entry per line, typed or pasted`, and the buttons `Add` and `From file`.
 - A summary line, once there is an entry.
 - The entries, then `Set aside (N)` for the ones you put aside.
@@ -45,7 +45,8 @@ controls `Revealer`, `Centre`, `Set aside` and `Remove`.
 
 The grid form is what would go into the grid: capitals and letters only. Accents are dropped, so `Café Noir` is
 `CAFENOIR`. Spaces, punctuation and digits are dropped too: `The 39 Steps` is `THESTEPS` and `ROUTE 66` is
-`ROUTE`. A number has to be spelled out, as `ROUTESIXTYSIX`.
+`ROUTE`. A number has to be spelled out, as `ROUTESIXTYSIX`. The text of an entry cannot be edited in its row: to
+correct one, `Remove` it and add it again. The new entry goes to the end of the list.
 
 The summary line reads, for example, `4 in the set · 2×5, 1×8, 1×9 · 2 without a partner`: how many entries are in
 the set, how many of each length (`2×5` is two entries of five letters), and how many have no partner. Entries
@@ -77,7 +78,7 @@ summary line, each entry with its grid form, length and status, and the heading 
 
 ### 4. Shape the set
 
-- **Title.** Type a name in `Title`. The title is saved as you typed it. Empty it and the title is gone.
+- **Title.** Type the puzzle's title in `Title`. It is saved as you typed it. Empty it and the title is gone.
 - **Revealer.** Marks the entry as a revealer. Any number of entries can be revealers. Click it again to take the
   mark off.
 - **Centre.** Marks the entry meant for the middle of the grid, where it needs no partner. One entry can be the

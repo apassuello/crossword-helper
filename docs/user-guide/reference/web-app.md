@@ -89,7 +89,7 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 
 | Control | What it does |
 |---|---|
-| `Title` | A field for the name of the theme. Written as typed; emptied, it is removed |
+| `Title` | A field for the puzzle's title. Written as typed; emptied, it is removed |
 | `Add` box and `Add` | The box takes entries, one per line, typed or pasted (hint `one entry per line, typed or pasted`). `Add` appends each line that has something on it as an entry, as typed, and empties the box. Disabled while the box has no text |
 | `From file` | Adds the lines of a text file the same way and says `Added N entries`. Says `No entries in the file` when there is none. A file over 1 MB gives `File too large (max 1MB)` |
 | Summary line | `N in the set · 2×5, 1×8 · K without a partner`: the entries in the set, how many of each length, how many have no partner. `Checking…` until the entries have been checked |

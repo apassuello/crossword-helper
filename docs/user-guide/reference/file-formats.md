@@ -63,11 +63,13 @@ the puzzle's title; it is not an entry. An absent key means `false`, or no title
 "theme": {"title": "Thirty Rock", "entries": [{"text": "TINAFEY"}, {"text": "Kenneth", "centre": true}]}
 ```
 
-What the app writes: `entries` always, in the order the entries were added; `title` only when it is not empty; in an
-entry, `text` and, only when the mark is on, `centre`, `revealer` and `aside`. A mark that is off is not written.
-It keeps any other key of the `theme` object or of an entry that it read, and writes it back as it was. A mark
-read as `false` is dropped the first time you change the set. With no entry and no title the app writes no `theme`
-key at all, and any other key it read in `theme` goes with it.
+A set that the app read from a file or a saved grid is written back as it was read until you change it. So a set
+read with a title and no `entries` is exported without `entries`, and a mark read as `false` stays, until the first
+change. From the first change on, the app writes `entries` always, in the order the entries were added; `title` only
+when it is not empty; in an entry, `text` and, only when the mark is on, `centre`, `revealer` and `aside`. A mark
+that is off is not written, and one read as `false` is dropped. Any other key of the `theme` object or of an entry
+that the app read stays as it was. With no entry and no title the app writes no `theme` key at all, and any other
+key it read in `theme` goes with it.
 
 The command `python -m cli.src.cli theme report GRID_FILE` reads the `size` and `theme` of a grid file and prints,
 as JSON, each entry's text beside its grid form, its length and a status, the lengths found, the entries with no
