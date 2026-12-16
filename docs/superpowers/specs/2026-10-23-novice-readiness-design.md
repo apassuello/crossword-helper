@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.30** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.31** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -125,9 +125,10 @@ new work, together with named saves and a list (owner, 2026-10-23: "All 3").
   paths round-trip through `Grid.to_dict`/`Grid.from_dict`, which drop it: `Autofill.fill_with_restarts`
   (`self.grid = Grid.from_dict(original_grid_state)`) and `AdaptiveAutofill` (`_original_grid_dict`,
   rebuilt by `_skeleton_grid`). `to_dict` gains `include_locks: bool = False`; with `True` it adds
-  `"locked"` (sorted row-major, `[]` when none), and only those two round trips pass `True`. With the
-  default its output is unchanged, so `-o` files, pause state (`state_manager.py` and the degenerate
-  save in `fill`), progress snapshots and `nyt_parser.py` carry no locks (C10). A test copies a locked
+  `"locked"` (sorted row-major, `[]` when none), and the two round trips pass `True`. With the
+  default its output is unchanged, so `-o` files, progress snapshots and `nyt_parser.py` carry no locks
+  (C10). Pause states do carry them since 0.2.31: `StateManager.capture_csp_state` and the degenerate
+  save in `fill` pass `include_locks=True` (see the `--resume` bullet below). A test copies a locked
   grid through `clone` and through a `to_dict(include_locks=True)`/`from_dict` round trip and asserts
   the set is intact; this is the load-bearing test of §2.1.
 - **No write changes the value of a locked cell (D3)**, not only writes that empty it. `Grid.set_letter`
@@ -254,9 +255,14 @@ new work, together with named saves and a list (owner, 2026-10-23: "All 3").
   the blocked return. The `try` whose `finally:` clears the markers starts immediately after
   `mark_running()`, so one cleanup covers all of them and the `empty_slots` early return. Tests: the markers are cleared
   after each early exit (C6).
-- `--resume` is unchanged: neither `--lock-filled` nor a `"locked"` key applies, locks are not
-  persisted in state files (the DD4 comment in `cli.py`'s `fill`; `to_dict`'s default output stays
-  lock-free), pre-flight does not run, and pause/resume has no UI.
+- **`--resume` takes its locks from the state (0.2.31).** Neither `--lock-filled` nor a grid file's
+  `"locked"` key applies: a pause state's `grid_dict` carries the run's lock set (typed letters, `"locked"`
+  cells and the theme entries the solver locked; `[]` for a `--no-lock-filled` run), and the resumed grid
+  locks those cells again. The solver's own letters are not listed and stay changeable. A state saved
+  without the key resumes with nothing locked, as before. The locked-letter postcondition (D3) covers a
+  resume from that set; pre-flight does not run, and `stuck_cells`, `off_list_cells` and `blocked_cells`
+  stay `[]`. `POST /api/fill/resume` with `edited_grid` re-saves the list as the saved locked cells that
+  still hold a letter plus every cell the user typed; a state without the key stays without it.
 
 **[NOTE]** `assess` is the 2026-09 redesign's fillability capability (spec
 2026-09-07-domain-capabilities-design, §8). `refuted` is one-sided: `True` proves no fill exists;
@@ -1266,3 +1272,9 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   letters before regex, trie and beam, which discards Keep partial's letters for them; (C) hiding Beam and
   Classic CSP. Owner ruling 2026-12-14 (option A, red cell only); it supersedes the 2026-10-23/24 "record, no
   product change" rulings for the red cell only.
+- 0.2.31 (2026-12-16): §2.1's `locked_cells` bullet and `--resume` bullet. Pause states now carry the lock set in
+  `grid_dict` (`"locked"`), so a resume keeps a cell locked in the original run locked: before, `fill --resume`
+  and `resume` treated every typed letter as the solver's own, and repair could swap a typed word that is in no
+  word list or one copy of a word typed twice. This replaces the part of the old bullet that rested on
+  "pause/resume has no UI": #157 added that UI. A state saved without the key resumes with no locks, as before.
+  `-o` files and progress snapshots still carry none. Requested by Arthur 2026-12-16.

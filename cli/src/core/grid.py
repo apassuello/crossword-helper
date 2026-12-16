@@ -365,11 +365,12 @@ class Grid:
         """
         Export grid to dictionary format.
 
-        The default output carries no locks, so ``-o`` files, pause state and
-        progress snapshots are unchanged. Only the two solver round trips set
+        The default output carries no locks, so ``-o`` files and progress snapshots
+        are unchanged. The two solver round trips and the pause states
+        (``_save_degenerate_pause_state``, ``StateManager.capture_csp_state``) set
         ``include_locks``, which adds ``"locked"``: the locked cells as
         ``[row, col]`` lists sorted row-major, ``[]`` when none
-        (novice-readiness spec 0.2.4 §2.1 (C10)).
+        (novice-readiness spec 0.2.4 §2.1 (C10); spec 0.2.31 §2.1 for pause states).
 
         Args:
             include_locks: If True, add the ``"locked"`` key

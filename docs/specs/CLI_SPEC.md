@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.3.1**
+**Version 3.3.2**
 
 ---
 
@@ -212,6 +212,13 @@ current beam, repair or hybrid run is saved by `_save_degenerate_pause_state` as
 a CSP envelope with empty domains (#124), so both commands accept it and both
 re-seed a fresh fill from the saved grid.
 
+A pause state records the run's lock set as the `"locked"` key of its grid
+(typed letters, `"locked"` cells and the theme entries the solver locked; `[]`
+for a `--no-lock-filled` run), and both commands lock those cells again on a
+resume; the letters the solver placed stay changeable. A state saved without the
+key resumes with nothing locked. `--lock-filled` and a grid file's `"locked"` key
+do not apply: the state decides.
+
 With `-a` omitted, both take the algorithm recorded in the state
 (`metadata["algorithm"]`); an explicit `-a` wins in both (#163). `fill` tells an
 omitted `-a` from an explicit one by Click's parameter source, so `-a repair` given
@@ -284,7 +291,7 @@ plus `hint` only when one applies) carries none of them.
   unlocked input letters the result grid still holds unchanged, when that slot's
   pattern on the input letters alone also matches no word (#75); under
   `--no-lock-filled` every typed letter is unlocked. It is `[]`
-  on a complete fill, on `--resume` (no input letters), on the paused payload and
+  on a complete fill, on `--resume` (the state's locks are not reported here), on the paused payload and
   on the early return.
 
 **[SPEC] Exit codes**
@@ -987,6 +994,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.3.2** — A pause state records its lock set, so `fill --resume` and `resume` keep a cell locked in the original run locked (a typed word that is in no word list used to be swappable after a resume). A state saved without the key resumes with nothing locked.
 - **3.3.1** — `fill --resume` with no `-a` takes the algorithm recorded in the state, as `resume` does (#163); it used to take `fill`'s default, `repair`. A position-exact `fill --resume` given `-a beam`, `repair` or `hybrid` now runs, records and re-pauses as the classic engine; a second pause used to overwrite the saved position with a degenerate state.
 - **3.3.0** — Audit S7: `resume` re-seeds a beam state as a fresh fill (it was described as an exact beam resume); dead `cli.py` and `cli_adapter.py` line citations replaced by names; how `fill --resume` and `resume` differ, the theme-entry algorithm condition, and the backend's in-process deviations (PR 152 review).
 - **3.2.1** — Audit S6: `StateManager` and `PauseController` defaults read

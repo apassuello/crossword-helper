@@ -54,7 +54,7 @@ class CSPState:
     """
 
     # Grid state
-    grid_dict: Dict  # Grid.to_dict() result
+    grid_dict: Dict  # Grid.to_dict(include_locks=True); states saved earlier have no "locked" key
 
     # CSP state
     domains: Dict[int, List[str]]  # slot_id -> valid words (Set converted to List)
@@ -556,7 +556,7 @@ class StateManager:
                 slots_sorted_ids.append(int(entry))
 
         return CSPState(
-            grid_dict=autofill_instance.grid.to_dict(),
+            grid_dict=autofill_instance.grid.to_dict(include_locks=True),
             domains=domains_list,
             constraints=autofill_instance.constraints,
             used_words=list(autofill_instance.used_words),

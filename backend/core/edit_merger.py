@@ -32,7 +32,9 @@ class EditMerger:
     Merges user edits into saved autofill state.
 
     Ensures that user edits are:
-    1. Marked as locked (unchangeable during resume)
+    1. Marked as locked (unchangeable during resume): the slots in the state's
+       ``locked_slots`` and, when the state records its lock set, the cells in
+       the grid's ``"locked"`` list
     2. Incorporated into constraint propagation
     3. Validated for solvability
     """
@@ -117,9 +119,17 @@ class EditMerger:
                 self.logger.error(error_msg)
                 raise ValueError(error_msg)
 
+        # The edited grid arrives without locks. A state that records its locks (the
+        # "locked" key) keeps them through the edit; one saved before that key existed
+        # stays as it was, so nothing adds the key to it.
+        updated_grid_dict = edited_grid_dict
+        if "locked" in saved_state.grid_dict:
+            updated_grid_dict = dict(edited_grid_dict)
+            updated_grid_dict["locked"] = self._merged_locked_cells(saved_grid, edited_grid)
+
         # Create updated state
         updated_state = CSPState(
-            grid_dict=edited_grid_dict,
+            grid_dict=updated_grid_dict,
             domains={k: list(v) for k, v in updated_domains.items()},
             constraints=saved_state.constraints,
             used_words=list(updated_used_words),
@@ -135,6 +145,25 @@ class EditMerger:
         )
 
         return updated_state
+
+    @staticmethod
+    def _merged_locked_cells(saved_grid, edited_grid) -> List[List[int]]:
+        """
+        The lock list the edited grid carries, as sorted ``[row, col]`` pairs.
+
+        Saved locked cells that still hold a letter (the letter may have changed),
+        plus every cell whose edited letter is non-empty and differs from the saved
+        one (the user typed it). A black or empty cell is never listed:
+        ``Grid.from_dict`` refuses a locked cell with no letter.
+        """
+        locked = set()
+        for row in range(edited_grid.size):
+            for col in range(edited_grid.size):
+                if not edited_grid.has_letter(row, col):
+                    continue
+                if (row, col) in saved_grid.locked_cells or edited_grid.get_cell(row, col) != saved_grid.get_cell(row, col):
+                    locked.add((row, col))
+        return [[row, col] for row, col in sorted(locked)]
 
     def _detect_changes(self, saved_grid, edited_grid, slot_list: List[Dict], slot_id_map: Dict) -> GridChanges:
         """
