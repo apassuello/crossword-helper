@@ -82,8 +82,10 @@ def suggest_placements():
         # Validate words first
         validation = placer.validate_theme_words(theme_words)
         if not validation["valid"]:
+            # The message ends with the first reason found (milestone-1 spec, section 6.2).
+            reason = validation["errors"][0]
             return (
-                jsonify({"error": "Invalid theme words", "validation": validation}),
+                jsonify({"error": f"Invalid theme words: {reason}", "validation": validation}),
                 400,
             )
 

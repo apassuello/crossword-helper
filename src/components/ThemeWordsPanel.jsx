@@ -625,13 +625,19 @@ function ThemeWordsPanel({
 
   const hasSuggestions = !!suggestions && suggestions.length > 0;
   const hasAddable = countLines(addText) > 0;
+  // Decision 33 (milestone-1 spec, section 6.2): the add box, From file, the title, the marks, Set aside,
+  // Bring back and Remove are disabled while editing is paused and while Apply All runs, because the run
+  // places the list it started with. Used by those controls and no other: Find placements, Apply This
+  // Placement, Apply All's own button and the close button keep their own conditions.
+  const setControlsDisabled = editingPaused || applyingAll;
   const inSetRows = [];
   const asideRows = [];
 
   // Decision 21 (milestone-1 spec, section 6): the text as typed, then the grid form, the length and
   // the status, shown only from a report for what is on screen; Decision 22: a set-aside row has no
   // status and two controls; Decision 23: Revealer and Centre toggle a mark; Decision 24: Remove deletes
-  // at once; Decision 33: every control is disabled while editing is paused.
+  // at once; Decision 33 (section 6.2): every control of the set is disabled while editing is paused or
+  // Apply All runs.
   const renderRow = (entry, index, aside) => {
     const fact = report && report.entries[index];
     return (
@@ -646,7 +652,7 @@ function ThemeWordsPanel({
         )}
         <span className="theme-entry-controls">
           {aside ? (
-            <button type="button" disabled={editingPaused} onClick={() => onBringEntryBack(index)}>
+            <button type="button" disabled={setControlsDisabled} onClick={() => onBringEntryBack(index)}>
               Bring back
             </button>
           ) : (
@@ -654,7 +660,7 @@ function ThemeWordsPanel({
               <button
                 type="button"
                 aria-pressed={entry.revealer === true ? 'true' : 'false'}
-                disabled={editingPaused}
+                disabled={setControlsDisabled}
                 onClick={() => onToggleRevealer(index)}
               >
                 Revealer
@@ -662,17 +668,17 @@ function ThemeWordsPanel({
               <button
                 type="button"
                 aria-pressed={entry.centre === true ? 'true' : 'false'}
-                disabled={editingPaused}
+                disabled={setControlsDisabled}
                 onClick={() => onToggleCentre(index)}
               >
                 Centre
               </button>
-              <button type="button" disabled={editingPaused} onClick={() => onSetEntryAside(index)}>
+              <button type="button" disabled={setControlsDisabled} onClick={() => onSetEntryAside(index)}>
                 Set aside
               </button>
             </>
           )}
-          <button type="button" disabled={editingPaused} onClick={() => onRemoveEntry(index)}>
+          <button type="button" disabled={setControlsDisabled} onClick={() => onRemoveEntry(index)}>
             Remove
           </button>
         </span>
@@ -696,12 +702,12 @@ function ThemeWordsPanel({
         <div className="theme-workbench">
           <div className="theme-field">
             <label htmlFor="theme-title-field">Title</label>
-            {/* Decision 23: written as typed; Decision 33: disabled while a fill runs */}
+            {/* Decision 23: written as typed; Decision 33: disabled while a fill or Apply All runs */}
             <input
               id="theme-title-field"
               type="text"
               value={(themeSet && themeSet.title) || ''}
-              disabled={editingPaused}
+              disabled={setControlsDisabled}
               onChange={(e) => onSetTitle(e.target.value)}
             />
           </div>
@@ -713,23 +719,23 @@ function ThemeWordsPanel({
               placeholder="one entry per line, typed or pasted"
               rows={3}
               value={addText}
-              disabled={editingPaused}
+              disabled={setControlsDisabled}
               onChange={(e) => setAddText(e.target.value)}
             />
             <div className="theme-add-buttons">
-              <button type="button" disabled={editingPaused || !hasAddable} onClick={handleAdd}>
+              <button type="button" disabled={setControlsDisabled || !hasAddable} onClick={handleAdd}>
                 Add
               </button>
               <input
                 ref={fileInputRef}
                 type="file"
                 onChange={handleFileSelect}
-                disabled={editingPaused}
+                disabled={setControlsDisabled}
                 style={{ display: 'none' }}
               />
               <button
                 type="button"
-                disabled={editingPaused}
+                disabled={setControlsDisabled}
                 onClick={() => fileInputRef.current?.click()}
               >
                 From file
