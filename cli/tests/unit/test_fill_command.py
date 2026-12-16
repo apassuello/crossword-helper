@@ -682,6 +682,53 @@ def test_fill_repair_reports_the_unfittable_locked_cell_as_stuck(tmp_path):
     assert result["grid"][0][0] == "O"
 
 
+@pytest.mark.parametrize("algorithm", ["regex", "trie", "beam"])
+def test_fill_reports_a_kept_unlocked_letter_that_fits_no_word_as_stuck(tmp_path, algorithm):
+    """#75, end to end (novice-readiness spec 0.2.30 §2.1): CH2's unlocked `Q` fits no word of
+    L6. Pre-flight ignores unlocked letters, so the run starts; regex, trie and beam keep the
+    `Q` and fill nothing. The give-up now names the `Q`, where it used to report no cell."""
+    grid_path, words = _g33_letter_at_origin(tmp_path, "Q", locked=[])
+    stdout, stderr, code = run_fill(
+        [str(grid_path), "-w", str(words), "--allow-nonstandard", "--json-output", "--timeout", "10"]
+        + ["--algorithm", algorithm]
+    )
+    assert code == 0, (stdout, stderr)
+    result = last_json(stdout)
+    assert result is not None, (stdout, stderr)
+    assert result["success"] is False
+    assert result["grid"][0][0] == "Q"
+    assert result["stuck_cells"] == [[0, 0]]
+
+
+def test_fill_no_lock_filled_reports_a_kept_typed_letter_that_fits_no_word_as_stuck(tmp_path):
+    """--no-lock-filled unlocks every typed letter (spec §2.1, C12), so they take the
+    unlocked path of #75's check: a kept `Q` that fits no word is reported."""
+    grid_path, words = _g33_letter_at_origin(tmp_path, "Q")
+    stdout, stderr, code = run_fill(
+        [str(grid_path), "-w", str(words), "--allow-nonstandard", "--json-output", "--timeout", "10"]
+        + ["--algorithm", "trie", "--no-lock-filled"]
+    )
+    assert code == 0, (stdout, stderr)
+    result = last_json(stdout)
+    assert result is not None, (stdout, stderr)
+    assert result["grid"][0][0] == "Q"
+    assert result["stuck_cells"] == [[0, 0]]
+
+
+def test_fill_repair_rewrites_the_unlocked_letter_and_reports_no_stuck_cell(tmp_path):
+    """#75's control: repair rewrites the same unlocked `Q` (CH2), so nothing is stuck."""
+    grid_path, words = _g33_letter_at_origin(tmp_path, "Q", locked=[])
+    stdout, stderr, code = run_fill(
+        [str(grid_path), "-w", str(words), "--allow-nonstandard", "--json-output", "--timeout", "10"]
+        + ["--algorithm", "repair"]
+    )
+    assert code == 0, (stdout, stderr)
+    result = last_json(stdout)
+    assert result is not None, (stdout, stderr)
+    assert result["success"] is True
+    assert result["stuck_cells"] == []
+
+
 # ---------------------------------------------------------------------------
 # Pre-flight: dead slots, case 1, B2, case 2, the blocked result and exit 3
 # novice-readiness spec 0.2.4 §2.1 (C1, C4, C9, M2, B2)

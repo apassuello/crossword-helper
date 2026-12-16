@@ -173,9 +173,11 @@ data/wordlists/    Word lists (comprehensive.txt + specialty lists)
   ([#78](https://github.com/apassuello/crossword-helper/issues/78)). Red marks stay on words that crossed
   a removed word; run `Verify words` again to refresh them
   ([#79](https://github.com/apassuello/crossword-helper/issues/79)).
-- **Autofill:** use `Repair (Recommended)`. With `Beam Search` or `Classic CSP`, a fill can stop with the
-  grid unchanged and no red cell, because a letter already in the grid fits no word; Repair reworks that
-  letter instead ([#75](https://github.com/apassuello/crossword-helper/issues/75)).
+- **Autofill:** use `Repair (Recommended)`. `Beam Search` and `Classic CSP` keep every letter already in
+  the grid, so a fill can stop with the grid unchanged. When the letters already in an unfinished entry
+  match no word, those letters are shown red
+  ([#75](https://github.com/apassuello/crossword-helper/issues/75)); when they match a word but no
+  complete fill keeps them, nothing is red. Repair reworks letters you did not type instead.
 - **Theme:** a JSON export keeps the letters and black squares but not which words are theme-locked, so
   after importing it the theme words can be overwritten; `Save grid` keeps the locks.
 - **Saves with the app open in two tabs:** if the other tab changes the same save while `Verify words`,
