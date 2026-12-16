@@ -42,9 +42,8 @@ Stages: target and constraints; theme and theme entries.
 Afterwards you can go from an idea to a set of theme entries whose lengths pair, with one set of limits in
 force for the grid's size.
 
-- [ ] Venue profile: the limits every later check reads, one set per size
-      ([ADR-0006](adr/0006-the-venue-profile-is-one-set-of-limits-per-size.md)). Today two checks each
-      hard-code their own; both read the profile instead.
+- [x] Venue profile: the limits every later check reads, one set per size
+      ([ADR-0006](adr/0006-the-venue-profile-is-one-set-of-limits-per-size.md)).
 - [x] Theme workbench: hold more candidates than needed, see each one's normalised form and length, see which
       pair by length and which are orphans, prune, and hand the set to placement. The set is saved with the grid.
 - [x] Revealer, title and an optional unpaired centre entry, kept with the set.
