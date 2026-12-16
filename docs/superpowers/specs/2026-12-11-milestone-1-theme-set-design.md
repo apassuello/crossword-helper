@@ -1,6 +1,6 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.4.2** · Claude with Arthur Passuello · 2026-12-16 · status: proposed by Claude, except where the
+**Version 0.4.3** · Claude with Arthur Passuello · 2026-12-16 · status: proposed by Claude, except where the
 owner's words are quoted; the choices of sections 3 and 4, the numbers of section 5 with its two
 warning-only rules, and the six choices A to F of section 6, are ruled by him.
 Covers slices 1 to 4. Each later slice is added here, and reviewed, before its tasks are written.
@@ -603,6 +603,9 @@ written unless the owner says otherwise.
     list. It beats `Checking…` beside the message, which would claim a request that is not running.
   - Ruling E covers every failed placement request, the refetch on a grid change included: its failure is a
     line in the placement block, and the toast it gives today goes.
+- Added in 0.4.3, from Task 10's report (2026-12-16), built so and not ruled: a placement answer that arrives while a
+  report is awaited is dropped, even when the report then gives the same placeable list, and "Find placements" asks
+  again. It beats holding the answer until the report, which would spare that press and needs its own test.
 
 ### 6.3 What is written, and what the CLI learns
 
@@ -751,6 +754,8 @@ shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sectio
 
 ## 7. Changelog
 
+- **0.4.3** (2026-12-16, Claude). Section 6.2's `[?]` block: a placement answer that arrives while a report is awaited
+  is dropped, as Task 10 built it.
 - **0.4.2** (2026-12-16, Claude). Section 6.6: the owner's rulings G to J, on three of the 0.4.1 defaults and on
   "Find placements" during a fill. What the suggestions do while a report is awaited stays a default. No behaviour
   changes.
