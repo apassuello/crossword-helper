@@ -35,7 +35,7 @@ tags:
   - name: Grid Helpers
     description: Grid validation, black square suggestions, word verification/cleanup
   - name: Theme Management
-    description: Theme word upload, validation, placement, and application
+    description: Theme word validation, placement suggestions and their application, the short entries an apply leaves, and the CLI's theme report
   - name: Pause/Resume
     description: Pause, cancel, and resume autofill with user edits
   - name: Progress Tracking
@@ -664,47 +664,6 @@ paths:
   # ============================================================================
   # Theme Management
   # ============================================================================
-
-  /theme/upload:
-    post:
-      tags:
-        - Theme Management
-      summary: Upload and validate theme words
-      description: |
-        Parse and validate theme words from file content.
-        Checks word length and duplicates.
-        A line that is not purely alphabetic is left out of `words` and reported
-        in `validation.warnings` (for example
-        `ICE CREAM: skipped (contains a space; write ICECREAM)`).
-        More than 50 words is reported as a validation error.
-      operationId: uploadThemeWords
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - content
-              properties:
-                content:
-                  type: string
-                  description: Newline-separated theme words
-                  example: "PARTNERNAME\nANNIVERSARY\nFAVORITEPLACE"
-                grid_size:
-                  type: integer
-                  default: 15
-      responses:
-        '200':
-          description: Theme words uploaded and validated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ThemeUploadResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/InternalError'
 
   /theme/suggest-placements:
     post:
@@ -2509,18 +2468,6 @@ components:
           type: array
           items:
             type: string
-
-    ThemeUploadResponse:
-      type: object
-      properties:
-        words:
-          type: array
-          items:
-            type: string
-        count:
-          type: integer
-        validation:
-          $ref: '#/components/schemas/ValidationResult'
 
     ThemePlacementRequest:
       type: object
