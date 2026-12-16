@@ -138,7 +138,7 @@ const changedEntries = (themeSet, index, change) =>
   cleanedEntries(themeSet).map((e, i) => (i === index ? change(e) : e));
 
 /**
- * Decision 27 (milestone-1 spec, section 6): split `text` on newlines, trim each line, drop the blank
+ * Decision 20 (milestone-1 spec, section 6): split `text` on newlines, trim each line, drop the blank
  * ones, and append one `{text}` entry per line, in order, duplicates kept. No line: the set is unchanged.
  */
 export function addThemeLines(themeSet, text) {
