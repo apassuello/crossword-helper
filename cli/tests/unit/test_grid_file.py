@@ -186,6 +186,41 @@ class TestImportGridCommand:
         assert (code, out["success"]) == (1, False)
         assert out["error"].startswith("Invalid JSON: ")
 
+    @pytest.mark.parametrize(
+        "text,reason",
+        [
+            ('{"size": ' + "9" * 5000 + ', "grid": []}', "an integer of 5000 digits is too long"),
+            ('{"size": 3, "grid": ' + "[" * 100_000 + "]" * 100_000 + "}", "arrays or objects are nested too deeply"),
+            ('{"size": NaN, "grid": []}', "NaN is not a JSON value"),
+            ('{"size": Infinity, "grid": []}', "Infinity is not a JSON value"),
+            ('{"size": -Infinity, "grid": []}', "-Infinity is not a JSON value"),
+            ('{"size": 1e400, "grid": []}', "the number 1e400 is out of range"),
+        ],
+        ids=["5000-digit-integer", "nested-100000-deep", "nan", "infinity", "minus-infinity", "float-overflow"],
+    )
+    def test_json_python_refuses_or_only_python_accepts_is_invalid_json(self, tmp_path, text, reason):
+        # #165: these crashed with a traceback (the first two) or reached the size check (the rest).
+        code, out = self._run(tmp_path, text)
+        assert (code, out) == (1, {"success": False, "error": f"Invalid JSON: {reason}"})
+
+    def test_a_float_that_overflows_is_not_printed_as_infinity(self, tmp_path):
+        # #165: a theme is printed unchanged, so 1e400 came back as the non-JSON token Infinity.
+        path = tmp_path / "in.json"
+        path.write_text(json.dumps({**CAT, "theme": {"x": 0}}).replace('"x": 0', '"x": 1e400'), encoding="utf-8")
+        result = CliRunner().invoke(cli, ["import-grid", str(path)])
+        assert result.exit_code == 1
+        assert "Infinity" not in result.output
+        assert json.loads(result.output) == {"success": False, "error": "Invalid JSON: the number 1e400 is out of range"}
+
+    def test_a_long_overflowing_float_is_quoted_cut_short(self, tmp_path):
+        # A float has no digit limit, so the refused text can be as long as the file; the message is not.
+        code, out = self._run(tmp_path, '{"size": ' + "9" * 5000 + '.0, "grid": []}')
+        assert (code, out) == (1, {"success": False, "error": "Invalid JSON: the number " + "9" * 20 + "... is out of range"})
+
+    def test_finite_numbers_still_read(self, tmp_path):
+        code, out = self._run(tmp_path, json.dumps({**CAT, "theme": {"x": 1.5e300, "y": -7}}))
+        assert (code, out["theme"]) == (0, {"x": 1.5e300, "y": -7})
+
     def test_a_file_that_is_not_utf8_exits_one(self, tmp_path):
         path = tmp_path / "in.json"
         path.write_bytes(b"\xff\xfe{")

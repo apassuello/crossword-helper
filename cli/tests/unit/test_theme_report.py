@@ -791,6 +791,28 @@ def test_row_3_text_that_is_not_json_is_invalid_json(tmp_path, mode):
     assert set(payload) == {"success", "error"}
 
 
+# #165: JSON that Python's reader refuses with something other than ``json.JSONDecodeError``, and the
+# non-JSON values it accepts by default, are row 3 as well. The messages are this CLI's own, so they are
+# compared whole.
+NOT_JSON_TEXTS = [
+    ('{"size": ' + "9" * 5000 + "}", "an integer of 5000 digits is too long"),
+    ('{"size": 15, "theme": ' + "[" * 100_000 + "]" * 100_000 + "}", "arrays or objects are nested too deeply"),
+    ('{"size": NaN}', "NaN is not a JSON value"),
+    ('{"size": 15, "theme": {"title": Infinity}}', "Infinity is not a JSON value"),
+    ('{"size": 15, "theme": {"entries": [-Infinity]}}', "-Infinity is not a JSON value"),
+    ('{"size": 15, "theme": {"title": 1e400}}', "the number 1e400 is out of range"),
+]
+NOT_JSON_IDS = ["5000-digit-integer", "nested-100000-deep", "nan", "infinity", "minus-infinity", "float-overflow"]
+
+
+@pytest.mark.parametrize("text,reason", NOT_JSON_TEXTS, ids=NOT_JSON_IDS)
+def test_row_3_text_python_refuses_or_only_python_accepts_is_invalid_json(tmp_path, mode, text, reason):
+    path = tmp_path / "odd.json"
+    path.write_text(text, encoding="utf-8")
+    payload = assert_same_as_import_grid(path, mode)
+    assert payload == {"success": False, "error": f"Invalid JSON: {reason}"}
+
+
 # --- Decision 13, row 4: it is not a JSON object ----------------------------
 
 
