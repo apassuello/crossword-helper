@@ -77,8 +77,9 @@ overwritten or deleted; the app tells you to create a custom list instead.
 
 `Find placements` takes only the entries whose status reads `pairs`, `no partner`, `centre, fits` or `centre, does
 not fit`. An entry that reads `already in the list`, `shorter than 3` or `longer than the grid` stays in the list
-and is left out, and so is an entry under `Set aside (N)`. Change the entry, or `Remove` it, or `Bring back` the
-entry you set aside. The statuses are explained in [Add theme words](add-theme-words.md).
+and is left out, and so is an entry under `Set aside (N)`. To correct an entry, `Remove` it and add it again: its
+text cannot be edited in the row, and the new entry goes to the end of the list. `Bring back` an entry you set
+aside. The statuses are explained in [Add theme words](add-theme-words.md).
 
 An entry that is in the suggestions but shows `⚠️ No valid placements found for this word` has no position in the
 grid as it is. Clear the squares that are in its way, or choose another entry.
@@ -87,7 +88,8 @@ grid as it is. Clear the squares that are in its way, or choose another entry.
 
 The grid form keeps capitals and letters only: spaces, punctuation and digits are dropped and accents are removed.
 `The 39 Steps` becomes `THESTEPS` and `ROUTE 66` becomes `ROUTE`, which is shorter than you meant and may read
-`no partner` or `shorter than 3`. Type a number as words, `ROUTE SIXTY SIX`, and the grid form is `ROUTESIXTYSIX`.
+`no partner` or `shorter than 3`. To use the number, `Remove` the entry and add it again with the number spelled out, `ROUTE SIXTY SIX`: its grid form
+is `ROUTESIXTYSIX`, and the new entry goes to the end of the list.
 
 ### `Find placements` shows the line `Invalid theme words`
 

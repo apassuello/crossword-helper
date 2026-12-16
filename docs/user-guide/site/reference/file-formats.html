@@ -120,11 +120,13 @@ entry of a <code>duplicate</code>. On the <code>theme</code> object, <code>title
 the puzzle's title; it is not an entry. An absent key means <code>false</code>, or no title.</p>
 <pre><code class="language-json">&quot;theme&quot;: {&quot;title&quot;: &quot;Thirty Rock&quot;, &quot;entries&quot;: [{&quot;text&quot;: &quot;TINAFEY&quot;}, {&quot;text&quot;: &quot;Kenneth&quot;, &quot;centre&quot;: true}]}
 </code></pre>
-<p>What the app writes: <code>entries</code> always, in the order the entries were added; <code>title</code> only when it is not empty; in an
-entry, <code>text</code> and, only when the mark is on, <code>centre</code>, <code>revealer</code> and <code>aside</code>. A mark that is off is not written.
-It keeps any other key of the <code>theme</code> object or of an entry that it read, and writes it back as it was. A mark
-read as <code>false</code> is dropped the first time you change the set. With no entry and no title the app writes no <code>theme</code>
-key at all, and any other key it read in <code>theme</code> goes with it.</p>
+<p>A set that the app read from a file or a saved grid is written back as it was read until you change it. So a set
+read with a title and no <code>entries</code> is exported without <code>entries</code>, and a mark read as <code>false</code> stays, until the first
+change. From the first change on, the app writes <code>entries</code> always, in the order the entries were added; <code>title</code> only
+when it is not empty; in an entry, <code>text</code> and, only when the mark is on, <code>centre</code>, <code>revealer</code> and <code>aside</code>. A mark
+that is off is not written, and one read as <code>false</code> is dropped. Any other key of the <code>theme</code> object or of an entry
+that the app read stays as it was. With no entry and no title the app writes no <code>theme</code> key at all, and any other
+key it read in <code>theme</code> goes with it.</p>
 <p>The command <code>python -m cli.src.cli theme report GRID_FILE</code> reads the <code>size</code> and <code>theme</code> of a grid file and prints,
 as JSON, each entry's text beside its grid form, its length and a status, the lengths found, the entries with no
 partner of their length and whether the <code>centre</code> entry fits; it changes no file. It refuses a file whose <code>title</code>
