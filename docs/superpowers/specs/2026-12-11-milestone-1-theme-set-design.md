@@ -1,6 +1,6 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.4.3** · Claude with Arthur Passuello · 2026-12-16 · status: proposed by Claude, except where the
+**Version 0.4.4** · Claude with Arthur Passuello · 2026-12-16 · status: proposed by Claude, except where the
 owner's words are quoted; the choices of sections 3 and 4, the numbers of section 5 with its two
 warning-only rules, and the six choices A to F of section 6, are ruled by him.
 Covers slices 1 to 4. Each later slice is added here, and reviewed, before its tasks are written.
@@ -606,6 +606,14 @@ written unless the owner says otherwise.
 - Added in 0.4.3, from Task 10's report (2026-12-16), built so and not ruled: a placement answer that arrives while a
   report is awaited is dropped, even when the report then gives the same placeable list, and "Find placements" asks
   again. It beats holding the answer until the report, which would spare that press and needs its own test.
+- Added in 0.4.4, from the branch review (2026-12-16), not ruled:
+  - While Apply All runs, the controls Decision 33 names are disabled, as while a fill runs, and they come back when the
+    run ends. The run places the list it started with, so an entry removed or set aside during it would be placed and
+    locked all the same. It beats checking each word against the set just before it is placed, under which the list, the
+    suggestions and the run's summary change while the run writes the grid.
+  - When the placement route refuses a list, its message ends with the first reason it found: `Invalid theme words: Too
+    many theme words: 51 (maximum 50)`. The line under "Find placements" (ruling E) shows that message as it is. It beats
+    `Invalid theme words` alone, which gives the constructor nothing to act on; the upload gave the reason.
 
 ### 6.3 What is written, and what the CLI learns
 
@@ -754,6 +762,8 @@ shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sectio
 
 ## 7. Changelog
 
+- **0.4.4** (2026-12-16, Claude). Section 6.2's `[?]` block, from the branch review: the set's controls are disabled
+  while Apply All runs, and the placement route's refusal gives its first reason.
 - **0.4.3** (2026-12-16, Claude). Section 6.2's `[?]` block: a placement answer that arrives while a report is awaited
   is dropped, as Task 10 built it.
 - **0.4.2** (2026-12-16, Claude). Section 6.6: the owner's rulings G to J, on three of the 0.4.1 defaults and on
