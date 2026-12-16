@@ -1,24 +1,26 @@
 /**
  * Milestone 1, Task 3 (milestone-1 spec, section 3, Decisions 6 and 7 and the three owner rulings:
- * a new grid has no theme set; undo and redo leave the set alone): the theme set is part of the saved
- * document. Real App, rail, Grid panel, Theme panel, save machine, Undo control, Import and Export
- * panels, and the real storage over the setup file's localStorage mock. Only the network is mocked
- * (msw); the theme panel is driven through its own load flow (a file chosen in it).
+ * a new grid has no theme set; undo and redo leave the set alone), with Task 10's workbench
+ * (section 6): the theme set is part of the saved document. Real App, rail, Grid panel, Theme panel,
+ * save machine, Undo control, Import and Export panels, and the real storage over the setup file's
+ * localStorage mock. Only the network is mocked (msw); the theme panel is driven through its own
+ * controls: a file chosen in it adds its lines to the set (Decision 31), "Find placements" asks for
+ * suggestions.
  *
- * "The set" is what the Theme panel shows (its word chips and placement suggestions). "Unsaved?" is
- * what the top bar shows (`unsaved changes`). A saved entry is read from the localStorage mock.
+ * "The set" is what the Theme panel shows (its rows in the set and its placement suggestions).
+ * "Unsaved?" is what the top bar shows (`unsaved changes`). A saved entry is read from the
+ * localStorage mock.
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import toast from 'react-hot-toast';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
 import { api } from '../api/client';
 import { SAVE_KEY } from '../lib/storage';
-import { server } from './fixtures/apiMocks';
+import { routeReport, routePlacements, suggestionsFor, holdFileReads, textsOf } from './themeWorkbench';
 import { cells, letters, focusEl, entryOf, saveGrid, undoBtn, redoBtn, DIRTY } from './appClues';
 import { importFile } from './appCluesImport';
 import { captureDownloads, readBlob, deferred } from './importExportHelpers';
@@ -42,13 +44,15 @@ const stored = () => JSON.parse(store.get(SAVE_KEY) ?? '[]');
 const seed = (...entries) => store.set(SAVE_KEY, JSON.stringify([...stored(), ...entries]));
 const savedEntry = (id) => stored().find((e) => e.id === id);
 
-// What the msw theme routes were asked: every `theme_words` a suggestion request carried.
-let suggestCalls;
-// While set, a suggestion request for a list holding LIZLEMON waits for it.
+// What the msw theme routes were asked, in order: every report request and every placement request,
+// and `routeLog`, the order they arrived in.
+let reports;
+let placements;
+let routeLog;
+// Every `theme_words` a placement request carried.
+const suggestCalls = () => placements.map((c) => c.body.theme_words);
+// While set, a placement request for a list holding LIZLEMON waits for it.
 let holdLiz;
-// While set, the upload check's reply waits for it; `uploadCalls` counts the requests it has received.
-let holdUpload;
-let uploadCalls;
 
 beforeEach(() => {
   store = new Map();
@@ -64,50 +68,21 @@ beforeEach(() => {
     wordlists: [{ key: 'comprehensive', name: 'Comprehensive' }],
   });
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  suggestCalls = [];
   holdLiz = null;
-  holdUpload = null;
-  uploadCalls = 0;
+  routeLog = [];
   [toast, toast.success, toast.error, toast.loading].forEach((fn) => fn.mockClear());
-  server.use(
-    // The upload check: the file's whitespace-separated words, refused when the file holds BAD.
-    http.post('/api/theme/upload', async ({ request }) => {
-      const { content } = await request.json();
-      uploadCalls += 1;
-      if (holdUpload) await holdUpload.promise;
-      const words = content.split(/\s+/).filter(Boolean);
-      if (words.includes('BAD')) {
-        return HttpResponse.json({
-          words: [],
-          count: 0,
-          validation: { valid: false, errors: ['BAD is not a theme word'], warnings: [] },
-        });
-      }
-      return HttpResponse.json({
-        words,
-        count: words.length,
-        validation: { valid: true, errors: [], warnings: [] },
-      });
-    }),
-    // One suggestion per word, so what the panel shows says which set it was asked about.
-    http.post('/api/theme/suggest-placements', async ({ request }) => {
-      const body = await request.json();
-      suggestCalls.push(body.theme_words);
-      if (holdLiz && body.theme_words.includes('LIZLEMON')) await holdLiz.promise;
-      return HttpResponse.json({
-        suggestions: body.theme_words.map((word) => ({
-          word,
-          length: word.length,
-          suggestions: [
-            { word, row: 0, col: 0, direction: 'across', score: 90, reasoning: `Fits ${word}` },
-          ],
-        })),
-      });
-    })
-  );
+  // The report: every entry an orphan (reportFor's default), so the placeable list is the entries'
+  // grid forms, in order. One suggestion per word, so what the panel shows says which list it was
+  // asked about.
+  reports = routeReport(undefined, routeLog);
+  placements = routePlacements(async (body) => {
+    if (holdLiz && body.theme_words.includes('LIZLEMON')) await holdLiz.promise;
+    return { suggestions: suggestionsFor(body.theme_words) };
+  }, routeLog);
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -146,25 +121,47 @@ const openThemePanel = async (user) => {
 };
 const closeThemePanel = (user) => user.click(themePanel().querySelector('.close-btn'));
 
-// The set the panel shows: its word chips, in order; and the words it shows placement suggestions for.
+// The set the panel shows: the texts of its rows in the set, in order; and the words it shows
+// placement suggestions for.
 const shownSet = () =>
-  Array.from(document.querySelectorAll('.theme-words-panel .word-chip')).map((el) =>
-    el.firstChild.textContent.trim()
+  Array.from(document.querySelectorAll('.theme-words-panel .theme-set .theme-entry-text')).map((el) =>
+    el.textContent.trim()
   );
 const shownSuggestions = () =>
   Array.from(document.querySelectorAll('.theme-words-panel .word-suggestions h4')).map((el) =>
     el.firstChild.textContent.trim()
   );
 
-/** Load a list through the panel's own flow: choose a file in it; waits for the words and suggestions. */
-const loadList = async (user, words) => {
-  const input = themePanel().querySelector('input[type="file"]');
-  await user.upload(input, new File([words.join('\n')], 'theme.txt', { type: 'text/plain' }));
-  await waitFor(() => expect(shownSet()).toEqual(words));
-  await waitFor(() => expect(shownSuggestions()).toEqual(words));
+const SLOW = { timeout: 4000 }; // a report is debounced 400 ms, and a fetch follows it
+
+/**
+ * Add a list through the panel's own flow: choose a file in it (Decision 31: its lines are added to
+ * the set); waits for the set to read `expected`.
+ */
+const addList = async (user, words, expected = words) => {
+  await chooseList(user, words);
+  await waitFor(() => expect(shownSet()).toEqual(expected), SLOW);
 };
 
-/** Choose a file in the panel without waiting for anything: the upload check's reply may be held. */
+/**
+ * Ask for placements: after any change of the entries the suggestions come only from "Find
+ * placements" (Decision 26, ruling D), once a report for the entries has answered. Waits for the
+ * suggestions of `expected`, the placeable list.
+ */
+const findPlacements = async (user, expected) => {
+  const find = () => screen.getByRole('button', { name: 'Find placements' });
+  await waitFor(() => expect(find()).toBeEnabled(), SLOW);
+  await user.click(find());
+  await waitFor(() => expect(shownSuggestions()).toEqual(expected), SLOW);
+};
+
+/** Add a list and ask for its placements; for a document that held no entry before. */
+const loadList = async (user, words) => {
+  await addList(user, words);
+  await findPlacements(user, words);
+};
+
+/** Choose a file in the panel without waiting for anything. */
 const chooseList = (user, words) =>
   user.upload(
     themePanel().querySelector('input[type="file"]'),
@@ -179,7 +176,7 @@ const toastTexts = () => [
 ];
 const notLoadedToasts = () =>
   toastTexts().filter((t) => /not loaded/i.test(t) && /grid changed/i.test(t));
-const loadedToasts = () => toastTexts().filter((t) => /^Loaded \d+ theme words?/i.test(t));
+const addedToasts = () => toastTexts().filter((t) => /^Added \d+ entr(y|ies)$/.test(t));
 
 const typeLetter = async (user, container, key = 'A') => {
   await user.click(cells(container)[0]);
@@ -253,13 +250,14 @@ describe('a saved entry is adopted whatever its `theme` holds (Decision 7; adopt
     expect(letters(container)).toEqual(['F']); // adopted: yes
     await openThemePanel(user);
     if (expected.length) {
-      await waitFor(() => expect(shownSet()).toEqual(expected));
-      await waitFor(() => expect(shownSuggestions()).toEqual(expected));
+      await waitFor(() => expect(shownSet()).toEqual(expected), SLOW);
+      await waitFor(() => expect(shownSuggestions()).toEqual(expected), SLOW);
     } else {
-      await settle();
+      await settle(600); // past the debounce: a set with no entry asks nothing
       expect(shownSet()).toEqual([]);
       expect(shownSuggestions()).toEqual([]);
-      expect(suggestCalls).toEqual([]); // a malformed value is not asked about, as no set
+      expect(suggestCalls()).toEqual([]); // a malformed value is not asked about, as no set
+      expect(reports).toHaveLength(0);
     }
   });
 });
@@ -272,13 +270,14 @@ describe('an imported document replaces the set with the file\'s, or with none (
     expect(letters(container)).toEqual(['C']); // adopted: yes
     await openThemePanel(user);
     if (expected.length) {
-      await waitFor(() => expect(shownSet()).toEqual(expected));
-      await waitFor(() => expect(shownSuggestions()).toEqual(expected));
+      await waitFor(() => expect(shownSet()).toEqual(expected), SLOW);
+      await waitFor(() => expect(shownSuggestions()).toEqual(expected), SLOW);
     } else {
-      await settle();
+      await settle(600);
       expect(shownSet()).toEqual([]);
       expect(shownSuggestions()).toEqual([]);
-      expect(suggestCalls).toEqual([]);
+      expect(suggestCalls()).toEqual([]);
+      expect(reports).toHaveLength(0);
     }
   });
 
@@ -288,15 +287,15 @@ describe('an imported document replaces the set with the file\'s, or with none (
   ])('over a document with a set, a file holding %s shows that when the panel is opened again', async (_n, extra, expected) => {
     const { user, container } = await boot();
     await openThemePanel(user);
-    await loadList(user, BOTH);
+    await addList(user, BOTH);
     // the document's only content is the set: the confirm is asked
     await runImport(user, importText(5, extra), true); // the rail's Import closes the panel
     await waitFor(() => expect(cells(container)).toHaveLength(25), { timeout: 3000 });
     expect(themePanel()).toBeNull();
     await openThemePanel(user);
     if (expected.length) {
-      await waitFor(() => expect(shownSet()).toEqual(expected));
-      await waitFor(() => expect(shownSuggestions()).toEqual(expected));
+      await waitFor(() => expect(shownSet()).toEqual(expected), SLOW);
+      await waitFor(() => expect(shownSuggestions()).toEqual(expected), SLOW);
     } else {
       await settle();
       expect(shownSet()).toEqual([]);
@@ -316,7 +315,7 @@ describe('in sequence, from a saved, unchanged document (first table)', () => {
     await expectUnsaved(false);
 
     // row 1: load a list holding TINAFEY and AMYPOEHLER -> unsaved: yes; set: TINAFEY, AMYPOEHLER
-    await loadList(user, BOTH);
+    await addList(user, BOTH);
     await expectUnsaved(true);
     expect(shownSet()).toEqual(BOTH);
 
@@ -336,15 +335,17 @@ describe('in sequence, from a saved, unchanged document (first table)', () => {
     await expectUnsaved(false);
     expect(shownSet()).toEqual(BOTH);
 
-    // row 4: load a second list holding LIZLEMON, then undo -> unsaved: yes; set: LIZLEMON
-    await loadList(user, ['LIZLEMON']);
+    // row 4: load a second list holding LIZLEMON, then undo -> unsaved: yes; set: TINAFEY,
+    // AMYPOEHLER, LIZLEMON (Decision 31: a file adds to the set)
+    await addList(user, ['LIZLEMON'], [...BOTH, 'LIZLEMON']);
     await expectUnsaved(true);
-    // The load is not an undo step (owner ruling): the history has nothing to undo, so this
-    // press changes nothing and the document stays unsaved with the new set.
+    // The load is not an undo step (owner ruling: "undo covers grid and clues only", Decision 24):
+    // the history has nothing to undo, so this press changes nothing and the document stays unsaved
+    // with the accumulated set.
     expect(undoBtn()).toBeDisabled();
     await user.click(undoBtn());
     await expectUnsaved(true);
-    expect(shownSet()).toEqual(['LIZLEMON']);
+    expect(shownSet()).toEqual([...BOTH, 'LIZLEMON']);
 
     // row 5: start a new grid -> unsaved: no; set: none. The document is unsaved and its only
     // content is the set (the letter was undone): the confirm is asked; Replace discards.
@@ -362,7 +363,7 @@ describe('in sequence, from a new grid (second table)', () => {
     await openThemePanel(user);
 
     // row 1: load a list holding TINAFEY and AMYPOEHLER -> unsaved: yes; set: TINAFEY, AMYPOEHLER
-    await loadList(user, BOTH);
+    await addList(user, BOTH);
     await expectUnsaved(true);
     expect(shownSet()).toEqual(BOTH);
 
@@ -375,19 +376,19 @@ describe('in sequence, from a new grid (second table)', () => {
     expect(stored()[0].theme).toStrictEqual(THEME);
 
     // row 3: type a letter, load a list holding LIZLEMON, then undo
-    //        -> unsaved: yes; set: LIZLEMON; the letter is gone
+    //        -> unsaved: yes; set: TINAFEY, AMYPOEHLER, LIZLEMON (the file added); the letter is gone
     await typeLetter(user, container);
-    await loadList(user, ['LIZLEMON']);
+    await addList(user, ['LIZLEMON'], [...BOTH, 'LIZLEMON']);
     await user.click(undoBtn());
     expect(letters(container)).toEqual([]);
     await expectUnsaved(true);
-    expect(shownSet()).toEqual(['LIZLEMON']);
+    expect(shownSet()).toEqual([...BOTH, 'LIZLEMON']);
 
-    // row 4: redo -> unsaved: yes; set: LIZLEMON; the letter is back
+    // row 4: redo -> unsaved: yes; set: TINAFEY, AMYPOEHLER, LIZLEMON; the letter is back
     await user.click(redoBtn());
     expect(letters(container)).toEqual(['A']);
     await expectUnsaved(true);
-    expect(shownSet()).toEqual(['LIZLEMON']);
+    expect(shownSet()).toEqual([...BOTH, 'LIZLEMON']);
 
     // row 5: open a saved entry that has no theme set, then load a list holding LIZLEMON
     //        -> unsaved: yes; set: LIZLEMON. (The document is unsaved when it is replaced; the
@@ -397,7 +398,7 @@ describe('in sequence, from a new grid (second table)', () => {
     await waitFor(() => expect(letters(container)).toEqual(['Z']));
     await settle(50);
     expect(shownSet()).toEqual([]);
-    await loadList(user, ['LIZLEMON']);
+    await addList(user, ['LIZLEMON']);
     await expectUnsaved(true);
     expect(shownSet()).toEqual(['LIZLEMON']);
 
@@ -412,11 +413,11 @@ describe('in sequence, from a new grid (second table)', () => {
 
 // ---------- Behavioral criteria not carried by the tables ----------
 
-describe('a list loaded in the theme panel becomes the set; a refused one leaves it', () => {
-  it('a list the upload check refuses leaves the set showing, saved, and unchanged in the document', async () => {
+describe('a file chosen in the theme panel adds its lines to the set', () => {
+  it('a file of blank lines only: nothing is added, the set is as saved, the document stays saved', async () => {
     const { user, container } = await boot();
     await openThemePanel(user);
-    await loadList(user, BOTH);
+    await addList(user, BOTH);
     await saveGrid(user);
     await screen.findByText(/^saved locally/);
     expect(stored()).toHaveLength(1);
@@ -424,10 +425,10 @@ describe('a list loaded in the theme panel becomes the set; a refused one leaves
     expect(stored()[0].theme).toStrictEqual(THEME);
 
     const input = themePanel().querySelector('input[type="file"]');
-    await user.upload(input, new File(['BAD'], 'bad.txt', { type: 'text/plain' }));
-    expect(await screen.findByText('BAD is not a theme word')).toBeInTheDocument(); // refused
+    await user.upload(input, new File(['\n  \n\n'], 'blank.txt', { type: 'text/plain' }));
+    await waitFor(() => expect(toastTexts()).toContain('No entries in the file'));
     expect(shownSet()).toEqual(BOTH);
-    await expectUnsaved(false); // a refused load is not a change
+    await expectUnsaved(false); // a file with no line is not a change
 
     // the document still holds the set: a later save carries it
     await typeLetter(user, container);
@@ -435,25 +436,38 @@ describe('a list loaded in the theme panel becomes the set; a refused one leaves
     await waitFor(() => expect(stored()[0].grid[0][0].letter).toBe('A'));
     expect(stored()[0].theme).toStrictEqual(THEME);
   });
+
+  it('a second file adds to the set, and the saved `theme` is the accumulated set', async () => {
+    const { user } = await boot();
+    await openThemePanel(user);
+    await addList(user, BOTH);
+    await addList(user, ['LIZLEMON'], [...BOTH, 'LIZLEMON']);
+    await saveGrid(user);
+    await screen.findByText(/^saved locally/);
+    expect(stored()[0].theme).toStrictEqual({ entries: [...THEME.entries, ...LIZ.entries] });
+  });
 });
 
-// A list load that answers after the document was replaced (plan, Task 3, "A list load that answers
-// after the document was replaced"). The upload check's reply is held in msw until the test releases it.
-describe('a list load that answers after the document was replaced is dropped', () => {
-  const releaseAndSettle = async () => {
-    await act(async () => {
-      holdUpload.resolve();
-    });
-    await settle(150);
+// A file read that ends after the document was replaced (Decision 31: when the document open at the
+// end of the read is not the one that was open when the file was chosen, by its id, the lines are not
+// added and a message says so). The read is held: the global FileReader is replaced by one whose
+// read ends when the test says so.
+describe('a file read that ends after the document was replaced adds nothing', () => {
+  const settleAfterRead = () => settle(150);
+
+  // The lines the held read ends with: what a finished read of a file of these words would deliver.
+  const finishRead = async (reads, words = BOTH) => {
+    await reads.finish(0, words.join('\n'));
+    await settleAfterRead();
   };
 
-  it('a new grid made through the restored-save banner, the panel open: the late list is not loaded', async () => {
+  it('chooses a file, then New grid before the read ends: nothing is added, and the message says the grid changed (through the restored-save banner, the panel open)', async () => {
     seed(entryOf('R', 'Banner entry', 15, { '1,1': { letter: 'F' } }));
     const { user, container } = await bootRestored('Banner entry');
     await openThemePanel(user);
-    holdUpload = deferred();
+    const reads = holdFileReads();
     await chooseList(user, BOTH);
-    await waitFor(() => expect(uploadCalls).toBe(1)); // the load is out, unanswered
+    await waitFor(() => expect(reads.readers).toHaveLength(1)); // the read is out, unfinished
 
     // replace the document with the panel open: the banner's New grid…, then a size
     await user.click(screen.getByRole('button', { name: 'New grid…' }));
@@ -461,35 +475,56 @@ describe('a list load that answers after the document was replaced is dropped', 
     await startNewGrid(user, true); // the restored entry has a letter: asked; Replace discards
     expect(letters(container)).toEqual([]);
 
-    await releaseAndSettle(); // the reply for the replaced document arrives
+    await finishRead(reads); // the read for the replaced document ends
 
     expect(shownSet()).toEqual([]); // the new document has no set
     expect(shownSuggestions()).toEqual([]);
-    await expectUnsaved(false); // and the load did not mark it unsaved
-    expect(loadedToasts()).toEqual([]); // "Loaded … theme words" is not shown
+    await expectUnsaved(false); // and the file did not mark it unsaved
+    expect(addedToasts()).toEqual([]); // "Added … entries" is not shown
     expect(notLoadedToasts()).toHaveLength(1); // one toast: not loaded, the grid changed
+    expect(reports).toHaveLength(0); // no entry, so nothing was asked
   });
 
-  it('a new grid made with the panel closed: the late list is not loaded, and the panel reopens empty', async () => {
+  it('chooses a file, then New grid before the read ends: a new grid made with the panel closed adds nothing, and the panel reopens empty', async () => {
     const { user } = await boot();
     await openThemePanel(user);
-    holdUpload = deferred();
+    const reads = holdFileReads();
     await chooseList(user, BOTH);
-    await waitFor(() => expect(uploadCalls).toBe(1)); // the load is out, unanswered
+    await waitFor(() => expect(reads.readers).toHaveLength(1)); // the read is out, unfinished
 
     await user.click(screen.getByRole('button', { name: /^Grid$/ })); // the Grid rail tool closes the panel
     expect(themePanel()).toBeNull();
     await startNewGrid(user, false); // blank grid, no clues, no set yet: no confirm
 
-    await releaseAndSettle();
+    await finishRead(reads);
 
     await expectUnsaved(false);
-    expect(loadedToasts()).toEqual([]);
+    expect(addedToasts()).toEqual([]);
     expect(notLoadedToasts()).toHaveLength(1);
     await openThemePanel(user);
     await settle(50);
     expect(shownSet()).toEqual([]); // the new document has no set
     expect(shownSuggestions()).toEqual([]);
+  });
+
+  it('chooses a file, then closes the panel before the read ends, on the same document: the lines are added', async () => {
+    const { user } = await boot();
+    await openThemePanel(user);
+    const reads = holdFileReads();
+    await chooseList(user, BOTH);
+    await waitFor(() => expect(reads.readers).toHaveLength(1));
+
+    await closeThemePanel(user); // the x button: same document
+    expect(themePanel()).toBeNull();
+    await finishRead(reads);
+
+    expect(notLoadedToasts()).toEqual([]);
+    await expectUnsaved(true); // the set differs from the saved one
+    await openThemePanel(user);
+    await waitFor(() => expect(shownSet()).toEqual(BOTH), SLOW);
+    await saveGrid(user);
+    await screen.findByText(/^saved locally/);
+    expect(stored()[0].theme).toStrictEqual(THEME);
   });
 });
 
@@ -540,7 +575,7 @@ describe('after forget(), a change of the theme set alone re-arms autosave', () 
 
     // the only change from here is the set
     await openThemePanel(user);
-    await loadList(user, BOTH);
+    await addList(user, BOTH);
     await advance(30000);
     await waitFor(() => expect(stored()).toHaveLength(1));
     expect(stored()[0].id).toBe('G');
@@ -553,9 +588,9 @@ describe('opening a saved entry that holds a set shows it with its suggestions, 
     seed(entryOf('E', 'Entry', 15, { '1,1': { letter: 'F' } }, { theme: THEME }));
     const { user } = await bootRestored('Entry');
     await openThemePanel(user);
-    await waitFor(() => expect(shownSet()).toEqual(BOTH));
-    await waitFor(() => expect(shownSuggestions()).toEqual(BOTH));
-    expect(suggestCalls).toEqual([BOTH]);
+    await waitFor(() => expect(shownSet()).toEqual(BOTH), SLOW);
+    await waitFor(() => expect(shownSuggestions()).toEqual(BOTH), SLOW);
+    expect(suggestCalls()).toEqual([BOTH]);
     expect(themePanel().querySelector('input[type="file"]').files).toHaveLength(0);
   });
 
@@ -568,8 +603,75 @@ describe('opening a saved entry that holds a set shows it with its suggestions, 
     await openSaved(user, 'Entry', false); // blank grid, no clues, no set: no confirm
     await waitFor(() => expect(letters(container)).toEqual(['F']));
     await openThemePanel(user);
-    await waitFor(() => expect(shownSet()).toEqual(BOTH));
-    await waitFor(() => expect(shownSuggestions()).toEqual(BOTH));
+    await waitFor(() => expect(shownSet()).toEqual(BOTH), SLOW);
+    await waitFor(() => expect(shownSuggestions()).toEqual(BOTH), SLOW);
+  });
+});
+
+// Decision 26 and spec 0.4.1: what is asked, and in what order, when the set arrives, is saved or is typed.
+describe('what the workbench asks of the server (Decisions 25 and 26)', () => {
+  const inPanel = () => within(themePanel());
+  const asked = () => ({ reports: reports.length, placements: placements.length });
+
+  it('opens a saved document that holds a set, panel open: one report request, then one placement request, unasked, with no toast', async () => {
+    const { user, container } = await boot();
+    await openThemePanel(user); // a blank document: nothing is asked
+    seed(entryOf('E', 'Entry', 15, { '1,1': { letter: 'F' } }, { theme: THEME }));
+    await openSaved(user, 'Entry', false); // blank grid, no clues, no set: no confirm
+    await waitFor(() => expect(letters(container)).toEqual(['F']));
+    await waitFor(() => expect(shownSuggestions()).toEqual(BOTH), SLOW);
+    expect(shownSet()).toEqual(BOTH);
+    expect(routeLog).toEqual(['report', 'placement']);
+    expect(textsOf(reports[0].body)).toEqual(BOTH);
+    expect(reports[0].body.size).toBe(15);
+    expect(suggestCalls()).toEqual([BOTH]);
+    await settle(700);
+    expect(asked()).toEqual({ reports: 1, placements: 1 });
+    expect(toastTexts().filter((x) => /placement/i.test(x))).toEqual([]);
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('saves under a new id with the panel open: no new placement request, and the suggestions stay', async () => {
+    seed(entryOf('E', 'Entry', 15, { '1,1': { letter: 'F' } }, { theme: THEME }));
+    const { user } = await bootRestored('Entry');
+    await openThemePanel(user);
+    await waitFor(() => expect(shownSuggestions()).toEqual(BOTH), SLOW);
+    // The document is changed by its title alone, which is no change of the grid or of the entries.
+    await user.type(inPanel().getByRole('textbox', { name: 'Title' }), 'Late Night');
+    await expectUnsaved(true);
+    await settle(700);
+    const before = asked();
+    // Another writer has changed the stored entry since this tab last saw it: the next save forks (S4).
+    store.set(SAVE_KEY, JSON.stringify(stored().map((e) => ({ ...e, savedAt: '2030-01-01T00:00:00.000Z' }))));
+    await saveGrid(user);
+    await screen.findByText(/^saved locally/);
+    expect(stored().map((e) => e.id)).toContain('E');
+    expect(stored()).toHaveLength(2); // the original, and the fork under a new id
+    const fork = stored().find((e) => e.id !== 'E');
+    expect(fork.theme.title).toBe('Late Night');
+    await settle(700); // past the debounce
+    expect(asked().placements).toBe(before.placements);
+    expect(shownSuggestions()).toEqual(BOTH);
+  });
+
+  it('types two entries into a new, empty grid with the panel open: reports are asked, and no placement request until Find placements is pressed', async () => {
+    const { user } = await boot();
+    await startNewGrid(user, false); // a blank grid, no clues, no set: no confirm
+    await openThemePanel(user);
+    for (const entry of BOTH) {
+      await user.type(inPanel().getByRole('textbox', { name: 'Add entries' }), entry);
+      await user.click(inPanel().getByRole('button', { name: 'Add' }));
+    }
+    expect(shownSet()).toEqual(BOTH);
+    await waitFor(() => expect(reports.length).toBeGreaterThan(0), SLOW);
+    await waitFor(() => expect(textsOf(reports[reports.length - 1].body)).toEqual(BOTH), SLOW);
+    await settle(700);
+    expect(placements).toHaveLength(0);
+    expect(shownSuggestions()).toEqual([]);
+    await findPlacements(user, BOTH);
+    expect(placements).toHaveLength(1);
+    expect(suggestCalls()).toEqual([BOTH]);
   });
 });
 
@@ -598,7 +700,7 @@ describe('the theme panel shows the document\'s set (Decision 6; criteria on the
     expect(shownSet()).toEqual(['LIZLEMON']);
     expect(shownSuggestions()).toEqual([]);
     holdLiz.resolve();
-    await waitFor(() => expect(shownSuggestions()).toEqual(['LIZLEMON']));
+    await waitFor(() => expect(shownSuggestions()).toEqual(['LIZLEMON']), SLOW);
   });
 
   it('a panel closed and opened again shows the document\'s set with its suggestions', async () => {
@@ -608,8 +710,8 @@ describe('the theme panel shows the document\'s set (Decision 6; criteria on the
     await closeThemePanel(user);
     expect(themePanel()).toBeNull();
     await openThemePanel(user);
-    await waitFor(() => expect(shownSet()).toEqual(BOTH));
-    await waitFor(() => expect(shownSuggestions()).toEqual(BOTH));
+    await waitFor(() => expect(shownSet()).toEqual(BOTH), SLOW);
+    await waitFor(() => expect(shownSuggestions()).toEqual(BOTH), SLOW);
   });
 });
 
@@ -618,7 +720,7 @@ describe('a change of the set alone does not close the restored-save banner', ()
     seed(entryOf('R', 'Banner entry', 15, {}));
     const { user, container } = await bootRestored('Banner entry');
     await openThemePanel(user);
-    await loadList(user, BOTH); // the set changed, so this is not a no-op
+    await addList(user, BOTH); // the set changed, so this is not a no-op
     expect(screen.getByText(/^Restored "Banner entry"/)).toBeInTheDocument();
     await typeLetter(user, container);
     await waitFor(() => expect(screen.queryByText(/^Restored "Banner entry"/)).toBeNull());
@@ -642,7 +744,7 @@ describe('the JSON export carries the set (Decision 6)', () => {
   it('a document with a set exports `theme` equal to it', async () => {
     const { user } = await boot();
     await openThemePanel(user);
-    await loadList(user, BOTH);
+    await addList(user, BOTH);
     const file = await exportJson(user);
     expect(file).toHaveProperty('theme');
     expect(file.theme).toStrictEqual(THEME);
@@ -681,7 +783,7 @@ describe('no saved entry gains `theme` when the document has no set', () => {
     expect(stored()[0]).not.toHaveProperty('theme');
 
     await openThemePanel(user);
-    await loadList(user, BOTH);
+    await addList(user, BOTH);
     await pagehide();
     expect(stored()).toHaveLength(1);
     expect(stored()[0]).toHaveProperty('theme');
@@ -699,7 +801,7 @@ describe('a theme set counts as content for the replacement confirm', () => {
   it('New grid asks over a blank grid holding a set; Replace discards the set', async () => {
     const { user, container } = await boot();
     await openThemePanel(user);
-    await loadList(user, BOTH);
+    await addList(user, BOTH);
     await user.click(screen.getByRole('button', { name: '15×15' }));
     expect(screen.queryByRole('button', { name: 'Replace' })).not.toBeNull(); // asked
     expect(shownSet()).toEqual(BOTH); // nothing replaced yet
@@ -712,7 +814,7 @@ describe('a theme set counts as content for the replacement confirm', () => {
   it('New grid: Cancel keeps the document and its set', async () => {
     const { user } = await boot();
     await openThemePanel(user);
-    await loadList(user, BOTH);
+    await addList(user, BOTH);
     await user.click(screen.getByRole('button', { name: '15×15' }));
     expect(screen.queryByRole('button', { name: 'Replace' })).not.toBeNull(); // asked
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -729,7 +831,7 @@ describe('a theme set counts as content for the replacement confirm', () => {
   it('Open saved asks over a blank grid holding a set; Replace opens the entry and drops the set', async () => {
     const { user, container } = await boot();
     await openThemePanel(user);
-    await loadList(user, BOTH);
+    await addList(user, BOTH);
     seed(PLAIN());
     await user.click(screen.getByRole('button', { name: 'Open saved' }));
     const row = (await screen.findByText('Plain entry')).closest('li');
@@ -756,7 +858,7 @@ describe('a theme set counts as content for the replacement confirm', () => {
   it('Import asks over a blank grid holding a set; Replace imports the file and drops the set', async () => {
     const { user, container } = await boot();
     await openThemePanel(user);
-    await loadList(user, BOTH);
+    await addList(user, BOTH);
     await importFile(user, importText(5, {}));
     expect(screen.queryByRole('button', { name: 'Replace' })).not.toBeNull(); // asked
     expect(cells(container)).toHaveLength(225); // nothing imported yet

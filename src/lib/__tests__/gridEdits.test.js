@@ -22,7 +22,6 @@ import {
   planClean,
   clearAllErrors,
   themeSetOf,
-  themeWordsOf,
   addThemeLines,
   removeThemeEntry,
   setThemeEntryAside,
@@ -688,16 +687,6 @@ describe('themeSetOf', () => {
     ['unknown keys in the set and in an entry', { note: 1, entries: [{ text: 'A', source: 'x' }] }],
   ])('a `theme` of %s is returned as it is', (_name, value) => {
     expect(themeSetOf(value)).toBe(value);
-  });
-});
-
-describe('themeWordsOf', () => {
-  it('reads a title-only set as no words', () => {
-    expect(themeWordsOf({ title: 'X' })).toEqual([]);
-  });
-
-  it('reads no set as no words', () => {
-    expect(themeWordsOf(null)).toEqual([]);
   });
 });
 

@@ -1,0 +1,169 @@
+/**
+ * Shared test support for Task 10 (milestone-1 spec, section 6: the theme workbench). Not a test
+ * file: `ThemeWordsPanel.test.jsx` and the `App.theme*.test.jsx` files import it.
+ *
+ *  - `reportFor` builds what the CLI's `theme report` answers for a request body, with a status table
+ *    the test writes by hand (the default msw handler answers `orphan` for every entry).
+ *  - `routeReport` and `routePlacements` install msw routes that record every request body in order
+ *    and answer through a function the test gives, which may hold the answer on a deferred.
+ *  - `holdFileReads` replaces the global `FileReader` with one whose read ends only when the test
+ *    says so, so a late read can be staged (Decision 31).
+ */
+import { vi } from 'vitest';
+import { act } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { server } from './fixtures/apiMocks';
+
+export const deferred = () => {
+  let resolve;
+  let reject;
+  const promise = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+};
+
+/** A set of one `{ text }` entry per text, as the add operation of Task 8 builds one from null. */
+export const setOf = (...texts) => ({ entries: texts.map((text) => ({ text })) });
+
+const gridForm = (text) => String(text).toUpperCase().replace(/[^A-Z]/g, '');
+
+/**
+ * The CLI's `theme report` answer (`ThemeReportResponse` in docs/api/openapi.yaml) for a request
+ * body `{ size, theme }`. `statuses` maps an entry's text, or its index, to a status; an entry it
+ * does not name is `aside` when set aside, `centre` when marked centre, else `orphan`. `fits` is
+ * the report's `centre.fits`. As the CLI does, `lengths` and `orphans` list only entries whose
+ * status is `orphan` or `paired` (orphans: `orphan` alone), so a test that names a status gets
+ * a report that agrees with it.
+ */
+export function reportFor(body, { statuses = {}, fits = true } = {}) {
+  const theme = body.theme || {};
+  const entries = (theme.entries || []).map((e, index) => {
+    const aside = e.aside === true;
+    const centre = e.centre === true;
+    const normalized = gridForm(e.text);
+    // As the CLI's status table: a set-aside entry is `aside` first, whatever else is said of it.
+    const status = aside ? 'aside' : statuses[index] ?? statuses[e.text] ?? (centre ? 'centre' : 'orphan');
+    return {
+      index,
+      text: e.text,
+      normalized,
+      length: normalized.length,
+      centre,
+      revealer: e.revealer === true,
+      aside,
+      status,
+    };
+  });
+  const byLength = new Map();
+  entries
+    .filter((e) => e.status === 'orphan' || e.status === 'paired')
+    .forEach((e) => byLength.set(e.length, [...(byLength.get(e.length) || []), e.index]));
+  const centred = entries.find((e) => e.centre);
+  return {
+    success: true,
+    size: body.size,
+    title: theme.title ?? null,
+    entries,
+    lengths: [...byLength.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([length, indexes]) => ({ length, indexes })),
+    orphans: entries.filter((e) => e.status === 'orphan').map((e) => e.index),
+    centre: centred ? { index: centred.index, fits } : null,
+  };
+}
+
+/** The texts of the entries a report request carried, in order. */
+export const textsOf = (body) => ((body.theme && body.theme.entries) || []).map((e) => e.text);
+
+const asResponse = (result) => (result instanceof Response ? result : HttpResponse.json(result));
+
+/**
+ * Route `/api/theme/report`. Each request body is recorded, in order, as `{ body, at }` (`at` is
+ * `Date.now()` when the request arrived). `respond(body, n)` answers the n-th request (0-based) with
+ * a plain object (a 200 JSON body), a `Response`, or a promise of either; it defaults to `reportFor`.
+ * With `log` (an array), the route also pushes `'report'` when a request arrives, so a test can read
+ * the order of reports and placement requests.
+ */
+export function routeReport(respond = (body) => reportFor(body), log = null) {
+  const calls = [];
+  server.use(
+    http.post('/api/theme/report', async ({ request }) => {
+      const body = await request.json();
+      const n = calls.push({ body, at: Date.now() }) - 1;
+      if (log) log.push('report');
+      return asResponse(await respond(body, n));
+    })
+  );
+  return calls;
+}
+
+/** One suggestion per word, so what a panel shows says which list it was asked about. */
+export const suggestionsFor = (words) =>
+  words.map((word) => ({
+    word,
+    length: word.length,
+    suggestions: [{ word, row: 0, col: 0, direction: 'across', score: 90, reasoning: `Fits ${word}` }],
+  }));
+
+/**
+ * Route `/api/theme/suggest-placements`. Each request's body is recorded, in order, as
+ * `{ body, at }`; `respond(body, n)` answers like `routeReport`'s, by default with
+ * `suggestionsFor(theme_words)`.
+ */
+export function routePlacements(
+  respond = (body) => ({ suggestions: suggestionsFor(body.theme_words) }),
+  log = null
+) {
+  const calls = [];
+  server.use(
+    http.post('/api/theme/suggest-placements', async ({ request }) => {
+      const body = await request.json();
+      const n = calls.push({ body, at: Date.now() }) - 1;
+      if (log) log.push('placement');
+      return asResponse(await respond(body, n));
+    })
+  );
+  return calls;
+}
+
+/** What the real route answers for a list of more than 50 words (backend/api/theme_routes.py). */
+export const refusedPlacement = () =>
+  HttpResponse.json(
+    {
+      error: 'Invalid theme words',
+      validation: { valid: false, errors: ['Too many theme words (max 50)'], warnings: [] },
+    },
+    { status: 400 }
+  );
+
+/**
+ * Replace the global `FileReader` with one whose read never ends by itself. `finish(i, text)` ends
+ * the i-th read with `text`: it sets `result` and calls `onload({ target: reader })`. Restore with
+ * `vi.unstubAllGlobals()` (`vi.restoreAllMocks()` does not).
+ */
+export function holdFileReads() {
+  const readers = [];
+  class HeldFileReader {
+    constructor() {
+      this.onload = null;
+      this.onerror = null;
+      this.result = null;
+      readers.push(this);
+    }
+    readAsText(file) {
+      this.file = file;
+    }
+  }
+  vi.stubGlobal('FileReader', HeldFileReader);
+  return {
+    readers,
+    finish: (i, text) =>
+      act(async () => {
+        const reader = readers[i];
+        reader.result = text;
+        reader.onload({ target: reader });
+      }),
+  };
+}

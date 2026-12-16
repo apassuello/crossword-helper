@@ -103,11 +103,6 @@ describe('closing the Theme panel mid Apply All stops the run, whichever way it 
     ['a rail click on Grid', () => fireEvent.click(railBtn('Grid'))],
   ])('closed by %s', async (_name, close) => {
     const user = userEvent.setup();
-    vi.spyOn(api, 'themeUpload').mockResolvedValue({
-      words,
-      count: words.length,
-      validation: { valid: true, errors: [], warnings: [] },
-    });
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions });
     let resolveSecond;
     const applied = [];
@@ -129,10 +124,18 @@ describe('closing the Theme panel mid Apply All stops the run, whichever way it 
       });
 
     const { container } = await openTheme(user);
+    // The words come in as a file's lines, and their placements from "Find placements": a document
+    // opened with no entry is fetched only on request (milestone-1 spec, Decision 26, ruling D). The
+    // report is the default msw one: every entry an orphan, so the placeable list is the words.
     fireEvent.change(document.querySelector('input[type="file"]'), {
       target: { files: [new File([words.join('\n')], 'theme.txt', { type: 'text/plain' })] },
     });
-    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(3));
+    const find = () => screen.getByRole('button', { name: 'Find placements' });
+    await waitFor(() => expect(find()).toBeEnabled(), { timeout: 4000 });
+    await act(async () => {
+      find().click();
+    });
+    await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(3), { timeout: 4000 });
     await act(async () => {
       screen.getByRole('button', { name: /apply all best placements/i }).click();
     });
