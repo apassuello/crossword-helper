@@ -1589,6 +1589,21 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
       (r) => r.querySelector('.theme-entry-text').textContent === text
     );
   const press = (user, text, name) => user.click(within(row(text)).getByRole('button', { name }));
+  // The eleven controls Decision 33 names, for a set that holds `Tina Fey` and the entry set aside
+  // `Amy Poehler`: the add box, Add, From file and its input, the title, and the buttons of both rows.
+  const decision33Controls = () => [
+    box(),
+    addBtn(),
+    fromFileBtn(),
+    fileInput(),
+    titleBox(),
+    within(row('Tina Fey')).getByRole('button', { name: 'Revealer' }),
+    within(row('Tina Fey')).getByRole('button', { name: 'Centre' }),
+    within(row('Tina Fey')).getByRole('button', { name: 'Set aside' }),
+    within(row('Tina Fey')).getByRole('button', { name: 'Remove' }),
+    within(row('Amy Poehler')).getByRole('button', { name: 'Bring back' }),
+    within(row('Amy Poehler')).getByRole('button', { name: 'Remove' }),
+  ];
   const summary = () => document.querySelector('.theme-summary');
   const reportError = () => document.querySelector('.theme-report-error');
   const placementError = () => document.querySelector('.theme-placement-error');
@@ -1964,7 +1979,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
       await until(() => expect(findBtn()).toBeEnabled());
       await user.click(findBtn());
       await until(() => expect(placementError()).not.toBeNull());
-      expect(placementError().textContent).toBe('Invalid theme words');
+      expect(placementError().textContent).toBe('Invalid theme words: Too many theme words: 51 (maximum 50)');
       expect(toast).not.toHaveBeenCalled();
       expect(toast.error).not.toHaveBeenCalled();
       expect(toast.success).not.toHaveBeenCalled();
@@ -1974,7 +1989,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
       placements = routePlacements(() => refusedPlacement());
       renderPanel({ initialSet: setOf('Tina Fey') });
       await until(() => expect(placementError()).not.toBeNull());
-      expect(placementError().textContent).toBe('Invalid theme words');
+      expect(placementError().textContent).toBe('Invalid theme words: Too many theme words: 51 (maximum 50)');
       expect(placements).toHaveLength(1);
       expect(toast).not.toHaveBeenCalled();
       expect(toast.error).not.toHaveBeenCalled();
@@ -1992,7 +2007,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
       edited[0][0].letter = 'X';
       rerender(ui(edited));
       await until(() => expect(placementError()).not.toBeNull());
-      expect(placementError().textContent).toBe('Invalid theme words');
+      expect(placementError().textContent).toBe('Invalid theme words: Too many theme words: 51 (maximum 50)');
       expect(placements).toHaveLength(2);
       expect(toast).not.toHaveBeenCalled();
       expect(toast.error).not.toHaveBeenCalled();
@@ -2123,6 +2138,42 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     await until(() => expect(findBtn()).toBeEnabled());
   });
 
+  it('has a placement answer arrive while a report is awaited, and the report then gives the same placeable list: the answer is not shown at any point, no success toast shows, and Find placements is offered', async () => {
+    const user = userEvent.setup();
+    const gateP = deferred();
+    const gateR = deferred();
+    placements = routePlacements(async (body) => {
+      await gateP.promise;
+      return { suggestions: suggestionsFor(body.theme_words) };
+    });
+    reports = routeReport(async (body, n) => {
+      if (n === 1) await gateR.promise;
+      return reportFor(body, { statuses: { [LONG]: 'too_long' } });
+    });
+    renderPanel();
+    await addText(user, `Tina Fey\n${LONG}\nAmy Poehler`);
+    await answered();
+    await until(() => expect(findBtn()).toBeEnabled());
+    await user.click(findBtn());
+    await until(() => expect(placements).toHaveLength(1)); // asked for TINAFEY, AMYPOEHLER; held
+    expect(placements[0].body.theme_words).toEqual(['TINAFEY', 'AMYPOEHLER']);
+    await press(user, LONG, 'Set aside');
+    await until(() => expect(reports).toHaveLength(2)); // the report for the change is held
+    gateP.resolve(); // the placement answer arrives while the report is awaited
+    await sleep(300);
+    expect(suggestionWords()).toEqual([]);
+    expect(toast.success).not.toHaveBeenCalled();
+    gateR.resolve(); // the report gives the same placeable list: TINAFEY, AMYPOEHLER
+    await answered();
+    await sleep(700);
+    expect(suggestionWords()).toEqual([]);
+    expect(document.querySelector('.suggestions-section')).toBeNull();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toastTexts().filter((t) => /Found placement suggestions/.test(t))).toEqual([]);
+    expect(placements).toHaveLength(1);
+    await until(() => expect(findBtn()).toBeEnabled());
+  });
+
   it('sets every entry aside: the summary reads 0 in the set', async () => {
     const user = userEvent.setup();
     renderPanel();
@@ -2238,19 +2289,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     await answered();
     await until(() => expect(findBtn()).toBeEnabled());
     fireEvent.change(box(), { target: { value: 'Seth Meyers' } }); // so that Add would be enabled
-    const controls = () => [
-      box(),
-      addBtn(),
-      fromFileBtn(),
-      fileInput(),
-      titleBox(),
-      within(row('Tina Fey')).getByRole('button', { name: 'Revealer' }),
-      within(row('Tina Fey')).getByRole('button', { name: 'Centre' }),
-      within(row('Tina Fey')).getByRole('button', { name: 'Set aside' }),
-      within(row('Tina Fey')).getByRole('button', { name: 'Remove' }),
-      within(row('Amy Poehler')).getByRole('button', { name: 'Bring back' }),
-      within(row('Amy Poehler')).getByRole('button', { name: 'Remove' }),
-    ];
+    const controls = decision33Controls;
     expect(controls()).toHaveLength(11);
     controls().forEach((c) => expect(c).toBeEnabled());
     // the same host, paused: its state is kept
@@ -2260,6 +2299,44 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     expect(box()).toHaveValue('Seth Meyers');
     controls().forEach((c) => expect(c).toBeDisabled());
     expect(findBtn()).toBeEnabled();
+  });
+
+  it('has Apply All running: every control Decision 33 names is disabled while the run is out, and enabled again when its summary shows', async () => {
+    const user = userEvent.setup();
+    const gate = deferred();
+    const applied = [];
+    server.use(
+      http.post('/api/theme/apply-placement', async ({ request }) => {
+        const body = await request.json();
+        const n = applied.push(body.placement.word) - 1;
+        if (n === 0) await gate.promise; // the first apply reply is held
+        return HttpResponse.json({ grid: GRID });
+      })
+    );
+    renderPanel({ onApplyPlacement: vi.fn().mockReturnValue(APPLIED) });
+    await addText(user, 'Tina Fey\nAmy Poehler\nSeth Meyers');
+    await answered();
+    await press(user, 'Amy Poehler', 'Set aside');
+    await answered();
+    await until(() => expect(findBtn()).toBeEnabled());
+    await user.click(findBtn());
+    await until(() => expect(suggestionWords()).toEqual(['TINAFEY', 'SETHMEYERS'])); // two placeable entries
+    expect(asideTexts()).toEqual(['Amy Poehler']);
+    fireEvent.change(box(), { target: { value: 'Dan Aykroyd' } }); // so that Add would be enabled
+    expect(decision33Controls()).toHaveLength(11);
+    decision33Controls().forEach((c) => expect(c).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: /apply all best placements/i }));
+    await until(() => expect(applied).toEqual(['TINAFEY'])); // the run is out, its first reply held
+    expect(screen.getByRole('button', { name: /applying/i })).toBeDisabled();
+    decision33Controls().forEach((c) => expect(c).toBeDisabled());
+    gate.resolve();
+    await until(() =>
+      expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/^Applied 2 theme words/), {
+        id: 'apply-all',
+      })
+    );
+    expect(applied).toEqual(['TINAFEY', 'SETHMEYERS']);
+    decision33Controls().forEach((c) => expect(c).toBeEnabled());
   });
 });
 
