@@ -131,7 +131,7 @@
 </tr>
 <tr>
 <td><code>New grid</code>: <code>11×11</code>, <code>15×15</code>, <code>21×21</code></td>
-<td>Starts an empty grid of that size. Asks <code>Replace the current grid? Unsaved changes are lost.</code> (<code>Replace</code>) if the grid has letters, black squares, clues or loaded theme words</td>
+<td>Starts an empty grid of that size. Asks <code>Replace the current grid? Unsaved changes are lost.</code> (<code>Replace</code>) if the grid has letters, black squares, clues or a theme set (entries, or a title)</td>
 </tr>
 <tr>
 <td><code>Saved grids</code> &gt; <code>Open saved</code></td>
@@ -273,6 +273,7 @@ empty) and of theme words. The outcome messages are tabulated in <a href="../how
 </table></div>
 <p>The fields, <code>Keep</code> and <code>Delete</code> are disabled while autofill runs.</p>
 <h2 id="theme-tool">Theme tool</h2>
+<p>How to use it: <a href="../how-to/add-theme-words.html">Add theme words</a>. The statuses an entry can read are tabulated there.</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -282,16 +283,40 @@ empty) and of theme words. The outcome messages are tabulated in <a href="../how
 </thead>
 <tbody>
 <tr>
-<td><code>Choose File</code></td>
-<td>Loads a text file of theme words (one per line, under 1 MB)</td>
+<td><code>Title</code></td>
+<td>A field for the name of the theme. Written as typed; emptied, it is removed</td>
 </tr>
 <tr>
-<td><code>Loaded Words</code></td>
-<td>The words that passed validation, with their lengths</td>
+<td><code>Add</code> box and <code>Add</code></td>
+<td>The box takes entries, one per line, typed or pasted (hint <code>one entry per line, typed or pasted</code>). <code>Add</code> appends each line that has something on it as an entry, as typed, and empties the box. Disabled while the box has no text</td>
 </tr>
 <tr>
-<td><code>Analyze Placements</code></td>
-<td>Works out candidate positions (this also runs automatically after a successful load)</td>
+<td><code>From file</code></td>
+<td>Adds the lines of a text file the same way and says <code>Added N entries</code>. Says <code>No entries in the file</code> when there is none. A file over 1 MB gives <code>File too large (max 1MB)</code></td>
+</tr>
+<tr>
+<td>Summary line</td>
+<td><code>N in the set · 2×5, 1×8 · K without a partner</code>: the entries in the set, how many of each length, how many have no partner. <code>Checking…</code> until the entries have been checked</td>
+</tr>
+<tr>
+<td>An entry's row</td>
+<td>The text as typed, the grid form, the length and the status, then <code>Revealer</code>, <code>Centre</code>, <code>Set aside</code> and <code>Remove</code></td>
+</tr>
+<tr>
+<td><code>Revealer</code>, <code>Centre</code></td>
+<td>Put a mark on the entry and, pressed again, take it off. Any number of revealers, at most one centre: marking another moves it</td>
+</tr>
+<tr>
+<td><code>Set aside</code>, <code>Bring back</code></td>
+<td><code>Set aside</code> lists the entry under <code>Set aside (N)</code>, off the set and without its marks. <code>Bring back</code> returns it to its place, without marks</td>
+</tr>
+<tr>
+<td><code>Remove</code></td>
+<td>Deletes the entry at once, with no question. <code>Undo</code> does not bring it back</td>
+</tr>
+<tr>
+<td><code>Find placements</code></td>
+<td>Asks for suggestions for the entries that read <code>pairs</code>, <code>no partner</code>, <code>centre, fits</code> or <code>centre, does not fit</code>. Disabled when there are none and until the entries have been checked. The suggestions are also found when the panel opens on a grid that has entries</td>
 </tr>
 <tr>
 <td><code>Placement Suggestions</code> &gt; <code>✓ Apply This Placement</code></td>
@@ -307,6 +332,8 @@ empty) and of theme words. The outcome messages are tabulated in <a href="../how
 </tr>
 </tbody>
 </table></div>
+<p>The title, the entries and their marks are saved with the grid. While autofill runs, every control above is disabled
+except <code>Find placements</code> and <code>×</code>.</p>
 <h2 id="lists-tool">Lists tool</h2>
 <div class="g-table"><table>
 <thead>
@@ -353,7 +380,7 @@ empty) and of theme words. The outcome messages are tabulated in <a href="../how
 </tr>
 <tr>
 <td><code>Import Grid</code>, <code>Clear</code></td>
-<td>Import it (after the replace confirm, if the grid has letters, black squares, clues or loaded theme words) or discard the preview. A file with a <code>clues</code> entry has its clues checked first; a clue that breaks the rules stops the import with a message</td>
+<td>Import it, or discard the preview. The replace confirm comes first if the grid has letters, black squares, clues or a theme set (entries, or a title). A file with a <code>clues</code> entry has its clues checked first; a clue that breaks the rules stops the import with a message</td>
 </tr>
 </tbody>
 </table></div>

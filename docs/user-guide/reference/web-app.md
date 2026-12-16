@@ -33,7 +33,7 @@ What each control in the web app is called, what it does, and its default. For i
 | Control | What it does |
 |---|---|
 | `Black square` | Toggles the selected square between black and white. Turning a square black erases its letter, and with Symmetry on the mirror square's letter too (`Undo` restores them). Disabled with no selection or when the square cannot be changed (theme-locked) |
-| `New grid`: `11×11`, `15×15`, `21×21` | Starts an empty grid of that size. Asks `Replace the current grid? Unsaved changes are lost.` (`Replace`) if the grid has letters, black squares, clues or loaded theme words |
+| `New grid`: `11×11`, `15×15`, `21×21` | Starts an empty grid of that size. Asks `Replace the current grid? Unsaved changes are lost.` (`Replace`) if the grid has letters, black squares, clues or a theme set (entries, or a title) |
 | `Saved grids` > `Open saved` | Lists your saved grids, each with size, save time, `Open` and `Delete` (`Delete "<name>"?` asks first) |
 
 The app opens with an empty 15×15 grid.
@@ -85,14 +85,25 @@ The fields, `Keep` and `Delete` are disabled while autofill runs.
 
 ## Theme tool
 
+How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an entry can read are tabulated there.
+
 | Control | What it does |
 |---|---|
-| `Choose File` | Loads a text file of theme words (one per line, under 1 MB) |
-| `Loaded Words` | The words that passed validation, with their lengths |
-| `Analyze Placements` | Works out candidate positions (this also runs automatically after a successful load) |
+| `Title` | A field for the name of the theme. Written as typed; emptied, it is removed |
+| `Add` box and `Add` | The box takes entries, one per line, typed or pasted (hint `one entry per line, typed or pasted`). `Add` appends each line that has something on it as an entry, as typed, and empties the box. Disabled while the box has no text |
+| `From file` | Adds the lines of a text file the same way and says `Added N entries`. Says `No entries in the file` when there is none. A file over 1 MB gives `File too large (max 1MB)` |
+| Summary line | `N in the set · 2×5, 1×8 · K without a partner`: the entries in the set, how many of each length, how many have no partner. `Checking…` until the entries have been checked |
+| An entry's row | The text as typed, the grid form, the length and the status, then `Revealer`, `Centre`, `Set aside` and `Remove` |
+| `Revealer`, `Centre` | Put a mark on the entry and, pressed again, take it off. Any number of revealers, at most one centre: marking another moves it |
+| `Set aside`, `Bring back` | `Set aside` lists the entry under `Set aside (N)`, off the set and without its marks. `Bring back` returns it to its place, without marks |
+| `Remove` | Deletes the entry at once, with no question. `Undo` does not bring it back |
+| `Find placements` | Asks for suggestions for the entries that read `pairs`, `no partner`, `centre, fits` or `centre, does not fit`. Disabled when there are none and until the entries have been checked. The suggestions are also found when the panel opens on a grid that has entries |
 | `Placement Suggestions` > `✓ Apply This Placement` | Places and locks one suggestion. Each suggestion shows `Row r, Col c (direction)` (from 1), a score out of 100 and a reason; hovering changes nothing on the grid |
 | `Apply All Best Placements` | Places every word's best non-conflicting suggestion and lists the words it skipped. Placing can add black squares |
 | `×` | Closes the panel |
+
+The title, the entries and their marks are saved with the grid. While autofill runs, every control above is disabled
+except `Find placements` and `×`.
 
 ## Lists tool
 
@@ -109,7 +120,7 @@ The fields, `Keep` and `Delete` are disabled while autofill runs.
 | `Upload File` | Choose a `.json` file |
 | `Paste JSON` | `Paste JSON Data` field and `Validate JSON` |
 | `Preview` | Statistics for the grid about to be imported |
-| `Import Grid`, `Clear` | Import it (after the replace confirm, if the grid has letters, black squares, clues or loaded theme words) or discard the preview. A file with a `clues` entry has its clues checked first; a clue that breaks the rules stops the import with a message |
+| `Import Grid`, `Clear` | Import it, or discard the preview. The replace confirm comes first if the grid has letters, black squares, clues or a theme set (entries, or a title). A file with a `clues` entry has its clues checked first; a clue that breaks the rules stops the import with a message |
 
 ## Export tool
 

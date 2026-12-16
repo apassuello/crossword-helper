@@ -108,8 +108,8 @@ example <code>"RO?E"</code>).</p>
 differ from <code>answer</code>, and orphaned when no entry of two or more letters starts at the key's square. A clue that
 breaks these rules, or whose key lies outside the grid, stops the import. See <a href="../how-to/write-clues.html">Write clues</a>.</p>
 <h3 id="the-theme-object">The <code>theme</code> object</h3>
-<p>The theme words for this grid: their texts, with no positions. Its shape is <code>entries</code>, a list with one
-<code>{"text": ...}</code> object per word.</p>
+<p>The theme set for this grid: its entries, as typed, with no positions. An entry is an object with a string <code>text</code>,
+and <code>entries</code> is the list of them.</p>
 <pre><code class="language-json">&quot;theme&quot;: {&quot;entries&quot;: [{&quot;text&quot;: &quot;TINAFEY&quot;}, {&quot;text&quot;: &quot;AMYPOEHLER&quot;}]}
 </code></pre>
 <p>Four more keys may be present, and the CLI's <code>theme report</code> reads them. On an entry, <code>centre</code>, <code>revealer</code> and
@@ -120,10 +120,11 @@ entry of a <code>duplicate</code>. On the <code>theme</code> object, <code>title
 the puzzle's title; it is not an entry. An absent key means <code>false</code>, or no title.</p>
 <pre><code class="language-json">&quot;theme&quot;: {&quot;title&quot;: &quot;Thirty Rock&quot;, &quot;entries&quot;: [{&quot;text&quot;: &quot;TINAFEY&quot;}, {&quot;text&quot;: &quot;Kenneth&quot;, &quot;centre&quot;: true}]}
 </code></pre>
-<p>The app writes none of these four keys. It keeps them when it opens, imports, saves or exports a set that has
-them, because it passes a well-formed <code>theme</code> object on unchanged. Loading a list of theme words replaces the
-set with one that holds texts only, so they are lost then. This was read from the app's code, not driven in a
-browser.</p>
+<p>What the app writes: <code>entries</code> always, in the order the entries were added; <code>title</code> only when it is not empty; in an
+entry, <code>text</code> and, only when the mark is on, <code>centre</code>, <code>revealer</code> and <code>aside</code>. A mark that is off is not written.
+It keeps any other key of the <code>theme</code> object or of an entry that it read, and writes it back as it was. A mark
+read as <code>false</code> is dropped the first time you change the set. With no entry and no title the app writes no <code>theme</code>
+key at all, and any other key it read in <code>theme</code> goes with it.</p>
 <p>The command <code>python -m cli.src.cli theme report GRID_FILE</code> reads the <code>size</code> and <code>theme</code> of a grid file and prints,
 as JSON, each entry's text beside its grid form, its length and a status, the lengths found, the entries with no
 partner of their length and whether the <code>centre</code> entry fits; it changes no file. It refuses a file whose <code>title</code>
@@ -134,13 +135,14 @@ including a pause state, and a resume keeps the pause state's value. The CLI's <
 <code>export --format json</code> accept a <code>theme</code> that is an object and stop on anything else (<code>null</code>, a list, a string
 or a number) with <code>Invalid grid data: "theme" must be an object</code>; a file with no <code>theme</code> gives a document with
 none. The app's Import tool runs <code>import-grid</code>, so it refuses such a file too.</p>
-<p>The app keeps the set with the grid. <code>Export</code> writes <code>theme</code> last, after <code>clues</code>, only when a list of theme words
-has been loaded for the grid, one <code>{"text": ...}</code> object per word in the order the list was loaded; a grid with no
-set exports no <code>theme</code> key. Importing a file replaces the grid's set with the file's, or with none when the file
-has no <code>theme</code>. The app takes a <code>theme</code> as a set only when <code>entries</code> is a list of at least one object that each
-hold a string <code>text</code>; any other object (<code>{}</code>, <code>{"entries": []}</code>, an entry without a <code>text</code>) is read as no set, and
-the grid is opened all the same. Saved grids (<code>Save grid</code>) keep the set in the same shape. Rules: milestone-1 spec,
-section 3.</p>
+<p>The app keeps the set with the grid. <code>Export</code> writes <code>theme</code> last, after <code>clues</code>, only when the grid has a set,
+in the shape above. Importing a file replaces the grid's set with the file's, or with none when the file has no
+<code>theme</code>. The app takes a <code>theme</code> as a set when all of this holds: it is an object; its <code>entries</code>, if present, is a
+list of objects that each hold a string <code>text</code> and have no <code>centre</code>, <code>revealer</code> or <code>aside</code> other than <code>true</code> or
+<code>false</code>; its <code>title</code>, if present, is a string; and it has at least one entry or a title that is not empty once
+the blanks are removed. Any other <code>theme</code> (<code>{}</code>, <code>{"entries": []}</code>, an entry without a <code>text</code>, a mark that is
+neither <code>true</code> nor <code>false</code>) is read as no set, and the grid is opened all the same. Saved grids (<code>Save grid</code>) keep
+the set in the same shape. Rules: milestone-1 spec, section 3.</p>
 <h2 id="html-export">HTML export</h2>
 <p>Written by <code>Export</code> with <code>HTML (printable)</code> as <code>crossword.html</code>: a single web page headed <code>Crossword Puzzle</code>
 holding one table. Each white square is a cell showing its clue number (small, top left) and its letter;
@@ -149,7 +151,8 @@ each black square is a dark cell. It contains the grid only, with no clues. The 
 <h2 id="text-export">Text export</h2>
 <p>Written by <code>Export</code> with <code>Text (simple)</code> as <code>crossword.txt</code>: a plain-text grid with <code>■</code> for black squares.</p>
 <h2 id="theme-word-file">Theme word file</h2>
-<p>A plain text file read by the Theme tool.</p>
+<p>A plain text file read by <code>From file</code> in the Theme tool. Its lines are added to the set as if you had typed
+them in the <code>Add</code> box.</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -160,31 +163,27 @@ each black square is a dark cell. It contains the grid only, with no clues. The 
 <tbody>
 <tr>
 <td>Entries</td>
-<td>One word per line</td>
+<td>One per line. A line with nothing on it is ignored. The blanks at the ends of a line are dropped</td>
 </tr>
 <tr>
-<td>Case</td>
-<td>Converted to capitals</td>
+<td>Case and spelling</td>
+<td>Kept as written. The Theme tool shows the grid form beside it: capitals and letters only, with spaces, punctuation and digits dropped and accents removed</td>
 </tr>
 <tr>
-<td>Duplicates</td>
-<td>Dropped, keeping the first</td>
-</tr>
-<tr>
-<td>Lines with a space, hyphen or digit</td>
-<td>Skipped, with a warning naming the line</td>
+<td>Repeats</td>
+<td>Added, and the later one reads <code>already in the list</code></td>
 </tr>
 <tr>
 <td>Length</td>
-<td>At least 3 letters and no more than the grid size, else reported as an error</td>
+<td>Not checked when the file is read. An entry shorter than 3 letters or longer than the grid reads <code>shorter than 3</code> or <code>longer than the grid</code>, and is left out of placement</td>
 </tr>
 <tr>
 <td>List size</td>
-<td>More than 50 words (<code>MAX_THEME_WORDS</code>) is refused. Any one error rejects the whole list</td>
+<td>Not checked when the file is read. <code>Find placements</code> refuses more than 50 entries at once with <code>Invalid theme words</code></td>
 </tr>
 <tr>
 <td>File size</td>
-<td>Under 1 MB</td>
+<td>At most 1 MB. A larger file is refused with <code>File too large (max 1MB)</code></td>
 </tr>
 </tbody>
 </table></div>

@@ -41,7 +41,7 @@ Endpoints are grouped into these categories (see `tags` in `openapi.yaml` for th
 membership of each):
 - Core Operations — pattern search, grid numbering, entry normalization, autofill
 - Grid Helpers — black square suggestions, grid validation, word verification/cleanup
-- Theme Management — theme word upload, validation, placement suggestion, application
+- Theme Management — theme word validation, placement suggestion, application, the theme report
 - Pause/Resume — pause, cancel, resume, and inspect saved autofill state
 - Progress Tracking — SSE streaming and manual progress-tracker endpoints
 - Wordlist Management — CRUD + search + import for wordlists
@@ -264,10 +264,6 @@ curl -X POST http://localhost:5000/api/fill \
 
 ### Theme words → placement suggestion → locked fill
 ```bash
-curl -X POST http://localhost:5000/api/theme/upload \
-  -H "Content-Type: application/json" \
-  -d '{"content": "PARTNERNAME\nANNIVERSARY"}'
-
 curl -X POST http://localhost:5000/api/theme/suggest-placements \
   -H "Content-Type: application/json" \
   -d '{"theme_words": ["PARTNERNAME", "ANNIVERSARY"], "grid_size": 15}'

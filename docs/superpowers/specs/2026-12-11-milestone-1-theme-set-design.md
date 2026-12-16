@@ -330,7 +330,7 @@ Three things the report does not hide and does not fix.
   adds no warning of its own.
 - A grid form can hold a letter outside A to Z: `Æon Flux` becomes `ÆONFLUX`, and `Grid.place_word`
   (`cli/src/core/grid.py`) refuses such a word. The report gives it a length and a status like any other.
-- Theme words are cleaned in a second place, under another rule. The list load (`upload_theme_words` in
+- Theme words are cleaned in a second place, under another rule. The list load (`upload_theme_words` in <!-- docs-check: allow (historical record) -->
   `backend/api/theme_routes.py`) trims and upper-cases each line in the backend and takes it only when it is
   all letters; any other line is skipped with a warning. So `Tina Fey` in a list file is skipped today, and
   the report makes `TINAFEY` of it. This slice leaves the list load as it is. The project rule puts such
@@ -485,7 +485,7 @@ Read on 2026-12-14 on `main`, after slices 1 and 2 were merged:
 - `App.jsx` holds the set as `{ entries: [{ text }] }` or nothing. `themeSetOf` (`src/lib/gridEdits.js`)
   takes a `theme` as a set only when `entries` is a non-empty array of objects with a string `text`, and
   returns it as it is, so keys it does not know stay in the object.
-- A file's lines go to `POST /api/theme/upload`, where `upload_theme_words` upper-cases each line, drops
+- A file's lines go to `POST /api/theme/upload`, where `upload_theme_words` upper-cases each line, drops <!-- docs-check: allow (historical record) -->
   repeats without a word, and skips with a warning any line that is not letters only. So `Tina Fey` is
   skipped there, while the theme report makes `TINAFEY` of it.
 - `POST /api/theme/report` exists and no function in `src/api/` calls it. Its entry statuses are
@@ -663,8 +663,8 @@ at the end of the read is not the one that was open when the file was chosen, by
 added and today's message says so. A read that ends after the panel was closed, on the same document, adds
 its lines, as a load does today.
 
-The route `/api/theme/upload` goes, and with it everything that exists only for it: `upload_theme_words` and
-`_skipped_line_warning`, the client function, the mock, the tests of the route and of its warnings, the
+The route `/api/theme/upload` goes, and with it everything that exists only for it: `upload_theme_words` and <!-- docs-check: allow (historical record) -->
+`_skipped_line_warning`, the client function, the mock, the tests of the route and of its warnings, the <!-- docs-check: allow (historical record) -->
 upload step of the placement workflow test, the route's path and response schema in the API description, the
 example that calls it in the API reference, and the file choice in the script that takes the user guide's
 screenshots. The user guide's pages on adding theme words, on the Theme tool, on the theme word file and on
