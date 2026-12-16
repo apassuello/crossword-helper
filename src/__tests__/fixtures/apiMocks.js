@@ -254,16 +254,6 @@ export const handlers = [
     return HttpResponse.json({ content });
   }),
 
-  // Theme upload
-  http.post(`${API_BASE}/theme/upload`, async ({ request }) => {
-    const body = await request.json();
-    return HttpResponse.json({
-      words: ['BIRTHDAY', 'CELEBRATION'],
-      valid_count: 2,
-      invalid_words: [],
-    });
-  }),
-
   // Theme placement suggestions
   http.post(`${API_BASE}/theme/suggest-placements`, async ({ request }) => {
     const body = await request.json();
