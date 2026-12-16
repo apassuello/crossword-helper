@@ -42,6 +42,20 @@ class TestThemePlacer:
         assert result["valid"] is False
         assert "non-alphabetic" in result["errors"][0]
 
+    def test_validate_theme_words_warns_above_four_fifths_of_the_grid(self):
+        """A word longer than 0.8 of the grid is valid but warned about; one of exactly 0.8 is not."""
+        placer = ThemePlacer(10)
+
+        result = placer.validate_theme_words(["ABCDEFGHI"])
+        assert result["valid"] is True
+        assert result["errors"] == []
+        assert result["warnings"] == ["ABCDEFGHI: Very long (9 letters), may be hard to place"]
+
+        result = placer.validate_theme_words(["ABCDEFGH"])
+        assert result["valid"] is True
+        assert result["errors"] == []
+        assert result["warnings"] == []
+
     def test_single_word_placement(self):
         """Test placement suggestions for a single word."""
         placer = ThemePlacer(15)
