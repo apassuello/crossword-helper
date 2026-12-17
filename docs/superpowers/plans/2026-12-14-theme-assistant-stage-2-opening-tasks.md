@@ -5,7 +5,8 @@
 after one cold review the same day.
 The spec's Decision 33: nothing of stage 2 is built on what these two tasks check before they are done. The
 other tasks of stage 2 are written after Task 4 below, since the stand-in for the model is built to the shape
-that task records.
+that task records. Their order and proofs are in [the chat's page of plan](2026-12-17-theme-assistant-chat-plan.md), which leaves
+open what Task 4 records.
 
 ---
 
