@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.11** · Claude with Arthur Passuello · 2026-12-17 · status: proposed by Claude, except where the
+**Version 0.1.12** · Claude with Arthur Passuello · 2026-12-17 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-17, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -351,6 +351,16 @@ Claude's default on the worker's recommendation, not ruled:
 - A list file that is not UTF-8 cannot be read: `INVALID_WORDLIST`, as `theme report` refuses such a file.
 - A line whose first character after its blanks is `#` is a comment, as for the fill loader.
 
+Five more, asked after the first review of the built command the same day; also Claude's defaults on the
+worker's recommendation, not ruled:
+
+- A byte-order mark at the start of a list file is dropped. `fill` is not changed and still loses the first
+  entry of such a file.
+- A line ends at LF, CRLF or a lone carriage return, as for the fill loader, and at nothing else.
+- Blanks just inside the quotes of a quoted text are dropped.
+- Only the space and the hyphen cut a text into pieces: an entry of `cat`, a tab and `nap` is `letters` for `cat`.
+- A line whose score has more than 4,000 digits is skipped.
+
 ---
 
 ## 4. The assistant's backend
@@ -516,7 +526,7 @@ copied from a source. The system prompt carries the index: each note's name and 
 | Sub-task | Note covers | Command | The command needs |
 |---|---|---|---|
 | Expand from a word or a category | Berry's procedure; the pun chain; the theme kinds and their rules | Expand | Text in the input: the word or the category |
-| Repair a length | Inflected forms and pronouns; drop, swap, discard | Repair | A set that is not empty |
+| Repair a length | Inflected forms and pronouns; another entry of the missing length; drop, discard | Repair | A set that is not empty |
 | Check consistency | The consistency rules; misfit cases; the four faults | Check | A set that is not empty |
 | Prune | Sounding natural; whether it can be clued; one unifying idea | Prune | A set that is not empty |
 | Size, revealer, title | What each source advises; where a revealer goes | none | |
@@ -529,8 +539,10 @@ on what the model may propose (Decision 35). Decision 1 means that nothing is bu
 
 **[?]**
 
-A source the notes need may be missing from `docs/resources/SOURCES.md`: the three books were not found in
-it on 2026-12-13. The notes task adds any missing source to the register before citing it.
+A source the notes need may be missing from `docs/resources/SOURCES.md`. Whoever writes a note adds the missing
+source to the register before citing it, as was done for Expand and Repair, written on 2026-12-17. The Repair
+row named "swap" until then: the sources swap two entries of equal length when a grid will not fill, which
+changes no length.
 
 ---
 
@@ -731,3 +743,5 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 - 2026-12-17, Claude: 0.1.11, on the owner's "1a 2b 3a" of 10:49 and six questions of Task 1's worker. A first
   version is named in section 6 (Decision 45); the notes are drafted beside the code (Decision 46); the route of
   Decision 11 stays in stage 1. Section 3's `[?]` block gains six defaults for the command.
+- 2026-12-17, Claude: 0.1.12, at the take-in of stage 1's Task 1. Section 3's `[?]` block gains five defaults on
+  unusual list files; section 4.6's Repair row loses "swap"; the notes Expand and Repair are written.
