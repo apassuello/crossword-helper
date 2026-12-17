@@ -14,7 +14,7 @@ replace them.
 import json
 from typing import Any, Dict, List
 
-from ..domain.fillability import check_fill
+from ..domain.fillability import check_fill, take_back
 from ..domain.letter_bitset import LetterBitsetIndex
 from ..domain.slot_model import SlotModel, fixed_from_grid, pattern
 from .grid import Grid
@@ -52,19 +52,36 @@ def read_grid(grid_file: str) -> Grid:
         raise FillCheckError("INVALID_GRID", str(e)) from None
 
 
-def check(grid: Grid, index: LetterBitsetIndex) -> Dict[str, Any]:
+def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False) -> Dict[str, Any]:
     """
     The check's answer for ``grid`` against ``index``, as the object the command prints.
 
     ``{"success": True, "refuted": bool, "entry": ...}``. ``entry`` is ``None`` when nothing is
     refuted, else the first entry the proof empties (``FillCheck.first_emptied``): one entry, the same
     one for the same grid, since freeing it can reveal another.
+
+    ``with_take_back`` adds two keys. ``take_back`` lists the placed words whose removal alone frees
+    the grid (``take_back`` in ``src.domain.fillability``), each an entry like ``entry``, nearest the
+    dead entry first and three at most. ``take_back_timed_out`` is true when the search stopped on
+    its clock before every placed word was tried, so the list may be short. ``take_back``'s contract
+    starts at a refuted grid, and this is where that is kept: when nothing is refuted it is not
+    called, and the list is empty.
     """
     model = SlotModel.from_grid(grid)
     fixed = fixed_from_grid(grid)
     result = check_fill(model, index, fixed, min_score=0)
     entry = None if result.first_emptied is None else _entry(model, result.first_emptied, fixed)
-    return {"success": True, "refuted": result.refuted, "entry": entry}
+    answer: Dict[str, Any] = {"success": True, "refuted": result.refuted, "entry": entry}
+    if with_take_back:
+        words: List[Dict[str, Any]] = []
+        timed_out = False
+        if result.first_emptied is not None:
+            found = take_back(model, index, fixed, result.first_emptied, min_score=0)
+            words = [_entry(model, slot_id, fixed) for slot_id in found.slots]
+            timed_out = bool(found.timed_out)
+        answer["take_back"] = words
+        answer["take_back_timed_out"] = timed_out
+    return answer
 
 
 def _entry(model: SlotModel, slot_id: int, fixed: tuple) -> Dict[str, Any]:

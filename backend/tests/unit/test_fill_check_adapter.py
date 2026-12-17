@@ -60,6 +60,15 @@ def test_argv_holds_each_list_path_in_the_order_given(adapter):
     assert [argv[i + 1] for i, a in enumerate(argv) if a == "-w"] == ["/lists/two.txt", "/lists/one.txt"]
 
 
+def test_the_words_to_take_back_are_asked_for_only_when_wanted(adapter):
+    _, seen = _call(adapter)
+    assert "--take-back" not in seen["argv"]
+    _, seen = _call(adapter, take_back=False)
+    assert "--take-back" not in seen["argv"]
+    _, seen = _call(adapter, take_back=True)
+    assert seen["argv"].count("--take-back") == 1
+
+
 def test_the_grid_file_is_gone_after_the_call(adapter):
     _, seen = _call(adapter)
     assert not Path(seen["argv"][1]).exists()

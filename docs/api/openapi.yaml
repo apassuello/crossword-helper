@@ -621,6 +621,12 @@ paths:
         not judged, in the lists or not. `refuted: false` means no dead end was
         found; it never means the grid can be filled. If `wordlists` is omitted,
         the default wordlist (`comprehensive`) alone is used.
+
+        With `take_back: true` the answer also names the placed words (finished
+        entries) whose removal alone would leave no dead end. Taking a word back
+        clears the cells no other finished entry holds. The search costs one
+        more check per placed word and stops after about two seconds, so the
+        editor asks for it in a second request, after the dead entry is shown.
       operationId: checkFill
       requestBody:
         required: true
@@ -647,6 +653,10 @@ paths:
                   items:
                     type: string
                   default: [comprehensive]
+                take_back:
+                  type: boolean
+                  default: false
+                  description: Also return `take_back` and `take_back_timed_out`
       responses:
         '200':
           description: The check ran
@@ -671,35 +681,32 @@ paths:
                       The first entry the proof leaves without a word; null when
                       `refuted` is false. One entry per answer, the same one for
                       the same grid.
-                    type: object
-                    required: [row, col, direction, length, pattern, cells]
-                    properties:
-                      row:
-                        type: integer
-                      col:
-                        type: integer
-                      direction:
-                        type: string
-                        enum: [across, down]
-                      length:
-                        type: integer
-                      pattern:
-                        type: string
-                        description: The entry's letters, `?` for an empty cell
-                      cells:
-                        type: array
-                        description: The entry's cells as `[row, col]`, zero-based, in reading order
-                        items:
-                          type: array
-                          items:
-                            type: integer
+                    allOf:
+                      - $ref: '#/components/schemas/FillCheckEntry'
+                  take_back:
+                    type: array
+                    maxItems: 3
+                    description: |
+                      Only with `take_back: true` in the request. The placed
+                      words whose removal alone would leave no dead end, nearest
+                      the dead entry first. Empty when `refuted` is false, and
+                      when no single word is enough (two independent dead ends).
+                    items:
+                      $ref: '#/components/schemas/FillCheckEntry'
+                  take_back_timed_out:
+                    type: boolean
+                    description: |
+                      Only with `take_back: true` in the request. True when the
+                      search stopped on its clock with placed words still
+                      untried, so `take_back` may be short.
         '400':
           description: |
             Bad request. From the CLI, with its message: `INVALID_GRID` (a grid
             its reader refuses) and `INVALID_WORDLIST` (a list that cannot be
             read; the list is named, never its path). From the backend, without
             running the CLI: `NO_WORDLIST` for an empty `wordlists`,
-            `INVALID_REQUEST` when `wordlists` is not an array of strings,
+            `INVALID_REQUEST` when `wordlists` is not an array of strings or
+            `take_back` is not a boolean,
             `UNKNOWN_WORDLIST` with `details.unknown_wordlists`; plus the
             content-type, JSON and empty-body codes.
           content:
@@ -3022,6 +3029,31 @@ components:
           type: array
           items:
             type: string
+
+    FillCheckEntry:
+      type: object
+      description: One entry of the grid, as `POST /grid/check-fill` names it
+      required: [row, col, direction, length, pattern, cells]
+      properties:
+        row:
+          type: integer
+        col:
+          type: integer
+        direction:
+          type: string
+          enum: [across, down]
+        length:
+          type: integer
+        pattern:
+          type: string
+          description: The entry's letters, `?` for an empty cell
+        cells:
+          type: array
+          description: The entry's cells as `[row, col]`, zero-based, in reading order
+          items:
+            type: array
+            items:
+              type: integer
 
     Error:
       description: |

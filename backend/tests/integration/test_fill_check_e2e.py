@@ -90,6 +90,58 @@ def test_argv_contract_real_click_parser_accepts_the_adapters_arguments(tmp_path
     assert answer == {"success": True, "refuted": True, "entry": ROW_2_ACROSS}
 
 
+ARISE_PLACED = {(row, 4): letter for row, letter in enumerate("ARISE")}
+WITH_ARISE_TO_TAKE_BACK = {
+    "success": True,
+    "refuted": True,
+    "entry": {**ROW_2_ACROSS, "pattern": "????I"},
+    "take_back": [
+        {
+            "row": 0,
+            "col": 4,
+            "direction": "down",
+            "length": 5,
+            "pattern": "ARISE",
+            "cells": [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4]],
+        }
+    ],
+    "take_back_timed_out": False,
+}
+
+
+def test_argv_contract_real_click_parser_accepts_the_take_back_flag(tmp_path):
+    from cli.src.cli import cli
+
+    words = tmp_path / "words.txt"
+    words.write_text(WORDS)
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["argv"] = list(args)
+        seen["result"] = CliRunner().invoke(cli, list(args))
+        return seen["result"].stdout, "", seen["result"].exit_code
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        answer = CLIAdapter().check_fill({"size": 5, "grid": _with(ARISE_PLACED)}, [str(words)], take_back=True)
+
+    assert "--take-back" in seen["argv"]
+    assert seen["result"].exit_code == 0, seen["result"].output
+    assert answer == WITH_ARISE_TO_TAKE_BACK
+
+
+def test_the_word_to_take_back_reaches_the_browser_with_the_dead_entry(client, own_lists):
+    body = {"grid": _with(ARISE_PLACED), "size": 5, "wordlists": ["comprehensive"], "take_back": True}
+    resp = _post(client, body)
+    assert resp.status_code == 200
+    assert resp.get_json() == WITH_ARISE_TO_TAKE_BACK
+
+
+def test_without_take_back_the_same_grid_names_the_entry_alone(client, own_lists):
+    resp = _post(client, {"grid": _with(ARISE_PLACED), "size": 5, "wordlists": ["comprehensive"]})
+    assert resp.status_code == 200
+    assert resp.get_json() == {"success": True, "refuted": True, "entry": {**ROW_2_ACROSS, "pattern": "????I"}}
+
+
 def test_a_dead_end_reaches_the_browser_as_the_entry_to_light(client, own_lists):
     resp = _post(client, {"grid": _with({(0, 4): "A"}), "size": 5, "wordlists": ["comprehensive"]})
     assert resp.status_code == 200
