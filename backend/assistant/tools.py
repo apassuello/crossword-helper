@@ -1,0 +1,179 @@
+"""What the model can ask for: a check of entries, a search of the word lists, a note (theme-assistant spec, section 4.6)."""
+
+import logging
+import subprocess
+from pathlib import Path
+from typing import Any, Dict, List
+
+from backend.core.cli_adapter import get_adapter
+from backend.core.wordlist_resolver import name_lists
+
+logger = logging.getLogger(__name__)
+
+MAX_CANDIDATES = 40
+MAX_ROWS = 60
+
+
+def _read_notes() -> Dict[str, Dict[str, str]]:
+    """The notes by name, each with ``when`` to read it and its ``text``, in the order of their names."""
+    notes = {}
+    for path in sorted((Path(__file__).parent / "notes").glob("*.md")):
+        _, header, text = path.read_text(encoding="utf-8").split("---\n", 2)
+        fields = dict(line.split(": ", 1) for line in header.splitlines())
+        notes[fields["name"]] = {"when": fields["when"], "text": text.strip()}
+    return notes
+
+
+NOTES = _read_notes()
+
+
+def _definition(name: str, description: str, properties: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "name": name,
+        "description": description,
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": properties,
+            "required": list(properties),
+            "additionalProperties": False,
+        },
+    }
+
+
+TOOLS = [
+    _definition(
+        "theme_report",
+        "Check theme entries. Runs the report on the constructor's set with the candidates added after it, and returns "
+        "each entry's length and status, and the entries grouped by length. Call it for every entry you propose: the "
+        "constructor sees each candidate as a row and can add it from there.",
+        {
+            "candidates": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": f"The entries to check, one line of text each, at most {MAX_CANDIDATES}. "
+                "Empty reports on the set alone.",
+            }
+        },
+    ),
+    _definition(
+        "theme_find",
+        "Search the constructor's word lists and the phrase list broda for entries that hold a word. Returns at most "
+        f"{MAX_ROWS} rows, the total before that cap, and whether rows were cut.",
+        {
+            "word": {"type": "string", "description": "The word or phrase to look for."},
+            "at": {"type": "string", "enum": ["start", "end", "any"], "description": "Where in the entry it stands."},
+            "lengths": {
+                "type": "array",
+                "items": {"type": "integer"},
+                "description": "Keep only entries with these numbers of letters. Empty keeps every length.",
+            },
+        },
+    ),
+    _definition(
+        "read_note",
+        "Read one of the notes on the craft of themes. The system prompt says when each is worth reading.",
+        {"name": {"type": "string", "enum": list(NOTES), "description": "The note's name."}},
+    ),
+]
+_SCHEMAS = {tool["name"]: tool["input_schema"] for tool in TOOLS}
+
+
+class InputError(ValueError):
+    """A tool was asked for with an input its definition does not allow. The message is for the model."""
+
+
+def _check(value: Any, schema: Dict[str, Any], what: str) -> None:
+    """Raise InputError unless ``value`` is as ``schema`` says. Knows what the definitions above use, no more."""
+    kind = {"object": dict, "array": list, "string": str, "integer": int}[schema["type"]]
+    if not isinstance(value, kind) or isinstance(value, bool):
+        raise InputError(f"{what} must be of type {schema['type']}")
+    if kind is dict:
+        if set(value) != set(schema["properties"]):
+            raise InputError(f"{what} must hold these fields and no other: {', '.join(schema['properties'])}")
+        for name, field in schema["properties"].items():
+            _check(value[name], field, f"'{name}'")
+    elif kind is list:
+        for item in value:
+            _check(item, schema["items"], f"each of {what}")
+    elif value not in schema.get("enum", [value]):
+        raise InputError(f"{what} must be one of: {', '.join(schema['enum'])}")
+
+
+class Tools:
+    """The tools of one turn: they read the grid size, the theme set and the lists it was sent with."""
+
+    def __init__(self, size: int, theme: Dict[str, Any], lists: Dict[str, str]):
+        self._size = size
+        self._theme = theme
+        self._lists = lists
+
+    def run(self, name: str, arguments: Any) -> Dict[str, Any]:
+        """
+        Run a tool; the ``tool`` event of section 4.4, whose ``result`` is also the model's.
+
+        Raises:
+            InputError: If there is no such tool or the input is not as defined. Nothing was run.
+        """
+        if name not in _SCHEMAS:
+            raise InputError(f"There is no tool '{name}'")
+        _check(arguments, _SCHEMAS[name], "the input")
+        if name == "theme_report":
+            result, summary = self._report(**arguments)
+        elif name == "theme_find":
+            result, summary = self._find(**arguments)
+        else:
+            note = NOTES[arguments["name"]]
+            result, summary = {"name": arguments["name"], "text": note["text"]}, f"Read the note: {arguments['name']}"
+        failed = result.get("success") is False
+        return {
+            "type": "tool",
+            "name": name,
+            "summary": result["error"] if failed else summary,
+            "result": result,
+            "failed": failed,
+        }
+
+    def _report(self, candidates: List[str]):
+        if len(candidates) > MAX_CANDIDATES:
+            raise InputError(f"'candidates' must hold at most {MAX_CANDIDATES} entries")
+        # "Add to set" adds one entry for each line of a text.
+        if any(len(text.splitlines()) > 1 for text in candidates):
+            raise InputError("each of 'candidates' must be one line of text")
+        entries = self._theme.get("entries", [])
+        if isinstance(entries, list):
+            entries = [*entries, *({"text": text} for text in candidates)]
+        theme = {**self._theme, "entries": entries}
+        result = _asked(lambda: get_adapter().theme_report({"size": self._size, "theme": theme}), "The theme report")
+        count = len(candidates)
+        checked = f"Checked {count} {'entry' if count == 1 else 'entries'} with your set" if count else "Checked your set"
+        return result, checked
+
+    def _find(self, word: str, at: str, lengths: List[int]):
+        result = _asked(
+            lambda: get_adapter().theme_find(word, list(self._lists), at=at, lengths=lengths, max_results=MAX_ROWS),
+            "The search of the word lists",
+        )
+        result = name_lists(result, self._lists)
+        if result.get("success") is not True:
+            return result, ""
+        where = "" if at == "any" else f" at the {at}"
+        if lengths:
+            where += f", {' or '.join(map(str, lengths))} letters"
+        found = f"{result['total'] or 'none'} found"
+        if result["truncated"]:
+            found += f", first {len(result['results'])} listed"
+        return result, f"Searched for “{word}”{where}: {found}"
+
+
+def _asked(command, what: str) -> Dict[str, Any]:
+    """The CLI's answer, or a refusal in its shape when the command broke: a tool that fails does not end the turn."""
+    try:
+        return command()
+    except subprocess.TimeoutExpired as error:
+        fault, said = error, f"{what} took too long and was stopped"
+    except Exception as error:
+        fault, said = error, f"{what} failed"
+    # The type alone: the message can hold paths of this machine.
+    logger.error("Assistant tool failed: %s", type(fault).__name__)
+    return {"success": False, "error": said}

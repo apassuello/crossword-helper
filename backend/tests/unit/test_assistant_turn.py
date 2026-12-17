@@ -171,6 +171,161 @@ def test_stop_before_the_model_has_begun_to_answer(client, model, monkeypatch):
     assert _wait_until(lambda: not _turn_threads())
 
 
+REPORT_CALL = ("theme_report", {"candidates": ["Moon Rocks"]})
+NOTE_CALL = ("read_note", {"name": "expand"})
+
+
+@pytest.fixture
+def tool_runs(monkeypatch):
+    """Replace every tool's work; the calls that reached it. Their inputs are checked as ever."""
+    from backend.assistant.tools import Tools
+
+    runs = []
+
+    def report(self, candidates):
+        runs.append(candidates)
+        return {"success": True, "entries": []}, f"Checked {', '.join(candidates)}"
+
+    monkeypatch.setattr(Tools, "_report", report)
+    return runs
+
+
+def test_a_tool_is_run_and_its_result_goes_to_the_view_and_to_the_model(client, model, tool_runs):
+    replies = [reply("Let me check.", tools=[REPORT_CALL]), reply("They pair.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    events = _events(client.post(URL, json=BODY))
+
+    result = {"success": True, "entries": []}
+    assert events[:-1] == [
+        {"type": "text", "text": "Let me check."},
+        {"type": "tool", "name": "theme_report", "summary": "Checked Moon Rocks", "result": result, "failed": False},
+        {"type": "text", "text": "They pair."},
+    ]
+    one, two = stand_in.requests
+    assert two["messages"][:1] == one["messages"]
+    asked, answered = two["messages"][1:]
+    assert [block["type"] for block in asked["content"]] == ["thinking", "text", "tool_use"]
+    assert asked["content"][0]["signature"] == "c2lnbmVk"
+    call = asked["content"][2]
+    assert (call["name"], call["input"]) == REPORT_CALL
+    assert answered["role"] == "user"
+    (given,) = answered["content"]
+    assert (given["type"], given["tool_use_id"], given["is_error"]) == ("tool_result", call["id"], False)
+    assert json.loads(given["content"]) == result
+    assert (events[-1]["type"], events[-1]["stop"]) == ("done", "end")
+    assert events[-1]["conversation"][:3] == two["messages"]
+    assert [turn["role"] for turn in events[-1]["conversation"]] == ["user", "assistant", "user", "assistant"]
+
+
+def test_all_results_of_one_reply_go_back_together_and_a_bad_input_is_not_run(client, model, tool_runs):
+    bad = ("theme_report", {"candidates": "Moon Rocks"})
+    replies = [reply(tools=[REPORT_CALL, bad, NOTE_CALL]), reply("Done.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    events = _events(client.post(URL, json=BODY))
+
+    assert [e["name"] for e in events if e["type"] == "tool"] == ["theme_report", "read_note"]
+    assert tool_runs == [["Moon Rocks"]]
+    _, asked, answered = stand_in.requests[1]["messages"]
+    calls = [block["id"] for block in asked["content"] if block["type"] == "tool_use"]
+    assert [given["tool_use_id"] for given in answered["content"]] == calls
+    assert [given["is_error"] for given in answered["content"]] == [False, True, False]
+    assert "'candidates' must be of type array" in answered["content"][1]["content"]
+
+
+def test_every_request_of_a_turn_carries_the_same_tools_and_prompt(client, model, tool_runs):
+    replies = [reply(tools=[REPORT_CALL]), reply("Done.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    _events(client.post(URL, json=BODY))
+    one, two = stand_in.requests
+    assert [tool["name"] for tool in one["tools"]] == ["theme_report", "theme_find", "read_note"]
+    assert (one["tools"], one["system"]) == (two["tools"], two["system"])
+
+
+def test_the_thirteenth_request_for_tools_is_not_run_and_ends_the_turn(client, model, tool_runs):
+    stand_in = model(lambda body: reply(tools=[REPORT_CALL, REPORT_CALL]))
+    events = _events(client.post(URL, json=BODY))
+    assert events[-1] == {"type": "done", "stop": "limit"}
+    assert len(stand_in.requests) == 13
+    assert len(tool_runs) == 24
+
+
+def test_twelve_rounds_of_tools_may_still_end_well(client, model, tool_runs):
+    stand_in = model(lambda body: reply("Done.") if len(stand_in.requests) == 13 else reply(tools=[REPORT_CALL]))
+    assert _events(client.post(URL, json=BODY))[-1]["stop"] == "end"
+    assert len(tool_runs) == 12
+
+
+def test_the_tools_read_the_turns_set_and_lists(client, model, monkeypatch):
+    built = []
+
+    class Recorded:
+        def __init__(self, *given):
+            built.append(given)
+
+    monkeypatch.setattr("backend.assistant.loop.Tools", Recorded)
+    model(lambda body: reply("Hi"))
+    _events(client.post(URL, json={**BODY, "wordlists": ["comprehensive"]}))
+    ((size, theme, lists),) = built
+    assert (size, theme) == (15, THEME)
+    assert list(lists.values())[0] == "comprehensive"
+
+
+def test_stop_while_a_tool_runs_drops_its_result_and_asks_for_nothing_more(client, model, monkeypatch):
+    from backend.assistant.tools import Tools
+
+    monkeypatch.setattr(loop, "KEEP_ALIVE_SECONDS", 0.05)
+    running, finish, runs = threading.Event(), threading.Event(), []
+
+    def slow(self, candidates):
+        runs.append(candidates)
+        running.set()
+        assert finish.wait(3)
+        return {"success": True}, "Checked"
+
+    monkeypatch.setattr(Tools, "_report", slow)
+    stand_in = model(lambda body: reply(tools=[REPORT_CALL, REPORT_CALL]))
+    resp = client.post(URL, json=BODY)
+    next(resp.iter_encoded())
+    assert running.wait(3)
+    resp.close()
+    finish.set()
+
+    assert _wait_until(lambda: not _turn_threads())
+    assert len(runs) == 1
+    assert len(stand_in.requests) == 1
+
+
+def test_stop_in_a_later_round_ends_that_rounds_stream(client, model, tool_runs):
+    second = reply("second")[:6] + [HOLD]
+    stand_in = model(lambda body: second if len(stand_in.requests) == 2 else reply(tools=[REPORT_CALL]))
+    resp = client.post(URL, json=BODY)
+    chunks = resp.iter_encoded()
+    while b'"second"' not in next(chunks):
+        pass
+    resp.close()
+
+    assert stand_in.client_left.wait(3)
+    assert _wait_until(lambda: not _turn_threads())
+    assert len(stand_in.requests) == 2
+
+
+def test_stop_before_a_later_round_is_answered_does_not_make_the_sdk_send_it_again(client, model, tool_runs, monkeypatch):
+    """The client reuses its connection, and the SDK resends a request whose connection breaks before the answer."""
+    begin = threading.Event()
+    second = [begin] + reply("late")[:6] + [HOLD]
+    stand_in = model(lambda body: second if len(stand_in.requests) > 1 else reply(tools=[REPORT_CALL]))
+    monkeypatch.setattr(loop, "open_client", lambda: stand_in.client(max_retries=2))
+    resp = client.post(URL, json=BODY)
+    next(resp.iter_encoded())
+    assert _wait_until(lambda: len(stand_in.requests) == 2)
+    resp.close()
+
+    assert not _wait_until(lambda: len(stand_in.requests) > 2, seconds=1.5)
+    begin.set()
+    assert stand_in.client_left.wait(3)
+    assert _wait_until(lambda: not _turn_threads())
+
+
 def _failed(events):
     """The stream's one last event, an error that names nothing of the machine or the key."""
     assert [e["type"] for e in events if e["type"] in ("done", "error")] == ["error"]
@@ -181,7 +336,6 @@ def _failed(events):
 
 
 def test_a_reply_cut_off_by_the_network_is_not_an_end(client, model):
-    """The SDK's stream ends quietly when the connection does; only the stop reason tells."""
     model(lambda body: reply("half a rep")[:6])
     events = _events(client.post(URL, json=BODY))
     assert events[0] == {"type": "text", "text": "half a rep"}

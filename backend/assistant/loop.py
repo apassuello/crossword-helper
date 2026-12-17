@@ -6,15 +6,17 @@ import os
 import queue
 import socket
 import threading
-from typing import Any, Dict, Iterator, List
+from typing import Any, Dict, Iterator, List, Optional
 
 from backend.assistant.prompt import SYSTEM, user_message
+from backend.assistant.tools import TOOLS, InputError, Tools
 
 logger = logging.getLogger(__name__)
 
 MODEL = "claude-opus-5-5"
 EFFORT = "medium"
 MAX_TOKENS = 16000
+MAX_TOOL_ROUNDS = 12
 
 KEEP_ALIVE_SECONDS = 2
 
@@ -35,8 +37,9 @@ class Turn:
     write the backend never learns that the browser has gone (spec, section 7).
     """
 
-    def __init__(self, conversation: List[Any], message: str, size: int, theme: Dict[str, Any]):
+    def __init__(self, conversation: List[Any], message: str, size: int, theme: Dict[str, Any], lists: Dict[str, str]):
         self._messages = [*conversation, user_message(message, size, theme)]
+        self._tools = Tools(size, theme, lists)
         self._events: "queue.Queue[Dict[str, Any]]" = queue.Queue()
         self._stopped = threading.Event()
         self._model_stream = None
@@ -59,11 +62,12 @@ class Turn:
 
     def _stop(self):
         self._stopped.set()
-        if self._model_stream is None:
+        model_stream = self._model_stream
+        if model_stream is None:
             return
         # Closing the stream from this thread would leave the turn's own thread blocked in its read.
         # Shutting the socket down ends that read, and the turn then closes its stream itself.
-        connection = self._model_stream.response.extensions["network_stream"].get_extra_info("socket")
+        connection = model_stream.response.extensions["network_stream"].get_extra_info("socket")
         try:
             connection.shutdown(socket.SHUT_RDWR)
         except OSError:
@@ -80,30 +84,70 @@ class Turn:
 
     def _answer(self) -> Dict[str, Any]:
         """Run the turn; its last event."""
-        with (
-            open_client() as client,
-            client.messages.stream(
-                model=MODEL,
-                max_tokens=MAX_TOKENS,
-                output_config={"effort": EFFORT},
-                cache_control={"type": "ephemeral"},
-                system=SYSTEM,
-                messages=self._messages,
-            ) as model_stream,
-        ):
-            self._model_stream = model_stream
-            if self._stopped.is_set():
-                return _failed()
-            for event in model_stream:
-                if event.type == "text":
-                    self._events.put({"type": "text", "text": event.text})
-            reply = model_stream.get_final_message().to_dict(mode="json")
+        with open_client() as client:
+            rounds = 0
+            while True:
+                reply = self._ask(client)
+                if reply is None:
+                    return _failed()
+                self._messages.append({"role": "assistant", "content": reply["content"]})
+                if reply["stop_reason"] == "end_turn":
+                    return {"type": "done", "stop": "end", "conversation": self._messages}
+                if reply["stop_reason"] != "tool_use":
+                    return _failed()
+                if rounds == MAX_TOOL_ROUNDS:
+                    return {"type": "done", "stop": "limit"}
+                rounds += 1
+                self._messages.append({"role": "user", "content": self._run_tools(reply["content"])})
 
-        # A connection that drops ends the SDK's stream without an error, and leaves no stop reason.
-        if reply["stop_reason"] != "end_turn":
-            return _failed()
-        conversation = [*self._messages, {"role": "assistant", "content": reply["content"]}]
-        return {"type": "done", "stop": "end", "conversation": conversation}
+    def _ask(self, client) -> Optional[Dict[str, Any]]:
+        """Send the conversation and pass the reply's text on; the whole reply, or None once the turn is stopped."""
+        if self._stopped.is_set():
+            return None
+        with client.messages.stream(
+            model=MODEL,
+            max_tokens=MAX_TOKENS,
+            output_config={"effort": EFFORT},
+            cache_control={"type": "ephemeral"},
+            system=SYSTEM,
+            tools=TOOLS,
+            messages=self._messages,
+        ) as model_stream:
+            self._model_stream = model_stream
+            try:
+                if self._stopped.is_set():
+                    return None
+                for event in model_stream:
+                    if event.type == "text":
+                        self._events.put({"type": "text", "text": event.text})
+                return model_stream.get_final_message().to_dict(mode="json")
+            finally:
+                # The client keeps the connection for its next request: a stop that cut it there would
+                # look like a network fault, and the SDK would send that request again.
+                self._model_stream = None
+
+    def _run_tools(self, content: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Run the tools a reply asks for, one after the other; their results for the model, until a stop."""
+        results = []
+        for block in content:
+            if block["type"] != "tool_use" or self._stopped.is_set():
+                continue
+            try:
+                event = self._tools.run(block["name"], block["input"])
+            except InputError as error:
+                said, failed = {"success": False, "error": str(error)}, True
+            else:
+                self._events.put(event)
+                said, failed = event["result"], event["failed"]
+            results.append(
+                {
+                    "type": "tool_result",
+                    "tool_use_id": block["id"],
+                    "content": json.dumps(said, ensure_ascii=False),
+                    "is_error": failed,
+                }
+            )
+        return results
 
 
 def _failed() -> Dict[str, Any]:
