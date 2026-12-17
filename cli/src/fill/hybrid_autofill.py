@@ -8,7 +8,7 @@ then iterative repair (remaining time). Returns best result from either phase.
 from __future__ import annotations
 
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
     from .autofill import FillResult
@@ -116,6 +116,11 @@ class HybridAutofill:
 
         overall_start = time.time()
 
+        if not self.grid.get_empty_slots():
+            # A full grid (a run paused in its repair phase) leaves beam nothing to place,
+            # and beam would report 0 of 0 slots as a success, whatever the grid holds.
+            return self._repair(self.grid, timeout)
+
         # Scale beam timeout cap with grid size (linear: 30s at size 11, +9s per size step, max 120s)
         beam_cap = self._compute_beam_cap(self.grid.size)
         beam_timeout = min(beam_cap, max(10, int(timeout * beam_timeout_ratio)))
@@ -169,20 +174,7 @@ class HybridAutofill:
         # its grid in place (restart paths + final best-grid writeback), and
         # beam_result.grid must stay intact in case the caller's best-of compare
         # below picks the beam result over the repair result.
-        repair = IterativeRepair(
-            beam_result.grid.clone(),  # Start from beam output
-            self.word_list,
-            self.pattern_matcher,
-            min_score=self.min_score,
-            max_iterations=self.max_repair_iterations,
-            progress_reporter=self.progress_reporter,
-            theme_entries=self.theme_entries,
-            theme_words=self.theme_words,
-            all_valid_words=self.all_valid_words,
-            pause_controller=self.pause_controller,
-        )
-
-        repair_result = repair.fill(timeout=repair_timeout)
+        repair_result = self._repair(beam_result.grid.clone(), repair_timeout)
 
         # Phase-2 pause: return it directly so the slot-count best-of compare below
         # doesn't mask the paused flag.
@@ -235,6 +227,22 @@ class HybridAutofill:
         # Report the TOTAL wall time (beam + repair), not just the last phase
         best.time_elapsed = time.time() - overall_start
         return best
+
+    def _repair(self, grid, timeout: int) -> Optional[FillResult]:
+        """Run the repair phase on ``grid``, in place; None is repair's early-pause signal."""
+        repair = IterativeRepair(
+            grid,
+            self.word_list,
+            self.pattern_matcher,
+            min_score=self.min_score,
+            max_iterations=self.max_repair_iterations,
+            progress_reporter=self.progress_reporter,
+            theme_entries=self.theme_entries,
+            theme_words=self.theme_words,
+            all_valid_words=self.all_valid_words,
+            pause_controller=self.pause_controller,
+        )
+        return repair.fill(timeout=timeout)
 
 
 def _unfilled_slots(grid) -> int:

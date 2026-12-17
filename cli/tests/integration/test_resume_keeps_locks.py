@@ -495,3 +495,44 @@ def test_hybrid_resume_keeps_a_locked_word_through_its_repair_phase(tmp_path):
     )
     assert out is not None, err[-1500:]
     assert row_text(json.loads(final_out.read_text())["grid"], 0)[:3] == "XQZ"
+
+
+# --- a run paused in repair's swap loop, on a full grid ------------------------------------
+
+
+@pytest.mark.slow
+def test_a_run_paused_on_a_full_grid_is_not_called_done_while_a_word_repeats(tmp_path):
+    """Real pause: CAT stands in two slots and the list holds no other word to swap in, so repair is still
+    trying when the pause lands and the grid is full. `fill --resume` used to answer "already completely
+    filled", success true. With PIG added to the list, the same state is finished instead."""
+    words = tmp_path / "words.txt"
+    words.write_text("CAT;50\nDOG;50\n")
+    blank = ["#"] * 9
+    rows = [_row("CAT"), blank, _row("CAT"), blank, _row("..."), blank, blank, blank, blank]
+    grid_file = write_spin_grid(tmp_path / "grid.json", locked=[[0, 0], [0, 1], [0, 2]], rows=rows)
+    state_dir, flags_dir = tmp_path / "state", tmp_path / "flags"
+    code, out, err = run_paused(
+        fill_args(grid_file, words, "full", state_dir, flags_dir, tmp_path / "out.json"), "full", flags_dir
+    )
+    assert_paused(code, out, err)
+    state_file = state_dir / "full.json.gz"
+    assert not any("." in row for row in state_grid_dict(state_file)["grid"]), "the paused grid must be full"
+    kept = state_file.read_bytes()
+
+    def resume(name):
+        state_file.write_bytes(kept)
+        return run_to_end(
+            ["fill", "--resume", str(state_file), "-w", str(words), "--min-score", "10", "-t", "10", "--json-output"]
+            + ["--allow-nonstandard", "--state-dir", str(state_dir), "--pause-flag-dir", str(flags_dir)]
+            + ["-o", str(tmp_path / name)]
+        )
+
+    code, out, err = resume("stuck.json")
+    assert code == 0, err[-1500:]
+    assert (out["success"], out["problematic_slots_count"]) == (False, 1)
+    assert row_text(out["grid"], 0)[:3] == row_text(out["grid"], 2)[:3] == "CAT"
+
+    words.write_text("CAT;50\nDOG;50\nPIG;50\n")
+    code, out, err = resume("fixed.json")
+    assert out["success"] is True, (out, err[-1500:])
+    assert [row_text(out["grid"], r)[:3] for r in (0, 2, 4)] == ["CAT", "PIG", "DOG"]

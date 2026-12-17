@@ -1334,7 +1334,20 @@ def fill(
 
         # Get empty slots
         empty_slots = grid.get_empty_slots()
-        if not empty_slots:
+        # A fill paused while repairing is full, and can still hold a repeated word or a
+        # non-word: resuming it goes on below instead of calling it done.
+        full_grid_check = None
+        if resume_state_file and not empty_slots:
+            full_grid_check = IterativeRepair(
+                grid,
+                word_list,
+                pattern_matcher,
+                min_score=min_score,
+                theme_entries=theme_entries_dict,
+                theme_words=theme_words,
+                all_valid_words=all_valid_words,
+            ).check_grid()
+        if not empty_slots and (full_grid_check is None or full_grid_check.success):
             # Nothing to fill; the `finally` below clears the pause/running markers.
             # Still write the output file, by the same rule as the normal save
             # below: `fill --resume` of a full grid with -o used to return here
@@ -1422,7 +1435,10 @@ def fill(
                     click.echo(click.style(f"Warning: {off_list_text}", fg="yellow"))
 
         if not json_output:
-            click.echo(f"\nFilling {len(empty_slots)} empty slots...")
+            if full_grid_check is not None:
+                click.echo(f"\nGrid is full; {len(full_grid_check.problematic_slots)} entries are invalid or repeated...")
+            else:
+                click.echo(f"\nFilling {len(empty_slots)} empty slots...")
             if attempts > 1:
                 timeout_per_attempt = timeout // attempts
                 click.echo(f"Strategy: Randomized restart ({attempts} attempts)")
@@ -1435,6 +1451,9 @@ def fill(
         # classic uses fill() or fill_with_restarts(). The -t value is ALWAYS
         # forwarded (adaptive runs of classic algorithms used to ignore it).
         def _run_fill():
+            if full_grid_check is not None and algorithm not in ("repair", "hybrid"):
+                # beam, trie and regex change no letter already placed: report it as it is.
+                return full_grid_check
             if resume_exact:
                 # Exact-position resume: _resume_fill restores domains + current_slot_index
                 # and continues _backtrack_with_mac from there (use_mac default True — the
@@ -1656,7 +1675,7 @@ def fill(
             "iterations": result.iterations,
             "problematic_slots_count": len(result.problematic_slots),
             # Explicit semantics: success=False with all_slots_filled=True means
-            # every slot has letters but some entries are not dictionary words
+            # every slot has letters but some entries are not dictionary words, or repeat
             "all_slots_filled": all_slots_filled,
             "paused": result.paused,
             # Echoed unconditionally because `fill --resume` now serves the backend's

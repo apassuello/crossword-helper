@@ -139,21 +139,16 @@ class TestHybridIntegration:
         with pytest.raises(ValueError, match="must be ≤1.0"):
             hybrid.fill(timeout=60, beam_timeout_ratio=0.8, repair_timeout_ratio=0.5)
 
-    def test_fill_already_complete_grid(self, word_list, pattern_matcher_trie):
-        """Test filling an already complete grid."""
-        grid = Grid(11)
-        # Fill entire grid with letters
-        for row in range(11):
-            for col in range(11):
-                grid.set_letter(row, col, "A")
+    def test_fill_already_complete_grid(self):
+        """A complete grid of list words, none repeated, is returned as it is."""
+        words = ["CAT", "ORE", "WED", "COW", "ARE", "TED"]
+        grid = Grid.from_dict({"size": 3, "grid": [list(w) for w in words[:3]]}, strict_size=False)
+        word_list = WordList([(w, 50) for w in words])
+        result = HybridAutofill(grid, word_list, TriePatternMatcher(word_list), min_score=0).fill(timeout=30)
 
-        hybrid = HybridAutofill(grid, word_list, pattern_matcher_trie)
-        result = hybrid.fill(timeout=30)
-
-        # Should succeed immediately (no slots to fill)
         assert result.success is True
-        assert result.slots_filled == 0
-        assert result.total_slots == 0
+        assert (result.slots_filled, result.total_slots) == (6, 6)
+        assert result.grid.to_dict()["grid"] == [list(w) for w in words[:3]]
 
     def test_hybrid_vs_beam_alone(self, word_list, pattern_matcher_trie):
         """Test that hybrid performs at least as well as beam alone."""

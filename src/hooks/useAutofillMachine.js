@@ -451,7 +451,7 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
             // PD-5G: the no-count variant stays beside the counted text.
             const text =
               problematicCount > 0
-                ? `Filled ${d.slots_filled}/${d.total_slots} slots — ${problematicCount} entries may be invalid (use Verify Words to check)`
+                ? `Filled ${d.slots_filled}/${d.total_slots} slots — ${problematicCount} entries may be invalid or repeated (use Verify Words to check for invalid ones)`
                 : `Filled ${d.slots_filled}/${d.total_slots} slots — some entries may need review (use Verify Words to check)`;
             finishRun({
               state: 'done',

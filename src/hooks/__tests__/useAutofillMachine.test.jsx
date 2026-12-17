@@ -235,7 +235,7 @@ describe('useAutofillMachine', () => {
     expect(result.current.state).toBe('done');
     expect(result.current.progress).toBe(100);
     expect(result.current.message).toBe(
-      'Filled 8/8 slots — 2 entries may be invalid (use Verify Words to check)'
+      'Filled 8/8 slots — 2 entries may be invalid or repeated (use Verify Words to check for invalid ones)'
     );
     expect(result.current.message).not.toContain('Partial');
     expect(result.current.message).not.toContain('minimum score');
@@ -965,7 +965,7 @@ describe('useAutofillMachine Task 5.3: terminal outcomes (spec 0.2.6 section 2.3
     expect(result.current.grid).toEqual(result.current.startSnapshot);
     expect(result.current.offer).toMatchObject({ kind: 'keepFill' });
     expect(result.current.message).toBe(
-      'Filled 8/8 slots — 2 entries may be invalid (use Verify Words to check)'
+      'Filled 8/8 slots — 2 entries may be invalid or repeated (use Verify Words to check for invalid ones)'
     );
   });
 

@@ -387,3 +387,124 @@ def test_repair_result_reports_a_kept_repeat_as_a_problem():
         {"slot": TOP, "pattern": "CAT", "reason": "invalid_word"},
         {"slot": BOTTOM, "pattern": "CAT", "reason": "invalid_word"},
     ]
+
+
+# --- a grid that is already full --------------------------------------------------
+#
+# A fill paused in repair's swap loop is full, with a repeat or a non-word left in it. Every
+# engine reads "no open slot" as "nothing to do", so nothing ever went on repairing it.
+
+
+def _three_rows(rows, locked=()) -> Grid:
+    """Three 3-letter across slots on rows 0, 2 and 4 of a 5x5; no slot crosses another."""
+    full = [list(r) + ["#", "#"] for r in (rows[0], "###", rows[1], "###", rows[2])]
+    grid = Grid.from_dict({"size": 5, "grid": full}, strict_size=False)
+    grid.locked_cells = {(row, col) for row in locked for col in range(3)}
+    return grid
+
+
+SPARE = [("CAT", 50), ("DOG", 50), ("PIG", 50)]
+
+
+@pytest.mark.parametrize("algorithm", ["repair", "hybrid"])
+@pytest.mark.parametrize("first", ["CAT", "XQZ"], ids=["repeat", "non-word"])
+def test_a_full_grid_is_repaired_when_a_spare_word_fits(algorithm, first):
+    wl, pm = _words(*SPARE)
+    result = ENGINES[algorithm](_three_rows([first, "CAT", "DOG"]), wl, pm).fill(timeout=_timeout(algorithm))
+
+    assert result.success
+    assert (result.slots_filled, result.total_slots) == (3, 3)
+    assert sorted(_all_words(result.grid)) == ["CAT", "DOG", "PIG"]
+
+
+def test_repairing_a_full_grid_changes_only_the_copy_that_is_not_locked():
+    wl, pm = _words(*SPARE)
+    result = ENGINES["repair"](_three_rows(["CAT", "CAT", "DOG"], locked=[0]), wl, pm).fill(timeout=10)
+
+    assert _all_words(result.grid) == ["CAT", "PIG", "DOG"]
+
+
+def test_a_full_grid_whose_two_copies_are_locked_is_left_alone():
+    wl, pm = _words(*SPARE)
+    result = ENGINES["repair"](_three_rows(["CAT", "CAT", "DOG"], locked=[0, 2]), wl, pm).fill(timeout=10)
+
+    assert result.success
+    assert _all_words(result.grid) == ["CAT", "CAT", "DOG"]
+
+
+def test_a_restart_from_a_full_grid_still_returns_at_once(monkeypatch):
+    """Only a grid that was full when the run began is repaired. A restart from a best grid that is full
+    returns as before: going on would make every fill with a problem left run to its whole timeout."""
+    solver = _repair_solver(_three_rows(["CAT", "CAT", "DOG"]), ("CAT", 50), ("DOG", 50))
+    ran = []
+    monkeypatch.setattr(solver, "_repair_invalid_words", lambda *a: ran.append(1))
+    slots = solver.grid.get_word_slots()
+
+    solver._region_fill_attempt(slots, 3, timeout=5, restart_num=1)
+    assert ran == []
+    solver._region_fill_attempt(slots, 3, timeout=5, restart_num=0)
+    assert ran == [1]
+
+
+# --- cleanup ------------------------------------------------------------------------
+
+
+def _cleaned(grid: Grid, *entries):
+    wl, pm = _words(*entries)
+    return IterativeRepair(grid, wl, pm, all_valid_words={w for w, _ in entries}).cleanup_grid()
+
+
+def test_cleanup_removes_the_second_copy_of_a_repeat():
+    result = _cleaned(_three_rows(["CAT", "CAT", "DOG"]), ("CAT", 50), ("DOG", 50))
+
+    assert _all_words(result.grid) == ["CAT", "???", "DOG"]
+    assert not result.success
+    assert (result.slots_filled, result.total_slots) == (2, 3)
+
+
+@pytest.mark.parametrize("locked_row, expected", [(0, ["CAT", "???", "DOG"]), (2, ["???", "CAT", "DOG"])])
+def test_cleanup_never_removes_the_typed_copy(locked_row, expected):
+    result = _cleaned(_three_rows(["CAT", "CAT", "DOG"], locked=[locked_row]), ("CAT", 50), ("DOG", 50))
+
+    assert _all_words(result.grid) == expected
+
+
+def test_cleanup_leaves_two_typed_copies_and_reports_success():
+    result = _cleaned(_three_rows(["CAT", "CAT", "DOG"], locked=[0, 2]), ("CAT", 50), ("DOG", 50))
+
+    assert _all_words(result.grid) == ["CAT", "CAT", "DOG"]
+    assert result.success
+
+
+def test_cleanup_keeps_the_typed_letters_of_the_copy_it_removes():
+    grid = _three_rows(["CAT", "CAT", "DOG"], locked=[0])
+    grid.locked_cells.add((2, 1))
+
+    assert _all_words(_cleaned(grid, ("CAT", 50), ("DOG", 50)).grid) == ["CAT", "?A?", "DOG"]
+
+
+def test_cleanup_removes_a_copy_whose_every_letter_is_crossed_by_a_valid_word():
+    """In a real grid every letter is crossed. Keeping the crossed letters, as for a non-word, would leave
+    the whole repeat standing. BAT / ARE / TEN reads the same across and down."""
+    grid = Grid.from_dict({"size": 3, "grid": [list("BAT"), list("ARE"), list("TEN")]}, strict_size=False)
+    result = _cleaned(grid, *SQUARE_WORDS)
+
+    assert _repeats(result.grid) == []
+    assert not result.success
+
+
+def test_cleanup_reports_a_non_word_its_crossings_kept_whole():
+    """XAT crosses three valid downs, so cleanup keeps every letter of it: not a success."""
+    grid = Grid.from_dict({"size": 3, "grid": [list("XAT"), list("ORE"), list("XED")]}, strict_size=False)
+    result = _cleaned(grid, ("ORE", 50), ("XED", 50), ("XOX", 50), ("ARE", 50), ("TED", 50))
+
+    assert _all_words(result.grid)[0] == "XAT"
+    assert not result.success
+    assert {"slot": (0, 0, "across"), "pattern": "XAT", "reason": "invalid_word"} in result.problematic_slots
+
+
+def test_cleanup_still_accepts_a_typed_word_that_is_in_no_list():
+    result = _cleaned(_three_rows(["XQZ", "CAT", "DOG"], locked=[0]), ("CAT", 50), ("DOG", 50))
+
+    assert _all_words(result.grid) == ["XQZ", "CAT", "DOG"]
+    assert result.success

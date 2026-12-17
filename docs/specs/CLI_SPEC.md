@@ -183,7 +183,7 @@ crossword fill [GRID_FILE] -w/--wordlists PATH [...] [OPTIONS]
 | `--adaptive` | flag | off | Auto-place black squares when stuck |
 | `--max-adaptations` | int | `3` | — |
 | `--partial-fill` | flag | off | Stop when stuck instead of aggressive backtracking, keeping ≥80% valid words |
-| `--cleanup` | flag | off | After fill, remove invalid words while keeping letters shared with valid crossings |
+| `--cleanup` | flag | off | After fill, remove invalid words while keeping letters shared with valid crossings; of a word in two slots, clear every letter of the copy the fill placed. Locked letters stay. `success` is `false` while an invalid or repeated word remains |
 | `--task-id` | string | none | Enables `crossword pause TASK_ID` on this run |
 | `--state-dir` | Path | `$CROSSWORD_STATE_DIR`, else `/tmp/crossword_states` (StateManager default) | Directory for saved solver state |
 | `--pause-flag-dir` | Path | `$CROSSWORD_PAUSE_FLAG_DIR`, else `/tmp` (PauseController default) | Directory watched for the pause flag file |
@@ -226,7 +226,7 @@ omitted `-a` from an explicit one by Click's parameter source, so `-a repair` gi
 explicitly still overrides a recorded `beam`. Where the record is missing, the two
 fall back differently: `resume` to `trie` for a CSP state, `fill --resume` to its own
 default, `repair` (a record that is not one of `fill`'s algorithms counts as missing).
-The two commands then decide differently in two ways:
+The two commands then decide differently in three ways:
 
 - *Which state resumes at its position.* `fill --resume` continues at the saved
   position whenever the CSP state has non-empty domains (`resume_exact` in `fill`),
@@ -245,6 +245,15 @@ The two commands then decide differently in two ways:
   `ValueError: Wrong algorithm: beam (expected 'csp')` — surfaced cleanly via
   `_fail_fill`, not a crash — while `resume` dispatches on the saved algorithm
   (`state_manager.load_state_by_task_id`) and accepts it.
+- *A full grid under `beam`, `trie` or `regex`.* `fill --resume` checks it (below). `resume` runs the engine,
+  which finds no slot to fill and reports `success: true` with 0 of 0 slots, whatever the
+  grid holds.
+
+A state can hold a full grid: a run paused while `repair` was swapping words out. `fill
+--resume` calls it done, with the message `Grid was already completely filled`, only when
+no entry is invalid or repeated; a fully locked word is the user's and counts as neither.
+Otherwise `repair` and `hybrid` go on repairing it, and `beam`, `trie` and `regex`, which
+change no letter already placed, report it with `success: false`.
 
 Neither continues a beam search in place: where a resume is not at the saved
 position, it is a fresh fill of the chosen engine from the saved grid (#36), and
@@ -352,8 +361,8 @@ When not blocked, typed (locked) words that are not in the lists add the warning
 
 **[NOTE]** `repair` (and therefore the default run without `--resume`) can report
 `all_slots_filled: true` together with `success: false` — every slot has a
-letter, but some crossing words are not valid dictionary words
-(`problematic_slots_count > 0`). Check both fields, not just one.
+letter, but some crossing words are not valid dictionary words, or a word
+stands in two slots (`problematic_slots_count > 0`). Check both fields, not just one.
 
 ---
 
@@ -996,7 +1005,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
-- **3.3.3** — `stuck_cells` on `--resume` names the locked letters of an entry `repair` reports as `invalid_word`; it used to be `[]`.
+- **3.3.3** — `stuck_cells` on `--resume` names the locked letters of an entry `repair` reports as `invalid_word`; it used to be `[]`. `fill --resume` of a full grid goes on repairing an invalid or repeated word, or reports it, where it used to report success. `--cleanup` clears the copy of a repeated word that the fill placed, and no longer reports success while an invalid or repeated word remains.
 - **3.3.2** — A pause state records its lock set, so `fill --resume` and `resume` keep a cell locked in the original run locked (a typed word that is in no word list used to be swappable after a resume). A state saved without the key resumes with nothing locked.
 - **3.3.1** — `fill --resume` with no `-a` takes the algorithm recorded in the state, as `resume` does (#163); it used to take `fill`'s default, `repair`. A position-exact `fill --resume` given `-a beam`, `repair` or `hybrid` now runs, records and re-pauses as the classic engine; a second pause used to overwrite the saved position with a degenerate state.
 - **3.3.0** — Audit S7: `resume` re-seeds a beam state as a fresh fill (it was described as an exact beam resume); dead `cli.py` and `cli_adapter.py` line citations replaced by names; how `fill --resume` and `resume` differ, the theme-entry algorithm condition, and the backend's in-process deviations (PR 152 review).

@@ -353,7 +353,10 @@ class IterativeRepair:
             if "?" in pattern:
                 slots_to_fill.append(slot)
 
-        if not slots_to_fill:
+        # Only a grid that was full when the run began goes straight to the repair loop
+        # below. Doing it on a restart too would make every run that ends with a problem
+        # use its whole timeout.
+        if not slots_to_fill and restart_num > 0:
             return self._build_result(all_slots, total_slots)
 
         # Step 4: Fill using CSP backtracking with dynamic MRV
@@ -775,6 +778,12 @@ class IterativeRepair:
 
         return True
 
+    def check_grid(self) -> "FillResult":
+        """The result for the grid as it stands; nothing is placed or changed."""
+        self.start_time = time.time()
+        all_slots = self.grid.get_word_slots()
+        return self._build_result(all_slots, len(all_slots))
+
     def _build_result(self, all_slots: List[Dict], total_slots: int) -> "FillResult":
         """Build FillResult from current grid state."""
         from .autofill import FillResult
@@ -986,6 +995,16 @@ class IterativeRepair:
             if placed_this_pass == 0:
                 break
 
+    @staticmethod
+    def _repeated_words(grid: Grid, slots: List[Dict]) -> Dict[str, List[Dict]]:
+        """``{word: its slots}`` for each complete word in more than one slot."""
+        slots_by_word: Dict[str, List[Dict]] = {}
+        for slot in slots:
+            pattern = grid.get_pattern_for_slot(slot)
+            if "?" not in pattern:
+                slots_by_word.setdefault(pattern, []).append(slot)
+        return {word: copies for word, copies in slots_by_word.items() if len(copies) > 1}
+
     def _find_conflicts(self, grid: Grid, slots: List[Dict]) -> List[Conflict]:
         """
         Find all crossing conflicts AND invalid words in grid.
@@ -1089,14 +1108,7 @@ class IterativeRepair:
         # that keeps one is not a success. Every copy the solver may change is
         # flagged; a fully locked copy is the user's, so two fully locked copies
         # flag nothing (novice-readiness spec 0.2.4 §2.1 (B1)).
-        slots_by_word: Dict[str, List[Dict]] = {}
-        for slot in slots:
-            pattern = grid.get_pattern_for_slot(slot)
-            if "?" not in pattern:
-                slots_by_word.setdefault(pattern, []).append(slot)
-        for word, copies in slots_by_word.items():
-            if len(copies) < 2:
-                continue
+        for word, copies in self._repeated_words(grid, slots).items():
             for slot in copies:
                 if self._slot_fully_locked(slot):
                     continue
@@ -1669,7 +1681,12 @@ class IterativeRepair:
         2. If invalid, check each letter position:
            - If the crossing word at that position IS valid, keep the letter
            - Otherwise, clear it to empty
-        3. Return a clean grid with only valid words + partial fills
+        3. Of a word in more than one slot, keep one copy and clear every letter of
+           the others, crossed by a valid word or not: in a real grid every letter
+           is, and keeping them would leave the repeat whole
+        4. Return the grid; a non-word its crossings kept whole is reported
+
+        A locked cell is never cleared, so a word the user typed stays, twice if typed twice.
 
         This is meant to be called AFTER fill() completes (or partially completes).
         """
@@ -1704,17 +1721,30 @@ class IterativeRepair:
             else:
                 invalid_slots.add(slot_id)
 
-        if not invalid_slots:
+        repeats = self._repeats_to_remove(all_slots)
+
+        if not invalid_slots and not repeats:
             # Nothing to clean up
             if self.progress_reporter:
                 self.progress_reporter.update(100, "Cleanup: all words valid")
             return self._build_cleanup_result(all_slots, total_slots, 0)
 
         if self.progress_reporter:
-            self.progress_reporter.update(90, f"Cleanup: removing {len(invalid_slots)} invalid words")
+            self.progress_reporter.update(
+                90, f"Cleanup: removing {len(invalid_slots)} invalid and {len(repeats)} repeated words"
+            )
 
-        # Step 2: For each invalid slot, clear letters NOT shared with valid crossings
-        removed_count = 0
+        # Step 2: Clear the repeats. They no longer count as valid crossings below.
+        for slot in repeats:
+            valid_slots.discard((slot["row"], slot["col"], slot["direction"]))
+            for i in range(slot["length"]):
+                pos = (slot["row"], slot["col"] + i) if slot["direction"] == "across" else (slot["row"] + i, slot["col"])
+                if pos not in self.grid.locked_cells:
+                    # Skips locked cells (guard above) (novice-readiness spec 0.2.4 §2.1 (D3))
+                    self.grid.cells[pos] = 0
+
+        # Step 3: For each invalid slot, clear letters NOT shared with valid crossings
+        removed_count = len(repeats)
         for slot_id in invalid_slots:
             slot = self._get_slot_by_id(slot_id, all_slots)
             if not slot:
@@ -1768,13 +1798,35 @@ class IterativeRepair:
 
         return self._build_cleanup_result(all_slots, total_slots, removed_count)
 
+    def _repeats_to_remove(self, all_slots: List[Dict]) -> List[Dict]:
+        """The slots ``cleanup_grid`` clears so that no valid word is left in two slots.
+
+        A fully locked copy is the user's and stays. With none, the copy that holds the
+        most locked letters stays, the first one on a tie.
+        """
+        remove = []
+        for word, copies in self._repeated_words(self.grid, all_slots).items():
+            if not self._is_valid_word(word):
+                continue  # cleared as a non-word, or typed
+            free = [slot for slot in copies if not self._slot_fully_locked(slot)]
+            if len(free) == len(copies):
+                free.remove(max(free, key=self._locked_letter_count))
+            remove.extend(free)
+        return remove
+
+    def _locked_letter_count(self, slot: Dict) -> int:
+        """How many of the slot's cells are locked."""
+        step = (0, 1) if slot["direction"] == "across" else (1, 0)
+        cells = ((slot["row"] + step[0] * i, slot["col"] + step[1] * i) for i in range(slot["length"]))
+        return sum(cell in self.grid.locked_cells for cell in cells)
+
     def _build_cleanup_result(self, all_slots: List[Dict], total_slots: int, removed_count: int) -> "FillResult":
         """Build FillResult after cleanup pass."""
         from .autofill import FillResult
 
         filled_slots = sum(1 for slot in all_slots if "?" not in self.grid.get_pattern_for_slot(slot))
 
-        # After cleanup, remaining filled words should all be valid
+        repeated = self._repeated_words(self.grid, all_slots)
         problematic_slots = []
         for slot in all_slots:
             pattern = self.grid.get_pattern_for_slot(slot)
@@ -1782,6 +1834,12 @@ class IterativeRepair:
             if "?" in pattern and pattern != "?" * len(pattern):
                 # Partially filled (leftover from cleanup)
                 problematic_slots.append({"slot": slot_id, "pattern": pattern, "reason": "partial"})
+            elif (
+                "?" not in pattern
+                and not self._slot_fully_locked(slot)
+                and (pattern in repeated or not self._is_valid_word(pattern))
+            ):
+                problematic_slots.append({"slot": slot_id, "pattern": pattern, "reason": "invalid_word"})
 
         success = filled_slots == total_slots and len(problematic_slots) == 0
 

@@ -33,7 +33,7 @@ defaults unless you have a reason to change them:
 | `Min Score` | Minimum word score the fill may use, 0 to 100 in steps of 10 | 30 |
 | `Adaptive mode` | [?] Lets the fill add black squares when it gets stuck; a `Max adaptations` slider (1 to 5) appears | off, 3 |
 | `Partial fill` | [?] Stops when stuck instead of backtracking hard | off |
-| `Cleanup invalid words` | [?] After the fill, removes invalid words while keeping letters shared with valid crossing words | off |
+| `Cleanup invalid words` | [?] After the fill, removes invalid words while keeping letters shared with valid crossing words; of a word that stands twice, clears the copy the fill placed, never one you typed | off |
 | Word Lists | Which lists the fill may take words from; under **Custom**, a ticked list can be made the `Priority theme list` | `Comprehensive Dictionary` |
 
 Use `Repair (Recommended)`. The README warns that with `Beam Search` or `Classic CSP` a run can stop with the
@@ -81,7 +81,7 @@ The panel ends with one of these outcomes:
 | Message | What happened | What you can do |
 |---|---|---|
 | `Successfully filled N/M slots!` | The fill completed with valid words; it is already in the grid | Click `Reset`, then carry on |
-| `Filled N/M slots — K entries may be invalid (use Verify Words to check)` (or `some entries may need review` in place of the count) | Every square is filled, but some entries are not in the word list | `Keep fill`, or `Reset` |
+| `Filled N/M slots — K entries may be invalid or repeated (use Verify Words to check for invalid ones)` (or `some entries may need review` in place of the count) | Every square is filled, but some entries are not in the word list, or stand in the grid twice (`Verify words` does not flag those) | `Keep fill`, or `Reset` |
 | `Partial: N/M slots (P%)` | The run ended with squares still empty | `Keep partial fill (N/M slots)`, or `Reset` |
 | `Autofill could not fill around the highlighted letters.` | Letters already in the grid left no valid fill; those squares are marked red | `Keep partial fill`, or `Reset`, then change the red letters |
 | `No word fits the highlighted letters.` or `The selected word lists have no words of length N.` | The run could not start usefully: a pattern fits no word in the chosen lists | Change the highlighted letters or tick another list |
