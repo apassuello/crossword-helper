@@ -46,6 +46,7 @@ import { ToolRail } from './components/bench/ToolRail';
 import CrosswordGrid from './components/bench/CrosswordGrid';
 import RestoreBanner from './components/bench/RestoreBanner';
 import InlineConfirm from './components/bench/InlineConfirm';
+import RankedWords from './components/bench/RankedWords';
 import GridHintLine from './components/bench/GridHintLine';
 import FillCheckLine from './components/bench/FillCheckLine';
 import GridPanel from './components/bench/GridPanel';
@@ -703,6 +704,13 @@ function App() {
     // Letter fill — no renumber/validate (structural signature unchanged).
   }, [selectedCell, editGrid]);
 
+  // A word of the ranked list goes in from the first cell of the entry the list is for, wherever in
+  // it the selection stands (milestone 3 core plan).
+  const handleRankedSelect = useCallback((word, entry) => {
+    if (editingPausedRef.current || !gridRef.current) return;
+    editGrid((prev) => writePatternWord(prev, entry, word));
+  }, [editGrid]);
+
   const handleVerifyWords = useCallback(async () => {
     if (editingPausedRef.current) return;
     if (!grid) return;
@@ -1090,6 +1098,14 @@ function App() {
 
           {currentTool === 'search' && (
             <div className="xw-inspector">
+              <RankedWords
+                grid={grid}
+                gridSize={gridSize}
+                wordlists={validationWordlists(autofillWordlists)}
+                selectedCell={selectedCell}
+                editingPaused={editingPaused}
+                onSelectWord={handleRankedSelect}
+              />
               <PatternMatcher
                 selectedCell={selectedCell}
                 onSelectWord={handlePatternSelect}

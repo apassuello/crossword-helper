@@ -261,6 +261,16 @@ export const api = {
     return post('/api/grid/check-fill', clean({ grid, size, wordlists, take_back: takeBack ? true : undefined }));
   },
 
+  // The words that fit the entry running `direction` through (row, col), best first, a page at a time
+  // from `offset`. `dropBlocking` leaves out the ones no fill could follow; it takes a trial per word,
+  // so it is a question of its own.
+  rankWords({ grid, size, wordlists, row, col, direction, offset, dropBlocking }) {
+    return post(
+      '/api/grid/rank-words',
+      clean({ grid, size, wordlists, row, col, direction, offset, drop_blocking: dropBlocking ? true : undefined })
+    );
+  },
+
   // `wordlists` is not optional in practice: omitting it makes the backend
   // validate against the default list (comprehensive) alone, while verifyWords
   // validates against the ones passed here. Clean would then spare words that the grid

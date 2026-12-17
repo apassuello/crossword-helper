@@ -214,6 +214,17 @@ describe('api client', () => {
     expect(withWords).toEqual({ ...question, take_back: true });
   });
 
+  it('rankWords sends the cell and the page, and drop_blocking only when asked', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, words: [] }));
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'], row: 0, col: 0, direction: 'down', offset: 0 };
+    await api.rankWords(question);
+    await api.rankWords({ ...question, dropBlocking: true });
+    const [plain, checked] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/grid/rank-words');
+    expect(plain).toEqual(question);
+    expect(checked).toEqual({ ...question, drop_blocking: true });
+  });
+
   it('import 400 "No valid words found" surfaces skipped count and reasons as details', async () => {
     fetchMock.mockResolvedValue(
       res({ error: 'No valid words found', skipped: 3, reasons: { 'too short': 3 } }, 400)

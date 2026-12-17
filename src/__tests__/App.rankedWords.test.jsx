@@ -1,0 +1,74 @@
+/**
+ * The ranked word list in the real App (milestone 3 core plan,
+ * docs/superpowers/plans/2026-12-17-milestone-3-core.md): it sits in the Search panel, follows the
+ * selected entry, and a click writes the word from the entry's first cell.
+ * Real App, real hook, real timers; only the API client is spied.
+ */
+import React from 'react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import App from '../App';
+import { ToastProvider } from '../components/bench/Toast';
+import { api } from '../api/client';
+
+vi.mock('react-hot-toast', () => ({
+  default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), loading: vi.fn() }),
+  Toaster: () => null,
+}));
+
+const cells = (c) => c.querySelectorAll('rect[fill="transparent"]');
+const WORD = 'CROSSWORDPUZZLE';
+let rankSpy;
+
+beforeEach(() => {
+  const store = new Map();
+  global.localStorage.getItem.mockImplementation((k) => (store.has(k) ? store.get(k) : null));
+  global.localStorage.setItem.mockImplementation((k, v) => { store.set(k, String(v)); });
+  global.localStorage.removeItem.mockImplementation((k) => { store.delete(k); });
+  vi.spyOn(api, 'health').mockResolvedValue({ status: 'healthy' });
+  vi.spyOn(api, 'getWordlists').mockResolvedValue({ wordlists: [{ key: 'comprehensive', name: 'Comprehensive', category: 'core' }] });
+  vi.spyOn(api, 'numberGrid').mockResolvedValue({ numbering: { '(0,0)': 1, '(1,0)': 16 } });
+  vi.spyOn(api, 'checkFill').mockResolvedValue({ success: true, refuted: false, entry: null });
+  rankSpy = vi.spyOn(api, 'rankWords').mockResolvedValue({
+    success: true, refuted: false, dead_entry: null, total: 1, next: null, left_out: 0, timed_out: false,
+    words: [{ word: WORD, score: 90, room: 12 }],
+  });
+});
+afterEach(() => { vi.restoreAllMocks(); });
+
+async function openSearchAt(index) {
+  const user = userEvent.setup();
+  const view = render(<App />, { wrapper: ToastProvider });
+  await waitFor(() => expect(cells(view.container)).toHaveLength(225));
+  await user.click(cells(view.container)[index]);
+  await user.click(screen.getByRole('button', { name: /^search$/i }));
+  const panel = await screen.findByRole('region', { name: 'Words for the selected entry' });
+  return { user, panel, ...view };
+}
+
+describe('the ranked word list in the App', () => {
+  it('lists the words of the selected entry; a click from its middle fills it from the start', async () => {
+    const { user, panel, container } = await openSearchAt(15 + 6); // row 1, column 6
+    const row = await within(panel).findByRole('button', { name: new RegExp(WORD) });
+    expect(row).toHaveTextContent('90');
+    expect(row).toHaveTextContent('leaves 12');
+    await waitFor(() => expect(panel).toHaveTextContent('Words for 16 Across'));
+    expect(rankSpy.mock.calls[0][0]).toMatchObject({ row: 1, col: 0, direction: 'across', wordlists: ['comprehensive'] });
+
+    await user.click(row);
+    await waitFor(() => expect(panel).toHaveTextContent('This entry is full. Clear it to see words.'));
+    const asked = api.checkFill.mock.calls;
+    await waitFor(() => expect(asked[asked.length - 1][0].grid[1].join('')).toBe(WORD), { timeout: 3000 });
+    expect(container.querySelector('.xw-grid-focus')).toBeInTheDocument();
+  });
+
+  it('asks nothing while another tool is open', async () => {
+    const { user } = await openSearchAt(0);
+    await waitFor(() => expect(rankSpy).toHaveBeenCalledTimes(2));
+    await user.click(screen.getByRole('button', { name: /^clues$/i }));
+    await user.click(cells(document)[40]);
+    await new Promise((r) => setTimeout(r, 400));
+    expect(rankSpy).toHaveBeenCalledTimes(2);
+  });
+});

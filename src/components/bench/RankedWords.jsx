@@ -1,0 +1,61 @@
+// Milestone 3 core plan (docs/superpowers/plans/2026-12-17-milestone-3-core.md): the words that fit
+// the selected entry, at the top of the Search panel. A word that stays in the list is one no dead end
+// was found for, so nothing here says that a word works.
+import React from 'react';
+import { useRankedWords } from '../../hooks/useRankedWords';
+import { entryLabel } from './FillCheckLine';
+
+/** The line above the list; '' when the list speaks for itself. */
+export function rankedWordsMessage({ status, deadEntry, words, leftOut, timedOut, checking, message }, grid) {
+  if (status === 'none') return 'Select an entry to see the words that fit it.';
+  if (status === 'short') return 'The lists hold no words this short.';
+  if (status === 'full') return 'This entry is full. Clear it to see words.';
+  if (status === 'waiting') return 'Looking for words…';
+  if (status === 'failed') return message ? `No list: ${message}` : 'No list: the words could not be read.';
+  if (status === 'dead') return deadEntry ? `Free ${entryLabel(deadEntry, grid)} first.` : 'This grid is a dead end.';
+  if (checking) return 'Checking which words would block the grid…';
+  if (words.length === 0) return 'Every word that fits would block the grid.';
+  const parts = [];
+  if (leftOut === 1) parts.push('1 word left out: it would block the grid.');
+  if (leftOut > 1) parts.push(`${leftOut} words left out: they would block the grid.`);
+  if (timedOut) parts.push('Not every word below was checked.');
+  return parts.join(' ');
+}
+
+export default function RankedWords({ grid, gridSize, wordlists, selectedCell, editingPaused = false, onSelectWord }) {
+  const ranked = useRankedWords({ grid, gridSize, wordlists, selectedCell, paused: editingPaused });
+  const { status, entry, words } = ranked;
+  return (
+    <section className="xw-insp-section xw-ranked" aria-label="Words for the selected entry">
+      <h3>{entry ? `Words for ${entryLabel(entry, grid)}` : 'Words for an entry'}</h3>
+      <p className="xw-ranked-line" role="status" data-status={status}>
+        {rankedWordsMessage(ranked, grid)}
+      </p>
+      {words.length > 0 && (
+        <ul className="xw-ranked-list">
+          {words.map(({ word, score, room }) => (
+            <li key={word}>
+              <button
+                type="button"
+                className="xw-ranked-word"
+                disabled={editingPaused}
+                // Keeps the focus in the grid, so typing goes on after the click.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onSelectWord(word, entry)}
+              >
+                <span className="xw-ranked-text">{word}</span>
+                <span className="xw-ranked-score">{score}</span>
+                <span className="xw-ranked-room">{room === null ? '' : `leaves ${room}`}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {ranked.more && (
+        <button type="button" className="xw-ghost-btn" onClick={ranked.more}>
+          Show more
+        </button>
+      )}
+    </section>
+  );
+}

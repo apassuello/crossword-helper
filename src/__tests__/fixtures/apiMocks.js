@@ -227,6 +227,11 @@ export const handlers = [
     HttpResponse.json({ success: true, refuted: false, entry: null })
   ),
 
+  // The ranked words of an entry: none, unless a test says otherwise
+  http.post(`${API_BASE}/grid/rank-words`, () =>
+    HttpResponse.json({ success: true, entry: null, refuted: false, dead_entry: null, total: 0, words: [], next: null })
+  ),
+
   http.post(`${API_BASE}/grid/import`, async ({ request }) => {
     const { text } = await request.json();
     let data;
