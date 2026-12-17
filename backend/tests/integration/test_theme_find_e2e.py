@@ -39,7 +39,6 @@ def own_lists(tmp_path, monkeypatch):
         theme_routes,
         "theme_search_lists",
         lambda names: resolver.theme_search_lists(names, data_dir=tmp_path),
-        raising=False,
     )
     return tmp_path
 

@@ -893,6 +893,64 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /theme/find:
+    post:
+      tags:
+        - Theme Management
+      summary: Search the word lists for theme entries
+      description: |
+        Relays `crossword theme find`: the entries of the lists that hold
+        `word`, each labelled. Searches the lists named in `wordlists`, then the
+        phrase list `broda.owl` when the server has it (Decision 43,
+        theme-assistant spec, section 3.5). Lists are named in the reply as they
+        were given in the request, and the phrase list is named `broda`.
+      operationId: themeFind
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThemeFindRequest'
+      responses:
+        '200':
+          description: The entries found; an empty `results` when nothing matches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThemeFindResponse'
+        '400':
+          description: |
+            Bad request. From the CLI, with its message: `INVALID_WORD` (fewer
+            than 2 or more than 21 letters), `INVALID_OPTION` (`at`, a value of
+            `lengths`, or `max_results`) and `INVALID_WORDLIST` (a list that
+            cannot be read). From the backend, without running the CLI:
+            `INVALID_WORD` when `word` is absent or not a string,
+            `INVALID_OPTION` when `lengths` is not an array, `NO_WORDLIST` for
+            an empty `wordlists`, `INVALID_REQUEST` when `wordlists` is not an
+            array of strings, `UNKNOWN_WORDLIST` with
+            `details.unknown_wordlists`; plus the content-type, JSON and
+            empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: |
+            Theme find timeout. Code `TIMEOUT`, message `Theme find timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Internal error. Code `INTERNAL_ERROR`. Message
+            `Theme find returned unreadable output` when the CLI output is
+            not one JSON object, otherwise `Theme find failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   # ============================================================================
   # Pause/Resume
   # ============================================================================
@@ -2163,6 +2221,103 @@ components:
               type: integer
             fits:
               type: boolean
+
+    ThemeFindRequest:
+      type: object
+      required:
+        - word
+      properties:
+        word:
+          type: string
+          description: The word to look for; 2 to 21 letters in its grid form
+        wordlists:
+          type: array
+          minItems: 1
+          items:
+            type: string
+          default: [comprehensive]
+          description: List names, in order of preference, read as `/fill` reads them
+        at:
+          type: string
+          enum: [start, end, any]
+          default: any
+          description: Where `word` sits in an entry
+        lengths:
+          type: array
+          items:
+            type: integer
+            minimum: 3
+            maximum: 21
+          description: Keep the entries whose grid form has one of these lengths; absent or empty keeps all
+        max_results:
+          type: integer
+          minimum: 1
+          default: 100
+          description: Most rows to return; `total` still counts all of them
+
+    ThemeFindResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        word:
+          type: string
+          description: The request's `word`
+        normalized:
+          type: string
+          description: The grid form of `word`
+        at:
+          type: string
+          enum: [start, end, any]
+        lengths:
+          type: array
+          items:
+            type: integer
+        total:
+          type: integer
+          description: The number of rows before the cut by `max_results`
+        truncated:
+          type: boolean
+          description: True when the cut removed rows
+        results:
+          type: array
+          description: |
+            One row per grid form, ordered by `match` (exact, word, letters),
+            then by list in the order searched, then by score
+          items:
+            type: object
+            properties:
+              text:
+                type: string
+                description: The entry as its list has it
+              normalized:
+                type: string
+                description: The grid form of `text`
+              length:
+                type: integer
+                description: The number of letters of `normalized`
+              score:
+                type: integer
+                nullable: true
+                description: The score in `list`, or null when the line has none
+              list:
+                type: string
+                description: The name of the list the row comes from
+              lists:
+                type: array
+                items:
+                  type: string
+                description: The names of every searched list that holds this grid form
+              match:
+                type: string
+                enum: [exact, word, letters]
+        searched:
+          type: array
+          items:
+            type: string
+          description: |
+            The names of the lists searched, in order. Two names of one file
+            appear once, under the first
 
     NumberingResponse:
       type: object

@@ -231,6 +231,17 @@ the CLI's report. The reply status codes and bodies are defined by `openapi.yaml
 
 ---
 
+## Theme Find
+
+**[SPEC]**
+`POST /theme/find` takes `{word, wordlists, at, lengths, max_results}`, all but `word` optional, and
+relays `crossword theme find` over the named lists and then the phrase list `broda.owl`. The reply is
+the CLI's object with each list's path replaced by its name, plus `searched`, the names of the lists
+searched. The CLI judges `at`, the values of `lengths` and `max_results`. The reply status codes and
+bodies are defined by `openapi.yaml`'s `/theme/find` entry.
+
+---
+
 ## Grid File Import and Export
 
 **[SPEC]**
