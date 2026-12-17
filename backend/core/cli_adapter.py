@@ -51,6 +51,10 @@ class ThemeFindOutputError(RuntimeError):
     """`theme find` produced output that is not one JSON object. Not a ValueError, as above."""
 
 
+class FillCheckOutputError(RuntimeError):
+    """`check-fill` produced output that is not one JSON object. Not a ValueError, as above."""
+
+
 class CLIAdapter:
     """
     Adapter for calling crossword CLI commands from web API.
@@ -498,6 +502,53 @@ class CLIAdapter:
         if not isinstance(result, dict):
             raise ThemeFindOutputError("Theme find returned unreadable output")
         return result
+
+    def check_fill(self, grid_data: Dict[str, Any], wordlist_paths: Iterable[str]) -> Dict[str, Any]:
+        """
+        Check whether a grid can still be filled, via ``crossword check-fill``.
+
+        Milestone 2 core plan (``docs/superpowers/plans/2026-12-17-milestone-2-core.md``).
+        ``grid_data`` is written to a temp file as given; the command judges it. Exit 0 and
+        exit 1 both carry one JSON object, so both are returned parsed rather than raised.
+
+        The timeout is far above the five seconds the editor waits for an answer: the first
+        check of a set of lists builds their saved index, and a process killed before it
+        finished would leave none, so every later check would be killed the same way. The
+        editor drops the late answer; the index stays.
+
+        Args:
+            grid_data: The JSON object to check (``size`` and ``grid``)
+            wordlist_paths: The list files whose words may fill the grid
+
+        Returns:
+            The CLI's parsed JSON: ``{"success": True, "refuted", "entry"}`` or
+            ``{"success": False, "code", "error"}``. A refusal's message can hold a list path.
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object. Its message
+                carries none of the CLI's output.
+            subprocess.TimeoutExpired: If command times out
+        """
+        import tempfile
+
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as f:
+            json.dump(grid_data, f)
+            temp_path = f.name
+
+        try:
+            args = ["check-fill", temp_path, "--json-output"]
+            for path in wordlist_paths:
+                args.extend(["-w", path])
+            stdout, _, _ = self._run_command(args, timeout=60, check_success=False)
+            try:
+                result = json.loads(stdout)
+            except json.JSONDecodeError:
+                raise FillCheckOutputError("Fill check returned unreadable output") from None
+            if not isinstance(result, dict):
+                raise FillCheckOutputError("Fill check returned unreadable output")
+            return result
+        finally:
+            Path(temp_path).unlink(missing_ok=True)
 
     def analyze_constraints(
         self,

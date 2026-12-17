@@ -609,6 +609,120 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /grid/check-fill:
+    post:
+      tags:
+        - Grid Helpers
+      summary: Check whether the grid can still be filled
+      description: |
+        Relays `crossword check-fill`: a proof, on the grid as it stands, that
+        no fill exists from the named lists. Every letter in the grid counts and
+        so does every word of the lists, whatever its score. A finished entry is
+        not judged, in the lists or not. `refuted: false` means no dead end was
+        found; it never means the grid can be filled. If `wordlists` is omitted,
+        the default wordlist (`comprehensive`) alone is used.
+      operationId: checkFill
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - grid
+              properties:
+                grid:
+                  type: array
+                  description: Rows of cells, `#` black, `.` empty, else a letter
+                  items:
+                    type: array
+                    items:
+                      type: string
+                size:
+                  type: integer
+                  description: The grid's side; any size the CLI's grid reader accepts
+                wordlists:
+                  type: array
+                  description: List names, as `GET /wordlists` gives them
+                  items:
+                    type: string
+                  default: [comprehensive]
+      responses:
+        '200':
+          description: The check ran
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - refuted
+                  - entry
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  refuted:
+                    type: boolean
+                    description: True when no fill exists; false certifies nothing
+                  entry:
+                    nullable: true
+                    description: |
+                      The first entry the proof leaves without a word; null when
+                      `refuted` is false. One entry per answer, the same one for
+                      the same grid.
+                    type: object
+                    required: [row, col, direction, length, pattern, cells]
+                    properties:
+                      row:
+                        type: integer
+                      col:
+                        type: integer
+                      direction:
+                        type: string
+                        enum: [across, down]
+                      length:
+                        type: integer
+                      pattern:
+                        type: string
+                        description: The entry's letters, `?` for an empty cell
+                      cells:
+                        type: array
+                        description: The entry's cells as `[row, col]`, zero-based, in reading order
+                        items:
+                          type: array
+                          items:
+                            type: integer
+        '400':
+          description: |
+            Bad request. From the CLI, with its message: `INVALID_GRID` (a grid
+            its reader refuses) and `INVALID_WORDLIST` (a list that cannot be
+            read; the list is named, never its path). From the backend, without
+            running the CLI: `NO_WORDLIST` for an empty `wordlists`,
+            `INVALID_REQUEST` when `wordlists` is not an array of strings,
+            `UNKNOWN_WORDLIST` with `details.unknown_wordlists`; plus the
+            content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: |
+            Fill check timeout. Code `TIMEOUT`, message `Fill check timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Internal error. Code `INTERNAL_ERROR`. Message
+            `Fill check returned unreadable output` when the CLI output is not
+            one JSON object, otherwise `Fill check failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /grid/clean:
     post:
       tags:

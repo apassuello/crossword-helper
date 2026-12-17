@@ -14,6 +14,9 @@ import click
 from click.core import ParameterSource
 
 from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, validate_clues
+from .core.fill_check import FillCheckError
+from .core.fill_check import check as check_grid_fill
+from .core.fill_check import read_grid as read_fill_check_grid
 from .core.grid import Grid
 from .core.grid_file import NO_THEME, GridFileError, read_grid_document, write_grid_document
 from .core.numbering import GridNumbering
@@ -21,6 +24,7 @@ from .core.theme_find import ThemeFindError
 from .core.theme_find import find as find_theme_entries
 from .core.theme_report import ThemeReportError, build_report
 from .core.validator import GridValidator
+from .domain.letter_bitset import LetterBitsetIndex
 from .export.html_exporter import HTMLExporter
 from .fill.autofill import Autofill
 from .fill.locked_letters import (
@@ -2369,6 +2373,72 @@ def theme_find(word: str, wordlists: tuple, at: str, lengths: tuple, max_results
         sys.exit(1)
 
     click.echo(json.dumps(found))
+
+
+def _fill_check_index(wordlists: tuple) -> LetterBitsetIndex:
+    """
+    The index ``check-fill`` reads: the lists in the order given, read by ``fill``'s own line reader
+    (``_load_wordlist_words``), so the check counts exactly the words a fill run would load.
+
+    Raises ``FillCheckError``: ``NO_WORDLIST`` for no list, ``INVALID_WORDLIST`` for a list that
+    cannot be read or whose words use more letters than the index holds.
+    """
+    if not wordlists:
+        raise FillCheckError("NO_WORDLIST", "No word list given: pass at least one with -w")
+    words = []
+    for wordlist_file in wordlists:
+        try:
+            words.extend(_load_wordlist_words([wordlist_file]))
+        except OSError as e:
+            raise FillCheckError("INVALID_WORDLIST", f"Cannot read {wordlist_file}: {e.strerror or e}") from None
+        except UnicodeDecodeError:
+            raise FillCheckError("INVALID_WORDLIST", f"{wordlist_file} is not UTF-8 text") from None
+    try:
+        return LetterBitsetIndex.from_word_list(WordList(words))
+    except ValueError as e:  # more than 64 distinct letters
+        raise FillCheckError("INVALID_WORDLIST", str(e)) from None
+
+
+@cli.command("check-fill")
+@click.argument("grid_file")
+@click.option(
+    "--wordlists",
+    "-w",
+    multiple=True,
+    help="Word list file whose words may fill the grid (repeat for more; they are read together).",
+)
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def check_fill_command(grid_file: str, wordlists: tuple, json_output: bool):
+    """
+    Check whether the grid, as it stands, can still be filled from the word lists. Changes no file.
+
+    Milestone 2 core plan (docs/superpowers/plans/2026-12-17-milestone-2-core.md). The check proves
+    that no fill exists; it never proves that one does. "refuted": true comes with "entry", the first
+    entry the proof leaves without a word; "refuted": false means no dead end was found, not that the
+    grid can be filled. Every letter in the grid counts, and so does every word of the lists, whatever
+    its score. A finished entry is not judged, in the lists or not.
+
+    With or without --json-output the same single JSON object is printed: {"success": true,
+    "refuted", "entry"} with exit 0, or {"success": false, "code", "error"} with exit 1, the code
+    being INVALID_GRID, INVALID_WORDLIST or NO_WORDLIST.
+
+    \b
+    Example:
+        crossword check-fill puzzle.json -w data/wordlists/comprehensive.txt
+    """
+    try:
+        grid = read_fill_check_grid(grid_file)
+        answer = check_grid_fill(grid, _fill_check_index(wordlists))
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps(answer))
 
 
 @cli.command()
