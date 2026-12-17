@@ -23,6 +23,15 @@ const ENTRY = {
   cells: [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4]],
 };
 const DEAD = { success: true, refuted: true, entry: ENTRY };
+const WORD = {
+  row: 0,
+  col: 4,
+  direction: 'down',
+  length: 5,
+  pattern: 'ARISE',
+  cells: [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4]],
+};
+const DEAD_WITH_WORDS = { ...DEAD, take_back: [WORD], take_back_timed_out: false };
 const CLEAR = { success: true, refuted: false, entry: null };
 
 const d = () => {
@@ -165,6 +174,116 @@ describe('useFillCheck', () => {
     expect(result.current.status).toBe('clear');
   });
 
+  describe('the words to take back', () => {
+    it('after a dead end it asks once more, about the same grid, and gives the words', async () => {
+      const checkFill = vi
+        .spyOn(api, 'checkFill')
+        .mockResolvedValueOnce(DEAD)
+        .mockResolvedValueOnce(DEAD_WITH_WORDS);
+      const { result } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+      await wait(FILL_CHECK_WAIT_MS);
+
+      expect(checkFill).toHaveBeenCalledTimes(2);
+      const [first, second] = checkFill.mock.calls.map((call) => call[0]);
+      expect('takeBack' in first).toBe(false);
+      expect(second).toEqual({ ...first, takeBack: true });
+      expect(result.current.status).toBe('dead');
+      expect(result.current.entry).toEqual(ENTRY);
+      expect(result.current.takeBack).toEqual([WORD]);
+    });
+
+    it('the dead entry is shown while the words are still on their way', async () => {
+      const words = d();
+      vi.spyOn(api, 'checkFill').mockResolvedValueOnce(DEAD).mockReturnValueOnce(words.p);
+      const { result } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.status).toBe('dead');
+      expect(result.current.deadCells.size).toBe(5);
+      expect(result.current.takeBack).toEqual([]);
+
+      await act(async () => {
+        words.resolve(DEAD_WITH_WORDS);
+      });
+      expect(result.current.takeBack).toEqual([WORD]);
+      expect(result.current.entry).toEqual(ENTRY);
+    });
+
+    it('no dead end asks nothing more and names no word', async () => {
+      const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValue(CLEAR);
+      const { result } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(checkFill).toHaveBeenCalledTimes(1);
+      expect(result.current.takeBack).toEqual([]);
+    });
+
+    it('words that arrive after a newer edit are dropped', async () => {
+      const words = d();
+      vi.spyOn(api, 'checkFill')
+        .mockResolvedValueOnce(DEAD)
+        .mockReturnValueOnce(words.p)
+        .mockResolvedValue(CLEAR);
+      const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.status).toBe('dead');
+
+      rerender(props({ grid: gridFromRows(withLetter(ROWS, 4, 4, 'Y')) }));
+      expect(result.current.takeBack).toEqual([]);
+      await act(async () => {
+        words.resolve(DEAD_WITH_WORDS);
+      });
+      expect(result.current.status).toBe('waiting');
+      expect(result.current.takeBack).toEqual([]);
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.status).toBe('clear');
+      expect(result.current.takeBack).toEqual([]);
+    });
+
+    it('words asked before it was switched off do not land after it is switched on again', async () => {
+      const words = d();
+      vi.spyOn(api, 'checkFill')
+        .mockResolvedValueOnce(DEAD)
+        .mockReturnValueOnce(words.p)
+        .mockResolvedValueOnce(DEAD)
+        .mockReturnValue(new Promise(() => {}));
+      const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+      await wait(FILL_CHECK_WAIT_MS);
+      rerender(props({ enabled: false }));
+      rerender(props());
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.status).toBe('dead');
+
+      await act(async () => {
+        words.resolve(DEAD_WITH_WORDS);
+      });
+      expect(result.current.takeBack).toEqual([]);
+    });
+
+    it('an error, or an answer without words, leaves the dead entry as it is', async () => {
+      vi.spyOn(api, 'checkFill')
+        .mockResolvedValueOnce(DEAD)
+        .mockRejectedValueOnce(new Error('boom'))
+        .mockResolvedValueOnce(DEAD)
+        .mockResolvedValueOnce({ success: true, refuted: true, entry: ENTRY });
+      const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.status).toBe('dead');
+      expect(result.current.takeBack).toEqual([]);
+
+      rerender(props({ grid: gridFromRows(withLetter(ROWS, 4, 4, 'Y')) }));
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.status).toBe('dead');
+      expect(result.current.takeBack).toEqual([]);
+    });
+
+    it('the five-second limit does not turn a dead end into "unchecked" while the words are awaited', async () => {
+      vi.spyOn(api, 'checkFill').mockResolvedValueOnce(DEAD).mockReturnValueOnce(new Promise(() => {}));
+      const { result } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+      await wait(FILL_CHECK_WAIT_MS);
+      await wait(FILL_CHECK_LIMIT_MS + 1);
+      expect(result.current.status).toBe('dead');
+    });
+  });
+
   it('an error is "unchecked", never an answer', async () => {
     vi.spyOn(api, 'checkFill').mockRejectedValue(new Error('boom'));
     const { result } = renderHook((p) => useFillCheck(p), { initialProps: props() });
@@ -227,11 +346,12 @@ describe('useFillCheck', () => {
     const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValue(DEAD);
     const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props() });
     await wait(FILL_CHECK_WAIT_MS);
+    expect(checkFill).toHaveBeenCalledTimes(2); // the check, then the words to take back
     const renumbered = gridFromRows(ROWS).map((row) => row.map((cell) => ({ ...cell, number: 7, isError: true })));
     rerender(props({ grid: renumbered, wordlists: ['comprehensive'] }));
     expect(result.current.status).toBe('dead');
     await wait(FILL_CHECK_WAIT_MS);
-    expect(checkFill).toHaveBeenCalledTimes(1);
+    expect(checkFill).toHaveBeenCalledTimes(2);
   });
 
   it('switched off it asks nothing and shows nothing; switched on it checks the grid as it is then', async () => {
@@ -245,14 +365,18 @@ describe('useFillCheck', () => {
     rerender(props({ enabled: false, grid: later }));
     rerender(props({ enabled: true, grid: later }));
     await wait(FILL_CHECK_WAIT_MS);
-    expect(checkFill).toHaveBeenCalledTimes(1);
-    expect(checkFill.mock.calls[0][0].grid[0][0]).toBe('S');
+    expect(checkFill).toHaveBeenCalledTimes(2); // the check, then the words to take back
+    expect(checkFill.mock.calls.map((call) => call[0].grid[0][0])).toEqual(['S', 'S']);
     expect(result.current.status).toBe('dead');
   });
 
   it('switching it off drops the answer shown and the one on its way', async () => {
     const slow = d();
-    vi.spyOn(api, 'checkFill').mockResolvedValueOnce(DEAD).mockReturnValueOnce(slow.p);
+    const checkFill = vi
+      .spyOn(api, 'checkFill')
+      .mockResolvedValueOnce(DEAD) // the first grid's check
+      .mockResolvedValueOnce(DEAD) // its words to take back: none in this answer
+      .mockReturnValueOnce(slow.p); // the edited grid's check
     const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props() });
     await wait(FILL_CHECK_WAIT_MS);
     expect(result.current.status).toBe('dead');
@@ -260,6 +384,7 @@ describe('useFillCheck', () => {
     const edited = gridFromRows(withLetter(ROWS, 4, 4, 'Y'));
     rerender(props({ grid: edited }));
     await wait(FILL_CHECK_WAIT_MS);
+    expect(checkFill).toHaveBeenCalledTimes(3);
     rerender(props({ grid: edited, enabled: false }));
     expect(result.current.status).toBe('off');
     expect(result.current.deadCells.size).toBe(0);

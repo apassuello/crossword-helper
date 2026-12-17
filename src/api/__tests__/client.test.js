@@ -203,6 +203,17 @@ describe('api client', () => {
     expect('dry_run' in bodies[2]).toBe(false);
   });
 
+  it('checkFill sends take_back only when the words to take back are asked for', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, refuted: false, entry: null }));
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'] };
+    await api.checkFill(question);
+    await api.checkFill({ ...question, takeBack: true });
+    const [plain, withWords] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/grid/check-fill');
+    expect(plain).toEqual(question);
+    expect(withWords).toEqual({ ...question, take_back: true });
+  });
+
   it('import 400 "No valid words found" surfaces skipped count and reasons as details', async () => {
     fetchMock.mockResolvedValue(
       res({ error: 'No valid words found', skipped: 3, reasons: { 'too short': 3 } }, 400)
