@@ -147,27 +147,6 @@ function App() {
   const [autofillWordlists, setAutofillWordlists] = usePersistentState('crossword_ticked_wordlists', DEFAULT_WORDLISTS, {
     parse: parseWordlists,
   });
-  const listsAtStartRef = useRef(autofillWordlists);
-  // A remembered list may have been deleted since. The fill check asks with these names before the
-  // Autofill panel, which drops unknown ones too, is ever opened. An empty or failed answer drops
-  // nothing; when every remembered list is gone, the shipped one is ticked.
-  useEffect(() => {
-    if (listsAtStartRef.current.every((name) => DEFAULT_WORDLISTS.includes(name))) return undefined;
-    let cancelled = false;
-    api.getWordlists().then(
-      (res) => {
-        const known = new Set(((res && res.wordlists) || []).map((wl) => wl.key || wl.name));
-        if (cancelled || known.size === 0) return;
-        setAutofillWordlists((prev) => {
-          const kept = prev.filter((name) => known.has(name));
-          if (kept.length === prev.length) return prev;
-          return kept.length > 0 ? kept : DEFAULT_WORDLISTS;
-        });
-      },
-      () => {}
-    );
-    return () => { cancelled = true; };
-  }, [setAutofillWordlists]);
   const [currentTool, setCurrentTool] = useState('edit'); // edit, search, autofill, clues, lists, import, export
   const [showThemePanel, setShowThemePanel] = useState(false);
   // Black-square symmetry toggle, persisted (JSON boolean). usePersistentState
@@ -198,6 +177,29 @@ function App() {
   });
 
   const health = useHealth();
+  // A remembered list may have been deleted since, and the fill check sends these names without the
+  // Autofill panel, which drops unknown ones too, ever being opened. Asked once at the start, and
+  // again when the server comes online if that failed. An empty answer drops nothing; when every
+  // remembered list is gone, the shipped one is ticked.
+  const listsCheckedRef = useRef(autofillWordlists.every((name) => DEFAULT_WORDLISTS.includes(name)));
+  useEffect(() => {
+    if (listsCheckedRef.current) return undefined;
+    let cancelled = false;
+    api.getWordlists().then(
+      (res) => {
+        const known = new Set(((res && res.wordlists) || []).map((wl) => wl.key || wl.name));
+        if (cancelled || known.size === 0) return;
+        listsCheckedRef.current = true;
+        setAutofillWordlists((prev) => {
+          const kept = prev.filter((name) => known.has(name));
+          if (kept.length === prev.length) return prev;
+          return kept.length > 0 ? kept : DEFAULT_WORDLISTS;
+        });
+      },
+      () => {}
+    );
+    return () => { cancelled = true; };
+  }, [health.online, setAutofillWordlists]);
   const { pushToast } = useToasts();
 
   // Autofill lifecycle (Task 11, F3). Owns start/SSE-progress/done/failed/

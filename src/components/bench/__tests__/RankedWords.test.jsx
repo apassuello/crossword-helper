@@ -20,6 +20,14 @@ describe('rankedWordsMessage', () => {
     [{ status: 'waiting' }, 'Looking for words…'],
     [{ status: 'failed', message: 'Unknown wordlist(s): x' }, 'No list: Unknown wordlist(s): x'],
     [{ status: 'dead', deadEntry: { row: 1, col: 0, direction: 'across' } }, 'Free 4 Across first.'],
+    [
+      { status: 'dead', entry: { row: 1, col: 0, direction: 'across' }, deadEntry: { row: 1, col: 0, direction: 'across' } },
+      'No word can fit 4 Across any more.',
+    ],
+    [
+      { status: 'dead', entry: { row: 1, col: 0, direction: 'down' }, deadEntry: { row: 1, col: 0, direction: 'across' } },
+      'Free 4 Across first.',
+    ],
     [{ checking: true, leftOut: 2 }, 'Checking which words would block the grid…'],
     [{}, ''],
     [{ leftOut: 1 }, '1 word left out: it would block the grid.'],

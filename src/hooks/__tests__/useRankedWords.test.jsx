@@ -69,14 +69,14 @@ describe('useRankedWords', () => {
     expect(result.current.more).toBeTypeOf('function');
   });
 
-  it('the list stays when the second question fails', async () => {
+  it('the list stays when the second question fails, and is marked as not checked', async () => {
     vi.spyOn(api, 'rankWords').mockImplementation(async (q) => {
       if (q.dropBlocking) throw new Error('boom');
       return list([word('CAT')]);
     });
     const { result } = start();
     await wait(RANK_WAIT_MS);
-    expect(result.current).toMatchObject({ status: 'list', checking: false, leftOut: 0 });
+    expect(result.current).toMatchObject({ status: 'list', checking: false, leftOut: 0, timedOut: true });
     expect(shown(result)).toEqual(['CAT']);
   });
 

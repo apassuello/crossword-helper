@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
@@ -100,6 +100,22 @@ describe('the ticked word lists across a reload', () => {
     await waitFor(() => expect(listsSpy).toHaveBeenCalled());
     await asksWith(['custom/mine']);
     expect(JSON.parse(store.get(KEY))).toEqual(['custom/mine']);
+  });
+
+  it('started before the server: the deleted list is dropped once the server answers', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      api.health.mockRejectedValueOnce(new Error('offline'));
+      listsSpy.mockRejectedValueOnce(new Error('offline'));
+      store.set(KEY, JSON.stringify(['custom/gone', 'custom/mine']));
+      open();
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(JSON.parse(store.get(KEY))).toEqual(['custom/gone', 'custom/mine']);
+      await act(() => vi.advanceTimersByTimeAsync(30000)); // the next health poll
+      expect(JSON.parse(store.get(KEY))).toEqual(['custom/mine']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each(['not json', '{"a":1}', '[1,2]', 'null'])('a stored value that is no list of names (%s) is a first visit', async (raw) => {

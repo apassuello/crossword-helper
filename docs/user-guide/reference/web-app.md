@@ -71,10 +71,10 @@ Autofill's Word Lists, words of any score. How to use it:
 | `Words for 23 Across` and up to 40 words, each with its score and `leaves N` (the fewest words any crossing entry would still have; nothing when every crossing entry is finished) | An entry with an empty square is selected. Clicking a word writes it into the entry |
 | `Checking which words would block the grid…` | The words are shown, and are being tried one by one |
 | `N words left out: they would block the grid.` | Words were taken off the list, since no fill could follow them |
-| `Not every word below was checked.` | The trials ran out of time |
+| `Not every word below was checked.` | The trials ran out of time, or could not be run |
 | `Every word that fits would block the grid.` | No word is left |
 | `Show more` | There are further words |
-| `Free 23 Across first.` | The grid can no longer be filled as it stands |
+| `Free 23 Across first.`, or `No word can fit 23 Across any more.` when that is the selected entry | The grid can no longer be filled as it stands |
 | `This entry is full. Clear it to see words.` | Every square of the entry has a letter |
 | `The lists hold no words this short.` | The selected entry has fewer than three squares |
 | `No list:` and a reason | The request failed |

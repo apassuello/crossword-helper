@@ -53,10 +53,11 @@ The entry holds the word, and the line reads `This entry is full. Clear it to se
 ## Known problems
 
 - `Free 23 Across first.` means the grid, as it stands, can no longer be filled, so there is nothing to rank:
-  see [Catch a dead end while you fill by hand](catch-a-dead-end.md).
+  see [Catch a dead end while you fill by hand](catch-a-dead-end.md). When the stuck entry is the one you
+  selected, the line reads `No word can fit 23 Across any more.`
 - `Every word that fits would block the grid.` means the same for this entry: change a word that crosses it.
-- `Not every word below was checked.` appears when the trials took more than about four seconds. The last
-  words of the list fit the entry but were not tried.
+- `Not every word below was checked.` appears when the trials took more than about four seconds, or the
+  request for them failed. Words of the list fit the entry but were not tried.
 - The first list after ticking a large word list is slower, because the word list is prepared and saved.
 
 ## Next Steps
