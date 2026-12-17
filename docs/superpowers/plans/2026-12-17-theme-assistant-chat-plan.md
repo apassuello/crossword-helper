@@ -15,11 +15,8 @@ the set strip, the panel's width, the guide page.
 
 ## What it waits for
 
-| Awaited | Blocks |
-|---|---|
-| [Task 4](2026-12-14-theme-assistant-stage-2-opening-tasks.md), one billed request, on the owner's yes | The loop, and whatever is tested with the stand-in for the model, since both are built to its record (Decision 33). The status route, the refusals before the stream and the screen for an assistant that cannot run do not depend on it |
-
-The owner's own try of the theme workbench was the other wait; he finished it on 2026-12-17.
+Nothing. [Task 4](2026-12-14-theme-assistant-stage-2-opening-tasks.md)'s billed turn has run and its record is kept, and the
+owner finished his own try of the theme workbench, both on 2026-12-17.
 
 **The code slot.** One session writes code at a time. The owner's order ("accept all", 2026-12-17 11:02) puts this first
 version before milestone 2's core, so Task 4 and these steps come next. Task 2 of
@@ -32,7 +29,7 @@ One session per step, tests first, one independent review at the end of step 3.
 **1. Say something, get an answer.** The thinnest chat that works from the input to the model's edge and back.
 - Backend: `GET /api/assistant/status`, `POST /api/assistant/turns` with its refusals, the loop without tools, the stream. <!-- docs-check: allow (this step creates them) -->
 - Screen: the buttons `Set` and `Assistant`; the sentence on what is sent to Anthropic; the conversation, the input, Send; one plain sentence per missing item when the assistant cannot run.
-- Also: the README's command that starts the app with the key; `requirements-assistant.txt` installed on the CI jobs for Python 3.10 and later; both routes in `docs/api/openapi.yaml`. The spec places that description in stage 3, but `backend/tests/test_openapi_contract.py` fails while a route has no entry. <!-- docs-check: allow (Task 4 creates the requirements file) -->
+- Also: the README's command that starts the app with the key; `requirements-assistant.txt` installed on the CI jobs for Python 3.10 and later; both routes in `docs/api/openapi.yaml`. The spec places that description in stage 3, but `backend/tests/test_openapi_contract.py` fails while a route has no entry.
 - Proved by: a message typed in a real browser, through the dev server, answered piece by piece by the stand-in; the status route with and without the package.
 
 **2. Proposals as checked rows, advice from the notes.**
@@ -60,10 +57,12 @@ runs, a second reader. They ship in this version if they are ready; no step wait
 - The conversation and the running turn live in a hook that `src/App.jsx` calls, since `ThemeWordsPanel` is unmounted when it closes. A change of `docEpoch` ends them: after the page has loaded it changes only on New grid, Open saved and import (Decision 36).
 - The stream is read with `fetch` in a new file of `src/api/`: `request` in `src/api/client.js` reads whole JSON answers only.
 
-## Open until Task 4's record
+## Settled by Task 4's record, and still open
 
-The shape of the stand-in; the order and names of the model's stream events; its stop reasons; what `usage` holds,
-hence what a turn costs; the effort level and the reply's length limit. No step fixes one of these before the record.
+The record, `backend/tests/fixtures/assistant_turn.json`, gives the stand-in its shape: the events and their order, the two
+stop reasons seen, and what `usage` holds. Still open, for step 1 to choose: the effort level and the reply's length
+limit (the script's own were `medium` and 16,000 tokens), and prompt caching, since the input was most of the cost. The model answered with
+a Markdown table, so the prompt's line against Markdown is needed.
 
 ## Defaults on screen, Claude's, shown to the owner with the plan he accepted
 

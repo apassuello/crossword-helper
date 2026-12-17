@@ -44,6 +44,9 @@ python3 run.py
 before restarting, or the browser shows the old UI. `npm run dev` (http://localhost:3000) builds from source
 instead.
 
+The theme assistant is being built and is not in the app yet. Its Python package is optional and needs
+Python 3.10 or later: `pip install -r requirements-assistant.txt`, with `venv` active.
+
 ## Using the app
 
 New to the app? Start with the [user guide](docs/user-guide/README.md): a macOS install walkthrough, a first-crossword
