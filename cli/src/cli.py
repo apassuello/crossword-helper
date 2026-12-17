@@ -792,7 +792,8 @@ def validate(grid_file: str, allow_nonstandard: bool):
     "--cleanup",
     is_flag=True,
     default=False,
-    help="After autofill, remove invalid words while keeping letters shared with valid crossing words",
+    help="After autofill, remove invalid words while keeping letters shared with valid crossing words; "
+    "of a word in two slots, clear the copy the fill placed. Locked letters stay.",
 )
 @click.option(
     "--task-id",
