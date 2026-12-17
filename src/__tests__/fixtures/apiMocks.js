@@ -222,6 +222,11 @@ export const handlers = [
   // Grid file import (#114). Stands in for `crossword import-grid` on a well-formed file: the
   // file's size and grid ('' read as '.'), and its `clues` exactly when the key is present. The
   // CLI's refusals are pinned by the CLI and route tests; a test that needs one overrides this.
+  // The live fill check runs half a second after every edit: by default it finds nothing.
+  http.post(`${API_BASE}/grid/check-fill`, () =>
+    HttpResponse.json({ success: true, refuted: false, entry: null })
+  ),
+
   http.post(`${API_BASE}/grid/import`, async ({ request }) => {
     const { text } = await request.json();
     let data;

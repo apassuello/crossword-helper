@@ -1,0 +1,115 @@
+/**
+ * useFillCheck — the live fill check (milestone 2 core plan,
+ * docs/superpowers/plans/2026-12-17-milestone-2-core.md).
+ *
+ * Half a second after the last edit, a letter or a black square alike, the grid is sent to
+ * `/api/grid/check-fill`. The answer says whether the grid, as it stands, can no longer be
+ * filled, and names the entry that became impossible.
+ *
+ * An answer belongs to the grid it was asked for, and to nothing else:
+ *   - What the check reads is the SIGNATURE: size, black squares, letters and the ticked lists.
+ *     A rewrite of the grid that changes none of them (renumbering, a red mark, a lock) asks
+ *     nothing and keeps the answer.
+ *   - The answer is stored with its signature and shown only while that is still the current
+ *     one, so an edit takes it off the screen in the same render, before any effect runs.
+ *   - Each question holds a token; an answer whose token is no longer the newest is dropped
+ *     (the scheme useNumbering uses). The token moves with every question, so the answer to
+ *     a grid the user has since left and come back to is dropped as well, and so is one
+ *     asked before the check was switched off and on again.
+ *
+ * `status` is one of:
+ *   'off'        not asked: switched off, an autofill is running, or there is no grid
+ *   'waiting'    the grid changed and no answer for it is in yet
+ *   'clear'      no dead end found; this never means the grid can be filled
+ *   'dead'       no fill exists; `entry` is the entry to show and `deadCells` its cells
+ *   'unchecked'  an error, or no answer within five seconds
+ *
+ * The backend lets the command run far longer than five seconds (the first check of a set of
+ * lists prepares them), so an answer can still arrive after 'unchecked'. It counts if it is
+ * for the grid on screen.
+ */
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '../api/client';
+import { toCliStrings } from '../api/gridCodec';
+
+export const FILL_CHECK_WAIT_MS = 500;
+export const FILL_CHECK_LIMIT_MS = 5000;
+
+const NO_CELLS = new Set();
+
+/**
+ * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], enabled?: boolean}} params
+ * @returns {{status: string, entry: object|null, deadCells: Set<string>}} `deadCells` holds
+ *   "row-col" keys, the form CrosswordGrid uses.
+ */
+export function useFillCheck({ grid, gridSize, wordlists, enabled = true }) {
+  const [answer, setAnswer] = useState(null); // { sig, status, entry } | null
+  const tokenRef = useRef(0);
+
+  const question = useMemo(() => {
+    if (!enabled || !grid) return null;
+    const payload = { grid: toCliStrings(grid), size: gridSize, wordlists };
+    return { payload, sig: JSON.stringify(payload) };
+    // `wordlists` is compared by value through the signature below, never by identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, grid, gridSize, wordlists.join('\n')]);
+  const sig = question ? question.sig : null;
+
+  // The payload of the current signature, read when the wait ends. Two grids with one
+  // signature have equal payloads, so the newest is as good as the first.
+  const questionRef = useRef(question);
+  questionRef.current = question;
+
+  useEffect(() => {
+    if (sig === null) return undefined;
+    // Each new question outdates the ones already out. Switching off asks nothing, and
+    // switching back on is a new question, so nothing asked before can land after.
+    const token = ++tokenRef.current;
+
+    let limit = null;
+    const wait = setTimeout(() => {
+      limit = setTimeout(() => {
+        if (token !== tokenRef.current) return;
+        setAnswer({ sig, status: 'unchecked', entry: null });
+      }, FILL_CHECK_LIMIT_MS);
+
+      api.checkFill(questionRef.current.payload).then(
+        (resp) => {
+          if (token !== tokenRef.current) return;
+          clearTimeout(limit);
+          if (typeof resp?.refuted !== 'boolean') {
+            setAnswer({ sig, status: 'unchecked', entry: null });
+          } else if (resp.refuted) {
+            setAnswer({ sig, status: 'dead', entry: resp.entry || null });
+          } else {
+            setAnswer({ sig, status: 'clear', entry: null });
+          }
+        },
+        () => {
+          if (token !== tokenRef.current) return;
+          clearTimeout(limit);
+          setAnswer({ sig, status: 'unchecked', entry: null });
+        }
+      );
+    }, FILL_CHECK_WAIT_MS);
+
+    return () => {
+      clearTimeout(wait);
+      clearTimeout(limit);
+    };
+  }, [sig]);
+
+  const current = sig !== null && answer && answer.sig === sig ? answer : null;
+  const entry = current ? current.entry : null;
+  const deadCells = useMemo(
+    () => (entry ? new Set(entry.cells.map(([r, c]) => `${r}-${c}`)) : NO_CELLS),
+    [entry]
+  );
+
+  let status = 'off';
+  if (sig !== null) status = current ? current.status : 'waiting';
+  return { status, entry, deadCells };
+}
+
+export default useFillCheck;

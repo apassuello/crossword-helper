@@ -285,6 +285,34 @@ describe('CrosswordGrid red (isBlocked) rendering', () => {
   });
 });
 
+// Milestone 2 core plan: the entry the live fill check found impossible is amber. It comes in
+// as a prop, never as a cell field: cell fields go into undo and the saved grid.
+describe('CrosswordGrid amber (deadCells) rendering', () => {
+  it('renders one amber rect per dead cell, in the warning colour', () => {
+    const { container } = render(<CrosswordGrid {...baseProps({ deadCells: new Set(['2-0', '2-1', '2-2']) })} />);
+    const amber = container.querySelectorAll('[data-dead-end="true"]');
+    expect(amber).toHaveLength(3);
+    expect(amber[0].getAttribute('fill')).toBe('var(--warn)');
+    expect(amber[0].getAttribute('pointer-events')).toBe('none');
+  });
+
+  it('renders none without the prop, and none on a black cell', () => {
+    const grid = createEmptyGrid(5);
+    grid[2][2] = { ...grid[2][2], isBlack: true };
+    expect(render(<CrosswordGrid {...baseProps()} />).container.querySelectorAll('[data-dead-end="true"]')).toHaveLength(0);
+    const { container } = render(<CrosswordGrid {...baseProps({ grid, deadCells: new Set(['2-2']) })} />);
+    expect(container.querySelectorAll('[data-dead-end="true"]')).toHaveLength(0);
+  });
+
+  it('amber and red can sit on the same cell: they answer different questions', () => {
+    const grid = createEmptyGrid(5);
+    grid[1][1] = { ...grid[1][1], isBlocked: true };
+    const { container } = render(<CrosswordGrid {...baseProps({ grid, deadCells: new Set(['1-1']) })} />);
+    expect(container.querySelectorAll('[data-blocked="true"]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-dead-end="true"]')).toHaveLength(1);
+  });
+});
+
 // Task 4.4 — D1 writer gate (novice-readiness spec 0.2.6 section 2.3).
 describe('dispatchGridKey while editingPaused', () => {
   const grid = createEmptyGrid(5);

@@ -364,6 +364,14 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
   font-family: var(--font-ui); font-size: 12px; color: var(--ink-3); line-height: 1.4;
 }
 
+/* The live fill check's line under the grid (milestone 2 core plan). It keeps its height
+   when empty, so the grid does not move as answers come and go. */
+.xw-fill-check {
+  margin: 6px 0 0; min-height: 1.4em; text-align: center;
+  font-family: var(--font-ui); font-size: 13px; color: var(--ink-3); line-height: 1.4;
+}
+.xw-fill-check[data-status="dead"] { color: var(--ink); border-bottom: 2px solid var(--warn); display: table; margin-left: auto; margin-right: auto; }
+
 /* Grid panel (novice-readiness spec 0.2.7 §3.2) */
 .xw-grid-panel-actions { display: flex; gap: 8px; padding: 10px 0 0; }
 .xw-grid-panel-actions .xw-ghost-btn[aria-pressed="true"] { background: var(--card); color: var(--ink); border-color: var(--ink-3); }

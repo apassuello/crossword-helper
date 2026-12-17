@@ -14,10 +14,10 @@
 // Prop reconciliation vs. the bundle's { tool, onTool, stats, symmetry,
 // onToggleSym, heatmap, onToggleHeatmap } (see plan Task 6 brief):
 //   - onSelectTool(id): renamed from the bundle's onTool.
-//   - viewToggles: { symmetry } replaces the bundle's separate
+//   - viewToggles: { symmetry, fillCheck } replaces the bundle's separate
 //     symmetry/heatmap props; onToggleView(which) replaces the bundle's two
 //     separate onToggleSym/onToggleHeatmap callbacks with a single handler
-//     and is only ever called with 'symmetry'.
+//     and is called with 'symmetry' or 'fillCheck'.
 //   - Dropped the bundle's dead per-tool `hint` field: keyboard letters
 //     (G/S/F/...) were defined but never rendered or wired to a shortcut.
 //   - stats: { total, black, blackPct, fillPct, words } — rendered verbatim.
@@ -117,6 +117,19 @@ export function ToolRail({ tool, onSelectTool, viewToggles, onToggleView, stats,
             <rect x="11" y="11" width="4" height="4" fill="currentColor" />
           </svg>
           <span>Symmetry</span>
+        </button>
+        {/* Milestone 2 core plan: the live fill check's switch, beside Symmetry. */}
+        <button
+          className={`xw-tool-btn xw-tool-btn-small ${viewToggles.fillCheck ? 'on' : ''}`}
+          aria-pressed={Boolean(viewToggles.fillCheck)}
+          title="After each edit, check whether the grid can still be filled"
+          onClick={() => onToggleView('fillCheck')}
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16">
+            <rect x="1.5" y="5.5" width="13" height="5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+            <rect x="6" y="5.5" width="4.5" height="5" fill="currentColor" />
+          </svg>
+          <span>Fill check</span>
         </button>
 
         <div className="xw-rail-section-label" style={{ marginTop: 14 }}>GRID</div>
