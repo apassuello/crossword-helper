@@ -26,7 +26,7 @@ version before milestone 2's core, so these steps come next. Task 2 of
 
 One session per step, tests first, one independent review at the end of step 3.
 
-**1. Say something, get an answer.** The thinnest chat that works from the input to the model's edge and back.
+**1. Say something, get an answer.** Built 2026-12-17. The thinnest chat that works from the input to the model's edge and back.
 - Backend: `GET /api/assistant/status`, `POST /api/assistant/turns` with its refusals, the loop without tools, the stream. <!-- docs-check: allow (this step creates them) -->
 - Screen: the buttons `Set` and `Assistant`; the sentence on what is sent to Anthropic; the conversation, the input, Send; one plain sentence per missing item when the assistant cannot run.
 - Also: the README's command that starts the app with the key; `requirements-assistant.txt` installed on the CI jobs for Python 3.10 and later; both routes in `docs/api/openapi.yaml`. The spec places that description in stage 3, but `backend/tests/test_openapi_contract.py` fails while a route has no entry.
@@ -57,12 +57,20 @@ runs, a second reader. They ship in this version if they are ready; no step wait
 - The conversation and the running turn live in a hook that `src/App.jsx` calls, since `ThemeWordsPanel` is unmounted when it closes. A change of `docEpoch` ends them: after the page has loaded it changes only on New grid, Open saved and import (Decision 36).
 - The stream is read with `fetch` in a new file of `src/api/`: `request` in `src/api/client.js` reads whole JSON answers only.
 
-## Settled by Task 4's record, and still open
+## Settled by step 1
+
+Claude's choices where the spec and this page left them open; none is the owner's ruling.
+- Effort `medium` and at most 16,000 tokens a reply, as in the recorded turn. Prompt caching is on, and marks the last block of each request.
+- The stand-in is a local server that speaks the API's stream, so the real SDK and a real connection are part of the tests. `scripts/assistant_stand_in.py` starts the app on it.
+- Stopping shuts the connection's socket down. Closing the SDK's stream from another thread was tried: the thread that reads it stays blocked.
+- A connection that drops ends the SDK's stream without an error, so a reply counts as ended only when its stop reason has arrived.
+- Every failure is one `error` event with the code `ASSISTANT_FAILED`; step 3 tells them apart. Until step 3 there is no Stop button, and a failed message is not put back in the input.
+- A stop before the API has begun to answer takes effect when it begins: until then there is no connection to shut down.
+
+## Settled by Task 4's record
 
 The record, `backend/tests/fixtures/assistant_turn.json`, gives the stand-in its shape: the events and their order, the two
-stop reasons seen, and what `usage` holds. Still open, for step 1 to choose: the effort level and the reply's length
-limit (the script's own were `medium` and 16,000 tokens), and prompt caching, since the input was most of the cost. The model answered with
-a Markdown table, so the prompt's line against Markdown is needed.
+stop reasons seen, and what `usage` holds. The model answered with a Markdown table, so the prompt has a line against Markdown.
 
 ## Defaults on screen, Claude's, shown to the owner with the plan he accepted
 
