@@ -1,8 +1,8 @@
 # The theme assistant's chat: backend and screen, first version (plan)
 
-**Draft 0.1** · Claude · 2026-12-17 · cut from [the theme-assistant spec](../specs/2026-12-13-theme-assistant-design.md)
+**Version 1.0** · Claude · 2026-12-17 · cut from [the theme-assistant spec](../specs/2026-12-13-theme-assistant-design.md)
 at 0.1.12 (sections 4 to 6) to the first version of its Decision 45. The spec decides; this page gives the order,
-the proofs and the waits. Not yet accepted by the owner.
+the proofs and the waits. Accepted by the owner on 2026-12-17 ("Yes", to "Do you accept this plan").
 
 **What he gets.** In the theme panel, beside the set, a chat. He types "what could pair with these two?", sees the
 reply arrive, sees each proposal as a row with its length and whether it pairs, checked by the command-line tool and
@@ -61,7 +61,7 @@ states with no tool result behind it.
 The shape of the stand-in; the order and names of the model's stream events; its stop reasons; what `usage` holds,
 hence what a turn costs; the effort level and the reply's length limit. No step fixes one of these before the record.
 
-## Defaults on screen, Claude's, taken unless the owner says otherwise
+## Defaults on screen, Claude's, shown to the owner with the plan he accepted
 
 The spec settles the rest of the screen, so there is no question for him here.
 - The panel opens on `Set`, as today.
