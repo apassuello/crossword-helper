@@ -20,6 +20,11 @@ MAX_TOOL_ROUNDS = 12
 
 KEEP_ALIVE_SECONDS = 2
 
+# The stop reasons that end a turn, by section 4.4's word for each; the rest are failures.
+STOPS = {"refusal": "declined", "max_tokens": "cut"}
+
+TOO_LONG = "The conversation is too long for the assistant. Start a new one."
+
 
 def open_client():
     """The one place a client of the Anthropic API is opened; tests put a stand-in here."""
@@ -80,7 +85,7 @@ class Turn:
             if not self._stopped.is_set():
                 # The type alone: the SDK's message may quote what was sent.
                 logger.error("Assistant turn failed: %s", type(error).__name__)
-            self._events.put(_failed())
+            self._events.put(_failed(_what_failed(error)))
 
     def _answer(self) -> Dict[str, Any]:
         """Run the turn; its last event."""
@@ -93,6 +98,10 @@ class Turn:
                 self._messages.append({"role": "assistant", "content": reply["content"]})
                 if reply["stop_reason"] == "end_turn":
                     return {"type": "done", "stop": "end", "conversation": self._messages}
+                if reply["stop_reason"] in STOPS:
+                    return {"type": "done", "stop": STOPS[reply["stop_reason"]]}
+                if reply["stop_reason"] == "model_context_window_exceeded":
+                    return _failed(TOO_LONG)
                 if reply["stop_reason"] != "tool_use":
                     return _failed()
                 if rounds == MAX_TOOL_ROUNDS:
@@ -150,5 +159,27 @@ class Turn:
         return results
 
 
-def _failed() -> Dict[str, Any]:
-    return {"type": "error", "code": "ASSISTANT_FAILED", "message": "The assistant could not finish its answer."}
+def _failed(message: str = "The assistant could not finish its answer.") -> Dict[str, Any]:
+    return {"type": "error", "code": "ASSISTANT_FAILED", "message": message}
+
+
+def _what_failed(error: Exception) -> str:
+    """Section 4.5: which kind of failure this is, for the constructor. Nothing the API or the SDK says is repeated."""
+    if isinstance(error, ImportError):
+        return _failed()["message"]  # the SDK itself is broken, and the next line would raise it again
+    import anthropic
+
+    if isinstance(error, anthropic.APIConnectionError):
+        return "There is no connection to Anthropic, or it was lost. Check your internet connection, then send again."
+    if not isinstance(error, anthropic.APIStatusError):
+        return _failed()["message"]
+    # An error in the middle of a reply comes with the answer's status, 200, so its type is read first.
+    status = error.status_code
+    if error.type in ("authentication_error", "permission_error") or status in (401, 403):
+        return "Anthropic rejected the API key. Check it, then start the app again with it."
+    if error.type == "rate_limit_error" or status == 429:
+        return "Anthropic answers that there were too many requests, or that your spending limit is reached. Try again later."
+    # A prompt that is too long has no code of its own, only this wording in the API's documentation.
+    if status == 413 or "prompt is too long" in (error.api_message or ""):
+        return TOO_LONG
+    return f"Anthropic could not answer ({f'status {status}' if status >= 400 else error.type or 'no reason given'})."
