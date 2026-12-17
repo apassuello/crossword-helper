@@ -20,7 +20,25 @@ the proxy, and a second stream open at the same time.
 
 ---
 
-### Task 4: one real turn against the API
+### Task 4: one real turn against the API (done)
+
+Run on 2026-12-17 on the owner's "Paid requests or any paid tests and approved" (19:19). The record is
+`backend/tests/fixtures/assistant_turn.json`; `scripts/assistant_probe.py` wrote it. It shows:
+- Every reply starts with a thinking block whose text is empty and whose signature is not. A sentence of text
+  comes before the tool requests, as an ordinary text block.
+- One reply can ask for several tools. A request's block starts with an empty input, which then arrives in
+  pieces; the SDK's stream helper gives it parsed when the block stops.
+- A reply that asks for tools stops with `tool_use`, the last one with `end_turn`. The stops of a declined
+  and of a cut reply were not seen.
+- The helper adds events of its own between the API's: `text`, `thinking`, `signature` and `input_json`.
+- Replies sent back as plain JSON, as the view will send them, were accepted.
+- `usage` holds the input, output, thinking and cache tokens of each request. The turn cost about $0.16, about four
+  fifths of it input: the two long search results went out with each of the three requests after them. The
+  script sets no prompt caching.
+
+Nothing in the record contradicts sections 4.4 to 4.6 of the spec. After the run one phrase of the script was
+corrected and the turn was not run again: the description of `theme_report` promised each entry's partner,
+which the report does not name.
 
 **Spec:** section 6, the second opening task; sections 4.5 and 4.6 for what a turn is and which tools it
 has; Decisions 14, 15, 33 and 41; rule 8 of section 4.1 (credentials).
@@ -32,9 +50,9 @@ list function, from Task 2). Python 3.10 or later. The owner's yes at the time: 
 **This is a probe with one kept result, not a feature.** No route, no loop module and no view is built here.
 
 **Files:**
-- Create: `requirements-assistant.txt` with the SDK, pinned to the release the worker installs <!-- docs-check: allow (this task creates it) -->
+- Create: `requirements-assistant.txt` with the SDK, pinned to the release the worker installs
 - Create: a script under `scripts/` that runs one turn and writes what it saw: for each request, the list of stream event types in order, and for each content block its type and the names of its fields, with every value of free text replaced by its length. No key, no header and no request id is written
-- Create: that record as a fixture under `backend/tests/fixtures/`, which the stand-in of the next tasks is built to; the one file this task adds under `backend/` <!-- docs-check: allow (this task creates it) -->
+- Create: that record as a fixture under `backend/tests/fixtures/`, which the stand-in of the next tasks is built to; the one file this task adds under `backend/`
 - Modify: `README.md`: the command that installs the assistant's package (Decision 16)
 
 **How it is run:**

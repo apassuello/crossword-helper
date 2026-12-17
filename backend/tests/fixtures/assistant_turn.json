@@ -1,0 +1,1768 @@
+{
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "max_tokens": 16000,
+ "requests": [
+  {
+   "events": [
+    "message_start",
+    "content_block_start.thinking",
+    "content_block_delta.thinking_delta",
+    "thinking",
+    "content_block_delta.signature_delta",
+    "signature",
+    "content_block_stop.thinking",
+    "content_block_start.text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_stop.text",
+    "content_block_start.tool_use",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_stop.tool_use",
+    "content_block_start.tool_use",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_stop.tool_use",
+    "content_block_start.tool_use",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_stop.tool_use",
+    "message_delta",
+    "message_stop"
+   ],
+   "first_of_each_event": {
+    "message_start": {
+     "message": {
+      "id": {
+       "text_length": 28
+      },
+      "container": null,
+      "content": [],
+      "diagnostics": null,
+      "model": "claude-opus-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": null,
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+       "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+       },
+       "cache_creation_input_tokens": 0,
+       "cache_read_input_tokens": 0,
+       "inference_geo": {
+        "text_length": 6
+       },
+       "input_tokens": 839,
+       "output_tokens": 8,
+       "service_tier": "standard",
+       "speed": {
+        "text_length": 8
+       }
+      }
+     },
+     "type": "message_start"
+    },
+    "content_block_start.thinking": {
+     "content_block": {
+      "signature": {
+       "text_length": 0
+      },
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking"
+     },
+     "index": 0,
+     "type": "content_block_start"
+    },
+    "content_block_delta.thinking_delta": {
+     "delta": {
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking_delta"
+     },
+     "index": 0,
+     "type": "content_block_delta"
+    },
+    "thinking": {
+     "type": "thinking",
+     "thinking": {
+      "text_length": 0
+     },
+     "snapshot": {
+      "text_length": 0
+     }
+    },
+    "content_block_delta.signature_delta": {
+     "delta": {
+      "signature": {
+       "text_length": 916
+      },
+      "type": "signature_delta"
+     },
+     "index": 0,
+     "type": "content_block_delta"
+    },
+    "signature": {
+     "type": "signature",
+     "signature": {
+      "text_length": 916
+     }
+    },
+    "content_block_stop.thinking": {
+     "index": 0,
+     "type": "content_block_stop",
+     "content_block": {
+      "signature": {
+       "text_length": 916
+      },
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking"
+     }
+    },
+    "content_block_start.text": {
+     "content_block": {
+      "text": {
+       "text_length": 0
+      },
+      "type": "text"
+     },
+     "index": 1,
+     "type": "content_block_start"
+    },
+    "content_block_delta.text_delta": {
+     "delta": {
+      "text": {
+       "text_length": 1
+      },
+      "type": "text_delta"
+     },
+     "index": 1,
+     "type": "content_block_delta"
+    },
+    "text": {
+     "type": "text",
+     "text": {
+      "text_length": 1
+     },
+     "snapshot": {
+      "text_length": 1
+     }
+    },
+    "content_block_stop.text": {
+     "index": 1,
+     "type": "content_block_stop",
+     "content_block": {
+      "text": {
+       "text_length": 93
+      },
+      "type": "text"
+     }
+    },
+    "content_block_start.tool_use": {
+     "content_block": {
+      "id": {
+       "text_length": 30
+      },
+      "caller": {
+       "type": "direct"
+      },
+      "input": {},
+      "name": "theme_report",
+      "type": "tool_use"
+     },
+     "index": 2,
+     "type": "content_block_start"
+    },
+    "content_block_delta.input_json_delta": {
+     "delta": {
+      "partial_json": {
+       "text_length": 0
+      },
+      "type": "input_json_delta"
+     },
+     "index": 2,
+     "type": "content_block_delta"
+    },
+    "input_json": {
+     "type": "input_json",
+     "partial_json": {
+      "text_length": 0
+     },
+     "snapshot": {}
+    },
+    "content_block_stop.tool_use": {
+     "index": 2,
+     "type": "content_block_stop",
+     "content_block": {
+      "id": {
+       "text_length": 30
+      },
+      "caller": {
+       "type": "direct"
+      },
+      "input": {
+       "candidates": []
+      },
+      "name": "theme_report",
+      "type": "tool_use"
+     }
+    },
+    "message_delta": {
+     "delta": {
+      "container": null,
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null
+     },
+     "type": "message_delta",
+     "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 839,
+      "output_tokens": 279,
+      "output_tokens_details": {
+       "thinking_tokens": 20
+      }
+     }
+    },
+    "message_stop": {
+     "type": "message_stop",
+     "message": {
+      "id": {
+       "text_length": 28
+      },
+      "container": null,
+      "content": [
+       {
+        "signature": {
+         "text_length": 916
+        },
+        "thinking": {
+         "text_length": 0
+        },
+        "type": "thinking"
+       },
+       {
+        "text": {
+         "text_length": 93
+        },
+        "type": "text"
+       },
+       {
+        "id": {
+         "text_length": 30
+        },
+        "caller": {
+         "type": "direct"
+        },
+        "input": {
+         "candidates": []
+        },
+        "name": "theme_report",
+        "type": "tool_use"
+       },
+       {
+        "id": {
+         "text_length": 30
+        },
+        "caller": {
+         "type": "direct"
+        },
+        "input": {
+         "word": {
+          "text_length": 4
+         },
+         "at": {
+          "text_length": 3
+         },
+         "lengths": []
+        },
+        "name": "theme_find",
+        "type": "tool_use"
+       },
+       {
+        "id": {
+         "text_length": 30
+        },
+        "caller": {
+         "type": "direct"
+        },
+        "input": {
+         "word": {
+          "text_length": 3
+         },
+         "at": {
+          "text_length": 3
+         },
+         "lengths": []
+        },
+        "name": "theme_find",
+        "type": "tool_use"
+       }
+      ],
+      "diagnostics": null,
+      "model": "claude-opus-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+       "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+       },
+       "cache_creation_input_tokens": 0,
+       "cache_read_input_tokens": 0,
+       "inference_geo": {
+        "text_length": 6
+       },
+       "input_tokens": 839,
+       "output_tokens": 279,
+       "output_tokens_details": {
+        "thinking_tokens": 20
+       },
+       "service_tier": "standard",
+       "speed": {
+        "text_length": 8
+       }
+      }
+     }
+    }
+   },
+   "blocks": [
+    {
+     "type": "thinking",
+     "fields": [
+      "signature",
+      "thinking",
+      "type"
+     ]
+    },
+    {
+     "type": "text",
+     "fields": [
+      "text",
+      "type"
+     ]
+    },
+    {
+     "type": "tool_use",
+     "fields": [
+      "caller",
+      "id",
+      "input",
+      "name",
+      "type"
+     ]
+    },
+    {
+     "type": "tool_use",
+     "fields": [
+      "caller",
+      "id",
+      "input",
+      "name",
+      "type"
+     ]
+    },
+    {
+     "type": "tool_use",
+     "fields": [
+      "caller",
+      "id",
+      "input",
+      "name",
+      "type"
+     ]
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": {
+     "text_length": 6
+    },
+    "input_tokens": 839,
+    "output_tokens": 279,
+    "output_tokens_details": {
+     "thinking_tokens": 20
+    },
+    "service_tier": "standard",
+    "speed": {
+     "text_length": 8
+    }
+   }
+  },
+  {
+   "events": [
+    "message_start",
+    "content_block_start.thinking",
+    "content_block_delta.thinking_delta",
+    "thinking",
+    "content_block_delta.signature_delta",
+    "signature",
+    "content_block_stop.thinking",
+    "content_block_start.text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_stop.text",
+    "content_block_start.tool_use",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_stop.tool_use",
+    "message_delta",
+    "message_stop"
+   ],
+   "first_of_each_event": {
+    "message_start": {
+     "message": {
+      "id": {
+       "text_length": 28
+      },
+      "container": null,
+      "content": [],
+      "diagnostics": null,
+      "model": "claude-opus-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": null,
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+       "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+       },
+       "cache_creation_input_tokens": 0,
+       "cache_read_input_tokens": 0,
+       "inference_geo": {
+        "text_length": 6
+       },
+       "input_tokens": 9803,
+       "output_tokens": 6,
+       "service_tier": "standard",
+       "speed": {
+        "text_length": 8
+       }
+      }
+     },
+     "type": "message_start"
+    },
+    "content_block_start.thinking": {
+     "content_block": {
+      "signature": {
+       "text_length": 0
+      },
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking"
+     },
+     "index": 0,
+     "type": "content_block_start"
+    },
+    "content_block_delta.thinking_delta": {
+     "delta": {
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking_delta"
+     },
+     "index": 0,
+     "type": "content_block_delta"
+    },
+    "thinking": {
+     "type": "thinking",
+     "thinking": {
+      "text_length": 0
+     },
+     "snapshot": {
+      "text_length": 0
+     }
+    },
+    "content_block_delta.signature_delta": {
+     "delta": {
+      "signature": {
+       "text_length": 1472
+      },
+      "type": "signature_delta"
+     },
+     "index": 0,
+     "type": "content_block_delta"
+    },
+    "signature": {
+     "type": "signature",
+     "signature": {
+      "text_length": 1472
+     }
+    },
+    "content_block_stop.thinking": {
+     "index": 0,
+     "type": "content_block_stop",
+     "content_block": {
+      "signature": {
+       "text_length": 1472
+      },
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking"
+     }
+    },
+    "content_block_start.text": {
+     "content_block": {
+      "text": {
+       "text_length": 0
+      },
+      "type": "text"
+     },
+     "index": 1,
+     "type": "content_block_start"
+    },
+    "content_block_delta.text_delta": {
+     "delta": {
+      "text": {
+       "text_length": 12
+      },
+      "type": "text_delta"
+     },
+     "index": 1,
+     "type": "content_block_delta"
+    },
+    "text": {
+     "type": "text",
+     "text": {
+      "text_length": 12
+     },
+     "snapshot": {
+      "text_length": 12
+     }
+    },
+    "content_block_stop.text": {
+     "index": 1,
+     "type": "content_block_stop",
+     "content_block": {
+      "text": {
+       "text_length": 166
+      },
+      "type": "text"
+     }
+    },
+    "content_block_start.tool_use": {
+     "content_block": {
+      "id": {
+       "text_length": 30
+      },
+      "caller": {
+       "type": "direct"
+      },
+      "input": {},
+      "name": "theme_report",
+      "type": "tool_use"
+     },
+     "index": 2,
+     "type": "content_block_start"
+    },
+    "content_block_delta.input_json_delta": {
+     "delta": {
+      "partial_json": {
+       "text_length": 0
+      },
+      "type": "input_json_delta"
+     },
+     "index": 2,
+     "type": "content_block_delta"
+    },
+    "input_json": {
+     "type": "input_json",
+     "partial_json": {
+      "text_length": 0
+     },
+     "snapshot": {}
+    },
+    "content_block_stop.tool_use": {
+     "index": 2,
+     "type": "content_block_stop",
+     "content_block": {
+      "id": {
+       "text_length": 30
+      },
+      "caller": {
+       "type": "direct"
+      },
+      "input": {
+       "candidates": [
+        {
+         "text_length": 13
+        },
+        {
+         "text_length": 10
+        },
+        {
+         "text_length": 10
+        },
+        {
+         "text_length": 14
+        },
+        {
+         "text_length": 10
+        }
+       ]
+      },
+      "name": "theme_report",
+      "type": "tool_use"
+     }
+    },
+    "message_delta": {
+     "delta": {
+      "container": null,
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null
+     },
+     "type": "message_delta",
+     "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 9803,
+      "output_tokens": 423,
+      "output_tokens_details": {
+       "thinking_tokens": 256
+      }
+     }
+    },
+    "message_stop": {
+     "type": "message_stop",
+     "message": {
+      "id": {
+       "text_length": 28
+      },
+      "container": null,
+      "content": [
+       {
+        "signature": {
+         "text_length": 1472
+        },
+        "thinking": {
+         "text_length": 0
+        },
+        "type": "thinking"
+       },
+       {
+        "text": {
+         "text_length": 166
+        },
+        "type": "text"
+       },
+       {
+        "id": {
+         "text_length": 30
+        },
+        "caller": {
+         "type": "direct"
+        },
+        "input": {
+         "candidates": [
+          {
+           "text_length": 13
+          },
+          {
+           "text_length": 10
+          },
+          {
+           "text_length": 10
+          },
+          {
+           "text_length": 14
+          },
+          {
+           "text_length": 10
+          }
+         ]
+        },
+        "name": "theme_report",
+        "type": "tool_use"
+       }
+      ],
+      "diagnostics": null,
+      "model": "claude-opus-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+       "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+       },
+       "cache_creation_input_tokens": 0,
+       "cache_read_input_tokens": 0,
+       "inference_geo": {
+        "text_length": 6
+       },
+       "input_tokens": 9803,
+       "output_tokens": 423,
+       "output_tokens_details": {
+        "thinking_tokens": 256
+       },
+       "service_tier": "standard",
+       "speed": {
+        "text_length": 8
+       }
+      }
+     }
+    }
+   },
+   "blocks": [
+    {
+     "type": "thinking",
+     "fields": [
+      "signature",
+      "thinking",
+      "type"
+     ]
+    },
+    {
+     "type": "text",
+     "fields": [
+      "text",
+      "type"
+     ]
+    },
+    {
+     "type": "tool_use",
+     "fields": [
+      "caller",
+      "id",
+      "input",
+      "name",
+      "type"
+     ]
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": {
+     "text_length": 6
+    },
+    "input_tokens": 9803,
+    "output_tokens": 423,
+    "output_tokens_details": {
+     "thinking_tokens": 256
+    },
+    "service_tier": "standard",
+    "speed": {
+     "text_length": 8
+    }
+   }
+  },
+  {
+   "events": [
+    "message_start",
+    "content_block_start.thinking",
+    "content_block_delta.thinking_delta",
+    "thinking",
+    "content_block_delta.signature_delta",
+    "signature",
+    "content_block_stop.thinking",
+    "content_block_start.text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_stop.text",
+    "content_block_start.tool_use",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_stop.tool_use",
+    "content_block_start.tool_use",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_stop.tool_use",
+    "content_block_start.tool_use",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_delta.input_json_delta",
+    "input_json",
+    "content_block_stop.tool_use",
+    "message_delta",
+    "message_stop"
+   ],
+   "first_of_each_event": {
+    "message_start": {
+     "message": {
+      "id": {
+       "text_length": 28
+      },
+      "container": null,
+      "content": [],
+      "diagnostics": null,
+      "model": "claude-opus-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": null,
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+       "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+       },
+       "cache_creation_input_tokens": 0,
+       "cache_read_input_tokens": 0,
+       "inference_geo": {
+        "text_length": 6
+       },
+       "input_tokens": 10793,
+       "output_tokens": 2,
+       "service_tier": "standard",
+       "speed": {
+        "text_length": 8
+       }
+      }
+     },
+     "type": "message_start"
+    },
+    "content_block_start.thinking": {
+     "content_block": {
+      "signature": {
+       "text_length": 0
+      },
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking"
+     },
+     "index": 0,
+     "type": "content_block_start"
+    },
+    "content_block_delta.thinking_delta": {
+     "delta": {
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking_delta"
+     },
+     "index": 0,
+     "type": "content_block_delta"
+    },
+    "thinking": {
+     "type": "thinking",
+     "thinking": {
+      "text_length": 0
+     },
+     "snapshot": {
+      "text_length": 0
+     }
+    },
+    "content_block_delta.signature_delta": {
+     "delta": {
+      "signature": {
+       "text_length": 1384
+      },
+      "type": "signature_delta"
+     },
+     "index": 0,
+     "type": "content_block_delta"
+    },
+    "signature": {
+     "type": "signature",
+     "signature": {
+      "text_length": 1384
+     }
+    },
+    "content_block_stop.thinking": {
+     "index": 0,
+     "type": "content_block_stop",
+     "content_block": {
+      "signature": {
+       "text_length": 1384
+      },
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking"
+     }
+    },
+    "content_block_start.text": {
+     "content_block": {
+      "text": {
+       "text_length": 0
+      },
+      "type": "text"
+     },
+     "index": 1,
+     "type": "content_block_start"
+    },
+    "content_block_delta.text_delta": {
+     "delta": {
+      "text": {
+       "text_length": 8
+      },
+      "type": "text_delta"
+     },
+     "index": 1,
+     "type": "content_block_delta"
+    },
+    "text": {
+     "type": "text",
+     "text": {
+      "text_length": 8
+     },
+     "snapshot": {
+      "text_length": 8
+     }
+    },
+    "content_block_stop.text": {
+     "index": 1,
+     "type": "content_block_stop",
+     "content_block": {
+      "text": {
+       "text_length": 124
+      },
+      "type": "text"
+     }
+    },
+    "content_block_start.tool_use": {
+     "content_block": {
+      "id": {
+       "text_length": 30
+      },
+      "caller": {
+       "type": "direct"
+      },
+      "input": {},
+      "name": "theme_find",
+      "type": "tool_use"
+     },
+     "index": 2,
+     "type": "content_block_start"
+    },
+    "content_block_delta.input_json_delta": {
+     "delta": {
+      "partial_json": {
+       "text_length": 0
+      },
+      "type": "input_json_delta"
+     },
+     "index": 2,
+     "type": "content_block_delta"
+    },
+    "input_json": {
+     "type": "input_json",
+     "partial_json": {
+      "text_length": 0
+     },
+     "snapshot": {}
+    },
+    "content_block_stop.tool_use": {
+     "index": 2,
+     "type": "content_block_stop",
+     "content_block": {
+      "id": {
+       "text_length": 30
+      },
+      "caller": {
+       "type": "direct"
+      },
+      "input": {
+       "word": {
+        "text_length": 13
+       },
+       "at": {
+        "text_length": 3
+       },
+       "lengths": [
+        12
+       ]
+      },
+      "name": "theme_find",
+      "type": "tool_use"
+     }
+    },
+    "message_delta": {
+     "delta": {
+      "container": null,
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null
+     },
+     "type": "message_delta",
+     "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 10793,
+      "output_tokens": 389,
+      "output_tokens_details": {
+       "thinking_tokens": 98
+      }
+     }
+    },
+    "message_stop": {
+     "type": "message_stop",
+     "message": {
+      "id": {
+       "text_length": 28
+      },
+      "container": null,
+      "content": [
+       {
+        "signature": {
+         "text_length": 1384
+        },
+        "thinking": {
+         "text_length": 0
+        },
+        "type": "thinking"
+       },
+       {
+        "text": {
+         "text_length": 124
+        },
+        "type": "text"
+       },
+       {
+        "id": {
+         "text_length": 30
+        },
+        "caller": {
+         "type": "direct"
+        },
+        "input": {
+         "word": {
+          "text_length": 13
+         },
+         "at": {
+          "text_length": 3
+         },
+         "lengths": [
+          12
+         ]
+        },
+        "name": "theme_find",
+        "type": "tool_use"
+       },
+       {
+        "id": {
+         "text_length": 30
+        },
+        "caller": {
+         "type": "direct"
+        },
+        "input": {
+         "word": {
+          "text_length": 10
+         },
+         "at": {
+          "text_length": 3
+         },
+         "lengths": [
+          9
+         ]
+        },
+        "name": "theme_find",
+        "type": "tool_use"
+       },
+       {
+        "id": {
+         "text_length": 30
+        },
+        "caller": {
+         "type": "direct"
+        },
+        "input": {
+         "candidates": [
+          {
+           "text_length": 13
+          },
+          {
+           "text_length": 10
+          }
+         ]
+        },
+        "name": "theme_report",
+        "type": "tool_use"
+       }
+      ],
+      "diagnostics": null,
+      "model": "claude-opus-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+       "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+       },
+       "cache_creation_input_tokens": 0,
+       "cache_read_input_tokens": 0,
+       "inference_geo": {
+        "text_length": 6
+       },
+       "input_tokens": 10793,
+       "output_tokens": 389,
+       "output_tokens_details": {
+        "thinking_tokens": 98
+       },
+       "service_tier": "standard",
+       "speed": {
+        "text_length": 8
+       }
+      }
+     }
+    }
+   },
+   "blocks": [
+    {
+     "type": "thinking",
+     "fields": [
+      "signature",
+      "thinking",
+      "type"
+     ]
+    },
+    {
+     "type": "text",
+     "fields": [
+      "text",
+      "type"
+     ]
+    },
+    {
+     "type": "tool_use",
+     "fields": [
+      "caller",
+      "id",
+      "input",
+      "name",
+      "type"
+     ]
+    },
+    {
+     "type": "tool_use",
+     "fields": [
+      "caller",
+      "id",
+      "input",
+      "name",
+      "type"
+     ]
+    },
+    {
+     "type": "tool_use",
+     "fields": [
+      "caller",
+      "id",
+      "input",
+      "name",
+      "type"
+     ]
+    }
+   ],
+   "stop_reason": "tool_use",
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": {
+     "text_length": 6
+    },
+    "input_tokens": 10793,
+    "output_tokens": 389,
+    "output_tokens_details": {
+     "thinking_tokens": 98
+    },
+    "service_tier": "standard",
+    "speed": {
+     "text_length": 8
+    }
+   }
+  },
+  {
+   "events": [
+    "message_start",
+    "content_block_start.thinking",
+    "content_block_delta.thinking_delta",
+    "thinking",
+    "content_block_delta.signature_delta",
+    "signature",
+    "content_block_stop.thinking",
+    "content_block_start.text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_delta.text_delta",
+    "text",
+    "content_block_stop.text",
+    "message_delta",
+    "message_stop"
+   ],
+   "first_of_each_event": {
+    "message_start": {
+     "message": {
+      "id": {
+       "text_length": 28
+      },
+      "container": null,
+      "content": [],
+      "diagnostics": null,
+      "model": "claude-opus-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": null,
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+       "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+       },
+       "cache_creation_input_tokens": 0,
+       "cache_read_input_tokens": 0,
+       "inference_geo": {
+        "text_length": 6
+       },
+       "input_tokens": 11925,
+       "output_tokens": 3,
+       "service_tier": "standard",
+       "speed": {
+        "text_length": 8
+       }
+      }
+     },
+     "type": "message_start"
+    },
+    "content_block_start.thinking": {
+     "content_block": {
+      "signature": {
+       "text_length": 0
+      },
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking"
+     },
+     "index": 0,
+     "type": "content_block_start"
+    },
+    "content_block_delta.thinking_delta": {
+     "delta": {
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking_delta"
+     },
+     "index": 0,
+     "type": "content_block_delta"
+    },
+    "thinking": {
+     "type": "thinking",
+     "thinking": {
+      "text_length": 0
+     },
+     "snapshot": {
+      "text_length": 0
+     }
+    },
+    "content_block_delta.signature_delta": {
+     "delta": {
+      "signature": {
+       "text_length": 1120
+      },
+      "type": "signature_delta"
+     },
+     "index": 0,
+     "type": "content_block_delta"
+    },
+    "signature": {
+     "type": "signature",
+     "signature": {
+      "text_length": 1120
+     }
+    },
+    "content_block_stop.thinking": {
+     "index": 0,
+     "type": "content_block_stop",
+     "content_block": {
+      "signature": {
+       "text_length": 1120
+      },
+      "thinking": {
+       "text_length": 0
+      },
+      "type": "thinking"
+     }
+    },
+    "content_block_start.text": {
+     "content_block": {
+      "text": {
+       "text_length": 0
+      },
+      "type": "text"
+     },
+     "index": 1,
+     "type": "content_block_start"
+    },
+    "content_block_delta.text_delta": {
+     "delta": {
+      "text": {
+       "text_length": 3
+      },
+      "type": "text_delta"
+     },
+     "index": 1,
+     "type": "content_block_delta"
+    },
+    "text": {
+     "type": "text",
+     "text": {
+      "text_length": 3
+     },
+     "snapshot": {
+      "text_length": 3
+     }
+    },
+    "content_block_stop.text": {
+     "index": 1,
+     "type": "content_block_stop",
+     "content_block": {
+      "text": {
+       "text_length": 1129
+      },
+      "type": "text"
+     }
+    },
+    "message_delta": {
+     "delta": {
+      "container": null,
+      "stop_details": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null
+     },
+     "type": "message_delta",
+     "usage": {
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "input_tokens": 11925,
+      "output_tokens": 457,
+      "output_tokens_details": {
+       "thinking_tokens": 28
+      }
+     }
+    },
+    "message_stop": {
+     "type": "message_stop",
+     "message": {
+      "id": {
+       "text_length": 28
+      },
+      "container": null,
+      "content": [
+       {
+        "signature": {
+         "text_length": 1120
+        },
+        "thinking": {
+         "text_length": 0
+        },
+        "type": "thinking"
+       },
+       {
+        "text": {
+         "text_length": 1129
+        },
+        "type": "text"
+       }
+      ],
+      "diagnostics": null,
+      "model": "claude-opus-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+       "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+       },
+       "cache_creation_input_tokens": 0,
+       "cache_read_input_tokens": 0,
+       "inference_geo": {
+        "text_length": 6
+       },
+       "input_tokens": 11925,
+       "output_tokens": 457,
+       "output_tokens_details": {
+        "thinking_tokens": 28
+       },
+       "service_tier": "standard",
+       "speed": {
+        "text_length": 8
+       }
+      }
+     }
+    }
+   },
+   "blocks": [
+    {
+     "type": "thinking",
+     "fields": [
+      "signature",
+      "thinking",
+      "type"
+     ]
+    },
+    {
+     "type": "text",
+     "fields": [
+      "text",
+      "type"
+     ]
+    }
+   ],
+   "stop_reason": "end_turn",
+   "usage": {
+    "cache_creation": {
+     "ephemeral_1h_input_tokens": 0,
+     "ephemeral_5m_input_tokens": 0
+    },
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "inference_geo": {
+     "text_length": 6
+    },
+    "input_tokens": 11925,
+    "output_tokens": 457,
+    "output_tokens_details": {
+     "thinking_tokens": 28
+    },
+    "service_tier": "standard",
+    "speed": {
+     "text_length": 8
+    }
+   }
+  }
+ ]
+}
