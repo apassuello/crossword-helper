@@ -79,6 +79,13 @@ describe('sendAssistantTurn', () => {
     await expect(sendAssistantTurn({}, vi.fn())).rejects.toMatchObject({ code: 'CUT_OFF' });
   });
 
+  it('gives the signal to the request, so that aborting it ends the turn', async () => {
+    const fetched = answerWith(`data: ${JSON.stringify(DONE)}\n\n`);
+    const { signal } = new AbortController();
+    await sendAssistantTurn({}, vi.fn(), signal);
+    expect(fetched.mock.calls[0][1].signal).toBe(signal);
+  });
+
   it('throws NETWORK when the backend cannot be reached', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('refused'));
     await expect(sendAssistantTurn({}, vi.fn())).rejects.toMatchObject({ status: 0, code: 'NETWORK' });
