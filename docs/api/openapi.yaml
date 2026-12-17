@@ -1097,6 +1097,54 @@ paths:
               schema:
                 $ref: '#/components/schemas/AssistantStatus'
 
+  /assistant/turns:
+    post:
+      tags:
+        - Theme Assistant
+      summary: One turn of the theme assistant's chat
+      description: |
+        Sends the conversation, the new message, the grid size and the theme set
+        to Anthropic and streams the reply (theme-assistant spec, sections 4.3
+        and 4.4). Each turn is billed to the server's `ANTHROPIC_API_KEY`.
+
+        The answer is a stream of unnamed `data: <json>` lines, with a comment
+        line every 2 seconds while there is nothing to send. `done` or `error`
+        is the last event; a stream that ends with neither was cut off. Ending
+        the request stops the turn. The server keeps no conversation: send back
+        the `conversation` of the last `done`, unchanged.
+      operationId: assistantTurn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantTurnRequest'
+      responses:
+        '200':
+          description: The turn's events, as they happen
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/AssistantEvent'
+        '400':
+          description: |
+            Bad request, before any call to Anthropic: `INVALID_REQUEST` when the
+            body is not as described, `NO_WORDLIST` for an empty `wordlists`,
+            `UNKNOWN_WORDLIST` with `details.unknown_wordlists`; plus the
+            content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: |
+            The assistant cannot run. Code `ASSISTANT_UNAVAILABLE`, with
+            `details.missing` as `/assistant/status` gives it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   # ============================================================================
   # Pause/Resume
   # ============================================================================
@@ -2393,6 +2441,58 @@ components:
                 type: string
               label:
                 type: string
+
+    AssistantTurnRequest:
+      type: object
+      required: [message, size, theme]
+      properties:
+        conversation:
+          type: array
+          description: The `conversation` of the last turn that ended with `end`; absent to start one
+          items:
+            type: object
+        message:
+          type: string
+          description: The constructor's message, not blank
+        size:
+          type: integer
+          description: The grid's size
+        theme:
+          type: object
+          description: The current theme set, as `/theme/report` takes it; it may be empty
+        wordlists:
+          type: array
+          description: Names of the lists to search
+          default: [comprehensive]
+          items:
+            type: string
+
+    AssistantEvent:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [text, done, error]
+        text:
+          type: string
+          description: For `text`, the next piece of the reply
+        stop:
+          type: string
+          enum: [end]
+          description: For `done`, how the turn ended
+        conversation:
+          type: array
+          description: For `done`, the conversation with this turn added
+          items:
+            type: object
+        code:
+          type: string
+          enum: [ASSISTANT_FAILED]
+          description: For `error`
+        message:
+          type: string
+          description: For `error`, plain words for the constructor
 
     ThemeFindRequest:
       type: object

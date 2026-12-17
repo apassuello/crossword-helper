@@ -1,8 +1,12 @@
 """Theme assistant API routes (theme-assistant spec, sections 4.2 to 4.4)."""
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, Response, jsonify
 
+from backend.api.errors import handle_error
+from backend.api.grid_file_routes import _json_body
 from backend.assistant.availability import missing_items
+from backend.assistant.loop import Turn
+from backend.core.wordlist_resolver import theme_search_lists
 
 assistant_api = Blueprint("assistant", __name__)
 
@@ -13,3 +17,60 @@ def assistant_status():
     missing = missing_items()
     # Decision 45: the preset commands come after the first version.
     return jsonify({"available": not missing, "missing": missing, "commands": []}), 200
+
+
+@assistant_api.route("/assistant/turns", methods=["POST"])
+def assistant_turn():
+    """POST /api/assistant/turns - one turn of the chat, its events streamed as they happen.
+
+    Section 4.3. A refusal is an ordinary JSON answer, the first that applies; once the stream has
+    begun a failure is its last event.
+    """
+    missing = missing_items()
+    if missing:
+        return handle_error("ASSISTANT_UNAVAILABLE", "The theme assistant cannot run", 503, details={"missing": missing})
+
+    data = _json_body()
+    if isinstance(data, tuple):
+        return data
+
+    problem = _problem(data)
+    if problem:
+        return handle_error("INVALID_REQUEST", problem, 400)
+    names = data.get("wordlists", ["comprehensive"])
+    if not names:
+        return handle_error("NO_WORDLIST", "No word list is selected: select at least one", 400)
+    _, unknown = theme_search_lists(names)
+    if unknown:
+        return handle_error(
+            "UNKNOWN_WORDLIST",
+            f"Unknown wordlist(s): {', '.join(unknown)}",
+            400,
+            details={"unknown_wordlists": unknown},
+        )
+
+    turn = Turn(data.get("conversation", []), data["message"], data["size"], data["theme"])
+    return Response(
+        turn.stream(),
+        mimetype="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+def _problem(data):
+    """What in a turn's body is not as section 4.3 describes it, or None."""
+    if "command" in data:
+        return "'command' names no command: there are none yet"
+    message = data.get("message")
+    if not isinstance(message, str) or not message.strip():
+        return "'message' must be a text that is not empty"
+    if not isinstance(data.get("size"), int) or isinstance(data["size"], bool):
+        return "'size' must be a whole number"
+    if not isinstance(data.get("theme"), dict):
+        return "'theme' must be an object"
+    if not isinstance(data.get("conversation", []), list):
+        return "'conversation' must be an array"
+    names = data.get("wordlists", [])
+    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+        return "'wordlists' must be an array of list names"
+    return None
