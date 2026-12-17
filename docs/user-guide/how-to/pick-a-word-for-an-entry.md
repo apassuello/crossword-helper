@@ -58,7 +58,6 @@ The entry holds the word, and the line reads `This entry is full. Clear it to se
 - `Not every word below was checked.` appears when the trials took more than about four seconds. The last
   words of the list fit the entry but were not tried.
 - The first list after ticking a large word list is slower, because the word list is prepared and saved.
-- Reloading the page ticks the shipped word list again. Tick yours before you go on.
 
 ## Next Steps
 
