@@ -52,11 +52,18 @@ behaviour. wiped_slots cannot name the entry to show -- an empty mask
 cascades through every crossing (propagator._refine: "that cascade is
 exactly the point"), so once the proof fires it lists the whole connected
 part of the grid. first_emptied is the entry whose mask reached zero first.
+
+take_back (same plan, "Words to take back") names the placed words whose
+removal alone lifts the proof. It is one more propagate per placed word, so
+it stops at a number found or at a time on the clock, never at a count of
+trials: how long a trial takes depends on the list.
 """
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
+from typing import Callable
 
 import numpy as np
 
@@ -243,3 +250,72 @@ def _first_emptied(
             return revision.slot
         masks[revision.slot] = mask
     raise RuntimeError("propagate wiped a slot that replaying its revisions does not empty")
+
+
+@dataclass(frozen=True)  # tuples and a bool only: no array, so decision 16 does not apply
+class TakeBack:
+    slots: tuple[int, ...]  # placed words whose removal alone lifts the proof, nearest the dead entry first
+    timed_out: bool  # True: the clock stopped the search before every placed word was tried
+
+
+def take_back(
+    model: SlotModel,
+    index: LetterBitsetIndex,
+    fixed: tuple[str, ...],
+    dead: int,
+    min_score: MinScore = 0,
+    *,
+    limit: int = 3,
+    budget_seconds: float = 2.0,
+    clock: Callable[[], float] = time.monotonic,
+) -> TakeBack:
+    """
+    The placed words whose removal alone lifts the proof, for a grid check_fill
+    refuted with first_emptied == dead.
+
+    A placed word is a fixed slot: every cell lettered. Taking it back clears
+    the cells no other fixed slot holds and keeps the rest, so the words that
+    cross it stay whole. That is what the user means by taking a word back,
+    and it matters for the answer: a finished entry is never judged, but
+    with one letter cleared it is half typed and can be dead on its own. A
+    word with no cell of its own is not tried -- clearing nothing changes
+    nothing.
+
+    "Lifts the proof" is propagate wiping nothing on the grid without the
+    word: the whole proof, not only the dead entry. Where two dead ends are
+    independent no single word lifts it, and none is named until one of the
+    two is gone.
+
+    Words are tried nearest the dead entry first (the least distance between
+    a cell of the word and a cell of the entry, counted in cells along rows
+    and columns; then slot id), because the three named should be the ones in
+    view. The search stops at `limit` found. It also stops, with
+    timed_out=True, when `budget_seconds` have passed on `clock` and a word
+    is still untried: the clock is read before each trial, so a slow list
+    costs at most one trial beyond the budget.
+    """
+    size = model.size
+    placed = [slot for slot in model.slots if "?" not in pattern(model, slot.id, fixed)]
+    placed_ids = {slot.id for slot in placed}
+    dead_cells = model.slots[dead].cells
+
+    def distance(slot) -> int:
+        return min(abs(a // size - b // size) + abs(a % size - b % size) for a in slot.cells for b in dead_cells)
+
+    found: list[int] = []
+    start = clock()
+    for slot in sorted(placed, key=lambda slot: (distance(slot), slot.id)):
+        other = model.cell_down if slot.direction == "across" else model.cell_across
+        own_cells = [cell for cell in slot.cells if other[cell] not in placed_ids]
+        if not own_cells:
+            continue
+        if clock() - start >= budget_seconds:
+            return TakeBack(slots=tuple(found), timed_out=True)
+        without = list(fixed)
+        for cell in own_cells:
+            without[cell] = ""
+        if not propagate(model, index, tuple(without), min_score=min_score).wiped:
+            found.append(slot.id)
+            if len(found) == limit:
+                break
+    return TakeBack(slots=tuple(found), timed_out=False)
