@@ -1,0 +1,87 @@
+.assistant-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  line-height: 1.45;
+
+  > .assistant-note {
+    margin: 16px 20px 0;
+  }
+
+  > .assistant-button {
+    align-self: flex-start;
+    margin: 12px 20px;
+  }
+}
+
+.assistant-conversation {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+}
+
+.assistant-turn {
+  margin-bottom: 20px;
+
+  p {
+    margin: 0 0 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.assistant-message {
+  margin-left: 40px !important;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--paper-2);
+}
+
+.assistant-note {
+  color: var(--ink-3);
+}
+
+.assistant-failure {
+  color: var(--danger);
+}
+
+.assistant-input {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--card-edge);
+
+  textarea {
+    flex: 1;
+    min-width: 0;
+    resize: vertical;
+    padding: 8px 10px;
+    border: 1px solid var(--card-edge);
+    border-radius: 6px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+  }
+}
+
+.assistant-button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

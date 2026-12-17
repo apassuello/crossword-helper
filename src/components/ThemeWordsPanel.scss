@@ -56,6 +56,28 @@
     }
   }
 
+  .theme-views {
+    display: flex;
+    gap: 8px;
+    padding: 10px 20px;
+    border-bottom: 1px solid #e0e0e0;
+
+    button {
+      padding: 6px 14px;
+      border: 1px solid #c8c8d4;
+      border-radius: 6px;
+      background: white;
+      color: #333;
+      cursor: pointer;
+
+      &[aria-pressed='true'] {
+        background: #667eea;
+        border-color: #667eea;
+        color: white;
+      }
+    }
+  }
+
   .panel-content {
     flex: 1;
     overflow-y: auto;

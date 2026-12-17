@@ -1,10 +1,11 @@
 /**
- * API client — the ONLY module allowed to call fetch / EventSource.
+ * API client. Only this folder may call fetch / EventSource: this module, and assistant.js for the
+ * one answer that is a stream.
  * Every function corresponds to a real backend endpoint (see the plan's
  * "Authoritative endpoint contracts" table). Each returns parsed JSON or
  * throws `ApiError{status, code, message, details}`.
  *
- * All URL literals and payload shapes live here and nowhere else.
+ * All URL literals and payload shapes live in this folder and nowhere else.
  */
 
 export class ApiError extends Error {
@@ -18,7 +19,7 @@ export class ApiError extends Error {
 }
 
 /** Drop keys whose value is `undefined` so optional fields aren't serialized. */
-function clean(obj) {
+export function clean(obj) {
   const out = {};
   for (const [k, v] of Object.entries(obj)) {
     if (v !== undefined) out[k] = v;
@@ -27,7 +28,7 @@ function clean(obj) {
 }
 
 /** Rule 2: unparseable/empty body is swallowed to {} — never throws on parse. */
-async function parseBody(response) {
+export async function parseBody(response) {
   try {
     const text = await response.text();
     if (!text) return {};
@@ -48,7 +49,7 @@ async function parseBody(response) {
  *         when `data.reasons` is present (the word-list import 400). Whichever
  *         is present first wins; the others are never consulted.
  */
-function normalizeError(status, data) {
+export function normalizeError(status, data) {
   const body = data || {};
   const err = body.error;
   let code;
@@ -341,6 +342,12 @@ export const api = {
   // #111: the empty 1-2 cell entries beside `blackSquares` in the grid the panel kept.
   themeShortEntries({ grid, blackSquares }) {
     return post('/api/theme/short-entries', { grid, black_squares: blackSquares });
+  },
+
+  // ---- theme assistant ----
+  // Section 4.2 (theme-assistant spec): `{ available, missing, commands }`. Its turns are in assistant.js.
+  assistantStatus() {
+    return get('/api/assistant/status');
   },
 
   // ---- constraints ----

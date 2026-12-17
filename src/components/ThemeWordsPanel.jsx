@@ -146,7 +146,8 @@ function summaryOf(report) {
  * Decisions 19 to 26, 31 and 33 (milestone-1 spec, section 6): the theme workbench above the placement
  * block. App holds the document's set and passes it, with `docEpoch` and one function per operation
  * (Decision 32: all required; the panel has no list of its own). `docEpoch` changes exactly when App
- * replaces the document.
+ * replaces the document. `assistantView` is shown in place of all of it under the button Assistant
+ * (theme-assistant spec, section 5).
  */
 function ThemeWordsPanel({
   grid,
@@ -166,7 +167,9 @@ function ThemeWordsPanel({
   onBatchEnd,
   onClose,
   editingPaused = false,
+  assistantView = null,
 }) {
+  const [view, setView] = useState('set'); // set, assistant
   const entries = (themeSet && themeSet.entries) || [];
   const [addText, setAddText] = useState('');
 
@@ -697,7 +700,19 @@ function ThemeWordsPanel({
         <button className="close-btn" onClick={onClose}>×</button>
       </div>
 
-      <div className="panel-content">
+      <div className="theme-views" role="group" aria-label="View">
+        <button type="button" aria-pressed={view === 'set'} onClick={() => setView('set')}>
+          Set
+        </button>
+        <button type="button" aria-pressed={view === 'assistant'} onClick={() => setView('assistant')}>
+          Assistant
+        </button>
+      </div>
+
+      {view === 'assistant' && assistantView}
+
+      {/* Hidden, not unmounted: text typed here and a running Apply All go on */}
+      <div className="panel-content" hidden={view !== 'set'}>
         {/* Decision 19 (milestone-1 spec, section 6): the workbench, top to bottom */}
         <div className="theme-workbench">
           <div className="theme-field">
