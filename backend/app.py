@@ -10,6 +10,7 @@ import os
 from flask import Flask, send_from_directory
 from flask_cors import CORS
 
+from backend.api.assistant_routes import assistant_api
 from backend.api.clue_routes import clue_api
 from backend.api.constraint_routes import constraint_bp
 from backend.api.fill_check_routes import fill_check_api
@@ -64,6 +65,7 @@ def create_app(testing=False):
     app.register_blueprint(progress_api, url_prefix="/api")
     app.register_blueprint(pause_resume_api, url_prefix="/api")
     app.register_blueprint(theme_api, url_prefix="/api")
+    app.register_blueprint(assistant_api, url_prefix="/api")
     app.register_blueprint(grid_api, url_prefix="/api")
     app.register_blueprint(constraint_bp, url_prefix="/api")
     app.register_blueprint(clue_api, url_prefix="/api")

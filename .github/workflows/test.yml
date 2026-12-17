@@ -47,6 +47,11 @@ jobs:
         pip install -r requirements.txt
         pip install pytest pytest-cov pytest-xdist pytest-mock
 
+    # The theme assistant's SDK needs Python 3.10; its tests skip themselves without it.
+    - name: Install the theme assistant's package
+      if: matrix.python-version != '3.9'
+      run: pip install -r requirements-assistant.txt
+
     - name: Run unit tests
       run: |
         COV_ARGS=""
@@ -208,7 +213,7 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install -r requirements.txt
+        pip install -r requirements.txt -r requirements-assistant.txt
         pip install pytest pytest-mock
 
     # The unit/integration steps in the `test` job pass explicit path args,
