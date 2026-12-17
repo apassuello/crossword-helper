@@ -6,13 +6,18 @@ import { useRankedWords } from '../../hooks/useRankedWords';
 import { entryLabel } from './FillCheckLine';
 
 /** The line above the list; '' when the list speaks for itself. */
-export function rankedWordsMessage({ status, deadEntry, words, leftOut, timedOut, checking, message }, grid) {
+export function rankedWordsMessage({ status, entry, deadEntry, words, leftOut, timedOut, checking, message }, grid) {
   if (status === 'none') return 'Select an entry to see the words that fit it.';
   if (status === 'short') return 'The lists hold no words this short.';
   if (status === 'full') return 'This entry is full. Clear it to see words.';
   if (status === 'waiting') return 'Looking for words…';
   if (status === 'failed') return message ? `No list: ${message}` : 'No list: the words could not be read.';
-  if (status === 'dead') return deadEntry ? `Free ${entryLabel(deadEntry, grid)} first.` : 'This grid is a dead end.';
+  if (status === 'dead') {
+    if (!deadEntry) return 'This grid is a dead end.';
+    const label = entryLabel(deadEntry, grid);
+    const selected = entry && ['row', 'col', 'direction'].every((key) => entry[key] === deadEntry[key]);
+    return selected ? `No word can fit ${label} any more.` : `Free ${label} first.`;
+  }
   if (checking) return 'Checking which words would block the grid…';
   if (words.length === 0) return 'Every word that fits would block the grid.';
   const parts = [];

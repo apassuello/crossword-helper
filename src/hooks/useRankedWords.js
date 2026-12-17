@@ -10,7 +10,7 @@
  * answer whose token is no longer the newest is dropped. Moving inside an entry changes nothing.
  *
  * While an autofill runs (`paused`) the question is held as it was: the list stays, about the grid as
- * it stood, and nothing is asked until the run ends.
+ * it stood, and no other question is asked until the run ends.
  *
  * `status` is one of:
  *   'none'     no entry is selected
@@ -18,7 +18,8 @@
  *   'full'     every cell of the entry is filled
  *   'waiting'  no answer yet
  *   'dead'     the grid is a dead end; `deadEntry` is the entry to free first
- *   'list'     `words`, `leftOut`, `timedOut`; `checking` until the second answer is in
+ *   'list'     `words`, `leftOut`; `checking` until the second answer is in; `timedOut` when words
+ *              shown were not tried, for want of time or because the second question failed
  *   'failed'   `message` says why
  */
 
@@ -90,7 +91,8 @@ export function useRankedWords({ grid, gridSize, wordlists, selectedCell, paused
             if (current()) show([...before, page(checked)], false);
           },
           () => {
-            if (current()) show(first, false); // the list stays, its blocking words with it
+            // The list stays, and says that it was not checked.
+            if (current()) show([...before, { ...page(resp), timedOut: true }], false);
           }
         );
       },
