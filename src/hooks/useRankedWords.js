@@ -1,0 +1,136 @@
+/**
+ * useRankedWords — the words that fit the selected entry, best first (milestone 3 core plan,
+ * docs/superpowers/plans/2026-12-17-milestone-3-core.md).
+ *
+ * Each page is asked for twice. The first answer is the list, shown at once; the second is the same
+ * page without the words that would block the grid, which takes a trial per word.
+ *
+ * An answer belongs to one entry, one grid and one set of ticked lists, by useFillCheck's rules: it is
+ * stored with the signature of what was asked and shown only while that is still the question, and an
+ * answer whose token is no longer the newest is dropped. Moving inside an entry changes nothing.
+ *
+ * While an autofill runs (`paused`) the question is held as it was: the list stays, about the grid as
+ * it stood, and nothing is asked until the run ends.
+ *
+ * `status` is one of:
+ *   'none'     no entry is selected
+ *   'short'    the selected run is under three letters; the lists hold no such words
+ *   'full'     every cell of the entry is filled
+ *   'waiting'  no answer yet
+ *   'dead'     the grid is a dead end; `deadEntry` is the entry to free first
+ *   'list'     `words`, `leftOut`, `timedOut`; `checking` until the second answer is in
+ *   'failed'   `message` says why
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { api } from '../api/client';
+import { toCliStrings } from '../api/gridCodec';
+import { slotAt } from './useGridGeometry';
+
+export const RANK_WAIT_MS = 250;
+const MIN_ENTRY = 3;
+
+function questionOf(grid, gridSize, wordlists, selectedCell) {
+  if (!grid || !selectedCell) return { status: 'none', entry: null };
+  const direction = selectedCell.direction || 'across';
+  const slot = slotAt(grid, selectedCell.row, selectedCell.col, direction);
+  if (slot.length === 0) return { status: 'none', entry: null };
+  const [row, col] = slot.cells[0];
+  const entry = { row, col, direction };
+  if (slot.length < MIN_ENTRY) return { status: 'short', entry };
+  if (!slot.pattern.includes('?')) return { status: 'full', entry };
+  const payload = { grid: toCliStrings(grid), size: gridSize, wordlists, ...entry };
+  return { status: 'ask', entry, payload, sig: JSON.stringify(payload) };
+}
+
+/**
+ * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], selectedCell: object|null, paused?: boolean}} params
+ * @returns {{status: string, entry: object|null, deadEntry: object|null, words: object[], leftOut: number,
+ *   timedOut: boolean, checking: boolean, message: string, more: (() => void)|null}}
+ *   `more` asks for the next page; null when there is none, or it cannot be asked for yet.
+ */
+export function useRankedWords({ grid, gridSize, wordlists, selectedCell, paused = false }) {
+  const [answer, setAnswer] = useState(null); // { sig, status, pages, checking, deadEntry, message }
+  const tokenRef = useRef(0);
+
+  const live = useMemo(
+    () => questionOf(grid, gridSize, wordlists, selectedCell),
+    // `wordlists` is compared by value, never by identity.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [grid, gridSize, wordlists.join('\n'), selectedCell?.row, selectedCell?.col, selectedCell?.direction]
+  );
+  const held = useRef(live);
+  if (!paused) held.current = live;
+  const question = held.current;
+  const sig = question.sig || null;
+
+  const ask = useCallback((asked, offset, before) => {
+    const token = tokenRef.current;
+    const current = () => token === tokenRef.current;
+    const show = (pages, checking) => setAnswer({ sig: asked.sig, status: 'list', pages, checking });
+    const page = (resp) => ({
+      words: resp.words,
+      next: resp.next ?? null,
+      leftOut: resp.left_out || 0,
+      timedOut: Boolean(resp.timed_out),
+    });
+
+    if (before.length > 0) show(before, true);
+    api.rankWords({ ...asked.payload, offset }).then(
+      (resp) => {
+        if (!current()) return;
+        if (resp.refuted) {
+          setAnswer({ sig: asked.sig, status: 'dead', deadEntry: resp.dead_entry });
+          return;
+        }
+        const first = [...before, page(resp)];
+        show(first, true);
+        api.rankWords({ ...asked.payload, offset, dropBlocking: true }).then(
+          (checked) => {
+            if (current()) show([...before, page(checked)], false);
+          },
+          () => {
+            if (current()) show(first, false); // the list stays, its blocking words with it
+          }
+        );
+      },
+      (error) => {
+        if (!current()) return;
+        if (before.length > 0) show(before, false);
+        else setAnswer({ sig: asked.sig, status: 'failed', message: error?.message || '' });
+      }
+    );
+  }, []);
+
+  // The question when the wait ends. Equal signatures have equal payloads.
+  const questionRef = useRef(question);
+  questionRef.current = question;
+
+  useEffect(() => {
+    tokenRef.current += 1; // outdates every answer still on its way
+    if (sig === null) return undefined;
+    const wait = setTimeout(() => ask(questionRef.current, 0, []), RANK_WAIT_MS);
+    return () => clearTimeout(wait);
+  }, [sig, ask]);
+
+  const shown = sig !== null && answer && answer.sig === sig ? answer : null;
+  let status = question.status;
+  if (status === 'ask') status = shown ? shown.status : 'waiting';
+
+  const pages = (shown && shown.pages) || [];
+  const next = pages.length > 0 ? pages[pages.length - 1].next : null;
+  const canAskMore = next !== null && !shown.checking && !paused;
+  return {
+    status,
+    entry: question.entry,
+    deadEntry: (shown && shown.deadEntry) || null,
+    words: pages.flatMap((p) => p.words),
+    leftOut: pages.reduce((sum, p) => sum + p.leftOut, 0),
+    timedOut: pages.some((p) => p.timedOut),
+    checking: Boolean(shown && shown.checking),
+    message: (shown && shown.message) || '',
+    more: canAskMore ? () => ask(question, next, pages) : null,
+  };
+}
+
+export default useRankedWords;
