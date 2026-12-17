@@ -2496,10 +2496,11 @@ components:
           description: For `tool`, whether it was refused or broke. The turn goes on
         stop:
           type: string
-          enum: [end, limit]
+          enum: [end, declined, cut, limit]
           description: |
-            For `done`, how the turn ended: `limit` is too many rounds of
-            tools, and comes without `conversation`
+            For `done`, how the turn ended: well, the model declined, the
+            reply hit its length limit, or too many rounds of tools. Only
+            `end` comes with `conversation`
         conversation:
           type: array
           description: For `done`, the conversation with this turn added
@@ -2511,7 +2512,9 @@ components:
           description: For `error`
         message:
           type: string
-          description: For `error`, plain words for the constructor
+          description: |
+            For `error`, plain words for the constructor that say which kind of
+            failure it is
 
     ThemeFindRequest:
       type: object

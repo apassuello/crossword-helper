@@ -4,8 +4,9 @@ Start the backend with a stand-in for the Anthropic API, to try the theme assist
 
 The replies are canned, a word at a time; the tools they call are the real ones. A message that holds
 "note" has a note opened, one that holds "entries" has the word lists searched and two entries proposed,
-and any other is repeated. Needs requirements-assistant.txt. PORT overrides 5000, for this script and for
-the dev server alike.
+one that holds "slow" gets an answer that falls silent, to be stopped, one that holds "fail" gets the API's
+"overloaded", and any other is repeated. When the app ends a reply early, the time is printed. Needs
+requirements-assistant.txt. PORT overrides 5000, for this script and for the dev server alike.
 
 Usage:
     python scripts/assistant_stand_in.py        # then, in another terminal: npm run dev
@@ -14,13 +15,15 @@ Usage:
 import os
 import re
 import sys
+import threading
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend.app import create_app  # noqa: E402
 from backend.assistant import loop  # noqa: E402
-from backend.tests.assistant_stand_in import StandIn, reply  # noqa: E402
+from backend.tests.assistant_stand_in import HOLD, StandIn, reply  # noqa: E402
 
 SECONDS_PER_WORD = 0.25
 
@@ -43,15 +46,27 @@ def answer(body):
     messages = body["messages"]
     asked_at = max(i for i, m in enumerate(messages) if m["role"] == "user" and m["content"][0]["type"] == "text")
     asked = messages[asked_at]["content"][0]["text"]
+    if "fail" in asked.lower():
+        return 529, {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}
+    if "slow" in asked.lower():
+        return [*reply("This is the stand-in, ", "not Claude. ", "Stop me.", pause=SECONDS_PER_WORD)[:-3], HOLD]
     echo = f"This is the stand-in, not Claude.\n\nYou wrote: {asked}\nMessages in this conversation: {len(messages)}."
     turn = next((turn for word, turn in TURNS.items() if word in asked.lower()), [([echo], [])])
     (text,), tools = turn[(len(messages) - 1 - asked_at) // 2]
     return reply(*re.findall(r"\S+\s*", text), tools=tools, pause=SECONDS_PER_WORD)
 
 
+def say_when_a_reply_is_ended(stand_in):
+    while stand_in.client_left.wait():
+        stand_in.client_left.clear()
+        print(f"{datetime.now():%H:%M:%S.%f} the app ended the model's reply", flush=True)
+
+
 def main():
     os.environ["ANTHROPIC_API_KEY"] = "stand-in"
-    loop.open_client = StandIn(answer).client
+    stand_in = StandIn(answer)
+    threading.Thread(target=say_when_a_reply_is_ended, args=(stand_in,), daemon=True).start()
+    loop.open_client = stand_in.client
     create_app().run(host="localhost", port=int(os.environ.get("PORT") or "5000"))
 
 

@@ -3,11 +3,14 @@ A turn of the theme assistant, from the route to the model's edge (theme-assista
 4.3 to 4.5), with the stand-in of ``assistant_stand_in`` in place of the API.
 """
 
+import http.client
 import json
+import sys
 import threading
 import time
 
 import pytest
+from werkzeug.serving import make_server
 
 from backend.app import create_app
 from backend.assistant import loop
@@ -335,25 +338,107 @@ def _failed(events):
     return error
 
 
+def _api_error(kind, message="no"):
+    return {"type": "error", "error": {"type": kind, "message": f"{message} {KEY}"}}
+
+
 def test_a_reply_cut_off_by_the_network_is_not_an_end(client, model):
     model(lambda body: reply("half a rep")[:6])
     events = _events(client.post(URL, json=BODY))
     assert events[0] == {"type": "text", "text": "half a rep"}
-    _failed(events)
+    assert "connection to Anthropic" in _failed(events)["message"]
 
 
-def test_a_stop_the_stream_has_no_word_for_is_an_error(client, model):
-    model(lambda body: reply("Hi", stop="pause_turn"))
+@pytest.mark.parametrize("stop", ["pause_turn", "stop_sequence"])
+def test_a_stop_the_stream_has_no_word_for_is_an_error(client, model, stop):
+    model(lambda body: reply("Hi", stop=stop))
     _failed(_events(client.post(URL, json=BODY)))
 
 
-def test_an_api_failure_is_an_error_event(client, model, caplog):
-    said = {"type": "error", "error": {"type": "authentication_error", "message": f"bad key {KEY}"}}
-    model(lambda body: (401, said))
+@pytest.mark.parametrize("stop, said", [("refusal", "declined"), ("max_tokens", "cut")])
+def test_a_declined_or_cut_reply_ends_the_turn_without_a_conversation(client, model, stop, said):
+    model(lambda body: reply("Hi", stop=stop))
+    events = _events(client.post(URL, json=BODY))
+    assert events == [{"type": "text", "text": "Hi"}, {"type": "done", "stop": said}]
+
+
+def test_a_reply_cut_while_it_asks_for_a_tool_runs_nothing(client, model, tool_runs):
+    stand_in = model(lambda body: reply(tools=[REPORT_CALL], stop="max_tokens"))
+    assert _events(client.post(URL, json=BODY)) == [{"type": "done", "stop": "cut"}]
+    assert tool_runs == []
+    assert len(stand_in.requests) == 1
+
+
+@pytest.mark.parametrize(
+    "status, body, says",
+    [
+        (401, _api_error("authentication_error"), "rejected the API key"),
+        (403, _api_error("permission_error"), "rejected the API key"),
+        (429, _api_error("rate_limit_error"), "too many requests"),
+        (400, _api_error("invalid_request_error", "prompt is too long: 1000001 tokens > 1000000 maximum"), "Start a new one"),
+        (413, _api_error("request_too_large"), "Start a new one"),
+        (400, _api_error("invalid_request_error", "messages.0: bad"), "(status 400)"),
+        (529, _api_error("overloaded_error"), "(status 529)"),
+    ],
+)
+def test_an_api_failure_says_which_kind_it_is(client, model, caplog, status, body, says):
+    model(lambda sent: (status, body))
     error = _failed(_events(client.post(URL, json=BODY)))
+    assert says in error["message"]
     assert KEY not in json.dumps(error)
     assert KEY not in caplog.text
-    assert "AuthenticationError" in caplog.text
+    assert "Assistant turn failed" in caplog.text
+
+
+@pytest.mark.parametrize("kind, says", [("rate_limit_error", "too many requests"), ("overloaded_error", "(overloaded_error)")])
+def test_a_failure_in_the_middle_of_a_reply_is_told_by_its_type(client, model, kind, says):
+    """It comes after the answer's status, which is 200."""
+    model(lambda body: reply("half")[:6] + [_api_error(kind)])
+    events = _events(client.post(URL, json=BODY))
+    assert events[0] == {"type": "text", "text": "half"}
+    message = _failed(events)["message"]
+    assert says in message
+    assert "200" not in message
+
+
+def test_no_connection_to_the_api_says_so(client, model):
+    model(lambda body: reply("never")).close()
+    assert "connection to Anthropic" in _failed(_events(client.post(URL, json=BODY)))["message"]
+
+
+def test_a_conversation_that_fills_the_models_window_says_to_start_a_new_one(client, model):
+    model(lambda body: reply("Hi", stop="model_context_window_exceeded"))
+    assert "Start a new one" in _failed(_events(client.post(URL, json=BODY)))["message"]
+
+
+def test_a_conversation_the_api_will_not_take_is_an_error_event(client, model):
+    stand_in = model(lambda body: (400, _api_error("invalid_request_error", "messages.0: bad")))
+    _failed(_events(client.post(URL, json={**BODY, "conversation": ["not a message"]})))
+    assert stand_in.requests[0]["messages"][0] == "not a message"
+
+
+@pytest.mark.parametrize("writing", [True, False], ids=["while the model writes", "while it is silent"])
+def test_a_browser_that_leaves_stops_the_models_stream(client, model, monkeypatch, writing):
+    """Over a real connection: the server learns that the browser has gone only by writing to it."""
+    monkeypatch.setattr(loop, "KEEP_ALIVE_SECONDS", 0.05)
+    steps = reply(*["word "] * 200, pause=0.05) if writing else reply("first")[:6] + [HOLD]
+    stand_in = model(lambda body: steps)
+    server = make_server("127.0.0.1", 0, client.application, threaded=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        browser = http.client.HTTPConnection("127.0.0.1", server.server_port)
+        browser.request("POST", URL, json.dumps(BODY), {"Content-Type": "application/json"})
+        answer = browser.getresponse()
+        while b'"text"' not in answer.readline():
+            pass
+        answer.close()
+        browser.close()
+
+        assert stand_in.client_left.wait(3)
+        assert _wait_until(lambda: not _turn_threads())
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_a_fault_of_our_own_ends_the_stream_too(client, monkeypatch):
@@ -363,6 +448,15 @@ def test_a_fault_of_our_own_ends_the_stream_too(client, monkeypatch):
     monkeypatch.setattr("backend.assistant.loop.open_client", broken)
     error = _failed(_events(client.post(URL, json=BODY)))
     assert "boom" not in error["message"]
+
+
+def test_a_package_that_cannot_be_imported_ends_the_stream_too(client, monkeypatch):
+    monkeypatch.setitem(sys.modules, "anthropic", None)
+    monkeypatch.setattr("backend.assistant.loop.open_client", REAL_OPEN_CLIENT)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)
+    monkeypatch.setattr(loop, "KEEP_ALIVE_SECONDS", 0.05)
+    chunks = client.post(URL, json=BODY).iter_encoded()
+    assert any(b'"ASSISTANT_FAILED"' in next(chunks) for _ in range(20))
 
 
 def test_the_key_goes_to_anthropic_whatever_the_environment_says(monkeypatch):
