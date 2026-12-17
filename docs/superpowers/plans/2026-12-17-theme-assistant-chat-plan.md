@@ -75,4 +75,4 @@ The spec settles the rest of the screen, so there is no question for him here.
 
 ## Merge requests
 
-Stage 1 after Task 2. Task 4 with steps 1 to 3 as one, after the review. Step 4's corrections on their own.
+Stage 1 after Task 2. Task 4 on its own, since it was done before the steps began. Steps 1 to 3 as one, after the review. Step 4's corrections on their own.
