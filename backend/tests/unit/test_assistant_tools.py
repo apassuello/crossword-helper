@@ -1,0 +1,200 @@
+"""
+The theme assistant's tools (theme-assistant spec, section 4.6), with the CLI adapter replaced.
+
+``backend/tests/integration/test_assistant_tools_e2e.py`` runs them on the real command.
+"""
+
+import json
+import subprocess
+
+import pytest
+
+from backend.assistant.tools import TOOLS, InputError, Tools
+from backend.core.cli_adapter import ThemeFindOutputError
+
+LISTS = {"/srv/lists/comprehensive.txt": "comprehensive", "/srv/lists/external/broda.owl": "broda"}
+THEME = {"title": "Night", "entries": [{"text": "Solar Eclipse"}, {"text": "Moon River", "aside": True}]}
+REPORT = {"success": True, "size": 15, "entries": [], "lengths": [], "orphans": [], "centre": None}
+FOUND = {
+    "success": True,
+    "word": "moon",
+    "total": 30,
+    "truncated": True,
+    "results": [
+        {"text": "Moon River", "length": 9, "list": "/srv/lists/external/broda.owl", "lists": list(LISTS), "match": "word"}
+    ],
+}
+
+
+class Adapter:
+    """Records what the tools ask of the CLI and answers with ``answer``, raised when it is an exception."""
+
+    def __init__(self):
+        self.asked = []
+        self.answer = None
+
+    def _answer(self, asked):
+        self.asked.append(asked)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+    def theme_report(self, document):
+        return self._answer(document)
+
+    def theme_find(self, word, wordlist_paths, **options):
+        return self._answer((word, wordlist_paths, options))
+
+
+@pytest.fixture
+def adapter(monkeypatch):
+    adapter = Adapter()
+    monkeypatch.setattr("backend.assistant.tools.get_adapter", lambda: adapter)
+    return adapter
+
+
+def _tools(theme=THEME):
+    return Tools(15, theme, LISTS)
+
+
+def test_the_definitions_are_strict_and_leave_no_field_optional():
+    assert [tool["name"] for tool in TOOLS] == ["theme_report", "theme_find", "read_note"]
+    for tool in TOOLS:
+        schema = tool["input_schema"]
+        assert tool["strict"] is True
+        assert schema["additionalProperties"] is False
+        assert schema["required"] == list(schema["properties"])
+
+
+class TestThemeReport:
+    def test_the_candidates_are_reported_on_after_the_set_which_is_sent_as_it_is(self, adapter):
+        adapter.answer = REPORT
+        run = _tools().run("theme_report", {"candidates": ["Moon Rocks", "Star Trek"]})
+        assert adapter.asked == [
+            {
+                "size": 15,
+                "theme": {"title": "Night", "entries": [*THEME["entries"], {"text": "Moon Rocks"}, {"text": "Star Trek"}]},
+            }
+        ]
+        assert run == {
+            "type": "tool",
+            "name": "theme_report",
+            "summary": "Checked 2 entries with your set",
+            "result": REPORT,
+            "failed": False,
+        }
+        assert len(THEME["entries"]) == 2
+
+    @pytest.mark.parametrize(
+        "candidates, summary", [([], "Checked your set"), (["Moon Rocks"], "Checked 1 entry with your set")]
+    )
+    def test_the_summary_counts_the_candidates(self, adapter, candidates, summary):
+        adapter.answer = REPORT
+        assert _tools().run("theme_report", {"candidates": candidates})["summary"] == summary
+
+    @pytest.mark.parametrize("theme", [{}, {"entries": "x"}])
+    def test_a_set_without_a_list_of_entries_is_left_to_the_command(self, adapter, theme):
+        adapter.answer = REPORT
+        _tools(theme).run("theme_report", {"candidates": ["Moon Rocks"]})
+        (document,) = adapter.asked
+        assert document["theme"]["entries"] == ([{"text": "Moon Rocks"}] if theme == {} else "x")
+
+    def test_a_refused_set_is_a_failed_run_with_the_commands_message(self, adapter):
+        adapter.answer = {"success": False, "code": "INVALID_THEME", "error": "Invalid theme: no"}
+        run = _tools().run("theme_report", {"candidates": []})
+        assert (run["failed"], run["summary"], run["result"]) == (True, "Invalid theme: no", adapter.answer)
+
+
+class TestThemeFind:
+    def test_it_searches_the_turns_lists_for_at_most_sixty_rows(self, adapter):
+        adapter.answer = FOUND
+        run = _tools().run("theme_find", {"word": "moon", "at": "start", "lengths": [9, 12]})
+        assert adapter.asked == [("moon", list(LISTS), {"at": "start", "lengths": [9, 12], "max_results": 60})]
+        assert run["failed"] is False
+        assert run["result"]["searched"] == ["comprehensive", "broda"]
+        assert run["result"]["results"][0]["lists"] == ["comprehensive", "broda"]
+        assert (run["result"]["total"], run["result"]["truncated"]) == (30, True)
+        assert "/srv" not in json.dumps(run)
+
+    @pytest.mark.parametrize(
+        "asked, answer, summary",
+        [
+            (
+                {"at": "start", "lengths": [9, 12]},
+                {},
+                "Searched for “moon” at the start, 9 or 12 letters: 30 found, first 1 listed",
+            ),
+            (
+                {"at": "end", "lengths": [9]},
+                {"total": 1, "truncated": False},
+                "Searched for “moon” at the end, 9 letters: 1 found",
+            ),
+            ({"at": "any", "lengths": []}, {"total": 0, "truncated": False, "results": []}, "Searched for “moon”: none found"),
+        ],
+    )
+    def test_the_summary_says_what_was_asked_and_how_much_was_found(self, adapter, asked, answer, summary):
+        adapter.answer = {**FOUND, **answer}
+        assert _tools().run("theme_find", {"word": "moon", **asked})["summary"] == summary
+
+    def test_a_refusal_names_lists_and_not_paths(self, adapter):
+        adapter.answer = {"success": False, "code": "X", "error": "cannot read /srv/lists/external/broda.owl"}
+        run = _tools().run("theme_find", {"word": "moon", "at": "any", "lengths": []})
+        assert (run["failed"], run["summary"]) == (True, "cannot read broda")
+        assert "/srv" not in json.dumps(run)
+
+    @pytest.mark.parametrize(
+        "fault",
+        [subprocess.TimeoutExpired(["/srv/cli"], 60), ThemeFindOutputError("unreadable"), OSError("/srv/lists is gone")],
+    )
+    def test_a_command_that_breaks_is_a_failed_run_that_names_nothing_of_the_machine(self, adapter, fault, caplog):
+        adapter.answer = fault
+        run = _tools().run("theme_find", {"word": "moon", "at": "any", "lengths": []})
+        assert run["failed"] is True
+        assert run["summary"] == run["result"]["error"]
+        assert "/srv" not in json.dumps(run) + caplog.text
+        assert type(fault).__name__ in caplog.text
+
+
+class TestReadNote:
+    def test_it_gives_the_note_without_its_header(self, adapter):
+        run = _tools().run("read_note", {"name": "expand"})
+        assert (run["name"], run["failed"], run["summary"]) == ("read_note", False, "Read the note: expand")
+        assert run["result"]["name"] == "expand"
+        assert run["result"]["text"].startswith("# Expanding from a word or a category")
+        assert adapter.asked == []
+
+    @pytest.mark.parametrize("name", ["../prompt.py", "expand.md", "", "check-nothing"])
+    def test_a_name_that_is_no_note_is_not_looked_for(self, adapter, name):
+        with pytest.raises(InputError):
+            _tools().run("read_note", {"name": name})
+
+
+class TestInputsAreCheckedFirst:
+    @pytest.mark.parametrize(
+        "name, arguments",
+        [
+            ("theme_report", {}),
+            ("theme_report", {"candidates": "Moon River"}),
+            ("theme_report", {"candidates": [7]}),
+            ("theme_report", {"candidates": ["Moon River"], "size": 21}),
+            ("theme_report", {"candidates": ["x"] * 41}),
+            ("theme_report", {"candidates": ["Moon River\nMoon Rocks"]}),
+            ("theme_report", ["Moon River"]),
+            ("theme_find", {"word": "moon", "at": "any"}),
+            ("theme_find", {"word": 5, "at": "any", "lengths": []}),
+            ("theme_find", {"word": "moon", "at": "middle", "lengths": []}),
+            ("theme_find", {"word": "moon", "at": "any", "lengths": ["9"]}),
+            ("theme_find", {"word": "moon", "at": "any", "lengths": [True]}),
+            ("theme_find", {"word": "moon", "at": "any", "lengths": [], "wordlists": ["/etc/passwd"]}),
+            ("rm", {}),
+        ],
+    )
+    def test_an_input_that_is_not_as_defined_is_not_run(self, adapter, name, arguments):
+        adapter.answer = REPORT
+        with pytest.raises(InputError):
+            _tools().run(name, arguments)
+        assert adapter.asked == []
+
+    def test_forty_candidates_are_run(self, adapter):
+        adapter.answer = REPORT
+        assert _tools().run("theme_report", {"candidates": ["x"] * 40})["failed"] is False

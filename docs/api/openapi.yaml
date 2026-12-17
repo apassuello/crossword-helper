@@ -2620,14 +2620,33 @@ components:
       properties:
         type:
           type: string
-          enum: [text, done, error]
+          enum: [text, tool, done, error]
         text:
           type: string
           description: For `text`, the next piece of the reply
+        name:
+          type: string
+          enum: [theme_report, theme_find, read_note]
+          description: For `tool`, the tool that ran
+        summary:
+          type: string
+          description: For `tool`, one line on what ran, or why it was refused
+        result:
+          type: object
+          description: |
+            For `tool`, what the model was given: the body of `/theme/report`
+            for the set followed by the candidates, the body of `/theme/find`,
+            or a note's `name` and `text`. With `failed`, `success` false and
+            an `error`.
+        failed:
+          type: boolean
+          description: For `tool`, whether it was refused or broke. The turn goes on
         stop:
           type: string
-          enum: [end]
-          description: For `done`, how the turn ended
+          enum: [end, limit]
+          description: |
+            For `done`, how the turn ended: `limit` is too many rounds of
+            tools, and comes without `conversation`
         conversation:
           type: array
           description: For `done`, the conversation with this turn added

@@ -6,6 +6,7 @@ turn (``fixtures/assistant_turn.json``) without what the SDK's stream helper add
 SDK reads them over a real socket, so its parsing and the closing of a stream are part of a test.
 """
 
+import itertools
 import json
 import threading
 import time
@@ -15,8 +16,33 @@ HOLD = object()
 """A step that writes nothing more and waits for the client to leave."""
 
 
-def reply(*pieces, stop="end_turn", pause=0):
-    """The steps of one reply whose text arrives in ``pieces``, ``pause`` seconds before each."""
+_call_numbers = itertools.count(1)
+
+
+def reply(*pieces, tools=(), stop=None, pause=0):
+    """
+    The steps of one reply: its text in ``pieces``, ``pause`` seconds before each, then one call for
+    each ``(name, input)`` of ``tools``. ``stop`` is "tool_use" with tools and "end_turn" without.
+    """
+    blocks = [
+        (
+            {"type": "thinking", "thinking": "", "signature": ""},
+            [{"type": "signature_delta", "signature": "c2lnbmVk"}],
+        )
+    ]
+    if pieces or not tools:
+        blocks.append(({"type": "text", "text": ""}, [{"type": "text_delta", "text": piece} for piece in pieces]))
+    for name, arguments in tools:
+        call = {
+            "type": "tool_use",
+            "id": f"toolu_stand_in_{next(_call_numbers)}",
+            "name": name,
+            "input": {},
+            "caller": {"type": "direct"},
+        }
+        written = json.dumps(arguments)
+        blocks.append((call, [{"type": "input_json_delta", "partial_json": part} for part in ("", written[:5], written[5:])]))
+
     steps = [
         {
             "type": "message_start",
@@ -30,21 +56,19 @@ def reply(*pieces, stop="end_turn", pause=0):
                 "stop_sequence": None,
                 "usage": {"input_tokens": 10, "output_tokens": 1},
             },
-        },
-        {"type": "content_block_start", "index": 0, "content_block": {"type": "thinking", "thinking": "", "signature": ""}},
-        {"type": "content_block_delta", "index": 0, "delta": {"type": "signature_delta", "signature": "c2lnbmVk"}},
-        {"type": "content_block_stop", "index": 0},
-        {"type": "content_block_start", "index": 1, "content_block": {"type": "text", "text": ""}},
+        }
     ]
-    for piece in pieces:
-        if pause:
-            steps.append(pause)
-        steps.append({"type": "content_block_delta", "index": 1, "delta": {"type": "text_delta", "text": piece}})
+    for index, (block, deltas) in enumerate(blocks):
+        steps.append({"type": "content_block_start", "index": index, "content_block": block})
+        for delta in deltas:
+            if pause and delta["type"] == "text_delta":
+                steps.append(pause)
+            steps.append({"type": "content_block_delta", "index": index, "delta": delta})
+        steps.append({"type": "content_block_stop", "index": index})
     return steps + [
-        {"type": "content_block_stop", "index": 1},
         {
             "type": "message_delta",
-            "delta": {"stop_reason": stop, "stop_sequence": None},
+            "delta": {"stop_reason": stop or ("tool_use" if tools else "end_turn"), "stop_sequence": None},
             "usage": {"output_tokens": 20},
         },
         {"type": "message_stop"},
@@ -68,6 +92,9 @@ class StandIn:
         stand_in = self
 
         class Handler(BaseHTTPRequestHandler):
+            # As the API does: a connection is kept for the next request, and a stream comes in chunks.
+            protocol_version = "HTTP/1.1"
+
             def log_message(self, *args):
                 pass
 
@@ -77,17 +104,19 @@ class StandIn:
                 steps = answer(body)
                 if isinstance(steps, tuple):
                     status, error = steps
-                    self._head(status, "application/json")
-                    self.wfile.write(json.dumps(error).encode())
+                    said = json.dumps(error).encode()
+                    self._head(status, "application/json", "Content-Length", str(len(said)))
+                    self.wfile.write(said)
                     return
                 try:
                     self._write(steps)
                 except ConnectionError:
                     stand_in.client_left.set()
 
-            def _head(self, status, content_type):
+            def _head(self, status, content_type, *length):
                 self.send_response(status)
                 self.send_header("Content-Type", content_type)
+                self.send_header(*length)
                 self.end_headers()
 
             def _write(self, steps):
@@ -97,6 +126,7 @@ class StandIn:
                         self.connection.settimeout(30)
                         if self.connection.recv(1) == b"":
                             stand_in.client_left.set()
+                        self.close_connection = True
                         return
                     if isinstance(step, threading.Event):
                         step.wait(30)
@@ -104,20 +134,27 @@ class StandIn:
                         time.sleep(step)
                     else:
                         if not begun:
-                            self._head(200, "text/event-stream")
+                            self._head(200, "text/event-stream", "Transfer-Encoding", "chunked")
                             begun = True
-                        self.wfile.write(f"event: {step['type']}\ndata: {json.dumps(step)}\n\n".encode())
+                        self._chunk(f"event: {step['type']}\ndata: {json.dumps(step)}\n\n".encode())
+                if step == {"type": "message_stop"}:
+                    self._chunk(b"")
+                else:
+                    self.close_connection = True  # a script that stops short is a connection that drops
+
+            def _chunk(self, data):
+                self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data))
 
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self._server.daemon_threads = True
         self.url = f"http://127.0.0.1:{self._server.server_port}"
         threading.Thread(target=self._server.serve_forever, args=(0.01,), daemon=True).start()
 
-    def client(self):
+    def client(self, max_retries=0):
         """What replaces ``backend.assistant.loop.open_client``."""
         import anthropic
 
-        return anthropic.Anthropic(api_key="stand-in", base_url=self.url, max_retries=0)
+        return anthropic.Anthropic(api_key="stand-in", base_url=self.url, max_retries=max_retries)
 
     def close(self):
         self._server.shutdown()

@@ -40,7 +40,7 @@ def assistant_turn():
     names = data.get("wordlists", ["comprehensive"])
     if not names:
         return handle_error("NO_WORDLIST", "No word list is selected: select at least one", 400)
-    _, unknown = theme_search_lists(names)
+    lists, unknown = theme_search_lists(names)
     if unknown:
         return handle_error(
             "UNKNOWN_WORDLIST",
@@ -49,7 +49,7 @@ def assistant_turn():
             details={"unknown_wordlists": unknown},
         )
 
-    turn = Turn(data.get("conversation", []), data["message"], data["size"], data["theme"])
+    turn = Turn(data.get("conversation", []), data["message"], data["size"], data["theme"], lists)
     return Response(
         turn.stream(),
         mimetype="text/event-stream",
