@@ -254,6 +254,11 @@ export const api = {
     return post('/api/grid/verify-words', clean({ grid, size, wordlists }));
   },
 
+  // The live fill check: `refuted: false` means no dead end was found, never "fillable".
+  checkFill({ grid, size, wordlists }) {
+    return post('/api/grid/check-fill', clean({ grid, size, wordlists }));
+  },
+
   // `wordlists` is not optional in practice: omitting it makes the backend
   // validate against the default list (comprehensive) alone, while verifyWords
   // validates against the ones passed here. Clean would then spare words that the grid

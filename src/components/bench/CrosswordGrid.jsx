@@ -208,6 +208,7 @@ function CrosswordGrid({
   onRotateDir,
   onMoveFocus,
   editingPaused = false,
+  deadCells = null,
 }) {
   const size = grid.length;
   const W = size * CELL_PX + 2 * PAD;
@@ -404,6 +405,21 @@ function CrosswordGrid({
                       height={CELL_PX - 1}
                       fill="var(--danger)"
                       fillOpacity="0.25"
+                      pointerEvents="none"
+                    />
+                  )}
+                  {/* Amber: the live fill check found this entry impossible as the grid stands
+                      (deadCells, "row-col" keys). A prop, not a cell field: it is no part of the
+                      document, and it follows each edit. */}
+                  {deadCells?.has(key) && !cell.isBlack && (
+                    <rect
+                      data-dead-end="true"
+                      x={x + 0.5}
+                      y={y + 0.5}
+                      width={CELL_PX - 1}
+                      height={CELL_PX - 1}
+                      fill="var(--warn)"
+                      fillOpacity="0.35"
                       pointerEvents="none"
                     />
                   )}

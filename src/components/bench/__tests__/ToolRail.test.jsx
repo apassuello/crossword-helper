@@ -124,6 +124,32 @@ describe('ToolRail (mounted, controlled)', () => {
     expect(getByText('Symmetry').closest('button')).toHaveClass('on');
   });
 
+  // Milestone 2 core plan: "a switch beside Symmetry (on by default)" for the live fill check.
+  it('renders the Fill check switch right after Symmetry, in the VIEW block', () => {
+    const props = baseProps({ viewToggles: { symmetry: false, fillCheck: true } });
+    const { container } = render(<ToolRail {...props} />);
+    const labels = Array.from(container.querySelectorAll('.xw-toolrail-bottom button')).map((b) => b.textContent);
+    expect(labels).toEqual(['Symmetry', 'Fill check']);
+  });
+
+  it('clicking Fill check calls onToggleView("fillCheck") and not the symmetry handler\'s argument', () => {
+    const props = baseProps({ viewToggles: { symmetry: false, fillCheck: true } });
+    const { getByText } = render(<ToolRail {...props} />);
+    fireEvent.click(getByText('Fill check'));
+    expect(props.onToggleView.mock.calls).toEqual([['fillCheck']]);
+  });
+
+  it('viewToggles.fillCheck sets "on" and aria-pressed on the Fill check button only', () => {
+    const on = render(<ToolRail {...baseProps({ viewToggles: { symmetry: false, fillCheck: true } })} />);
+    expect(on.getByText('Fill check').closest('button')).toHaveClass('on');
+    expect(on.getByText('Fill check').closest('button')).toHaveAttribute('aria-pressed', 'true');
+    expect(on.getByText('Symmetry').closest('button')).not.toHaveClass('on');
+    on.unmount();
+    const off = render(<ToolRail {...baseProps({ viewToggles: { symmetry: true, fillCheck: false } })} />);
+    expect(off.getByText('Fill check').closest('button')).not.toHaveClass('on');
+    expect(off.getByText('Fill check').closest('button')).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('renders the GRID stats block (total/black/blackPct/fillPct/words)', () => {
     const props = baseProps({ stats: { total: 225, black: 36, blackPct: 16, fillPct: 42, words: 78 } });
     const { container } = render(<ToolRail {...props} />);

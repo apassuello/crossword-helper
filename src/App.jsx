@@ -13,6 +13,7 @@ import { useClueReconcile } from './hooks/useClueReconcile';
 import { useToasts } from './components/bench/Toast';
 import { allSlots, slotAt } from './hooks/useGridGeometry';
 import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumbering';
+import { useFillCheck } from './hooks/useFillCheck';
 import { mintDocId } from './lib/docId';
 import storage from './lib/storage';
 import { toSavedGrid, normalizeSavedGrid } from './api/gridCodec';
@@ -46,6 +47,7 @@ import CrosswordGrid from './components/bench/CrosswordGrid';
 import RestoreBanner from './components/bench/RestoreBanner';
 import InlineConfirm from './components/bench/InlineConfirm';
 import GridHintLine from './components/bench/GridHintLine';
+import FillCheckLine from './components/bench/FillCheckLine';
 import GridPanel from './components/bench/GridPanel';
 import { IMPORT_MIN_SIZE, IMPORT_MAX_SIZE } from './lib/gridSizes';
 import PatternMatcher from './components/PatternMatcher';
@@ -141,6 +143,8 @@ function App() {
   // lazy-inits from storage, so a stored `false` survives reload (previously a
   // mount-race reset it to true on every load).
   const [symmetryEnabled, setSymmetryEnabled] = usePersistentState('crossword_symmetry_enabled', true);
+  // The live fill check's switch (milestone 2 core plan), on until switched off, persisted likewise.
+  const [fillCheckEnabled, setFillCheckEnabled] = usePersistentState('crossword_fill_check_enabled', true);
   // Save machine (Task 7). `docId` is the doc's stable identity: minted at app
   // start and re-minted when a whole new grid is created (init/resize/import),
   // never on an edit, so the machine's F10 reset fires for "new grid" but not
@@ -192,6 +196,16 @@ function App() {
   const editingPaused = LIVE_STATES.has(autofill.state);
   const editingPausedRef = useRef(false);
   editingPausedRef.current = editingPaused;
+
+  // The live fill check (milestone 2 core plan): off while an autofill runs, and against the
+  // lists Verify Words sends. Its answer is this hook's own state, never a cell field, so it
+  // stays out of undo and out of the saved grid.
+  const fillCheck = useFillCheck({
+    grid,
+    gridSize,
+    wordlists: validationWordlists(autofillWordlists),
+    enabled: fillCheckEnabled && !editingPaused,
+  });
 
   // Undo and redo (novice-readiness spec 0.2.18 §3.9 (U1)). One step per user action, recorded
   // at the handlers below, not inside `setGrid`: autofill merges, numbering and Verify write
@@ -999,8 +1013,10 @@ function App() {
         <ToolRail
           tool={showThemePanel ? 'theme' : currentTool}
           onSelectTool={selectTool}
-          viewToggles={{ symmetry: symmetryEnabled }}
-          onToggleView={() => setSymmetryEnabled((v) => !v)}
+          viewToggles={{ symmetry: symmetryEnabled, fillCheck: fillCheckEnabled }}
+          onToggleView={(which) =>
+            which === 'fillCheck' ? setFillCheckEnabled((v) => !v) : setSymmetryEnabled((v) => !v)
+          }
           stats={railStats}
           violations={violations}
           unverified={unverified}
@@ -1042,7 +1058,9 @@ function App() {
               onToggleBlack={toggleBlackSquare}
               onToggleLock={toggleThemeLock}
               editingPaused={editingPaused}
+              deadCells={fillCheck.deadCells}
             />
+            <FillCheckLine check={fillCheck} grid={grid} />
             <GridHintLine />
             </>
           ) : (
