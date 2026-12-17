@@ -48,3 +48,17 @@ def skip_if_no_cli(cli_available):
     """Skip test if CLI is not available."""
     if not cli_available:
         pytest.skip("CLI not available - skipping integration test")
+
+
+@pytest.fixture(autouse=True)
+def no_billed_request(monkeypatch):
+    """No test reaches the Anthropic API: the developer's key is hidden, and opening a client fails.
+
+    A test of the theme assistant's turns puts its stand-in in place of ``open_client``.
+    """
+
+    def refuse():
+        raise AssertionError("a test opened a client to the Anthropic API")
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr("backend.assistant.loop.open_client", refuse)
