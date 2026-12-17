@@ -242,6 +242,18 @@ bodies are defined by `openapi.yaml`'s `/theme/find` entry.
 
 ---
 
+## Fill Check
+
+**[SPEC]**
+`POST /grid/check-fill` takes `{grid, size, wordlists, take_back}` (`wordlists` and `take_back` optional) and
+relays `crossword check-fill` over the named lists. The CLI decides; the route resolves the list names and
+keeps list paths out of the reply. `refuted: false` means no dead end was found, never that the grid can be
+filled. The editor asks twice for a dead end: once without `take_back`, to show the entry at once, then with
+`take_back: true` for the placed words whose removal would free the grid, a search that takes longer. The reply
+status codes and bodies are defined by `openapi.yaml`'s `/grid/check-fill` entry.
+
+---
+
 ## Grid File Import and Export
 
 **[SPEC]**
