@@ -1,15 +1,17 @@
 # The theme assistant's chat: backend and screen, first version (plan)
 
-**Version 1.0** · Claude · 2026-12-17 · cut from [the theme-assistant spec](../specs/2026-12-13-theme-assistant-design.md)
-at 0.1.12 (sections 4 to 6) to the first version of its Decision 45. The spec decides; this page gives the order,
-the proofs and the waits. Accepted by the owner on 2026-12-17 ("Yes", to "Do you accept this plan").
+**Version 1.1** · Claude · 2026-12-17 · cut from [the theme-assistant spec](../specs/2026-12-13-theme-assistant-design.md)
+at 0.1.13 (sections 4 to 6) to the first version of its Decisions 45 and 47. The spec decides; this page gives the order,
+the proofs and the waits. Accepted by the owner on 2026-12-17 ("Yes", to "Do you accept this plan");
+the theme knowledge was added at 14:30 the same day on his words (Decision 47), after that yes.
 
 **What he gets.** In the theme panel, beside the set, a chat. He types "what could pair with these two?", sees the
 reply arrive, sees each proposal as a row with its length and whether it pairs, checked by the command-line tool and
-not by the model, and adds one to his set with a click.
+not by the model, and adds one to his set with a click. For advice on building or repairing a theme, the model opens a note
+written from the craft sources, and he sees which one.
 
-**Not in this version, built right after it** (Decision 45): the notes, the command buttons, the set strip, the
-panel's width, the guide page.
+**Not in this version, built right after it** (Decision 45): the four command buttons, the notes on size and on freshness,
+the set strip, the panel's width, the guide page.
 
 ## What it waits for
 
@@ -34,10 +36,10 @@ One session per step, tests first, one independent review at the end of step 3.
 - Also: the README's command that starts the app with the key; `requirements-assistant.txt` installed on the CI jobs for Python 3.10 and later; both routes in `docs/api/openapi.yaml`. The spec places that description in stage 3, but `backend/tests/test_openapi_contract.py` fails while a route has no entry. <!-- docs-check: allow (Task 4 creates the requirements file) -->
 - Proved by: a message typed in a real browser, through the dev server, answered piece by piece by the stand-in; the status route with and without the package.
 
-**2. Proposals as checked rows.**
-- Backend: `theme_report` and `theme_find` as tools, inputs checked before they run, list paths replaced by names, the limit of 12 rounds, the basic system prompt. <!-- docs-check: allow (this step creates the tools) -->
+**2. Proposals as checked rows, advice from the notes.**
+- Backend: `theme_report` and `theme_find` as tools, inputs checked before they run, list paths replaced by names, the limit of 12 rounds. `read_note` and the notes index in the basic system prompt, with Expand and Repair, already written and checked. <!-- docs-check: allow (this step creates the tools) -->
 - Screen: one line per tool run that opens to its result; candidate rows; "Add to set", which calls `addThemeEntries` in `src/App.jsx` with the row's text.
-- Proved by: in the browser, a scripted turn proposes two entries, one is added, and the Set view shows it.
+- Proved by: in the browser, a scripted turn proposes two entries, one is added, and the Set view shows it; another opens a note, and the tool line names it.
 
 **3. Stop, and everything that goes wrong.**
 - Stop, "New conversation", a replaced document, a stream cut off, a declined or cut reply, each kind of API failure. A turn that does not end normally is marked "not remembered" and its message goes back in the input.
@@ -45,7 +47,10 @@ One session per step, tests first, one independent review at the end of step 3.
 
 **4. Real requests.** The app started with the key, a few real theme requests, the prompt corrected on what they show.
 Billed, so the owner runs them himself or says yes to a list of them first. Read for any length or pairing the model
-states with no tool result behind it.
+states with no tool result behind it, for whether the right note was opened, and for whether the advice follows it.
+
+**Beside the code, as text:** the notes Check and Prune, drafted as Expand and Repair were: a writer, a check for copied
+runs, a second reader. They ship in this version if they are ready; no step waits for them.
 
 ## How it is put together
 
