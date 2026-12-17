@@ -5,10 +5,10 @@
 sibling sweep on `main`; corrected after one cold review against the spec at 0.1.7 and the code on `main`
 `99e94b2`, with the spec moved to 0.1.8 for the three defaults the review found missing, then to 0.1.9 for the
 owner's Decision 44. The spec is now at 0.1.10, which changed its section 5 (the view) only. Stage 1 is built
-after slices 3 and 4 of milestone 1 (the spec's Decision 6), so every path, identifier and baseline here is re-measured at the task's base commit before a
-worker starts. This file was written at `main` `99e94b2`; what it names as existing was found unchanged at
-`c599769` on 2026-12-17, by reading and with no test run. Pull request #178 changes `cli/src/cli.py` after that,
-so Task 1's baseline is measured once it is merged.
+after slices 3 and 4 of milestone 1 (the spec's Decision 6), so every path, identifier and baseline here is
+re-measured at the task's base commit before a worker starts. This file was written at `main` `99e94b2`; what it names as existing was found unchanged at
+`c599769` on 2026-12-17, by reading and with no test run. Pull request #178 then changed `cli/src/cli.py`, in
+`fill` and its paused state only. On `main` `f5ae49a`, which holds it, Step 2's baseline of Task 1 returns 0.
 
 A task is run as the milestone-1 plan's "Execution protocol, from slice 2" says: one worker session per
 task, its three agents, the failing tests first. A worker reads its task section, the spec's section 3 with
