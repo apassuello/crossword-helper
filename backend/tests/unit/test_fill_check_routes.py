@@ -82,6 +82,37 @@ def test_named_lists_reach_the_command_as_paths_inside_the_list_folder(client):
     assert all(Path(p).is_absolute() for p in paths)
 
 
+def test_take_back_true_asks_the_command_for_the_words_and_relays_them(client):
+    word = {"row": 0, "col": 2, "direction": "down", "length": 3, "pattern": "SPY", "cells": [[0, 2], [1, 2], [2, 2]]}
+    with_words = {**REFUTED, "take_back": [word], "take_back_timed_out": False}
+    patched, seen = _answering(with_words)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "take_back": True})
+    assert resp.status_code == 200
+    assert resp.get_json() == with_words
+    assert seen["argv"].count("--take-back") == 1
+    assert seen["document"] == {"size": 3, "grid": GRID}
+
+
+@pytest.mark.parametrize("body", [{}, {"take_back": False}], ids=["absent", "false"])
+def test_without_take_back_the_command_is_not_asked_for_the_words(client, body):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, **body})
+    assert resp.status_code == 200
+    assert "--take-back" not in seen["argv"]
+
+
+@pytest.mark.parametrize("take_back", ["true", 1, 0, None, []])
+def test_take_back_that_is_not_a_boolean_is_refused(client, take_back):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "take_back": take_back})
+    assert resp.status_code == 400
+    assert _error(resp)[0] == "INVALID_REQUEST"
+    assert "argv" not in seen
+
+
 def test_no_wordlists_field_means_the_default_list(client):
     patched, seen = _answering(REFUTED)
     with patched:

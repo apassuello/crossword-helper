@@ -27,10 +27,12 @@ cli_adapter = get_adapter()
 def check_fill():
     """POST /api/grid/check-fill - whether the grid, as it stands, can still be filled.
 
-    Reads ``grid``, ``size`` and ``wordlists`` (absent: ``["comprehensive"]``, the default Verify
-    Words uses). 200 carries the command's answer unchanged: ``{"success": true, "refuted",
-    "entry"}``. ``refuted: false`` means no dead end was found, never that a fill exists. The grid
-    is not checked here: the command judges it, and its refusal is a 400 with the command's own code.
+    Reads ``grid``, ``size``, ``wordlists`` (absent: ``["comprehensive"]``, the default Verify
+    Words uses) and ``take_back`` (absent: false). 200 carries the command's answer unchanged:
+    ``{"success": true, "refuted", "entry"}``, and with ``take_back: true`` also ``take_back`` (the
+    placed words whose removal alone would free the grid) and ``take_back_timed_out``.
+    ``refuted: false`` means no dead end was found, never that a fill exists. The grid is not
+    checked here: the command judges it, and its refusal is a 400 with the command's own code.
     """
     try:
         data = _json_body()
@@ -55,8 +57,12 @@ def check_fill():
                 details={"unknown_wordlists": missing},
             )
 
+        take_back = data.get("take_back", False)
+        if not isinstance(take_back, bool):
+            return handle_error("INVALID_REQUEST", "'take_back' must be true or false", 400)
+
         document = {key: data[key] for key in ("size", "grid") if key in data}
-        answer = cli_adapter.check_fill(document, paths)
+        answer = cli_adapter.check_fill(document, paths, take_back=take_back)
         if answer.get("success") is True:
             return jsonify(answer), 200
 

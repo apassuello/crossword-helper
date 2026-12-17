@@ -142,6 +142,79 @@ class TestTheCheck:
         assert answer(run(grid, "-w", words))["entry"]["pattern"] == "QZ?"
 
 
+ARISE_DOWN = {
+    "row": 0,
+    "col": 4,
+    "direction": "down",
+    "length": 5,
+    "pattern": "ARISE",
+    "cells": [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4]],
+}
+
+
+def placed(*words):
+    """Letters for ``write_grid`` from ``(row, col, direction, word)`` placements."""
+    letters = {}
+    for row, col, direction, word in words:
+        for i, letter in enumerate(word):
+            letters[(row + i, col) if direction == "down" else (row, col + i)] = letter
+    return letters
+
+
+class TestTakeBack:
+    """``--take-back``: the placed words whose removal alone frees the dead entry (``take_back`` in
+    ``cli.src.domain.fillability``; its own tests are in test_fillability.py). Without the flag the
+    answer has no key for them, which the whole-answer comparisons of ``TestTheCheck`` pin."""
+
+    def test_the_word_to_take_back_is_reported_whole_beside_the_dead_entry(self, tmp_path):
+        # ARISE down the last column puts I at the end of row 2, where no word ends in I.
+        words = write_list(tmp_path, "words.txt", WORDS)
+        found = answer(run(write_grid(tmp_path, placed((0, 4, "down", "ARISE"))), "-w", words, "--take-back"))
+        assert found == {
+            "success": True,
+            "refuted": True,
+            "entry": {**ROW_2_ACROSS, "pattern": "????I"},
+            "take_back": [ARISE_DOWN],
+            "take_back_timed_out": False,
+        }
+
+    def test_two_words_that_are_each_enough_are_both_named_in_the_domains_order(self, tmp_path):
+        # PET over PAR starts the first column with PP, which no word does. Either may go.
+        words = write_list(tmp_path, "words.txt", WORDS)
+        grid = write_grid(tmp_path, placed((0, 0, "across", "PET"), (1, 0, "across", "PAR")))
+        found = answer(run(grid, "-w", words, "--take-back"))
+        assert found["entry"]["pattern"] == "PP?"
+        assert [(word["row"], word["direction"], word["pattern"]) for word in found["take_back"]] == [
+            (0, "across", "PET"),
+            (1, "across", "PAR"),
+        ]
+        assert found["take_back_timed_out"] is False
+
+    def test_on_a_grid_with_no_dead_end_no_word_is_named(self, tmp_path):
+        # EAR is placed and nothing is refuted. take_back's contract starts at a refuted grid: asked
+        # here it would name EAR, since the grid without it is not refuted either.
+        words = write_list(tmp_path, "words.txt", WORDS)
+        found = answer(run(write_grid(tmp_path, placed((1, 0, "across", "EAR"))), "-w", words, "--take-back"))
+        assert found == {
+            "success": True,
+            "refuted": False,
+            "entry": None,
+            "take_back": [],
+            "take_back_timed_out": False,
+        }
+
+    def test_a_search_the_clock_stopped_says_so(self, tmp_path, monkeypatch):
+        from cli.src.domain.fillability import TakeBack
+
+        monkeypatch.setattr("cli.src.core.fill_check.take_back", lambda *a, **k: TakeBack(slots=(9,), timed_out=True))
+        words = write_list(tmp_path, "words.txt", WORDS)
+        found = answer(run(write_grid(tmp_path, placed((0, 4, "down", "ARISE"))), "-w", words, "--take-back"))
+        assert (found["take_back"], found["take_back_timed_out"]) == ([ARISE_DOWN], True)
+
+    def test_a_refusal_is_the_same_with_the_flag(self, tmp_path):
+        refusal(run(write_grid(tmp_path), "--take-back"), "NO_WORDLIST")
+
+
 class TestTheSavedIndex:
     """The command's side of ``cli.src.core.fill_index`` (its own tests are in test_fill_index.py)."""
 

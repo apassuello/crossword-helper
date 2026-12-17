@@ -503,7 +503,7 @@ class CLIAdapter:
             raise ThemeFindOutputError("Theme find returned unreadable output")
         return result
 
-    def check_fill(self, grid_data: Dict[str, Any], wordlist_paths: Iterable[str]) -> Dict[str, Any]:
+    def check_fill(self, grid_data: Dict[str, Any], wordlist_paths: Iterable[str], take_back: bool = False) -> Dict[str, Any]:
         """
         Check whether a grid can still be filled, via ``crossword check-fill``.
 
@@ -519,9 +519,12 @@ class CLIAdapter:
         Args:
             grid_data: The JSON object to check (``size`` and ``grid``)
             wordlist_paths: The list files whose words may fill the grid
+            take_back: Also ask for the placed words whose removal would free the grid
+                (``--take-back``)
 
         Returns:
-            The CLI's parsed JSON: ``{"success": True, "refuted", "entry"}`` or
+            The CLI's parsed JSON: ``{"success": True, "refuted", "entry"}``, with
+            ``take_back`` and ``take_back_timed_out`` when ``take_back`` was asked, or
             ``{"success": False, "code", "error"}``. A refusal's message can hold a list path.
 
         Raises:
@@ -539,6 +542,8 @@ class CLIAdapter:
             args = ["check-fill", temp_path, "--json-output"]
             for path in wordlist_paths:
                 args.extend(["-w", path])
+            if take_back:
+                args.append("--take-back")
             stdout, _, _ = self._run_command(args, timeout=60, check_success=False)
             try:
                 result = json.loads(stdout)

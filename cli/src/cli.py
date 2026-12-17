@@ -2422,12 +2422,18 @@ def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitse
     help="Folder for the saved index of the lists. Default: $CROSSWORD_INDEX_DIR, else /tmp/crossword_fill_index.",
 )
 @click.option(
+    "--take-back",
+    is_flag=True,
+    default=False,
+    help="Also name the placed words whose removal alone would free the grid (three at most, about two seconds).",
+)
+@click.option(
     "--json-output",
     is_flag=True,
     default=False,
     help="Output JSON format (accepted for API compatibility; output is always JSON)",
 )
-def check_fill_command(grid_file: str, wordlists: tuple, index_dir: Optional[str], json_output: bool):
+def check_fill_command(grid_file: str, wordlists: tuple, index_dir: Optional[str], take_back: bool, json_output: bool):
     """
     Check whether the grid, as it stands, can still be filled from the word lists. Changes no grid
     and no list.
@@ -2442,6 +2448,12 @@ def check_fill_command(grid_file: str, wordlists: tuple, index_dir: Optional[str
     grid can be filled. Every letter in the grid counts, and so does every word of the lists, whatever
     its score. A finished entry is not judged, in the lists or not.
 
+    --take-back adds "take_back" and "take_back_timed_out" to the answer. "take_back" lists the
+    placed words (finished entries) whose removal alone would leave no dead end, nearest the dead
+    entry first, three at most, and is empty when nothing is refuted. Taking a word back clears the
+    cells no other finished entry holds. "take_back_timed_out": true means the search stopped after
+    about two seconds with words still untried.
+
     With or without --json-output the same single JSON object is printed: {"success": true,
     "refuted", "entry"} with exit 0, or {"success": false, "code", "error"} with exit 1, the code
     being INVALID_GRID, INVALID_WORDLIST or NO_WORDLIST.
@@ -2452,7 +2464,7 @@ def check_fill_command(grid_file: str, wordlists: tuple, index_dir: Optional[str
     """
     try:
         grid = read_fill_check_grid(grid_file)
-        answer = check_grid_fill(grid, _fill_check_index(wordlists, index_dir))
+        answer = check_grid_fill(grid, _fill_check_index(wordlists, index_dir), with_take_back=take_back)
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)
