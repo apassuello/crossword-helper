@@ -42,6 +42,16 @@ source licenses), and unslotted_cells (decision 18) -- a white cell in no
 entry is a grid-defect label that belongs at the rendering layer, which
 holds the model; model.unslotted is already that list, so nothing here
 duplicates it.
+
+check_fill (milestone 2 core plan, docs/superpowers/plans/2026-12-17-
+milestone-2-core.md, build step 1) is the same propagation read for the
+editor's live check: which one entry to show, and the words still possible
+for each entry. It is a second function beside assess, not a change to it:
+preflight (src.fill.locked_letters) reads FillabilityReport and keeps its
+behaviour. wiped_slots cannot name the entry to show -- an empty mask
+cascades through every crossing (propagator._refine: "that cascade is
+exactly the point"), so once the proof fires it lists the whole connected
+part of the grid. first_emptied is the entry whose mask reached zero first.
 """
 
 from __future__ import annotations
@@ -51,7 +61,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .letter_bitset import LetterBitsetIndex
-from .propagator import MinScore, propagate
+from .propagator import MinScore, Result, initial_state, propagate
 from .slot_model import SlotModel, pattern
 
 
@@ -146,3 +156,90 @@ def _off_list_fixed(model: SlotModel, index: LetterBitsetIndex, fixed: tuple[str
         if index.count(index.mask(text, 0)) == 0:
             off_list.append(slot.id)
     return tuple(off_list)
+
+
+@dataclass(frozen=True, eq=False)  # decision 16's family rule; __eq__ below
+class FillCheck:
+    refuted: bool  # True: no fill exists under min_score. False: not refuted, which certifies nothing.
+    first_emptied: int | None  # slot id of the first entry the proof empties; None iff not refuted
+    word_masks: tuple[np.ndarray | None, ...]  # at the fixed point, parallel to slots; None for a fixed slot
+
+    def __eq__(self, other: object) -> bool:
+        """
+        Decision 16 (spec section 7, the family rule): word_masks holds
+        arrays, so the generated __eq__ would raise on a wide list. Equal
+        iff refuted and first_emptied compare == and word_masks compares
+        pairwise, both None or np.array_equal. Mirrors DomainState.__eq__;
+        defining it here is also what nulls __hash__.
+        """
+        if not isinstance(other, FillCheck):
+            return NotImplemented
+        if self.refuted != other.refuted or self.first_emptied != other.first_emptied:
+            return False
+        if len(self.word_masks) != len(other.word_masks):
+            return False
+        for mine, theirs in zip(self.word_masks, other.word_masks):
+            if (mine is None) != (theirs is None):
+                return False
+            if mine is not None and not np.array_equal(mine, theirs):
+                return False
+        return True
+
+
+def check_fill(
+    model: SlotModel,
+    index: LetterBitsetIndex,
+    fixed: tuple[str, ...],
+    min_score: MinScore = 0,
+) -> FillCheck:
+    """
+    Propagate (model, index, fixed) to a fixed point and say which entry the
+    proof empties first.
+
+    refuted is assess's: bool(result.wiped), one-sided. A fixed slot (no '?'
+    left in its pattern) is never judged, on or off the lists -- propagate
+    gives it no mask -- so a finished entry is accepted as it is, and a half
+    typed one can be named until it is finished.
+
+    word_masks is propagate's own state at the fixed point: the words still
+    possible for each entry, readable with index.words(slot.length, mask).
+    When refuted, every wiped entry's mask is empty; the rest are whatever
+    the cascade left and say nothing about a fill.
+    """
+    result = propagate(model, index, fixed, min_score=min_score)
+    first_emptied = _first_emptied(model, index, fixed, min_score, result) if result.wiped else None
+    return FillCheck(refuted=bool(result.wiped), first_emptied=first_emptied, word_masks=tuple(result.state.word_masks))
+
+
+def _first_emptied(
+    model: SlotModel,
+    index: LetterBitsetIndex,
+    fixed: tuple[str, ...],
+    min_score: MinScore,
+    result: Result,
+) -> int:
+    """
+    The entry whose mask reached zero first, for a result that wiped one.
+
+    An entry already empty in initial_state (its own pattern fits no word
+    at min_score) comes first; of several, the lowest slot id, so one grid
+    always names one entry. Otherwise result.revisions is replayed over
+    initial_state's masks, in the order propagate recorded them, up to the
+    first one that empties its slot.
+
+    The replay is exact because revisions hold every removal propagate made
+    after initial_state: step 2's fixed-word removals, step 4's crossings
+    and step 5's singletons. refine's min_score narrowing records none, and
+    removes nothing here: initial_state applied the same floor.
+    """
+    masks = list(initial_state(model, index, fixed, min_score).word_masks)
+    for slot in model.slots:
+        mask = masks[slot.id]
+        if mask is not None and not np.any(mask):
+            return slot.id
+    for revision in result.revisions:
+        mask = masks[revision.slot] & ~revision.removed
+        if not np.any(mask):
+            return revision.slot
+        masks[revision.slot] = mask
+    raise RuntimeError("propagate wiped a slot that replaying its revisions does not empty")
