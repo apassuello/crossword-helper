@@ -960,7 +960,12 @@ function App() {
   // path as its x (closeThemePanel), so the unmount-time stop of a running Apply All (0.2.19)
   // runs identically.
   const closeThemePanel = () => setShowThemePanel(false);
-  const assistant = useAssistant({ size: gridSize, themeSet, wordlists: autofillWordlists, docEpoch });
+  const assistant = useAssistant({
+    size: gridSize,
+    themeSet,
+    wordlists: validationWordlists(autofillWordlists),
+    docEpoch,
+  });
   // Decision 20 and Decision 31 (milestone-1 spec, section 6): the lines of typed text or of a file are added to
   // the document's set. The panel passes the `docId` it captured when the file was chosen; a read that
   // ends after the document was replaced (New grid, Open, import, a forking save) adds nothing, here and
