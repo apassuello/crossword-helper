@@ -1,0 +1,88 @@
+"""
+The live fill check behind ``crossword check-fill``: can the grid, as it stands, still be filled?
+
+Milestone 2 core plan (``docs/superpowers/plans/2026-12-17-milestone-2-core.md``). The answer comes
+from ``check_fill`` (``src.domain.fillability``): a proof that no fill exists, never one that a fill
+does. Words of any score count (``min_score=0``, the floor ``preflight`` uses): a minimum means
+something else in each list.
+
+Every letter in the grid counts, typed or autofilled, locked or not: the check is about the grid as it
+stands. That differs from ``preflight``, which clears the unlocked letters first because a fill run may
+replace them.
+"""
+
+import json
+from typing import Any, Dict, List
+
+from ..domain.fillability import check_fill
+from ..domain.letter_bitset import LetterBitsetIndex
+from ..domain.slot_model import SlotModel, fixed_from_grid, pattern
+from .grid import Grid
+
+
+class FillCheckError(Exception):
+    """A refusal of ``check-fill``: ``code`` is ``INVALID_GRID``, ``INVALID_WORDLIST`` or ``NO_WORDLIST``."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+def read_grid(grid_file: str) -> Grid:
+    """
+    The grid ``grid_file`` holds, of any size ``Grid`` accepts, or ``FillCheckError("INVALID_GRID")``.
+
+    The editor checks the grid it has, whatever its size, so the standard-size rule is off, as it is for
+    ``analyze``. Only ``size`` and ``grid`` are read.
+    """
+    try:
+        with open(grid_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except OSError as e:
+        raise FillCheckError("INVALID_GRID", f"Cannot read {grid_file}: {e.strerror or e}") from None
+    except RecursionError:
+        raise FillCheckError("INVALID_GRID", "Invalid JSON: arrays or objects are nested too deeply") from None
+    except ValueError as e:  # json.JSONDecodeError, UnicodeDecodeError, an over-long integer
+        raise FillCheckError("INVALID_GRID", f"Invalid JSON: {e}") from None
+    if not isinstance(data, dict):
+        raise FillCheckError("INVALID_GRID", f"Grid file must contain a JSON object, got {type(data).__name__}")
+    try:
+        return Grid.from_dict(data, strict_size=False)
+    except ValueError as e:
+        raise FillCheckError("INVALID_GRID", str(e)) from None
+
+
+def check(grid: Grid, index: LetterBitsetIndex) -> Dict[str, Any]:
+    """
+    The check's answer for ``grid`` against ``index``, as the object the command prints.
+
+    ``{"success": True, "refuted": bool, "entry": ...}``. ``entry`` is ``None`` when nothing is
+    refuted, else the first entry the proof empties (``FillCheck.first_emptied``): one entry, the same
+    one for the same grid, since freeing it can reveal another.
+    """
+    model = SlotModel.from_grid(grid)
+    fixed = fixed_from_grid(grid)
+    result = check_fill(model, index, fixed, min_score=0)
+    entry = None if result.first_emptied is None else _entry(model, result.first_emptied, fixed)
+    return {"success": True, "refuted": result.refuted, "entry": entry}
+
+
+def _entry(model: SlotModel, slot_id: int, fixed: tuple) -> Dict[str, Any]:
+    """
+    One entry as plain JSON values: where it starts, its direction, length and pattern, and its cells
+    as ``[row, col]`` pairs in reading order.
+
+    ``SlotModel.from_blacks`` already stores plain ints; the ``int()`` calls here keep this object's
+    own promise independent of that, since a NumPy integer fails only later, in ``json.dumps``.
+    """
+    slot = model.slots[slot_id]
+    size = model.size
+    cells: List[List[int]] = [[int(cell) // size, int(cell) % size] for cell in slot.cells]
+    return {
+        "row": int(slot.row),
+        "col": int(slot.col),
+        "direction": slot.direction,
+        "length": int(slot.length),
+        "pattern": pattern(model, slot_id, fixed),
+        "cells": cells,
+    }

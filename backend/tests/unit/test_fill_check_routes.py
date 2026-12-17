@@ -1,0 +1,190 @@
+"""
+Route tests for POST /api/grid/check-fill (milestone 2 core plan,
+docs/superpowers/plans/2026-12-17-milestone-2-core.md).
+
+The subprocess layer is mocked at class level (CLIAdapter._run_command), so the real adapter's JSON
+handling and the real list resolver run. Every row asserts the status code first.
+"""
+
+import json
+import subprocess
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+from backend.core.cli_adapter import CLIAdapter
+
+URL = "/api/grid/check-fill"
+MARKER = "NOT-JSON-MARKER-91ad"
+GRID = [["A", ".", "."], ["#", "#", "#"], [".", ".", "."]]
+ENTRY = {"row": 0, "col": 0, "direction": "across", "length": 3, "pattern": "A??", "cells": [[0, 0], [0, 1], [0, 2]]}
+REFUTED = {"success": True, "refuted": True, "entry": ENTRY}
+
+
+@pytest.fixture
+def client():
+    from backend.app import create_app
+
+    app = create_app(testing=True)
+    with app.test_client() as c:
+        yield c
+
+
+def _post(client, body):
+    return client.post(URL, data=json.dumps(body), content_type="application/json")
+
+
+def _error(resp):
+    err = resp.get_json()["error"]
+    return err["code"], err["message"]
+
+
+def _answering(answer, returncode=0):
+    """A _run_command replacement that records what it was handed and prints ``answer``."""
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["argv"] = list(args)
+        seen["document"] = json.loads(Path(args[1]).read_text(encoding="utf-8"))
+        return (answer if isinstance(answer, str) else json.dumps(answer)), "", returncode
+
+    return patch.object(CLIAdapter, "_run_command", side_effect=fake), seen
+
+
+def _lists(argv):
+    return [argv[i + 1] for i, a in enumerate(argv) if a == "-w"]
+
+
+def test_the_commands_answer_reaches_the_browser_unchanged(client):
+    patched, _ = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "wordlists": ["comprehensive"]})
+    assert resp.status_code == 200
+    assert resp.get_json() == REFUTED
+
+
+def test_the_command_reads_the_grid_and_size_sent_and_nothing_else(client):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "wordlists": ["comprehensive"], "clues": {"1A": "x"}})
+    assert resp.status_code == 200
+    assert seen["document"] == {"size": 3, "grid": GRID}
+
+
+def test_named_lists_reach_the_command_as_paths_inside_the_list_folder(client):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "wordlists": ["core/crosswordese", "comprehensive"]})
+    assert resp.status_code == 200
+    paths = _lists(seen["argv"])
+    assert [Path(p).name for p in paths] == ["crosswordese.txt", "comprehensive.txt"]
+    assert all(Path(p).is_absolute() for p in paths)
+
+
+def test_no_wordlists_field_means_the_default_list(client):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3})
+    assert resp.status_code == 200
+    assert [Path(p).name for p in _lists(seen["argv"])] == ["comprehensive.txt"]
+
+
+def test_an_empty_wordlists_array_is_refused(client):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "wordlists": []})
+    assert resp.status_code == 400
+    assert _error(resp)[0] == "NO_WORDLIST"
+    assert "argv" not in seen
+
+
+@pytest.mark.parametrize("wordlists", ["comprehensive", [1], None, {"a": 1}])
+def test_wordlists_that_is_not_an_array_of_names_is_refused(client, wordlists):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "wordlists": wordlists})
+    assert resp.status_code == 400
+    assert _error(resp)[0] == "INVALID_REQUEST"
+    assert "argv" not in seen
+
+
+@pytest.mark.parametrize("name", ["no-such-list", "../../etc/passwd", "/etc/passwd"])
+def test_an_unknown_list_is_refused_and_named(client, name):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "wordlists": ["comprehensive", name]})
+    assert resp.status_code == 400
+    assert _error(resp)[0] == "UNKNOWN_WORDLIST"
+    assert resp.get_json()["error"]["details"] == {"unknown_wordlists": [name]}
+    assert "argv" not in seen
+
+
+def test_a_refusal_of_the_command_is_a_400_with_its_code_and_message(client):
+    patched, _ = _answering({"success": False, "code": "INVALID_GRID", "error": "Grid must be 3×3, got 1 rows"}, 1)
+    with patched:
+        resp = _post(client, {"grid": [GRID[0]], "size": 3})
+    assert resp.status_code == 400
+    assert _error(resp) == ("INVALID_GRID", "Grid must be 3×3, got 1 rows")
+
+
+def test_a_refusal_naming_a_list_shows_its_name_and_no_path(client):
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["path"] = _lists(args)[0]
+        refusal = {"success": False, "code": "INVALID_WORDLIST", "error": f"{seen['path']} is not UTF-8 text"}
+        return json.dumps(refusal), "", 1
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        resp = _post(client, {"grid": GRID, "size": 3, "wordlists": ["comprehensive"]})
+    assert resp.status_code == 400
+    assert _error(resp) == ("INVALID_WORDLIST", "comprehensive is not UTF-8 text")
+    assert seen["path"] not in resp.get_data(as_text=True)
+
+
+def test_a_missing_grid_is_left_to_the_command_to_refuse(client):
+    patched, seen = _answering({"success": False, "code": "INVALID_GRID", "error": "Dictionary must contain 'grid' key"}, 1)
+    with patched:
+        resp = _post(client, {"size": 3})
+    assert resp.status_code == 400
+    assert _error(resp)[0] == "INVALID_GRID"
+    assert seen["document"] == {"size": 3}
+
+
+@pytest.mark.parametrize("stdout", [MARKER, json.dumps([1])])
+def test_unreadable_output_is_a_500_that_quotes_none_of_it(client, stdout):
+    patched, _ = _answering(stdout)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3})
+    assert resp.status_code == 500
+    assert _error(resp)[0] == "INTERNAL_ERROR"
+    assert MARKER not in resp.get_data(as_text=True)
+
+
+def test_a_command_that_times_out_is_a_504(client):
+    with patch.object(CLIAdapter, "_run_command", side_effect=subprocess.TimeoutExpired(["x"], 60)):
+        resp = _post(client, {"grid": GRID, "size": 3})
+    assert resp.status_code == 504
+    assert _error(resp)[0] == "TIMEOUT"
+
+
+def test_any_other_failure_is_a_500_without_its_text(client):
+    with patch.object(CLIAdapter, "_run_command", side_effect=RuntimeError(MARKER)):
+        resp = _post(client, {"grid": GRID, "size": 3})
+    assert resp.status_code == 500
+    assert MARKER not in resp.get_data(as_text=True)
+
+
+@pytest.mark.parametrize(
+    "data, content_type, code",
+    [
+        ("{not json", "application/json", "INVALID_JSON"),
+        ("[1]", "application/json", "INVALID_JSON"),
+        ("grid", "text/plain", "INVALID_CONTENT_TYPE"),
+    ],
+)
+def test_a_body_that_is_not_a_json_object_is_refused(client, data, content_type, code):
+    resp = client.post(URL, data=data, content_type=content_type)
+    assert resp.status_code == 400
+    assert _error(resp)[0] == code
