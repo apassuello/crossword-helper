@@ -252,6 +252,13 @@ filled. The editor asks twice for a dead end: once without `take_back`, to show 
 `take_back: true` for the placed words whose removal would free the grid, a search that takes longer. The reply
 status codes and bodies are defined by `openapi.yaml`'s `/grid/check-fill` entry.
 
+**[SPEC]**
+`POST /grid/rank-words` takes `{grid, size, wordlists, row, col, direction, offset, drop_blocking}` (`wordlists`,
+`offset` and `drop_blocking` optional) and relays `crossword rank-words`: the words that fit the entry running
+`direction` through the cell, best first, forty to a page. The editor asks twice for each page: once for the
+list, then with `drop_blocking: true` for the same page without the words that would block the grid. The reply
+status codes and bodies are defined by `openapi.yaml`'s `/grid/rank-words` entry.
+
 ---
 
 ## Grid File Import and Export

@@ -21,6 +21,7 @@ from .core.fill_index import saved_index
 from .core.grid import Grid
 from .core.grid_file import NO_THEME, GridFileError, read_grid_document, write_grid_document
 from .core.numbering import GridNumbering
+from .core.rank_words import PAGE, ranked
 from .core.theme_find import ThemeFindError
 from .core.theme_find import find as find_theme_entries
 from .core.theme_report import ThemeReportError, build_report
@@ -2378,7 +2379,7 @@ def theme_find(word: str, wordlists: tuple, at: str, lengths: tuple, max_results
 
 def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitsetIndex:
     """
-    The index ``check-fill`` reads: the lists in the order given, read by ``_load_wordlist_words``,
+    The index ``check-fill`` and ``rank-words`` read: the lists in the order given, read by ``_load_wordlist_words``,
     the reader ``fill --resume`` uses. Its lines go through ``WordList.parse_line``, as a fresh fill's
     do in ``WordList.from_file``, so the same words count; unlike ``from_file`` it never answers from
     a ``.pkl`` beside the list. A list with no word is not refused here: every entry is then without
@@ -2467,6 +2468,87 @@ def check_fill_command(grid_file: str, wordlists: tuple, index_dir: Optional[str
     try:
         grid = read_fill_check_grid(grid_file)
         answer = check_grid_fill(grid, _fill_check_index(wordlists, index_dir), with_take_back=take_back)
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps(answer))
+
+
+@cli.command("rank-words")
+@click.argument("grid_file")
+@click.option(
+    "--wordlists",
+    "-w",
+    multiple=True,
+    help="Word list file whose words may fill the grid (repeat for more; they are read together).",
+)
+@click.option("--row", type=int, required=True, help="Row of any cell of the entry, counted from 0.")
+@click.option("--col", type=int, required=True, help="Column of that cell, counted from 0.")
+@click.option("--direction", type=click.Choice(["across", "down"]), required=True, help="Which way the entry runs.")
+@click.option("--limit", type=click.IntRange(min=1), default=PAGE, show_default=True, help="Words per page.")
+@click.option(
+    "--offset",
+    type=click.IntRange(min=0),
+    default=0,
+    help='Where in the ranked order the page starts: 0, or the "next" of the page before.',
+)
+@click.option(
+    "--drop-blocking",
+    is_flag=True,
+    default=False,
+    help="Try each word in the grid and leave out those no fill could follow (about a second for 40 words).",
+)
+@click.option(
+    "--index-dir",
+    default=None,
+    help="Folder for the saved index of the lists, the one check-fill uses.",
+)
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def rank_words_command(
+    grid_file: str,
+    wordlists: tuple,
+    row: int,
+    col: int,
+    direction: str,
+    limit: int,
+    offset: int,
+    drop_blocking: bool,
+    index_dir: Optional[str],
+    json_output: bool,
+):
+    """
+    List the words that fit one entry of the grid, best first. Changes no grid and no list.
+
+    Milestone 3 core plan (docs/superpowers/plans/2026-12-17-milestone-3-core.md). The order is the
+    list's score in steps of ten, then "room": the fewest words any crossing entry would still have with
+    the word in place (null when every crossing entry is finished). Words of any score count, and a word
+    already in the grid is not listed.
+
+    --drop-blocking leaves out the words that would make the grid impossible to fill, and adds "left_out"
+    (how many) and "timed_out" (true when the last words listed were not tried for want of time). A word
+    that stays is one no dead end was found for, not one that is sure to work.
+
+    A grid that is already a dead end gets no words: "refuted" is true and "dead_entry" is the entry to
+    free first. A finished entry gets none either.
+
+    One JSON object is printed: {"success": true, "entry", "refuted", "dead_entry", "total", "words",
+    "next"} with exit 0, or {"success": false, "code", "error"} with exit 1, the code being INVALID_GRID,
+    INVALID_ENTRY, INVALID_WORDLIST or NO_WORDLIST.
+
+    \b
+    Example:
+        crossword rank-words puzzle.json -w data/wordlists/comprehensive.txt --row 0 --col 0 --direction across
+    """
+    try:
+        grid = read_fill_check_grid(grid_file)
+        index = _fill_check_index(wordlists, index_dir)
+        answer = ranked(grid, index, row, col, direction, limit=limit, offset=offset, drop_blocking=drop_blocking)
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)

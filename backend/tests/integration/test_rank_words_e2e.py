@@ -1,0 +1,62 @@
+"""
+Real-subprocess seam test for POST /api/grid/rank-words (milestone 3 core plan,
+docs/superpowers/plans/2026-12-17-milestone-3-core.md): Flask test client, real CLIAdapter, real command.
+Only the folder the list names resolve in is the test's own.
+
+Deliberately UNMARKED (no `slow`): it must run in the default suite.
+"""
+
+import json
+
+import pytest
+
+import backend.api.fill_check_routes as fill_check_routes
+import backend.core.wordlist_resolver as resolver
+
+# XYZ fits row 0 as far as each crossing can tell, and no fill can follow it.
+WORDS = (
+    ["XYZ;99"]
+    + [f"{w};50" for w in "ABC DEF GHI ADG BEH CFI JKL MNO PQR JMP KNQ LOR".split()]
+    + [f"{w};50" for w in "XST YUV ZWA SBB BUB BBW TBB BVB BBA".split()]
+)
+BODY = {"size": 3, "grid": [["."] * 3 for _ in range(3)], "row": 0, "col": 2, "direction": "across"}
+
+
+@pytest.fixture
+def ask(tmp_path, monkeypatch):
+    from backend.app import create_app
+
+    (tmp_path / "comprehensive.txt").write_text("\n".join(WORDS) + "\n")
+    monkeypatch.setattr(
+        fill_check_routes,
+        "resolve_wordlist_paths_strict",
+        lambda names: resolver.resolve_wordlist_paths_strict(names, data_dir=tmp_path),
+    )
+    with create_app(testing=True).test_client() as client:
+
+        def post(**change):
+            return client.post("/api/grid/rank-words", data=json.dumps({**BODY, **change}), content_type="application/json")
+
+        yield post
+
+
+def test_the_list_then_the_list_without_the_words_that_block_the_grid(ask):
+    resp = ask()
+    assert resp.status_code == 200, resp.get_json()
+    plain = resp.get_json()
+    assert plain["words"][0]["word"] == "XYZ"
+    assert (plain["entry"]["row"], plain["entry"]["col"], plain["entry"]["length"]) == (0, 0, 3)
+
+    checked = ask(drop_blocking=True).get_json()
+    assert "XYZ" not in [w["word"] for w in checked["words"]]
+    assert checked["left_out"] >= 1
+    assert checked["left_out"] + len(checked["words"]) == plain["total"]
+
+    rest = ask(offset=2).get_json()
+    assert rest["words"] == plain["words"][2:]
+
+
+def test_a_cell_outside_the_grid_is_the_commands_own_refusal(ask):
+    resp = ask(row=7)
+    assert resp.status_code == 400
+    assert resp.get_json()["error"]["code"] == "INVALID_ENTRY"
