@@ -62,7 +62,7 @@ The status says what the entry can do in the grid:
 |---|---|
 | `pairs` | Another entry has the same length, so the two can sit opposite each other in a symmetric grid |
 | `no partner` | No other entry has the same length |
-| `already in the list` | Its grid form is the same as an earlier entry's. `Tina Fey` and `tinafey` give the same form |
+| `already in the list` | Its grid form is the same as that of an earlier entry that is not set aside. `Tina Fey` and `tinafey` give the same form |
 | `shorter than 3` | Its grid form has fewer than 3 letters |
 | `longer than the grid` | Its grid form is longer than the grid is wide |
 | `centre, fits` | Marked `Centre`, and the grid size and the length are both odd, so it can sit in the middle |

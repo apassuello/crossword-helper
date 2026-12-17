@@ -461,14 +461,15 @@ describe('api.themeReport against the default handler', () => {
     expect(out.centre).toBeNull();
   });
 
-  it('names the entry marked centre, with `fits` false, and counts it as an orphan', async () => {
+  it('gives the entry marked centre its own status, as the CLI does: not an orphan, not among the lengths', async () => {
     const out = await api.themeReport({
       size: 15,
       theme: { entries: [{ text: 'Tina Fey' }, { text: '30 Rock', centre: true }] },
     });
 
     expect(out.centre).toEqual({ index: 1, fits: false });
-    expect(out.entries[1]).toMatchObject({ centre: true, status: 'orphan' });
-    expect(out.orphans).toEqual([0, 1]);
+    expect(out.entries[1]).toMatchObject({ centre: true, status: 'centre' });
+    expect(out.orphans).toEqual([0]);
+    expect(out.lengths).toEqual([{ length: 7, indexes: [0] }]);
   });
 });
