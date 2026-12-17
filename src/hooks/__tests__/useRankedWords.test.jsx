@@ -138,9 +138,20 @@ describe('useRankedWords', () => {
     expect(result.current.status).toBe('waiting');
     await wait(RANK_WAIT_MS);
     expect(shown(result)).toEqual(['NEW']);
-    // Back to the first question: the late answer was not kept for it either.
+  });
+
+  it('an answer that lands after leaving the entry and coming back is dropped: it is asked again', async () => {
+    const late = deferred();
+    const spy = vi.spyOn(api, 'rankWords').mockReturnValueOnce(late.p);
+    spy.mockImplementation(async () => list([word('NEW')]));
+    const { result, rerender } = start();
+    await wait(RANK_WAIT_MS);
+    rerender(props({ selectedCell: at(1, 0) }));
     rerender(props());
-    expect(result.current.status).toBe('waiting');
+    await act(async () => late.resolve(list([word('OLD')])));
+    expect(result.current).toMatchObject({ status: 'waiting', words: [] });
+    await wait(RANK_WAIT_MS);
+    expect(shown(result)).toEqual(['NEW']);
   });
 
   it('an answer that lands after the next list is shown does not take that list away', async () => {
