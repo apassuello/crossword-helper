@@ -352,10 +352,9 @@ def test_state_without_a_locked_key_behaves_as_before(tmp_path):
 # --- red cells and output files -------------------------------------------------------
 
 
-def test_fill_resume_keeps_red_cell_lists_empty_and_writes_no_locks(tmp_path):
-    """Guard: A finished `fill --resume` reports `stuck_cells`, `off_list_cells` and
-    `blocked_cells` as `[]` and its `-o` file has no `"locked"` key. Expected to pass at base; it
-    must still pass once the locked-letter postcondition also covers `--resume`."""
+def test_a_resume_that_finishes_cleanly_reports_no_red_cell_and_writes_no_locks(tmp_path):
+    """Guard: a `fill --resume` that fills the grid reports `stuck_cells`, `off_list_cells` and
+    `blocked_cells` as `[]`, and its `-o` file has no `"locked"` key."""
     words = write_spin_words(tmp_path / "words.txt")
     state_file = _degenerate_state(tmp_path, "t4", _grid_with_xqz(locked=True, rows=finishable_rows()), words)
     final_out = tmp_path / "final.json"

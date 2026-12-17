@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.3.2**
+**Version 3.3.3**
 
 ---
 
@@ -291,9 +291,10 @@ plus `hint` only when one applies) carries none of them.
   in a slot `repair` reports as `invalid_word`. The first case also names the
   unlocked input letters the result grid still holds unchanged, when that slot's
   pattern on the input letters alone also matches no word (#75); under
-  `--no-lock-filled` every typed letter is unlocked. It is `[]`
-  on a complete fill, on `--resume` (the state's locks are not reported here), on the paused payload and
-  on the early return.
+  `--no-lock-filled` every typed letter is unlocked. On `--resume` only
+  the `invalid_word` case applies, to the locks the state carries: a resume builds no
+  word index, so an open slot that no word fits is not named. It is `[]` on a complete
+  fill, on the paused payload and on the early return.
 
 **[SPEC] Exit codes**
 
@@ -995,6 +996,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.3.3** — `stuck_cells` on `--resume` names the locked letters of an entry `repair` reports as `invalid_word`; it used to be `[]`.
 - **3.3.2** — A pause state records its lock set, so `fill --resume` and `resume` keep a cell locked in the original run locked (a typed word that is in no word list used to be swappable after a resume). A state saved without the key resumes with nothing locked.
 - **3.3.1** — `fill --resume` with no `-a` takes the algorithm recorded in the state, as `resume` does (#163); it used to take `fill`'s default, `repair`. A position-exact `fill --resume` given `-a beam`, `repair` or `hybrid` now runs, records and re-pauses as the classic engine; a second pause used to overwrite the saved position with a degenerate state.
 - **3.3.0** — Audit S7: `resume` re-seeds a beam state as a fresh fill (it was described as an exact beam resume); dead `cli.py` and `cli_adapter.py` line citations replaced by names; how `fill --resume` and `resume` differ, the theme-entry algorithm condition, and the backend's in-process deviations (PR 152 review).
