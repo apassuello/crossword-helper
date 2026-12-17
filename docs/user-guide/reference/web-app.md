@@ -50,7 +50,7 @@ check is off while autofill runs and while VIEW > `Fill check` is off.
 |---|---|
 | An entry shaded amber | No word in the lists can fit this entry any more, given the letters around it. One entry is shown at a time; freeing it can reveal another |
 | `No word can fit 23 Across any more.` | The line under the grid names the amber entry |
-| `… Taking back 14 Down or 20 Across would free it.` | Added a moment later: up to three finished entries, the nearest first, each of which is enough on its own. Taking one back means clearing its letters, except those a crossing finished entry also uses. No entry is named when no single one is enough |
+| `… Taking back 14 Down or 20 Across would free it.` | Added a moment later: up to three finished entries, the nearest first, each of which is enough on its own. Taking one back means clearing its letters, except those a crossing finished entry also uses. No entry is named when no single one is enough (for instance when the amber entry's own letters fit no word), or when the search stopped after about two seconds or failed |
 | `No dead end found.` | The check found nothing. This does not mean the grid can be filled |
 | `Not checked.` | The check failed or took more than five seconds. The first check with a large list is slower, because the list is prepared and saved for the next ones |
 | An empty line | A check is on its way |

@@ -33,7 +33,8 @@ def read_grid(grid_file: str) -> Grid:
     The grid ``grid_file`` holds, of any size ``Grid`` accepts, or ``FillCheckError("INVALID_GRID")``.
 
     The editor checks the grid it has, whatever its size, so the standard-size rule is off, as it is for
-    ``analyze``. Only ``size`` and ``grid`` are read.
+    ``analyze``. Only ``size`` and ``grid`` are read: the file's other keys (its locks among them) say
+    nothing about what can still be filled, and are not handed to ``Grid.from_dict`` to judge.
     """
     try:
         with open(grid_file, "r", encoding="utf-8") as f:
@@ -47,7 +48,7 @@ def read_grid(grid_file: str) -> Grid:
     if not isinstance(data, dict):
         raise FillCheckError("INVALID_GRID", f"Grid file must contain a JSON object, got {type(data).__name__}")
     try:
-        return Grid.from_dict(data, strict_size=False)
+        return Grid.from_dict({key: data[key] for key in ("size", "grid") if key in data}, strict_size=False)
     except ValueError as e:
         raise FillCheckError("INVALID_GRID", str(e)) from None
 

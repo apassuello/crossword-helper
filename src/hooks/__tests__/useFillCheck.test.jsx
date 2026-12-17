@@ -412,6 +412,21 @@ describe('useFillCheck', () => {
     expect(result.current.status).toBe('clear');
   });
 
+  it('an answer that lands while it is switched off is not shown when it is switched on again', async () => {
+    const first = d();
+    vi.spyOn(api, 'checkFill').mockReturnValueOnce(first.p).mockReturnValue(new Promise(() => {}));
+    const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+    await wait(FILL_CHECK_WAIT_MS);
+    rerender(props({ enabled: false }));
+    await act(async () => {
+      first.resolve(DEAD);
+    });
+    expect(result.current.status).toBe('off');
+    rerender(props());
+    expect(result.current.status).toBe('waiting');
+    expect(result.current.deadCells.size).toBe(0);
+  });
+
   it('no grid, no question', async () => {
     const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValue(CLEAR);
     const { result } = renderHook((p) => useFillCheck(p), { initialProps: props({ grid: null }) });

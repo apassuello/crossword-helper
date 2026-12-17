@@ -135,6 +135,17 @@ class TestTheCheck:
         grid = write_grid(tmp_path, {(0, 0): "Q", (0, 1): "Z", (0, 2): "X"}, rows=rows)
         assert answer(run(grid, "-w", words)) == {"success": True, "refuted": False, "entry": None}
 
+    def test_only_size_and_grid_are_read_from_the_file(self, tmp_path):
+        # The web route sends those two keys alone. A saved grid file can hold more: its locks say
+        # nothing about what can still be filled, and a lock the fill reader would refuse (here, on a
+        # cell with no letter) must not stop the check.
+        words = write_list(tmp_path, "words.txt", WORDS)
+        path = tmp_path / "saved.json"
+        cells = [list(row) for row in FIX_A]
+        cells[0][4] = "A"
+        path.write_text(json.dumps({"size": 5, "grid": cells, "locked": [[0, 0]], "clues": {"x": 1}}))
+        assert answer(run(str(path), "-w", words)) == {"success": True, "refuted": True, "entry": ROW_2_ACROSS}
+
     def test_a_half_typed_entry_that_fits_no_word_is_the_dead_end(self, tmp_path):
         rows = ["...", "###", "..."]
         words = write_list(tmp_path, "words.txt", [("SPY", 20), ("SAP", 20)])

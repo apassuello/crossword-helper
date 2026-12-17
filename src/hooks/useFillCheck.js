@@ -71,10 +71,11 @@ export function useFillCheck({ grid, gridSize, wordlists, enabled = true }) {
   questionRef.current = question;
 
   useEffect(() => {
-    if (sig === null) return undefined;
-    // Each new question outdates the ones already out. Switching off asks nothing, and
-    // switching back on is a new question, so nothing asked before can land after.
+    // Each change of the question outdates the answers still on their way, switching off
+    // included: the token moves before the early return, so an answer that lands while the
+    // check is off is dropped and cannot show when it is switched on again.
     const token = ++tokenRef.current;
+    if (sig === null) return undefined;
 
     let limit = null;
     const wait = setTimeout(() => {

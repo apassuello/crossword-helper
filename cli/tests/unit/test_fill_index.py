@@ -11,6 +11,7 @@ import os
 import threading
 import time
 
+import numpy as np
 import pytest
 
 from cli.src.core import fill_index
@@ -117,6 +118,21 @@ def test_a_saved_index_that_cannot_be_read_is_built_again_and_replaced(tmp_path,
     saved_index([words], Builder(), folder)
     path = folder / saved_files(folder)[0]
     path.write_bytes(path.read_bytes()[:200] if damage is None else damage)
+    build = Builder()
+    index = saved_index([words], build, folder)
+    assert build.calls == 1
+    assert index.find("CAT", 0) == [("CAT", 50)]
+    assert LetterBitsetIndex.load(path).find("CAT", 0) == [("CAT", 50)]
+
+
+def test_a_saved_archive_that_holds_no_word_is_built_again_and_replaced(tmp_path, folder):
+    # An archive with the alphabet alone loads without an error, as an index of no words. Read as
+    # the saved index it would leave every entry of every grid without a word.
+    words = write_list(tmp_path)
+    saved_index([words], Builder(), folder)
+    path = folder / saved_files(folder)[0]
+    with open(path, "wb") as f:
+        np.savez(f, alphabet=np.array(list("ACT")))
     build = Builder()
     index = saved_index([words], build, folder)
     assert build.calls == 1
