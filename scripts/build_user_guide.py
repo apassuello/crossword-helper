@@ -59,6 +59,7 @@ NAV: list[tuple[str, list[tuple[str, str]]]] = [
             ("how-to/find-words-by-pattern.md", "Find words by pattern"),
             ("how-to/use-your-own-word-lists.md", "Use your own word lists"),
             ("how-to/add-theme-words.md", "Add theme words"),
+            ("how-to/catch-a-dead-end.md", "Catch a dead end"),
             ("how-to/autofill-a-grid.md", "Autofill a grid"),
             ("how-to/write-clues.md", "Write clues"),
             ("how-to/check-and-clean-a-grid.md", "Check and clean a grid"),

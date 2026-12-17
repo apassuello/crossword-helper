@@ -25,6 +25,7 @@ What each control in the web app is called, what it does, and its default. For i
 |---|---|
 | Tools: `Grid`, `Search`, `Autofill`, `Clues`, `Theme`, `Lists`, `Import`, `Export` | Switch the right-hand panel |
 | VIEW > `Symmetry` | On by default. While on, turning a square black also turns black its 180° opposite |
+| VIEW > `Fill check` | On by default; the choice is remembered. While on, the app checks after each edit whether the grid can still be filled: see [Fill check](#fill-check) |
 | GRID block | `Total` squares, `Black` (count and percentage), `Filled` (percentage), `Words` |
 | VIOLATIONS | Messages about the pattern: limit lines (only on 11×11, 15×15 and 21×21: a count of black squares, words or three-letter words above the usual maximum for that size) and warnings about the grid itself (isolated white regions, a word under three letters, with positions counted from 0). Shown only when there are any; tagged `(unverified)` while a check is pending. Never blocks anything |
 
@@ -37,6 +38,27 @@ What each control in the web app is called, what it does, and its default. For i
 | `Saved grids` > `Open saved` | Lists your saved grids, each with size, save time, `Open` and `Delete` (`Delete "<name>"?` asks first) |
 
 The app opens with an empty 15×15 grid.
+
+## Fill check
+
+About half a second after you stop editing (a letter or a black square), the app checks whether the grid, as it
+stands, can still be filled from the word lists ticked in Autofill's Word Lists (the shipped
+`Comprehensive Dictionary` when none is ticked). Words of any score count: `Min Score` does not apply. The
+check is off while autofill runs and while VIEW > `Fill check` is off.
+
+| On screen | Meaning |
+|---|---|
+| An entry shaded amber | No word in the lists can fit this entry any more, given the letters around it. One entry is shown at a time; freeing it can reveal another |
+| `No word can fit 23 Across any more.` | The line under the grid names the amber entry |
+| `… Taking back 14 Down or 20 Across would free it.` | Added a moment later: up to three finished entries, the nearest first, each of which is enough on its own. Taking one back means clearing its letters, except those a crossing finished entry also uses. No entry is named when no single one is enough |
+| `No dead end found.` | The check found nothing. This does not mean the grid can be filled |
+| `Not checked.` | The check failed or took more than five seconds. The first check with a large list is slower, because the list is prepared and saved for the next ones |
+| An empty line | A check is on its way |
+
+An edit removes the amber and the line at once; they come back with the next answer. A finished entry is never
+shaded, even when it is not in the lists (a name, a word of your own); a half-typed one can be. Amber can lie
+over the red of `Verify words` and of an autofill result: red is what that check or that run found, amber is
+the grid as it is now.
 
 ## Search tool
 

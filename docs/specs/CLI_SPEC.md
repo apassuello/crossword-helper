@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.3.3**
+**Version 3.4.0**
 
 ---
 
@@ -85,6 +85,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `export` | Export a grid to HTML, or to the web app's grid file (JSON) |
 | `import-grid` | Check a web-app grid file for import and print it normalized |
 | `analyze` | Show per-cell constraint / word-placement impact data |
+| `check-fill` | Check whether the grid, as it stands, can still be filled; name the entry that cannot |
 | `build-cache` | Pre-build a binary wordlist cache (`.pkl`) |
 | `pause` | Request a running `fill --task-id` to pause |
 | `resume` | Continue a paused fill from saved state |
@@ -670,6 +671,62 @@ python -m cli.src.cli analyze puzzle.json -w data/wordlists/comprehensive.txt --
 
 ---
 
+### `check-fill`
+
+**[SPEC]**
+```bash
+crossword check-fill GRID_FILE -w/--wordlists PATH [...] [--take-back] [--index-dir DIR] [--json-output]
+```
+
+Checks whether the grid, as it stands, can still be filled from the word lists, and changes no grid and no
+list. It is the check the web app runs after each edit (milestone 2 core plan,
+`docs/superpowers/plans/2026-12-17-milestone-2-core.md`). With or without `--json-output` it prints the same
+single JSON object.
+
+The check is a proof that **no fill exists**. It never proves that one does: `"refuted": false` means no dead
+end was found, and says nothing more.
+
+- Every letter in the grid counts, typed or autofilled, locked or not. `GRID_FILE` may be of any size the
+  grid reader accepts; only `size` and `grid` are read.
+- Every word of the lists counts, whatever its score. Several `-w` lists are read together.
+- A finished entry (every cell lettered) is never judged, whether it is in the lists or not. A half-typed
+  entry can be the dead end.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The check ran | `0` | `{"success": true, "refuted", "entry"}`, plus `take_back` and `take_back_timed_out` with `--take-back` |
+| The grid file is missing, is not JSON, or holds no grid the reader accepts | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
+| A list file is missing, is not UTF-8, or uses more than 64 distinct letters | `1` | `{"success": false, "code": "INVALID_WORDLIST", "error": "<message>"}` |
+| No `-w` is given | `1` | `{"success": false, "code": "NO_WORDLIST", "error": "<message>"}` |
+
+`entry` is `null` when `refuted` is `false`. Otherwise it is the first entry the proof leaves without a word:
+`row` and `col` of its first cell (from 0), `direction`, `length`, `pattern` (its letters, `?` for an empty
+cell) and `cells` (its `[row, col]` pairs in reading order). One entry per answer, the same one for the same
+grid: freeing it can reveal another.
+
+**`--take-back`.** `take_back` lists the placed words (finished entries) whose removal alone would leave no
+dead end, each in the form of `entry`: nearest the dead entry first, three at most. Taking a word back clears
+the cells no other finished entry holds, so the words crossing it stay whole. The list is empty when nothing
+is refuted, and when no single word is enough (two dead ends that do not depend on each other). Each placed
+word costs one more check, so the search stops after about two seconds; `take_back_timed_out` is then `true`
+and the list holds the words found so far.
+
+**The saved index.** The first check of a set of lists prepares them and saves the result in the index
+folder: `--index-dir`, else `$CROSSWORD_INDEX_DIR`, else `/tmp/crossword_fill_index`. Later checks read it,
+and it is built again when a list's size or date changes. A folder that cannot be written costs time, never
+the answer.
+
+**[SPEC] Verified output** (a 5×5 with `ARISE` placed down the last column, against a fourteen-word list in
+which no word ends in `I`):
+```bash
+python -m cli.src.cli check-fill puzzle.json -w words.txt --take-back
+```
+```json
+{"success": true, "refuted": true, "entry": {"row": 2, "col": 0, "direction": "across", "length": 5, "pattern": "????I", "cells": [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4]]}, "take_back": [{"row": 0, "col": 4, "direction": "down", "length": 5, "pattern": "ARISE", "cells": [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4]]}], "take_back_timed_out": false}
+```
+
+---
+
 ### `build-cache`
 
 **[SPEC]**
@@ -1072,6 +1129,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.4.0** — Added `check-fill`: a proof, on the grid as it stands, that no fill exists from the given lists, naming the first entry left without a word; `--take-back` also names the placed words whose removal alone would free the grid. Its lists' prepared index is saved in `--index-dir` / `$CROSSWORD_INDEX_DIR`.
 - **3.3.3** — `stuck_cells` on `--resume` names the locked letters of an entry `repair` reports as `invalid_word`; it used to be `[]`. `fill --resume` of a full grid goes on repairing an invalid or repeated word, or reports it, where it used to report success. `--cleanup` clears the copy of a repeated word that the fill placed, and no longer reports success while an invalid or repeated word remains.
 - **3.3.2** — A pause state records its lock set, so `fill --resume` and `resume` keep a cell locked in the original run locked (a typed word that is in no word list used to be swappable after a resume). A state saved without the key resumes with nothing locked.
 - **3.3.1** — `fill --resume` with no `-a` takes the algorithm recorded in the state, as `resume` does (#163); it used to take `fill`'s default, `repair`. A position-exact `fill --resume` given `-a beam`, `repair` or `hybrid` now runs, records and re-pauses as the classic engine; a second pause used to overwrite the saved position with a degenerate state.
