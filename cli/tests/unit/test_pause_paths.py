@@ -313,9 +313,9 @@ def test_lcv_falls_back_to_quality_order_when_interrupted(orchestrator):
 
 @pytest.mark.parametrize("json_flag", [True, False])
 def test_fill_resume_of_a_full_grid_writes_output(tmp_path, json_flag):
-    rows = [list("CAT"), list("ARE"), list("TEN")]
+    rows = [list("CAT"), list("ORE"), list("WED")]
     wordlist = tmp_path / "w.txt"
-    wordlist.write_text("CAT\nARE\nTEN\n")
+    wordlist.write_text("CAT\nORE\nWED\nCOW\nARE\nTED\n")
     grid = Grid.from_dict({"size": 3, "grid": rows}, strict_size=False)
     state_file = StateManager(storage_dir=tmp_path / "in").save_csp_state(
         task_id="full", csp_state=_degenerate(grid), metadata={"algorithm": "repair", "wordlists": [str(wordlist)]}
@@ -706,3 +706,73 @@ def test_the_state_decides_the_locks_not_the_command_line(tmp_path, monkeypatch,
 
     assert result.exit_code == 0, (result.output, result.exception)
     assert seen["locked"] == expected
+
+
+# --- `fill --resume` of a grid that is already full ----------------------------------------
+
+
+def _full_state(tmp_path, rows, algorithm, locked=(), words="CAT\nDOG\nPIG\n"):
+    wordlist = tmp_path / "w.txt"
+    wordlist.write_text(words)
+    full = [list(r) + ["#", "#"] for r in (rows[0], "###", rows[1], "###", rows[2])]
+    grid = Grid.from_dict({"size": 5, "grid": full, "locked": [list(c) for c in locked]}, strict_size=False)
+    state = _degenerate(grid)
+    state.grid_dict = grid.to_dict(include_locks=True)
+    return StateManager(storage_dir=tmp_path / "in").save_csp_state(
+        task_id="full", csp_state=state, metadata={"algorithm": algorithm, "wordlists": [str(wordlist)]}
+    )
+
+
+def _resume_full(tmp_path, state_file, *extra):
+    out = tmp_path / "out.json"
+    args = _fill_resume_args(tmp_path, state_file, out, "--min-score", "1", *extra)
+    result = CliRunner().invoke(cli, args)
+    assert result.exit_code == 0, (result.output, result.exception)
+    payload = json.loads(result.output.strip().splitlines()[-1])
+    assert json.loads(out.read_text())["grid"] == payload["grid"]
+    return payload, ["".join(payload["grid"][r][:3]) for r in (0, 2, 4)]
+
+
+@pytest.mark.parametrize("algorithm", ["repair", "hybrid"])
+@pytest.mark.parametrize("first", ["CAT", "XQZ"], ids=["repeat", "non-word"])
+def test_resuming_a_full_grid_goes_on_repairing_it(tmp_path, algorithm, first):
+    state_file = _full_state(tmp_path, [first, "CAT", "DOG"], algorithm)
+    extra = ["-t", "30"] if algorithm == "hybrid" else []
+
+    payload, words = _resume_full(tmp_path, state_file, *extra)
+
+    assert payload["success"] is True
+    assert sorted(words) == ["CAT", "DOG", "PIG"]
+
+
+@pytest.mark.parametrize("algorithm", ["beam", "trie", "regex"])
+@pytest.mark.parametrize("first", ["CAT", "XQZ"], ids=["repeat", "non-word"])
+def test_resuming_a_full_grid_under_an_engine_that_cannot_repair_reports_the_problem(tmp_path, algorithm, first):
+    state_file = _full_state(tmp_path, [first, "CAT", "DOG"], algorithm)
+
+    payload, words = _resume_full(tmp_path, state_file)
+
+    assert payload["success"] is False
+    assert payload["all_slots_filled"] is True
+    assert payload["problematic_slots_count"] == (2 if first == "CAT" else 1)
+    assert words == [first, "CAT", "DOG"]
+
+
+@pytest.mark.parametrize("algorithm", ["repair", "beam", "trie"])
+def test_resuming_a_full_grid_accepts_what_the_user_typed(tmp_path, algorithm):
+    """The same word typed twice, and a typed word in no list, are the user's: nothing to repair."""
+    typed = [(r, c) for r in (0, 2, 4) for c in range(3)]
+    for rows in (["CAT", "CAT", "DOG"], ["XQZ", "CAT", "DOG"]):
+        payload, words = _resume_full(tmp_path, _full_state(tmp_path, rows, algorithm, locked=typed))
+
+        assert payload["success"] is True
+        assert payload["message"] == "Grid was already completely filled"
+        assert words == rows
+
+
+def test_resuming_a_full_grid_marks_the_typed_letters_of_a_problem_red(tmp_path):
+    state_file = _full_state(tmp_path, ["CAT", "CAT", "DOG"], "beam", locked=[(2, 1)])
+
+    payload, _ = _resume_full(tmp_path, state_file)
+
+    assert payload["stuck_cells"] == [[2, 1]]

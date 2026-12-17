@@ -161,8 +161,8 @@ invalid words". Do not click in the grid until the run ends.
 
 *A run in progress. The letters appearing in the grid change as the run goes; yours will differ.*
 
-**You should see, when it ends:** a message like "Filled 42/42 slots — 7 entries may be invalid (use
-Verify Words to check)", with two buttons, `Keep fill` and `Reset`. Your numbers will differ.
+**You should see, when it ends:** a message like "Filled 42/42 slots — 7 entries may be invalid or repeated
+(use Verify Words to check for invalid ones)", with two buttons, `Keep fill` and `Reset`. Your numbers will differ.
 
 ![The Autofill panel after a run, with Keep fill and Reset](../images/autofill-result.png)
 
@@ -174,7 +174,7 @@ The grid still shows only JAZZ at this point. The fill is held back until you ac
 reads 100.0% in the run this page was written from.
 
 > **Autofill is imperfect.** It can return a fill that contains entries which are not valid words. The
-> message above says so: "entries may be invalid". That is why the next step exists. For open autofill
+> message above says so: "entries may be invalid or repeated". That is why the next step exists. For open autofill
 > issues, see [Known Limitations](../../../README.md#known-limitations) in the README.
 
 If your run ends with `Successfully filled N/M slots!`, the fill is already in the grid and there is no `Keep fill`

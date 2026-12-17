@@ -233,8 +233,8 @@ new work, together with named saves and a list (owner, 2026-10-23: "All 3").
 - **Case 3, end of run (C2):** every result (success, partial, timeout) carries `"stuck_cells"`: the
   locked cells in (a) slots that still contain an empty cell and whose final pattern matches no word at
   the run's min score, and (b) filled slots that the result's `problematic_slots` flags with reason
-  `invalid_word`. Repair and hybrid fill invalid words rather than leave `?`, so (a) alone is `[]` on
-  them; counting every slot with an empty cell would over-report on a timeout. `[]` when the fill is
+  `invalid_word`, a repeated word included. Repair and hybrid mostly fill an invalid word rather than leave
+  `?` (they leave `?` where only a repeat fits), so (a) alone misses what they could not solve; counting every slot with an empty cell would over-report on a timeout. `[]` when the fill is
   complete. Tests: `"stuck_cells"` (a), a slot with an empty cell whose pattern matches nothing, and
   (b), a filled `invalid_word` slot under repair. (a) also reports the input's **unlocked** letters that
   the result grid still holds unchanged (0.2.30, #75), in an (a) slot whose pattern on the input letters
@@ -263,7 +263,9 @@ new work, together with named saves and a list (owner, 2026-10-23: "All 3").
   resume from that set; pre-flight does not run, and `off_list_cells` and `blocked_cells` stay `[]`.
   `stuck_cells` reports check (b) of case 3, the locked cells of an `invalid_word` slot, as a fresh run does
   (0.2.32); check (a) needs the word index, which a resume does not build, so an open slot that no word fits
-  shows no red cell. `POST /api/fill/resume` with `edited_grid` re-saves the list as the saved locked cells that
+  shows no red cell. A full grid is called done only when it holds no invalid or repeated word (0.2.32); a locked
+  word is the user's and is neither. Otherwise repair and hybrid go on repairing it, and beam, trie and regex,
+  which change no letter already placed, report it with `success: false`. `POST /api/fill/resume` with `edited_grid` re-saves the list as the saved locked cells that
   still hold a letter plus every cell the user typed; a state without the key stays without it.
 
 **[NOTE]** `assess` is the 2026-09 redesign's fillability capability (spec
@@ -391,7 +393,7 @@ before relying on case 3 (b) outside repair and hybrid.
   | Outcome | Grid afterwards | Offer | Message |
   |---|---|---|---|
   | complete fill (`success: true`) | the result, merged | — | `Successfully filled X/Y slots!` (unchanged) |
-  | every slot filled (the result grid has no empty white cell), `success: false` | the snapshot | "Keep fill" | `Filled X/Y slots — N entries may be invalid (use Verify Words to check)` (unchanged text) |
+  | every slot filled (the result grid has no empty white cell), `success: false` | the snapshot | "Keep fill" | `Filled X/Y slots — N entries may be invalid or repeated (use Verify Words to check for invalid ones)` |
   | partial / timeout | the snapshot | "Keep partial fill (X/Y slots)" | `Autofill could not fill around the highlighted letters.` if `"stuck_cells"` is non-empty, else `Partial: X/Y slots (P%)` |
   | blocked, `"no_word_fits"` | the snapshot | — | `No word fits the highlighted letters.` |
   | blocked, `"no_word_of_length"` | the snapshot | — | `The selected word lists have no words of length N.` |
@@ -1283,4 +1285,7 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   panel's Pause, Resume and Discard (#157). Requested by Arthur 2026-12-16.
 - 0.2.32 (2026-12-17): §2.1's `--resume` bullet. A resumed run reports the locked letters of an entry repair calls
   `invalid_word` in `"stuck_cells"`, as a fresh run does; until now it reported none. Owner ruling 2026-12-17
-  ("1. yes"). An open slot that no word fits still shows none on a resume.
+  ("1. yes"). An open slot that no word fits still shows none on a resume. Also, by his "2. yes" and "accept all" of
+  the same day: a full resumed grid with an invalid or repeated word is repaired or reported, where it was called
+  done; `--cleanup` clears the copy of a repeated word that the fill placed, never a typed one, and reports a word it
+  could not clear; §2.3's "every slot filled" message says "invalid or repeated".

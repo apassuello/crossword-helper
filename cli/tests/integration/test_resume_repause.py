@@ -140,7 +140,7 @@ def test_resumed_fill_can_be_paused_again_and_saves_state(tmp_path, algorithm):
 def test_fill_resume_of_a_full_grid_writes_the_output_file(tmp_path, json_flag):
     """#124 second half: `fill --resume` on an already-full grid took the
     nothing-to-fill early return before any output write, so -o never existed."""
-    rows = [list("CAT"), list("ARE"), list("TEN")]
+    rows = [list("CAT"), list("ORE"), list("WED")]
     grid = Grid.from_dict({"size": 3, "grid": rows}, strict_size=False)
     state = CSPState(
         grid_dict=grid.to_dict(),
