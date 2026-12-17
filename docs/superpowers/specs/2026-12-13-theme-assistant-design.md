@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.12** · Claude with Arthur Passuello · 2026-12-17 · status: proposed by Claude, except where the
+**Version 0.1.13** · Claude with Arthur Passuello · 2026-12-17 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-17, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -118,8 +118,18 @@ built with stage 1, where Claude had recommended building it after the first ver
 
 | # | Matter | The owner's words | What it beat |
 |---|---|---|---|
-| 45 | The first version he uses is the chat with its tools and its basic instructions; the notes, the command buttons, the set strip, the panel's width and the guide page follow right after it (section 6) | "1a" | Everything built before he uses it |
+| 45 | The first version he uses is the chat with its tools and its basic instructions; the notes, the command buttons, the set strip, the panel's width and the guide page follow right after it (section 6). Decision 47 replaces the part on the notes | "1a" | Everything built before he uses it |
 | 46 | The notes are drafted now, beside the code, Expand and Repair first | "3a" | Drafting them later |
+
+On 2026-12-17 at 14:30, told that the plan of the chat put the notes and the buttons right after the first version,
+the owner changed that in the window of the session that coordinates the repository's lanes, which passed his words on.
+
+| # | Matter | The owner's words | What it beat |
+|---|---|---|---|
+| 47 | The first version holds a baseline of theme knowledge | "The whole point of the chat is for it to be "expert" or at least have access to knowledge to help build the theme word list. SO we should have at least a baseline of that in the first version we deliver" | The notes right after the first version, which was part of Decision 45 |
+
+What the baseline holds is Claude's proposal, in section 6: the notes Expand and Repair and the tool that reads them,
+with Check and Prune if they are ready.
 
 **[NOTE]**
 
@@ -615,17 +625,18 @@ The owner's order (Decision 9), one code writer at a time.
 | Stage | Built | Proved by |
 |---|---|---|
 | 1 Tools | `theme find` in the CLI; `CLIAdapter.theme_find`; the `theme find` route and its API description | The tests of section 3.5 <!-- docs-check: allow (planned by this spec, not built yet) --> |
-| 2 Harness and interface | `requirements-assistant.txt` and the README's install command; the status route; the turn route and its stream; the loop with `theme_report` and `theme_find`; the Assistant view; the panel's width | The two first tasks below; backend tests with a scripted stand-in for the model at the SDK's edge, for each case of sections 4.3 to 4.6; the status route with and without the package; view tests; a run in a real browser against the stand-in <!-- docs-check: allow (planned by this spec, not built yet) --> |
-| 3 Knowledge and the real chat | The six notes and their index; `read_note`; the system prompt; the four commands; sample theme tasks run with real credentials; the user-guide page; the API description | Each note's claims checked against its sources by a second reader; the sample transcripts read for any letter fact with no tool result behind it <!-- docs-check: allow (planned by this spec, not built yet) --> |
+| 2 Harness and interface | `requirements-assistant.txt` and the README's install command; the status route; the turn route and its stream; the loop with `theme_report`, `theme_find` and `read_note`; the notes index in the system prompt; the Assistant view; the panel's width | The two first tasks below; backend tests with a scripted stand-in for the model at the SDK's edge, for each case of sections 4.3 to 4.6; the status route with and without the package; view tests; a run in a real browser against the stand-in <!-- docs-check: allow (planned by this spec, not built yet) --> |
+| 3 Knowledge and the real chat | The notes not yet written, of the six; the full system prompt; the four commands; sample theme tasks run with real credentials; the user-guide page; the API description | Each note's claims checked against its sources by a second reader; the sample transcripts read for any letter fact with no tool result behind it <!-- docs-check: allow (planned by this spec, not built yet) --> |
 
 The assistant's tests are skipped where the SDK is not installed, and the test workflow installs it on its
 Python 3.10 and later jobs.
 
-**The first version the owner uses** (Decision 45) is stage 1, then stage 2 without the set strip and the
-panel's width, with the system prompt of stage 3 in its basic form (the two tools and the rules of section
-4.1), then a few real theme requests and what they show to correct. Until the notes exist there is no
-`read_note` and no notes index, and `commands` is empty, so the view shows no command button. What the first <!-- docs-check: allow (planned by this spec, not built yet) -->
-version leaves out is built right after it, the notes and the commands first. Nothing of it is dropped.
+**The first version the owner uses** (Decisions 45 and 47) is stage 1, then stage 2 without the set strip and the
+panel's width, with the system prompt of stage 3 in its basic form (the three tools, the notes index and the rules of
+section 4.1), then a few real theme requests and what they show to correct. Its knowledge is the notes Expand and Repair,
+which the model opens with `read_note`; Check and Prune ship with it if they are written and checked by then, and the <!-- docs-check: allow (planned by this spec, not built yet) -->
+code does not wait for them. `commands` is empty, so the view shows no command button. What the first version leaves
+out is built right after it, the command buttons and the remaining notes first. Nothing of it is dropped.
 
 Stage 2 starts with two tasks, and nothing is built on what they check before they are done (Decision 33).
 
@@ -745,3 +756,5 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
   Decision 11 stays in stage 1. Section 3's `[?]` block gains six defaults for the command.
 - 2026-12-17, Claude: 0.1.12, at the take-in of stage 1's Task 1. Section 3's `[?]` block gains five defaults on
   unusual list files; section 4.6's Repair row loses "swap"; the notes Expand and Repair are written.
+- 2026-12-17, Claude: 0.1.13, on the owner's words of 14:30. Decision 47: the first version holds a baseline of theme
+  knowledge, so `read_note` and the notes index move from stage 3 to stage 2 (section 6). <!-- docs-check: allow (planned by this spec, not built yet) -->
