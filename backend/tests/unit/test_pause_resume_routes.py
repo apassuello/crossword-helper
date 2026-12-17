@@ -7,6 +7,7 @@ import sys
 import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock
+from urllib.parse import unquote
 
 import pytest
 
@@ -556,6 +557,24 @@ class TestGetSavedState:
         assert resp.status_code == 200, resp_diag(resp)
         assert data["grid_preview"] == grid_data
 
+    @pytest.mark.parametrize("bad_id", ["a%5Cb", "%2E%2E"])
+    def test_malformed_id_gets_the_unknown_id_answer(self, client, bad_id):
+        resp = client.get(f"/api/fill/state/{bad_id}")
+
+        assert resp.status_code == 404, resp_diag(resp)
+        assert resp.get_json() == {"error": f"State not found for task_id: {unquote(bad_id)}"}
+
+    def test_unreadable_state_is_not_called_missing(self, client):
+        """The state manager raises ValueError for this too, so only the id check may answer 404."""
+        path = STATE_DIR / "task_unreadable.json"
+        path.write_text("{not json")
+        try:
+            resp = client.get("/api/fill/state/task_unreadable")
+        finally:
+            path.unlink()
+
+        assert resp.status_code == 500, resp_diag(resp)
+
 
 # ---------------------------------------------------------------------------
 # DELETE /api/fill/state/<task_id>
@@ -588,6 +607,13 @@ class TestDeleteSavedState:
         data = resp.get_json()
 
         assert "task_d3" in data["message"]
+
+    @pytest.mark.parametrize("bad_id", ["a%5Cb", "%2E%2E"])
+    def test_malformed_id_gets_the_unknown_id_answer(self, client, bad_id):
+        resp = client.delete(f"/api/fill/state/{bad_id}")
+
+        assert resp.status_code == 404, resp_diag(resp)
+        assert resp.get_json() == {"error": f"State not found for task_id: {unquote(bad_id)}"}
 
 
 # ---------------------------------------------------------------------------
