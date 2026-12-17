@@ -33,9 +33,9 @@ import inspect
 
 import numpy as np
 import pytest
-from src.domain.fillability import FillabilityReport, assess
+from src.domain.fillability import FillabilityReport, FillCheck, assess, check_fill
 from src.domain.letter_bitset import LetterBitsetIndex
-from src.domain.propagator import propagate
+from src.domain.propagator import initial_state, propagate
 from src.domain.slot_model import SlotModel, pattern
 from src.fill.word_list import WordList
 
@@ -349,3 +349,110 @@ class TestOffListFixedAgreesWithC3StepTwo:
         result = propagate(fix_g_model, bitset_index, fixed, min_score=0, not_equals=True)
         assert 0 in report.off_list_fixed
         assert not any(r.source_crossing == -1 and r.source_slot == 0 for r in result.revisions)
+
+
+class TestCheckFill:
+    """check_fill (milestone 2 core plan, build step 1): the first entry the proof
+    empties, and the words still possible for each entry at the fixed point.
+
+    FIX-A's slots, by id: across 0 (cells 0-2), 1 (5-7), 2 (10-14), 3 (16-19),
+    4 (22-24); down 5 (0, 5, 10), 6 (1, 6, 11, 16), 7 (2, 7, 12, 17, 22),
+    8 (13, 18, 23), 9 (4, 9, 14, 19, 24). FIX-A is fully coupled: once the proof
+    fires, wiped_slots is all ten slots, which is why the entry to show cannot be
+    read off it.
+    """
+
+    def test_an_open_grid_is_not_refuted_and_names_no_entry(self, model, bitset_index):
+        check = check_fill(model, bitset_index, EMPTY_FIXED)
+        assert (check.refuted, check.first_emptied) == (False, None)
+
+    def test_two_entries_dead_on_their_own_pattern_give_the_lower_id(self, model, bitset_index):
+        # No three-letter word starts with A, and cell 0 starts slots 0 and 5.
+        fixed = _fixed_with({0: "A"})
+        dead_at_the_start = [
+            slot.id
+            for slot in model.slots
+            if "?" in pattern(model, slot.id, fixed) and bitset_index.count_matches(pattern(model, slot.id, fixed), 0) == 0
+        ]
+        assert dead_at_the_start == [0, 5]
+        assert check_fill(model, bitset_index, fixed).first_emptied == 0
+
+    def test_an_entry_dead_on_its_own_pattern_is_named_before_a_lower_id_the_proof_wipes(self, model, bitset_index):
+        # Cell 1 is second in slot 0 (EAR, PEA, SEA, PAR, SAP fit "?A?") and first in slot 6,
+        # where neither EARN nor NEAR starts with A. Slot 0 is wiped too, later, by the proof.
+        fixed = _fixed_with({1: "A"})
+        assert 0 in assess(model, bitset_index, fixed).wiped_slots
+        assert check_fill(model, bitset_index, fixed).first_emptied == 6
+
+    def test_the_entry_named_is_the_first_one_the_proof_empties(self, model, bitset_index):
+        # Cell 4 lies in slot 9 alone. "A????" leaves ARISE there, which puts I at cell 14, the
+        # last cell of slot 2; ARISE, EVERY and TRIES all end otherwise, so slot 9 empties slot 2.
+        # No entry is dead on its own pattern: only the proof sees it.
+        fixed = _fixed_with({4: "A"})
+        own = [bitset_index.count_matches(pattern(model, slot.id, fixed), 0) for slot in model.slots]
+        assert 0 not in own
+        report = assess(model, bitset_index, fixed)
+        assert report.wiped_slots == tuple(range(10))
+        assert check_fill(model, bitset_index, fixed).first_emptied == 2
+
+    def test_refuted_agrees_with_assess_and_the_entry_named_is_one_it_wiped(self, model, bitset_index):
+        white = [cell for cell in range(FIXTURE_SIZE * FIXTURE_SIZE) if cell not in FIXTURE_BLACKS and cell != 20]
+        refuted = 0
+        for cell in white:
+            for letter in bitset_index.alphabet:
+                fixed = _fixed_with({cell: letter})
+                report = assess(model, bitset_index, fixed)
+                check = check_fill(model, bitset_index, fixed)
+                assert check.refuted == report.refuted
+                if report.refuted:
+                    refuted += 1
+                    assert check.first_emptied in report.wiped_slots
+                else:
+                    assert check.first_emptied is None
+        assert refuted > 0  # the loop pinned something
+
+    def test_min_score_is_the_proofs_floor(self, model, bitset_index):
+        # No fixture word scores above 90, so at 91 every entry is empty before any crossing is read.
+        check = check_fill(model, bitset_index, EMPTY_FIXED, min_score=91)
+        assert (check.refuted, check.first_emptied) == (True, 0)
+        # At 25 the list loses SAP and SPY and only the proof empties the grid. The replay must
+        # start from masks under the same floor, or the two dropped words keep every entry alive.
+        check = check_fill(model, bitset_index, EMPTY_FIXED, min_score=25)
+        own = [bitset_index.count_matches(pattern(model, slot.id, EMPTY_FIXED), 25) for slot in model.slots]
+        assert 0 not in own
+        assert check.refuted
+        assert check.first_emptied in assess(model, bitset_index, EMPTY_FIXED, min_score=25).wiped_slots
+
+    def test_word_masks_are_the_fixed_points(self, model, bitset_index):
+        fixed = _fixed_with({0: "S"})
+        expected = propagate(model, bitset_index, fixed).state.word_masks
+        check = check_fill(model, bitset_index, fixed)
+        assert not check.refuted
+        assert isinstance(check.word_masks, tuple) and len(check.word_masks) == len(model.slots)
+        for mine, theirs in zip(check.word_masks, expected):
+            assert np.array_equal(mine, theirs)
+        # Narrower than the unpropagated masks somewhere: the fixed point, not the start.
+        start = initial_state(model, bitset_index, fixed).word_masks
+        assert any(bitset_index.count(a) < bitset_index.count(b) for a, b in zip(check.word_masks, start))
+
+    def test_a_finished_entry_that_is_not_in_the_lists_is_accepted_as_it_is(self, fix_g_model, bitset_index):
+        # FIX-G: three uncrossed three-letter entries. QZX is no word; a typed, finished entry
+        # (a name, a private joke) is not what the check judges.
+        fixed = list(EMPTY_FIXED)
+        fixed[0:3] = ["Q", "Z", "X"]
+        check = check_fill(fix_g_model, bitset_index, tuple(fixed))
+        assert (check.refuted, check.first_emptied) == (False, None)
+        assert check.word_masks[0] is None
+
+    def test_a_half_typed_entry_that_fits_no_word_is_named(self, fix_g_model, bitset_index):
+        fixed = list(EMPTY_FIXED)
+        fixed[10:12] = ["Q", "Z"]
+        assert check_fill(fix_g_model, bitset_index, tuple(fixed)).first_emptied == 1
+
+    def test_the_same_grid_gives_an_equal_answer_and_the_struct_follows_decision_16(self, model, bitset_index):
+        fixed = _fixed_with({4: "A"})
+        first, second = check_fill(model, bitset_index, fixed), check_fill(model, bitset_index, fixed)
+        assert first == second
+        assert first != check_fill(model, bitset_index, EMPTY_FIXED)
+        assert FillCheck.__hash__ is None
+        assert dataclasses.fields(FillCheck)[0].name == "refuted"
