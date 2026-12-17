@@ -202,6 +202,9 @@ loader is not changed. For each line:
 6. The text is otherwise kept as the file has it, without the blanks around it.
 7. An entry whose grid form is shorter than 3 letters or longer than 21 is skipped.
 
+A few lines of `broda.owl` have `∆` where the comma should be (`take em out∆75`). By rule 4 each is
+text with no score, and a search finds those that rule 7 keeps, so the reader has no rule of its own for them.
+
 | Line in the file | Text | Score | Why |
 |---|---|---|---|
 | `word,score` | skipped | | Rule 3 |
