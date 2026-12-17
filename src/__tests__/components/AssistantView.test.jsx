@@ -1,7 +1,7 @@
 // The Assistant view of the theme panel (theme-assistant spec, section 5).
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '../fixtures/apiMocks';
@@ -16,14 +16,48 @@ const statusIs = (missing) =>
     )
   );
 const chat = (over = {}) => ({ turns: [], running: false, draft: '', setDraft: vi.fn(), send: vi.fn(), ...over });
+const text = (words) => ({ type: 'text', text: words });
+const turnOf = (message, parts, over = {}) => ({ message, setLength: 1, parts, failure: null, ...over });
+const SET = { themeSet: { entries: [{ text: 'Moon River' }] }, onAdd: () => {}, addDisabled: false };
+
+const entry = (index, words, length, status) => ({ index, text: words, normalized: '', length, status });
+const REPORT = {
+  type: 'tool',
+  name: 'theme_report',
+  summary: 'Checked 5 entries with your set',
+  failed: false,
+  result: {
+    success: true,
+    entries: [
+      entry(0, 'Moon River', 9, 'paired'),
+      entry(1, 'Moon Rocks', 9, 'paired'),
+      entry(2, 'Star Trekker', 11, 'paired'),
+      entry(3, 'Moonlit Walk', 11, 'paired'),
+      entry(4, 'Sun', 3, 'orphan'),
+      entry(5, 'moon river', 9, 'duplicate'),
+    ],
+    lengths: [
+      { length: 3, indexes: [4] },
+      { length: 9, indexes: [0, 1] },
+      { length: 11, indexes: [2, 3] },
+    ],
+  },
+};
+const rows = () => within(screen.getByRole('list', { name: 'Proposed entries' })).getAllByRole('listitem');
+const showTurn = async (turn, props = {}) => {
+  statusIs([]);
+  const view = render(<AssistantView {...SET} {...props} chat={chat({ turns: [turn] })} />);
+  await input();
+  return view;
+};
 const input = () => screen.findByRole('textbox', { name: 'Message' });
 
 describe('AssistantView', () => {
   it('says what is sent to Anthropic before the first message only', async () => {
     statusIs([]);
-    const { rerender } = render(<AssistantView chat={chat()} />);
+    const { rerender } = render(<AssistantView {...SET} chat={chat()} />);
     expect(await screen.findByText(SENT_TO)).toBeInTheDocument();
-    rerender(<AssistantView chat={chat({ turns: [{ message: 'Hi', reply: 'Hello', failure: null }] })} />);
+    rerender(<AssistantView {...SET} chat={chat({ turns: [turnOf('Hi', [text('Hello')])] })} />);
     expect(screen.queryByText(SENT_TO)).toBeNull();
     expect(screen.getByText('Hi')).toBeInTheDocument();
     expect(screen.getByText('Hello')).toBeInTheDocument();
@@ -32,7 +66,7 @@ describe('AssistantView', () => {
   it('Enter sends; Shift and Enter does not', async () => {
     statusIs([]);
     const c = chat({ draft: 'What pairs?' });
-    render(<AssistantView chat={c} />);
+    render(<AssistantView {...SET} chat={c} />);
     const user = userEvent.setup();
     await user.click(await input());
     await user.keyboard('{Shift>}{Enter}{/Shift}');
@@ -47,31 +81,31 @@ describe('AssistantView', () => {
   it('the Send button sends, and is off with a blank message or a running turn', async () => {
     statusIs([]);
     const c = chat({ draft: 'What pairs?' });
-    const { rerender } = render(<AssistantView chat={c} />);
+    const { rerender } = render(<AssistantView {...SET} chat={c} />);
     const button = await screen.findByRole('button', { name: 'Send' });
     await userEvent.setup().click(button);
     expect(c.send).toHaveBeenCalledTimes(1);
-    rerender(<AssistantView chat={chat({ draft: '  ' })} />);
+    rerender(<AssistantView {...SET} chat={chat({ draft: '  ' })} />);
     expect(button).toBeDisabled();
-    rerender(<AssistantView chat={chat({ draft: 'x', running: true })} />);
+    rerender(<AssistantView {...SET} chat={chat({ draft: 'x', running: true })} />);
     expect(button).toBeDisabled();
   });
 
   it('says that an answer is on its way until its first piece, and shows why a turn failed', async () => {
     statusIs([]);
-    const turn = { message: 'Hi', reply: '', failure: null };
-    const { rerender } = render(<AssistantView chat={chat({ turns: [turn], running: true })} />);
+    const turn = turnOf('Hi', []);
+    const { rerender } = render(<AssistantView {...SET} chat={chat({ turns: [turn], running: true })} />);
     expect(await screen.findByText('Thinking…')).toBeInTheDocument();
-    rerender(<AssistantView chat={chat({ turns: [{ ...turn, reply: 'He' }], running: true })} />);
+    rerender(<AssistantView {...SET} chat={chat({ turns: [{ ...turn, parts: [text('He')] }], running: true })} />);
     expect(screen.queryByText('Thinking…')).toBeNull();
-    rerender(<AssistantView chat={chat({ turns: [{ ...turn, failure: 'It broke.' }] })} />);
+    rerender(<AssistantView {...SET} chat={chat({ turns: [{ ...turn, failure: 'It broke.' }] })} />);
     expect(screen.queryByText('Thinking…')).toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent('It broke.');
   });
 
   it('puts one sentence per missing item in place of the chat', async () => {
     statusIs(['package', 'credentials']);
-    render(<AssistantView chat={chat()} />);
+    render(<AssistantView {...SET} chat={chat()} />);
     expect(await screen.findByText(/pip install -r requirements-assistant.txt/)).toBeInTheDocument();
     expect(screen.getByText(/ANTHROPIC_API_KEY/)).toBeInTheDocument();
     expect(screen.queryByText(/Python 3.10/)).toBeNull();
@@ -82,16 +116,117 @@ describe('AssistantView', () => {
 
   it('names the Python version when that is what is missing', async () => {
     statusIs(['python']);
-    render(<AssistantView chat={chat()} />);
+    render(<AssistantView {...SET} chat={chat()} />);
     expect(await screen.findByText(/Python 3.10/)).toBeInTheDocument();
   });
 
   it('offers Retry when the status cannot be read', async () => {
     server.use(http.get('*/api/assistant/status', () => HttpResponse.error()));
-    render(<AssistantView chat={chat()} />);
+    render(<AssistantView {...SET} chat={chat()} />);
     expect(await screen.findByText(/backend could not be reached/i)).toBeInTheDocument();
     statusIs([]);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }));
     expect(await input()).toBeInTheDocument();
+  });
+
+  it('a tool run is one line that opens to its result', async () => {
+    const found = {
+      type: 'tool',
+      name: 'theme_find',
+      summary: 'Searched for “moon”: 2 found',
+      failed: false,
+      result: {
+        results: [
+          { text: 'Moon Rocks', length: 9, lists: ['comprehensive', 'broda'] },
+          { text: 'Blue Moon', length: 8, lists: ['broda'] },
+        ],
+      },
+    };
+    await showTurn(turnOf('Hi', [found]));
+    expect(screen.getByText('Blue Moon')).not.toBeVisible();
+    await userEvent.setup().click(screen.getByText('Searched for “moon”: 2 found'));
+    expect(screen.getByText('Blue Moon')).toBeVisible();
+    expect(screen.getByText('comprehensive, broda')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Add to set' })).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Proposed entries' })).toBeNull();
+  });
+
+  it('a note opens to its text', async () => {
+    const note = {
+      type: 'tool',
+      name: 'read_note',
+      summary: 'Read the note: expand',
+      failed: false,
+      result: { name: 'expand', text: 'List the member words.' },
+    };
+    await showTurn(turnOf('Hi', [note]));
+    await userEvent.setup().click(screen.getByText('Read the note: expand'));
+    expect(screen.getByText('List the member words.')).toBeVisible();
+  });
+
+  it('a failed tool run shows its message and no rows', async () => {
+    const refused = { ...REPORT, summary: 'Invalid theme: no', failed: true, result: { success: false, error: 'x' } };
+    await showTurn(turnOf('Hi', [refused]));
+    expect(screen.getByText('Invalid theme: no')).toBeVisible();
+    expect(screen.queryByRole('list')).toBeNull();
+  });
+
+  it('the candidates are rows with their length, their status and their partners', async () => {
+    await showTurn(turnOf('Hi', [REPORT, text('These fit.')]));
+    expect(rows().map((row) => row.textContent)).toEqual([
+      'Moon Rocks9pairs with Moon RiverAdd to set',
+      'Star Trekker11pairs with Moonlit Walk, not in your setAdd to set',
+      'Moonlit Walk11pairs with Star Trekker, not in your setAdd to set',
+      'Sun3no partnerAdd to set',
+      'moon river9already in the list',
+    ]);
+  });
+
+  it.each(['duplicate', 'too_short', 'too_long'])('a candidate that is %s cannot be added', async (status) => {
+    const result = { entries: [entry(0, 'Moon River', 9, 'orphan'), entry(1, 'Zz', 2, status)], lengths: [] };
+    await showTurn(turnOf('Hi', [{ ...REPORT, result }]));
+    expect(rows()).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Add to set' })).toBeNull();
+  });
+
+  it('a report on the set alone has no rows', async () => {
+    const result = { entries: [entry(0, 'Moon River', 9, 'orphan')], lengths: [{ length: 9, indexes: [0] }] };
+    await showTurn(turnOf('Hi', [{ ...REPORT, result }]));
+    expect(screen.queryByRole('list', { name: 'Proposed entries' })).toBeNull();
+  });
+
+  it('"Add to set" gives the text as the report has it; once it is in the set the row says so and the others stay', async () => {
+    const onAdd = vi.fn();
+    const turn = turnOf('Hi', [REPORT]);
+    const { rerender } = await showTurn(turn, { onAdd });
+    await userEvent.setup().click(within(rows()[1]).getByRole('button', { name: 'Add to set' }));
+    expect(onAdd.mock.calls).toEqual([['Star Trekker']]);
+
+    const themeSet = { entries: [{ text: 'Moon River' }, { text: 'Star Trekker' }] };
+    rerender(<AssistantView {...SET} themeSet={themeSet} chat={chat({ turns: [turn] })} />);
+    expect(rows().map((row) => row.textContent)).toEqual([
+      'Moon Rocks9pairs with Moon RiverAdd to set',
+      'Star Trekker11pairs with Moonlit Walk, not in your setin your set',
+      'Moonlit Walk11pairs with Star TrekkerAdd to set',
+      'Sun3no partnerAdd to set',
+      'moon river9already in the list',
+    ]);
+  });
+
+  it('"Add to set" is off while the set cannot be changed', async () => {
+    await showTurn(turnOf('Hi', [REPORT]), { addDisabled: true });
+    screen.getAllByRole('button', { name: 'Add to set' }).forEach((button) => expect(button).toBeDisabled());
+  });
+
+  it('works on when the document has no set', async () => {
+    const result = { entries: [entry(0, 'Sun', 3, 'orphan')], lengths: [{ length: 3, indexes: [0] }] };
+    await showTurn(turnOf('Hi', [{ ...REPORT, result }], { setLength: 0 }), { themeSet: null });
+    expect(rows()).toHaveLength(1);
+  });
+
+  it('says that an answer is on its way after a tool run too', async () => {
+    statusIs([]);
+    render(<AssistantView {...SET} chat={chat({ turns: [turnOf('Hi', [text('Let me look.'), REPORT])], running: true })} />);
+    expect(await screen.findByText('Thinking…')).toBeInTheDocument();
   });
 });
