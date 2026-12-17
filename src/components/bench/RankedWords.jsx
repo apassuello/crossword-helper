@@ -44,8 +44,10 @@ export default function RankedWords({ grid, gridSize, wordlists, selectedCell, e
                 onClick={() => onSelectWord(word, entry)}
               >
                 <span className="xw-ranked-text">{word}</span>
-                <span className="xw-ranked-score">{score}</span>
-                <span className="xw-ranked-room">{room === null ? '' : `leaves ${room}`}</span>
+                <span className="xw-ranked-score" title="The word's score in its list">{score}</span>
+                <span className="xw-ranked-room" title="The fewest words any crossing entry would still have">
+                  {room === null ? '' : `leaves ${room}`}
+                </span>
               </button>
             </li>
           ))}

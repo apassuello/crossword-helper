@@ -33,6 +33,7 @@ Pick the task you are doing.
 | List the words that fit a pattern like `C?T` | [Find words by pattern](how-to/find-words-by-pattern.md) |
 | Add words of my own to the word lists | [Use your own word lists](how-to/use-your-own-word-lists.md) |
 | Place and lock theme entries | [Add theme words](how-to/add-theme-words.md) |
+| Fill an entry from the words that fit it, best first | [Pick a word for an entry](how-to/pick-a-word-for-an-entry.md) |
 | See, while I type, that the grid can no longer be finished | [Catch a dead end while you fill by hand](how-to/catch-a-dead-end.md) |
 | Fill the empty squares automatically | [Autofill a grid](how-to/autofill-a-grid.md) |
 | Write clues and keep them matching the grid | [Write clues](how-to/write-clues.md) |

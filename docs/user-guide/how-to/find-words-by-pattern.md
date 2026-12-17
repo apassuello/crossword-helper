@@ -3,7 +3,8 @@
 ## Goal
 
 List the words that fit a pattern such as `C?T`, where `?` stands for any single letter, and optionally put one
-into your grid. This is the Search tool.
+into your grid. This is the `Pattern Search` part of the Search tool. For the words that fit an entry of your grid,
+see [Pick a word for an entry](pick-a-word-for-an-entry.md).
 
 ## Prerequisites
 
@@ -13,7 +14,7 @@ into your grid. This is the Search tool.
 
 ### 1. Open Search and enter a pattern
 
-Click **Search** in the left rail. Type a pattern in the field (`Enter pattern (e.g., ?I?A)`). Use letters
+Click **Search** in the left rail. Under `Pattern Search`, type a pattern in the field (`Enter pattern (e.g., ?I?A)`). Use letters
 for the squares you know and `?` for each unknown letter. The pattern must be at least 3 characters; a
 shorter one shows `Pattern must be at least 3 characters`. Lowercase is accepted and treated as uppercase.
 
