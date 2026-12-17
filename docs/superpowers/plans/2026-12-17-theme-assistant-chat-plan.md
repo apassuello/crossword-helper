@@ -16,10 +16,13 @@ panel's width, the guide page.
 | Awaited | Blocks |
 |---|---|
 | Task 2 of [stage 1](2026-12-14-theme-assistant-stage-1-tasks.md), itself after the merge of `fix/red-cells-and-repeats` | Task 4 and step 2, which call `CLIAdapter.theme_find` <!-- docs-check: allow (Task 2 builds it) --> |
-| [Task 4](2026-12-14-theme-assistant-stage-2-opening-tasks.md), one billed request, on the owner's yes | All four steps (Decision 33): the stand-in for the model is built to its record |
+| [Task 4](2026-12-14-theme-assistant-stage-2-opening-tasks.md), one billed request, on the owner's yes | The loop, and whatever is tested with the stand-in for the model, since both are built to its record (Decision 33). The status route, the refusals before the stream and the screen for an assistant that cannot run do not depend on it |
 | The owner's own try of the theme workbench (his "1A", 2026-12-17) | The screen's code, so the screen half of steps 1 to 3 |
 
-If only the last one is open, the backend halves of steps 1 to 3 are built first, proved with `curl -N`.
+**The code slot.** One session writes code at a time. The owner's order ("accept all", 2026-12-17 11:02) puts this first
+version before milestone 2's core, so Task 2, Task 4 and these steps come next once the red-cells fix is merged.
+
+If only the last wait is open, the backend halves of steps 1 to 3 are built first, proved with `curl -N`.
 
 ## Build, in this order
 
@@ -50,7 +53,7 @@ states with no tool result behind it.
 - **The loop runs in its own thread and hands events to a queue; the route's generator reads the queue.** A generator that waits on the model cannot write the keep-alive every 2 seconds, and without a write the backend never learns that the browser has gone (the spec's section 7, measured). When the generator is closed it sets a flag and closes the model's stream.
 - The progress stream's queue is not reused: it has task ids and outlives its reader, and a turn has neither (Decision 25).
 - One function opens the model's client. Tests and the browser runs replace that function; the app has no switch for a fake model. A script starts the app with the stand-in.
-- The conversation and the running turn live in a hook that `src/App.jsx` calls, since `ThemeWordsPanel` is unmounted when it closes. A change of `docEpoch` ends them (Decision 36).
+- The conversation and the running turn live in a hook that `src/App.jsx` calls, since `ThemeWordsPanel` is unmounted when it closes. A change of `docEpoch` ends them: after the page has loaded it changes only on New grid, Open saved and import (Decision 36).
 - The stream is read with `fetch` in a new file of `src/api/`: `request` in `src/api/client.js` reads whole JSON answers only.
 
 ## Open until Task 4's record
