@@ -17,6 +17,7 @@ from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, va
 from .core.fill_check import FillCheckError
 from .core.fill_check import check as check_grid_fill
 from .core.fill_check import read_grid as read_fill_check_grid
+from .core.fill_index import saved_index
 from .core.grid import Grid
 from .core.grid_file import NO_THEME, GridFileError, read_grid_document, write_grid_document
 from .core.numbering import GridNumbering
@@ -2375,28 +2376,36 @@ def theme_find(word: str, wordlists: tuple, at: str, lengths: tuple, max_results
     click.echo(json.dumps(found))
 
 
-def _fill_check_index(wordlists: tuple) -> LetterBitsetIndex:
+def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitsetIndex:
     """
     The index ``check-fill`` reads: the lists in the order given, read by ``fill``'s own line reader
-    (``_load_wordlist_words``), so the check counts exactly the words a fill run would load.
+    (``_load_wordlist_words``), so the check counts exactly the words a fill run would load. Not
+    ``WordList.from_file``: that one can answer from a ``.pkl`` beside the list.
+
+    The lists are read only when no current index of them is saved (``saved_index``,
+    ``src.core.fill_index``); ``index_dir`` of ``None`` is that module's default folder.
 
     Raises ``FillCheckError``: ``NO_WORDLIST`` for no list, ``INVALID_WORDLIST`` for a list that
     cannot be read or whose words use more letters than the index holds.
     """
     if not wordlists:
         raise FillCheckError("NO_WORDLIST", "No word list given: pass at least one with -w")
-    words = []
-    for wordlist_file in wordlists:
+
+    def build() -> LetterBitsetIndex:
+        words = []
+        for wordlist_file in wordlists:
+            try:
+                words.extend(_load_wordlist_words([wordlist_file]))
+            except OSError as e:
+                raise FillCheckError("INVALID_WORDLIST", f"Cannot read {wordlist_file}: {e.strerror or e}") from None
+            except UnicodeDecodeError:
+                raise FillCheckError("INVALID_WORDLIST", f"{wordlist_file} is not UTF-8 text") from None
         try:
-            words.extend(_load_wordlist_words([wordlist_file]))
-        except OSError as e:
-            raise FillCheckError("INVALID_WORDLIST", f"Cannot read {wordlist_file}: {e.strerror or e}") from None
-        except UnicodeDecodeError:
-            raise FillCheckError("INVALID_WORDLIST", f"{wordlist_file} is not UTF-8 text") from None
-    try:
-        return LetterBitsetIndex.from_word_list(WordList(words))
-    except ValueError as e:  # more than 64 distinct letters
-        raise FillCheckError("INVALID_WORDLIST", str(e)) from None
+            return LetterBitsetIndex.from_word_list(WordList(words))
+        except ValueError as e:  # more than 64 distinct letters
+            raise FillCheckError("INVALID_WORDLIST", str(e)) from None
+
+    return saved_index(wordlists, build, Path(index_dir) if index_dir else None)
 
 
 @cli.command("check-fill")
@@ -2408,14 +2417,24 @@ def _fill_check_index(wordlists: tuple) -> LetterBitsetIndex:
     help="Word list file whose words may fill the grid (repeat for more; they are read together).",
 )
 @click.option(
+    "--index-dir",
+    default=None,
+    help="Folder for the saved index of the lists. Default: $CROSSWORD_INDEX_DIR, else /tmp/crossword_fill_index.",
+)
+@click.option(
     "--json-output",
     is_flag=True,
     default=False,
     help="Output JSON format (accepted for API compatibility; output is always JSON)",
 )
-def check_fill_command(grid_file: str, wordlists: tuple, json_output: bool):
+def check_fill_command(grid_file: str, wordlists: tuple, index_dir: Optional[str], json_output: bool):
     """
-    Check whether the grid, as it stands, can still be filled from the word lists. Changes no file.
+    Check whether the grid, as it stands, can still be filled from the word lists. Changes no grid
+    and no list.
+
+    The first check of a set of lists saves their prepared index in the index folder, and later
+    checks read it; it is built again when a list's size or date changes. A folder that cannot be
+    written costs time, never the answer.
 
     Milestone 2 core plan (docs/superpowers/plans/2026-12-17-milestone-2-core.md). The check proves
     that no fill exists; it never proves that one does. "refuted": true comes with "entry", the first
@@ -2433,7 +2452,7 @@ def check_fill_command(grid_file: str, wordlists: tuple, json_output: bool):
     """
     try:
         grid = read_fill_check_grid(grid_file)
-        answer = check_grid_fill(grid, _fill_check_index(wordlists))
+        answer = check_grid_fill(grid, _fill_check_index(wordlists, index_dir))
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)

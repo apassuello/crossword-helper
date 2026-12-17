@@ -142,6 +142,51 @@ class TestTheCheck:
         assert answer(run(grid, "-w", words))["entry"]["pattern"] == "QZ?"
 
 
+class TestTheSavedIndex:
+    """The command's side of ``cli.src.core.fill_index`` (its own tests are in test_fill_index.py)."""
+
+    def test_a_run_saves_the_index_in_the_folder_given(self, tmp_path):
+        words = write_list(tmp_path, "words.txt", WORDS)
+        folder = tmp_path / "index"
+        found = answer(run(write_grid(tmp_path, {(0, 4): "A"}), "-w", words, "--index-dir", str(folder)))
+        assert found == {"success": True, "refuted": True, "entry": ROW_2_ACROSS}
+        assert [path.suffix for path in folder.iterdir()] == [".npz"]
+
+    def test_the_next_run_answers_from_the_saved_index_without_reading_the_list(self, tmp_path, monkeypatch):
+        words = write_list(tmp_path, "words.txt", WORDS)
+        folder = str(tmp_path / "index")
+        grid = write_grid(tmp_path, {(0, 4): "A"})
+        first = answer(run(grid, "-w", words, "--index-dir", folder))
+
+        def not_again(files):
+            raise AssertionError("the list was read again")
+
+        monkeypatch.setattr("cli.src.cli._load_wordlist_words", not_again)
+        assert answer(run(grid, "-w", words, "--index-dir", folder)) == first
+
+    def test_a_list_that_changed_is_read_again(self, tmp_path):
+        folder = str(tmp_path / "index")
+        grid = write_grid(tmp_path)
+        words = write_list(tmp_path, "words.txt", [pair for pair in WORDS if len(pair[0]) < 5])
+        assert answer(run(grid, "-w", words, "--index-dir", folder))["refuted"] is True
+        write_list(tmp_path, "words.txt", WORDS)
+        assert answer(run(grid, "-w", words, "--index-dir", folder))["refuted"] is False
+
+    def test_without_the_option_the_folder_is_the_environment_variables(self, tmp_path, monkeypatch):
+        folder = tmp_path / "from-env"
+        monkeypatch.setenv("CROSSWORD_INDEX_DIR", str(folder))
+        words = write_list(tmp_path, "words.txt", WORDS)
+        answer(run(write_grid(tmp_path), "-w", words))
+        assert len(list(folder.iterdir())) == 1
+
+    def test_a_list_that_cannot_be_read_is_still_refused_and_saves_nothing(self, tmp_path):
+        folder = tmp_path / "index"
+        path = tmp_path / "latin.txt"
+        path.write_bytes(b"caf\xe9;50\n")
+        refusal(run(write_grid(tmp_path), "-w", str(path), "--index-dir", str(folder)), "INVALID_WORDLIST")
+        assert not folder.exists() or list(folder.iterdir()) == []
+
+
 class TestRefusals:
     def test_no_list(self, tmp_path):
         refusal(run(write_grid(tmp_path)), "NO_WORDLIST")

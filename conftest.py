@@ -13,7 +13,7 @@ import pytest
 # and a state-cleanup test could delete a real paused fill (audit S6-8). A value preset in the
 # shell is replaced, not kept: it is most likely the real store a dev server was started with.
 # CROSSWORD_TESTS_RUN_DIR marks values this file set. pytest-xdist's controller imports this file
-# before it starts its workers, which inherit the marker and both variables, so every worker of
+# before it starts its workers, which inherit the marker and these variables, so every worker of
 # one run shares the controller's directory rather than getting its own.
 if "CROSSWORD_TESTS_RUN_DIR" not in os.environ:
     _run_dir = tempfile.mkdtemp(prefix="crossword-tests-")
@@ -21,6 +21,8 @@ if "CROSSWORD_TESTS_RUN_DIR" not in os.environ:
     os.environ["CROSSWORD_TESTS_RUN_DIR"] = _run_dir
     os.environ["CROSSWORD_STATE_DIR"] = os.path.join(_run_dir, "states")
     os.environ["CROSSWORD_PAUSE_FLAG_DIR"] = os.path.join(_run_dir, "pause_flags")
+    # check-fill's saved indexes, likewise: the default folder is machine-wide too.
+    os.environ["CROSSWORD_INDEX_DIR"] = os.path.join(_run_dir, "fill_index")
 
 # pytest-cov bootstraps coverage inside subprocesses through these variables: its
 # .pth file runs at interpreter startup and activates only when COV_CORE_SOURCE is
