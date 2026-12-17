@@ -511,8 +511,9 @@ follows `--`: `theme find -w LIST -- -ing`. Rules: theme-assistant spec, section
 | No `-w` is given, or a list file is missing, is a folder, is not UTF-8 or cannot be read | `1` | `{"success": false, "code": "INVALID_WORDLIST", "error": "<message>"}` |
 | `WORD` is missing, or an option is unknown | `2` | Click's own message, and no JSON |
 
-The refusals are checked in the order of the table, and the first that applies decides. A number option is
-written in the digits 0 to 9 only: `06` is 6, and `+6`, `1_0` and `6.0` are refused.
+The three JSON refusals are checked in the order of the table, and the first that applies decides; Click's own
+exit `2` comes before them. A number option is written in the digits 0 to 9 only: `06` is 6, and `+6`, `1_0`
+and `6.0` are refused.
 
 A result holds `text` (as the list has it), `normalized` (its grid form), `length` (of `normalized`), `score`
 (a whole number, or `null`), `list` (the `-w` value of the list the row comes from), `lists` (every `-w` value
@@ -526,8 +527,10 @@ line whose first character after its blanks is `#` are skipped. The score is wha
 when that is a whole number written in digits (blanks around it are ignored); the text is what comes before. A
 line that holds a `,` or `;` and no such score is skipped, which drops a `word,score` header and `oh, hi`. A line
 with neither is the text, with no score. A text in double quotes loses them, and a doubled quote inside becomes
-one. The text is otherwise kept as written, without the blanks around it. An entry whose grid form has fewer
-than 3 or more than 21 letters is skipped. Line ends may be LF or CRLF.
+one; blanks just inside the quotes are dropped too. The text is otherwise kept as written, without the blanks
+around it. An entry whose grid form has fewer
+than 3 or more than 21 letters is skipped. A line ends at LF, CRLF or a lone carriage return, and at nothing
+else. A byte-order mark at the start of a file is dropped; one anywhere else is kept as part of the line.
 
 **Matching.** `W` is the grid form of `WORD`. With `--at start` an entry matches when its grid form starts with
 `W`, with `end` when it ends with `W`, with `any` (the default) when it contains `W`. `--length` may be repeated
@@ -537,6 +540,8 @@ and keeps the entries whose grid form has one of those lengths.
 appear among the entry's pieces, next to each other and in order, at the start of the entry for `--at start` and
 at its end for `--at end`. `letters`: any other match. A text is cut into pieces at spaces and hyphens, a piece
 with an empty grid form is dropped, `WORD` is cut the same way, and pieces are compared by their grid forms.
+Only the space and the hyphen cut: a tab or a no-break space inside an entry cuts nothing, so an entry of `cat`,
+a tab and `nap` is `letters` for `cat`.
 `cat` is `word` in `cat nap`, `Cat-like` and `fat cat sat`, and `letters` in `scatter plot`, `catalog` and
 `cat's cradle`.
 

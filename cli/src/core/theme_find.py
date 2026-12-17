@@ -50,9 +50,14 @@ def _pieces(text: str) -> List[str]:
     return [form for form in forms if form]
 
 
+def _ascii_digits(text: str) -> bool:
+    """True when ``text`` is one or more of the digits 0 to 9 and nothing else; ``int()`` alone accepts ``+6``."""
+    return text.isascii() and text.isdigit()
+
+
 def _whole_number(text: str) -> Optional[int]:
-    """A whole number written in the digits 0 to 9 only, or None. ``int()`` alone accepts ``+6`` and ``1_0``."""
-    if not text or not text.isascii() or not text.isdigit():
+    """An option's whole number, or None. A number of more digits than Python parses is still huge."""
+    if not _ascii_digits(text):
         return None
     stripped = text.lstrip("0")
     if len(stripped) > _MAX_PARSED_DIGITS:
@@ -73,7 +78,7 @@ def parse_line(line: str) -> Optional[Tuple[str, Optional[int]]]:
     score: Optional[int] = None
     if cut >= 0:
         tail = line[cut + 1 :].strip()
-        if not tail.isascii() or not tail.isdigit():
+        if not _ascii_digits(tail):
             return None
         digits = tail.lstrip("0")
         if len(digits) > 4000:
@@ -94,12 +99,14 @@ def read_list(path: str) -> List[Tuple[str, str, Optional[int]]]:
         ThemeFindError: ``INVALID_WORDLIST`` when the file is missing, cannot be read or is not UTF-8.
     """
     try:
-        with open(path, "rb") as f:
-            content = f.read().decode("utf-8")
-    except (OSError, UnicodeDecodeError, ValueError) as e:
+        # As the fill loader opens a file, so a line ends at LF, CRLF or a lone CR and at nothing else;
+        # "utf-8-sig" drops a byte-order mark at the start of the file.
+        with open(path, "r", encoding="utf-8-sig") as f:
+            lines = list(f)
+    except (OSError, ValueError) as e:
         raise ThemeFindError(INVALID_WORDLIST, f"Cannot read word list {path}: {e}") from None
     entries = []
-    for line in content.split("\n"):
+    for line in lines:
         parsed = parse_line(line)
         if parsed is None:
             continue
@@ -114,17 +121,16 @@ def _label(text: str, form: str, word_form: str, word_pieces: List[str], at: str
     """Decision 12 (theme-assistant spec, section 3): ``exact``, ``word`` or ``letters``."""
     if form == word_form:
         return "exact"
-    if word_pieces:
-        pieces = _pieces(text)
-        n = len(word_pieces)
-        if at == "start":
-            if pieces[:n] == word_pieces:
-                return "word"
-        elif at == "end":
-            if pieces[len(pieces) - n :] == word_pieces:
-                return "word"
-        elif any(pieces[i : i + n] == word_pieces for i in range(len(pieces) - n + 1)):
+    pieces = _pieces(text)
+    n = len(word_pieces)
+    if at == "start":
+        if pieces[:n] == word_pieces:
             return "word"
+    elif at == "end":
+        if pieces[len(pieces) - n :] == word_pieces:
+            return "word"
+    elif any(pieces[i : i + n] == word_pieces for i in range(len(pieces) - n + 1)):
+        return "word"
     return "letters"
 
 
