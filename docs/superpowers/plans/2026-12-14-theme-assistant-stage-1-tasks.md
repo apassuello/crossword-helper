@@ -4,8 +4,8 @@
 [the theme-assistant spec](../specs/2026-12-13-theme-assistant-design.md) at 0.1.6, section 3, after a
 sibling sweep on `main`; corrected after one cold review against the spec at 0.1.7 and the code on `main`
 `99e94b2`, with the spec moved to 0.1.8 for the three defaults the review found missing, then to 0.1.9 for the
-owner's Decision 44. The spec is now at 0.1.11: 0.1.10 changed its section 5 (the view) only, and 0.1.11 added
-the six defaults Task 1's worker asked for and what the first version holds. Stage 1 is built after slices 3 and
+owner's Decision 44. The spec has moved since; its section 8 says what each version changed, and 0.1.11 added
+the six defaults Task 1's worker asked for. Stage 1 is built after slices 3 and
 4 of milestone 1 (the spec's Decision 6), so every path, identifier and baseline here is re-measured at the
 task's base commit before a worker starts. This file was written at `main` `99e94b2`; what it names as existing
 was found unchanged at `c599769` on 2026-12-17, by reading and with no test run. Pull request #178 then changed `cli/src/cli.py`, in
@@ -106,7 +106,7 @@ row fails at its own assertion, and restore:
 |---|---|
 | Rows are ordered by score before list order | The second row of the example |
 | A line with a separator and no score is kept as text | `oh, hi` in the table of section 3.1 |
-| A piece is matched without regard to its neighbours | `ice nice cream`, one of the three rows added to section 3.2's table (corrected 2026-12-17: `ice cold cream` is no match before any piece is compared) |
+| A piece is matched without regard to its neighbours | `ice nice cream`, one of the three rows this task adds to those of section 3.2's table (corrected 2026-12-17: `ice cold cream` is no match before any piece is compared) |
 | `--max-results` cuts before `total` is counted | The last row of the table of section 3.3 |
 
 Then write the two files above and run the command on them. Expected: exit 0 and, once parsed, the object

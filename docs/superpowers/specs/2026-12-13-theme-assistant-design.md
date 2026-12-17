@@ -14,8 +14,7 @@ theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
 - What must the chat's backend and its view do?
 - In what order is it built, and what proves each stage?
 
-The milestone-1 spec (`2026-12-11-milestone-1-theme-set-design.md`, which reaches `main` with slices 1 and
-2) has a row "5 Theme helpers". This document replaces what that row describes; section 7 says how. The
+The milestone-1 spec (`2026-12-11-milestone-1-theme-set-design.md`) has a row "5 Theme helpers". This document replaces what that row describes; section 7 says how. The
 outside dependency is decided in
 [ADR-0007](../../adr/0007-the-theme-assistant-is-an-optional-part-that-calls-an-outside-service.md).
 
@@ -154,7 +153,7 @@ before the assistant is built, so the task writer re-reads every line of this se
   refusal exits 1 and prints `{"success": false, "error": ...}`, with `"code": "INVALID_THEME"` when the
   fault is in the theme. A grid file that does not exist is refused by the option parser instead, with exit
   2 and no JSON. The grid form of an entry comes from `ConventionHelper.normalize`.
-- **Adapter and route.** `CLIAdapter.theme_report(document)` writes the document to a temporary file, runs <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+- **Adapter and route.** `CLIAdapter.theme_report(document)` writes the document to a temporary file, runs
   the command and returns the parsed object for exit 0 and exit 1 alike. `POST /api/theme/report` reads
   `size` and `theme` and answers 200, or 400 with `INVALID_THEME` or `INVALID_GRID`, 504 `TIMEOUT`, 500
   `INTERNAL_ERROR`. No function in `src/api/` calls it yet.
@@ -287,7 +286,7 @@ WORD is `cat` and the lists are given as `-w one.txt -w two.txt`.
 
 `success`, `word`, `normalized`, `at`, `lengths`, `total` (rows before the cut), `truncated` and `results`.
 Each result has `text`, `normalized`, `length`, `score` (or null), `list`, `lists` and `match`.
-`--max-results` defaults to 100. <!-- docs-check: allow (planned by this spec, not built yet) -->
+`--max-results` defaults to 100.
 
 Every refusal exits 1 and prints `{"success": false, "code": ..., "error": ...}` on standard output. The
 command checks its own options, so a bad value never reaches the option parser's own error. The first row
@@ -302,8 +301,8 @@ that applies decides.
 ### 3.5 Adapter, route and tests
 
 `CLIAdapter.theme_find(word, wordlist_paths, *, at="any", lengths=(), max_results=None)` runs the command
-and returns the parsed object for exit 0 and exit 1 alike, as `theme_report` does. Unreadable output raises, <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
-and the 60-second limit applies, both as for `theme_report`. <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+and returns the parsed object for exit 0 and exit 1 alike, as `theme_report` does. Unreadable output raises,
+and the 60-second limit applies, both as for `theme_report`.
 
 `POST /api/theme/find` reads `word` and `wordlists`, and `at`, `lengths` and `max_results` when they are
 given, and answers 200 with the command's object (Decision 11). `wordlists` is read as the fill routes read
@@ -394,7 +393,7 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
 5. A conversation lives in the page. Reloading the page starts a new one; restarting the backend does not
    lose it. Replacing the document starts a new one too (Decision 36). Nothing of it is saved in the grid
    document or on disk.
-6. A `theme_find` result is capped and says how many rows there were before the cap. <!-- docs-check: allow (planned by this spec, not built yet) -->
+6. A `theme_find` result is capped and says how many rows there were before the cap.
 7. Without the package or credentials the rest of the app works unchanged.
 8. Credentials stay on the backend. No route returns them and no log or error message holds them.
 
@@ -504,29 +503,29 @@ own stop reason. The task writer reads the guidance again, since the SDK moves f
 
 | Tool | Input | Does |
 |---|---|---|
-| `theme_report` | `candidates`: up to 40 texts | Runs `theme report` on the current size and set with the candidates added after it. Returns the report <!-- docs-check: allow (on the milestone-1 branch, not on main yet) --> |
-| `theme_find` | `word`, `at`, `lengths` | Runs `theme find` on the turn's lists with at most 60 rows <!-- docs-check: allow (planned by this spec, not built yet) --> |
+| `theme_report` | `candidates`: up to 40 texts | Runs `theme report` on the current size and set with the candidates added after it. Returns the report |
+| `theme_find` | `word`, `at`, `lengths` | Runs `theme find` on the turn's lists with at most 60 rows |
 
 A third tool, `read_note`, takes `name`, one of the notes, and returns that note. <!-- docs-check: allow (planned by this spec, not built yet) -->
 
-The tool definitions are strict: no other field is accepted. Before a `theme_find` result goes to the model <!-- docs-check: allow (planned by this spec, not built yet) -->
+The tool definitions are strict: no other field is accepted. Before a `theme_find` result goes to the model
 or the view, the backend replaces each list path with the list's name and adds `searched`, the names of
 the lists searched. The CLI's `total` and `truncated` are what rule 6 of section 4.1 asks for.
 
 To find a partner for an entry that has none, the model reads the unpaired entries and their lengths from a
-`theme_report` result and calls `theme_find` with those lengths. The system prompt says so. <!-- docs-check: allow (planned by this spec, not built yet) -->
+`theme_report` result and calls `theme_find` with those lengths. The system prompt says so.
 
 When the CLI refuses, because the set is refused or for any other reason, the tool returns the refusal to
 the model as an error result, and the `tool` event has `failed` true and the refusal's message as its
 `summary`. The system prompt tells the model to pass the message on and not to guess.
 
-Candidate rows in the view come from `theme_report` tool events: the entries of the report after the <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+Candidate rows in the view come from `theme_report` tool events: the entries of the report after the
 entries of the set that turn sent, by position. A row shows the report's `status`, and offers "Add to set"
-unless the status is `duplicate`, `too_short` or `too_long`, or its text has since been added to the set. <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+unless the status is `duplicate`, `too_short` or `too_long`, or its text has since been added to the set.
 A status describes the set together with every candidate of the same call, so a candidate can be `paired`
 with another candidate: the row then says that its partner is not in the set. The system prompt tells the
-model to run `theme_report` on every entry it proposes, so that each proposal becomes a row. <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
-The rows of an opened `theme_find` result offer no "Add to set": a <!-- docs-check: allow (planned by this spec, not built yet) -->
+model to run `theme_report` on every entry it proposes, so that each proposal becomes a row.
+The rows of an opened `theme_find` result offer no "Add to set": a
 find row has not been checked against the set.
 
 A note is a Markdown file in `backend/assistant/notes/`, written in our own words. Its header gives its
@@ -624,7 +623,7 @@ The owner's order (Decision 9), one code writer at a time.
 
 | Stage | Built | Proved by |
 |---|---|---|
-| 1 Tools | `theme find` in the CLI; `CLIAdapter.theme_find`; the `theme find` route and its API description | The tests of section 3.5 <!-- docs-check: allow (planned by this spec, not built yet) --> |
+| 1 Tools | `theme find` in the CLI; `CLIAdapter.theme_find`; the `theme find` route and its API description | The tests of section 3.5 |
 | 2 Harness and interface | `requirements-assistant.txt` and the README's install command; the status route; the turn route and its stream; the loop with `theme_report`, `theme_find` and `read_note`; the notes index in the system prompt; the Assistant view; the panel's width | The two first tasks below; backend tests with a scripted stand-in for the model at the SDK's edge, for each case of sections 4.3 to 4.6; the status route with and without the package; view tests; a run in a real browser against the stand-in <!-- docs-check: allow (planned by this spec, not built yet) --> |
 | 3 Knowledge and the real chat | The notes not yet written, of the six; the full system prompt; the four commands; sample theme tasks run with real credentials; the user-guide page; the API description | Each note's claims checked against its sources by a second reader; the sample transcripts read for any letter fact with no tool result behind it <!-- docs-check: allow (planned by this spec, not built yet) --> |
 
@@ -644,7 +643,7 @@ Stage 2 starts with two tasks, and nothing is built on what they check before th
    proof on the server `run.py` starts, reached through the dev server's proxy as the browser reaches it:
    a `POST` answer arrives piece by piece; the backend finds out that the browser ended the request, and how
    soon; another request is answered while a stream is open.
-2. One real turn against the API, run as a script, with `theme_report` and `theme_find` as its tools. It <!-- docs-check: allow (planned by this spec, not built yet) -->
+2. One real turn against the API, run as a script, with `theme_report` and `theme_find` as its tools. It
    needs the package and a key, it is one billed turn (a request to the API for each round of tools), and
    it needs the owner's yes at the time. The
    stand-in is then built to the shape this turn showed.
@@ -727,7 +726,7 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
   environment only and the README names the install command; the width has no reset and no keyboard path;
   stage 2 starts with the stream proof and the real turn. Proposal 34 is new.
 - 2026-12-13, Claude: 0.1.3, after one cold reading of 0.1.2, which found no ruling misrecorded. Decided
-  where 0.1.2 was silent: the model runs `theme_report` on every entry it proposes; a status covers the <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
+  where 0.1.2 was silent: the model runs `theme_report` on every entry it proposes; a status covers the
   candidates of one call; rows are cut against the set their turn sent; `broda.owl` has a name in results;
   the key's variable is named; a running tool is left to finish when a turn is stopped; the other controls
   while a turn runs; refusals before the stream; unnamed stop reasons; the thirteenth tool request.
