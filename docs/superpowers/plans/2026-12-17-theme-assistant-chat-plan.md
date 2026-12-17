@@ -37,7 +37,7 @@ One session per step, tests first, one independent review at the end of step 3.
 - Screen: one line per tool run that opens to its result; candidate rows; "Add to set", which calls `addThemeEntries` in `src/App.jsx` with the row's text.
 - Proved by: in the browser, a scripted turn proposes two entries, one is added, and the Set view shows it; another opens a note, and the tool line names it.
 
-**3. Stop, and everything that goes wrong.**
+**3. Stop, and everything that goes wrong.** Built 2026-12-17.
 - Stop, "New conversation", a replaced document, a stream cut off, a declined or cut reply, each kind of API failure. A turn that does not end normally is marked "not remembered" and its message goes back in the input.
 - Proved by: one test per row of the spec's sections 4.3 to 4.5; in the browser, Stop during a slow scripted turn, with the model's stream seen closed within about 4 seconds.
 
@@ -64,7 +64,7 @@ Claude's choices where the spec and this page left them open; none is the owner'
 - The stand-in is a local server that speaks the API's stream, so the real SDK and a real connection are part of the tests. `scripts/assistant_stand_in.py` starts the app on it.
 - Stopping shuts the connection's socket down. Closing the SDK's stream from another thread was tried: the thread that reads it stays blocked.
 - A reply counts as ended only when its stop reason has arrived. A connection that drops raises the SDK's `APIConnectionError` (step 1 had recorded a quiet end, which came from a stand-in that did not chunk its stream as the API does; corrected in step 2).
-- Every failure is one `error` event with the code `ASSISTANT_FAILED`; step 3 tells them apart. Until step 3 there is no Stop button, a failed message is not put back in the input, and a replaced document keeps the old conversation.
+- Every failure is one `error` event with the code `ASSISTANT_FAILED`.
 - A stop before the API has begun to answer takes effect when it begins: until then there is no connection to shut down.
 
 ## Settled by step 2
@@ -76,9 +76,22 @@ Claude's choices where the spec and this page left them open; none is the owner'
 - A row reads "in your set" in place of its button once the set holds its exact text. Its length and status stay those of the report.
 - A partner is named as in or not in the set by the set on screen now, so the words change when the partner is added.
 - "Add to set" is off whenever the workbench's own controls are, so also during Apply All.
-- A turn that ends with `limit` shows one line saying so. "Not remembered", and the message put back, come with step 3.
+- A turn that ends with `limit` shows one line saying so.
 - A note opens as it is written, with its Markdown marks and its source marks.
 - After a tool round the loop forgets the stream it has read. A stop that cut the idle connection made the SDK send the next request a second time (seen on the stand-in, which keeps its connections as the API does).
+
+## Settled by step 3
+
+Claude's choices where the spec and this page left them open; none is the owner's ruling.
+- The kind of a failure is in the event's message, as section 4.5 says; the code stays `ASSISTANT_FAILED` for all. Nothing the API says is repeated on screen or in the log.
+- The API has no code for a prompt that is too long, only the words "prompt is too long" in its documentation, so those are looked for. Should they change, the line gives the status and no advice. A reply that fills the model's window, the stop reason `model_context_window_exceeded`, gets the same advice.
+- An error in the middle of a reply comes with the status 200, so it is told by its type.
+- A spending limit can come as "too many requests", so that line names both.
+- The message is put back before whatever was typed meanwhile, on a line of its own, so neither is lost.
+- A refusal before the stream does not say "not remembered": nothing was sent to the model.
+- "New conversation" shows once something was said, and asks nothing before it clears. It keeps what is typed in the input, as a replaced document does, and does not put a stopped message back.
+- Stop and "New conversation" leave the keyboard in the input.
+- Not handled: a stop while the SDK waits to send a refused request again (it does so twice, for "overloaded" and the like) does not cancel that request. It is ended when the API begins to answer.
 
 ## Settled by Task 4's record
 

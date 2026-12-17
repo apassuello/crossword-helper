@@ -47,10 +47,10 @@ instead.
 ### The theme assistant (optional)
 
 A chat about your theme, under `Theme`, then `Assistant`. It searches your word lists and checks the length and
-pairing of each entry it proposes with the app's own commands, and you add the ones you like with a click. It is
-being built: there is no button to stop an answer yet. It sends your messages, your theme set and what its searches
-find to Anthropic, and Anthropic bills each answer to your API key. It needs Python 3.10 or later and a package of
-its own. With `venv` active:
+pairing of each entry it proposes with the app's own commands, and you add the ones you like with a click. `Stop`
+ends an answer, and `New conversation` starts afresh, as a new grid does. It sends your messages, your theme set
+and what its searches find to Anthropic, and Anthropic bills each answer to your API key. It needs Python 3.10 or
+later and a package of its own. With `venv` active:
 
 ```bash
 pip install -r requirements-assistant.txt
