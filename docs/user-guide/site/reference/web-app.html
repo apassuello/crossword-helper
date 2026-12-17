@@ -31,6 +31,7 @@
       <li><a href="../how-to/find-words-by-pattern.html">Find words by pattern</a></li>
       <li><a href="../how-to/use-your-own-word-lists.html">Use your own word lists</a></li>
       <li><a href="../how-to/add-theme-words.html">Add theme words</a></li>
+      <li><a href="../how-to/pick-a-word-for-an-entry.html">Pick a word for an entry</a></li>
       <li><a href="../how-to/catch-a-dead-end.html">Catch a dead end</a></li>
       <li><a href="../how-to/autofill-a-grid.html">Autofill a grid</a></li>
       <li><a href="../how-to/write-clues.html">Write clues</a></li>
@@ -189,6 +190,61 @@ shaded, even when it is not in the lists (a name, a word of your own); a half-ty
 over the red of <code>Verify words</code> and of an autofill result: red is what that check or that run found, amber is
 the grid as it is now.</p>
 <h2 id="search-tool">Search tool</h2>
+<p>The panel has two parts. The first lists the words that fit the selected entry, from the word lists ticked in
+Autofill's Word Lists, words of any score. How to use it:
+<a href="../how-to/pick-a-word-for-an-entry.html">Pick a word for an entry</a>.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>What it shows</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Words for 23 Across</code> and up to 40 words, each with its score and <code>leaves N</code> (the fewest words any crossing entry would still have; nothing when every crossing entry is finished)</td>
+<td>An entry with an empty square is selected. Clicking a word writes it into the entry</td>
+</tr>
+<tr>
+<td><code>Checking which words would block the grid…</code></td>
+<td>The words are shown, and are being tried one by one</td>
+</tr>
+<tr>
+<td><code>N words left out: they would block the grid.</code></td>
+<td>Words were taken off the list, since no fill could follow them</td>
+</tr>
+<tr>
+<td><code>Not every word below was checked.</code></td>
+<td>The trials ran out of time</td>
+</tr>
+<tr>
+<td><code>Every word that fits would block the grid.</code></td>
+<td>No word is left</td>
+</tr>
+<tr>
+<td><code>Show more</code></td>
+<td>There are further words</td>
+</tr>
+<tr>
+<td><code>Free 23 Across first.</code></td>
+<td>The grid can no longer be filled as it stands</td>
+</tr>
+<tr>
+<td><code>This entry is full. Clear it to see words.</code></td>
+<td>Every square of the entry has a letter</td>
+</tr>
+<tr>
+<td><code>The lists hold no words this short.</code></td>
+<td>The selected entry has fewer than three squares</td>
+</tr>
+<tr>
+<td><code>No list:</code> and a reason</td>
+<td>The request failed</td>
+</tr>
+</tbody>
+</table></div>
+<p>While autofill runs, the list stays as it was and its words cannot be clicked.</p>
+<p>The second part, <code>Pattern Search</code>, searches by a pattern you type, with list ticks of its own:</p>
 <div class="g-table"><table>
 <thead>
 <tr>

@@ -62,6 +62,27 @@ the grid as it is now.
 
 ## Search tool
 
+The panel has two parts. The first lists the words that fit the selected entry, from the word lists ticked in
+Autofill's Word Lists, words of any score. How to use it:
+[Pick a word for an entry](../how-to/pick-a-word-for-an-entry.md).
+
+| What it shows | When |
+|---|---|
+| `Words for 23 Across` and up to 40 words, each with its score and `leaves N` (the fewest words any crossing entry would still have; nothing when every crossing entry is finished) | An entry with an empty square is selected. Clicking a word writes it into the entry |
+| `Checking which words would block the grid…` | The words are shown, and are being tried one by one |
+| `N words left out: they would block the grid.` | Words were taken off the list, since no fill could follow them |
+| `Not every word below was checked.` | The trials ran out of time |
+| `Every word that fits would block the grid.` | No word is left |
+| `Show more` | There are further words |
+| `Free 23 Across first.` | The grid can no longer be filled as it stands |
+| `This entry is full. Clear it to see words.` | Every square of the entry has a letter |
+| `The lists hold no words this short.` | The selected entry has fewer than three squares |
+| `No list:` and a reason | The request failed |
+
+While autofill runs, the list stays as it was and its words cannot be clicked.
+
+The second part, `Pattern Search`, searches by a pattern you type, with list ticks of its own:
+
 | Control | Default | Notes |
 |---|---|---|
 | Pattern field | empty | Placeholder `Enter pattern (e.g., ?I?A)`; at least 3 characters; `?` is an unknown letter; lowercase is accepted |

@@ -1,0 +1,66 @@
+# Pick a word for an entry
+
+## Goal
+
+Fill one entry by hand from a list of the words that fit it, best first, without the words that would make the
+grid impossible to finish.
+
+## Prerequisites
+
+- A grid with its black squares in place ([Set up the grid](set-up-the-grid.md)).
+- The app is online (the top-bar status reads `online`).
+
+## Steps
+
+### 1. Choose the word lists
+
+The list uses the word lists ticked in the Autofill tool's Word Lists section, the shipped
+`Comprehensive Dictionary` by default. To use your own, see
+[Use your own word lists](use-your-own-word-lists.md). A list with scores of its own gives a better order: the
+shipped one has none, and the app guesses them from how common the letters are.
+
+### 2. Select the entry
+
+Click **Search** in the left rail, then click any square of the entry. Press `Enter` to turn from across to
+down. The panel's first heading names the entry, for example `Words for 23 Across`, and the words that fit its
+letters and the entries crossing it appear under it.
+
+### 3. Read the list
+
+Each row shows the word, its score in its list, and a figure such as `leaves 12`: of all the entries crossing
+this one, the one left with the fewest words would still have 12. The order is by score in steps of ten (the
+90s, then the 80s), and inside a step the words that leave the most room come first. A word that is already in
+the grid is not listed.
+
+While the line reads `Checking which words would block the grid…`, the app tries the words in the grid one by
+one. Those after which the grid could no longer be filled then leave the list, and the line says how many:
+
+`6 words left out: they would block the grid.`
+
+A word that stays is one no dead end was found for. It is not a promise that the grid can be finished with it.
+
+Forty words are shown. `Show more` adds the next ones.
+
+### 4. Put a word in
+
+Click a word. It is written into the entry from its first square, wherever in the entry your selection is.
+`Undo` takes it back.
+
+## Final Result
+
+The entry holds the word, and the line reads `This entry is full. Clear it to see words.`
+
+## Known problems
+
+- `Free 23 Across first.` means the grid, as it stands, can no longer be filled, so there is nothing to rank:
+  see [Catch a dead end while you fill by hand](catch-a-dead-end.md).
+- `Every word that fits would block the grid.` means the same for this entry: change a word that crosses it.
+- `Not every word below was checked.` appears when the trials took more than about four seconds. The last
+  words of the list fit the entry but were not tried.
+- The first list after ticking a large word list is slower, because the word list is prepared and saved.
+- Reloading the page ticks the shipped word list again. Tick yours before you go on.
+
+## Next Steps
+
+- Search by a pattern of your own: [Find words by pattern](find-words-by-pattern.md).
+- What each message means: [Web app reference](../reference/web-app.md#search-tool).
