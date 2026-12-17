@@ -143,14 +143,19 @@ class TestThemeFind:
         assert "/srv" not in json.dumps(run)
 
     @pytest.mark.parametrize(
-        "fault",
-        [subprocess.TimeoutExpired(["/srv/cli"], 60), ThemeFindOutputError("unreadable"), OSError("/srv/lists is gone")],
+        "fault, says",
+        [
+            (subprocess.TimeoutExpired(["/srv/cli"], 60), "took too long"),
+            (ThemeFindOutputError("unreadable"), "failed"),
+            (OSError("/srv/lists is gone"), "failed"),
+        ],
     )
-    def test_a_command_that_breaks_is_a_failed_run_that_names_nothing_of_the_machine(self, adapter, fault, caplog):
+    def test_a_command_that_breaks_is_a_failed_run_that_names_nothing_of_the_machine(self, adapter, fault, says, caplog):
         adapter.answer = fault
         run = _tools().run("theme_find", {"word": "moon", "at": "any", "lengths": []})
         assert run["failed"] is True
         assert run["summary"] == run["result"]["error"]
+        assert says in run["summary"]
         assert "/srv" not in json.dumps(run) + caplog.text
         assert type(fault).__name__ in caplog.text
 

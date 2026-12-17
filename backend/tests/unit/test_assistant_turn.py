@@ -374,6 +374,7 @@ def test_a_reply_cut_while_it_asks_for_a_tool_runs_nothing(client, model, tool_r
     [
         (401, _api_error("authentication_error"), "rejected the API key"),
         (403, _api_error("permission_error"), "rejected the API key"),
+        (402, _api_error("billing_error"), "billing"),
         (429, _api_error("rate_limit_error"), "too many requests"),
         (400, _api_error("invalid_request_error", "prompt is too long: 1000001 tokens > 1000000 maximum"), "Start a new one"),
         (413, _api_error("request_too_large"), "Start a new one"),
@@ -450,13 +451,25 @@ def test_a_fault_of_our_own_ends_the_stream_too(client, monkeypatch):
     assert "boom" not in error["message"]
 
 
+def _ends_with_an_error(client):
+    """Read piece by piece: a turn that never ends would only write its keep-alive for ever."""
+    chunks = client.post(URL, json=BODY).iter_encoded()
+    return any(b'"ASSISTANT_FAILED"' in next(chunks) for _ in range(40))
+
+
 def test_a_package_that_cannot_be_imported_ends_the_stream_too(client, monkeypatch):
     monkeypatch.setitem(sys.modules, "anthropic", None)
     monkeypatch.setattr("backend.assistant.loop.open_client", REAL_OPEN_CLIENT)
     monkeypatch.setenv("ANTHROPIC_API_KEY", KEY)
     monkeypatch.setattr(loop, "KEEP_ALIVE_SECONDS", 0.05)
-    chunks = client.post(URL, json=BODY).iter_encoded()
-    assert any(b'"ASSISTANT_FAILED"' in next(chunks) for _ in range(20))
+    assert _ends_with_an_error(client)
+
+
+def test_a_fault_while_the_failure_is_worded_ends_the_stream_too(client, model, monkeypatch):
+    """An error whose message is no text, as something between the app and the API might send."""
+    monkeypatch.setattr(loop, "KEEP_ALIVE_SECONDS", 0.05)
+    model(lambda body: (400, {"type": "error", "error": {"type": "invalid_request_error", "message": 123}}))
+    assert _ends_with_an_error(client)
 
 
 def test_the_key_goes_to_anthropic_whatever_the_environment_says(monkeypatch):

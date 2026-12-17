@@ -1,7 +1,7 @@
 // The Assistant view of the theme panel (theme-assistant spec, section 5).
 import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '../fixtures/apiMocks';
@@ -76,6 +76,16 @@ describe('AssistantView', () => {
     await user.keyboard('{Enter}');
     expect(c.send).toHaveBeenCalledTimes(1);
     expect(c.setDraft).not.toHaveBeenCalled();
+  });
+
+  it('Enter that confirms a composed letter does not send', async () => {
+    statusIs([]);
+    const c = chat({ draft: 'caf' });
+    render(<AssistantView {...SET} chat={c} />);
+    fireEvent.keyDown(await input(), { key: 'Enter', isComposing: true });
+    expect(c.send).not.toHaveBeenCalled();
+    fireEvent.keyDown(await input(), { key: 'Enter' });
+    expect(c.send).toHaveBeenCalledTimes(1);
   });
 
   it('the Send button sends, and is off with a blank message', async () => {
@@ -242,6 +252,13 @@ describe('AssistantView', () => {
       'Sun3no partnerAdd to set',
       'moon river9already in the list',
     ]);
+  });
+
+  it('an entry of the set that has blanks at its ends is found in it', async () => {
+    const turn = turnOf('Hi', [REPORT]);
+    await showTurn(turn, { themeSet: { entries: [{ text: 'Moon River' }, { text: ' Star Trekker ' }] } });
+    expect(rows()[1]).toHaveTextContent('in your set');
+    expect(within(rows()[1]).queryByRole('button')).toBeNull();
   });
 
   it('"Add to set" is off while the set cannot be changed', async () => {
