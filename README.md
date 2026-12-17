@@ -44,8 +44,21 @@ python3 run.py
 before restarting, or the browser shows the old UI. `npm run dev` (http://localhost:3000) builds from source
 instead.
 
-The theme assistant is being built and is not in the app yet. Its Python package is optional and needs
-Python 3.10 or later: `pip install -r requirements-assistant.txt`, with `venv` active.
+### The theme assistant (optional)
+
+A chat about your theme, under `Theme`, then `Assistant`. It is being built: it answers, but it does not check
+lengths or search the word lists yet. It sends your messages and your theme set to Anthropic, and Anthropic
+bills each answer to your API key. It needs Python 3.10 or later and a package of its own. With `venv` active:
+
+```bash
+pip install -r requirements-assistant.txt
+
+# Asks for the key without showing it, then starts the app with it
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY && python3 run.py
+```
+
+Without them the rest of the app works as before. To look at the chat without a key or a bill, start the app with
+`python3 scripts/assistant_stand_in.py` in place of `run.py`: canned sentences answer in place of Claude.
 
 ## Using the app
 
