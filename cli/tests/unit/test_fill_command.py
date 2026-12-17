@@ -1061,6 +1061,28 @@ def test_fill_keys_already_filled_early_return(tmp_path):
     assert [result[k] for k in RESULT_KEYS[1:]] == [[], [], []]
 
 
+@pytest.mark.parametrize(
+    "locked, extra",
+    [({}, ["--no-lock-filled"]), ({"locked": []}, [])],
+    ids=["no-lock-filled", "empty-locked-list"],
+)
+def test_fresh_fill_of_a_full_grid_holding_a_non_word_still_reports_success(tmp_path, locked, extra):
+    """Only a resumed full grid is checked. WEX and TEX are unlocked non-words, and the list cannot repair them."""
+    rows = [list("CAT"), list("ORE"), list("WEX")]
+    grid_path = tmp_path / "full.json"
+    grid_path.write_text(json.dumps({"size": 3, "grid": rows, **locked}))
+    words = tmp_path / "w.txt"
+    words.write_text("CAT;50\nORE;50\nCOW;50\nARE;50\n")
+    stdout, stderr, code = run_fill(
+        [str(grid_path), "-w", str(words), "--allow-nonstandard", "-a", "repair", "-t", "10", "--json-output", *extra]
+    )
+    assert code == 0, (stdout, stderr)
+    result = last_json(stdout)
+    assert result is not None, (stdout, stderr)
+    assert result["success"] is True, result
+    assert result["grid"] == rows
+
+
 def test_fill_keys_paused_payload(tmp_path, monkeypatch):
     """Uses a stub solver returning a paused result (as pc8 does), not test_fill_pause_resume.py's subprocess mechanism."""
     from click.testing import CliRunner
