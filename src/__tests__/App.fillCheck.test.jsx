@@ -31,11 +31,20 @@ const FIRST_ACROSS = {
   pattern: 'Q??????????????',
   cells: Array.from({ length: 15 }, (_, c) => [0, c]),
 };
+const FIRST_DOWN = {
+  row: 0,
+  col: 0,
+  direction: 'down',
+  length: 15,
+  pattern: 'Q??????????????',
+  cells: Array.from({ length: 15 }, (_, r) => [r, 0]),
+};
 const DEAD = { success: true, refuted: true, entry: FIRST_ACROSS };
 const CLEAR = { success: true, refuted: false, entry: null };
 
 let store;
 let checkSpy;
+let takeBackWords;
 
 beforeEach(() => {
   store = new Map();
@@ -51,10 +60,13 @@ beforeEach(() => {
   });
   // The server's numbering wins over the local pass: give the first cell its number.
   vi.spyOn(api, 'numberGrid').mockResolvedValue({ numbering: { '(0,0)': 1 } });
-  // A grid with a letter typed in is a dead end; an empty one is not.
-  checkSpy = vi
-    .spyOn(api, 'checkFill')
-    .mockImplementation(async ({ grid }) => (grid.flat().some((ch) => /[A-Z]/.test(ch)) ? DEAD : CLEAR));
+  // A grid with a letter typed in is a dead end; an empty one is not. Asked for the words to take
+  // back, the answer has none unless a test says otherwise.
+  takeBackWords = [];
+  checkSpy = vi.spyOn(api, 'checkFill').mockImplementation(async ({ grid, takeBack }) => {
+    if (!grid.flat().some((ch) => /[A-Z]/.test(ch))) return CLEAR;
+    return takeBack ? { ...DEAD, take_back: takeBackWords, take_back_timed_out: false } : DEAD;
+  });
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => {
@@ -85,11 +97,29 @@ describe('the live fill check in the App', () => {
     await waitFor(() => expect(amber(container)).toHaveLength(15), SLOW);
     expect(line(container).textContent).toBe('No word can fit 1 Across any more.');
 
-    const asked = checkSpy.mock.calls.at(-1)[0];
-    expect(checkSpy.mock.calls.length).toBe(before + 1);
+    // One edit, two questions: the check, then the words to take back for the same grid.
+    await waitFor(() => expect(checkSpy.mock.calls.length).toBe(before + 2), SLOW);
+    const [asked, again] = checkSpy.mock.calls.slice(before).map((call) => call[0]);
     expect(asked.grid[0][0]).toBe('Q');
     expect(asked.size).toBe(15);
     expect(asked.wordlists).toEqual(['comprehensive']);
+    expect('takeBack' in asked).toBe(false);
+    expect(again).toEqual({ ...asked, takeBack: true });
+    expect(line(container).textContent).toBe('No word can fit 1 Across any more.');
+  });
+
+  it('the line names the words to take back once they are in', async () => {
+    takeBackWords = [FIRST_DOWN];
+    const { user, container } = await setup();
+    await typeQ(user, container);
+    await waitFor(
+      () =>
+        expect(line(container).textContent).toBe(
+          'No word can fit 1 Across any more. Taking back 1 Down would free it.'
+        ),
+      SLOW
+    );
+    expect(amber(container)).toHaveLength(15);
   });
 
   it('taking the letter back clears the amber and the line with it', async () => {

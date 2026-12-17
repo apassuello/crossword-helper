@@ -255,8 +255,10 @@ export const api = {
   },
 
   // The live fill check: `refuted: false` means no dead end was found, never "fillable".
-  checkFill({ grid, size, wordlists }) {
-    return post('/api/grid/check-fill', clean({ grid, size, wordlists }));
+  // `takeBack` also asks for the placed words whose removal would free the grid (`take_back`
+  // in the answer); it costs one more check per placed word, so it is a question of its own.
+  checkFill({ grid, size, wordlists, takeBack }) {
+    return post('/api/grid/check-fill', clean({ grid, size, wordlists, take_back: takeBack ? true : undefined }));
   },
 
   // `wordlists` is not optional in practice: omitting it makes the backend

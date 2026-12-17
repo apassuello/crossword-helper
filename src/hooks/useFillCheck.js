@@ -17,11 +17,18 @@
  *     a grid the user has since left and come back to is dropped as well, and so is one
  *     asked before the check was switched off and on again.
  *
+ * A dead end is shown at once, and then asked about a second time, for the words to take back:
+ * the placed words whose removal alone would free the grid (`takeBack`, three at most). That
+ * search takes one more check per placed word, so it must not hold the amber back. The second
+ * question keeps the first one's token, so its answer is dropped by the same rule. If it fails,
+ * or never comes, the dead end stays as it is, with no word named.
+ *
  * `status` is one of:
  *   'off'        not asked: switched off, an autofill is running, or there is no grid
  *   'waiting'    the grid changed and no answer for it is in yet
  *   'clear'      no dead end found; this never means the grid can be filled
- *   'dead'       no fill exists; `entry` is the entry to show and `deadCells` its cells
+ *   'dead'       no fill exists; `entry` is the entry to show, `deadCells` its cells and
+ *                `takeBack` the words to take back, empty until they are in
  *   'unchecked'  an error, or no answer within five seconds
  *
  * The backend lets the command run far longer than five seconds (the first check of a set of
@@ -37,14 +44,16 @@ export const FILL_CHECK_WAIT_MS = 500;
 export const FILL_CHECK_LIMIT_MS = 5000;
 
 const NO_CELLS = new Set();
+const NO_WORDS = [];
 
 /**
  * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], enabled?: boolean}} params
- * @returns {{status: string, entry: object|null, deadCells: Set<string>}} `deadCells` holds
- *   "row-col" keys, the form CrosswordGrid uses.
+ * @returns {{status: string, entry: object|null, deadCells: Set<string>, takeBack: object[]}}
+ *   `deadCells` holds "row-col" keys, the form CrosswordGrid uses; `takeBack` holds entries of
+ *   the same form as `entry`.
  */
 export function useFillCheck({ grid, gridSize, wordlists, enabled = true }) {
-  const [answer, setAnswer] = useState(null); // { sig, status, entry } | null
+  const [answer, setAnswer] = useState(null); // { sig, status, entry, takeBack? } | null
   const tokenRef = useRef(0);
 
   const question = useMemo(() => {
@@ -74,14 +83,24 @@ export function useFillCheck({ grid, gridSize, wordlists, enabled = true }) {
         setAnswer({ sig, status: 'unchecked', entry: null });
       }, FILL_CHECK_LIMIT_MS);
 
-      api.checkFill(questionRef.current.payload).then(
+      const payload = questionRef.current.payload;
+      api.checkFill(payload).then(
         (resp) => {
           if (token !== tokenRef.current) return;
           clearTimeout(limit);
           if (typeof resp?.refuted !== 'boolean') {
             setAnswer({ sig, status: 'unchecked', entry: null });
           } else if (resp.refuted) {
-            setAnswer({ sig, status: 'dead', entry: resp.entry || null });
+            const dead = { sig, status: 'dead', entry: resp.entry || null };
+            setAnswer(dead);
+            api.checkFill({ ...payload, takeBack: true }).then(
+              (again) => {
+                if (token !== tokenRef.current) return;
+                if (again?.refuted !== true || !Array.isArray(again.take_back)) return;
+                setAnswer({ ...dead, takeBack: again.take_back });
+              },
+              () => {} // the dead end stays as shown, with no word named
+            );
           } else {
             setAnswer({ sig, status: 'clear', entry: null });
           }
@@ -109,7 +128,7 @@ export function useFillCheck({ grid, gridSize, wordlists, enabled = true }) {
 
   let status = 'off';
   if (sig !== null) status = current ? current.status : 'waiting';
-  return { status, entry, deadCells };
+  return { status, entry, deadCells, takeBack: (current && current.takeBack) || NO_WORDS };
 }
 
 export default useFillCheck;
