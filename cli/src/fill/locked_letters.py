@@ -4,8 +4,8 @@ Which input letters ``fill`` locks, and the cell lists that report them.
 novice-readiness spec 0.2.4 §2.1 (C12): ``Grid.from_dict`` writes ``Grid.cells``
 directly and applies only an explicit ``"locked"`` key, so the CLI decides the
 rest here, once, on a fresh run. On ``--resume`` the lock set is the one the state's
-grid carries; only ``changed_locked_cells`` and ``stuck_cells`` run, and ``fill`` hands
-``stuck_cells`` an empty lock set. ``apply_lock_mode`` and ``preflight`` never run there.
+grid carries; only ``changed_locked_cells`` and ``stuck_cells`` run, and ``stuck_cells``
+has no index there. ``apply_lock_mode`` and ``preflight`` never run there.
 ``preflight`` is also skipped under ``--adaptive`` (spec 0.2.7 §2.1).
 """
 
@@ -229,8 +229,8 @@ def stuck_cells(
     autofilled letter) did not cause that. Unlocked letters take no part in (b): that
     is repair's verdict, and repair may rewrite them.
 
-    ``index`` is ``None`` only on ``--resume``, where ``fill`` passes both input sets
-    empty: with no input cell the result is ``[]`` and ``index`` is never touched. A fresh
+    ``index`` is ``None`` only on ``--resume``, which builds none: (a) and (a') then report
+    nothing, and (b) reports the locks the state carries (spec 0.2.32 §2.1). A fresh
     ``--adaptive`` run skips pre-flight but passes ``candidate_index(...)``.
     """
     locked_set = {(int(r), int(c)) for r, c in locked}

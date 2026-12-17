@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.31** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.32** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -260,8 +260,10 @@ new work, together with named saves and a list (owner, 2026-10-23: "All 3").
   cells and the theme entries the solver locked; under `--no-lock-filled` the input's letters are left out, so
   the list is `[]` unless the solver locked theme entries), and the resumed grid locks those cells again. The
   solver's own letters are not listed and stay changeable. A state saved without the key resumes with nothing locked, as before. The locked-letter postcondition (D3) covers a
-  resume from that set; pre-flight does not run, and `stuck_cells`, `off_list_cells` and `blocked_cells`
-  stay `[]`. `POST /api/fill/resume` with `edited_grid` re-saves the list as the saved locked cells that
+  resume from that set; pre-flight does not run, and `off_list_cells` and `blocked_cells` stay `[]`.
+  `stuck_cells` reports check (b) of case 3, the locked cells of an `invalid_word` slot, as a fresh run does
+  (0.2.32); check (a) needs the word index, which a resume does not build, so an open slot that no word fits
+  shows no red cell. `POST /api/fill/resume` with `edited_grid` re-saves the list as the saved locked cells that
   still hold a letter plus every cell the user typed; a state without the key stays without it.
 
 **[NOTE]** `assess` is the 2026-09 redesign's fillability capability (spec
@@ -1279,3 +1281,6 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   "pause/resume has no UI": #157 added that UI. A state saved without the key resumes with no locks, as before.
   `-o` files and progress snapshots still carry none. §2.3's outcome table: the paused row now describes the
   panel's Pause, Resume and Discard (#157). Requested by Arthur 2026-12-16.
+- 0.2.32 (2026-12-17): §2.1's `--resume` bullet. A resumed run reports the locked letters of an entry repair calls
+  `invalid_word` in `"stuck_cells"`, as a fresh run does; until now it reported none. Owner ruling 2026-12-17
+  ("1. yes"). An open slot that no word fits still shows none on a resume.

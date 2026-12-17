@@ -566,11 +566,12 @@ LOCK_ROWS = [list("XQZ"), list("..."), list("...")]
 
 
 def _locked_state(tmp_path, locked, rows=LOCK_ROWS):
-    """A repair state whose grid carries the lock list `locked`; returns (state file, word list)."""
+    """A repair state whose grid carries the lock list `locked`, or no such key for None; returns (state file, word list)."""
     wordlist = tmp_path / "w.txt"
     wordlist.write_text("CAT\nORE\nWED\n")
     grid_dict = Grid.from_dict({"size": 3, "grid": rows}, strict_size=False).to_dict()
-    grid_dict["locked"] = locked
+    if locked is not None:
+        grid_dict["locked"] = locked
     state = _degenerate(Grid(3, validate_size=False))
     state.grid_dict = grid_dict
     state_file = StateManager(storage_dir=tmp_path / "in").save_csp_state(
@@ -645,27 +646,36 @@ def test_fill_resume_refuses_a_result_that_changed_a_locked_letter(tmp_path, mon
     assert not out.exists()
 
 
-def test_fill_resume_reports_no_red_cells_though_the_state_has_locks(tmp_path, monkeypatch):
-    """This pins the current rule (spec 0.2.31 section 2.1): a resumed run reports
-    `stuck_cells` as `[]` even when the engine names the slot holding a locked letter as an invalid
-    word, which on a fresh run would make that letter a red cell. The state's locks are known on
-    resume; the rule is that they are not reported. Change the rule in the spec first.
+XQZ = [[0, 0], [0, 1], [0, 2]]
 
-    Mutant it catches: passing `input_letters.keys()` to `stuck_cells` whatever `resume_state_file` is."""
 
-    def invalid_word(grid):
-        entry = {"slot": (0, 0, "across"), "pattern": "XQZ", "reason": "invalid_word"}
+@pytest.mark.parametrize(
+    "rows, locked, reason, expected",
+    [
+        pytest.param(LOCK_ROWS, XQZ, "invalid_word", XQZ, id="whole-word-locked"),
+        pytest.param(LOCK_ROWS, [[0, 1]], "invalid_word", [[0, 1]], id="one-letter-locked"),
+        pytest.param(LOCK_ROWS, None, "invalid_word", [], id="state-saved-without-locks"),
+        pytest.param([list("XQ."), list("..."), list("...")], [[0, 0], [0, 1]], "unfilled", [], id="open-slot"),
+    ],
+)
+def test_fill_resume_marks_the_locked_letters_of_an_invalid_entry(tmp_path, monkeypatch, rows, locked, reason, expected):
+    """Spec 0.2.32 section 2.1: a resumed run lists in `stuck_cells` the locked letters, and only those, of
+    an entry repair reports as `invalid_word`, as a fresh run does. An open slot no word fits lists nothing:
+    a resume builds no word index, and that check needs one."""
+
+    def unfinished(grid):
+        entry = {"slot": (0, 0, "across"), "pattern": "".join(rows[0]).replace(".", "?"), "reason": reason}
         return _finished(grid, success=False, problematic_slots=[entry])
 
-    _stub_repair_engine(monkeypatch, invalid_word)
-    state_file, _ = _locked_state(tmp_path, [[0, 0], [0, 1], [0, 2]])
+    _stub_repair_engine(monkeypatch, unfinished)
+    state_file, _ = _locked_state(tmp_path, locked, rows=rows)
 
     result = CliRunner().invoke(cli, _fill_resume_args(tmp_path, state_file, tmp_path / "out.json"))
 
     assert result.exit_code == 0, (result.output, result.exception)
     payload = json.loads(result.output.strip().splitlines()[-1])
     assert payload["success"] is False
-    assert payload["stuck_cells"] == []
+    assert payload["stuck_cells"] == expected
 
 
 @pytest.mark.parametrize(

@@ -1671,8 +1671,7 @@ def fill(
             "off_list_cells": preflight_result.off_list_cells if preflight_result else [],
             "stuck_cells": stuck_cells(
                 result.grid,
-                # spec 0.2.31 §2.1: no red cells on --resume, though the state's locks are known
-                () if resume_state_file else input_letters.keys(),
+                input_letters.keys(),
                 result.problematic_slots,
                 preflight_result.index if preflight_result else stuck_index,
                 min_score,
