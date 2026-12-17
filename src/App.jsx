@@ -71,6 +71,12 @@ import './styles/App.scss';
 // falls back to the shipped list, never to [] (which would let the server choose).
 const DEFAULT_WORDLISTS = ['comprehensive'];
 const validationWordlists = (selected) => (selected.length > 0 ? selected : DEFAULT_WORDLISTS);
+/** The ticked lists as stored; anything but an array of names throws, which counts as nothing stored. */
+const parseWordlists = (raw) => {
+  const names = JSON.parse(raw);
+  if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) throw new TypeError('not a list of names');
+  return names;
+};
 // Value-stable key of the lists Verify and Clean send (ticks append, so equal selections have
 // equal order); a string, so effects and guards compare by value, never by array identity.
 const listsKey = (selected) => validationWordlists(selected).join('\n');
@@ -137,7 +143,31 @@ function App() {
   const [docEpoch, setDocEpoch] = useState(0);
   const docEpochRef = useRef(0);
   const [selectedCell, setSelectedCell] = useState(null);
-  const [autofillWordlists, setAutofillWordlists] = useState(DEFAULT_WORDLISTS);
+  // The ticked lists, remembered across a reload (owner, 2026-12-17).
+  const [autofillWordlists, setAutofillWordlists] = usePersistentState('crossword_ticked_wordlists', DEFAULT_WORDLISTS, {
+    parse: parseWordlists,
+  });
+  const listsAtStartRef = useRef(autofillWordlists);
+  // A remembered list may have been deleted since. The fill check asks with these names before the
+  // Autofill panel, which drops unknown ones too, is ever opened. An empty or failed answer drops
+  // nothing; when every remembered list is gone, the shipped one is ticked.
+  useEffect(() => {
+    if (listsAtStartRef.current.every((name) => DEFAULT_WORDLISTS.includes(name))) return undefined;
+    let cancelled = false;
+    api.getWordlists().then(
+      (res) => {
+        const known = new Set(((res && res.wordlists) || []).map((wl) => wl.key || wl.name));
+        if (cancelled || known.size === 0) return;
+        setAutofillWordlists((prev) => {
+          const kept = prev.filter((name) => known.has(name));
+          if (kept.length === prev.length) return prev;
+          return kept.length > 0 ? kept : DEFAULT_WORDLISTS;
+        });
+      },
+      () => {}
+    );
+    return () => { cancelled = true; };
+  }, [setAutofillWordlists]);
   const [currentTool, setCurrentTool] = useState('edit'); // edit, search, autofill, clues, lists, import, export
   const [showThemePanel, setShowThemePanel] = useState(false);
   // Black-square symmetry toggle, persisted (JSON boolean). usePersistentState

@@ -102,7 +102,7 @@ The second part, `Pattern Search`, searches by a pattern you type, with list tic
 | `Adaptive mode` | off | Adds a `Max adaptations` slider (1 to 5, default 3) |
 | `Partial fill` | off | |
 | `Cleanup invalid words` | off | |
-| Word Lists | `Comprehensive Dictionary` ticked | **Built-in** lists, and **Custom** lists, each of which can be made the `Priority theme list` when ticked |
+| Word Lists | `Comprehensive Dictionary` ticked on a first visit; after that the ticks are remembered across a reload | **Built-in** lists, and **Custom** lists, each of which can be made the `Priority theme list` when ticked |
 
 Buttons: `Start Autofill` (disabled with no list ticked or nothing to fill; shown only while no result is open, so
 click `Reset` after a result), `Pause` (during a run; greyed out for an adaptive-mode run and while a cancel is
