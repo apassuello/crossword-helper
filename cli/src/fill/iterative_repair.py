@@ -1734,14 +1734,18 @@ class IterativeRepair:
                 90, f"Cleanup: removing {len(invalid_slots)} invalid and {len(repeats)} repeated words"
             )
 
-        # Step 2: Clear the repeats. They no longer count as valid crossings below.
+        # Step 2: Clear the repeats.
         for slot in repeats:
-            valid_slots.discard((slot["row"], slot["col"], slot["direction"]))
             for i in range(slot["length"]):
                 pos = (slot["row"], slot["col"] + i) if slot["direction"] == "across" else (slot["row"] + i, slot["col"])
                 if pos not in self.grid.locked_cells:
                     # Skips locked cells (guard above) (novice-readiness spec 0.2.4 §2.1 (D3))
                     self.grid.cells[pos] = 0
+
+        # A repeat, and a word that lost a letter to one, no longer count as valid crossings below.
+        for slot in all_slots:
+            if "?" in self.grid.get_pattern_for_slot(slot):
+                valid_slots.discard((slot["row"], slot["col"], slot["direction"]))
 
         # Step 3: For each invalid slot, clear letters NOT shared with valid crossings
         removed_count = len(repeats)
