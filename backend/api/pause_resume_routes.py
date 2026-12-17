@@ -458,6 +458,17 @@ def resume_autofill():
         return handle_error("INTERNAL_ERROR", str(e), 500)
 
 
+def _can_name_a_state(task_id: str) -> bool:
+    """Checked apart from the state manager's own calls: an unreadable state raises ValueError there too."""
+    from cli.src.fill.state_manager import check_task_id
+
+    try:
+        check_task_id(task_id)
+    except ValueError:
+        return False
+    return True
+
+
 @pause_resume_api.route("/fill/state/<task_id>", methods=["GET"])
 def get_saved_state(task_id: str):
     """
@@ -486,6 +497,9 @@ def get_saved_state(task_id: str):
     Example:
         GET /api/fill/state/task_abc123
     """
+    if not _can_name_a_state(task_id):
+        return jsonify({"error": f"State not found for task_id: {task_id}"}), 404
+
     try:
         state_manager = _get_state_manager()
 
@@ -526,6 +540,9 @@ def delete_saved_state(task_id: str):
         DELETE /api/fill/state/task_abc123
         -> {"success": true, "message": "State deleted"}
     """
+    if not _can_name_a_state(task_id):
+        return jsonify({"error": f"State not found for task_id: {task_id}"}), 404
+
     try:
         state_manager = _get_state_manager()
 
