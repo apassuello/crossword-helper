@@ -50,6 +50,13 @@ def write_list(tmp_path, name, lines):
     return str(path)
 
 
+def write_bytes_list(tmp_path, name, data):
+    """A list file holding exactly ``data`` (bytes): no line end is added."""
+    path = tmp_path / name
+    path.write_bytes(data)
+    return str(path)
+
+
 def row(text, match, list_, *, score=None, lists=None):
     """The expected result row of one entry; ``normalized`` and ``length`` come from the normaliser."""
     grid_form = norm(text)
@@ -86,14 +93,21 @@ def run_find(word, lists, *options):
     return CliRunner().invoke(cli, args)
 
 
+def assert_no_crash(result):
+    """``CliRunner`` gives exit code 1 for an uncaught exception as well as for a refusal: rule it out first."""
+    assert result.exception is None or isinstance(result.exception, SystemExit), repr(result.exception)
+
+
 def assert_report(result, expected):
-    """Exit 0 first, then the whole parsed object."""
+    """No crash, exit 0, then the whole parsed object."""
+    assert_no_crash(result)
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout) == expected
 
 
 def assert_refusal(result, code):
-    """Exit 1 and ``{"success": false, "code": ..., "error": <non-empty string>}`` and nothing else."""
+    """No crash, exit 1 and ``{"success": false, "code": ..., "error": <non-empty string>}`` and nothing else."""
+    assert_no_crash(result)
     assert result.exit_code == 1, result.output
     parsed = json.loads(result.stdout)
     assert set(parsed) == {"success", "code", "error"}, parsed
@@ -266,6 +280,75 @@ def test_3_1_crlf_line_ends(tmp_path):
     )
 
 
+# --- part E of the task contract: line ends, a byte-order mark, the digit rule -
+
+BOM = b"\xef\xbb\xbf"
+
+
+def test_e1_bom_is_dropped_from_a_scored_first_line(tmp_path):
+    path = write_bytes_list(tmp_path, "bom.txt", BOM + b"cat nap,80\ncat flap,40\n")
+    result = run_find("cat", [path])
+    assert_report(
+        result,
+        report("cat", [row("cat nap", "word", path, score=80), row("cat flap", "word", path, score=40)]),
+    )
+
+
+def test_e1_bom_before_a_hash_is_still_a_comment(tmp_path):
+    path = write_bytes_list(tmp_path, "bom.txt", BOM + b"# cat nap,80\ncat flap,40\n")
+    result = run_find("cat", [path])
+    assert_report(result, report("cat", [row("cat flap", "word", path, score=40)]))
+
+
+def test_e1_bom_before_a_quote_still_opens_the_quotes(tmp_path):
+    path = write_bytes_list(tmp_path, "bom.txt", BOM + b'"cat, nap",80\ncat flap,40\n')
+    result = run_find("cat", [path])
+    assert_report(
+        result,
+        report("cat", [row("cat, nap", "word", path, score=80), row("cat flap", "word", path, score=40)]),
+    )
+
+
+def test_e2_lone_carriage_return_ends_a_line(tmp_path):
+    path = write_bytes_list(tmp_path, "cr.txt", b"cat nap,80\rcat flap,40\r")
+    result = run_find("cat", [path])
+    assert_report(
+        result,
+        report("cat", [row("cat nap", "word", path, score=80), row("cat flap", "word", path, score=40)]),
+    )
+
+
+@pytest.mark.parametrize(
+    "data",
+    [b"cat nap,80\ncat flap,40", b"cat nap,80\r\ncat flap,40"],
+    ids=["lf-no-final-line-end", "crlf-no-final-line-end"],
+)
+def test_the_last_line_without_a_line_end_is_kept(tmp_path, data):
+    path = write_bytes_list(tmp_path, "no-end.txt", data)
+    result = run_find("cat", [path])
+    assert_report(
+        result,
+        report("cat", [row("cat nap", "word", path, score=80), row("cat flap", "word", path, score=40)]),
+    )
+
+
+def test_e3_blanks_just_inside_the_quotes_are_dropped(tmp_path):
+    result, path = find_one(tmp_path, ['" cat nap ",80'], "cat")
+    assert_report(result, report("cat", [row("cat nap", "word", path, score=80)]))
+
+
+@pytest.mark.parametrize(
+    "tail",
+    ["\u00b2", "\u0668\u0660", "9" * 5000],
+    ids=["superscript-two", "arabic-indic-80", "5000-digits"],
+)
+def test_score_that_is_not_ascii_digits_or_is_too_long_is_skipped(tmp_path, tail):
+    # Not ASCII digits (rule 3 with the digit rule) or more than about 4,000 digits (E5): skipped, and
+    # the kept line beside it proves the file was read.
+    result, path = find_one(tmp_path, ["cat nap," + tail, "cat flap,40"], "cat")
+    assert_report(result, report("cat", [row("cat flap", "word", path, score=40)]))
+
+
 # --- section 3.2: matching and labels ---------------------------------------
 
 # (id, entry as the list has it, --at, WORD, label or None for no match): the 27 rows of the table.
@@ -313,6 +396,18 @@ def test_3_2_match_and_label(tmp_path, entry, at, word, match):
     result, path = find_one(tmp_path, [entry], word, "--at", at)
     rows = [] if match is None else [row(entry, match, path)]
     assert_report(result, report(word, rows, at=at))
+
+
+@pytest.mark.parametrize(
+    "blank",
+    ["\t", "\u00a0"],
+    ids=["tab", "no-break-space"],
+)
+def test_e4_pieces_are_cut_at_the_space_and_the_hyphen_only(tmp_path, blank):
+    # With WORD "cat" the entry is one piece, longer than WORD: letters, not word.
+    entry = "cat" + blank + "nap"
+    result, path = find_one(tmp_path, [entry], "cat")
+    assert_report(result, report("cat", [row(entry, "letters", path)]))
 
 
 # --- section 3.3: folding, order and the other options ----------------------
@@ -528,6 +623,28 @@ def test_3_4_word_of_21_letters_is_accepted(tmp_path):
 )
 def test_3_4_invalid_option(good, options):
     assert_refusal(run_find("cat", [good], *options), "INVALID_OPTION")
+
+
+@pytest.mark.parametrize("option", ["--length", "--max-results"])
+@pytest.mark.parametrize(
+    "value",
+    ["\u00b2", "\u0666"],
+    ids=["superscript-two", "arabic-indic-six"],
+)
+def test_3_4_digits_outside_0_to_9_are_an_invalid_option(good, option, value):
+    assert_refusal(run_find("cat", [good], option, value), "INVALID_OPTION")
+
+
+def test_3_4_length_of_5000_digits_is_an_invalid_option(good):
+    assert_refusal(run_find("cat", [good], "--length", "1" * 5000), "INVALID_OPTION")
+
+
+def test_3_4_max_results_of_5000_digits_is_accepted(tmp_path):
+    result, path = find_one(tmp_path, ["cat nap,80", "cat,60"], "cat", "--max-results", "1" * 5000)
+    assert_report(
+        result,
+        report("cat", [row("cat", "exact", path, score=60), row("cat nap", "word", path, score=80)]),
+    )
 
 
 def test_3_4_length_06_is_6(tmp_path):
