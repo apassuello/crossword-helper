@@ -46,7 +46,7 @@ Billed, so the owner runs them himself or says yes to a list of them first. Read
 states with no tool result behind it, for whether the right note was opened, and for whether the advice follows it.
 
 **Beside the code, as text:** the notes Check and Prune, drafted as Expand and Repair were: a writer, a check for copied
-runs, a second reader. They ship in this version if they are ready; no step waits for them.
+runs, a second reader. Both are in this version (2026-12-17).
 
 ## How it is put together
 
