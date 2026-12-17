@@ -17,12 +17,12 @@ the set strip, the panel's width, the guide page.
 
 | Awaited | Blocks |
 |---|---|
-| Task 2 of [stage 1](2026-12-14-theme-assistant-stage-1-tasks.md), itself after the merge of `fix/red-cells-and-repeats` | Task 4 and step 2, which call `CLIAdapter.theme_find` <!-- docs-check: allow (Task 2 builds it) --> |
 | [Task 4](2026-12-14-theme-assistant-stage-2-opening-tasks.md), one billed request, on the owner's yes | The loop, and whatever is tested with the stand-in for the model, since both are built to its record (Decision 33). The status route, the refusals before the stream and the screen for an assistant that cannot run do not depend on it |
 | The owner's own try of the theme workbench (his "1A", 2026-12-17) | The screen's code, so the screen half of steps 1 to 3 |
 
 **The code slot.** One session writes code at a time. The owner's order ("accept all", 2026-12-17 11:02) puts this first
-version before milestone 2's core, so Task 2, Task 4 and these steps come next once the red-cells fix is merged.
+version before milestone 2's core, so Task 4 and these steps come next. Task 2 of
+[stage 1](2026-12-14-theme-assistant-stage-1-tasks.md), which Task 4 and step 2 call, is built (2026-12-17).
 
 If only the last wait is open, the backend halves of steps 1 to 3 are built first, proved with `curl -N`.
 

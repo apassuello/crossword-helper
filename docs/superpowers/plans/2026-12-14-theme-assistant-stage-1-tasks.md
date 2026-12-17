@@ -11,8 +11,9 @@ task's base commit before a worker starts. This file was written at `main` `99e9
 was found unchanged at `c599769` on 2026-12-17, by reading and with no test run. Pull request #178 then changed `cli/src/cli.py`, in
 `fill` and its paused state only. On `main` `f5ae49a`, which holds it, Step 2's baseline of Task 1 returns 0.
 
-A task is run as the milestone-1 plan's "Execution protocol, from slice 2" says: one worker session per
-task, its three agents, the failing tests first. A worker reads its task section, the spec's section 3 with
+Both tasks are built; the milestone-1 plan's ledger has their commits. Task 1 was run by one worker session with
+its three agents, Task 2 by one session that wrote the tests first, then the code, with one independent review at
+the end, as that plan's "Execution protocol, from slice 2" says since 2026-12-17. A worker reads its task section, the spec's section 3 with
 its `[?]` block, and the Decisions its Spec line names.
 
 **Order:** Task 1, then Task 2.
@@ -25,9 +26,9 @@ its `[?]` block, and the Decisions its Spec line names.
 section 3's `[?]` block, and the six defaults at that block's end.
 
 **Files:**
-- Create: `cli/src/core/theme_find.py`: the reader of section 3.1, the matching and labels of 3.2, the folding and order of 3.3 and the result object of 3.4, with no Click in it, as the module behind `theme report` is built <!-- docs-check: allow (this task creates it) -->
+- Create: `cli/src/core/theme_find.py`: the reader of section 3.1, the matching and labels of 3.2, the folding and order of 3.3 and the result object of 3.4, with no Click in it, as the module behind `theme report` is built
 - Modify: `cli/src/cli.py`: a `find` command in the `theme` group, after `report`. WORD is an argument. `--wordlists` / `-w` is declared as `pattern` declares it (`multiple=True`). `--at`, `--length` (repeatable) and `--max-results` are declared as plain text, so that the command checks them itself and answers with its own JSON refusal (section 3.4). `--json-output` is accepted and unused
-- Test: create `cli/tests/unit/test_theme_find.py`, which drives the command through `CliRunner` on small list files written by the test, and reads `data/wordlists/external/broda.owl` for two rows <!-- docs-check: allow (this task creates it) -->
+- Test: create `cli/tests/unit/test_theme_find.py`, which drives the command through `CliRunner` on small list files written by the test, and reads `data/wordlists/external/broda.owl` for two rows
 - Documents: `docs/specs/CLI_SPEC.md` (a row in the "Command Reference" table; a section beside the one for `theme report`); `cli/README.md` (one line beside the `theme report` line)
 
 **Interfaces:**
@@ -85,18 +86,18 @@ because the list order decides before the score, and `CATNAP;50` loses to `cat n
 The two rows from `broda.owl`: one plain entry and one quoted entry that holds a comma, each found by a
 search whose expected `text` the test's author reads from the file first.
 
-- [ ] **Step 1: Write the failing tests**
-- [ ] **Step 2: Run them and confirm they fail for the right reason**
+- [x] **Step 1: Write the failing tests**
+- [x] **Step 2: Run them and confirm they fail for the right reason**
 
-Run: `pytest cli/tests/unit/test_theme_find.py -q` <!-- docs-check: allow (this task creates it) -->
+Run: `pytest cli/tests/unit/test_theme_find.py -q`
 Expected: every test fails because the `theme` group has no `find` command. A refusal row must assert the
 JSON refusal and not only the exit code: Click's "No such command" also exits non-zero.
 
 Run: the test file of `theme report` and `pytest cli/tests/unit/test_conventions.py -q`.
 Expected: return code 0, re-measured at the task's base.
 
-- [ ] **Step 3: Implement**
-- [ ] **Step 4: Run, prove four rows, run the example**
+- [x] **Step 3: Implement**
+- [x] **Step 4: Run, prove four rows, run the example**
 
 Run both commands of Step 2. Expected: return code 0 for each. Then introduce each defect, confirm the named
 row fails at its own assertion, and restore:
@@ -112,7 +113,7 @@ Then write the two files above and run the command on them. Expected: exit 0 and
 above. Then `python -m cli.src.cli theme find --help`: return code 0, and the text names WORD, `-w`, `--at`,
 `--length` and `--max-results`. Then `scripts/docs-check.sh`: return code 0.
 
-- [ ] **Step 5: Commit** (RED's tests, then GREEN's code with the documents)
+- [x] **Step 5: Commit** (RED's tests, then GREEN's code with the documents)
 
 ---
 
@@ -128,13 +129,13 @@ paragraph on the lists the tools search, and section 4.6's sentence on list name
 - Modify: `backend/api/theme_routes.py`: the route `POST /api/theme/find` on `theme_api`, after the route for the report. Its body check is the one that route uses
 - Modify: `docs/api/openapi.yaml`: the path after the report's, tag `Theme Management`, a request and a response schema, and the 400, 504 and 500 answers
 - Modify: `docs/api/API_REFERENCE.md`: a section beside "Theme Report" <!-- docs-check: allow (on main since slices 1 and 2 were merged; this branch was cut before) -->
-- Test: create `backend/tests/unit/test_theme_find_adapter.py`, `backend/tests/unit/test_theme_find_routes.py` and `backend/tests/integration/test_theme_find_e2e.py`, each as its `theme report` sibling: the adapter with `_run_command` patched; the route with `_run_command` patched so the real adapter's JSON handling runs; one test that hands the adapter's arguments to the real Click parser, and tests through the Flask client with a real CLI process and nothing mocked <!-- docs-check: allow (this task creates it) -->
-- Test: create `backend/tests/unit/test_theme_find_lists.py` for the shared function (no test file of `wordlist_resolver.py` exists on `main`) <!-- docs-check: allow (this task creates it) -->
+- Test: create `backend/tests/unit/test_theme_find_adapter.py`, `backend/tests/unit/test_theme_find_routes.py` and `backend/tests/integration/test_theme_find_e2e.py`, each as its `theme report` sibling: the adapter with `_run_command` patched; the route with `_run_command` patched so the real adapter's JSON handling runs; one test that hands the adapter's arguments to the real Click parser, and tests through the Flask client with a real CLI process and nothing mocked
+- Test: create `backend/tests/unit/test_theme_find_lists.py` for the shared function (no test file of `wordlist_resolver.py` exists on `main`)
 - Not modified, and must pass: `backend/tests/test_openapi_contract.py`, which fails while the route exists without its entry in the API description
 
 **Interfaces:**
 - Consumes: Task 1's command, by running it.
-- Produces: `CLIAdapter.theme_find`, the shared function, and `POST /api/theme/find`. Stage 2's chat tool calls the first two. <!-- docs-check: allow (planned by this spec, not built yet) -->
+- Produces: `CLIAdapter.theme_find`, the shared function, and `POST /api/theme/find`. Stage 2's chat tool calls the first two.
 
 **Leaves alone:** `cli/`; `src/` (no function in `src/api/` calls the route in stage 1); the fill routes and `resolve_wordlist_paths_strict` itself; the other theme routes.
 
@@ -162,8 +163,8 @@ paragraph on the lists the tools search, and section 4.6's sentence on list name
 | The command times out | 504; `TIMEOUT` |
 | Any other failure | 500; `INTERNAL_ERROR` |
 
-- [ ] **Step 1: Write the failing tests**
-- [ ] **Step 2: Run them and confirm they fail for the right reason**
+- [x] **Step 1: Write the failing tests**
+- [x] **Step 2: Run them and confirm they fail for the right reason**
 
 Run the three new test files. Expected: every test fails because the adapter has no such method and the
 route answers 404.
@@ -171,8 +172,8 @@ route answers 404.
 Run: `pytest backend/tests/test_openapi_contract.py -q` and the three test files of the theme report.
 Expected: return code 0, re-measured at the task's base.
 
-- [ ] **Step 3: Implement**
-- [ ] **Step 4: Run, then prove the real-process tests**
+- [x] **Step 3: Implement**
+- [x] **Step 4: Run, then prove the real-process tests**
 
 Run both commands of Step 2. Expected: return code 0 for each. Then:
 
@@ -185,4 +186,4 @@ Run both commands of Step 2. Expected: return code 0 for each. Then:
 
 Then `scripts/docs-check.sh`: return code 0.
 
-- [ ] **Step 5: Commit** (RED's tests, then GREEN's code with the documents)
+- [x] **Step 5: Commit** (RED's tests, then GREEN's code with the documents)

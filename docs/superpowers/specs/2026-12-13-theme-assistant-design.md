@@ -301,11 +301,11 @@ that applies decides.
 
 ### 3.5 Adapter, route and tests
 
-`CLIAdapter.theme_find(word, wordlist_paths, *, at="any", lengths=(), max_results=None)` runs the command <!-- docs-check: allow (planned by this spec, not built yet) -->
+`CLIAdapter.theme_find(word, wordlist_paths, *, at="any", lengths=(), max_results=None)` runs the command
 and returns the parsed object for exit 0 and exit 1 alike, as `theme_report` does. Unreadable output raises, <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
 and the 60-second limit applies, both as for `theme_report`. <!-- docs-check: allow (on the milestone-1 branch, not on main yet) -->
 
-`POST /api/theme/find` reads `word` and `wordlists`, and `at`, `lengths` and `max_results` when they are <!-- docs-check: allow (planned by this spec, not built yet) -->
+`POST /api/theme/find` reads `word` and `wordlists`, and `at`, `lengths` and `max_results` when they are
 given, and answers 200 with the command's object (Decision 11). `wordlists` is read as the fill routes read
 that field. The route searches the lists the chat's tool searches (section 4.3) and names them in its
 answer as section 4.6 says: one function serves both. A refusal by the command is answered 400 with the
