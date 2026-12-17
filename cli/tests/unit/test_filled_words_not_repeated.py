@@ -485,11 +485,20 @@ def test_cleanup_keeps_the_typed_letters_of_the_copy_it_removes():
 
 def test_cleanup_removes_a_copy_whose_every_letter_is_crossed_by_a_valid_word():
     """In a real grid every letter is crossed. Keeping the crossed letters, as for a non-word, would leave
-    the whole repeat standing. BAT / ARE / TEN reads the same across and down."""
-    grid = Grid.from_dict({"size": 3, "grid": [list("BAT"), list("ARE"), list("TEN")]}, strict_size=False)
-    result = _cleaned(grid, *SQUARE_WORDS)
+    the whole repeat standing."""
+    grid = Grid.from_dict({"size": 3, "grid": [list("CAT"), list("OXO"), list("CAT")]}, strict_size=False)
+    result = _cleaned(grid, *((word, 50) for word in ("CAT", "OXO", "COC", "AXA", "TOT")))
 
-    assert _repeats(result.grid) == []
+    assert _all_words(result.grid) == ["CAT", "OXO", "???", "CO?", "AX?", "TO?"]
+    assert not result.success
+
+
+def test_cleanup_clears_a_non_word_whose_valid_crossings_lost_a_letter_to_a_removed_copy():
+    """CQC, AZA and TXT are valid until the second CAT goes; what is left of them protects nothing."""
+    grid = Grid.from_dict({"size": 3, "grid": [list("CAT"), list("QZX"), list("CAT")]}, strict_size=False)
+    result = _cleaned(grid, *((word, 50) for word in ("CAT", "CQC", "AZA", "TXT")))
+
+    assert _all_words(result.grid) == ["CAT", "???", "???", "C??", "A??", "T??"]
     assert not result.success
 
 
