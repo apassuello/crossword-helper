@@ -17,6 +17,8 @@ from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, va
 from .core.grid import Grid
 from .core.grid_file import NO_THEME, GridFileError, read_grid_document, write_grid_document
 from .core.numbering import GridNumbering
+from .core.theme_find import ThemeFindError
+from .core.theme_find import find as find_theme_entries
 from .core.theme_report import ThemeReportError, build_report
 from .core.validator import GridValidator
 from .export.html_exporter import HTMLExporter
@@ -2321,6 +2323,52 @@ def theme_report(grid_file: str, json_output: bool):
         sys.exit(1)
 
     click.echo(json.dumps(report))
+
+
+@theme.command("find")
+@click.argument("word")
+@click.option(
+    "--wordlists",
+    "-w",
+    multiple=True,
+    help="Word list file to search (repeat for more; the order given is the order of preference).",
+)
+@click.option("--at", "at", default="any", show_default=True, help="Where WORD sits in an entry: start, end or any.")
+@click.option(
+    "--length",
+    "lengths",
+    multiple=True,
+    help="Keep entries whose grid form has this many letters, 3 to 21 (repeat for more).",
+)
+@click.option("--max-results", default="100", show_default=True, help="Most rows to print; the total is still counted.")
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def theme_find(word: str, wordlists: tuple, at: str, lengths: tuple, max_results: str, json_output: bool):
+    """
+    Search word lists for entries that hold WORD, as theme candidates. Changes no file.
+
+    Implements Decisions 12, 13, 27, 28 and 32 (theme-assistant spec, section 3). Every list is read
+    by this command's own reader (Decision 28), entries with the same grid form fold into one row
+    (Decision 13), and each row is labelled exact, word or letters (Decision 12). With or without
+    --json-output the same single JSON object is printed: {"success": true, ...} with exit 0, or
+    {"success": false, "code", "error"} with exit 1, the code being INVALID_WORD, INVALID_OPTION or
+    INVALID_WORDLIST. Put -- before a WORD that starts with a hyphen.
+
+    \b
+    Example:
+        crossword theme find cat -w data/wordlists/comprehensive.txt --at start --length 6 --max-results 20
+    """
+    try:
+        found = find_theme_entries(word, wordlists, at=at, lengths=lengths, max_results=max_results)
+    except ThemeFindError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps(found))
 
 
 @cli.command()

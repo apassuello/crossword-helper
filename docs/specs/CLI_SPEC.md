@@ -79,6 +79,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `number` | Auto-number a grid's cells |
 | `clues check` | Validate a grid file's clues and report each clue's status |
 | `theme report` | Report on a grid file's theme set: each entry's grid form, length and status |
+| `theme find` | Search word lists for entries that hold a word, each labelled `exact`, `word` or `letters` |
 | `normalize` | Normalize a clue entry (spaces, punctuation) |
 | `show` | Print a grid to the terminal |
 | `export` | Export a grid to HTML, or to the web app's grid file (JSON) |
@@ -485,6 +486,67 @@ entry's status is `centre` and both `size` and its `length` are odd.
 
 ```bash
 python -m cli.src.cli theme report puzzle.json
+```
+
+---
+
+### `theme find`
+
+**[SPEC]**
+```bash
+crossword theme find WORD -w LIST [-w LIST ...] [--at start|end|any] [--length N ...] [--max-results N] [--json-output]
+```
+
+Searches one or more word lists for the entries that hold `WORD` and writes nothing. All matching is on grid
+forms, from the same normaliser as the `normalize` command. With or without `--json-output` it prints the same
+single JSON object (one format; the flag is accepted for API compatibility). A `WORD` that starts with a hyphen
+follows `--`: `theme find -w LIST -- -ing`. Rules: theme-assistant spec, section 3, Decisions 12, 13, 27, 28 and
+32. The command searches the lists and does not read a theme set.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| Search | `0` | `{"success": true, "word", "normalized", "at", "lengths", "total", "truncated", "results"}`; an empty `results` with `total` `0` when nothing matches |
+| `WORD` has fewer than 2 or more than 21 letters in its grid form | `1` | `{"success": false, "code": "INVALID_WORD", "error": "<message>"}` |
+| `--at` is not `start`, `end` or `any`; a `--length` is not a whole number from 3 to 21; `--max-results` is not a whole number above 0 | `1` | `{"success": false, "code": "INVALID_OPTION", "error": "<message>"}` |
+| No `-w` is given, or a list file is missing, is a folder, is not UTF-8 or cannot be read | `1` | `{"success": false, "code": "INVALID_WORDLIST", "error": "<message>"}` |
+| `WORD` is missing, or an option is unknown | `2` | Click's own message, and no JSON |
+
+The refusals are checked in the order of the table, and the first that applies decides. A number option is
+written in the digits 0 to 9 only: `06` is 6, and `+6`, `1_0` and `6.0` are refused.
+
+A result holds `text` (as the list has it), `normalized` (its grid form), `length` (of `normalized`), `score`
+(a whole number, or `null`), `list` (the `-w` value of the list the row comes from), `lists` (every `-w` value
+whose list holds that grid form, in the order given, each once) and `match`. The object's `word` is `WORD` as
+given and `normalized` its grid form; `lengths` is the `--length` values as given, as numbers, `[]` when there
+are none; `total` is the number of rows before the cut by `--max-results` (default 100) and `truncated` is
+`true` when the cut removed rows. There is no count per label.
+
+**Reading a list.** Each line is read by this command's own reader, not the fill loader's. A blank line and a
+line whose first character after its blanks is `#` are skipped. The score is what follows the last `,` or `;`,
+when that is a whole number written in digits (blanks around it are ignored); the text is what comes before. A
+line that holds a `,` or `;` and no such score is skipped, which drops a `word,score` header and `oh, hi`. A line
+with neither is the text, with no score. A text in double quotes loses them, and a doubled quote inside becomes
+one. The text is otherwise kept as written, without the blanks around it. An entry whose grid form has fewer
+than 3 or more than 21 letters is skipped. Line ends may be LF or CRLF.
+
+**Matching.** `W` is the grid form of `WORD`. With `--at start` an entry matches when its grid form starts with
+`W`, with `end` when it ends with `W`, with `any` (the default) when it contains `W`. `--length` may be repeated
+and keeps the entries whose grid form has one of those lengths.
+
+**Labels.** The first row that applies decides. `exact`: the entry's grid form is `W`. `word`: `WORD`'s pieces
+appear among the entry's pieces, next to each other and in order, at the start of the entry for `--at start` and
+at its end for `--at end`. `letters`: any other match. A text is cut into pieces at spaces and hyphens, a piece
+with an empty grid form is dropped, `WORD` is cut the same way, and pieces are compared by their grid forms.
+`cat` is `word` in `cat nap`, `Cat-like` and `fat cat sat`, and `letters` in `scatter plot`, `catalog` and
+`cat's cradle`.
+
+**Folding and order.** Entries with the same grid form become one row, the first in this order: label (`exact`,
+`word`, `letters`), then the lists in the order given, then score from high to low (an entry with no score
+last, a score of 0 before it), then text without regard to capitals, then text as written. Rows are printed in
+the same order. Scores are not compared across lists, so a lower score in an earlier list wins within a label.
+
+```bash
+python -m cli.src.cli theme find cat -w one.txt -w two.txt --at start --max-results 20
 ```
 
 ---
