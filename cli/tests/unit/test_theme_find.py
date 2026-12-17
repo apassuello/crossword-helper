@@ -280,12 +280,12 @@ def test_3_1_crlf_line_ends(tmp_path):
     )
 
 
-# --- part E of the task contract: line ends, a byte-order mark, the digit rule -
+# --- line ends, a byte-order mark, the digit rule -
 
 BOM = b"\xef\xbb\xbf"
 
 
-def test_e1_bom_is_dropped_from_a_scored_first_line(tmp_path):
+def test_bom_is_dropped_from_a_scored_first_line(tmp_path):
     path = write_bytes_list(tmp_path, "bom.txt", BOM + b"cat nap,80\ncat flap,40\n")
     result = run_find("cat", [path])
     assert_report(
@@ -294,13 +294,13 @@ def test_e1_bom_is_dropped_from_a_scored_first_line(tmp_path):
     )
 
 
-def test_e1_bom_before_a_hash_is_still_a_comment(tmp_path):
+def test_bom_before_a_hash_is_still_a_comment(tmp_path):
     path = write_bytes_list(tmp_path, "bom.txt", BOM + b"# cat nap,80\ncat flap,40\n")
     result = run_find("cat", [path])
     assert_report(result, report("cat", [row("cat flap", "word", path, score=40)]))
 
 
-def test_e1_bom_before_a_quote_still_opens_the_quotes(tmp_path):
+def test_bom_before_a_quote_still_opens_the_quotes(tmp_path):
     path = write_bytes_list(tmp_path, "bom.txt", BOM + b'"cat, nap",80\ncat flap,40\n')
     result = run_find("cat", [path])
     assert_report(
@@ -309,7 +309,7 @@ def test_e1_bom_before_a_quote_still_opens_the_quotes(tmp_path):
     )
 
 
-def test_e2_lone_carriage_return_ends_a_line(tmp_path):
+def test_lone_carriage_return_ends_a_line(tmp_path):
     path = write_bytes_list(tmp_path, "cr.txt", b"cat nap,80\rcat flap,40\r")
     result = run_find("cat", [path])
     assert_report(
@@ -332,7 +332,7 @@ def test_the_last_line_without_a_line_end_is_kept(tmp_path, data):
     )
 
 
-def test_e3_blanks_just_inside_the_quotes_are_dropped(tmp_path):
+def test_blanks_just_inside_the_quotes_are_dropped(tmp_path):
     result, path = find_one(tmp_path, ['" cat nap ",80'], "cat")
     assert_report(result, report("cat", [row("cat nap", "word", path, score=80)]))
 
@@ -343,7 +343,7 @@ def test_e3_blanks_just_inside_the_quotes_are_dropped(tmp_path):
     ids=["superscript-two", "arabic-indic-80", "5000-digits"],
 )
 def test_score_that_is_not_ascii_digits_or_is_too_long_is_skipped(tmp_path, tail):
-    # Not ASCII digits (rule 3 with the digit rule) or more than about 4,000 digits (E5): skipped, and
+    # Not ASCII digits (rule 3 with the digit rule) or more than about 4,000 digits: skipped, and
     # the kept line beside it proves the file was read.
     result, path = find_one(tmp_path, ["cat nap," + tail, "cat flap,40"], "cat")
     assert_report(result, report("cat", [row("cat flap", "word", path, score=40)]))
@@ -403,7 +403,7 @@ def test_3_2_match_and_label(tmp_path, entry, at, word, match):
     ["\t", "\u00a0"],
     ids=["tab", "no-break-space"],
 )
-def test_e4_pieces_are_cut_at_the_space_and_the_hyphen_only(tmp_path, blank):
+def test_pieces_are_cut_at_the_space_and_the_hyphen_only(tmp_path, blank):
     # With WORD "cat" the entry is one piece, longer than WORD: letters, not word.
     entry = "cat" + blank + "nap"
     result, path = find_one(tmp_path, [entry], "cat")
