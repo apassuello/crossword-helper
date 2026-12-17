@@ -76,8 +76,13 @@ def saved_index(
     try:
         index = LetterBitsetIndex.load(path)
     except Exception:
-        # Deliberately broad: absent, cut short, not an archive, an archive without the arrays.
+        # Deliberately broad: absent, cut short, not an archive, an archive missing an array.
         # Whatever the reason, the index is built again and this file replaced.
+        index = None
+    if index is not None and index.stats()["words"] == 0:
+        # An archive holding the alphabet and no length loads without an error, as an index of no
+        # words, and would leave every entry of every grid without one. A list that really has no
+        # word costs one read of it per check.
         index = None
     if index is not None:
         _mark_used(path)

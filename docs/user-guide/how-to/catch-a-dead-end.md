@@ -41,7 +41,9 @@ Each of them is enough on its own. Pick one and clear its letters, leaving those
 entry also uses. The amber goes at once, and the next check tells you whether another entry is stuck: one
 entry is shown at a time.
 
-If no entry is named, no single word is enough. Take back the word you placed last, or use `Undo`.
+If no entry is named, no single finished entry is enough on its own, or the search for one stopped before it
+found any. Often the amber entry is the cause itself: letters typed in it that no word has in those places.
+Change the letters you typed last, or use `Undo`.
 
 ### 4. Go on
 

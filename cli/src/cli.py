@@ -191,8 +191,8 @@ def _load_wordlist_words(wordlist_files) -> list:
     score None (WordList computes one), `WORD;50` and `word,50` keep the file
     score, and malformed or header lines are skipped. `parse_line` folds the
     word's accents (novice-readiness spec 0.2.12 section 4, L11); `WordList`
-    uppercases and validates it. The only consumer is `_execute_resume`, which
-    passes the result straight to `WordList`.
+    uppercases and validates it. Two consumers: `_execute_resume`, which passes
+    the result straight to `WordList`, and `_fill_check_index`.
     """
     all_words = []
     for wordlist_file in wordlist_files:
@@ -2378,9 +2378,11 @@ def theme_find(word: str, wordlists: tuple, at: str, lengths: tuple, max_results
 
 def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitsetIndex:
     """
-    The index ``check-fill`` reads: the lists in the order given, read by ``fill``'s own line reader
-    (``_load_wordlist_words``), so the check counts exactly the words a fill run would load. Not
-    ``WordList.from_file``: that one can answer from a ``.pkl`` beside the list.
+    The index ``check-fill`` reads: the lists in the order given, read by ``_load_wordlist_words``,
+    the reader ``fill --resume`` uses. Its lines go through ``WordList.parse_line``, as a fresh fill's
+    do in ``WordList.from_file``, so the same words count; unlike ``from_file`` it never answers from
+    a ``.pkl`` beside the list. A list with no word is not refused here: every entry is then without
+    one, and the check says so.
 
     The lists are read only when no current index of them is saved (``saved_index``,
     ``src.core.fill_index``); ``index_dir`` of ``None`` is that module's default folder.
