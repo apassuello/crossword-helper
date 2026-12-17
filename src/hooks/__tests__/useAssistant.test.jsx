@@ -52,23 +52,59 @@ describe('useAssistant', () => {
     });
     expect(result.current.draft).toBe('');
     expect(result.current.running).toBe(true);
-    expect(result.current.turns).toEqual([{ message: 'What pairs?', reply: '', failure: null }]);
+    expect(result.current.turns).toEqual([{ message: 'What pairs?', setLength: 1, parts: [], failure: null }]);
   });
 
   it('sends an empty set when the document has none', () => {
     const { result } = mount({ themeSet: null });
     ask(result, 'Hello');
     expect(sent[0].body.theme).toEqual({ entries: [] });
+    expect(result.current.turns[0].setLength).toBe(0);
   });
 
   it('adds each piece to the reply while the turn runs', () => {
     const { result } = mount();
     ask(result, 'What pairs?');
     sent[0].say({ type: 'text', text: 'Moon ' });
-    expect(result.current.turns[0].reply).toBe('Moon ');
+    expect(result.current.turns[0].parts).toEqual([{ type: 'text', text: 'Moon ' }]);
     sent[0].say({ type: 'text', text: 'River' });
-    expect(result.current.turns[0].reply).toBe('Moon River');
+    expect(result.current.turns[0].parts).toEqual([{ type: 'text', text: 'Moon River' }]);
     expect(result.current.running).toBe(true);
+  });
+
+  it('keeps the text and the tool runs in the order they came', () => {
+    const { result } = mount();
+    ask(result, 'What pairs?');
+    const tool = { type: 'tool', name: 'read_note', summary: 'Read the note: expand', result: {}, failed: false };
+    sent[0].say({ type: 'text', text: 'Let me look.' });
+    sent[0].say(tool);
+    sent[0].say({ type: 'text', text: 'Moon ' });
+    sent[0].say({ type: 'text', text: 'Rocks' });
+    expect(result.current.turns[0].parts).toEqual([
+      { type: 'text', text: 'Let me look.' },
+      tool,
+      { type: 'text', text: 'Moon Rocks' },
+    ]);
+  });
+
+  it('keeps the length the set had when the turn was sent', () => {
+    const { result, rerender } = mount();
+    ask(result, 'What pairs?');
+    rerender({ size: 15, themeSet: { entries: [...THEME.entries, { text: 'Moon Rocks' }] }, wordlists: [] });
+    expect(result.current.turns[0].setLength).toBe(1);
+  });
+
+  it('says that a turn ran out of tool rounds, and keeps the conversation as it was before it', async () => {
+    const { result } = mount();
+    ask(result, 'One');
+    sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
+    await sent[0].end();
+    ask(result, 'Two');
+    sent[1].say({ type: 'done', stop: 'limit' });
+    await sent[1].end();
+    expect(result.current.turns[1].failure).toMatch(/too many/);
+    ask(result, 'Three');
+    expect(sent[2].body.conversation).toEqual(conversation(1));
   });
 
   it('sends back the conversation of the last turn that ended', async () => {
@@ -91,7 +127,7 @@ describe('useAssistant', () => {
     sent[1].say({ type: 'text', text: 'half' });
     sent[1].say({ type: 'error', code: 'ASSISTANT_FAILED', message: 'It broke.' });
     await sent[1].end();
-    expect(result.current.turns[1]).toEqual({ message: 'Two', reply: 'half', failure: 'It broke.' });
+    expect(result.current.turns[1]).toMatchObject({ message: 'Two', parts: [{ type: 'text', text: 'half' }], failure: 'It broke.' });
     expect(result.current.running).toBe(false);
     ask(result, 'Three');
     expect(sent[2].body.conversation).toEqual(conversation(1));

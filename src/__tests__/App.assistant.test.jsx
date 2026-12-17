@@ -73,4 +73,35 @@ describe('the assistant in the theme panel', () => {
     expect(await screen.findByText('Answer 2')).toBeInTheDocument();
     expect(bodies[1].conversation).toEqual([{ role: 'user', content: 'turn 1' }]);
   });
+
+  it('a proposed entry is added to the set with a click', async () => {
+    const entry = (index, text, status) => ({ index, text, length: 9, status });
+    const result = {
+      success: true,
+      entries: [entry(0, 'Moon River', 'paired'), entry(1, 'Moon Rocks', 'paired')],
+      lengths: [{ length: 9, indexes: [0, 1] }],
+    };
+    const events = [
+      { type: 'tool', name: 'theme_report', summary: 'Checked 1 entry with your set', result, failed: false },
+      { type: 'done', stop: 'end', conversation: [] },
+    ];
+    server.use(
+      http.post('*/api/assistant/turns', () =>
+        new HttpResponse(events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join(''), {
+          headers: { 'Content-Type': 'text/event-stream' },
+        })
+      )
+    );
+    const user = userEvent.setup();
+    await openTheme(user);
+    await user.type(screen.getByLabelText('Add entries'), 'Moon River');
+    await user.click(button('Add'));
+    await user.click(button('Assistant'));
+    await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'What pairs?{Enter}');
+    await user.click(await screen.findByRole('button', { name: 'Add to set' }));
+    expect(await screen.findByText('in your set')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add to set' })).toBeNull();
+    await user.click(button('Set'));
+    expect(screen.getAllByText('Moon Rocks').some((el) => el.closest('.theme-workbench'))).toBe(true);
+  });
 });

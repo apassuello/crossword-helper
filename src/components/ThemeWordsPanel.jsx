@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { api } from '../api/client';
 import toast from 'react-hot-toast';
+import { STATUS_TEXT } from '../lib/themeStatus';
 import './ThemeWordsPanel.scss';
 
 // novice-readiness spec 0.2.7 §3.8 (TH2b), plan default PD-6-G13: the spec says
@@ -102,15 +103,6 @@ function gridSigOf(grid, gridSize) {
 
 const SUPERSEDED_MSG = 'Suggestions updated for the changed grid.';
 
-// Decision 21 (milestone-1 spec, section 6): how a report status reads in a row.
-const STATUS_TEXT = {
-  paired: 'pairs',
-  orphan: 'no partner',
-  duplicate: 'already in the list',
-  too_short: 'shorter than 3',
-  too_long: 'longer than the grid',
-};
-
 // Decision 26 (milestone-1 spec, section 6): the statuses whose grid forms go to placement.
 const PLACEABLE_STATUSES = ['paired', 'orphan', 'centre'];
 
@@ -146,8 +138,8 @@ function summaryOf(report) {
  * Decisions 19 to 26, 31 and 33 (milestone-1 spec, section 6): the theme workbench above the placement
  * block. App holds the document's set and passes it, with `docEpoch` and one function per operation
  * (Decision 32: all required; the panel has no list of its own). `docEpoch` changes exactly when App
- * replaces the document. `assistantView` is shown in place of all of it under the button Assistant
- * (theme-assistant spec, section 5).
+ * replaces the document. `assistantView` is called with whether the set's controls are disabled, and what
+ * it gives is shown in place of all of it under the button Assistant (theme-assistant spec, section 5).
  */
 function ThemeWordsPanel({
   grid,
@@ -709,7 +701,7 @@ function ThemeWordsPanel({
         </button>
       </div>
 
-      {view === 'assistant' && assistantView}
+      {view === 'assistant' && assistantView?.(setControlsDisabled)}
 
       {/* Hidden, not unmounted: text typed here and a running Apply All go on */}
       <div className="panel-content" hidden={view !== 'set'}>

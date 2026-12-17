@@ -1186,7 +1186,14 @@ function App() {
           onBatchEnd={commitBatch}
           editingPaused={editingPaused}
           onClose={closeThemePanel}
-          assistantView={<AssistantView chat={assistant} />}
+          assistantView={(setControlsDisabled) => (
+            <AssistantView
+              chat={assistant}
+              themeSet={themeSet}
+              onAdd={addThemeEntries}
+              addDisabled={setControlsDisabled}
+            />
+          )}
         />
       )}
     </div>
