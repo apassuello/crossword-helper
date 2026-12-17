@@ -16,7 +16,8 @@ from backend.app import create_app
 from backend.assistant import loop
 from backend.tests.assistant_stand_in import HOLD, StandIn, reply
 
-pytest.importorskip("anthropic")
+# An older SDK words its errors and replies otherwise; the version is that of requirements-assistant.txt.
+pytest.importorskip("anthropic", minversion="2.22.0")
 
 URL = "/api/assistant/turns"
 THEME = {"entries": [{"text": "Solar Eclipse"}]}
