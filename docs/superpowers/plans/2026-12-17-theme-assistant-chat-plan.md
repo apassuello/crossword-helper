@@ -64,7 +64,7 @@ Claude's choices where the spec and this page left them open; none is the owner'
 - The stand-in is a local server that speaks the API's stream, so the real SDK and a real connection are part of the tests. `scripts/assistant_stand_in.py` starts the app on it.
 - Stopping shuts the connection's socket down. Closing the SDK's stream from another thread was tried: the thread that reads it stays blocked.
 - A connection that drops ends the SDK's stream without an error, so a reply counts as ended only when its stop reason has arrived.
-- Every failure is one `error` event with the code `ASSISTANT_FAILED`; step 3 tells them apart. Until step 3 there is no Stop button, and a failed message is not put back in the input.
+- Every failure is one `error` event with the code `ASSISTANT_FAILED`; step 3 tells them apart. Until step 3 there is no Stop button, a failed message is not put back in the input, and a replaced document keeps the old conversation.
 - A stop before the API has begun to answer takes effect when it begins: until then there is no connection to shut down.
 
 ## Settled by Task 4's record
