@@ -6,8 +6,6 @@
 - **Confidence:** the owner called the backend loop a first try ("let's try A first yes"); not stated for
   the rest
 
-ADR-0006 is on the milestone-1 branch and reaches `main` with it; the numbering leaves its place free.
-
 ## Decision
 
 **The theme assistant is a chat that calls the Anthropic API from the Flask backend, through the Anthropic
