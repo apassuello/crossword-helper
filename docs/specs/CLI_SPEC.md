@@ -183,7 +183,7 @@ crossword fill [GRID_FILE] -w/--wordlists PATH [...] [OPTIONS]
 | `--adaptive` | flag | off | Auto-place black squares when stuck |
 | `--max-adaptations` | int | `3` | — |
 | `--partial-fill` | flag | off | Stop when stuck instead of aggressive backtracking, keeping ≥80% valid words |
-| `--cleanup` | flag | off | After fill, remove invalid words while keeping letters shared with valid crossings; of a word in two slots, clear every letter of the copy the fill placed. Locked letters stay. `success` is `false` while an invalid or repeated word remains |
+| `--cleanup` | flag | off | After fill, remove invalid words while keeping letters shared with valid crossings; of a word in two slots, clear every letter of the copy the fill placed. Locked letters stay. `success` is `false` while an invalid or repeated word remains; a word whose letters are all locked does not count |
 | `--task-id` | string | none | Enables `crossword pause TASK_ID` on this run |
 | `--state-dir` | Path | `$CROSSWORD_STATE_DIR`, else `/tmp/crossword_states` (StateManager default) | Directory for saved solver state |
 | `--pause-flag-dir` | Path | `$CROSSWORD_PAUSE_FLAG_DIR`, else `/tmp` (PauseController default) | Directory watched for the pause flag file |
