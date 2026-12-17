@@ -128,7 +128,7 @@ paragraph on the lists the tools search, and section 4.6's sentence on list name
 - Modify: `backend/core/wordlist_resolver.py`: the shared function of the fifth bullet. It uses `resolve_wordlist_paths_strict` for the names and adds `data/wordlists/external/broda.owl` itself, since no name resolves to that file
 - Modify: `backend/api/theme_routes.py`: the route `POST /api/theme/find` on `theme_api`, after the route for the report. Its body check is the one that route uses
 - Modify: `docs/api/openapi.yaml`: the path after the report's, tag `Theme Management`, a request and a response schema, and the 400, 504 and 500 answers
-- Modify: `docs/api/API_REFERENCE.md`: a section beside "Theme Report" <!-- docs-check: allow (on main since slices 1 and 2 were merged; this branch was cut before) -->
+- Modify: `docs/api/API_REFERENCE.md`: a section beside "Theme Report"
 - Test: create `backend/tests/unit/test_theme_find_adapter.py`, `backend/tests/unit/test_theme_find_routes.py` and `backend/tests/integration/test_theme_find_e2e.py`, each as its `theme report` sibling: the adapter with `_run_command` patched; the route with `_run_command` patched so the real adapter's JSON handling runs; one test that hands the adapter's arguments to the real Click parser, and tests through the Flask client with a real CLI process and nothing mocked
 - Test: create `backend/tests/unit/test_theme_find_lists.py` for the shared function (no test file of `wordlist_resolver.py` exists on `main`)
 - Not modified, and must pass: `backend/tests/test_openapi_contract.py`, which fails while the route exists without its entry in the API description

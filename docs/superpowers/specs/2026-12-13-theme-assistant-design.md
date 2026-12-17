@@ -334,7 +334,7 @@ unless the owner says otherwise.
   each has in results: the named lists as the fill routes resolve them, then `broda.owl` when the file is
   there, named `broda`. The route's answer is the command's object with every `list` and `lists` value
   replaced by that name, and `searched` added (section 4.6).
-- The command accepts `--json-output` and ignores it, as `theme report` does, and the adapter passes it. <!-- docs-check: allow (on main since slices 1 and 2 were merged; this branch was cut before) -->
+- The command accepts `--json-output` and ignores it, as `theme report` does, and the adapter passes it.
 - The route checks its body as `/api/theme/report` checks its own. A `word` that is absent or not a string
   is answered 400 `INVALID_WORD` without running the command. An absent `wordlists` is `["comprehensive"]`,
   as for the fill routes. `at`, each value of `lengths` and `max_results` go to the command as text, so a bad

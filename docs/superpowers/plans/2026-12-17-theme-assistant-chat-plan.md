@@ -16,11 +16,11 @@ the set strip, the panel's width, the guide page.
 ## What it waits for
 
 Nothing. [Task 4](2026-12-14-theme-assistant-stage-2-opening-tasks.md)'s billed turn has run and its record is kept, and the
-owner finished his own try of the theme workbench, both on 2026-12-17.
+owner finished his own try of the theme workbench (his "1A" of 18:52), both on 2026-12-17.
 
 **The code slot.** One session writes code at a time. The owner's order ("accept all", 2026-12-17 11:02) puts this first
-version before milestone 2's core, so Task 4 and these steps come next. Task 2 of
-[stage 1](2026-12-14-theme-assistant-stage-1-tasks.md), which Task 4 and step 2 call, is built (2026-12-17).
+version before milestone 2's core, so these steps come next. Task 2 of
+[stage 1](2026-12-14-theme-assistant-stage-1-tasks.md), which step 2 calls, is built (2026-12-17).
 
 ## Build, in this order
 
@@ -71,7 +71,7 @@ The spec settles the rest of the screen, so there is no question for him here.
 - Enter sends; Shift and Enter makes a new line.
 - Replies are plain text with their line breaks; the prompt asks the model for no Markdown.
 - Tool lines are closed until clicked; candidate rows are always open.
-- Nothing on screen says what a turn cost. He gets the figure from Task 4's record.
+- Nothing on screen says what a turn cost. He gets the figure from Task 4's result.
 
 ## Merge requests
 

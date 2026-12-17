@@ -5,8 +5,7 @@
 after one cold review the same day.
 The spec's Decision 33: nothing of stage 2 is built on what these two tasks check before they are done. The
 other tasks of stage 2 are written after Task 4 below, since the stand-in for the model is built to the shape
-that task records. Their order and proofs are in [the chat's page of plan](2026-12-17-theme-assistant-chat-plan.md), which leaves
-open what Task 4 records.
+that task records. Their order and proofs are in [the chat's page of plan](2026-12-17-theme-assistant-chat-plan.md).
 
 ---
 
@@ -22,7 +21,7 @@ the proxy, and a second stream open at the same time.
 
 ### Task 4: one real turn against the API (done)
 
-Run on 2026-12-17 on the owner's "Paid requests or any paid tests and approved" (19:19). The record is
+Run on 2026-12-17 on the owner's "Paid requests or any paid tests and approved" (19:19), given before he had seen the script. The record is
 `backend/tests/fixtures/assistant_turn.json`; `scripts/assistant_probe.py` wrote it. It shows:
 - Every reply starts with a thinking block whose text is empty and whose signature is not. A sentence of text
   comes before the tool requests, as an ordinary text block.
@@ -31,6 +30,8 @@ Run on 2026-12-17 on the owner's "Paid requests or any paid tests and approved" 
 - A reply that asks for tools stops with `tool_use`, the last one with `end_turn`. The stops of a declined
   and of a cut reply were not seen.
 - The helper adds events of its own between the API's: `text`, `thinking`, `signature` and `input_json`.
+  It also adds the finished block to `content_block_stop` and the whole reply to `message_stop`, so those two are
+  recorded as the helper gives them, not as the API sends them.
 - Replies sent back as plain JSON, as the view will send them, were accepted.
 - `usage` holds the input, output, thinking and cache tokens of each request. The turn cost about $0.16, about four
   fifths of it input: the two long search results went out with each of the three requests after them. The
