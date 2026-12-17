@@ -6,7 +6,7 @@ import json
 import subprocess
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 # Solver-state + pause-flag dirs for the resume argv, single-sourced from state_paths
 # (DD5) so routes, the pause route, and this adapter all agree. Re-exported here so the
@@ -45,6 +45,10 @@ class GridFileOutputError(RuntimeError):
 
 class ThemeReportOutputError(RuntimeError):
     """`theme report` produced output that is not one JSON object. Not a ValueError, as above."""
+
+
+class ThemeFindOutputError(RuntimeError):
+    """`theme find` produced output that is not one JSON object. Not a ValueError, as above."""
 
 
 class CLIAdapter:
@@ -442,6 +446,58 @@ class CLIAdapter:
             return result
         finally:
             Path(temp_path).unlink(missing_ok=True)
+
+    def theme_find(
+        self,
+        word: str,
+        wordlist_paths: Iterable[str],
+        *,
+        at: Any = "any",
+        lengths: Iterable[Any] = (),
+        max_results: Any = None,
+    ) -> Dict[str, Any]:
+        """
+        Search word lists for theme entries via ``crossword theme find``.
+
+        Theme-assistant spec, section 3.5. Decision 44: ``at``, each of ``lengths`` and
+        ``max_results`` go to the command as text, whatever their type, and the command
+        judges them. Exit 0 and exit 1 both carry one JSON object, so both are returned
+        parsed rather than raised.
+
+        Args:
+            word: The word to look for; one that starts with a hyphen is still a word
+            wordlist_paths: The list files, in order of preference
+            at: ``start``, ``end`` or ``any``
+            lengths: The entry lengths to keep; none keeps every length
+            max_results: Most rows to return; None leaves the command's default
+
+        Returns:
+            The CLI's parsed JSON, for exit 0 and exit 1 alike. Its ``list`` and ``lists``
+            values, and a refusal's message, hold paths: see
+            ``wordlist_resolver.name_lists``
+
+        Raises:
+            ThemeFindOutputError: If stdout is not one JSON object. Its message
+                carries none of the CLI's output.
+            subprocess.TimeoutExpired: If command times out
+        """
+        args = ["theme", "find", "--json-output", "--at", str(at)]
+        for path in wordlist_paths:
+            args.extend(["-w", path])
+        for length in lengths:
+            args.extend(["--length", str(length)])
+        if max_results is not None:
+            args.extend(["--max-results", str(max_results)])
+        args.extend(["--", word])
+
+        stdout, _, _ = self._run_command(args, timeout=60, check_success=False)
+        try:
+            result = json.loads(stdout)
+        except json.JSONDecodeError:
+            raise ThemeFindOutputError("Theme find returned unreadable output") from None
+        if not isinstance(result, dict):
+            raise ThemeFindOutputError("Theme find returned unreadable output")
+        return result
 
     def analyze_constraints(
         self,

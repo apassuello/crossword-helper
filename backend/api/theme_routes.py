@@ -1,7 +1,7 @@
 """
 Theme word API routes.
 
-Handles placement suggestions, validation, and the theme report.
+Handles placement suggestions, validation, the theme report and the theme search.
 """
 
 import logging
@@ -11,9 +11,10 @@ from flask import Blueprint, jsonify, request
 
 from backend.api.errors import handle_error
 from backend.api.grid_file_routes import _json_body
-from backend.core.cli_adapter import ThemeReportOutputError, get_adapter
+from backend.core.cli_adapter import ThemeFindOutputError, ThemeReportOutputError, get_adapter
 from backend.core.placement_validation import apply_checked_placement, short_entries_left
 from backend.core.theme_placer import ThemePlacer
+from backend.core.wordlist_resolver import name_lists, theme_search_lists
 
 logger = logging.getLogger(__name__)
 
@@ -285,3 +286,63 @@ def theme_report():
         return handle_error("TIMEOUT", "Theme report timed out", 504)
     except Exception:
         return handle_error("INTERNAL_ERROR", "Theme report failed", 500)
+
+
+@theme_api.route("/theme/find", methods=["POST"])
+def theme_find():
+    """POST /api/theme/find - entries of the word lists that hold a word, as theme candidates.
+
+    Theme-assistant spec, section 3.5 (Decisions 11 and 43). Reads ``word`` and ``wordlists``
+    (absent: ``["comprehensive"]``), and ``at``, ``lengths`` and ``max_results`` when they are
+    given. Decision 44: of those three only ``lengths`` being an array is checked here; the
+    command judges the values, and its refusal is a 400 with the command's own code.
+    """
+    try:
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
+
+        word = data.get("word")
+        if not isinstance(word, str):
+            return handle_error("INVALID_WORD", "'word' must be a string", 400)
+
+        options = {}
+        if "at" in data:
+            options["at"] = data["at"]
+        if "lengths" in data:
+            if not isinstance(data["lengths"], list):
+                return handle_error("INVALID_OPTION", "'lengths' must be an array of whole numbers", 400)
+            options["lengths"] = data["lengths"]
+        if "max_results" in data:
+            # Text already here: the adapter reads None as "not given", and null is a given value.
+            options["max_results"] = str(data["max_results"])
+
+        names = data.get("wordlists", ["comprehensive"])
+        if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
+            return handle_error("INVALID_REQUEST", "'wordlists' must be an array of list names", 400)
+        if not names:
+            return handle_error(
+                "NO_WORDLIST",
+                "No wordlist selected: 'wordlists' must name at least one list (omit the field for the default)",
+                400,
+            )
+        lists, missing = theme_search_lists(names)
+        if missing:
+            return handle_error(
+                "UNKNOWN_WORDLIST",
+                f"Unknown wordlist(s): {', '.join(missing)}",
+                400,
+                details={"unknown_wordlists": missing},
+            )
+
+        answer = name_lists(cli_adapter.theme_find(word, list(lists), **options), lists)
+        if answer.get("success") is True:
+            return jsonify(answer), 200
+        return handle_error(answer["code"], answer["error"], 400)
+
+    except ThemeFindOutputError:
+        return handle_error("INTERNAL_ERROR", "Theme find returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Theme find timed out", 504)
+    except Exception:
+        return handle_error("INTERNAL_ERROR", "Theme find failed", 500)

@@ -8,7 +8,7 @@ Eliminates code duplication across route handlers.
 import logging
 import os
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +76,60 @@ def resolve_wordlist_paths_strict(wordlist_names: List[str], data_dir: Path = No
             missing.append(wordlist_name)
 
     return wordlist_paths, missing
+
+
+def theme_search_lists(wordlist_names: List[str], data_dir: Path = None) -> Tuple[Dict[str, str], List[str]]:
+    """
+    The lists a theme search reads, each path with the name its results are shown under.
+
+    Decisions 21 and 43 (theme-assistant spec, sections 3.5 and 4.3): the named lists in the
+    order given, then the phrase list ``external/broda.owl`` when it is there, named ``broda``
+    (Decision 42). It is added here because no name resolves to it: names lead to ``.txt``
+    files only. A file that two names lead to is searched once, under the first.
+
+    Args:
+        wordlist_names: List of wordlist names or paths
+        data_dir: Base directory for wordlists (defaults to project data/wordlists/)
+
+    Returns:
+        Tuple of ({resolved_path: name} in search order, unresolved_names)
+    """
+    if data_dir is None:
+        data_dir = Path(__file__).parent.parent.parent / "data" / "wordlists"
+
+    paths, missing = resolve_wordlist_paths_strict(wordlist_names, data_dir)
+    resolved_names = [name for name in wordlist_names if name not in missing]
+    lists: Dict[str, str] = {}
+    for path, name in zip(paths, resolved_names):
+        lists.setdefault(path, name)
+
+    phrase_list = _checked_file(data_dir / "external" / "broda.owl", data_dir)
+    if phrase_list:
+        lists.setdefault(str(phrase_list), "broda")
+    return lists, missing
+
+
+def name_lists(answer: Dict[str, Any], lists: Dict[str, str]) -> Dict[str, Any]:
+    """
+    ``theme find``'s answer with every list path replaced by its name, so none leaves the backend.
+
+    Theme-assistant spec, section 4.6. A search also gets ``searched``, the names of the lists
+    searched. A refusal can hold paths in its message.
+
+    Args:
+        answer: The object ``CLIAdapter.theme_find`` returned
+        lists: What ``theme_search_lists`` gave for that search
+    """
+    if answer.get("success") is not True:
+        error = str(answer.get("error", ""))
+        for path, name in lists.items():
+            error = error.replace(path, name)
+        return {**answer, "error": error}
+
+    results = []
+    for row in answer["results"]:
+        results.append({**row, "list": lists[row["list"]], "lists": [lists[path] for path in row["lists"]]})
+    return {**answer, "results": results, "searched": list(lists.values())}
 
 
 def _resolve_single_wordlist(wordlist_name: str, data_dir: Path) -> Path:
