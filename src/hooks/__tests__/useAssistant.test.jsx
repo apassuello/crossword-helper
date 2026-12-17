@@ -10,16 +10,21 @@ vi.mock('../../api/assistant', () => ({ sendAssistantTurn: vi.fn() }));
 const THEME = { entries: [{ text: 'Solar Eclipse' }] };
 const conversation = (n) => [{ role: 'user', content: `turn ${n}` }];
 
-// Each sent turn, for the test to drive: `say(event)`, then `end()` or `fail(error)`.
+const NOT_REMEMBERED = /not remembered/;
+
+// Each sent turn, for the test to drive: `say(event)`, then `end()` or `fail(error)`. Like `fetch`, an abort
+// makes it fail, with the error the client gives then.
 let sent;
 beforeEach(() => {
   sent = [];
   sendAssistantTurn.mockReset();
   sendAssistantTurn.mockImplementation(
-    (body, onEvent) =>
+    (body, onEvent, signal) =>
       new Promise((resolve, reject) => {
+        signal.addEventListener('abort', () => reject(new ApiError({ status: 0, code: 'CUT_OFF', message: 'cut' })));
         sent.push({
           body,
+          signal,
           say: (event) => act(() => onEvent(event)),
           end: () => act(async () => resolve()),
           fail: (error) => act(async () => reject(error)),
@@ -28,9 +33,10 @@ beforeEach(() => {
   );
 });
 
+const PROPS = { size: 15, themeSet: THEME, wordlists: ['comprehensive'], docEpoch: 0 };
 const mount = (props = {}) =>
   renderHook((p) => useAssistant(p), {
-    initialProps: { size: 15, themeSet: THEME, wordlists: ['comprehensive'], ...props },
+    initialProps: { ...PROPS, ...props },
   });
 const ask = (result, text) => {
   act(() => result.current.setDraft(text));
@@ -52,7 +58,9 @@ describe('useAssistant', () => {
     });
     expect(result.current.draft).toBe('');
     expect(result.current.running).toBe(true);
-    expect(result.current.turns).toEqual([{ message: 'What pairs?', setLength: 1, parts: [], failure: null }]);
+    expect(result.current.turns).toEqual([
+      { message: 'What pairs?', setLength: 1, parts: [], failure: null, unavailable: false },
+    ]);
   });
 
   it('sends an empty set when the document has none', () => {
@@ -90,7 +98,7 @@ describe('useAssistant', () => {
   it('keeps the length the set had when the turn was sent', () => {
     const { result, rerender } = mount();
     ask(result, 'What pairs?');
-    rerender({ size: 15, themeSet: { entries: [...THEME.entries, { text: 'Moon Rocks' }] }, wordlists: [] });
+    rerender({ ...PROPS, themeSet: { entries: [...THEME.entries, { text: 'Moon Rocks' }] } });
     expect(result.current.turns[0].setLength).toBe(1);
   });
 
@@ -103,6 +111,8 @@ describe('useAssistant', () => {
     sent[1].say({ type: 'done', stop: 'limit' });
     await sent[1].end();
     expect(result.current.turns[1].failure).toMatch(/too many/);
+    expect(result.current.turns[1].failure).toMatch(NOT_REMEMBERED);
+    expect(result.current.draft).toBe('Two');
     ask(result, 'Three');
     expect(sent[2].body.conversation).toEqual(conversation(1));
   });
@@ -127,7 +137,9 @@ describe('useAssistant', () => {
     sent[1].say({ type: 'text', text: 'half' });
     sent[1].say({ type: 'error', code: 'ASSISTANT_FAILED', message: 'It broke.' });
     await sent[1].end();
-    expect(result.current.turns[1]).toMatchObject({ message: 'Two', parts: [{ type: 'text', text: 'half' }], failure: 'It broke.' });
+    expect(result.current.turns[1]).toMatchObject({ message: 'Two', parts: [{ type: 'text', text: 'half' }] });
+    expect(result.current.turns[1].failure).toMatch(/^It broke\. .*not remembered/);
+    expect(result.current.draft).toBe('Two');
     expect(result.current.running).toBe(false);
     ask(result, 'Three');
     expect(sent[2].body.conversation).toEqual(conversation(1));
@@ -136,13 +148,146 @@ describe('useAssistant', () => {
   it.each([
     [new ApiError({ status: 400, code: 'NO_WORDLIST', message: 'No word list is selected' }), 'No word list is selected'],
     [new ApiError({ status: 0, code: 'NETWORK', message: 'fetch failed' }), 'The backend could not be reached.'],
-    [new ApiError({ status: 0, code: 'CUT_OFF', message: 'The answer was cut off.' }), 'The answer was cut off.'],
-  ])('shows a turn that was refused or cut off: %s', async (error, line) => {
+  ])('shows why a turn never began, and puts its message back: %s', async (error, line) => {
     const { result } = mount();
     ask(result, 'One');
     await sent[0].fail(error);
-    expect(result.current.turns[0].failure).toBe(line);
+    expect(result.current.turns[0]).toMatchObject({ failure: line, unavailable: false });
     expect(result.current.running).toBe(false);
+    expect(result.current.draft).toBe('One');
+  });
+
+  it('marks a turn that was refused because the assistant cannot run', async () => {
+    const { result } = mount();
+    ask(result, 'One');
+    await sent[0].fail(new ApiError({ status: 503, code: 'ASSISTANT_UNAVAILABLE', message: 'It cannot run' }));
+    expect(result.current.turns[0]).toMatchObject({ failure: 'It cannot run', unavailable: true });
+  });
+
+  it('a turn whose stream is cut off is not remembered', async () => {
+    const { result } = mount();
+    ask(result, 'One');
+    await sent[0].fail(new ApiError({ status: 0, code: 'CUT_OFF', message: 'The answer was cut off.' }));
+    expect(result.current.turns[0].failure).toMatch(/^The answer was cut off\. .*not remembered/);
+    expect(result.current.draft).toBe('One');
+  });
+
+  it.each([
+    ['declined', /declined/],
+    ['cut', /longest/],
+    ['something new', /did not finish/],
+  ])('a turn that ends with "%s" says so and is not remembered', async (stop, line) => {
+    const { result } = mount();
+    ask(result, 'One');
+    sent[0].say({ type: 'done', stop });
+    await sent[0].end();
+    expect(result.current.turns[0].failure).toMatch(line);
+    expect(result.current.turns[0].failure).toMatch(NOT_REMEMBERED);
+    expect(result.current.draft).toBe('One');
+    ask(result, 'Two');
+    expect(sent[1].body.conversation).toBeUndefined();
+  });
+
+  it('a turn that ends well leaves the input as it is', async () => {
+    const { result } = mount();
+    ask(result, 'One');
+    act(() => result.current.setDraft('And now?'));
+    sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
+    await sent[0].end();
+    expect(result.current.draft).toBe('And now?');
+    expect(result.current.turns[0].failure).toBeNull();
+  });
+
+  it('puts the message back before what was typed meanwhile, and loses neither', async () => {
+    const { result } = mount();
+    ask(result, 'One');
+    act(() => result.current.setDraft('And now?'));
+    await sent[0].fail(new ApiError({ status: 0, code: 'NETWORK', message: 'no' }));
+    expect(result.current.draft).toBe('One\nAnd now?');
+  });
+
+  it('Stop ends the request, keeps what came, and leaves the conversation as it was before the turn', async () => {
+    const { result } = mount();
+    ask(result, 'One');
+    sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
+    await sent[0].end();
+    ask(result, 'Two');
+    sent[1].say({ type: 'text', text: 'half' });
+    await act(async () => result.current.stop());
+
+    expect(sent[1].signal.aborted).toBe(true);
+    expect(result.current.running).toBe(false);
+    expect(result.current.turns[1].parts).toEqual([{ type: 'text', text: 'half' }]);
+    expect(result.current.turns[1].failure).toMatch(/^You stopped this answer\. .*not remembered/);
+    expect(result.current.draft).toBe('Two');
+    ask(result, 'Three');
+    expect(sent[2].body.conversation).toEqual(conversation(1));
+  });
+
+  it('an event that was on its way when the turn was stopped changes nothing', async () => {
+    const { result } = mount();
+    ask(result, 'One');
+    await act(async () => result.current.stop());
+    sent[0].say({ type: 'text', text: 'late' });
+    sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
+    expect(result.current.turns[0].parts).toEqual([]);
+    ask(result, 'Two');
+    expect(sent[1].body.conversation).toBeUndefined();
+  });
+
+  it('Stop with no turn running does nothing', () => {
+    const { result } = mount();
+    act(() => result.current.stop());
+    expect(result.current.turns).toEqual([]);
+  });
+
+  describe.each([
+    ['"New conversation"', ({ result }) => result.current.startOver()],
+    ['a replaced document', ({ rerender }) => rerender({ ...PROPS, docEpoch: 1 })],
+  ])('%s', (_, startOver) => {
+    it('clears the view and forgets the conversation, and keeps what is typed', async () => {
+      const hook = mount();
+      ask(hook.result, 'One');
+      sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
+      await sent[0].end();
+      act(() => hook.result.current.setDraft('typed'));
+      act(() => startOver(hook));
+      expect(hook.result.current.turns).toEqual([]);
+      expect(hook.result.current.draft).toBe('typed');
+      ask(hook.result, 'Two');
+      expect(sent[1].body.conversation).toBeUndefined();
+    });
+
+    it('stops a running turn, and nothing of that turn reaches the new conversation', async () => {
+      const hook = mount();
+      const { result } = hook;
+      ask(result, 'One');
+      act(() => startOver(hook));
+      expect(sent[0].signal.aborted).toBe(true);
+      expect(result.current.running).toBe(false);
+
+      ask(result, 'Two');
+      sent[0].say({ type: 'text', text: 'late' });
+      sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
+      await sent[0].end();
+      expect(result.current.turns).toEqual([
+        { message: 'Two', setLength: 1, parts: [], failure: null, unavailable: false },
+      ]);
+      expect(result.current.draft).toBe('');
+      expect(result.current.running).toBe(true);
+      sent[1].say({ type: 'done', stop: 'limit' });
+      await sent[1].end();
+      ask(result, 'Three');
+      expect(sent[2].body.conversation).toBeUndefined();
+    });
+
+    it('leaves an empty view when the stopped turn ends after it', async () => {
+      const hook = mount();
+      ask(hook.result, 'One');
+      await act(async () => startOver(hook));
+      expect(hook.result.current.turns).toEqual([]);
+      expect(hook.result.current.draft).toBe('');
+    });
   });
 
   it('sends nothing blank, and no second turn while one runs', () => {

@@ -15,7 +15,7 @@ const statusIs = (missing) =>
       HttpResponse.json({ available: missing.length === 0, missing, commands: [] })
     )
   );
-const chat = (over = {}) => ({ turns: [], running: false, draft: '', setDraft: vi.fn(), send: vi.fn(), ...over });
+const chat = (over = {}) => ({ turns: [], running: false, draft: '', setDraft: vi.fn(), send: vi.fn(), stop: vi.fn(), startOver: vi.fn(), ...over });
 const text = (words) => ({ type: 'text', text: words });
 const turnOf = (message, parts, over = {}) => ({ message, setLength: 1, parts, failure: null, ...over });
 const SET = { themeSet: { entries: [{ text: 'Moon River' }] }, onAdd: () => {}, addDisabled: false };
@@ -78,7 +78,7 @@ describe('AssistantView', () => {
     expect(c.setDraft).not.toHaveBeenCalled();
   });
 
-  it('the Send button sends, and is off with a blank message or a running turn', async () => {
+  it('the Send button sends, and is off with a blank message', async () => {
     statusIs([]);
     const c = chat({ draft: 'What pairs?' });
     const { rerender } = render(<AssistantView {...SET} chat={c} />);
@@ -87,8 +87,39 @@ describe('AssistantView', () => {
     expect(c.send).toHaveBeenCalledTimes(1);
     rerender(<AssistantView {...SET} chat={chat({ draft: '  ' })} />);
     expect(button).toBeDisabled();
-    rerender(<AssistantView {...SET} chat={chat({ draft: 'x', running: true })} />);
-    expect(button).toBeDisabled();
+  });
+
+  it('Stop takes the place of Send while a turn runs, and leaves the keyboard in the input', async () => {
+    statusIs([]);
+    const c = chat({ draft: 'x', running: true, turns: [turnOf('Hi', [])] });
+    render(<AssistantView {...SET} chat={c} />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Stop' }));
+    expect(c.stop).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(await input()).toHaveFocus();
+  });
+
+  it('"New conversation" is there once something was said, a running turn included', async () => {
+    statusIs([]);
+    const { rerender } = render(<AssistantView {...SET} chat={chat()} />);
+    await input();
+    expect(screen.queryByRole('button', { name: 'New conversation' })).toBeNull();
+    const c = chat({ turns: [turnOf('Hi', [])], running: true });
+    rerender(<AssistantView {...SET} chat={c} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'New conversation' }));
+    expect(c.startOver).toHaveBeenCalledTimes(1);
+    expect(await input()).toHaveFocus();
+  });
+
+  it('asks again whether the assistant can run when a turn was refused because it cannot', async () => {
+    statusIs([]);
+    const { rerender } = render(<AssistantView {...SET} chat={chat({ turns: [turnOf('Hi', [])], running: true })} />);
+    await input();
+    statusIs(['credentials']);
+    const refused = turnOf('Hi', [], { failure: 'It cannot run', unavailable: true });
+    rerender(<AssistantView {...SET} chat={chat({ turns: [refused] })} />);
+    expect(await screen.findByText(/ANTHROPIC_API_KEY/)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
   it('says that an answer is on its way until its first piece, and shows why a turn failed', async () => {

@@ -26,14 +26,16 @@ const cutOff = () => new ApiError({ status: 0, code: 'CUT_OFF', message: 'The an
 /**
  * POST /api/assistant/turns. Hands each event to `onEvent` and resolves after the last one, `done`
  * or `error`. Throws an ApiError when the turn was refused, or when the stream ended without one.
+ * Aborting `signal` ends the request, which is how a turn is stopped (section 4.3); it throws then too.
  */
-export async function sendAssistantTurn(turn, onEvent) {
+export async function sendAssistantTurn(turn, onEvent, signal) {
   let response;
   try {
     response = await fetch('/api/assistant/turns', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(clean(turn)),
+      signal,
     });
   } catch (e) {
     throw new ApiError({ status: 0, code: 'NETWORK', message: (e && e.message) || 'Network request failed' });

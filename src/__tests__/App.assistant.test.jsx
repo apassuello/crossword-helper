@@ -1,5 +1,6 @@
 // The assistant in the app: its two view buttons, and a chat that outlives the panel
 // (theme-assistant spec, section 5).
+import { transferableAbortController } from 'node:util';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -14,6 +15,10 @@ const button = (name) => screen.getByRole('button', { name });
 let bodies;
 
 beforeEach(() => {
+  // jsdom puts its own AbortController in place of Node's, and Node's fetch refuses the signal of that one.
+  vi.stubGlobal('AbortController', function () {
+    return transferableAbortController();
+  });
   global.localStorage.getItem.mockReturnValue(null);
   vi.spyOn(storage, 'list').mockResolvedValue([]);
   bodies = [];
@@ -31,7 +36,10 @@ beforeEach(() => {
     })
   );
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 async function openTheme(user) {
   const view = render(<App />, { wrapper: ToastProvider });
@@ -103,5 +111,60 @@ describe('the assistant in the theme panel', () => {
     expect(screen.queryByRole('button', { name: 'Add to set' })).toBeNull();
     await user.click(button('Set'));
     expect(screen.getAllByText('Moon Rocks').some((el) => el.closest('.theme-workbench'))).toBe(true);
+  });
+
+  describe('while the model still writes', () => {
+    // A turn that says "half" and then goes on without a word.
+    const askWithoutEnd = async (user) => {
+      server.use(
+        http.post(
+          '*/api/assistant/turns',
+          async ({ request }) => {
+            bodies.push(await request.json());
+            const body = new ReadableStream({
+              start(controller) {
+                controller.enqueue(new TextEncoder().encode('data: {"type":"text","text":"half"}\n\n'));
+                // A mocked body outlives its request; a real one fails with it.
+                request.signal.addEventListener('abort', () => controller.error(request.signal.reason));
+              },
+            });
+            return new HttpResponse(body, { headers: { 'Content-Type': 'text/event-stream' } });
+          },
+          { once: true }
+        )
+      );
+      await openTheme(user);
+      await user.click(button('Assistant'));
+      await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'What pairs?{Enter}');
+      expect(await screen.findByText('half')).toBeInTheDocument();
+    };
+
+    it('Stop ends the turn, keeps what came and puts the message back', async () => {
+      const user = userEvent.setup();
+      await askWithoutEnd(user);
+      await user.click(button('Stop'));
+      expect(await screen.findByText(/You stopped this answer/)).toBeInTheDocument();
+      expect(screen.getByText('half')).toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('What pairs?');
+      await user.click(button('Send'));
+      expect(await screen.findByText('Answer 2')).toBeInTheDocument();
+    });
+
+    it('a new grid stops the turn and starts a new conversation', async () => {
+      const user = userEvent.setup();
+      await askWithoutEnd(user);
+      await user.click(button('×'));
+      await user.click(button('Grid'));
+      await user.click(button('11×11'));
+      await user.click(button('Theme'));
+      await user.click(button('Assistant'));
+      const input = await screen.findByRole('textbox', { name: 'Message' });
+      expect(screen.queryByText('half')).toBeNull();
+      expect(input).toHaveValue('');
+      await user.type(input, 'And now?{Enter}');
+      expect(await screen.findByText('Answer 2')).toBeInTheDocument();
+      expect(bodies[1]).not.toHaveProperty('conversation');
+      expect(bodies[1].size).toBe(11);
+    });
   });
 });

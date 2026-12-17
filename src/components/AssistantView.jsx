@@ -81,9 +81,10 @@ function Candidates({ report, setLength, inSet, onAdd, addDisabled }) {
  * returns; `onAdd` takes the text of one entry for the set.
  */
 export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
-  const { turns, running, draft, setDraft, send } = chat;
+  const { turns, running, draft, setDraft, send, stop, startOver } = chat;
   const [status, setStatus] = useState(null); // { missing } | { unreachable: true } | null while asked
   const endRef = useRef(null);
+  const inputRef = useRef(null);
 
   const readStatus = useCallback(() => {
     setStatus(null);
@@ -93,6 +94,11 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
     );
   }, []);
   useEffect(readStatus, [readStatus]);
+
+  const unavailable = turns[turns.length - 1]?.unavailable;
+  useEffect(() => {
+    if (unavailable) readStatus();
+  }, [unavailable, readStatus]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
@@ -132,8 +138,19 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
     send();
   };
 
+  // The button pressed goes away with the press, and the keyboard would be left nowhere.
+  const thenType = (act) => () => {
+    act();
+    inputRef.current.focus();
+  };
+
   return (
     <div className="assistant-view">
+      {turns.length > 0 && (
+        <button type="button" className="assistant-start-over" onClick={thenType(startOver)}>
+          New conversation
+        </button>
+      )}
       <div className="assistant-conversation" role="log" aria-label="Conversation">
         {turns.length === 0 && (
           <p className="assistant-note">Your messages and your theme set are sent to Anthropic.</p>
@@ -175,6 +192,7 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
       </div>
       <div className="assistant-input">
         <textarea
+          ref={inputRef}
           aria-label="Message"
           placeholder="Ask about your theme"
           rows={3}
@@ -182,9 +200,15 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
         />
-        <button type="button" className="assistant-button" disabled={running || !draft.trim()} onClick={send}>
-          Send
-        </button>
+        {running ? (
+          <button key="stop" type="button" className="assistant-button" onClick={thenType(stop)}>
+            Stop
+          </button>
+        ) : (
+          <button key="send" type="button" className="assistant-button" disabled={!draft.trim()} onClick={send}>
+            Send
+          </button>
+        )}
       </div>
     </div>
   );

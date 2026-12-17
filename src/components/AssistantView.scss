@@ -19,6 +19,19 @@
   }
 }
 
+.assistant-start-over {
+  align-self: flex-end;
+  margin: 8px 20px 0;
+  padding: 4px 10px;
+  border: 1px solid var(--card-edge);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
 .assistant-conversation {
   flex: 1;
   min-height: 0;
