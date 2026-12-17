@@ -86,7 +86,7 @@ Claude's choices where the spec and this page left them open; none is the owner'
 - The kind of a failure is in the event's message, as section 4.5 says; the code stays `ASSISTANT_FAILED` for all. Nothing the API says is repeated on screen or in the log.
 - The API has no code for a prompt that is too long, only the words "prompt is too long" in its documentation, so those are looked for. Should they change, the line gives the status and no advice. A reply that fills the model's window, the stop reason `model_context_window_exceeded`, gets the same advice.
 - An error in the middle of a reply comes with the status 200, so it is told by its type.
-- A spending limit can come as "too many requests", so that line names both.
+- A spending limit can come as "too many requests", so that line names both. A billing problem has a line of its own.
 - The message is put back before whatever was typed meanwhile, on a line of its own, so neither is lost.
 - A refusal before the stream does not say "not remembered": nothing was sent to the model.
 - "New conversation" shows once something was said, and asks nothing before it clears. It keeps what is typed in the input, as a replaced document does, and does not put a stopped message back.

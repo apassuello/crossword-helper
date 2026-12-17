@@ -1,5 +1,6 @@
 """One turn of the theme assistant: the model's reply as a stream of events (theme-assistant spec, sections 4.3 to 4.5)."""
 
+import contextlib
 import json
 import logging
 import os
@@ -79,13 +80,17 @@ class Turn:
             pass  # the reply had ended and its connection with it
 
     def _run(self):
+        last = _failed()
         try:
-            self._events.put(self._answer())
+            last = self._answer()
         except Exception as error:
             if not self._stopped.is_set():
                 # The type alone: the SDK's message may quote what was sent.
                 logger.error("Assistant turn failed: %s", type(error).__name__)
-            self._events.put(_failed(_what_failed(error)))
+            # Without a last event the browser would wait for ever, so a fault in the wording must not cost it.
+            with contextlib.suppress(Exception):
+                last = _failed(_what_failed(error))
+        self._events.put(last)
 
     def _answer(self) -> Dict[str, Any]:
         """Run the turn; its last event."""
@@ -165,8 +170,6 @@ def _failed(message: str = "The assistant could not finish its answer.") -> Dict
 
 def _what_failed(error: Exception) -> str:
     """Section 4.5: which kind of failure this is, for the constructor. Nothing the API or the SDK says is repeated."""
-    if isinstance(error, ImportError):
-        return _failed()["message"]  # the SDK itself is broken, and the next line would raise it again
     import anthropic
 
     if isinstance(error, anthropic.APIConnectionError):
@@ -177,6 +180,8 @@ def _what_failed(error: Exception) -> str:
     status = error.status_code
     if error.type in ("authentication_error", "permission_error") or status in (401, 403):
         return "Anthropic rejected the API key. Check it, then start the app again with it."
+    if error.type == "billing_error" or status == 402:
+        return "Anthropic reports a problem with your account's billing. Check it in the Claude Console."
     if error.type == "rate_limit_error" or status == 429:
         return "Anthropic answers that there were too many requests, or that your spending limit is reached. Try again later."
     # A prompt that is too long has no code of its own, only this wording in the API's documentation.
