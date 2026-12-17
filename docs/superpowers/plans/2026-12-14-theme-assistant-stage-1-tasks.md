@@ -4,10 +4,11 @@
 [the theme-assistant spec](../specs/2026-12-13-theme-assistant-design.md) at 0.1.6, section 3, after a
 sibling sweep on `main`; corrected after one cold review against the spec at 0.1.7 and the code on `main`
 `99e94b2`, with the spec moved to 0.1.8 for the three defaults the review found missing, then to 0.1.9 for the
-owner's Decision 44. The spec is now at 0.1.10, which changed its section 5 (the view) only. Stage 1 is built
-after slices 3 and 4 of milestone 1 (the spec's Decision 6), so every path, identifier and baseline here is
-re-measured at the task's base commit before a worker starts. This file was written at `main` `99e94b2`; what it names as existing was found unchanged at
-`c599769` on 2026-12-17, by reading and with no test run. Pull request #178 then changed `cli/src/cli.py`, in
+owner's Decision 44. The spec is now at 0.1.11: 0.1.10 changed its section 5 (the view) only, and 0.1.11 added
+the six defaults Task 1's worker asked for and what the first version holds. Stage 1 is built after slices 3 and
+4 of milestone 1 (the spec's Decision 6), so every path, identifier and baseline here is re-measured at the
+task's base commit before a worker starts. This file was written at `main` `99e94b2`; what it names as existing
+was found unchanged at `c599769` on 2026-12-17, by reading and with no test run. Pull request #178 then changed `cli/src/cli.py`, in
 `fill` and its paused state only. On `main` `f5ae49a`, which holds it, Step 2's baseline of Task 1 returns 0.
 
 A task is run as the milestone-1 plan's "Execution protocol, from slice 2" says: one worker session per
@@ -21,7 +22,7 @@ its `[?]` block, and the Decisions its Spec line names.
 ### Task 1: the CLI's `theme find`
 
 **Spec:** sections 3.1 to 3.4; Decisions 12, 13, 27, 28 and 32; the first four bullets and the sixth of
-section 3's `[?]` block.
+section 3's `[?]` block, and the six defaults at that block's end.
 
 **Files:**
 - Create: `cli/src/core/theme_find.py`: the reader of section 3.1, the matching and labels of 3.2, the folding and order of 3.3 and the result object of 3.4, with no Click in it, as the module behind `theme report` is built <!-- docs-check: allow (this task creates it) -->
@@ -35,7 +36,7 @@ section 3's `[?]` block.
 
 **Leaves alone:** `WordList.parse_line`, `WordList.add_words` and the rest of `cli/src/fill/` (Decision 28: the command has its own reader); `theme report`; `backend/` and `src/`.
 
-**Normative cases:** one test row for every row of the tables of sections 3.1, 3.2, 3.3 and 3.4. All 42 rows of the first three were run on 2026-12-14 through a throwaway script written from the spec's words, and agreed. A row of 3.1 whose line is skipped searches a WORD the line would match if it were kept (`hi` for `oh, hi`) and asserts that no result has that line's text. Two rows more: with no `--max-results`, a list of 101 lines that all match gives 100 results, `total` 101 and `truncated` true; a WORD that starts with a hyphen is taken as a word when it follows `--` (`theme find -w LIST -- -ing`). And this example, worked out the same way before any implementation. The test compares parsed JSON. If the built command prints something else, stop and report; change neither side.
+**Normative cases:** one test row for every row of the tables of sections 3.1, 3.2, 3.3 and 3.4. All 42 rows of the first three were run on 2026-12-14 through a throwaway script written from the spec's words, and agreed. A row of 3.1 whose line is skipped searches a WORD the line would match if it were kept (`hi` for `oh, hi`) and asserts that no result has that line's text. Two rows more: with no `--max-results`, a list of 101 lines that all match gives 100 results, `total` 101 and `truncated` true; a WORD that starts with a hyphen is taken as a word when it follows `--` (`theme find -w LIST -- -ing`). Three rows more for section 3.2, which its label rule decides: `ice nice cream` with WORD `ice cream`, `catalog cat` with `--at start` and `cat tomcat` with `--at end` are all `letters`. One row for each of the six defaults at the end of the `[?]` block. And this example, worked out the same way before any implementation. The test compares parsed JSON. If the built command prints something else, stop and report; change neither side.
 
 `one.txt`:
 
@@ -104,7 +105,7 @@ row fails at its own assertion, and restore:
 |---|---|
 | Rows are ordered by score before list order | The second row of the example |
 | A line with a separator and no score is kept as text | `oh, hi` in the table of section 3.1 |
-| A piece is matched without regard to its neighbours | `ice cold cream` and `nice cream` in the table of section 3.2 |
+| A piece is matched without regard to its neighbours | `ice nice cream`, one of the three rows added to section 3.2's table (corrected 2026-12-17: `ice cold cream` is no match before any piece is compared) |
 | `--max-results` cuts before `total` is counted | The last row of the table of section 3.3 |
 
 Then write the two files above and run the command on them. Expected: exit 0 and, once parsed, the object

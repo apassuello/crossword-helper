@@ -1,8 +1,8 @@
 # The theme assistant: specification
 
-**Version 0.1.10** · Claude with Arthur Passuello · 2026-12-14 · status: proposed by Claude, except where the
+**Version 0.1.11** · Claude with Arthur Passuello · 2026-12-17 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
-ruled on summaries of it, the last on 2026-12-14, and has not read this text. Covers the `theme find` command and the chat in the
+ruled on summaries of it, the last on 2026-12-17, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
 
 ---
@@ -111,6 +111,15 @@ said and the gap; he answered at 16:31 "4. b".
 | # | Matter | The owner's words | What it beat |
 |---|---|---|---|
 | 44 | The `theme find` route checks only that `lengths` is an array; it hands `at`, each `lengths` value and `max_results` to the command as text, and the command judges them (section 3's `[?]` block) | "4. b" | The route checking the type of every option itself, a second checker beside the CLI's (`docs/out-of-scope/theme-find-route-checking-option-types.md`) |
+
+On 2026-12-17 at 10:49 the owner answered three choices, each put to him with its other option and Claude's
+recommendation, with "1a 2b 3a". His second answer keeps Decision 11 as it stands: the `theme find` route is
+built with stage 1, where Claude had recommended building it after the first version.
+
+| # | Matter | The owner's words | What it beat |
+|---|---|---|---|
+| 45 | The first version he uses is the chat with its tools and its basic instructions; the notes, the command buttons, the set strip, the panel's width and the guide page follow right after it (section 6) | "1a" | Everything built before he uses it |
+| 46 | The notes are drafted now, beside the code, Expand and Repair first | "3a" | Drafting them later |
 
 **[NOTE]**
 
@@ -329,6 +338,18 @@ unless the owner says otherwise.
   body, without running the command. A list
   is named in results as it was given in the request; two names that resolve to the same file search it
   once, under the first name.
+
+Six more, asked by Task 1's worker on 2026-12-17 before any test was written, for the command. Each is
+Claude's default on the worker's recommendation, not ruled:
+
+- The output's `lengths` holds JSON numbers, in the order given, repeats kept: `--length 6 --length 4` gives
+  `[6, 4]`.
+- Blanks around a score are ignored, as the fill loader ignores them: `cat nap, 80` has the score 80.
+- `lists` holds each `-w` value once, also when the same value is given twice.
+- `--length` and `--max-results` are written in the digits 0 to 9 only, as a score is: `06` is 6, and `+6`, `1_0`
+  and `6.0` are `INVALID_OPTION`.
+- A list file that is not UTF-8 cannot be read: `INVALID_WORDLIST`, as `theme report` refuses such a file.
+- A line whose first character after its blanks is `#` is a comment, as for the fill loader.
 
 ---
 
@@ -588,6 +609,12 @@ The owner's order (Decision 9), one code writer at a time.
 The assistant's tests are skipped where the SDK is not installed, and the test workflow installs it on its
 Python 3.10 and later jobs.
 
+**The first version the owner uses** (Decision 45) is stage 1, then stage 2 without the set strip and the
+panel's width, with the system prompt of stage 3 in its basic form (the two tools and the rules of section
+4.1), then a few real theme requests and what they show to correct. Until the notes exist there is no
+`read_note` and no notes index, and `commands` is empty, so the view shows no command button. What the first <!-- docs-check: allow (planned by this spec, not built yet) -->
+version leaves out is built right after it, the notes and the commands first. Nothing of it is dropped.
+
 Stage 2 starts with two tasks, and nothing is built on what they check before they are done (Decision 33).
 
 1. (Run on 2026-12-14, ahead of stage 1; it holds, with one finding. Section 7's note has the result.) A
@@ -603,9 +630,7 @@ If the proof fails, the question goes back to the owner before stage 2 goes on. 
 in `docs/out-of-scope/assistant-turns-and-conversations-kept-by-the-backend.md`; rules 4 and 5 of section
 4.1, sections 4.3 to 4.5 and section 5 would change with it.
 
-**[?]**
-
-The notes are text, not code. They may be drafted beside stages 1 and 2 if the owner wants them sooner.
+The notes are text, not code. They are drafted beside stages 1 and 2, Expand and Repair first (Decision 46).
 
 ---
 
@@ -703,3 +728,6 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 - 2026-12-14, Claude: 0.1.10. Section 5's `[?]` on "Add to set" is settled from the milestone-1 spec's section 6
   (0.4.0): it calls the function the workbench's Add calls, with one line, so a text with spaces is one entry
   kept as written; it is disabled while a fill runs. Claude's default, not ruled.
+- 2026-12-17, Claude: 0.1.11, on the owner's "1a 2b 3a" of 10:49 and six questions of Task 1's worker. A first
+  version is named in section 6 (Decision 45); the notes are drafted beside the code (Decision 46); the route of
+  Decision 11 stays in stage 1. Section 3's `[?]` block gains six defaults for the command.
