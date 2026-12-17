@@ -7,6 +7,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from './fixtures/apiMocks';
+import { api } from '../api/client';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
 import storage from '../lib/storage';
@@ -80,6 +81,24 @@ describe('the assistant in the theme panel', () => {
     await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'And now?{Enter}');
     expect(await screen.findByText('Answer 2')).toBeInTheDocument();
     expect(bodies[1].conversation).toEqual([{ role: 'user', content: 'turn 1' }]);
+  });
+
+  it('searches the shipped list when none is ticked in Autofill, as Verify does', async () => {
+    vi.spyOn(api, 'getWordlists').mockResolvedValue({
+      wordlists: [{ key: 'comprehensive', name: 'Comprehensive', category: 'core', word_count: 10 }],
+    });
+    const user = userEvent.setup();
+    await openTheme(user);
+    await user.click(button('×'));
+    await user.click(button('Autofill'));
+    const box = await screen.findByLabelText(/^Comprehensive/);
+    await user.click(box);
+    expect(box).not.toBeChecked();
+    await user.click(button('Theme'));
+    await user.click(button('Assistant'));
+    await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'What pairs?{Enter}');
+    expect(await screen.findByText('Answer 1')).toBeInTheDocument();
+    expect(bodies[0].wordlists).toEqual(['comprehensive']);
   });
 
   it('a proposed entry is added to the set with a click', async () => {
