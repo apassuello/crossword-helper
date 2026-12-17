@@ -730,6 +730,153 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /grid/rank-words:
+    post:
+      tags:
+        - Grid Helpers
+      summary: List the words that fit one entry, best first
+      description: |
+        Relays `crossword rank-words`: the words of the named lists still
+        possible for the entry running `direction` through the cell (`row`,
+        `col`), in the order of the list's score in steps of ten, then `room`.
+        Words of any score count, and a word already in the grid is not listed.
+        Forty words a page; `next` is the `offset` of the following one. If
+        `wordlists` is omitted, the default wordlist (`comprehensive`) alone is
+        used.
+
+        With `drop_blocking: true` each word is also tried in the grid, and the
+        ones no fill could follow are left out. It takes about a second longer,
+        so the editor asks for it in a second request, after the list is shown.
+        A word that stays is one no dead end was found for, never one that is
+        sure to work.
+      operationId: rankWords
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grid, row, col, direction]
+              properties:
+                grid:
+                  type: array
+                  description: Rows of cells, `#` black, `.` empty, else a letter
+                  items:
+                    type: array
+                    items:
+                      type: string
+                size:
+                  type: integer
+                  description: The grid's side; any size the CLI's grid reader accepts
+                wordlists:
+                  type: array
+                  description: List names, as `GET /wordlists` gives them
+                  items:
+                    type: string
+                  default: [comprehensive]
+                row:
+                  type: integer
+                  description: Row of any cell of the entry, zero-based
+                col:
+                  type: integer
+                  description: Column of that cell, zero-based
+                direction:
+                  type: string
+                  enum: [across, down]
+                offset:
+                  type: integer
+                  minimum: 0
+                  default: 0
+                  description: Where the page starts; the `next` of the page before
+                drop_blocking:
+                  type: boolean
+                  default: false
+                  description: Also leave out the words that would block the grid
+      responses:
+        '200':
+          description: The entry was read
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, entry, refuted, dead_entry, total, words, next]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  entry:
+                    $ref: '#/components/schemas/FillCheckEntry'
+                  refuted:
+                    type: boolean
+                    description: |
+                      True when no fill exists for the grid as it stands.
+                      `words` is then empty: free `dead_entry` first.
+                  dead_entry:
+                    nullable: true
+                    description: The entry to free, as `check-fill` names it; null when `refuted` is false
+                    allOf:
+                      - $ref: '#/components/schemas/FillCheckEntry'
+                  total:
+                    type: integer
+                    description: How many words fit the entry, on all pages; 0 for a finished one
+                  words:
+                    type: array
+                    items:
+                      type: object
+                      required: [word, score, room]
+                      properties:
+                        word:
+                          type: string
+                        score:
+                          type: integer
+                        room:
+                          type: integer
+                          nullable: true
+                          description: |
+                            The fewest words any crossing entry would still
+                            have; null when every crossing entry is finished
+                  next:
+                    type: integer
+                    nullable: true
+                    description: The `offset` of the next page; null on the last
+                  left_out:
+                    type: integer
+                    description: |
+                      Only with `drop_blocking: true`. How many words of this
+                      page's stretch would block the grid.
+                  timed_out:
+                    type: boolean
+                    description: |
+                      Only with `drop_blocking: true`. True when the last words
+                      of the page were not tried for want of time.
+        '400':
+          description: |
+            Bad request. From the CLI, with its message: `INVALID_GRID`,
+            `INVALID_WORDLIST` and `INVALID_ENTRY` (no entry of three letters or
+            more runs that way through the cell). From the backend, without
+            running the CLI: `NO_WORDLIST`, `UNKNOWN_WORDLIST` with
+            `details.unknown_wordlists`, and `INVALID_REQUEST` for a field of the
+            wrong kind; plus the content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Timeout. Code `TIMEOUT`, message `Word ranking timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Internal error. Code `INTERNAL_ERROR`. Message
+            `Word ranking returned unreadable output` when the CLI output is not
+            one JSON object, otherwise `Word ranking failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /grid/clean:
     post:
       tags:
@@ -3032,7 +3179,7 @@ components:
 
     FillCheckEntry:
       type: object
-      description: One entry of the grid, as `POST /grid/check-fill` names it
+      description: One entry of the grid, as `POST /grid/check-fill` and `POST /grid/rank-words` name it
       required: [row, col, direction, length, pattern, cells]
       properties:
         row:

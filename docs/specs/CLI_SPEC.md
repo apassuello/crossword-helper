@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.4.0**
+**Version 3.5.0**
 
 ---
 
@@ -86,6 +86,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `import-grid` | Check a web-app grid file for import and print it normalized |
 | `analyze` | Show per-cell constraint / word-placement impact data |
 | `check-fill` | Check whether the grid, as it stands, can still be filled; name the entry that cannot |
+| `rank-words` | List the words that fit one entry, best first; leave out those that would block the grid |
 | `build-cache` | Pre-build a binary wordlist cache (`.pkl`) |
 | `pause` | Request a running `fill --task-id` to pause |
 | `resume` | Continue a paused fill from saved state |
@@ -727,6 +728,43 @@ python -m cli.src.cli check-fill puzzle.json -w words.txt --take-back
 
 ---
 
+### `rank-words`
+
+**[SPEC]**
+```bash
+crossword rank-words GRID_FILE -w/--wordlists PATH [...] --row N --col N --direction across|down
+                     [--limit N] [--offset N] [--drop-blocking] [--index-dir DIR] [--json-output]
+```
+
+Lists the words of the lists that fit one entry, best first, and changes no grid and no list (milestone 3 core
+plan, `docs/superpowers/plans/2026-12-17-milestone-3-core.md`). `--row` and `--col` give any cell of the entry,
+counted from 0. The grid, the lists and the saved index are read as by `check-fill`, so words of any score
+count. With or without `--json-output` it prints the same single JSON object.
+
+- **Which words.** Those the proof of `check-fill` leaves for the entry: they fit its letters and, as far as
+  each crossing can tell, its crossings. A word already in the grid is not listed.
+- **The order.** The list's score in steps of ten, then `room`, then the score itself, then the alphabet.
+  `room` is the fewest words any crossing entry would still have with the word in place. It is `null` when
+  every crossing entry is finished.
+- **Pages.** `--limit` words (40) from position `--offset` (0). `next` is the offset of the following page,
+  `null` on the last one. `total` counts the words of all pages.
+- **`--drop-blocking`.** Each word is placed and the whole proof run; a word it refutes is left out, and the
+  page goes on until it holds `--limit` words. `left_out` counts the words left out. The trials stop after
+  about four seconds; `timed_out` is then `true` and the page is completed with words not tried. A word that
+  stays is one no dead end was found for, never one that is sure to work.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The entry was read | `0` | `{"success": true, "entry", "refuted", "dead_entry", "total", "words", "next"}`, plus `left_out` and `timed_out` with `--drop-blocking` |
+| The grid is already a dead end | `0` | The same, with `"refuted": true`, no words, and `dead_entry` the entry `check-fill` names |
+| No entry of three letters or more runs that way through the cell | `1` | `{"success": false, "code": "INVALID_ENTRY", "error": "<message>"}` |
+| The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill`: `INVALID_GRID`, `INVALID_WORDLIST`, `NO_WORDLIST` |
+
+`entry` and `dead_entry` have the form of `check-fill`'s `entry`; each item of `words` is
+`{"word", "score", "room"}`. A finished entry has no words, and its `pattern` holds no `?`.
+
+---
+
 ### `build-cache`
 
 **[SPEC]**
@@ -1129,6 +1167,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.5.0** — Added `rank-words`: the words still possible for one entry, ordered by score in steps of ten and then by the room they leave the crossing entries, in pages; `--drop-blocking` leaves out the words no fill could follow. It reads the saved index of `check-fill`.
 - **3.4.0** — Added `check-fill`: a proof, on the grid as it stands, that no fill exists from the given lists, naming the first entry left without a word; `--take-back` also names the placed words whose removal alone would free the grid. Its lists' prepared index is saved in `--index-dir` / `$CROSSWORD_INDEX_DIR`.
 - **3.3.3** — `stuck_cells` on `--resume` names the locked letters of an entry `repair` reports as `invalid_word`; it used to be `[]`. `fill --resume` of a full grid goes on repairing an invalid or repeated word, or reports it, where it used to report success. `--cleanup` clears the copy of a repeated word that the fill placed, and no longer reports success while an invalid or repeated word remains.
 - **3.3.2** — A pause state records its lock set, so `fill --resume` and `resume` keep a cell locked in the original run locked (a typed word that is in no word list used to be swappable after a resume). A state saved without the key resumes with nothing locked.

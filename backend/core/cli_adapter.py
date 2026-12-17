@@ -52,7 +52,7 @@ class ThemeFindOutputError(RuntimeError):
 
 
 class FillCheckOutputError(RuntimeError):
-    """`check-fill` produced output that is not one JSON object. Not a ValueError, as above."""
+    """`check-fill` or `rank-words` produced output that is not one JSON object. Not a ValueError, as above."""
 
 
 class CLIAdapter:
@@ -532,6 +532,49 @@ class CLIAdapter:
                 carries none of the CLI's output.
             subprocess.TimeoutExpired: If command times out
         """
+        options = ["--take-back"] if take_back else []
+        return self._ask_about_grid("check-fill", grid_data, wordlist_paths, options)
+
+    def rank_words(
+        self,
+        grid_data: Dict[str, Any],
+        wordlist_paths: Iterable[str],
+        row: int,
+        col: int,
+        direction: str,
+        offset: int = 0,
+        drop_blocking: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        List the words that fit one entry, best first, via ``crossword rank-words``.
+
+        Milestone 3 core plan (``docs/superpowers/plans/2026-12-17-milestone-3-core.md``). The grid,
+        the exits and the timeout are as in ``check_fill``, whose saved index this reads.
+
+        Args:
+            grid_data: The JSON object to read (``size`` and ``grid``)
+            wordlist_paths: The list files whose words may fill the grid
+            row, col: Any cell of the entry, counted from 0
+            direction: ``"across"`` or ``"down"``
+            offset: Where in the ranked order the page starts (``next`` of the page before)
+            drop_blocking: Also try each word and leave out those that would block the grid
+
+        Returns:
+            The CLI's parsed JSON, or ``{"success": False, "code", "error"}``.
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object.
+            subprocess.TimeoutExpired: If command times out
+        """
+        options = ["--row", str(row), "--col", str(col), "--direction", direction, "--offset", str(offset)]
+        if drop_blocking:
+            options.append("--drop-blocking")
+        return self._ask_about_grid("rank-words", grid_data, wordlist_paths, options)
+
+    def _ask_about_grid(
+        self, command: str, grid_data: Dict[str, Any], wordlist_paths: Iterable[str], options: List[str]
+    ) -> Dict[str, Any]:
+        """Run ``command`` on a temp file holding ``grid_data`` and return the one JSON object it prints."""
         import tempfile
 
         with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as f:
@@ -539,18 +582,17 @@ class CLIAdapter:
             temp_path = f.name
 
         try:
-            args = ["check-fill", temp_path, "--json-output"]
+            args = [command, temp_path, "--json-output"]
             for path in wordlist_paths:
                 args.extend(["-w", path])
-            if take_back:
-                args.append("--take-back")
+            args.extend(options)
             stdout, _, _ = self._run_command(args, timeout=60, check_success=False)
             try:
                 result = json.loads(stdout)
             except json.JSONDecodeError:
-                raise FillCheckOutputError("Fill check returned unreadable output") from None
+                raise FillCheckOutputError(f"{command} returned unreadable output") from None
             if not isinstance(result, dict):
-                raise FillCheckOutputError("Fill check returned unreadable output")
+                raise FillCheckOutputError(f"{command} returned unreadable output")
             return result
         finally:
             Path(temp_path).unlink(missing_ok=True)

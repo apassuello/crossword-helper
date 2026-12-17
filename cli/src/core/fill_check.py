@@ -21,7 +21,8 @@ from .grid import Grid
 
 
 class FillCheckError(Exception):
-    """A refusal of ``check-fill``: ``code`` is ``INVALID_GRID``, ``INVALID_WORDLIST`` or ``NO_WORDLIST``."""
+    """A refusal of ``check-fill`` or ``rank-words``: ``code`` is ``INVALID_GRID``, ``INVALID_WORDLIST``,
+    ``NO_WORDLIST`` or, from ``rank-words`` alone, ``INVALID_ENTRY``."""
 
     def __init__(self, code: str, message: str):
         super().__init__(message)
@@ -71,21 +72,21 @@ def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False) ->
     model = SlotModel.from_grid(grid)
     fixed = fixed_from_grid(grid)
     result = check_fill(model, index, fixed, min_score=0)
-    entry = None if result.first_emptied is None else _entry(model, result.first_emptied, fixed)
+    entry = None if result.first_emptied is None else entry_json(model, result.first_emptied, fixed)
     answer: Dict[str, Any] = {"success": True, "refuted": result.refuted, "entry": entry}
     if with_take_back:
         words: List[Dict[str, Any]] = []
         timed_out = False
         if result.first_emptied is not None:
             found = take_back(model, index, fixed, result.first_emptied, min_score=0)
-            words = [_entry(model, slot_id, fixed) for slot_id in found.slots]
+            words = [entry_json(model, slot_id, fixed) for slot_id in found.slots]
             timed_out = bool(found.timed_out)
         answer["take_back"] = words
         answer["take_back_timed_out"] = timed_out
     return answer
 
 
-def _entry(model: SlotModel, slot_id: int, fixed: tuple) -> Dict[str, Any]:
+def entry_json(model: SlotModel, slot_id: int, fixed: tuple) -> Dict[str, Any]:
     """
     One entry as plain JSON values: where it starts, its direction, length and pattern, and its cells
     as ``[row, col]`` pairs in reading order.
