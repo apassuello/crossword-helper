@@ -33,7 +33,7 @@ import inspect
 
 import numpy as np
 import pytest
-from src.domain.fillability import FillabilityReport, FillCheck, assess, check_fill
+from src.domain.fillability import FillabilityReport, FillCheck, TakeBack, assess, check_fill, take_back
 from src.domain.letter_bitset import LetterBitsetIndex
 from src.domain.propagator import initial_state, propagate
 from src.domain.slot_model import SlotModel, pattern
@@ -456,3 +456,143 @@ class TestCheckFill:
         assert first != check_fill(model, bitset_index, EMPTY_FIXED)
         assert FillCheck.__hash__ is None
         assert dataclasses.fields(FillCheck)[0].name == "refuted"
+
+
+def _placed(model, placements: dict) -> tuple:
+    """A fixed tuple for ``model`` with each ``{slot id: word}`` written into its cells."""
+    fixed = [""] * (model.size * model.size)
+    for slot_id, word in placements.items():
+        for cell, letter in zip(model.slots[slot_id].cells, word):
+            assert fixed[cell] in ("", letter), "placements disagree on a shared cell"
+            fixed[cell] = letter
+    return tuple(fixed)
+
+
+# Five uncrossed three-letter entries, one in every other row of a 9x9 (cells 0-2 of rows 0, 2, 4,
+# 6 and 8; slot ids 0 to 4, top to bottom). Only the not-equals rule links them.
+STACK_SIZE = 9
+STACK_BLACKS = tuple(cell for cell in range(81) if not (cell // 9 % 2 == 0 and cell % 9 < 3))
+STACK_WORDS = [("SAA", 50), ("SBB", 50), ("SCC", 50), ("SDD", 50), ("TEE", 50), ("TFF", 50)]
+
+
+@pytest.fixture(scope="module")
+def stack_model() -> SlotModel:
+    return SlotModel.from_blacks(STACK_SIZE, STACK_BLACKS, min_length=3)
+
+
+@pytest.fixture(scope="module")
+def stack_index() -> LetterBitsetIndex:
+    return LetterBitsetIndex.from_word_list(WordList(list(STACK_WORDS)))
+
+
+def _stack_dead_end(stack_model) -> tuple:
+    """The four S words placed in rows 0 to 6 and S typed in row 8: every word that could finish
+    row 8 is used, so slot 4 is dead, and taking back any one of the four frees it."""
+    fixed = list(_placed(stack_model, {0: "SAA", 1: "SBB", 2: "SCC", 3: "SDD"}))
+    fixed[stack_model.slots[4].cells[0]] = "S"
+    return tuple(fixed)
+
+
+class TestTakeBack:
+    """take_back (milestone 2 core plan, "Words to take back"): the placed words whose removal
+    alone lifts the proof. A placed word is a fixed slot; taking it back clears the cells no other
+    fixed slot holds."""
+
+    def test_the_one_word_that_made_the_dead_end(self, model, bitset_index):
+        # ARISE down the last column puts I at the end of row 2 (slot 2), where no word ends in I.
+        fixed = _placed(model, {9: "ARISE"})
+        check = check_fill(model, bitset_index, fixed)
+        assert check.first_emptied == 2
+        assert take_back(model, bitset_index, fixed, check.first_emptied) == TakeBack(slots=(9,), timed_out=False)
+
+    def test_of_two_placed_words_only_the_one_whose_removal_lifts_the_proof(self, model, bitset_index):
+        fixed = _placed(model, {0: "SEA", 1: "EAR"})
+        check = check_fill(model, bitset_index, fixed)
+        assert check.refuted
+        # The oracle, by the definition: neither word shares a cell with the other.
+        without_sea, without_ear = _placed(model, {1: "EAR"}), _placed(model, {0: "SEA"})
+        assert not check_fill(model, bitset_index, without_sea).refuted
+        assert check_fill(model, bitset_index, without_ear).refuted
+        assert take_back(model, bitset_index, fixed, check.first_emptied).slots == (0,)
+
+    def test_two_words_that_are_each_enough_are_both_named(self, model, bitset_index):
+        # PET over PAR starts the first column with PP, which no word does. Either may go.
+        fixed = _placed(model, {0: "PET", 1: "PAR"})
+        check = check_fill(model, bitset_index, fixed)
+        assert check.first_emptied == 5
+        assert not check_fill(model, bitset_index, _placed(model, {0: "PET"})).refuted
+        assert not check_fill(model, bitset_index, _placed(model, {1: "PAR"})).refuted
+        assert take_back(model, bitset_index, fixed, 5).slots == (0, 1)
+
+    def test_a_cell_shared_with_another_placed_word_keeps_its_letter(self):
+        # S Q Z     SQZ across (slot 0) is no word, and finished: accepted as it is.
+        # P # #     SPY down (slot 2) shares its S and puts Y at the start of row 2 (slot 1),
+        # Y . .     where no word starts with Y.
+        # Taking SPY back clears P and Y only. Were S cleared too, "?QZ" would be half typed and
+        # dead, and SPY would wrongly not be named.
+        model = SlotModel.from_blacks(3, (4, 5), min_length=3)
+        index = LetterBitsetIndex.from_word_list(WordList([("SPY", 50), ("SAP", 50), ("PEA", 50)]))
+        assert [(slot.direction, slot.cells) for slot in model.slots] == [
+            ("across", (0, 1, 2)),
+            ("across", (6, 7, 8)),
+            ("down", (0, 3, 6)),
+        ]
+        fixed = _placed(model, {0: "SQZ", 2: "SPY"})
+        check = check_fill(model, index, fixed)
+        assert check.first_emptied == 1
+        assert take_back(model, index, fixed, 1).slots == (2,)
+
+    def test_a_word_every_cell_of_which_another_placed_word_holds_is_not_tried(self):
+        # A full 3x3 with no black square: each cell of a row is held by a column and each cell of
+        # a column by a row, so taking any word back would clear nothing. A trial that cleared
+        # nothing would find the grid not refuted (it has no open entry) and name the word.
+        model = SlotModel.from_blacks(3, (), min_length=3)
+        index = LetterBitsetIndex.from_word_list(WordList([("AAA", 50)]))
+        fixed = tuple("QQQQQQQQQ")
+        assert take_back(model, index, fixed, 0) == TakeBack(slots=(), timed_out=False)
+
+    def test_the_nearest_to_the_dead_entry_come_first_and_three_at_most(self, stack_model, stack_index):
+        fixed = _stack_dead_end(stack_model)
+        check = check_fill(stack_model, stack_index, fixed)
+        assert check.first_emptied == 4
+        # Row 6 is nearest to row 8, then rows 4 and 2; row 0 would be the fourth.
+        assert take_back(stack_model, stack_index, fixed, 4) == TakeBack(slots=(3, 2, 1), timed_out=False)
+        assert take_back(stack_model, stack_index, fixed, 4, limit=4).slots == (3, 2, 1, 0)
+        assert take_back(stack_model, stack_index, fixed, 4, limit=1).slots == (3,)
+
+    def test_when_the_time_is_up_it_names_those_found_and_says_it_stopped(self, stack_model, stack_index):
+        fixed = _stack_dead_end(stack_model)
+        ticks = iter([0.0, 0.5, 1.9, 2.0, 99.0])  # the start, then one reading before each trial
+
+        found = take_back(stack_model, stack_index, fixed, 4, limit=4, budget_seconds=2.0, clock=lambda: next(ticks))
+        assert found == TakeBack(slots=(3, 2), timed_out=True)
+
+    def test_running_out_of_words_is_not_running_out_of_time(self, stack_model, stack_index):
+        fixed = _stack_dead_end(stack_model)
+        ticks = iter([0.0, 0.1, 0.2, 0.3, 0.4])  # four trials, none late; a fifth reading would raise
+        found = take_back(stack_model, stack_index, fixed, 4, limit=5, budget_seconds=2.0, clock=lambda: next(ticks))
+        assert found == TakeBack(slots=(3, 2, 1, 0), timed_out=False)
+
+    def test_min_score_is_the_floor_of_every_trial(self, stack_model):
+        # Three S words for the three S rows, the third scoring 10: the floor decides. TEE and TFF
+        # are there for the two rows left open.
+        words = [("SAA", 50), ("SBB", 50), ("SDD", 10), ("TEE", 50), ("TFF", 50)]
+        index = LetterBitsetIndex.from_word_list(WordList(words))
+        fixed = list(_placed(stack_model, {0: "SAA", 1: "SBB"}))
+        fixed[stack_model.slots[4].cells[0]] = "S"
+        fixed = tuple(fixed)
+        # At floor 0 row 8 can still be SDD: nothing is refuted, so nothing is to be taken back.
+        assert not check_fill(stack_model, index, fixed).refuted
+        # At floor 20 SDD is out and row 8 is dead; either placed word frees it.
+        assert check_fill(stack_model, index, fixed, min_score=20).first_emptied == 4
+        assert take_back(stack_model, index, fixed, 4, min_score=20).slots == (1, 0)
+
+        # U typed in row 4, and the one U word scores 10: at floor 20 that row is dead whatever is
+        # taken back, so no word lifts the proof. A trial run without the floor would let UGG in
+        # and name both S words.
+        index = LetterBitsetIndex.from_word_list(WordList(words + [("UGG", 10)]))
+        fixed = list(fixed)
+        fixed[stack_model.slots[2].cells[0]] = "U"
+        fixed = tuple(fixed)
+        assert check_fill(stack_model, index, fixed, min_score=20).first_emptied == 2
+        assert take_back(stack_model, index, fixed, 2, min_score=20).slots == ()
