@@ -10,6 +10,7 @@ import { useSaveMachine } from './hooks/useSaveMachine';
 import { useAutofillMachine, LIVE_STATES } from './hooks/useAutofillMachine';
 import { useUndoHistory } from './hooks/useUndoHistory';
 import { useClueReconcile } from './hooks/useClueReconcile';
+import { useAssistant } from './hooks/useAssistant';
 import { useToasts } from './components/bench/Toast';
 import { allSlots, slotAt } from './hooks/useGridGeometry';
 import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumbering';
@@ -56,6 +57,7 @@ import ExportPanel from './components/ExportPanel';
 import ImportPanel from './components/ImportPanel';
 import WordListPanel from './components/WordListPanel';
 import ThemeWordsPanel from './components/ThemeWordsPanel';
+import AssistantView from './components/AssistantView';
 import CluesPanel from './components/CluesPanel';
 import { contentSigOf, docSigOf } from './lib/contentSig';
 import { applyCommit, applyKeep, applyDelete, parseClueKey } from './lib/clues';
@@ -918,6 +920,7 @@ function App() {
   // path as its x (closeThemePanel), so the unmount-time stop of a running Apply All (0.2.19)
   // runs identically.
   const closeThemePanel = () => setShowThemePanel(false);
+  const assistant = useAssistant({ size: gridSize, themeSet, wordlists: autofillWordlists });
   // Decision 20 and Decision 31 (milestone-1 spec, section 6): the lines of typed text or of a file are added to
   // the document's set. The panel passes the `docId` it captured when the file was chosen; a read that
   // ends after the document was replaced (New grid, Open, import, a forking save) adds nothing, here and
@@ -1183,6 +1186,7 @@ function App() {
           onBatchEnd={commitBatch}
           editingPaused={editingPaused}
           onClose={closeThemePanel}
+          assistantView={<AssistantView chat={assistant} />}
         />
       )}
     </div>
