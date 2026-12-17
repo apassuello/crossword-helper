@@ -1,5 +1,5 @@
 # Domain Capability Family — Design
-**Version 0.1.14** · Claude with Arthur Passuello · 2026-09-07 · status: design, approved by owner 2026-09-07
+**Version 0.1.15** · Claude with Arthur Passuello · 2026-09-07 · status: design, approved by owner 2026-09-07
 (this header carries no amendment date, deliberately: §13 is the amendment record and the only
 place a date is maintained. Nothing checks this line — cite §13, never this header.)
 
@@ -27,7 +27,8 @@ plain-text extracts of those sections were used to write this document.
   tests. Nothing is wired to the CLI, the adapter, a route or the UI in this pass.
   *Two consumers exist since: `fill`'s pre-flight (`preflight` in `cli/src/fill/locked_letters.py`) calls
   `assess`, and the live fill check (`check-fill`, its adapter method, its route and the editor) is wired
-  on the owner's ruling of 2026-12-17: see decision 21's row.*
+  on the owner's ruling of 2026-12-17: see decision 21's row. The ranked word list (`rank-words`) follows on
+  a second ruling of the same day, in the same row.*
   *Ratified by Arthur 2026-09-06: build capabilities, not an end-feature — "step by step", "no
   end-to-end feature in scope for now". **What it beat:** the prior handoff's framing, which held
   `ranking` and `fillability` blocked on whether the retiring beam-search autofill stays in scope.
@@ -42,7 +43,7 @@ plain-text extracts of those sections were used to write this document.
 | 3 | library module + tests only | a CLI subcommand at the first layer |
 | 4 | placement: new package `cli/src/domain/` | `cli/src/fill/letter_bitset.py` beside the retiring matchers | <!-- docs-check: allow (the rejected alternative placement, never built) -->
 | 5 | bitsets as NumPy `uint64` rows | Python bigints — no direct Rust analogue |
-| 6 | `crossing_counts` is a propagator primitive; **no ranking rule ships** — `applied.html`'s ranking findings attest no *option to choose among*: once domains are maintained, P05's product-of-crossing-counts and P06's minimal-cost rule are a formula over domain sizes, not a re-place-and-re-match loop. Ranking falls out of C3's propagator. Premise attested by decision 22. | P05 top-k + product [B-P05]; CrossHatch's formula [C-44] |
+| 6 | `crossing_counts` is a propagator primitive; **no ranking rule ships** — `applied.html`'s ranking findings attest no *option to choose among*: once domains are maintained, P05's product-of-crossing-counts and P06's minimal-cost rule are a formula over domain sizes, not a re-place-and-re-match loop. Ranking falls out of C3's propagator. Premise attested by decision 22. *(2026-12-17)* This family still ships none; the milestone 3 core plan (`docs/superpowers/plans/2026-12-17-milestone-3-core.md`) supplies the one the word list uses: the list's own score in steps of ten, then the smallest crossing count. | P05 top-k + product [B-P05]; CrossHatch's formula [C-44] |
 | 7 | singleton not-equals propagation is implemented, cited to A-S3 model m2 (`[?]` resolved 2026-09-14) | leaving it out — a false "not refuted" on two same-length singletons |
 | 8 | the live `analyze` command keeps its current scoring; the cost is recorded in §12, no follow-up item | an unfired issue draft; wiring `analyze` to C4 now |
 | 9 | *(2026-09-08)* C1b moves to after C4 — spine first, so C2 → C3 gives C1 its first consumer | C1b at position 2: a second lookup index for the same function, unconsumed, making a fourth pattern matcher in the tree §12 already flags |
@@ -57,7 +58,7 @@ plain-text extracts of those sections were used to write this document.
 | 18 | *(2026-09-11)* `FillabilityReport` does **not** carry `unslotted_cells`; the grid-defect label is applied where the report is rendered, from `model.unslotted` | carrying a copy of `model.unslotted` on the report. The case for it was that `cell_letters == 0` is overloaded between "grid defect" and "cell of a wiped slot" — but `wiped_slots` and `domain_sizes` are already slot-index-parallel and meaningless without the model, so the report is not standalone either way. The field buys convenience, not capability, at the cost of a second source for one list |
 | 19 | *(2026-09-11)* `FillabilityReport` carries `off_list_fixed: tuple[int, ...]` — fixed slots whose completed word is absent from the index, decided by **membership alone** | deferring the whole `[?]` to C6, which leaves `refuted=False` on a grid reading `QZX` with no field naming it. Also rejected: naming only the slots the *crossings* completed — the intuitive reading of the `[?]`, but it requires knowing who asserted each letter, which is C6 provenance, and would block C4 on C6. Membership is separable from provenance: a fixed slot's pattern has no `?`, so one index lookup per fixed slot answers it |
 | 20 | *(2026-09-20)* C6 ownership is **deferred with a trigger**: the mechanism is chosen when the first provenance consumer is specified, not before. §9's original trigger — "decided after C3 exists" — fired when C3 merged 2026-09-10 and went unanswered; this replaces it rather than leaving it fired. | picking one of §9's three attested mechanisms now (A-S39's justification table, R-S5's per-cell provenance, R-S3's entry identity) with no consumer to constrain the choice — C3 already left room for all three, so nothing is lost by waiting. Also rejected: recording "a fired trigger with no decision" as the standing state, which is exactly the expiry-less no-op the 2026-09-19 archaeology names. Nothing is blocked either way: C4 and C1b were both built with no provenance dependency |
-| 21 | *(2026-09-20)* the capability family stays **unwired until all six land** (C1b and C6 remain); decision 8's "no consumer, no date and no tracked item" is intentional, not an oversight — silence on it is a ratified state, not a pending item | scheduling a dated wiring pass now, which would commit `analyze` to C4 before C1b and C6 exist and create a tracked item whose trigger no one can yet state. Revisit when the sixth capability lands, not before. **Lifted for one consumer, 2026-12-17** (owner, "accept all" to the milestone 2 core plan, `docs/superpowers/plans/2026-12-17-milestone-2-core.md`): the live fill check uses C1, C2, C3 and C4 through the `check-fill` command; C1b and C6 are not used by it. The ruling covers that check only: `analyze` keeps its scoring (decision 8) and nothing else is wired by it |
+| 21 | *(2026-09-20)* the capability family stays **unwired until all six land** (C1b and C6 remain); decision 8's "no consumer, no date and no tracked item" is intentional, not an oversight — silence on it is a ratified state, not a pending item | scheduling a dated wiring pass now, which would commit `analyze` to C4 before C1b and C6 exist and create a tracked item whose trigger no one can yet state. Revisit when the sixth capability lands, not before. **Lifted for one consumer, 2026-12-17** (owner, "accept all" to the milestone 2 core plan, `docs/superpowers/plans/2026-12-17-milestone-2-core.md`): the live fill check uses C1, C2, C3 and C4 through the `check-fill` command; C1b and C6 are not used by it. The ruling covers that check only: `analyze` keeps its scoring (decision 8) and nothing else is wired by it. **Lifted for a second consumer, 2026-12-17** (owner, "Yes." to "Do you accept the page with 1A and 2A?", `docs/superpowers/plans/2026-12-17-milestone-3-core.md`): the ranked word list for one entry, through the `rank-words` command; C1b and C6 are not used by it either, and `analyze` is still not wired |
 | 22 | *(2026-09-20)* `LCVValueOrdering` is **not ported** out of the retiring beam search: C3's propagator makes it redundant, which attests decision 6's premise. `value_ordering.py`'s `order_values` places the candidate, re-patterns each crossing, matches, then unplaces — decision 6's "re-place-and-re-match loop" literally, and its own comment concedes the cost scales with the number of crossings and grid openness, which is why it carries a deadline bail-out. `propagator.py`'s `crossing_counts` returns the same quantity as a popcount over the crossing slot's current mask, reading state alone. | porting it into `cli/src/domain/` before deletion, which re-implements a loop the propagator replaces; and accepting its loss silently, which leaves decision 6's premise asserted but uncited. The retiring implementation is also weaker than its replacement: it calls `find(pattern, min_score=...)` without `max_results`, so under the regex `PatternMatcher` (whose default caps results) two candidates that both leave more options than the cap compare equal. The matcher is injected at `orchestrator.py`'s constructor, so whether the cap bites is caller-dependent |
 
 **[NOTE]**
@@ -457,7 +458,7 @@ order whose other slot is open, `count(mask_other & bits[L_other][pos_other][let
 Crossings into fixed slots are omitted. A letter outside the alphabet counts `0`. This is the
 least-constraining-value quantity `LCVValueOrdering.order_values` computes by re-placing and
 re-matching (`cli/src/fill/beam_search/selection/value_ordering.py`); no ranking rule is built on it
-(decision 6).
+in this family (decision 6, whose row names the one the word list of milestone 3 uses).
 
 Properties and tests:
 - The fixed point is unique for a given input regardless of queue order, with `not_equals` on or
@@ -710,7 +711,7 @@ Room left by C2/C3:
   family lands, with no consumer, no date and no tracked item (decision 8). **Ratified 2026-09-20
   (decision 21): this is intentional. The family stays unwired until all six capabilities land; this cost is
   accepted for that duration and is not a pending item.** *Decision 21 was lifted on 2026-12-17 for the live
-  fill check alone (its row in §1); `analyze` is not that consumer, so this cost stands as written.*
+  fill check and for the ranked word list (its row in §1); `analyze` is neither, so this cost stands as written.*
 - Crossing logic is implemented independently in seven files under `cli/src/fill/` (all in the
   retiring autofill family, `SlotIntersectionHelper` among them) and once more inline in the live
   `cli/src/core/constraint_analyzer.py`. `SlotModel` is positioned against all of them and replaces
@@ -722,6 +723,12 @@ Room left by C2/C3:
 
 ## 13. Changelog
 
+- **0.1.15** — 2026-12-17 — **decision 21 lifted for a second consumer**, on the owner's "Yes." of
+  2026-12-17 to the milestone 3 core plan (`docs/superpowers/plans/2026-12-17-milestone-3-core.md`): the ranked
+  word list for one entry is wired through the CLI, the adapter, a route and the editor. Decision 21's row, the
+  header block's "nothing is wired" bullet and §12's first bullet say so. Decision 6's row and §7's
+  `crossing_counts` paragraph name the ranking rule that plan supplies; this family ships none, as decided.
+  No other ratified text changed.
 - **0.1.14** — 2026-12-17 — **decision 21 lifted for one consumer**, on the owner's "accept all" of
   2026-12-17 to the milestone 2 core plan (`docs/superpowers/plans/2026-12-17-milestone-2-core.md`): the live
   fill check is wired through the CLI, the adapter, a route and the editor; C1b and C6 are not used by it.

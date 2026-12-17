@@ -1,5 +1,5 @@
 # Construction Workflow: Design
-**Version 0.4.1** · Claude with Arthur Passuello · 2026-12-17 · status: section 1 (scope) is signed by the owner
+**Version 0.4.2** · Claude with Arthur Passuello · 2026-12-17 · status: section 1 (scope) is signed by the owner
 in chat on 2026-12-08. Everything else is Claude's synthesis of the exploration so far: proposed, not ruled,
 except where the owner's words are quoted. This document says what is to be supported and why. Nothing in it
 says how anything is built.
@@ -70,7 +70,7 @@ Each row is reviewed when its milestone starts, and all of them on 2027-01-08 at
 | How far theme help goes beyond holding, pairing and pruning entries | The workbench first; helpers after | Milestone 1 |
 | Which limits each size's set holds; the craft sources disagree by venue | None until the values are sourced; the owner sees them, with their sources, before the profile is built | Milestone 1 |
 | Where the theme set and its unused candidates are kept | In the grid document, carried by every CLI writer (project rule for a new document field) | Milestone 1 |
-| The September spec's decision 21: the capability family stays unwired until all six parts land. Milestone 2 wires the fillability proof wider | Decision 21 stands; milestone 2's design starts with this question. **Ruled 2026-12-17** (owner, "accept all" to the milestone 2 core plan): lifted for the live fill check only; see decision 21's row in the September spec | Milestone 2 |
+| The September spec's decision 21: the capability family stays unwired until all six parts land. Milestone 2 wires the fillability proof wider | Decision 21 stands; milestone 2's design starts with this question. **Ruled 2026-12-17** (owner, "accept all" to the milestone 2 core plan): lifted for the live fill check, and the same day ("Yes." to the milestone 3 core plan) for the ranked word list; see decision 21's row in the September spec | Milestone 2 |
 | Speed of the proof and of autofill at 21x21 | Unmeasured; measured in the first milestone that uses them | Milestone 2 (the proof), milestone 3 (autofill) |
 | Whether block suggestions return; their panel was removed on purpose (issue #16) | They stay removed | None |
 | Symmetry kinds other than 180-degree rotation | 180-degree only | None |
@@ -193,7 +193,8 @@ pause and resume of a fill (backend routes remain); PDF and .puz export options.
   a propagator, the fillability proof). Its decision 21 keeps the family unwired until all six parts land; two
   were not built when that decision was taken. One part is in use all the same: the autofill pre-flight calls
   the fillability proof (stage 5 in the table above). See "Not yet specified" in the Map. On 2026-12-17 the
-  owner lifted decision 21 for one more consumer, the live fill check of milestone 2.
+  owner lifted decision 21 for two more consumers: the live fill check of milestone 2 and the ranked word
+  list of milestone 3.
 - The novice spec made autofill safe for a first-time user and put fill quality beyond its default out of
   scope.
 - The clue-authoring spec (`docs/superpowers/specs/2026-10-31-clue-authoring-design.md`) defines the clue
@@ -566,6 +567,8 @@ A dated record of the exploration. It is not edited after the fact.
 
 ## 9. Changelog
 
+- **0.4.2** (2026-12-17, Claude). The owner lifted the September spec's decision 21 for the ranked word list of
+  milestone 3 too: the same two places say so. Section 1 unchanged.
 - **0.4.1** (2026-12-17, Claude). The owner lifted the September spec's decision 21 for the live fill check of
   milestone 2: the row of "Not yet specified" and the first bullet of "Earlier documents that bind this
   work" now say so. Section 1 unchanged.
