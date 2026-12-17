@@ -32,8 +32,8 @@ One session per step, tests first, one independent review at the end of step 3.
 - Also: the README's command that starts the app with the key; `requirements-assistant.txt` installed on the CI jobs for Python 3.10 and later; both routes in `docs/api/openapi.yaml`. The spec places that description in stage 3, but `backend/tests/test_openapi_contract.py` fails while a route has no entry.
 - Proved by: a message typed in a real browser, through the dev server, answered piece by piece by the stand-in; the status route with and without the package.
 
-**2. Proposals as checked rows, advice from the notes.**
-- Backend: `theme_report` and `theme_find` as tools, inputs checked before they run, list paths replaced by names, the limit of 12 rounds. `read_note` and the notes index in the basic system prompt, with Expand and Repair, already written and checked. <!-- docs-check: allow (this step creates the tools) -->
+**2. Proposals as checked rows, advice from the notes.** Built 2026-12-17.
+- Backend: `theme_report` and `theme_find` as tools, inputs checked before they run, list paths replaced by names, the limit of 12 rounds. `read_note` and the notes index in the basic system prompt, with Expand and Repair, already written and checked.
 - Screen: one line per tool run that opens to its result; candidate rows; "Add to set", which calls `addThemeEntries` in `src/App.jsx` with the row's text.
 - Proved by: in the browser, a scripted turn proposes two entries, one is added, and the Set view shows it; another opens a note, and the tool line names it.
 
@@ -66,6 +66,19 @@ Claude's choices where the spec and this page left them open; none is the owner'
 - A reply counts as ended only when its stop reason has arrived. A connection that drops raises the SDK's `APIConnectionError` (step 1 had recorded a quiet end, which came from a stand-in that did not chunk its stream as the API does; corrected in step 2).
 - Every failure is one `error` event with the code `ASSISTANT_FAILED`; step 3 tells them apart. Until step 3 there is no Stop button, a failed message is not put back in the input, and a replaced document keeps the old conversation.
 - A stop before the API has begun to answer takes effect when it begins: until then there is no connection to shut down.
+
+## Settled by step 2
+
+Claude's choices where the spec and this page left them open; none is the owner's ruling.
+- An input that fails its check goes back to the model as an error and gives no `tool` event, since nothing ran.
+- A candidate is one line of text: "Add to set" adds one entry for each line, so a text of two lines is refused.
+- A tool that breaks or takes too long is a failed run, in plain words, and the turn goes on.
+- A row reads "in your set" in place of its button once the set holds its exact text. Its length and status stay those of the report.
+- A partner is named as in or not in the set by the set on screen now, so the words change when the partner is added.
+- "Add to set" is off whenever the workbench's own controls are, so also during Apply All.
+- A turn that ends with `limit` shows one line saying so. "Not remembered", and the message put back, come with step 3.
+- A note opens as it is written, with its Markdown marks and its source marks.
+- After a tool round the loop forgets the stream it has read. A stop that cut the idle connection made the SDK send the next request a second time (seen on the stand-in, which keeps its connections as the API does).
 
 ## Settled by Task 4's record
 
