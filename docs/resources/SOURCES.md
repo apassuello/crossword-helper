@@ -2,7 +2,7 @@
 
 Generated 2026-09-02 from the four deep-research runs' own SOURCES tables. Rows are copied, not re-verified; open the run report before citing.
 The four reports, with their evidence and claims files, are in `docs/resources/research/run-{A,B,C,R}/`. The corpus (saved papers, pages, cloned repositories; 47 unique PDFs, about 80 MB) stays in the run directories under `/Users/apa/projects/crossword-helper/data/research/deep-research-2026-09/` — present in the working tree but excluded by `.gitignore` (`data/research/`), so it is never committed; `saved_path` is relative to the run directory named in each section.
-What the runs hold beyond this index, per run directory: the report (findings, 3,236 lines across the four), `evidence.jsonl` (865 machine-verified quotes with locators), `claims.jsonl` (213 claims, A/B/C), and `corpus/` (saved papers, pages, cloned repositories). This file indexes the sources only. The last section (two printed books) was added 2026-12-14 for slice 3 and is not from a run.
+What the runs hold beyond this index, per run directory: the report (findings, 3,236 lines across the four), `evidence.jsonl` (865 machine-verified quotes with locators), `claims.jsonl` (213 claims, A/B/C), and `corpus/` (saved papers, pages, cloned repositories). This file indexes the sources only. The last two sections were added after the runs and are not from a run: two printed books (2026-12-14, slice 3) and two sources of the assistant's notes (2026-12-17, slice 5).
 Retrieval status is the run's own label: FETCHED = full text read from a saved file; ABSTRACT = abstract or landing page only; SNIPPET = search results only.
 
 
@@ -232,6 +232,17 @@ Rows: 2
 | M1-S1 | book | Berry, P. *Crossword Puzzle Challenges For Dummies*. Wiley Publishing, Indianapolis, 2004. ISBN 0-7645-5622-3. | — | 2004 | FETCHED | `berry_dummies_2004.txt` | Copyrighted print book; OCR of a copy the file header marks "Digitized by the Internet Archive in 2024" | The 38 black squares at 15x15 and the three-letter guideline of 20 | Berry's own text: "For a 15x15 crossword, a maximum of 38 black squares is the industry standard." (`berry_dummies_2004.txt:7584-7585`) and, on three-letter entries, "(For a 15x15 grid, I'd try not to exceed 20.)" (`:7637`). The 20 is his own guideline, not a venue's. |
 | M1-S2 | book | Rosen, M.; Kurzban, S. *The Random House Puzzlemaker's Handbook*. First Times Books Edition, Times Books / Random House, New York, 1995 (copyright 1995; earlier edition 1981). ISBN 0-8129-2544-0. The title is read from the acknowledgments ("Regarding The Random House Puzzlemaker's Handbook"); the OCR of the title page is unreadable. | — | 1995 | FETCHED | `rosen_kurzban_handbook.txt` | Copyrighted print book; OCR text, no digitisation mark in the file | The 74 black squares at 21x21 (and the 38 at 15x15) | The table of black-square limit and word limit by grid size, row "21x21 74 142" (`rosen_kurzban_handbook.txt:4561`); "No more than about a sixth (1/6) of a diagram's squares should be black" (`:4540`). The table's header and some digits are OCR-damaged, so read the row against the Berry figures above. |
 
+## Milestone 1, slice 5: the assistant's notes
+
+Added 2026-12-17, not from a deep-research run: the two sources that the assistant's knowledge notes `expand` and `repair` (`backend/assistant/notes/`, theme-assistant spec `docs/superpowers/specs/2026-12-13-theme-assistant-design.md`, section 4.6) cite and the register did not yet hold. The notes also cite M1-S1, M1-S2, C-2, C-5, C-6 and C-9, which have rows above. Both new rows are held as saved text, not the print sheets or the live page; the text is gitignored and never committed.  
+Corpus (in working tree, gitignored, not committed): `/Users/apa/projects/crossword-helper/data/research/workflow-mining-2026-12/craft/`  
+Rows: 2
+
+| id | type | citation | url or doi | year | retrieval | saved path | licence / access | relevance | what it gives us |
+|---|---|---|---|---|---|---|---|---|---|
+| M1-S3 | book | Kurzban, S.; Rosen, M. *The Compleat Cruciverbalist, or How to Solve and Compose Crossword Puzzles for Fun and Profit*. Foreword by Will Weng. Van Nostrand Reinhold Company, New York, copyright 1981 (Litton Educational Publishing, Inc.). ISBN 0-442-25738-4; Library of Congress card number 80-12526. Read from the OCR of the title and copyright pages. The saved file's name says 1980; its copyright page says 1981. | `https://archive.org/details/compleatcruciverOOkurz` (as the OCR reads the Internet Archive line; the two letters before "kurz" may be zeros, unchecked) | 1981 | FETCHED | `kurzban_rosen_compleat_1980.txt` | Copyrighted print book; OCR of a copy the file header marks "Digitized by the Internet Archive in 2016" | The pun route and the length repair by inflected forms and pronouns, for the notes `expand` and `repair` | The chapter on composing: after a subject and device are chosen, list candidate answers; they should be about half the grid width or more (seven on a 15x15); symmetry forces equal-length pairs except for odd-length answers through the centre; a length can be changed by an inflected form or a pronoun (`kurzban_rosen_compleat_1980.txt:4985-4995`). Candidate-listing and the pun route, term to resembling word to a common expression holding it (`:5006-5020`). The 1995 handbook M1-S2 gives the same advice in its own words. The OCR is damaged in places. |
+| M1-S4 | community-post | "Theme Types" ("Identified Theme Types"). Cruciverb.com, Resources. The page's author, date and address are not in the saved text: unread. | — (not in the saved text) | — (not in the saved text) | FETCHED | `cruciverb_theme_types.txt` | Saved as a guest (the text holds the site's login prompt); no licence statement in the saved text | The list of theme kinds, each with its description and examples, for the note `expand` | A catalogue of theme kinds, each with a one-line description of the rule that relates the entries, among them compounds (entries whose words attach to one key word, in front of it or behind it, `cruciverb_theme_types.txt:80-84`), containers (the same hidden letters in every entry, or hidden words of one category, `:85-89`), category members (`:68-72`), homophones (`:116-119`), substitutions (`:191-202`) and switches (`:203-207`). The list's examples are other constructors' sets; the notes do not repeat them. |
+
 ## Totals
 
 | run | rows | FETCHED |
@@ -241,5 +252,6 @@ Rows: 2
 | C | 52 | 47 |
 | R | 15 | 13 |
 | M1 slice 3 | 2 | 2 |
+| M1 slice 5 | 2 | 2 |
 
 Cross-run notes: Meehan and Gray 1997 is held by Runs A and C (Run B reports it unobtainable). Mazlack 1976 is abstract-only in every run. Run B's `claims.jsonl` marks claim support as asserted rather than checked per claim.
