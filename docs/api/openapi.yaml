@@ -36,6 +36,8 @@ tags:
     description: Grid validation, black square suggestions, word verification/cleanup
   - name: Theme Management
     description: Theme word validation, placement suggestions and their application, the short entries an apply leaves, and the CLI's theme report
+  - name: Theme Assistant
+    description: The optional chat about a theme, on the Anthropic API
   - name: Pause/Resume
     description: Pause, cancel, and resume autofill with user edits
   - name: Progress Tracking
@@ -1071,6 +1073,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+
+  # ============================================================================
+  # Theme assistant
+  # ============================================================================
+
+  /assistant/status:
+    get:
+      tags:
+        - Theme Assistant
+      summary: Whether the theme assistant can run
+      description: |
+        The assistant is optional (theme-assistant spec, section 4.2). It needs
+        Python 3.10 or later, the packages of `requirements-assistant.txt`, and
+        the environment variable `ANTHROPIC_API_KEY`. No outside service is
+        called, so a key that is present but wrong shows only on the first turn.
+      operationId: assistantStatus
+      responses:
+        '200':
+          description: What the assistant has and lacks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantStatus'
 
   # ============================================================================
   # Pause/Resume
@@ -2342,6 +2367,32 @@ components:
               type: integer
             fits:
               type: boolean
+
+    AssistantStatus:
+      type: object
+      required: [available, missing, commands]
+      properties:
+        available:
+          type: boolean
+          description: True when `missing` is empty
+        missing:
+          type: array
+          description: |
+            What stops the assistant. Below Python 3.10 it holds `python` alone,
+            since the others cannot be checked.
+          items:
+            type: string
+            enum: [python, package, credentials]
+        commands:
+          type: array
+          description: The preset commands; empty in the first version
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
 
     ThemeFindRequest:
       type: object
