@@ -192,9 +192,9 @@ describe('ToolRail counts against the limits', () => {
   it('shows each count beside its limit', () => {
     const stats = { total: 225, black: 36, blackPct: 16, fillPct: 42, words: 76, threeLetter: 18, limits: LIMITS_15 };
     const { container } = render(<ToolRail {...baseProps({ stats })} />);
-    expect(stat(container, 'Words').lastChild.textContent).toBe('76 / 78');
-    expect(stat(container, 'Black').lastChild.textContent).toBe('36 / 38');
-    expect(stat(container, '3-letter').lastChild.textContent).toBe('18 / 20');
+    expect(stat(container, 'Words').lastChild.textContent).toBe('76/78');
+    expect(stat(container, 'Black').lastChild.textContent).toBe('36/38');
+    expect(stat(container, '3-letter').lastChild.textContent).toBe('18/20');
     expect(container.querySelectorAll('.xw-rail-stat-over')).toHaveLength(0);
   });
 
@@ -213,7 +213,7 @@ describe('ToolRail counts against the limits', () => {
     };
     const { container } = render(<ToolRail {...baseProps({ stats })} />);
     expect(stat(container, 'Words').lastChild.textContent).toBe('34');
-    expect(stat(container, 'Black').lastChild.textContent).toBe('10 / 20');
+    expect(stat(container, 'Black').lastChild.textContent).toBe('10/20');
     expect(stat(container, '3-letter').lastChild.textContent).toBe('4');
   });
 
