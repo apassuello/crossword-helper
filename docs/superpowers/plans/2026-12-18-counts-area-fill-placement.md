@@ -150,3 +150,29 @@ words rejected or approved for good; the partner slot; moving placement into the
   is the one with the most cells of the area, then the longer, then the first in reading order (the page says
   "the area's longest entry"); two alternatives never show the same letters in that entry inside the area;
   `fill`'s pre-flight is not run for these fills; 15 s a fill (30 s for hybrid), six starting words at most.
+
+## B, as built: steps 2 to 4, 2026-12-18
+
+- On screen: `Choose an area`, drag, `Fill this area`, `Previous` and `Next`, `Accept`, `Discard`, `Cancel`. The area is
+  the dragged rectangle only; 3B's selected entry with its crossings was the thin path's and is gone.
+- Where it departs from the page: accepted letters look like any others (the page: "shown as such"), since the app
+  marks no autofilled letter today. The builder's choice, not ruled.
+- Measured in the app with `crossword_nexus.dict`, one run each, load average 2 to 9. Seconds from the click to each
+  fill shown.
+
+| Grid, area | Algorithm, minimum score | First | Second | Third | Ended |
+|---|---|---|---|---|---|
+| Themed and open, south-west (19 cells) | repair, 30 | 10.7 | 14.7 | 22.5 | 22.5 |
+| The same | repair, 50 | 14.0 | 37.1 | 44.3 | 44.7 |
+| Themed and open, north-east (20 cells) | repair, 30 | 6.5 | 7.9 | 8.9 | 9.3 |
+| Hand-filled to 62%, north-west (18 cells) | repair, 30 | 6.1 | 6.5 | 6.7 | 7.1 |
+| The same grid, north-east (15 cells) | repair, 30 | 12.7 | none | none | 88.3 |
+| The same grid, east (6 cells) | repair, 30 | 87.2 | none | none | 87.6 |
+| The same | trie, 30 | 13.5 | 20.2 | 28.0 | 28.4 |
+
+- **So the stop rule's 15 s holds on the themed grid it names and fails on the hand-filled one.** There each starting word
+  runs a fill of the whole grid, and repair spends its 15 s on spots outside the area; the trie engine does not.
+- Neither engine wins everywhere: run as a command on the open themed grid, trie found nothing in three areas where repair
+  found three fills in each. The default is therefore unchanged, and the user guide says when to switch.
+- Open, for the owner: trying both engines for each starting word, or the search limited to the area's entries that the
+  stop rule names. Neither is built or approved.

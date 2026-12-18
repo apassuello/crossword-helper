@@ -63,5 +63,6 @@ The line under the grid reads `No dead end found.`, and no entry is amber.
 ## Next Steps
 
 - Choose words that do not block the grid: [Pick a word for an entry](pick-a-word-for-an-entry.md).
+- See a few ways to fill one corner: [Fill an area](fill-an-area.md).
 - Let the app fill the rest: [Autofill a grid](autofill-a-grid.md).
 - What each message means: [Web app reference](../reference/web-app.md#fill-check).

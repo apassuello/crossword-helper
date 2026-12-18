@@ -120,5 +120,6 @@ entries to look at again.
 
 ## Next Steps
 
+- Fill one part only, with a choice of fills: [Fill an area](fill-an-area.md).
 - Remove or fix invalid entries: [Check and clean a grid](check-and-clean-a-grid.md).
 - Every autofill control and its default: [Web app reference](../reference/web-app.md).

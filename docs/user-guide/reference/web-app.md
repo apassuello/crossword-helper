@@ -114,6 +114,27 @@ pending; reads `Pausing…` until the run pauses), `Cancel` (during a run; greye
 `Keep fill`, `Keep partial fill (N/M slots)`, `Reset` (after a run). The heading shows the number of empty slots (slots with some letters but not all still count as
 empty) and of theme words. The outcome messages are tabulated in [Autofill a grid](../how-to/autofill-a-grid.md).
 
+### Fill an area
+
+At the top of the Autofill tool; hidden from the start of a whole-grid autofill until its result is closed. It uses the
+tool's `Algorithm`, `Min Score` and Word Lists. How to use it: [Fill an area](../how-to/fill-an-area.md).
+
+| Control | What it does |
+|---|---|
+| `Choose an area`, `Choose another` | Lets you drag a rectangle on the grid; `Cancel` gives that up. The rectangle is outlined while the Autofill tool is open, until a fill is accepted or the grid is replaced |
+| `Fill this area` | Looks for up to three fills of the empty squares inside the rectangle. Disabled when there is none, or with no list ticked |
+| `Previous`, `Next` | Step through the fills found so far; the one you are on shows in grey in the grid |
+| `Accept` | Writes that fill into the grid, as one `Undo` step, and ends the search |
+| `Discard` | Drops every fill and ends the search |
+| `Cancel` (while it looks) | Ends the search and keeps the fills found |
+
+| Message | Meaning |
+|---|---|
+| `Fill 1 of 2, shown in grey. Still looking for more.` | Two fills are in, and the search goes on |
+| `No fill found for this area.` | No word tried led to a full grid in the time allowed |
+| `The grid is a dead end as it stands, so there is nothing to start a fill from.` | The fill check would shade an entry amber: free it first |
+| `Lost contact with the fill.` | The app lost its connection; the fills already found stay |
+
 ## Clues tool
 
 How to use it: [Write clues](../how-to/write-clues.md).
