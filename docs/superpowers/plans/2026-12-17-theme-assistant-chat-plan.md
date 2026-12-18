@@ -41,9 +41,10 @@ One session per step, tests first, one independent review at the end of step 3.
 - Stop, "New conversation", a replaced document, a stream cut off, a declined or cut reply, each kind of API failure. A turn that does not end normally is marked "not remembered" and its message goes back in the input.
 - Proved by: one test per row of the spec's sections 4.3 to 4.5; in the browser, Stop during a slow scripted turn, with the model's stream seen closed within about 4 seconds.
 
-**4. Real requests.** The app started with the key, a few real theme requests, the prompt corrected on what they show.
+**4. Real requests.** Done 2026-12-18. The app started with the key, a few real theme requests, the prompt corrected on what they show.
 Billed, so the owner runs them himself or says yes to a list of them first. Read for any length or pairing the model
 states with no tool result behind it, for whether the right note was opened, and for whether the advice follows it.
+- Proved by: the requests sent through the app in Firefox, each in a new conversation, on the owner's yes to their list; Stop pressed during one. What they showed is under "Found by step 4".
 
 **Beside the code, as text:** the notes Check and Prune, drafted as Expand and Repair were: a writer, a check for copied
 runs, a second reader. Both are in this version (2026-12-17).
@@ -92,6 +93,36 @@ Claude's choices where the spec and this page left them open; none is the owner'
 - "New conversation" shows once something was said, and asks nothing before it clears. It keeps what is typed in the input, as a replaced document does, and does not put a stopped message back.
 - Stop and "New conversation" leave the keyboard in the input.
 - Not handled: a stop while the SDK waits to send a refused request again (it does so twice, for "overloaded" and the like) does not cancel that request. It is ended when the API begins to answer.
+
+## Found by step 4
+
+The real requests of 2026-12-18, on an invented set (BLACK DIAMOND, QUEEN OF HEARTS; six entries for the request on pruning).
+Each is a single run: what one answer showed, not how often it happens.
+
+**Held in every answer read.** No length, pairing or "it is in the lists" without a tool result behind it. The note that
+fits was opened (Repair, Expand, Check, Prune) and the advice followed it. No Markdown. A search that was cut was said to be cut.
+
+**Corrected in the prompt.**
+- With three entries of one length the model said that every entry had a partner: the report marks an entry `paired` as soon as one other has its length. The prompt now says what the status means.
+- Revealers were offered as "not checked yet". The prompt now counts a revealer as an entry that is proposed. The re-run offered no revealer, so this one is not seen again either way.
+- With six entries that each end in a card suit, the model would not say which to drop before it was told the idea: it read the notes' "do not suggest one" as "say nothing of what the set shares". The prompt now has it say what it sees, ask, and advise on that reading. The notes are unchanged.
+
+The re-runs of three requests on the corrected prompt showed the first and the third corrected.
+
+**Left as it is.** The model repeats the rows' entries and lengths in its text, where the prompt asks for the reasons only.
+
+**A reply that follows a tool round arrives whole, not as it is written.** Seen first in the browser, then measured
+outside it with the loop's own client and settings. The request that carries tool results got the start of its thinking
+block after about a second, then nothing, then all of its text in one piece with the end of the message, 6 to 10 seconds
+later. A first request with no tool round before it streamed its text over 3 to 4 seconds.
+- Every late reply had tool results in its history and every streamed one had none. A later turn of a conversation that had a tool round earlier was not tried.
+- It did not change with: `strict` off, no compression, the thinking summary on, the thinking block taken out of the history, short tool results, a fresh connection, the main thread in place of the turn's own. Effort and `cache_control` were not varied.
+- The platform's page on thinking calls grouped delivery expected while thinking is on, and this model's thinking cannot be turned off. The loop holds nothing back.
+- So for a request that runs a tool first, as most theme requests do, the constructor sees the tool lines and the rows as they happen, then "Thinking…", then the whole answer at once. "Sees the reply arrive", at the top of this page, holds only for an answer with no tool round.
+- Stop works against the API: pressed while "Thinking…" showed, the backend shut the open stream's socket down within 4 seconds, the turn ended, and no request was sent again. A stop can hardly land while text is on its way, since the text comes with the end.
+- Open with the owner: leave it and say so in the guide, word the wait differently on screen, or look further.
+
+The scripts and what they printed are kept beside the handoff log, under `artifacts/step4-real-requests`, which is not tracked.
 
 ## Settled by Task 4's record
 
