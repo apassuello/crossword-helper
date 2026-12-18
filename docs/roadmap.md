@@ -78,7 +78,7 @@ filled.
   - Delivered: applying a suggested placement writes the black squares at the entry's ends and their
     mirror squares (`apply_checked_placement` in `backend/core/placement_validation.py`).
   - Open: showing those blocks before the placement is applied; the same for an entry typed by hand.
-- [ ] A live signal on every edit: a proof that no fill exists, naming the dead slots, and a plain "not
+- [x] A live signal on every edit: a proof that no fill exists, naming the dead slots, and a plain "not
       decided" when it could not tell in time.
   - Delivered: half a second after an edit, the first entry the proof leaves without a word turns amber, and
     a line under the grid names it and up to three placed words whose removal would free it. One dead entry
@@ -86,7 +86,6 @@ filled.
     end found.", and after an error or five seconds "Not checked." The `check-fill` command does the work
     ([plan](superpowers/plans/2026-12-17-milestone-2-core.md)). The earlier ruling that kept the proof out
     of the app is lifted for this check; see the design's "Not yet specified".
-  - Open: a try on screen at 21x21.
 - [ ] Option counts drawn on the grid, and a jump to the most constrained slot.
 - [ ] Live counts against the venue profile.
   - Delivered: the rail beside the grid counts the words and the black squares as the grid changes, and a
@@ -108,7 +107,8 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
     in. The words that would block the grid then leave the list, and a line says how many; when time runs
     out, it says that not every word was checked. The `rank-words` command does the work
     ([plan](superpowers/plans/2026-12-17-milestone-3-core.md)).
-  - Open: the letters every candidate shares; what a choice would force elsewhere; a try on screen at 21x21.
+  - Open: the letters every candidate shares; what a choice would force elsewhere; at 21x21 the search for
+    the words that would block can run out of time, and the list then holds words nobody checked.
 - [ ] Autofill in small leaps: one region on request, several alternatives, accept or reject
       ([ADR-0004](adr/0004-autofill-is-a-helper-inside-stages.md)).
 - [ ] Word verdicts that last: reject a word for good, approve one, change a score.
