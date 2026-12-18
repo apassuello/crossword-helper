@@ -259,6 +259,13 @@ status codes and bodies are defined by `openapi.yaml`'s `/grid/check-fill` entry
 list, then with `drop_blocking: true` for the same page without the words that would block the grid. The reply
 status codes and bodies are defined by `openapi.yaml`'s `/grid/rank-words` entry.
 
+**[SPEC]**
+`POST /grid/fill-area` takes `{grid, size, wordlists, cells, min_score, algorithm}` (`wordlists`, `min_score` and
+`algorithm` optional) and relays `crossword fill-area`: up to three fills of the empty cells among `cells`, each
+starting from another of the best-ranked words of the area's entry and kept only where a fill of the whole grid
+followed, with every letter of the grid held. Only the area's letters come back, and nothing is written. The
+reply status codes and bodies are defined by `openapi.yaml`'s `/grid/fill-area` entry.
+
 ---
 
 ## Grid File Import and Export

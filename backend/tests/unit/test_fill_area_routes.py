@@ -1,6 +1,6 @@
 """
-Adapter and route tests for POST /api/grid/fill-area (item B of the plan page for counts, area fill
-and placement, approved 2026-12-18).
+Adapter and route tests for POST /api/grid/fill-area (item B of the plan page,
+docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md).
 
 CLIAdapter._run_command is patched, so the real adapter's argv and JSON handling and the real list
 resolver run. What the grid questions share (reading the body, list names, refusals of the command) is
