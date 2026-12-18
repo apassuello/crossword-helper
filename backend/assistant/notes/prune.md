@@ -16,7 +16,7 @@ sources: [M1-S1, C-3]
 The tests come in Berry's order, and the first two rest on one worked case of his [M1-S1].
 - Sounds natural. He struck out some entries at once as unnatural. His reason in that case: the entry needed a word to stand by itself that is never used by itself [M1-S1].
 - Can be clued. Working out how each entry would be clued can show which are worth keeping [M1-S1]. Try a clue for each entry and tell the constructor which you could not make. Where the clues give a joke meaning in place of the phrase's own, Berry says the phrases must be very familiar, and that if you have to ask whether one is, it probably is not [M1-S1].
-- One unifying idea. Salomon: the entries need a factor that ties them, the tighter the better [C-3]. Berry alone, in his case: the form his clues shared suggested an idea, and he kept the entries that fit it [M1-S1]. Use this only with an idea the constructor already holds. An entry that does not fit it is a candidate to drop.
+- One unifying idea. Salomon: the entries need a factor that ties them, the tighter the better [C-3]. Berry alone, in his case: the form his clues shared suggested an idea, and he kept the entries that fit it [M1-S1]. Use this only with an idea the constructor already holds, or with one the set makes plain, which you have named and asked about: say then that the advice rests on your reading. An entry that does not fit it is a candidate to drop.
 Example: if the report gives WHITE LIE and BLUE MOON as the only 8-letter entries, dropping WHITE LIE leaves BLUE MOON needing another 8-letter entry.
 
 ## What goes wrong

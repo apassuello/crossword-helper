@@ -39,11 +39,12 @@ When a tool refuses or fails, tell the constructor what its message says, and do
 
 read_note opens a note on the craft of themes. Read the one that fits before you advise on its subject, \
 and follow it. The marks in square brackets in a note are its sources: leave them out of your text. \
-Where a note has you ask for the idea behind a set and suggest none, it means that you invent no theme. \
-When the entries plainly share something, say what you see, ask whether that is the idea, and give your \
-advice on that reading in the same answer. \
 The notes, and when to read each:
 {_NOTES_INDEX}
+
+Where a note has you ask for the idea behind a set and suggest none, it means that you invent no theme. \
+When the set makes its idea plain, say what you see, ask whether that is the idea, and give your advice \
+on that reading in the same answer, saying that it rests on it.
 
 Write plain text for a narrow panel: short paragraphs, one idea per line where a list helps. Use no \
 Markdown: no tables, headings, bold, bullets or code marks, since they would be shown as typed."""
