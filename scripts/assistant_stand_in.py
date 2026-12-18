@@ -5,8 +5,10 @@ Start the backend with a stand-in for the Anthropic API, to try the theme assist
 The replies are canned, a word at a time; the tools they call are the real ones. A message that holds
 "note" has a note opened, one that holds "entries" has the word lists searched and two entries proposed,
 one that holds "slow" gets an answer that falls silent, to be stopped, one that holds "fail" gets the API's
-"overloaded", and any other is repeated. When the app ends a reply early, the time is printed. Needs
-requirements-assistant.txt. PORT overrides 5000, for this script and for the dev server alike.
+"overloaded", and any other is repeated. A command button's turn holds "note". A reply that follows a
+look-up comes as the API's did (chat plan, "Found by step 4"): a silence, then its whole text at once.
+When the app ends a reply early, the time is printed. Needs requirements-assistant.txt. PORT overrides
+5000, for this script and for the dev server alike.
 
 Usage:
     python scripts/assistant_stand_in.py        # then, in another terminal: npm run dev
@@ -26,6 +28,7 @@ from backend.assistant import loop  # noqa: E402
 from backend.tests.assistant_stand_in import HOLD, StandIn, reply  # noqa: E402
 
 SECONDS_PER_WORD = 0.25
+SECONDS_BEFORE_A_WHOLE_REPLY = 6
 
 
 TURNS = {
@@ -52,7 +55,10 @@ def answer(body):
         return [*reply("This is the stand-in, ", "not Claude. ", "Stop me.", pause=SECONDS_PER_WORD)[:-3], HOLD]
     echo = f"This is the stand-in, not Claude.\n\nYou wrote: {asked}\nMessages in this conversation: {len(messages)}."
     turn = next((turn for word, turn in TURNS.items() if word in asked.lower()), [([echo], [])])
-    (text,), tools = turn[(len(messages) - 1 - asked_at) // 2]
+    rounds_before = (len(messages) - 1 - asked_at) // 2
+    (text,), tools = turn[rounds_before]
+    if rounds_before:
+        return reply(text, tools=tools, pause=SECONDS_BEFORE_A_WHOLE_REPLY)
     return reply(*re.findall(r"\S+\s*", text), tools=tools, pause=SECONDS_PER_WORD)
 
 
