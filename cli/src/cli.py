@@ -7,6 +7,7 @@ Provides commands for creating, filling, validating, and exporting crossword gri
 import json
 import math
 import sys
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -14,6 +15,7 @@ import click
 from click.core import ParameterSource
 
 from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, validate_clues
+from .core.fill_area import ALTERNATIVES, TRIES, area_fills, read_cells
 from .core.fill_check import FillCheckError
 from .core.fill_check import check as check_grid_fill
 from .core.fill_check import read_grid as read_fill_check_grid
@@ -629,6 +631,91 @@ def _execute_resume(
         click.echo(f"{'='*60}\n")
 
 
+def _new_autofill(
+    algorithm: str,
+    grid: Grid,
+    word_list: WordList,
+    pattern_matcher,
+    *,
+    timeout: int,
+    min_score: int,
+    beam_width: int,
+    progress,
+    all_valid_words: set,
+    theme_entries: Optional[dict] = None,
+    theme_words=(),
+    partial_fill: bool = False,
+    pause_controller=None,
+    state_manager=None,
+    task_id: Optional[str] = None,
+):
+    """
+    The engine ``--algorithm`` names, set to fill ``grid``: the one place a fresh ``fill`` and each fill
+    of ``fill-area`` get theirs.
+
+    ``regex`` and ``trie`` are the classic ``Autofill``, which takes its time limit here, no pattern
+    matcher and no theme entries; ``state_manager`` is its alone. The others take their limit in
+    ``fill(timeout=...)``.
+    """
+    if algorithm == "beam":
+        from .fill.beam_search_autofill import BeamSearchAutofill
+
+        return BeamSearchAutofill(
+            grid,
+            word_list,
+            pattern_matcher,
+            beam_width=beam_width,
+            min_score=min_score,
+            progress_reporter=progress,
+            theme_entries=theme_entries,
+            theme_words=theme_words,
+            partial_fill_mode=partial_fill,
+            pause_controller=pause_controller,
+            task_id=task_id,
+        )
+    if algorithm == "repair":
+        from .fill.iterative_repair import IterativeRepair
+
+        return IterativeRepair(
+            grid,
+            word_list,
+            pattern_matcher,
+            min_score=min_score,
+            progress_reporter=progress,
+            theme_entries=theme_entries,
+            theme_words=theme_words,
+            all_valid_words=all_valid_words,
+            pause_controller=pause_controller,
+        )
+    if algorithm == "hybrid":
+        from .fill.hybrid_autofill import HybridAutofill
+
+        return HybridAutofill(
+            grid,
+            word_list,
+            pattern_matcher,
+            beam_width=beam_width,
+            min_score=min_score,
+            progress_reporter=progress,
+            theme_entries=theme_entries,
+            theme_words=theme_words,
+            all_valid_words=all_valid_words,
+            pause_controller=pause_controller,
+            task_id=task_id,
+        )
+    return Autofill(
+        grid,
+        word_list,
+        None,
+        timeout,
+        min_score,
+        algorithm,
+        progress,
+        pause_controller=pause_controller,
+        state_manager=state_manager,
+    )
+
+
 @cli.command()
 @click.option(
     "--size",
@@ -1166,8 +1253,6 @@ def fill(
                 _fail_fill("Invalid theme entries: " + "; ".join(theme_errors), json_output)
 
         # Create pattern matcher based on algorithm
-        from .fill.beam_search_autofill import BeamSearchAutofill
-        from .fill.hybrid_autofill import HybridAutofill
         from .fill.iterative_repair import IterativeRepair
         from .fill.pattern_matcher import PatternMatcher
         from .fill.trie_pattern_matcher import TriePatternMatcher
@@ -1240,50 +1325,10 @@ def fill(
                 pause_controller=solver_pause_controller,
                 state_manager=state_manager,
             )
-        elif algorithm == "beam":
-            autofill = BeamSearchAutofill(
-                grid,
-                word_list,
-                pattern_matcher,
-                beam_width=beam_width,
-                min_score=min_score,
-                progress_reporter=progress,
-                theme_entries=theme_entries_dict,
-                theme_words=theme_words,
-                partial_fill_mode=partial_fill,
-                pause_controller=solver_pause_controller,
-                task_id=task_id,
-            )
-        elif algorithm == "repair":
-            autofill = IterativeRepair(
-                grid,
-                word_list,
-                pattern_matcher,
-                min_score=min_score,
-                progress_reporter=progress,
-                theme_entries=theme_entries_dict,
-                theme_words=theme_words,
-                all_valid_words=all_valid_words,
-                pause_controller=solver_pause_controller,
-            )
-        elif algorithm == "hybrid":
-            autofill = HybridAutofill(
-                grid,
-                word_list,
-                pattern_matcher,
-                beam_width=beam_width,
-                min_score=min_score,
-                progress_reporter=progress,
-                theme_entries=theme_entries_dict,
-                theme_words=theme_words,
-                all_valid_words=all_valid_words,
-                pause_controller=solver_pause_controller,
-                task_id=task_id,
-            )
         else:
-            # Default to classic Autofill for 'regex' and 'trie'
+            classic = algorithm not in ("beam", "repair", "hybrid")
             # Note: Classic autofill doesn't support theme entries
-            if theme_entries_dict:
+            if classic and theme_entries_dict:
                 warnings.append(
                     f"Theme entries are not supported for the {algorithm} algorithm "
                     "and were IGNORED. Use beam, repair, or hybrid."
@@ -1291,18 +1336,24 @@ def fill(
             # DD3: inject pause wiring only for single-attempt runs. fill_with_restarts
             # (attempts>1) calls self.fill() with no task_id, which would reach _handle_pause
             # with task_id=None → ValueError; the attempts==1 gate keeps the controller off it.
-            _pc = solver_pause_controller if attempts == 1 else None
-            _sm = state_manager if attempts == 1 else None
-            autofill = Autofill(
+            # The gate is the classic engines' alone: beam, repair and hybrid ignore --attempts.
+            wired = attempts == 1 or not classic
+            autofill = _new_autofill(
+                algorithm,
                 grid,
                 word_list,
-                None,
-                timeout,
-                min_score,
-                algorithm,
-                progress,
-                pause_controller=_pc,
-                state_manager=_sm,
+                pattern_matcher,
+                timeout=timeout,
+                min_score=min_score,
+                beam_width=beam_width,
+                progress=progress,
+                all_valid_words=all_valid_words,
+                theme_entries=theme_entries_dict,
+                theme_words=theme_words,
+                partial_fill=partial_fill,
+                pause_controller=solver_pause_controller if wired else None,
+                state_manager=state_manager if wired else None,
+                task_id=task_id,
             )
 
         # Record the wordlist paths on the solver so a paused state stores them
@@ -2561,6 +2612,155 @@ def rank_words_command(
         grid = read_fill_check_grid(grid_file)
         index = _fill_check_index(wordlists, index_dir)
         answer = ranked(grid, index, row, col, direction, limit=limit, offset=offset, drop_blocking=drop_blocking)
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps(answer))
+
+
+def _area_solver(wordlists: tuple, algorithm: str, timeout: int, min_score: int, beam_width: int):
+    """
+    The fill ``area_fills`` runs for each starting word: a whole-grid ``fill`` by the engine ``algorithm``
+    names, answering with the complete grid or ``None``.
+
+    The lists are read and their pattern matcher built at the first call and kept for the later ones:
+    that reading is most of a ``fill`` run's time with a large list, and a grid that gets no starting
+    word never pays for it. ``fill``'s pre-flight is not run: the starting words come from
+    ``rank-words --drop-blocking``, whose proof is the stronger check.
+    """
+    from .core.progress import ProgressReporter
+    from .fill.trie_pattern_matcher import TriePatternMatcher
+
+    loaded: list = []
+
+    def fill(grid: Grid) -> Optional[Grid]:
+        if not loaded:
+            word_list = WordList(_load_wordlist_words(wordlists))
+            use_trie = algorithm in ["trie", "beam", "repair", "hybrid"]  # as in fill
+            matcher = TriePatternMatcher(word_list) if use_trie else PatternMatcher(word_list)
+            loaded.append((word_list, matcher, _validation_words(word_list)))
+        word_list, matcher, valid_words = loaded[0]
+        engine = _new_autofill(
+            algorithm,
+            grid,
+            word_list,
+            matcher,
+            timeout=timeout,
+            min_score=min_score,
+            beam_width=beam_width,
+            progress=ProgressReporter(enabled=False),
+            all_valid_words=valid_words,
+        )
+        result = engine.fill(timeout=timeout) if algorithm in ("beam", "repair", "hybrid") else engine.fill()
+        return result.grid if result is not None and result.success else None
+
+    return fill
+
+
+# The shortest time limit each engine accepts for one fill (IterativeRepair.fill, HybridAutofill.fill).
+AREA_FILL_SECONDS = 10
+HYBRID_FILL_SECONDS = 30
+
+
+@cli.command("fill-area")
+@click.argument("grid_file")
+@click.option(
+    "--wordlists",
+    "-w",
+    multiple=True,
+    help="Word list file whose words may fill the grid (repeat for more; they are read together).",
+)
+@click.option(
+    "--cells",
+    required=True,
+    help='The area: a JSON list of [row, col] pairs, counted from 0, such as "[[10, 0], [10, 1]]". Its empty '
+    "cells are filled.",
+)
+@click.option("--count", type=click.IntRange(min=1), default=ALTERNATIVES, show_default=True, help="Alternatives to look for.")
+@click.option(
+    "--tries",
+    type=click.IntRange(min=1),
+    default=TRIES,
+    show_default=True,
+    help="Most starting words a fill is run from.",
+)
+@click.option(
+    "--timeout",
+    "-t",
+    type=click.IntRange(min=AREA_FILL_SECONDS),
+    default=15,
+    show_default=True,
+    help=f"Most seconds for one fill. The hybrid algorithm gets {HYBRID_FILL_SECONDS} at least, whatever is given.",
+)
+@click.option("--min-score", type=int, default=30, show_default=True, help="Minimum word quality score (1-100), as in fill.")
+@click.option(
+    "--algorithm",
+    "-a",
+    type=click.Choice(FILL_ALGORITHMS),
+    default="repair",
+    show_default=True,
+    help="Fill algorithm, as in fill.",
+)
+@click.option("--beam-width", type=int, default=5, show_default=True, help="Beam width for beam search, as in fill.")
+@click.option(
+    "--index-dir",
+    default=None,
+    help="Folder for the saved index of the lists, the one check-fill uses.",
+)
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def fill_area_command(
+    grid_file: str,
+    wordlists: tuple,
+    cells: str,
+    count: int,
+    tries: int,
+    timeout: int,
+    min_score: int,
+    algorithm: str,
+    beam_width: int,
+    index_dir: Optional[str],
+    json_output: bool,
+):
+    """
+    Fill one area of the grid a few ways, to choose from. Changes no grid and no list.
+
+    The area is the empty cells among --cells. Its entry with the most of those cells starts each
+    alternative: the entry's best-ranked words are placed one at a time, each followed by a fill of the
+    whole grid in which every letter already there is held, and only the area's letters are kept. A word
+    whose fill fails is passed over. So an alternative comes from a complete fill that exists, two
+    alternatives differ in that entry, and nothing outside the area is proposed. An entry that leaves the
+    area gets letters only inside it.
+
+    Every letter in the grid file is held, whatever its "locked" key says. The lists are read once for all
+    the fills.
+
+    One JSON object is printed: {"success": true, "refuted", "entry", "cells", "alternatives", "tried"} with
+    exit 0, or {"success": false, "code", "error"} with exit 1, the code being INVALID_GRID, INVALID_AREA,
+    INVALID_WORDLIST or NO_WORDLIST. "cells" is the area and "entry" the entry the starting words are for
+    (null when the area lies in no entry of three letters or more). Each of "alternatives" has "word" (the
+    starting word), "letters" (row, col and letter for each cell of the area) and "seconds", the time
+    since the command started when it was found. "tried" counts the fills run. "refuted": true means the
+    grid is already a dead end, which leaves no word to start from.
+
+    \b
+    Example:
+        crossword fill-area puzzle.json -w data/wordlists/comprehensive.txt --cells "[[12, 0], [12, 1], [12, 2]]"
+    """
+    started = time.perf_counter()
+    if algorithm == "hybrid":
+        timeout = max(timeout, HYBRID_FILL_SECONDS)
+    try:
+        grid = read_fill_check_grid(grid_file)
+        area = read_cells(cells)
+        index = _fill_check_index(wordlists, index_dir)
+        solver = _area_solver(wordlists, algorithm, timeout, min_score, beam_width)
+        answer = area_fills(grid, index, area, solver, count=count, tries=tries, min_score=min_score, started=started)
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)
