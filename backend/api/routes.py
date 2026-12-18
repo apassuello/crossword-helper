@@ -322,7 +322,7 @@ def _pump_stderr(process: subprocess.Popen, stderr_lines: list, task_id: str, st
             pass
 
 
-def run_cli_with_progress(task_id, cmd_args, timeout=300, temp_files=None):
+def run_cli_with_progress(task_id, cmd_args, timeout=300, temp_files=None, reword=None):
     """
     Run CLI command and send progress updates via SSE.
 
@@ -331,6 +331,8 @@ def run_cli_with_progress(task_id, cmd_args, timeout=300, temp_files=None):
         cmd_args: CLI command arguments
         timeout: Command timeout in seconds
         temp_files: List of temp file paths to clean up when done
+        reword: Applied to the message of a failed command before it is sent, for a caller whose
+            command can name in it something the browser never sent (a list's path)
     """
 
     try:
@@ -471,6 +473,8 @@ def run_cli_with_progress(task_id, cmd_args, timeout=300, temp_files=None):
                         message = parsed["error"]
                 except json.JSONDecodeError:
                     pass
+            if reword is not None:
+                message = reword(message)
             send_progress(task_id, 0, message, "error")
 
     except subprocess.TimeoutExpired:

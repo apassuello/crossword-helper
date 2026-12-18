@@ -7,10 +7,14 @@ resolver run. What the grid questions share (reading the body, list names, refus
 pinned in test_fill_check_routes.py and test_fill_check_adapter.py; the rows here are this route's own,
 and one per shared path to show that it is wired to it. The argv is fed to the real click parser in
 backend/tests/integration/test_fill_area_e2e.py.
+
+POST /api/grid/fill-area/with-progress starts the same command and answers at once with where to listen
+(``_start``, with the runner stood in). What the runner and the stream do with a real command is the e2e file's.
 """
 
 import json
 import subprocess
+import threading
 from pathlib import Path
 from unittest.mock import patch
 
@@ -19,6 +23,7 @@ import pytest
 from backend.core.cli_adapter import CLIAdapter
 
 URL = "/api/grid/fill-area"
+STREAM_URL = "/api/grid/fill-area/with-progress"
 GRID = [["A", ".", "."], [".", ".", "."], [".", ".", "."]]
 CELLS = [[0, 1], [0, 2], [1, 0]]
 ANSWER = {
@@ -57,6 +62,25 @@ def _ask(client, body, answer=ANSWER, returncode=0, raises=None):
     return resp, seen
 
 
+def _start(client, body):
+    """POST ``body`` to the streamed route with the runner stood in; return (response, what the runner was given)."""
+    import backend.api.fill_check_routes as routes
+
+    seen, ran = {}, threading.Event()
+
+    def fake(task_id, cmd_args, timeout=300, temp_files=None, reword=None):
+        seen.update(task_id=task_id, argv=list(cmd_args), timeout=timeout, temp_files=list(temp_files or []))
+        seen["reword"] = reword
+        seen["document"] = json.loads(Path(cmd_args[1]).read_text(encoding="utf-8"))
+        ran.set()
+
+    with patch.object(routes, "run_cli_with_progress", side_effect=fake):
+        resp = client.post(STREAM_URL, data=json.dumps(body), content_type="application/json")
+        if resp.status_code == 202:
+            assert ran.wait(5), "the runner was not started"
+    return resp, seen
+
+
 def _option(argv, name):
     return argv[argv.index(name) + 1]
 
@@ -78,6 +102,34 @@ def test_the_panels_minimum_score_and_algorithm_are_passed_on_when_given(client)
     resp, seen = _ask(client, {**BODY, "min_score": 50, "algorithm": "beam"})
     assert resp.status_code == 200
     assert (_option(seen["argv"], "--min-score"), _option(seen["argv"], "--algorithm")) == ("50", "beam")
+
+
+def test_the_streamed_route_starts_the_same_command_and_answers_with_where_to_listen(client):
+    from backend.api import progress_routes
+
+    body = {**BODY, "wordlists": ["core/crosswordese"], "min_score": 50, "algorithm": "beam", "locked": [[0, 0]]}
+    _, asked = _ask(client, body)
+
+    resp, seen = _start(client, body)
+
+    assert resp.status_code == 202
+    reply = resp.get_json()
+    assert set(reply) == {"task_id", "progress_url", "ceiling_seconds"}
+    assert reply["progress_url"] == f"/api/progress/{reply['task_id']}"
+    assert reply["task_id"] in progress_routes.progress_queues
+    assert seen["task_id"] == reply["task_id"]
+    # The same argv as the one-reply route but for the grid's temp file, which the runner removes at its end.
+    assert seen["argv"][:1] + seen["argv"][2:] == asked["argv"][:1] + asked["argv"][2:]
+    assert seen["document"] == {"size": 3, "grid": GRID}
+    assert seen["temp_files"] == [seen["argv"][1]]
+    assert seen["timeout"] == reply["ceiling_seconds"] == asked["timeout"]
+
+
+def test_the_streams_errors_name_a_list_as_the_browser_named_it(client):
+    _, seen = _start(client, {**BODY, "wordlists": ["core/crosswordese"]})
+    path = _option(seen["argv"], "-w")
+
+    assert seen["reword"](f"{path} is not UTF-8 text") == "core/crosswordese is not UTF-8 text"
 
 
 def test_the_algorithms_the_route_accepts_are_the_commands(client):
@@ -113,15 +165,17 @@ def test_the_command_gets_the_time_its_slowest_run_can_take(client):
     ],
     ids=str,
 )
-def test_a_field_of_the_wrong_kind_is_refused_before_the_command_runs(client, change):
-    resp, seen = _ask(client, {**BODY, **change})
+@pytest.mark.parametrize("post", [_ask, _start], ids=["one reply", "streamed"])
+def test_a_field_of_the_wrong_kind_is_refused_before_the_command_runs(client, change, post):
+    resp, seen = post(client, {**BODY, **change})
     assert resp.status_code == 400
     assert resp.get_json()["error"]["code"] == "INVALID_REQUEST"
     assert seen == {}
 
 
-def test_an_unknown_list_is_refused_by_name(client):
-    resp, seen = _ask(client, {**BODY, "wordlists": ["no-such-list"]})
+@pytest.mark.parametrize("post", [_ask, _start], ids=["one reply", "streamed"])
+def test_an_unknown_list_is_refused_by_name(client, post):
+    resp, seen = post(client, {**BODY, "wordlists": ["no-such-list"]})
     assert resp.status_code == 400
     assert resp.get_json()["error"]["code"] == "UNKNOWN_WORDLIST"
     assert seen == {}
