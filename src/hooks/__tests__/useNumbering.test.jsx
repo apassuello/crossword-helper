@@ -576,3 +576,63 @@ describe('useNumbering counts', () => {
     expect(result.current.counts).toBeNull();
   });
 });
+
+// The rail keeps the last counts on screen; `countsOutdated` says they are not for the pattern
+// on screen (found by the buildbox reader on !41: a failed validation left them looking current).
+describe('useNumbering countsOutdated', () => {
+  const ANSWER = { warnings: [], suggestions: [], word_count: 10, three_letter_word_count: 0, limits: null };
+  const BLOCKED_5 = ['..#..', '.....', '.....', '.....', '..#..'];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  const start = async () => {
+    vi.spyOn(api, 'numberGrid').mockResolvedValue({ numbering: {} });
+    const validateGrid = vi.spyOn(api, 'validateGrid').mockResolvedValue(ANSWER);
+    const base = { gridSize: 5, setGrid: vi.fn(), pushToast: vi.fn() };
+    const hook = renderHook((props) => useNumbering(props), { initialProps: { ...base, grid: gridFromRows(WHITE_5) } });
+    expect(hook.result.current.countsOutdated).toBe(false); // no counts yet: nothing to be out of date
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(150);
+    });
+    expect(hook.result.current.countsOutdated).toBe(false);
+    return { ...hook, base, validateGrid };
+  };
+
+  it('a change of pattern outdates the counts until the answer for it is in', async () => {
+    const { result, rerender, base } = await start();
+
+    rerender({ ...base, grid: gridFromRows(BLOCKED_5) });
+    expect(result.current.counts.words).toBe(10);
+    expect(result.current.countsOutdated).toBe(true);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(150);
+    });
+    expect(result.current.countsOutdated).toBe(false);
+  });
+
+  it('a letter typed outdates nothing', async () => {
+    const { result, rerender, base } = await start();
+    rerender({ ...base, grid: gridFromRows(['A....', '.....', '.....', '.....', '.....']) });
+    expect(result.current.countsOutdated).toBe(false);
+  });
+
+  it('a validation that fails leaves the old counts marked outdated', async () => {
+    const { result, rerender, base, validateGrid } = await start();
+    validateGrid.mockRejectedValue(new Error('down'));
+
+    rerender({ ...base, grid: gridFromRows(BLOCKED_5) });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(150);
+    });
+    expect(result.current.counts.words).toBe(10);
+    expect(result.current.countsOutdated).toBe(true);
+  });
+});

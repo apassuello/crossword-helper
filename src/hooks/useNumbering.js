@@ -133,6 +133,9 @@ const DEBOUNCE_MS = 150;
  * word counts as the CLI counts them, with the limits of its size (plan of 2026-12-18, item A,
  * docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md). `counts` carries the `size`
  * it was asked for, and stays until the next answer: a reader shows it only for that size.
+ * `countsOutdated` is true while `counts` is for another pattern than the one on screen: from a
+ * structural edit until its answer is in, and for as long as that answer fails or is not asked
+ * (muted). The rail greys the figures then, so an old count never passes for a current one.
  *
  * `enabled` (default `true`) mutes the entire effect — no optimistic paint, no
  * API calls — while `false` (Task 11C: paused during a running/submitting
@@ -145,13 +148,15 @@ const DEBOUNCE_MS = 150;
  * @param {{grid: object[][]|null, gridSize: number, setGrid: (g: object[][] | ((prev: object[][]) => object[][])) => void, pushToast: (t: {kind: string, message: string}) => void, enabled?: boolean}} params
  * @returns {{numbering: Record<string, number>, violations: string[], unverified: boolean, invalidate: () => void,
  *   counts: {size: number, words: number, threeLetter: number|null,
- *     limits: {words: number|null, black: number|null, threeLetter: number|null}|null}|null}}
+ *     limits: {words: number|null, black: number|null, threeLetter: number|null}|null}|null,
+ *   countsOutdated: boolean}}
  */
 export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = true }) {
   const [numbering, setNumbering] = useState({});
   const [violations, setViolations] = useState([]);
   const [unverified, setUnverified] = useState(false);
   const [counts, setCounts] = useState(null);
+  const [countsSig, setCountsSig] = useState(null); // the structural signature `counts` answers
 
   // Latest grid, read at resolution time so a mid-flight letter edit survives.
   const gridRef = useRef(grid);
@@ -224,6 +229,7 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
                 threeLetter: limits.three_letter_words ?? null,
               },
             });
+            setCountsSig(sig);
           }
         },
         () => {
@@ -247,7 +253,7 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
     ++tokenRef.current;
   }, []);
 
-  return { numbering, violations, unverified, invalidate, counts };
+  return { numbering, violations, unverified, invalidate, counts, countsOutdated: counts !== null && countsSig !== sig };
 }
 
 export default useNumbering;

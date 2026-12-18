@@ -308,7 +308,7 @@ function App() {
   // violations against a grid that's deliberately incomplete mid-run. Flipping
   // back to enabled on completion re-fires against the grid as it stands then
   // (useNumbering's own [sig, enabled] dep array handles the catch-up).
-  const { violations, unverified, invalidate, counts: validatedCounts } = useNumbering({
+  const { violations, unverified, invalidate, counts: validatedCounts, countsOutdated } = useNumbering({
     grid,
     gridSize,
     setGrid,
@@ -998,6 +998,7 @@ function App() {
   // renders zeros, not a crash. The word counts and the limits are the validation answer's (plan
   // of 2026-12-18, item A): one count, the CLI's, of entries of three letters or more. They are
   // shown only for the size they were asked for, and until they are in the words show a dash.
+  // After a change of pattern the last counts stay, greyed (`outdated`), until the recount is in.
   const gridStats = grid ? calculateGridStats(grid) : null;
   const sizeCounts = validatedCounts && validatedCounts.size === gridSize ? validatedCounts : null;
   const railStats = gridStats
@@ -1009,6 +1010,7 @@ function App() {
         words: sizeCounts ? sizeCounts.words : null,
         threeLetter: sizeCounts ? sizeCounts.threeLetter : null,
         limits: sizeCounts ? sizeCounts.limits : null,
+        outdated: Boolean(sizeCounts) && countsOutdated,
       }
     : { total: 0, black: 0, blackPct: 0, fillPct: 0, words: 0 };
 
