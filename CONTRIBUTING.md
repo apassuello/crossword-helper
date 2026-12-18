@@ -415,6 +415,10 @@ thing under test.
   pre-check, not the gate: the unit tests in parallel (`pytest -n auto --dist loadgroup
   backend/tests/unit cli/tests/unit`) and, when frontend files changed, `npx vitest run`.
   Run `pytest` and `npm run build` yourself when the change reaches past the unit tests.
+- The pre-push hook runs the first `pytest` on the shell's `PATH`, which need not be the project's `venv`.
+  A test that depends on a package's version opens with `pytest.importorskip("<package>", minversion=...)`,
+  as `backend/tests/unit/test_assistant_turn.py` does, or a push fails on a machine whose other
+  Python holds an older one.
 - CI is the gate. It runs only on pushes to `main`/`develop` and on pull requests
   (`.github/workflows/test.yml`'s `on:` block): the full default suite, the slow suite, vitest
   and the build. A feature branch is fully checked once its PR is open, not when it is pushed.

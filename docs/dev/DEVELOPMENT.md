@@ -203,12 +203,19 @@ claims that those exact files exist.
 
 ## Working with Wordlists
 
-**[SPEC]** Wordlist files are one word per line, uppercase, no header, no score column —
-verified against `data/wordlists/comprehensive.txt`. This differs from an older draft of this
-document, which described a tab-separated `WORD  SCORE  SOURCE` format that does not match any
-wordlist file actually in the repo. The scored variant that does exist,
-`raw/comprehensive_scored.txt`, uses `WORD;SCORE` (semicolon-delimited), documented in its own
-header comment.
+**[SPEC]** A word list holds one entry per line, with or without a score. The shipped default,
+`comprehensive.txt`, and the shipped lists in `core/`, `custom/` and `themed/` hold words alone. The third-party
+lists `external/broda.owl` (`entry,score`), `external/crossword_nexus.dict` and
+`external/spreadthewordlist_caps.dict` (`entry;score`), and `raw/comprehensive_scored.txt`
+(`WORD;SCORE`), carry scores.
+
+**[SPEC]** A score in the file wins. A word without one gets a score computed from its letters
+(`WordList._score_word` in `cli/src/fill/word_list.py`), which says nothing about how good or how
+familiar the word is: HAPPY scores low for its repeated P. So the same minimum score means
+something different in each list, and a value tried with one list does not carry over to another.
+
+**[SPEC]** The app lists and finds `.txt` files only, and its panel skips `raw/`, `external/` and `archive/`. An
+`.owl` or `.dict` list is read by the CLI by path (`-w`), or used in the app as a `.txt` copy.
 
 ```bash
 # Add a wordlist: drop a .txt file (one word per line, uppercase) into data/wordlists/
