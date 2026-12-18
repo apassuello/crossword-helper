@@ -140,9 +140,10 @@ was sent when returning the modified grid.
 
 **[SPEC]**
 Long-running operations follow a start/stream split:
-1. `POST` the operation's `/with-progress` variant (e.g. `/fill/with-progress`,
-   `/pattern/with-progress`) → `202 {"task_id": "...", "progress_url": "/api/progress/<id>"}`
-   (`/fill/with-progress` also returns `"ceiling_seconds"`: request `timeout` + the CLI startup budget)
+1. `POST` the operation's `/with-progress` variant (`/fill/with-progress`,
+   `/pattern/with-progress`, `/grid/fill-area/with-progress`) → `202 {"task_id": "...", "progress_url": "/api/progress/<id>"}`
+   (`/fill/with-progress` also returns `"ceiling_seconds"`: request `timeout` + the CLI startup budget;
+   `/grid/fill-area/with-progress` returns it too, the longest the command may run)
 2. `GET /progress/<task_id>` → SSE stream. Each event: `data: {"progress": 0-100, "message":
    "...", "status": "running"|"complete"|"error", "data": {...}}`. The stream closes itself on
    `complete`, `error`, or `paused`; a `: heartbeat` comment keeps idle connections alive.
@@ -265,6 +266,12 @@ status codes and bodies are defined by `openapi.yaml`'s `/grid/rank-words` entry
 starting from another of the best-ranked words of the area's entry and kept only where a fill of the whole grid
 followed, with every letter of the grid held. Only the area's letters come back, and nothing is written. The
 reply status codes and bodies are defined by `openapi.yaml`'s `/grid/fill-area` entry.
+
+**[SPEC]**
+`POST /grid/fill-area/with-progress` takes the same body and replies `202` with a task id; the editor uses this one.
+On the task's stream each alternative is a `running` event with `data: {"alternative": {...}}`, sent as soon as it is
+found; `complete` carries the answer of `/grid/fill-area`, and `error` the command's own sentence, without its code.
+`POST /fill/cancel/<task_id>` ends the fill.
 
 ---
 
