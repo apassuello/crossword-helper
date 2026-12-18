@@ -14,6 +14,7 @@ from werkzeug.serving import make_server
 
 from backend.app import create_app
 from backend.assistant import loop
+from backend.assistant.tools import NOTES
 from backend.tests.assistant_stand_in import HOLD, StandIn, reply
 
 # An older SDK words its errors and replies otherwise; the version is that of requirements-assistant.txt.
@@ -113,6 +114,47 @@ def test_what_the_model_is_sent(client, model):
     message, data = asked["content"]
     assert message["text"] == "What pairs with this?"
     assert json.loads(data["text"][data["text"].index("{") :]) == {"size": 15, "theme": THEME}
+
+
+def _asked(stand_in):
+    """The texts of the one message a turn sent, the size and set left off its end."""
+    (sent,) = stand_in.requests
+    (asked,) = sent["messages"]
+    *texts, data = [block["text"] for block in asked["content"]]
+    assert json.loads(data[data.index("{") :]) == {"size": 15, "theme": THEME}
+    return texts
+
+
+@pytest.mark.parametrize("command", ["expand", "repair", "check", "prune"])
+def test_a_command_puts_its_text_before_the_message(client, model, command):
+    """Section 4.6: the backend holds the command's text, and each sends the model to the note of its name."""
+    stand_in = model(lambda body: reply("Hi"))
+    done = _events(client.post(URL, json={**BODY, "command": command, "message": "rivers"}))[-1]
+
+    text, message = _asked(stand_in)
+    assert message == "rivers"
+    assert command in NOTES
+    assert f"note {command}" in text
+    assert [block["text"] for block in done["conversation"][0]["content"][:2]] == [text, "rivers"]
+
+
+def test_the_commands_do_not_share_a_text(client, model):
+    texts = set()
+    for command in ["expand", "repair", "check", "prune"]:
+        stand_in = model(lambda body: reply("Hi"))
+        _events(client.post(URL, json={**BODY, "command": command, "message": "rivers"}))
+        texts.add(_asked(stand_in)[0])
+    assert len(texts) == 4
+
+
+@pytest.mark.parametrize("message", [{}, {"message": ""}, {"message": "  "}])
+def test_a_command_that_needs_only_the_set_goes_without_a_message(client, model, message):
+    stand_in = model(lambda body: reply("Hi"))
+    body = {name: value for name, value in BODY.items() if name != "message"}
+    _events(client.post(URL, json={**body, "command": "check", **message}))
+
+    (text,) = _asked(stand_in)
+    assert "note check" in text
 
 
 def test_the_next_turn_sends_the_conversation_back_unchanged(client, model):
