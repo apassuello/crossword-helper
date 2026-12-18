@@ -662,6 +662,57 @@ def _assert_other_rules_hold(grid):
     assert GridValidator.validate_structural(grid) == (True, [])
 
 
+class TestLimitCounts:
+    """``GridValidator.limit_counts(grid)``: the three counts the limits are about, for the grid's own
+    figures beside its limits (plan of 2026-12-18, item A). Words are entries of three letters or more."""
+
+    def test_the_three_counts_of_a_grid(self):
+        assert GridValidator.limit_counts(_grid_from_rows(OVER_BLACK_15)) == {
+            "words": 68,
+            "black_squares": 40,
+            "three_letter_words": 19,
+        }
+        assert GridValidator.limit_counts(_grid_from_rows(MANY_THREES_15)) == {
+            "words": 68,
+            "black_squares": 38,
+            "three_letter_words": 31,
+        }
+
+    def test_a_run_of_two_letters_is_not_a_word(self):
+        # Row 0 has a two-letter run; the three columns under it are the only words.
+        grid = _grid_from_rows(["..#", "...", "..."], validate_size=False)
+        assert GridValidator.limit_counts(grid) == {"words": 4, "black_squares": 1, "three_letter_words": 4}
+
+    def test_the_stats_carry_the_three_letter_count(self):
+        assert GridValidator.get_grid_stats(_grid_from_rows(OVER_BLACK_15))["three_letter_word_count"] == 19
+
+    def test_validate_prints_the_three_letter_count_and_the_limits_of_the_size(self, tmp_path):
+        path = tmp_path / "grid.json"
+        path.write_text(json.dumps({"size": 15, "grid": [list(line) for line in OVER_BLACK_15]}))
+
+        result = CliRunner().invoke(cli_module.cli, ["validate", str(path)])
+
+        assert "Three-letter words: 19" in result.output
+        assert "Usual maximums for 15x15: 78 words, 38 black squares, 20 three-letter words" in result.output
+
+    def test_validate_prints_only_the_limits_a_size_has(self, tmp_path):
+        path = tmp_path / "grid.json"
+        path.write_text(json.dumps({"size": 11, "grid": [list(line) for line in CLEAN_11]}))
+
+        result = CliRunner().invoke(cli_module.cli, ["validate", str(path)])
+
+        assert "Usual maximums for 11x11: 20 black squares\n" in result.output
+
+    def test_validate_prints_no_limits_for_a_size_with_none(self, tmp_path):
+        path = tmp_path / "grid.json"
+        path.write_text(json.dumps({"size": 13, "grid": [list(line) for line in BIG_13]}))
+
+        result = CliRunner().invoke(cli_module.cli, ["validate", str(path), "--allow-nonstandard"])
+
+        assert "Three-letter words:" in result.output
+        assert "Usual maximums" not in result.output
+
+
 class TestLimitWarnings:
     """Decision 17: ``GridValidator.limit_warnings(grid)`` returns the lines of Decision 16."""
 

@@ -147,6 +147,8 @@ Size: 11×11
 Black squares: N (X.X%)
 White squares: N
 Word count: N (N across, N down)
+Three-letter words: N
+Usual maximums for 11x11: 20 black squares
 
 Symmetric: ✓ Yes
 Connected: ✓ Yes
@@ -156,6 +158,10 @@ Connected: ✓ Yes
 ✓ Meets NYT standards
 ============================================================
 ```
+
+A word is an entry of three letters or more. The "Usual maximums" line names the limits the grid's size has
+(`cli/src/core/profile.py`): for 15x15 it reads `78 words, 38 black squares, 20 three-letter words`. A size
+with no limits (not 11, 15 or 21) has no such line. Going over one is a warning line, never an error.
 
 **[SPEC] Exit codes** — verified against `cli.py`: `sys.exit(0 if is_valid else 1)`. `0` = valid, `1` = invalid or load error. Along with `fill` (see its **Exit codes** table below), this is one of only two commands in this reference with a confirmed exit-code contract; do not assume one for the others.
 
@@ -1176,7 +1182,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
-- **3.6.0** — `check-fill` also answers with `counts`, the words still possible for each open entry after its crossings, and `tightest`, the entry with the fewest.
+- **3.6.0** — `check-fill` also answers with `counts`, the words still possible for each open entry after its crossings, and `tightest`, the entry with the fewest. `validate` prints the three-letter word count and the limits of the grid's size.
 - **3.5.0** — Added `rank-words`: the words still possible for one entry, ordered by score in steps of ten and then by the room they leave the crossing entries, in pages; `--drop-blocking` leaves out the words no fill could follow. It reads the saved index of `check-fill`.
 - **3.4.0** — Added `check-fill`: a proof, on the grid as it stands, that no fill exists from the given lists, naming the first entry left without a word; `--take-back` also names the placed words whose removal alone would free the grid. Its lists' prepared index is saved in `--index-dir` / `$CROSSWORD_INDEX_DIR`.
 - **3.3.3** — `stuck_cells` on `--resume` names the locked letters of an entry `repair` reports as `invalid_word`; it used to be `[]`. `fill --resume` of a full grid goes on repairing an invalid or repeated word, or reports it, where it used to report success. `--cleanup` clears the copy of a repeated word that the fill placed, and no longer reports success while an invalid or repeated word remains.

@@ -21,6 +21,7 @@ from .core.fill_index import saved_index
 from .core.grid import Grid
 from .core.grid_file import NO_THEME, GridFileError, read_grid_document, write_grid_document
 from .core.numbering import GridNumbering
+from .core.profile import limits_summary
 from .core.rank_words import PAGE, ranked
 from .core.theme_find import ThemeFindError
 from .core.theme_find import find as find_theme_entries
@@ -691,6 +692,10 @@ def validate(grid_file: str, allow_nonstandard: bool):
     click.echo(f"Black squares: {stats['black_squares']} ({stats['black_square_percentage']:.1f}%)")
     click.echo(f"White squares: {stats['white_squares']}")
     click.echo(f"Word count: {stats['word_count']} ({stats['across_word_count']} across, {stats['down_word_count']} down)")
+    click.echo(f"Three-letter words: {stats['three_letter_word_count']}")
+    summary = limits_summary(stats["size"])
+    if summary:
+        click.echo(summary)
 
     click.echo(f"\nSymmetric: {'✓ Yes' if stats['is_symmetric'] else '✗ No'}")
     click.echo(f"Connected: {'✓ Yes' if stats['is_connected'] else '✗ No'}")

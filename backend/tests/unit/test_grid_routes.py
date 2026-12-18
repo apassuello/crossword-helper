@@ -176,6 +176,26 @@ class TestValidateGridLimits:
         assert data["word_count"] == 68  # 68 words was "Low word count" (below 72) to the old check
         assert data["suggestions"] == []
 
+    def test_the_three_letter_count_comes_with_the_other_two(self, client):
+        data = _validate(client, _cli_cells(OVER_BLACK_15), 15)
+
+        assert (data["word_count"], data["black_square_count"], data["three_letter_word_count"]) == (68, 40, 19)
+
+    def test_the_counts_of_a_grid_the_cli_reads_are_the_clis(self, client, monkeypatch):
+        """Plan of 2026-12-18, item A: one count, the CLI's (``GridValidator.limit_counts``), in place of
+        the backend's own. The backend's counter is made to answer 999 and must not be heard."""
+        from backend.core.black_square_suggester import BlackSquareSuggester
+
+        monkeypatch.setattr(BlackSquareSuggester, "_count_words", lambda self, grid: 999)
+
+        assert _validate(client, _cli_cells(OVER_BLACK_15), 15)["word_count"] == 68
+
+    def test_cells_the_cli_cannot_read_get_no_three_letter_count(self, client):
+        data = _validate(client, _dict_cells(OVER_BLACK_15), 15)
+
+        assert (data["word_count"], data["black_square_count"]) == (68, 40)
+        assert data["three_letter_word_count"] is None
+
     def test_15x15_limits_replace_word_count_range(self, client):
         data = _validate(client, _cli_cells(OVER_BLACK_15), 15)
 

@@ -3060,6 +3060,13 @@ components:
           type: boolean
         word_count:
           type: integer
+          description: Entries of three letters or more, as the CLI counts them
+        three_letter_word_count:
+          type: integer
+          nullable: true
+          description: |
+            Entries of exactly three letters. Null when the cells are not the
+            CLI's strings, so its reader could not count them.
         black_square_count:
           type: integer
         black_square_percentage:

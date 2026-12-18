@@ -11,7 +11,7 @@ three-letter words, from ``profile.py``) is a warning line, see ``GridValidator.
 (Decision 17, milestone-1 spec, section 5).
 """
 
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
 from .grid import Grid
 from .profile import limit_lines, limits_for
@@ -58,13 +58,25 @@ class GridValidator:
         Words are the slots of ``Grid.get_word_slots()``, three-letter words those of length 3,
         black squares ``Grid.get_black_squares()``. A size with no set gives no line.
         """
+        counts = GridValidator.limit_counts(grid)
+        return limit_lines(grid.size, counts["words"], counts["black_squares"], counts["three_letter_words"])
+
+    @staticmethod
+    def limit_counts(grid: Grid) -> Dict[str, int]:
+        """
+        The three counts the limits of a size are about (Decision 15, milestone-1 spec, section 5),
+        whatever the size: ``words``, ``black_squares`` and ``three_letter_words``.
+
+        Words are the slots of ``Grid.get_word_slots()``, so entries of three letters or more: a
+        shorter run is an error ``validate_structural`` reports, not a word. This is the one count
+        the CLI's report, the backend's grid check and the editor's figures share.
+        """
         slots = grid.get_word_slots()
-        return limit_lines(
-            grid.size,
-            len(slots),
-            len(grid.get_black_squares()),
-            sum(1 for s in slots if s["length"] == 3),
-        )
+        return {
+            "words": len(slots),
+            "black_squares": len(grid.get_black_squares()),
+            "three_letter_words": sum(1 for s in slots if s["length"] == 3),
+        }
 
     @staticmethod
     def _check_connectivity(grid: Grid) -> bool:
@@ -198,6 +210,7 @@ class GridValidator:
             "white_squares": white_squares,
             "black_square_percentage": GridValidator._get_black_square_percentage(grid),
             "word_count": len(word_slots),
+            "three_letter_word_count": sum(1 for s in word_slots if s["length"] == 3),
             "across_word_count": len(across_words),
             "down_word_count": len(down_words),
             "is_symmetric": grid.check_symmetry(),

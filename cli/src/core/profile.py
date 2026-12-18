@@ -34,6 +34,27 @@ def limits_for(size: int) -> Optional[SizeLimits]:
     return _LIMITS.get(size)
 
 
+def limits_summary(size: int) -> Optional[str]:
+    """
+    One line naming the limits ``size`` has, for a report that shows a grid's counts: "Usual maximums
+    for 15x15: 78 words, 38 black squares, 20 three-letter words". A limit that is "none" is left out,
+    and a size with no set, or with none of the three, gives ``None``.
+    """
+    limits = limits_for(size)
+    if limits is None:
+        return None
+    parts = [
+        f"{number} {name}"
+        for number, name in (
+            (limits.word_ceiling, "words"),
+            (limits.black_limit, "black squares"),
+            (limits.three_letter_words, "three-letter words"),
+        )
+        if number is not None
+    ]
+    return f"Usual maximums for {size}x{size}: {', '.join(parts)}" if parts else None
+
+
 def limit_lines(size: int, words: int, black_squares: int, three_letter_words: int) -> List[str]:
     """
     Decision 16 (milestone-1 spec, section 5): the warning lines for counts above the limits of ``size``.
