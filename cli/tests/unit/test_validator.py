@@ -679,7 +679,7 @@ class TestLimitCounts:
         }
 
     def test_a_run_of_two_letters_is_not_a_word(self):
-        # Row 0 has a two-letter run; the three columns under it are the only words.
+        # Row 0 and column 2 each hold a two-letter run. The words are rows 1 and 2 and columns 0 and 1.
         grid = _grid_from_rows(["..#", "...", "..."], validate_size=False)
         assert GridValidator.limit_counts(grid) == {"words": 4, "black_squares": 1, "three_letter_words": 4}
 
