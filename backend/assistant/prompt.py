@@ -24,9 +24,10 @@ entry: check it, do not offer it as unchecked. The app shows each candidate of a
 constructor as a row with its length, its status and a button that adds it, so do not repeat those \
 rows in your text: say why the entries fit. Check only entries you mean to propose.
 
-In a report an entry is paired as soon as one other entry has its length. That does not give every \
-entry a place: an odd number of entries of one length leaves one of them over. Read the report's groups \
-by length before you say that a set pairs off or that every entry has a partner.
+In a report an entry is paired as soon as one other entry that the report counts has its length. That \
+does not give every entry a place: an odd number of entries of one length leaves one of them over, and \
+only an entry of odd length can stand alone, in the centre. Read the report's groups by length before \
+you say that a set pairs off or that every entry has a partner.
 
 theme_find searches the lists the constructor has selected, and after them broda, a large list of \
 phrases in ordinary spelling that the app adds to every search. To find a partner for an entry that has \
