@@ -26,7 +26,12 @@
  * `status` is one of:
  *   'off'        not asked: switched off, an autofill is running, or there is no grid
  *   'waiting'    the grid changed and no answer for it is in yet
- *   'clear'      no dead end found; this never means the grid can be filled
+ *   'clear'      no dead end found; this never means the grid can be filled. `counts` then
+ *                holds, for each open entry, the words it has left after its crossings, and
+ *                `tightest` the entry with the fewest (plan of 2026-12-18, item A,
+ *                docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md). Both come
+ *                in the same answer and leave the screen with it. In every other status
+ *                `counts` is empty and `tightest` is null.
  *   'dead'       no fill exists; `entry` is the entry to show, `deadCells` its cells and
  *                `takeBack` the words to take back, empty until they are in
  *   'unchecked'  an error, or no answer within five seconds
@@ -45,12 +50,14 @@ export const FILL_CHECK_LIMIT_MS = 5000;
 
 const NO_CELLS = new Set();
 const NO_WORDS = [];
+const NO_COUNTS = [];
 
 /**
  * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], enabled?: boolean}} params
- * @returns {{status: string, entry: object|null, deadCells: Set<string>, takeBack: object[]}}
+ * @returns {{status: string, entry: object|null, deadCells: Set<string>, takeBack: object[],
+ *   counts: {row: number, col: number, direction: string, count: number}[], tightest: object|null}}
  *   `deadCells` holds "row-col" keys, the form CrosswordGrid uses; `takeBack` holds entries of
- *   the same form as `entry`.
+ *   the same form as `entry`; `tightest` is one item of `counts`.
  */
 export function useFillCheck({ grid, gridSize, wordlists, enabled = true }) {
   const [answer, setAnswer] = useState(null); // { sig, status, entry, takeBack? } | null
@@ -103,7 +110,13 @@ export function useFillCheck({ grid, gridSize, wordlists, enabled = true }) {
               () => {} // the dead end stays as shown, with no word named
             );
           } else {
-            setAnswer({ sig, status: 'clear', entry: null });
+            setAnswer({
+              sig,
+              status: 'clear',
+              entry: null,
+              counts: Array.isArray(resp.counts) ? resp.counts : NO_COUNTS,
+              tightest: resp.tightest || null,
+            });
           }
         },
         () => {
@@ -129,7 +142,14 @@ export function useFillCheck({ grid, gridSize, wordlists, enabled = true }) {
 
   let status = 'off';
   if (sig !== null) status = current ? current.status : 'waiting';
-  return { status, entry, deadCells, takeBack: (current && current.takeBack) || NO_WORDS };
+  return {
+    status,
+    entry,
+    deadCells,
+    takeBack: (current && current.takeBack) || NO_WORDS,
+    counts: (current && current.counts) || NO_COUNTS,
+    tightest: (current && current.tightest) || null,
+  };
 }
 
 export default useFillCheck;

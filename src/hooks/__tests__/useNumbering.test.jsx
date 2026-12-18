@@ -524,3 +524,55 @@ describe('useNumbering grid writes do not discard a pending update', () => {
     expect(out.hook.numbering).toEqual({ '0,0': 42 });
   });
 });
+
+// Plan of 2026-12-18, item A: the validation answer's counts and limits, for the rail.
+describe('useNumbering counts', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  const run = async (answer, gridSize = 5) => {
+    vi.spyOn(api, 'numberGrid').mockResolvedValue({ numbering: {} });
+    vi.spyOn(api, 'validateGrid').mockResolvedValue(answer);
+    const hook = renderHook((props) => useNumbering(props), {
+      initialProps: { grid: gridFromRows(WHITE_5), gridSize, setGrid: vi.fn(), pushToast: vi.fn() },
+    });
+    expect(hook.result.current.counts).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(150);
+    });
+    return hook;
+  };
+
+  it('gives the counts with the size they are for and the limits under the rail\'s names', async () => {
+    const { result } = await run({
+      warnings: [],
+      suggestions: [],
+      word_count: 76,
+      three_letter_word_count: 18,
+      black_square_count: 36,
+      limits: { word_ceiling: 78, black_limit: 38, three_letter_words: 20 },
+    });
+    expect(result.current.counts).toEqual({
+      size: 5,
+      words: 76,
+      threeLetter: 18,
+      limits: { words: 78, black: 38, threeLetter: 20 },
+    });
+  });
+
+  it('a size with no limits has limits null, and a missing three-letter count is null', async () => {
+    const { result } = await run({ warnings: [], suggestions: [], word_count: 10, limits: null });
+    expect(result.current.counts).toEqual({ size: 5, words: 10, threeLetter: null, limits: null });
+  });
+
+  it('an answer with no word count gives no counts', async () => {
+    const { result } = await run({ warnings: [], suggestions: [] });
+    expect(result.current.counts).toBeNull();
+  });
+});
