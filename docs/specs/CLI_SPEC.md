@@ -812,8 +812,8 @@ as by `check-fill`. With or without `--json-output` it prints the same single JS
 - **As they come.** With `--json-output` each alternative is also written to stderr as soon as it is found, before
   the next fill is run, as one progress event: `status` `running`, `data` `{"alternative": {...}}`, the object
   `alternatives` will hold. `progress` counts alternatives; it says nothing about the time left.
-- **Time.** The lists are read once for all the fills, at the first one. A grid that gets no starting word
-  never reads them.
+- **Time.** The lists are read for the index when no current one is saved, and once more for all the fills, at the
+  first one. With no starting word there is no second reading.
 
 | Outcome | Exit | Output |
 |---|---|---|

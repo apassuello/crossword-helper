@@ -22,8 +22,9 @@ context is needed. `[?]` blocks are unverified — do not treat them as fact.
 **[NOTE]**
 The backend is a thin Flask wrapper around the CLI tool (`cli/src/`). A route reaches the CLI in
 one of three ways. Most call `CLIAdapter`, which shells out to the CLI via `subprocess`.
-`/fill/with-progress` and `/pattern/with-progress` shell out themselves, through
-`run_cli_with_progress` in `backend/api/routes.py`, not through the adapter. The rest do their
+`/fill/with-progress`, `/pattern/with-progress` and `/grid/fill-area/with-progress` shell out
+themselves, through `run_cli_with_progress` in `backend/api/routes.py`, not through the adapter
+(the last takes its argv from the adapter's `fill_area_argv`). The rest do their
 work in the Flask process: `/grid/verify-words`, `/grid/clean` and `/wordlists/*` against the
 wordlist files on disk; `/theme/*`, `/grid/suggest-black-square`, `/grid/apply-black-squares`,
 `/grid/validate` and the edit merge in `/fill/resume` with code in `backend/core/` or the CLI's

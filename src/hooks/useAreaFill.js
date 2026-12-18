@@ -19,7 +19,8 @@
  *   - Each run holds a token; an event or a reply whose token is no longer the newest is dropped,
  *     and a task whose id arrives after its run was left is cancelled then.
  *
- * Cancel ends the command and keeps the alternatives already shown; Discard drops them.
+ * Cancel ends the command and keeps the alternatives already shown, or goes back to 'idle' with none:
+ * 'done' with none means the search ran to its end. Discard drops them.
  *
  * `status` is one of:
  *   'idle'     nothing asked, or what was asked is discarded
@@ -135,7 +136,10 @@ export function useAreaFill({ grid, gridSize, enabled = true }) {
 
   const cancel = useCallback(() => {
     leave(true);
-    setRun((prev) => (prev && prev.status === 'running' ? { ...prev, status: 'done' } : prev));
+    setRun((prev) => {
+      if (!prev || prev.status !== 'running') return prev;
+      return prev.alternatives.length > 0 ? { ...prev, status: 'done' } : null;
+    });
   }, [leave]);
 
   const discard = useCallback(() => {
