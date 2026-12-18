@@ -122,8 +122,8 @@ describe('the counts on the grid in the App', () => {
 
   it('the rail shows the counts of the validation answer beside the limits of the size', async () => {
     const { container } = await setup();
-    await waitFor(() => expect(railStat(container, 'Words').lastChild.textContent).toBe('30 / 78'));
-    expect(railStat(container, 'Black').lastChild.textContent).toBe('0 / 38');
-    expect(railStat(container, '3-letter').lastChild.textContent).toBe('0 / 20');
+    await waitFor(() => expect(railStat(container, 'Words').lastChild.textContent).toBe('30/78'));
+    expect(railStat(container, 'Black').lastChild.textContent).toBe('0/38');
+    expect(railStat(container, '3-letter').lastChild.textContent).toBe('0/20');
   });
 });

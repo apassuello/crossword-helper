@@ -68,12 +68,14 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-tool-btn-small.on::before { display: none; }
 .xw-toolrail-bottom { margin-top: auto; padding-top: 10px; }
 .xw-rail-section-label { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; color: var(--ink-4); padding: 0 8px 4px; text-transform: uppercase; font-family: var(--font-mono); }
-.xw-rail-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 8px; font-size: 10.5px; color: var(--ink-3); }
+.xw-rail-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 3px; padding: 3px 8px; font-size: 10.5px; color: var(--ink-3); }
 .xw-rail-stat-val { font-family: var(--font-mono); font-size: 10px; color: var(--ink); }
 .xw-rail-stat-val em { font-style: normal; color: var(--ink-4); padding: 0 3px; }
+.xw-rail-stat-val em.xw-rail-slash { padding: 0; }
 .xw-rail-stat-over { color: var(--warn); font-weight: 700; }
-.xw-rail-tightest { display: block; width: 100%; padding: 3px 8px; text-align: left; font-family: var(--font-mono); font-size: 10px; line-height: 1.4; color: var(--ink); border-radius: 3px; }
+.xw-rail-tightest { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 3px 8px; text-align: left; font-family: var(--font-mono); font-size: 10px; line-height: 1.5; color: var(--ink); border-radius: 3px; }
 .xw-rail-tightest:hover { background: var(--card); color: var(--accent); }
+.xw-rail-tightest-words { color: var(--ink-3); }
 
 /* Canvas */
 .xw-canvas { display: flex; flex-direction: column; align-items: center; padding: 24px 24px 40px; background: radial-gradient(1200px 600px at 50% -200px, var(--paper-2), transparent), var(--paper); overflow: auto; position: relative; }
@@ -90,7 +92,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-grid-focus:focus { box-shadow: 0 0 0 2px var(--accent-15), 0 24px 48px -16px rgba(26,23,19,0.14); }
 .xw-grid-svg { display: block; }
 .xw-cell-number { font-family: var(--font-mono); font-size: 8.5px; fill: var(--ink-3); font-weight: 500; }
-.xw-cell-count { font-family: var(--font-mono); font-size: 7.5px; fill: var(--ink-4); font-weight: 500; }
+.xw-cell-count { font-family: var(--font-mono); font-size: 8.5px; fill: var(--ink-3); font-weight: 500; }
 .xw-cell-count-one { fill: var(--accent); font-weight: 700; }
 .xw-cell-letter { font-family: var(--font-display); font-weight: 500; font-size: calc(var(--cell-px) * 0.52); font-variation-settings: "opsz" 144; }
 

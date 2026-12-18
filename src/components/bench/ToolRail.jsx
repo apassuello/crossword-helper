@@ -24,7 +24,7 @@
 //
 // Plan of 2026-12-18, item A (docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md):
 // `stats` may also carry `threeLetter` and `limits: { words, black, threeLetter }`, the limits of
-// the grid's size. A count with a limit reads "76 / 78", in the warning colour when above it; a
+// the grid's size. A count with a limit reads "76/78", in the warning colour when above it; a
 // count without one is plain. `words` null (no answer yet) is a dash. `tightest`
 // ({ number, direction, count }) is the open entry with the fewest words left; a click on its
 // line calls `onSelectTightest`.
@@ -99,13 +99,18 @@ const ICONS = {
 function Against({ count, limit }) {
   if (limit == null) return <span className="xw-rail-stat-val">{count}</span>;
   return (
-    <span className={`xw-rail-stat-val${count > limit ? ' xw-rail-stat-over' : ''}`}>{`${count} / ${limit}`}</span>
+    <span className={`xw-rail-stat-val${count > limit ? ' xw-rail-stat-over' : ''}`}>
+      {count}<em className="xw-rail-slash">/</em>{limit}
+    </span>
   );
 }
 
-function tightestText({ number, direction, count }) {
-  const name = `${number ? `${number} ` : ''}${direction === 'down' ? 'Down' : 'Across'}`;
-  return `${name}, ${count.toLocaleString('en-US')} ${count === 1 ? 'word' : 'words'}`;
+// The rail is too narrow for "23 Across, 3 words" on one line: the entry and its words are two.
+function tightestLines({ number, direction, count }) {
+  return [
+    `${number ? `${number} ` : ''}${direction === 'down' ? 'Down' : 'Across'}`,
+    `${count.toLocaleString('en-US')} ${count === 1 ? 'word' : 'words'}`,
+  ];
 }
 
 export function ToolRail({
@@ -190,15 +195,16 @@ export function ToolRail({
 
         {tightest && (
           <>
-            <div className="xw-rail-section-label" style={{ marginTop: 14 }}>TIGHTEST ENTRY</div>
+            <div className="xw-rail-section-label" style={{ marginTop: 14 }}>TIGHTEST</div>
             <button
               type="button"
               className="xw-rail-tightest"
-              aria-label={`Tightest entry: ${tightestText(tightest)}`}
+              aria-label={`Tightest entry: ${tightestLines(tightest).join(', ')}`}
               title="Select the open entry with the fewest words left"
               onClick={onSelectTightest}
             >
-              {tightestText(tightest)}
+              <span>{tightestLines(tightest)[0]}</span>
+              <span className="xw-rail-tightest-words">{tightestLines(tightest)[1]}</span>
             </button>
           </>
         )}

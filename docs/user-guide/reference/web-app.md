@@ -26,7 +26,8 @@ What each control in the web app is called, what it does, and its default. For i
 | Tools: `Grid`, `Search`, `Autofill`, `Clues`, `Theme`, `Lists`, `Import`, `Export` | Switch the right-hand panel |
 | VIEW > `Symmetry` | On by default. While on, turning a square black also turns black its 180° opposite |
 | VIEW > `Fill check` | On by default; the choice is remembered. While on, the app checks after each edit whether the grid can still be filled: see [Fill check](#fill-check) |
-| GRID block | `Total` squares, `Black` (count and percentage), `Filled` (percentage), `Words` |
+| GRID block | `Total` squares, `Black`, `Filled` (percentage), `Words` and `3-letter`. On 11×11, 15×15 and 21×21 a count that has a usual maximum for that size is shown beside it, as in `76/78`, and turns amber when it is above; a count with no maximum is shown alone, and on other sizes `Black` shows its percentage. A word is an entry of three letters or more. `Words` shows `–` until the count is in |
+| TIGHTEST | The open entry with the fewest words left, as in `23 Across` and `3 words`: see [Fill check](#fill-check). Clicking it selects the entry, ready for typing. Shown only while the fill check finds no dead end |
 | VIOLATIONS | Messages about the pattern: limit lines (only on 11×11, 15×15 and 21×21: a count of black squares, words or three-letter words above the usual maximum for that size) and warnings about the grid itself (isolated white regions, a word under three letters, with positions counted from 0). Shown only when there are any; tagged `(unverified)` while a check is pending. Never blocks anything |
 
 ## Grid tool
@@ -52,10 +53,12 @@ check is off while autofill runs and while VIEW > `Fill check` is off.
 | `No word can fit 23 Across any more.` | The line under the grid names the amber entry |
 | `… Taking back 14 Down or 20 Across would free it.` | Added a moment later: up to three finished entries, the nearest first, each of which is enough on its own. Taking one back means clearing its letters, except those a crossing finished entry also uses. No entry is named when no single one is enough (for instance when the amber entry's own letters fit no word), or when the search stopped after about two seconds or failed |
 | `No dead end found.` | The check found nothing. This does not mean the grid can be filled |
+| A small number in the first square of an entry, as in `12▸` (Across, bottom right) or `▾7` (Down, bottom left) | The words still possible for that entry, once the letters around it and every crossing entry are taken into account. Only entries with an empty square and fewer than 100 words left show one; `1` is in the accent colour. A word already in the grid is not counted. The number is not a promise: an entry with words left can still have none that leads to a full grid, and the Search tool's list for that entry then says so |
 | `Not checked.` | The check failed or took more than five seconds. The first check with a large list is slower, because the list is prepared and saved for the next ones |
 | An empty line | A check is on its way |
 
-An edit removes the amber and the line at once; they come back with the next answer. A finished entry is never
+An edit removes the amber, the line and the numbers at once; they come back with the next answer. While an
+entry is amber no number is shown. A finished entry is never
 shaded, even when it is not in the lists (a name, a word of your own); a half-typed one can be. Amber can lie
 over the red of `Verify words` and of an autofill result: red is what that check or that run found, amber is
 the grid as it is now.

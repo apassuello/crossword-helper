@@ -114,7 +114,11 @@
 </tr>
 <tr>
 <td>GRID block</td>
-<td><code>Total</code> squares, <code>Black</code> (count and percentage), <code>Filled</code> (percentage), <code>Words</code></td>
+<td><code>Total</code> squares, <code>Black</code>, <code>Filled</code> (percentage), <code>Words</code> and <code>3-letter</code>. On 11×11, 15×15 and 21×21 a count that has a usual maximum for that size is shown beside it, as in <code>76/78</code>, and turns amber when it is above; a count with no maximum is shown alone, and on other sizes <code>Black</code> shows its percentage. A word is an entry of three letters or more. <code>Words</code> shows <code>–</code> until the count is in</td>
+</tr>
+<tr>
+<td>TIGHTEST</td>
+<td>The open entry with the fewest words left, as in <code>23 Across</code> and <code>3 words</code>: see <a href="#fill-check">Fill check</a>. Clicking it selects the entry, ready for typing. Shown only while the fill check finds no dead end</td>
 </tr>
 <tr>
 <td>VIOLATIONS</td>
@@ -176,6 +180,10 @@ check is off while autofill runs and while VIEW &gt; <code>Fill check</code> is 
 <td>The check found nothing. This does not mean the grid can be filled</td>
 </tr>
 <tr>
+<td>A small number in the first square of an entry, as in <code>12▸</code> (Across, bottom right) or <code>▾7</code> (Down, bottom left)</td>
+<td>The words still possible for that entry, once the letters around it and every crossing entry are taken into account. Only entries with an empty square and fewer than 100 words left show one; <code>1</code> is in the accent colour. A word already in the grid is not counted. The number is not a promise: an entry with words left can still have none that leads to a full grid, and the Search tool's list for that entry then says so</td>
+</tr>
+<tr>
 <td><code>Not checked.</code></td>
 <td>The check failed or took more than five seconds. The first check with a large list is slower, because the list is prepared and saved for the next ones</td>
 </tr>
@@ -185,7 +193,8 @@ check is off while autofill runs and while VIEW &gt; <code>Fill check</code> is 
 </tr>
 </tbody>
 </table></div>
-<p>An edit removes the amber and the line at once; they come back with the next answer. A finished entry is never
+<p>An edit removes the amber, the line and the numbers at once; they come back with the next answer. While an
+entry is amber no number is shown. A finished entry is never
 shaded, even when it is not in the lists (a name, a word of your own); a half-typed one can be. Amber can lie
 over the red of <code>Verify words</code> and of an autofill result: red is what that check or that run found, amber is
 the grid as it is now.</p>
