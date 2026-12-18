@@ -158,7 +158,8 @@ Step 5's, Claude's, each with what it rests on:
 - The status route says what each command needs, so the view holds no list of its own. Among the defaults the owner approved with the step's plan on 2026-12-18 ("The rest is approved").
 - A command's name is shown in its turn, above what was typed with it. A default of the build plan of 2026-12-18 12:46; the lane's handoff notes, which are not tracked, record his "go" to that plan. It was not in the list he approved at 14:24.
 - A button that is off says why when the pointer rests on it. Shown to nobody before it was built.
-- A set whose every entry is set aside counts as empty for Repair, Check and Prune. Decided while building, after the browser showed the three buttons on beside "0 in the set". His to overrule.
+- A set whose every entry is set aside counts as empty for Repair, Check and Prune. Decided while building, after the browser showed the three buttons on beside "0 in the set". Put to the owner on 2026-12-18 with his review's two findings, against taking the rule out of the view and the route: his "go" took the recommendation, that it stands. The hook's guard has had the same rule since.
+- The note `size` is longer than its brief's 600 words (`wc -w backend/assistant/notes/size.md`). Shown to the owner on 2026-12-18 as a default; not overruled.
 
 ## Merge requests
 
