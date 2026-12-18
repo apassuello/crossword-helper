@@ -136,7 +136,9 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
   // The set keeps a text without the blanks at its ends, as `addThemeLines` writes it.
   const texts = new Set((themeSet?.entries ?? []).map((entry) => entry.text.trim()));
   const inSet = (text) => texts.has(text.trim());
-  const lacks = (command) => (command.needs === 'set' ? (themeSet?.entries ?? []).length === 0 : !draft.trim());
+  // An entry that is set aside is not in the set, as the Set view counts it.
+  const lacks = (command) =>
+    command.needs === 'set' ? !(themeSet?.entries ?? []).some((entry) => entry.aside !== true) : !draft.trim();
 
   const onKeyDown = (e) => {
     // Enter also confirms a letter composed with an input method; that one is not a send.

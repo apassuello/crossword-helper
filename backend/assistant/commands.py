@@ -2,7 +2,8 @@
 
 A command is a message kept here, beside the notes: the view sends its id, and the turn puts its text
 before the constructor's own words. ``needs`` is what must be there for it to be sent: ``text`` in
-the message, or a theme ``set`` that is not empty. Each text sends the model to the note of its name.
+the message, or a theme ``set`` that is not empty, an entry that is set aside not being in it. Each
+text sends the model to the note of its name.
 Decision 35: the text of Expand sets no limit on what the model may propose.
 """
 
