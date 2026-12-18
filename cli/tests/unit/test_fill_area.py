@@ -200,7 +200,8 @@ def test_no_more_starting_words_are_tried_than_allowed():
 
 
 def test_a_word_under_the_minimum_score_starts_nothing():
-    answer = area_fills(grid_of(OPEN_3), index_of(), ALL_9, solver(), min_score=65)
+    # JMP's 60 is in the same step of ten as 65, where the ranked order alone does not stop the search.
+    answer = area_fills(grid_of(OPEN_3), index_of(), ALL_9, solver(), count=4, min_score=65)
 
     assert [found["word"] for found in answer["alternatives"]] == ["ABC", "JKL", "ADG"]
     answer = area_fills(grid_of(OPEN_3), index_of(), ALL_9, solver(), min_score=75)

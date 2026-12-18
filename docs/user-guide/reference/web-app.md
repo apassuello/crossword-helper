@@ -121,7 +121,7 @@ tool's `Algorithm`, `Min Score` and Word Lists. How to use it: [Fill an area](..
 
 | Control | What it does |
 |---|---|
-| `Choose an area`, `Choose another` | Lets you drag a rectangle on the grid; `Cancel` gives that up. The rectangle is outlined while the Autofill tool is open, until a fill is accepted or the grid is replaced |
+| `Choose an area`, `Choose another` | Lets you drag a rectangle on the grid; `Cancel` gives that up. The rectangle is outlined while this block shows, until a fill is accepted or the grid is replaced |
 | `Fill this area` | Looks for up to three fills of the empty squares inside the rectangle. Disabled when there is none, or with no list ticked |
 | `Previous`, `Next` | Step through the fills found so far; the one you are on shows in grey in the grid |
 | `Accept` | Writes that fill into the grid, as one `Undo` step, and ends the search |
