@@ -213,6 +213,7 @@ function CrosswordGrid({
   editingPaused = false,
   deadCells = null,
   entryCounts = null,
+  previewLetters = null,
 }) {
   const size = grid.length;
   const W = size * CELL_PX + 2 * PAD;
@@ -475,6 +476,21 @@ function CrosswordGrid({
                       fill={cell.isError ? 'var(--danger)' : 'var(--ink)'}
                     >
                       {cell.letter}
+                    </text>
+                  )}
+                  {/* Grey: a letter of an area fill not yet accepted (previewLetters, "row-col" keys to
+                      letters). A prop, not a cell field: it is no part of the grid until Accept
+                      writes it, so the counts, the fill check, saving and undo do not see it. */}
+                  {!cell.letter && !cell.isBlack && previewLetters?.has(key) && (
+                    <text
+                      data-preview="true"
+                      x={x + CELL_PX / 2}
+                      y={y + CELL_PX / 2 + CELL_PX * 0.2}
+                      className="xw-cell-letter xw-cell-preview"
+                      textAnchor="middle"
+                      pointerEvents="none"
+                    >
+                      {previewLetters.get(key)}
                     </text>
                   )}
                   {/* Words left for the entry starting here: Across at the bottom right, Down at

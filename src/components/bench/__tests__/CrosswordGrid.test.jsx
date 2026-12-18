@@ -471,3 +471,36 @@ describe('CrosswordGrid entry counts (entryCounts)', () => {
     expect(marks(container)[0].getAttribute('pointer-events')).toBe('none');
   });
 });
+
+// The grey letters of an area fill not yet accepted (plan of 2026-12-18, item B, 4A). A prop, as
+// deadCells is: the letters are no part of the grid until Accept writes them.
+describe('CrosswordGrid preview letters (previewLetters)', () => {
+  const previews = (c) => [...c.querySelectorAll('[data-preview]')];
+
+  it('draws each letter in grey in its empty cell, where a typed letter would stand', () => {
+    const previewLetters = new Map([['0-1', 'B'], ['2-3', 'Q']]);
+    const { container } = render(<CrosswordGrid {...baseProps({ previewLetters })} />);
+
+    const found = previews(container);
+    expect(found.map((m) => m.textContent)).toEqual(['B', 'Q']);
+    expect(found.every((m) => m.classList.contains('xw-cell-preview'))).toBe(true);
+    // Cells are 38 wide behind a pad of 12; a letter is centred in its cell.
+    expect([Number(found[0].getAttribute('x')), found[0].getAttribute('text-anchor')]).toEqual([12 + 38 + 19, 'middle']);
+  });
+
+  it('draws nothing over a cell that holds a letter, nor on a black square', () => {
+    const grid = createEmptyGrid(5);
+    grid[0][1] = { ...grid[0][1], letter: 'Z' };
+    grid[2][3] = { ...grid[2][3], isBlack: true };
+    const previewLetters = new Map([['0-1', 'B'], ['2-3', 'Q'], ['4-4', 'K']]);
+    const { container } = render(<CrosswordGrid {...baseProps({ grid, previewLetters })} />);
+
+    expect(previews(container).map((m) => m.textContent)).toEqual(['K']);
+  });
+
+  it('draws none without the prop', () => {
+    const { container } = render(<CrosswordGrid {...baseProps()} />);
+
+    expect(previews(container)).toEqual([]);
+  });
+});
