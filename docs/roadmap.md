@@ -33,7 +33,8 @@ The goal is met when milestones 1 to 5 are done. Each milestone holds at both si
 The items are capabilities, named as in the design's options section. An item marked "extent open" is in the
 milestone, but how far it goes is not yet specified. The options tables also mark smaller rows with a
 milestone and "extent open"; those belong to that milestone and are not repeated here. Until its milestone
-lands, a stage works as it does today.
+lands, a stage works as it does today. An item met in part stays unticked and says what is delivered and
+what is open.
 
 ### Milestone 1: A theme set
 
@@ -49,6 +50,15 @@ force for the grid's size.
 - [x] Revealer, title and an optional unpaired centre entry, kept with the set.
 - [ ] Theme helpers: candidates by pattern from the word lists, alternates of a needed length, the theme's size
       against the guidelines. Extent open.
+  - Delivered: `theme find` searches the word lists for entries that hold a word, at the start, at the end or
+    anywhere, and `--length` keeps the entries of a needed length; fixed-length patterns stay with the
+    `pattern` command. The optional theme assistant is a chat beside the set: a proposal the model has run
+    through the CLI's theme report shows as a row with its length and its partners, and a click adds it to
+    the set
+    ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md),
+    [plan of the chat](superpowers/plans/2026-12-17-theme-assistant-chat-plan.md)).
+  - Open: the theme's size against the guidelines; the assistant's command buttons and its notes on size and
+    on freshness.
 
 ### Milestone 2: A grid you can trust
 
@@ -61,11 +71,22 @@ filled.
       the backend.
 - [ ] Placements that are proven unfillable are rejected; a placed entry's partner slot follows; theme
       entries are protected from edits.
+  - Delivered: a placed theme letter is locked, and typing, Backspace, Delete and the black-square toggle
+    leave a locked cell as it is.
+  - Open: rejecting placements by the proof; the partner slot.
 - [ ] Forced blocks: the blocks that the ends of theme entries force, with their partners.
+  - Delivered: applying a suggested placement writes the black squares at the entry's ends and their
+    mirror squares (`apply_checked_placement` in `backend/core/placement_validation.py`).
+  - Open: showing those blocks before the placement is applied; the same for an entry typed by hand.
 - [ ] A live signal on every edit: a proof that no fill exists, naming the dead slots, and a plain "not
-      decided" when it could not tell in time. The proof exists in the CLI and is used only before an autofill
-      run. Wiring it wider meets an earlier ruling; see the design's
-      "Not yet specified".
+      decided" when it could not tell in time.
+  - Delivered: half a second after an edit, the first entry the proof leaves without a word turns amber, and
+    a line under the grid names it and up to three placed words whose removal would free it. One dead entry
+    is shown at a time: freeing it can reveal another. When the proof finds nothing the line reads "No dead
+    end found.", and after an error or five seconds "Not checked." The `check-fill` command does the work
+    ([plan](superpowers/plans/2026-12-17-milestone-2-core.md)). The earlier ruling that kept the proof out
+    of the app is lifted for this check; see the design's "Not yet specified".
+  - Open: a try on screen at 21x21.
 - [ ] Option counts drawn on the grid, and a jump to the most constrained slot.
 - [ ] Live counts against the venue profile.
 - [ ] Repair moves: swap two theme entries of equal length, flip the grid.
@@ -78,6 +99,12 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
 
 - [ ] Candidates for a slot, ranked by quality and by what each leaves the crossing slots; candidates proven
       dead removed; letters every candidate shares shown; what a choice would force elsewhere shown.
+  - Delivered: selecting an entry lists the words that fit it at the top of the Search panel, by the list's
+    score in steps of ten and then by the room each word leaves its crossing entries; a click puts the word
+    in. The words that would block the grid then leave the list, and a line says how many; when time runs
+    out, it says that not every word was checked. The `rank-words` command does the work
+    ([plan](superpowers/plans/2026-12-17-milestone-3-core.md)).
+  - Open: the letters every candidate shares; what a choice would force elsewhere; a try on screen at 21x21.
 - [ ] Autofill in small leaps: one region on request, several alternatives, accept or reject
       ([ADR-0004](adr/0004-autofill-is-a-helper-inside-stages.md)).
 - [ ] Word verdicts that last: reject a word for good, approve one, change a score.
