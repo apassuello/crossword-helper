@@ -86,12 +86,17 @@ filled.
     end found.", and after an error or five seconds "Not checked." The `check-fill` command does the work
     ([plan](superpowers/plans/2026-12-17-milestone-2-core.md)). The earlier ruling that kept the proof out
     of the app is lifted for this check; see the design's "Not yet specified".
-- [ ] Option counts drawn on the grid, and a jump to the most constrained slot.
-- [ ] Live counts against the venue profile.
-  - Delivered: the rail beside the grid counts the words and the black squares as the grid changes, and a
-    warning line appears when the words, the black squares or the three-letter words go over the usual
-    maximum for the grid's size (`GridValidator.limit_warnings`).
-  - Open: each count shown against its limit; the count of three-letter words.
+- [x] Option counts drawn on the grid, and a jump to the most constrained slot.
+  - Delivered: when the proof finds no dead end, each open entry with fewer than 100 words left shows that
+    count in its first cell, a count of 1 in the accent colour. The rail's "Tightest" line names the open
+    entry with the fewest words left, and a click selects it. The counts come in the `check-fill` command's
+    answer, with the proof ([plan](superpowers/plans/2026-12-18-counts-area-fill-placement.md)). While the
+    grid has a dead end no count is shown. A count is not a promise that the entry can be filled.
+- [x] Live counts against the venue profile.
+  - Delivered: the rail beside the grid shows the words, the black squares and the three-letter words as
+    the grid changes, each against the usual maximum for the grid's size where the size has one, and in the
+    warning colour when over (`GridValidator.limit_counts`). A word is an entry of three letters or more.
+    A warning line appears when one of the three goes over its maximum (`GridValidator.limit_warnings`).
 - [ ] Repair moves: swap two theme entries of equal length, flip the grid.
 
 ### Milestone 3: Fill with help
