@@ -172,6 +172,10 @@ words rejected or approved for good; the partner slot; moving placement into the
 
 - **So the stop rule's 15 s holds on the themed grid it names and fails on the hand-filled one.** There each starting word
   runs a fill of the whole grid, and repair spends its 15 s on spots outside the area; the trie engine does not.
+- After the table, the classic engine was given the lists' matcher instead of building its own for every fill. Run as a
+  command on the hand-filled grid with the index saved, two runs each: trie found three fills in the east in 15.6 and
+  26.9 s, the first after 7.5 to 8.5 s, and three in the north-east in 15.0 and 41.1 s. The same area gives different
+  fills from run to run.
 - Neither engine wins everywhere: run as a command on the open themed grid, trie found nothing in three areas where repair
   found three fills in each. The default is therefore unchanged, and the user guide says when to switch.
 - Open, for the owner: trying both engines for each starting word, or the search limited to the area's entries that the
