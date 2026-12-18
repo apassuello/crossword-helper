@@ -43,8 +43,16 @@ class Turn:
     write the backend never learns that the browser has gone (spec, section 7).
     """
 
-    def __init__(self, conversation: List[Any], message: str, size: int, theme: Dict[str, Any], lists: Dict[str, str]):
-        self._messages = [*conversation, user_message(message, size, theme)]
+    def __init__(
+        self,
+        conversation: List[Any],
+        message: str,
+        size: int,
+        theme: Dict[str, Any],
+        lists: Dict[str, str],
+        command: Optional[str] = None,
+    ):
+        self._messages = [*conversation, user_message(message, size, theme, command)]
         self._tools = Tools(size, theme, lists)
         self._events: "queue.Queue[Dict[str, Any]]" = queue.Queue()
         self._stopped = threading.Event()

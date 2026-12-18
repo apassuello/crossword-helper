@@ -5,6 +5,7 @@ from flask import Blueprint, Response, jsonify
 from backend.api.errors import handle_error
 from backend.api.grid_file_routes import _json_body
 from backend.assistant.availability import missing_items
+from backend.assistant.commands import COMMANDS
 from backend.assistant.loop import Turn
 from backend.core.wordlist_resolver import theme_search_lists
 
@@ -15,8 +16,8 @@ assistant_api = Blueprint("assistant", __name__)
 def assistant_status():
     """GET /api/assistant/status - whether the assistant can run, and what stops it."""
     missing = missing_items()
-    # Decision 45: the preset commands come after the first version.
-    return jsonify({"available": not missing, "missing": missing, "commands": []}), 200
+    commands = [{"id": name, "label": command["label"], "needs": command["needs"]} for name, command in COMMANDS.items()]
+    return jsonify({"available": not missing, "missing": missing, "commands": commands}), 200
 
 
 @assistant_api.route("/assistant/turns", methods=["POST"])
@@ -49,7 +50,9 @@ def assistant_turn():
             details={"unknown_wordlists": unknown},
         )
 
-    turn = Turn(data.get("conversation", []), data["message"], data["size"], data["theme"], lists)
+    turn = Turn(
+        data.get("conversation", []), data.get("message") or "", data["size"], data["theme"], lists, data.get("command")
+    )
     return Response(
         turn.stream(),
         mimetype="text/event-stream",
@@ -58,16 +61,27 @@ def assistant_turn():
 
 
 def _problem(data):
-    """What in a turn's body is not as section 4.3 describes it, or None."""
+    """What in a turn's body is not as sections 4.3 and 4.6 describe it, or None."""
+    command, message = None, data.get("message")
     if "command" in data:
-        return "'command' names no command: there are none yet"
-    message = data.get("message")
-    if not isinstance(message, str) or not message.strip():
+        command = COMMANDS.get(data["command"]) if isinstance(data["command"], str) else None
+        if command is None:
+            return f"'command' names no command: {data['command']!r}"
+    if command and command["needs"] == "set":
+        if message is not None and not isinstance(message, str):
+            return "'message' must be a text"
+    elif not isinstance(message, str) or not message.strip():
+        if command:
+            return f"{command['label']} needs a 'message' that is not empty: the word or the category"
         return "'message' must be a text that is not empty"
     if not isinstance(data.get("size"), int) or isinstance(data["size"], bool):
         return "'size' must be a whole number"
     if not isinstance(data.get("theme"), dict):
         return "'theme' must be an object"
+    if command and command["needs"] == "set":
+        entries = data["theme"].get("entries")
+        if not isinstance(entries, list) or not entries:
+            return f"{command['label']} needs a theme set that is not empty"
     if not isinstance(data.get("conversation", []), list):
         return "'conversation' must be an array"
     names = data.get("wordlists", [])

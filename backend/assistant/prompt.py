@@ -1,8 +1,9 @@
 """What the model is told (theme-assistant spec, sections 4.1, 4.5 and 4.6)."""
 
 import json
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
+from backend.assistant.commands import COMMANDS
 from backend.assistant.tools import NOTES
 
 _NOTES_INDEX = "\n".join(f"{name}: {note['when']}" for name, note in NOTES.items())
@@ -50,13 +51,17 @@ Write plain text for a narrow panel: short paragraphs, one idea per line where a
 Markdown: no tables, headings, bold, bullets or code marks, since they would be shown as typed."""
 
 
-def user_message(message: str, size: int, theme: Dict[str, Any]) -> Dict[str, Any]:
-    """The constructor's words, followed by the current size and set as data (section 4.5, step 1)."""
+def user_message(message: str, size: int, theme: Dict[str, Any], command: Optional[str] = None) -> Dict[str, Any]:
+    """The command's text if there is one, the constructor's words if there are any, then the current
+    size and set as data (sections 4.5, step 1, and 4.6)."""
+    said = [COMMANDS[command]["text"]] if command else []
+    if message.strip():
+        said.append(message)
     data = json.dumps({"size": size, "theme": theme}, ensure_ascii=False)
     return {
         "role": "user",
         "content": [
-            {"type": "text", "text": message},
+            *({"type": "text", "text": text} for text in said),
             {"type": "text", "text": f"The grid size and the theme set now: {data}"},
         ],
     }

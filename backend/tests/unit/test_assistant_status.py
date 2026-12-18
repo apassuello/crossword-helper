@@ -15,6 +15,13 @@ from backend.app import create_app
 
 URL = "/api/assistant/status"
 KEY = "sk-test-5f1c-not-a-real-key"
+# Section 4.6: one command per sub-task, in the order of its table, each with what it needs.
+COMMANDS = [
+    {"id": "expand", "label": "Expand", "needs": "text"},
+    {"id": "repair", "label": "Repair", "needs": "set"},
+    {"id": "check", "label": "Check", "needs": "set"},
+    {"id": "prune", "label": "Prune", "needs": "set"},
+]
 
 
 @pytest.fixture
@@ -39,7 +46,7 @@ def _status(client):
 
 
 def test_everything_there_is_available(client, able):
-    assert _status(client) == {"available": True, "missing": [], "commands": []}
+    assert _status(client) == {"available": True, "missing": [], "commands": COMMANDS}
 
 
 def test_python_3_10_is_enough(client, able):
@@ -51,12 +58,12 @@ def test_old_python_is_the_only_item_even_with_the_rest_missing(client, able):
     able.setattr("backend.assistant.availability.PYTHON", (3, 9))
     able.setitem(sys.modules, "anthropic", None)
     able.delenv("ANTHROPIC_API_KEY")
-    assert _status(client) == {"available": False, "missing": ["python"], "commands": []}
+    assert _status(client) == {"available": False, "missing": ["python"], "commands": COMMANDS}
 
 
 def test_package_that_cannot_be_imported(client, able):
     able.setitem(sys.modules, "anthropic", None)
-    assert _status(client) == {"available": False, "missing": ["package"], "commands": []}
+    assert _status(client) == {"available": False, "missing": ["package"], "commands": COMMANDS}
 
 
 @pytest.mark.parametrize("value", [None, ""])
@@ -65,7 +72,7 @@ def test_key_absent_or_empty(client, able, value):
         able.delenv("ANTHROPIC_API_KEY")
     else:
         able.setenv("ANTHROPIC_API_KEY", value)
-    assert _status(client) == {"available": False, "missing": ["credentials"], "commands": []}
+    assert _status(client) == {"available": False, "missing": ["credentials"], "commands": COMMANDS}
 
 
 def test_another_credential_of_the_sdk_does_not_count(client, able):

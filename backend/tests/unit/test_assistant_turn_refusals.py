@@ -12,6 +12,7 @@ from backend.app import create_app
 
 URL = "/api/assistant/turns"
 BODY = {"message": "What pairs with these?", "size": 15, "theme": {"entries": []}}
+SET = {"entries": [{"text": "Solar Eclipse"}]}
 
 
 @pytest.fixture
@@ -48,8 +49,15 @@ def test_only_json_is_read(client):
         {"message": None},
         {"message": 7},
         {"message": "  \n"},
+        {"command": "no_such_command"},
+        {"command": 7},
+        {"command": None},
+        {"command": "expand", "message": None},
+        {"command": "expand", "message": " \n"},
+        {"command": "check", "theme": SET, "message": 7},
         {"command": "repair"},
-        {"message": None, "command": "repair"},
+        {"command": "repair", "message": None},
+        {"command": "prune", "theme": {"entries": "none"}},
         {"size": None},
         {"size": "15"},
         {"size": True},
@@ -69,6 +77,20 @@ def test_a_body_not_as_described(client, change):
 def test_a_field_left_out(client, field):
     body = {name: value for name, value in BODY.items() if name != field}
     _refused(client.post(URL, json=body), 400, "INVALID_REQUEST")
+
+
+@pytest.mark.parametrize(
+    "change, word",
+    [
+        ({"command": "no_such_command"}, "no_such_command"),
+        ({"command": "expand", "message": ""}, "Expand"),
+        ({"command": "repair", "message": ""}, "Repair"),
+    ],
+)
+def test_a_refused_command_is_named(client, change, word):
+    """Each row is refused for the command, not for the message beside it."""
+    error = _refused(client.post(URL, json={**BODY, **change}), 400, "INVALID_REQUEST")
+    assert word in error["message"]
 
 
 def test_no_list_selected(client):
