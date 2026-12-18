@@ -15,6 +15,8 @@ import { useToasts } from './components/bench/Toast';
 import { slotAt } from './hooks/useGridGeometry';
 import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumbering';
 import { useFillCheck } from './hooks/useFillCheck';
+import { useAreaFill } from './hooks/useAreaFill';
+import { writeAreaLetters } from './lib/areaFill';
 import { mintDocId } from './lib/docId';
 import storage from './lib/storage';
 import { toSavedGrid, normalizeSavedGrid } from './api/gridCodec';
@@ -241,6 +243,10 @@ function App() {
     wordlists: validationWordlists(autofillWordlists),
     enabled: fillCheckEnabled && !editingPaused,
   });
+
+  // Fill an area (plan of 2026-12-18, item B). It lives here, not in the Autofill panel, so the
+  // fill shown in grey outlives the panel being closed.
+  const areaFill = useAreaFill({ grid, gridSize, enabled: !editingPaused });
 
   // Undo and redo (novice-readiness spec 0.2.18 §3.9 (U1)). One step per user action, recorded
   // at the handlers below, not inside `setGrid`: autofill merges, numbering and Verify write
@@ -745,6 +751,14 @@ function App() {
     editGrid((prev) => writePatternWord(prev, entry, word));
   }, [editGrid]);
 
+  // Accept is one edit. It changes the grid, which is what makes `useAreaFill` drop the fills and
+  // end a search still running.
+  const handleAcceptArea = () => {
+    if (editingPausedRef.current || !gridRef.current || !areaFill.shown) return;
+    const { letters } = areaFill.shown;
+    editGrid((prev) => writeAreaLetters(prev, letters));
+  };
+
   const handleVerifyWords = useCallback(async () => {
     if (editingPausedRef.current) return;
     if (!grid) return;
@@ -1124,6 +1138,7 @@ function App() {
               editingPaused={editingPaused}
               deadCells={fillCheck.deadCells}
               entryCounts={fillCheck.counts}
+              previewLetters={areaFill.preview}
             />
             <FillCheckLine check={fillCheck} grid={grid} />
             <GridHintLine />
@@ -1179,6 +1194,9 @@ function App() {
                 docId={docId}
                 wordlists={autofillWordlists}
                 onWordlistsChange={setAutofillWordlists}
+                selectedCell={selectedCell}
+                areaFill={areaFill}
+                onAcceptArea={handleAcceptArea}
               />
             </div>
           )}
