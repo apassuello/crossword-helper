@@ -250,3 +250,24 @@ describe('ToolRail counts against the limits', () => {
     expect(none.container.querySelector('.xw-rail-tightest')).toBeNull();
   });
 });
+
+describe('ToolRail counts waiting for their recount', () => {
+  const stat = (container, label) =>
+    [...container.querySelectorAll('.xw-rail-stat')].find((row) => row.firstChild.textContent === label);
+  const stats = (over = {}) => ({
+    total: 225, black: 36, blackPct: 16, fillPct: 42, words: 76, threeLetter: 18,
+    limits: { words: 78, black: 38, threeLetter: 20 },
+    ...over,
+  });
+
+  it('greys the word figures while they are outdated, and not the black squares, counted here', () => {
+    const { container } = render(<ToolRail {...baseProps({ stats: stats({ outdated: true }) })} />);
+    const pending = (label) => stat(container, label).lastChild.classList.contains('xw-rail-stat-pending');
+    expect([pending('Words'), pending('3-letter'), pending('Black')]).toEqual([true, true, false]);
+  });
+
+  it('greys nothing when they are current', () => {
+    const { container } = render(<ToolRail {...baseProps({ stats: stats() })} />);
+    expect(container.querySelectorAll('.xw-rail-stat-pending')).toHaveLength(0);
+  });
+});

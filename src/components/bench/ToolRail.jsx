@@ -25,7 +25,8 @@
 // Plan of 2026-12-18, item A (docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md):
 // `stats` may also carry `threeLetter` and `limits: { words, black, threeLetter }`, the limits of
 // the grid's size. A count with a limit reads "76/78", in the warning colour when above it; a
-// count without one is plain. `words` null (no answer yet) is a dash. `tightest`
+// count without one is plain. `words` null (no answer yet) is a dash. `outdated` greys the Words
+// and 3-letter figures: they are the last answer's, and the pattern has changed since. `tightest`
 // ({ number, direction, count }) is the open entry with the fewest words left; a click on its
 // line calls `onSelectTightest`.
 
@@ -96,10 +97,11 @@ const ICONS = {
   ),
 };
 
-function Against({ count, limit }) {
-  if (limit == null) return <span className="xw-rail-stat-val">{count}</span>;
+function Against({ count, limit, pending = false }) {
+  const waiting = pending ? ' xw-rail-stat-pending' : '';
+  if (limit == null) return <span className={`xw-rail-stat-val${waiting}`}>{count}</span>;
   return (
-    <span className={`xw-rail-stat-val${count > limit ? ' xw-rail-stat-over' : ''}`}>
+    <span className={`xw-rail-stat-val${count > limit ? ' xw-rail-stat-over' : ''}${waiting}`}>
       {count}<em className="xw-rail-slash">/</em>{limit}
     </span>
   );
@@ -183,13 +185,13 @@ export function ToolRail({
           {stats.words == null ? (
             <span className="xw-rail-stat-val">–</span>
           ) : (
-            <Against count={stats.words} limit={limits.words} />
+            <Against count={stats.words} limit={limits.words} pending={Boolean(stats.outdated)} />
           )}
         </div>
         {stats.threeLetter != null && (
           <div className="xw-rail-stat">
             <span>3-letter</span>
-            <Against count={stats.threeLetter} limit={limits.threeLetter} />
+            <Against count={stats.threeLetter} limit={limits.threeLetter} pending={Boolean(stats.outdated)} />
           </div>
         )}
 
