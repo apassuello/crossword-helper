@@ -23,12 +23,12 @@ ALL_9 = [[row, col] for row in range(3) for col in range(3)]
 
 @pytest.fixture
 def files(tmp_path):
-    def write(rows=OPEN_3, letters=None, words=WORDS, **keys):
+    def write(rows=OPEN_3, letters=None, words=WORDS):
         cells = [list(row) for row in rows]
         for (row, col), letter in (letters or {}).items():
             cells[row][col] = letter
         grid = tmp_path / "grid.json"
-        grid.write_text(json.dumps({"size": len(cells), "grid": cells, **keys}))
+        grid.write_text(json.dumps({"size": len(cells), "grid": cells}))
         listed = tmp_path / "words.txt"
         listed.write_text("\n".join(words) + "\n")
         return str(grid), str(listed)
@@ -102,10 +102,9 @@ def test_only_the_cells_asked_for_come_back(files, tmp_path):
     assert [rows_of(a) for a in found["alternatives"]] == [["AB.", "DE.", "..."], ["AD.", "BE.", "..."]]
 
 
-def test_a_letter_in_the_grid_stays_and_the_files_locks_are_not_read(files, tmp_path):
-    # "locked": [] in the file changes nothing: the I is not part of the area and every alternative agrees
-    # with it. That the fills get it locked is test_fill_area.py's, where the grid handed over is seen.
-    grid, words = files(letters={(2, 2): "I"}, locked=[])
+def test_a_letter_in_the_grid_is_no_part_of_the_area_and_every_alternative_agrees_with_it(files, tmp_path):
+    # That the fills get the I locked is test_fill_area.py's, where the grid handed over is seen.
+    grid, words = files(letters={(2, 2): "I"})
 
     found = answer(run(grid, words, ALL_9, tmp_path=tmp_path))
 

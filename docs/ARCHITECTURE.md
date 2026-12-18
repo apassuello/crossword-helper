@@ -119,7 +119,8 @@ do not treat any command list in this file as complete.
 The SSE-progress-tracked endpoints (`/api/fill/with-progress`, `/api/pattern/with-progress`) do
 **not** go through `CLIAdapter`'s blocking methods. `backend/api/routes.py` builds its own argv,
 takes only the CLI executable path from `cli_adapter.cli_path`, and drives the subprocess itself
-with `subprocess.Popen` on a background thread — see §6.1 for why.
+with `subprocess.Popen` on a background thread — see §6.1 for why. `/api/grid/fill-area/with-progress`
+uses the same runner with an argv the adapter builds (`fill_area_argv`).
 
 **[NOTE]**
 `CLIAdapter` is the integration seam for request/response style calls: if the CLI's argv shape or

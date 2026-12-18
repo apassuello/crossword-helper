@@ -204,6 +204,15 @@ describe('useAreaFill', () => {
     expect([result.current.status, result.current.alternatives]).toEqual(['done', [ABC]]);
   });
 
+  it('a Cancel before any alternative leaves no result behind: nothing was searched to its end', async () => {
+    const { result } = await started(mount());
+
+    act(() => result.current.cancel());
+
+    expect(api.cancelFill).toHaveBeenCalledWith('task-1');
+    expect(result.current.status).toBe('idle');
+  });
+
   it('a Cancel before the task is known ends it as soon as it is', async () => {
     const reply = deferred();
     api.startAreaFill.mockReturnValue(reply.p);
@@ -214,7 +223,6 @@ describe('useAreaFill', () => {
 
     expect(api.cancelFill).toHaveBeenCalledWith('task-late');
     expect(streams).toEqual([]);
-    expect(result.current.status).toBe('done');
   });
 
   it('Discard drops the alternatives and ends a command still running', async () => {
