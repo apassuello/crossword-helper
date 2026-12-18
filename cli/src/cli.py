@@ -2712,7 +2712,7 @@ HYBRID_FILL_SECONDS = 30
     "--json-output",
     is_flag=True,
     default=False,
-    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+    help="Also report each alternative on stderr as it is found, as a JSON progress event.",
 )
 def fill_area_command(
     grid_file: str,
@@ -2749,6 +2749,11 @@ def fill_area_command(
     since the command started when it was found. "tried" counts the fills run. "refuted": true means the
     grid is already a dead end, which leaves no word to start from.
 
+    With --json-output each alternative is also written to stderr as soon as it is found, before the next
+    fill is run, as one line: {"type": "progress", "status": "running", "progress", "message",
+    "data": {"alternative": ...}}, the alternative being the object "alternatives" will hold. The object
+    on stdout is the same with or without it.
+
     \b
     Example:
         crossword fill-area puzzle.json -w data/wordlists/comprehensive.txt --cells "[[12, 0], [12, 1], [12, 2]]"
@@ -2756,12 +2761,25 @@ def fill_area_command(
     started = time.perf_counter()
     if algorithm == "hybrid":
         timeout = max(timeout, HYBRID_FILL_SECONDS)
+    from .core.progress import ProgressReporter
+
+    progress = ProgressReporter(enabled=json_output)
+    reported = []
+
+    def report(found: dict) -> None:
+        reported.append(found["word"])
+        # Under 100 and never 0: the stream that carries these ends at 100 and keeps the figure from going down.
+        share = max(1, 100 * len(reported) // (count + 1))
+        progress.update(share, f"Alternative {len(reported)} found", data={"alternative": found})
+
     try:
         grid = read_fill_check_grid(grid_file)
         area = read_cells(cells)
         index = _fill_check_index(wordlists, index_dir)
         solver = _area_solver(wordlists, algorithm, timeout, min_score, beam_width)
-        answer = area_fills(grid, index, area, solver, count=count, tries=tries, min_score=min_score, started=started)
+        answer = area_fills(
+            grid, index, area, solver, count=count, tries=tries, min_score=min_score, started=started, on_found=report
+        )
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)

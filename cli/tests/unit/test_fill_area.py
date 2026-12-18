@@ -254,3 +254,28 @@ def test_each_alternative_says_how_long_after_the_start_it_came():
     answer = area_fills(grid_of(OPEN_3), index_of(), ALL_9, solver(), count=2, started=10.0, clock=lambda: next(ticks))
 
     assert [found["seconds"] for found in answer["alternatives"]] == [2.0, 5.25]
+
+
+def test_each_alternative_is_handed_over_before_the_next_fill_is_run():
+    seen, handed = [], []
+
+    answer = area_fills(
+        grid_of(OPEN_3),
+        index_of(),
+        ALL_9,
+        solver(seen=seen),
+        on_found=lambda found: handed.append((found, len(seen))),
+    )
+
+    # The number is the fills run by the time it was handed over: handed over at the end, each would read 3.
+    assert [(found["word"], fills_run) for found, fills_run in handed] == [("ABC", 1), ("JKL", 2), ("ADG", 3)]
+    assert [found for found, _ in handed] == answer["alternatives"]
+
+
+def test_a_starting_word_whose_fill_fails_is_not_handed_over():
+    handed = []
+    without_abc = {word: rows for word, rows in FILLS.items() if word != "ABC"}
+
+    area_fills(grid_of(OPEN_3), index_of(), ALL_9, solver(without_abc), on_found=handed.append)
+
+    assert [found["word"] for found in handed] == ["JKL", "ADG", "JMP"]

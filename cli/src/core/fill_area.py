@@ -90,6 +90,7 @@ def area_fills(
     min_score: int = 0,
     started: Optional[float] = None,
     clock: Callable[[], float] = time.perf_counter,
+    on_found: Optional[Callable[[Dict[str, Any]], None]] = None,
 ) -> Dict[str, Any]:
     """
     Up to ``count`` fills of the area, as the object the command prints.
@@ -105,6 +106,9 @@ def area_fills(
     ``letter`` for each cell of the area in an entry) and ``seconds``, the time on ``clock`` since
     ``started`` when it was found. ``tried`` counts the fills run. ``refuted`` is true when the grid as
     it stands is a dead end, which leaves nothing to start from.
+
+    ``on_found`` is called with each alternative as soon as it is kept, before the next fill is run, so a
+    caller can show it while the others are looked for. They are the same objects ``alternatives`` holds.
 
     Raises ``FillCheckError("INVALID_AREA")`` as ``open_cells`` does.
     """
@@ -155,6 +159,8 @@ def area_fills(
             if letters is not None:
                 shown.add(part)
                 alternatives.append({"word": text, "letters": letters, "seconds": round(clock() - started, 2)})
+                if on_found is not None:
+                    on_found(alternatives[-1])
         if len(alternatives) == count or answer["tried"] == tries or read == READ_PER_TRY * tries:
             break
     return answer
