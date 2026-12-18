@@ -158,6 +158,7 @@ describe('AssistantView', () => {
     expect(screen.queryByText(/Python 3.10/)).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Commands' })).toBeNull();
     expect(screen.queryByText(SENT_TO)).toBeNull();
   });
 
