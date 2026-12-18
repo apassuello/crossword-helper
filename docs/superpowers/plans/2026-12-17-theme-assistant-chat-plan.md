@@ -44,7 +44,7 @@ One session per step, tests first, one independent review at the end of step 3.
 **4. Real requests.** Done 2026-12-18. The app started with the key, a few real theme requests, the prompt corrected on what they show.
 Billed, so the owner runs them himself or says yes to a list of them first. Read for any length or pairing the model
 states with no tool result behind it, for whether the right note was opened, and for whether the advice follows it.
-- Proved by: the requests sent through the app in Firefox, each in a new conversation, on the owner's yes to their list; Stop pressed during one. What they showed is under "Found by step 4".
+- Proved by: the requests sent through the app in Firefox, each in a new conversation, then one conversation of two messages, on the owner's yes to their list; Stop pressed during one. What they showed is under "Found by step 4".
 
 **Beside the code, as text:** the notes Check and Prune, drafted as Expand and Repair were: a writer, a check for copied
 runs, a second reader. Both are in this version (2026-12-17).
@@ -105,9 +105,16 @@ fits was opened (Repair, Expand, Check, Prune) and the advice followed it. No Ma
 **Corrected in the prompt.**
 - With three entries of one length the model said that every entry had a partner: the report marks an entry `paired` as soon as one other has its length. The prompt now says what the status means.
 - Revealers were offered as "not checked yet". The prompt now counts a revealer as an entry that is proposed. The re-run offered no revealer, so this one is not seen again either way.
-- With six entries that each end in a card suit, the model would not say which to drop before it was told the idea: it read the notes' "do not suggest one" as "say nothing of what the set shares". The prompt now has it say what it sees, ask, and advise on that reading. The notes are unchanged.
+- With six entries that each end in a card suit, the model would not say which to drop before it was told the idea: it read the notes' "do not suggest one" as "say nothing of what the set shares". The prompt now has it say what it sees, ask, and advise on that reading, saying that the advice rests on it. That is the owner's ruling of 2026-12-18; it beat naming the idea, asking, and holding the advice until his yes. The Prune note's idea test allowed only an idea the constructor already holds and now allows this one too: one line of ours, changed without the notes' own check (writer, copied runs, second reader). The other notes are unchanged.
 
-The re-runs of three requests on the corrected prompt showed the first and the third corrected.
+The re-runs of three requests on the corrected prompt showed the first and the third corrected. The third was sent once more
+after the ruling's wording went in: the answer named the four card suits as its guess, asked whether that is the idea, said
+that its advice rests on it, and said which entries to drop.
+
+**Seen once, not corrected.** That last answer said that both lengths of the set, 12 and 13, are even, so that no entry could
+stand alone in the centre and one entry of each length had to go. The report gave the lengths; the mistake is in what the
+model drew from them. The next answer on the same set, to another question, said that a 13 can stand in the centre.
+One answer of two, so the prompt is left as it is.
 
 **Left as it is.** The model repeats the rows' entries and lengths in its text, where the prompt asks for the reasons only.
 
@@ -115,14 +122,14 @@ The re-runs of three requests on the corrected prompt showed the first and the t
 outside it with the loop's own client and settings. The request that carries tool results got the start of its thinking
 block after about a second, then nothing, then all of its text in one piece with the end of the message, 6 to 10 seconds
 later. A first request with no tool round before it streamed its text over 3 to 4 seconds.
-- Every late reply had tool results in its history and every streamed one had none. A later turn of a conversation that had a tool round earlier was not tried.
+- Every late reply answered a request whose last message carries tool results. A second message of a conversation was sent after a first that ran three tool rounds: the API took the history as the browser hands it back, nine messages with the new one, and the reply, which needed no tool, streamed. Its first text came 1.5 seconds after the request went out and the rest over the next 4.6 seconds, on screen as in the backend. So the late text goes with the tool round just before the reply, not with tool results further back in the conversation. One conversation.
 - It did not change with: `strict` off, no compression, the thinking summary on, the thinking block taken out of the history, short tool results, a fresh connection, the main thread in place of the turn's own. Effort and `cache_control` were not varied.
 - The platform's page on thinking calls grouped delivery expected while thinking is on, and this model's thinking cannot be turned off. The loop holds nothing back.
-- So for a request that runs a tool first, as most theme requests do, the constructor sees the tool lines and the rows as they happen, then "Thinking…", then the whole answer at once. "Sees the reply arrive", at the top of this page, holds only for an answer with no tool round.
+- So for a request that runs a tool first, as most theme requests do, the constructor sees the tool lines and the rows as they happen, then "Thinking…", then the whole answer at once. "Sees the reply arrive", at the top of this page, holds only for an answer whose own turn runs no tool.
 - Stop works against the API: pressed while "Thinking…" showed, the backend shut the open stream's socket down within 4 seconds, the turn ended, and no request was sent again. A stop can hardly land while text is on its way, since the text comes with the end.
 - Open with the owner: leave it and say so in the guide, word the wait differently on screen, or look further.
 
-The scripts and what they printed are kept beside the handoff log, under `artifacts/step4-real-requests`, which is not tracked.
+The scripts and what they printed are kept beside the handoff log, under `artifacts/step4-real-requests`, which is not tracked. The last three requests are in `tally-real-2.jsonl` there, their answers as shown on screen in `answer-6c-screen.json` and `answer-two-message-screen.json`.
 
 ## Settled by Task 4's record
 
