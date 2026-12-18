@@ -80,8 +80,7 @@ def _problem(data):
         return "'theme' must be an object"
     if command and command["needs"] == "set":
         entries = data["theme"].get("entries")
-        set_aside = (isinstance(entry, dict) and entry.get("aside") is True for entry in entries or [])
-        if not isinstance(entries, list) or all(set_aside):
+        if not isinstance(entries, list) or all(isinstance(entry, dict) and entry.get("aside") is True for entry in entries):
             return f"{command['label']} needs a theme set that is not empty"
     if not isinstance(data.get("conversation", []), list):
         return "'conversation' must be an array"

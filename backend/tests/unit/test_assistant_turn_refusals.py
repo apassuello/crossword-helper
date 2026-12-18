@@ -58,6 +58,8 @@ def test_only_json_is_read(client):
         {"command": "repair"},
         {"command": "repair", "message": None},
         {"command": "prune", "theme": {"entries": "none"}},
+        {"command": "prune", "theme": {"entries": 7}},
+        {"command": "prune", "theme": {"entries": True}},
         {"size": None},
         {"size": "15"},
         {"size": True},
