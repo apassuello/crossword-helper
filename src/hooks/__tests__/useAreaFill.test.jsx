@@ -104,6 +104,37 @@ describe('useAreaFill', () => {
     expect(result.current.shown).toEqual(ABC);
   });
 
+  it('steps through the alternatives, stopping at both ends, while others still arrive', async () => {
+    const { result } = await started(mount());
+    await emit(found(ABC));
+    act(() => result.current.next());
+    expect([result.current.index, result.current.shown]).toEqual([0, ABC]);
+
+    await emit(found(ADG));
+    act(() => result.current.next());
+    expect([result.current.index, result.current.shown]).toEqual([1, ADG]);
+    expect([...result.current.preview]).toEqual([['0-1', 'D'], ['0-2', 'G']]);
+
+    // The answer names every alternative again: the one shown stays shown.
+    await emit(answer([ABC, ADG]));
+    expect(result.current.shown).toEqual(ADG);
+
+    act(() => result.current.previous());
+    act(() => result.current.previous());
+    expect([result.current.index, result.current.shown]).toEqual([0, ABC]);
+  });
+
+  it('a new Fill starts again from its first alternative', async () => {
+    const view = await started(mount());
+    await emit(answer([ABC, ADG]));
+    act(() => view.result.current.next());
+
+    await started(view);
+    await emit(answer([ADG, ABC]));
+
+    expect([view.result.current.index, view.result.current.shown]).toEqual([0, ADG]);
+  });
+
   it('ends with the answer and closes the stream', async () => {
     const { result } = await started(mount());
     await emit(found(ABC));

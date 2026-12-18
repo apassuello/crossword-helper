@@ -6,7 +6,8 @@
  * included, so nothing is sent as "locked" (the plan's trap; whole-grid autofill sends only the
  * theme's and the typed letters as held). The alternatives then arrive one at a time on the task's
  * progress stream (the owner's ruling of 2026-12-18 15:01, the plan's last section), and the first
- * is `shown` as soon as it is in.
+ * is `shown` as soon as it is in. `previous` and `next` step through them, stopping at both ends; one
+ * that arrives later never changes which is shown.
  *
  * The alternatives are this hook's own state, never cell fields: the grid, its counts, the fill
  * check, saving and undo do not see them. `preview` is what the grid draws over its empty cells.
@@ -40,13 +41,14 @@ export const NOT_STARTED = 'The fill could not be started.';
 
 /**
  * @param {{grid: object[][]|null, gridSize: number, enabled?: boolean}} params
- * @returns {{status: string, alternatives: object[], shown: object|null, preview: Map<string, string>,
- *   refuted: boolean, message: string|null, start: Function, cancel: Function, discard: Function}}
+ * @returns {{status: string, alternatives: object[], shown: object|null, index: number,
+ *   preview: Map<string, string>, refuted: boolean, message: string|null, start: Function,
+ *   cancel: Function, discard: Function, previous: Function, next: Function}}
  *   `preview` maps "row-col" keys, the form CrosswordGrid uses, to the shown alternative's letters.
  *   `start` takes `{ cells, wordlists, minScore, algorithm }`.
  */
 export function useAreaFill({ grid, gridSize, enabled = true }) {
-  const [run, setRun] = useState(null); // { sig, status, alternatives, refuted, message } | null
+  const [run, setRun] = useState(null); // { sig, status, alternatives, index, refuted, message } | null
   const tokenRef = useRef(0);
   const streamRef = useRef(null);
   const taskIdRef = useRef(null);
@@ -87,7 +89,7 @@ export function useAreaFill({ grid, gridSize, enabled = true }) {
       const mine = () => token === tokenRef.current;
       // Callers check `mine()` first: the updater itself runs later, after `leave` has moved the token.
       const settle = (changes) => setRun((prev) => (prev ? { ...prev, ...changes(prev) } : prev));
-      setRun({ sig: asked.sig, status: 'running', alternatives: NONE, refuted: false, message: null });
+      setRun({ sig: asked.sig, status: 'running', alternatives: NONE, index: 0, refuted: false, message: null });
 
       const onEvent = (event) => {
         if (!mine() || !event) return;
@@ -141,9 +143,16 @@ export function useAreaFill({ grid, gridSize, enabled = true }) {
     setRun(null);
   }, [leave]);
 
+  const step = (by) =>
+    setRun((prev) => {
+      const to = prev ? prev.index + by : -1;
+      return to >= 0 && to < prev.alternatives.length ? { ...prev, index: to } : prev;
+    });
+
   const current = sig !== null && run && run.sig === sig ? run : null;
   const alternatives = current ? current.alternatives : NONE;
-  const shown = alternatives[0] || null;
+  const index = current ? current.index : 0;
+  const shown = alternatives[index] || null;
   const preview = useMemo(
     () => (shown ? new Map(shown.letters.map(({ row, col, letter }) => [`${row}-${col}`, letter])) : NO_PREVIEW),
     [shown]
@@ -153,12 +162,15 @@ export function useAreaFill({ grid, gridSize, enabled = true }) {
     status: current ? current.status : 'idle',
     alternatives,
     shown,
+    index,
     preview,
     refuted: current ? current.refuted : false,
     message: current ? current.message : null,
     start,
     cancel,
     discard,
+    previous: () => step(-1),
+    next: () => step(1),
   };
 }
 

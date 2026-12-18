@@ -1,5 +1,5 @@
 /**
- * Tests for src/lib/areaFill.js (plan of 2026-12-18, item B, step 2,
+ * Tests for src/lib/areaFill.js (plan of 2026-12-18, item B,
  * docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md): which cells the Fill button
  * asks about, and what Accept writes.
  */
@@ -9,36 +9,23 @@ import { gridFromRows } from '../../hooks/__tests__/gridFixtures';
 
 // Two columns on the left, two on the right, joined by row 2.
 const ROWS = ['..#..', '..#..', '.....', '..#..', '..#..'];
-const LEFT_10 = [0, 1, 2, 3, 4].flatMap((r) => [[r, 0], [r, 1]]);
 
 describe('areaCellsOf', () => {
-  it('is the empty cells of the selected entry and of the entries crossing it, once each, in reading order', () => {
-    const cells = areaCellsOf(gridFromRows(ROWS), { row: 0, col: 1, direction: 'across' });
+  it('is the empty cells inside the rectangle, its edges included, in reading order', () => {
+    const cells = areaCellsOf(gridFromRows(ROWS), { top: 1, left: 1, bottom: 2, right: 3 });
 
-    expect(cells).toEqual(LEFT_10);
-  });
-
-  it('follows the selected direction', () => {
-    // 1 Down (column 0) is crossed by rows 0, 1, 3 and 4 (two cells each) and by row 2 (five).
-    const cells = areaCellsOf(gridFromRows(ROWS), { row: 0, col: 0, direction: 'down' });
-
-    expect(cells).toEqual([[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1], [2, 2], [2, 3], [2, 4], [3, 0], [3, 1], [4, 0], [4, 1]]);
+    expect(cells).toEqual([[1, 1], [1, 3], [2, 1], [2, 2], [2, 3]]);
   });
 
   it('leaves out the cells that hold a letter', () => {
-    const rows = ['A.#..', '..#..', '.....', '..#..', '.Z#..'];
+    const cells = areaCellsOf(gridFromRows(['A.#..', '..#..', '.....', '..#..', '..#..']), { top: 0, left: 0, bottom: 1, right: 1 });
 
-    const cells = areaCellsOf(gridFromRows(rows), { row: 0, col: 1, direction: 'across' });
-
-    expect(cells).toEqual(LEFT_10.filter(([r, c]) => !(r === 0 && c === 0) && !(r === 4 && c === 1)));
+    expect(cells).toEqual([[0, 1], [1, 0], [1, 1]]);
   });
 
-  it('is empty with no selection, on a black square and without a grid', () => {
-    const grid = gridFromRows(ROWS);
-
-    expect(areaCellsOf(grid, null)).toEqual([]);
-    expect(areaCellsOf(grid, { row: 0, col: 2, direction: 'across' })).toEqual([]);
-    expect(areaCellsOf(null, { row: 0, col: 0, direction: 'across' })).toEqual([]);
+  it('is empty with no rectangle and without a grid', () => {
+    expect(areaCellsOf(gridFromRows(ROWS), null)).toEqual([]);
+    expect(areaCellsOf(null, { top: 0, left: 0, bottom: 0, right: 0 })).toEqual([]);
   });
 });
 

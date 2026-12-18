@@ -3,26 +3,21 @@
  * docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md): which cells are asked about,
  * and what Accept writes.
  */
-import { slotAt } from '../hooks/useGridGeometry';
 
 /**
- * The area the Fill button asks about (the plan's option 3B, until the drag of step 3): the empty
- * cells of the selected entry and of the entries crossing it, once each, in reading order, as
- * [row, col] pairs. Empty with no grid, no selection or a selection on a black square.
+ * The area the Fill button asks about (the plan's option 3A): the empty cells inside the rectangle
+ * dragged on the grid, in reading order, as [row, col] pairs. `area` is
+ * `{top, left, bottom, right}`, its edges included. Empty with no grid or no rectangle.
  */
-export function areaCellsOf(grid, selectedCell) {
-  if (!grid || !selectedCell) return [];
-  const { row, col, direction } = selectedCell;
-  const crossing = direction === 'across' ? 'down' : 'across';
-  const keys = new Set();
-  for (const [r, c] of slotAt(grid, row, col, direction).cells) {
-    keys.add(r * grid.length + c);
-    for (const [cr, cc] of slotAt(grid, r, c, crossing).cells) keys.add(cr * grid.length + cc);
+export function areaCellsOf(grid, area) {
+  if (!grid || !area) return [];
+  const cells = [];
+  for (let r = area.top; r <= area.bottom; r++) {
+    for (let c = area.left; c <= area.right; c++) {
+      if (!grid[r][c].isBlack && !grid[r][c].letter) cells.push([r, c]);
+    }
   }
-  return [...keys]
-    .sort((a, b) => a - b)
-    .map((key) => [Math.floor(key / grid.length), key % grid.length])
-    .filter(([r, c]) => !grid[r][c].letter);
+  return cells;
 }
 
 /**

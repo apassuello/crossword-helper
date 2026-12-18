@@ -9,7 +9,7 @@
  * nothing to describe.skip for Task 22.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import CrosswordGrid, { dispatchGridKey } from '../CrosswordGrid';
 import { allSlots } from '../../../hooks/useGridGeometry';
@@ -502,5 +502,72 @@ describe('CrosswordGrid preview letters (previewLetters)', () => {
     const { container } = render(<CrosswordGrid {...baseProps()} />);
 
     expect(previews(container)).toEqual([]);
+  });
+});
+
+// Fill an area (plan of 2026-12-18, option 3A): while an area is being chosen a drag draws a
+// rectangle of cells; otherwise the grid answers clicks as it always does. The drawing is 5 cells of
+// 38 with a margin of 12 and shown at half size here, so cell (r, c) has its middle at
+// (12 + 38c + 19) / 2 from the left.
+describe('choosing an area by dragging', () => {
+  const middle = (r, c) => ({ clientX: 100 + (12 + 38 * c + 19) / 2, clientY: 50 + (12 + 38 * r + 19) / 2, pointerId: 1 });
+  const outline = (c) => c.querySelector('[data-area-outline]');
+  const spanOf = (el) => ['x', 'y', 'width', 'height'].map((a) => Number(el.getAttribute(a)));
+  let box;
+
+  beforeEach(() => {
+    box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 100, top: 50, width: 107, height: 107 });
+  });
+  afterEach(() => box.mockRestore());
+
+  const choosing = (over = {}) => {
+    const props = baseProps({ onAreaChosen: vi.fn(), ...over });
+    const view = render(<CrosswordGrid {...props} />);
+    return { ...view, props, sheet: view.container.querySelector('[data-area-sheet]') };
+  };
+
+  it('gives the rectangle between press and release, whichever way it is dragged', () => {
+    const { container, props, sheet } = choosing();
+
+    fireEvent.pointerDown(sheet, middle(3, 4));
+    fireEvent.pointerMove(sheet, middle(1, 2));
+    expect(spanOf(outline(container))).toEqual([12 + 38 * 2, 12 + 38 * 1, 38 * 3, 38 * 3]);
+    expect(props.onAreaChosen).not.toHaveBeenCalled();
+    fireEvent.pointerUp(sheet, middle(1, 2));
+
+    expect(props.onAreaChosen).toHaveBeenCalledTimes(1);
+    expect(props.onAreaChosen).toHaveBeenCalledWith({ top: 1, left: 2, bottom: 3, right: 4 });
+    expect(props.onFocus).not.toHaveBeenCalled();
+  });
+
+  it('stays inside the grid when the pointer leaves it', () => {
+    const { props, sheet } = choosing();
+
+    fireEvent.pointerDown(sheet, middle(3, 3));
+    fireEvent.pointerUp(sheet, { clientX: 900, clientY: 900, pointerId: 1 });
+
+    expect(props.onAreaChosen).toHaveBeenCalledWith({ top: 3, left: 3, bottom: 4, right: 4 });
+  });
+
+  it('a move or a release without a press does nothing, and a broken-off drag chooses nothing', () => {
+    const { container, props, sheet } = choosing();
+
+    fireEvent.pointerMove(sheet, middle(1, 1));
+    fireEvent.pointerUp(sheet, middle(1, 1));
+    fireEvent.pointerDown(sheet, middle(0, 0));
+    fireEvent.pointerCancel(sheet, middle(2, 2));
+    fireEvent.pointerUp(sheet, middle(2, 2));
+
+    expect(props.onAreaChosen).not.toHaveBeenCalled();
+    expect(outline(container)).toBeNull();
+  });
+
+  it('outlines the chosen area and leaves the cells clickable', () => {
+    const { container, props, sheet } = choosing({ onAreaChosen: null, area: { top: 0, left: 1, bottom: 1, right: 2 } });
+
+    expect(sheet).toBeNull();
+    expect(spanOf(outline(container))).toEqual([12 + 38, 12, 76, 76]);
+    fireEvent.click(hitRects(container)[6]);
+    expect(props.onFocus).toHaveBeenCalledWith(1, 1);
   });
 });
