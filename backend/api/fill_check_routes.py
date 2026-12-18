@@ -6,16 +6,25 @@ The editor's two questions about the grid as it stands.
 words fit this entry, best first? Milestone 3 core plan
 (``docs/superpowers/plans/2026-12-17-milestone-3-core.md``), asked when an entry is selected. The CLI
 decides both; this module resolves the list names, passes the grid through and hides list paths.
+
+And one request: fill this area a few ways (``fill-area``, item B of
+``docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md``), as one reply or as a task whose
+alternatives arrive on the progress stream one at a time.
 """
 
+import json
 import logging
 import subprocess
+import tempfile
+import threading
 
 from flask import Blueprint, jsonify
 
 from backend.api.errors import handle_error
 from backend.api.grid_file_routes import _json_body
-from backend.core.cli_adapter import FillCheckOutputError, get_adapter
+from backend.api.progress_routes import create_progress_tracker
+from backend.api.routes import run_cli_with_progress
+from backend.core.cli_adapter import AREA_FILL_TIMEOUT, FillCheckOutputError, get_adapter
 from backend.core.wordlist_resolver import resolve_wordlist_paths_strict
 
 logger = logging.getLogger(__name__)
@@ -50,11 +59,15 @@ def _reply(answer, names, paths):
     """The command's answer unchanged, or its refusal as a 400 with the command's own code."""
     if answer.get("success") is True:
         return jsonify(answer), 200
-    # A refusal can name a list by its path; the browser gets the name it sent.
-    message = str(answer.get("error", ""))
+    message = _with_list_names(str(answer.get("error", "")), names, paths)
+    return handle_error(str(answer.get("code", "INVALID_REQUEST")), message, 400)
+
+
+def _with_list_names(message, names, paths):
+    """A refusal can name a list by its path; the browser gets the name it sent."""
     for path, name in zip(paths, names):
         message = message.replace(path, name)
-    return handle_error(str(answer.get("code", "INVALID_REQUEST")), message, 400)
+    return message
 
 
 def _is_int(value):
@@ -153,6 +166,27 @@ def _is_cell_list(cells):
     )
 
 
+def _area_asked(data):
+    """``((names, paths, options), None)`` for an area fill's body, ``options`` being the adapter's
+    ``cells``, ``min_score`` and ``algorithm``; or ``(None, reply)`` with the error reply."""
+    names, paths, refusal = _named_lists(data)
+    if refusal:
+        return None, refusal
+
+    cells = data.get("cells")
+    if not _is_cell_list(cells):
+        return None, handle_error("INVALID_REQUEST", "'cells' must be a list of [row, col] pairs of integers", 400)
+    min_score = data.get("min_score")
+    if "min_score" in data and not _is_int(min_score):
+        return None, handle_error("INVALID_REQUEST", "'min_score' must be an integer", 400)
+    algorithm = data.get("algorithm")
+    if "algorithm" in data and algorithm not in FILL_ALGORITHMS:
+        message = f"'algorithm' must be one of {', '.join(FILL_ALGORITHMS)}"
+        return None, handle_error("INVALID_REQUEST", message, 400)
+
+    return (names, paths, {"cells": cells, "min_score": min_score, "algorithm": algorithm}), None
+
+
 @fill_check_api.route("/grid/fill-area", methods=["POST"])
 def fill_area():
     """POST /api/grid/fill-area - one area of the grid filled a few ways, to choose from.
@@ -167,23 +201,12 @@ def fill_area():
         if isinstance(data, tuple):
             return data
 
-        names, paths, refusal = _named_lists(data)
+        asked, refusal = _area_asked(data)
         if refusal:
             return refusal
+        names, paths, options = asked
 
-        cells = data.get("cells")
-        if not _is_cell_list(cells):
-            return handle_error("INVALID_REQUEST", "'cells' must be a list of [row, col] pairs of integers", 400)
-        min_score = data.get("min_score")
-        if "min_score" in data and not _is_int(min_score):
-            return handle_error("INVALID_REQUEST", "'min_score' must be an integer", 400)
-        algorithm = data.get("algorithm")
-        if "algorithm" in data and algorithm not in FILL_ALGORITHMS:
-            message = f"'algorithm' must be one of {', '.join(FILL_ALGORITHMS)}"
-            return handle_error("INVALID_REQUEST", message, 400)
-
-        answer = cli_adapter.fill_area(_document(data), paths, cells, min_score=min_score, algorithm=algorithm)
-        return _reply(answer, names, paths)
+        return _reply(cli_adapter.fill_area(_document(data), paths, **options), names, paths)
 
     except FillCheckOutputError:
         return handle_error("INTERNAL_ERROR", "Area fill returned unreadable output", 500)
@@ -192,3 +215,47 @@ def fill_area():
     except Exception:
         logger.exception("Area fill failed")
         return handle_error("INTERNAL_ERROR", "Area fill failed", 500)
+
+
+@fill_check_api.route("/grid/fill-area/with-progress", methods=["POST"])
+def fill_area_with_progress():
+    """POST /api/grid/fill-area/with-progress - the same area fill, each alternative as soon as it is found.
+
+    The owner's ruling of 2026-12-18 15:01 (the plan page's last section): the alternatives reach the
+    screen one at a time. Reads what ``fill-area`` reads and refuses the same bodies with a 400 before
+    anything starts. 202 carries ``task_id``, ``progress_url`` (the stream of ``GET /api/progress/<task_id>``)
+    and ``ceiling_seconds``, the longest the command may run.
+
+    On the stream each alternative is a ``running`` event whose ``data`` is ``{"alternative": ...}``; the
+    last event is ``complete`` with the command's answer as ``data``, or ``error`` with the command's own
+    sentence as ``message`` when it refuses (a list named as the browser named it). The stream's
+    ``progress`` figure says nothing about time left. ``POST /api/fill/cancel/<task_id>`` ends the command;
+    the alternatives already sent are the browser's to keep.
+    """
+    try:
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
+
+        asked, refusal = _area_asked(data)
+        if refusal:
+            return refusal
+        names, paths, options = asked
+
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as f:
+            json.dump(_document(data), f)
+        argv = cli_adapter.fill_area_argv(f.name, paths, **options)
+
+        task_id = create_progress_tracker()
+        threading.Thread(
+            target=run_cli_with_progress,
+            args=(task_id, argv, AREA_FILL_TIMEOUT, [f.name]),
+            kwargs={"reword": lambda message: _with_list_names(message, names, paths)},
+            daemon=True,
+        ).start()
+        reply = {"task_id": task_id, "progress_url": f"/api/progress/{task_id}", "ceiling_seconds": AREA_FILL_TIMEOUT}
+        return jsonify(reply), 202
+
+    except Exception:
+        logger.exception("Area fill could not be started")
+        return handle_error("INTERNAL_ERROR", "Area fill could not be started", 500)

@@ -605,12 +605,41 @@ class CLIAdapter:
             FillCheckOutputError: If stdout is not one JSON object.
             subprocess.TimeoutExpired: If command times out
         """
+        options = self._fill_area_options(cells, min_score, algorithm)
+        return self._ask_about_grid("fill-area", grid_data, wordlist_paths, options, timeout=AREA_FILL_TIMEOUT)
+
+    def fill_area_argv(
+        self,
+        grid_path: str,
+        wordlist_paths: Iterable[str],
+        cells: List[List[int]],
+        min_score: Optional[int] = None,
+        algorithm: Optional[str] = None,
+    ) -> List[str]:
+        """
+        The arguments ``fill_area`` runs ``crossword fill-area`` with, for a grid file already written.
+
+        For a caller that runs the command itself to read its stderr while it runs (the streamed
+        route): with ``--json-output`` the command writes each alternative there as it is found.
+        """
+        return self._grid_argv("fill-area", grid_path, wordlist_paths, self._fill_area_options(cells, min_score, algorithm))
+
+    @staticmethod
+    def _fill_area_options(cells: List[List[int]], min_score: Optional[int], algorithm: Optional[str]) -> List[str]:
         options = ["--cells", json.dumps(cells)]
         if min_score is not None:
             options.extend(["--min-score", str(min_score)])
         if algorithm is not None:
             options.extend(["--algorithm", algorithm])
-        return self._ask_about_grid("fill-area", grid_data, wordlist_paths, options, timeout=AREA_FILL_TIMEOUT)
+        return options
+
+    @staticmethod
+    def _grid_argv(command: str, grid_path: str, wordlist_paths: Iterable[str], options: List[str]) -> List[str]:
+        args = [command, grid_path, "--json-output"]
+        for path in wordlist_paths:
+            args.extend(["-w", path])
+        args.extend(options)
+        return args
 
     def _ask_about_grid(
         self,
@@ -628,10 +657,7 @@ class CLIAdapter:
             temp_path = f.name
 
         try:
-            args = [command, temp_path, "--json-output"]
-            for path in wordlist_paths:
-                args.extend(["-w", path])
-            args.extend(options)
+            args = self._grid_argv(command, temp_path, wordlist_paths, options)
             stdout, _, _ = self._run_command(args, timeout=timeout, check_success=False)
             try:
                 result = json.loads(stdout)
