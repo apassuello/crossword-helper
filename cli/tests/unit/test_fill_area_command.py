@@ -15,6 +15,8 @@ import pytest
 from click.testing import CliRunner
 
 from cli.src.cli import cli
+from cli.src.fill.pattern_matcher import PatternMatcher
+from cli.src.fill.trie_pattern_matcher import TriePatternMatcher
 
 OPEN_3 = ["...", "...", "..."]
 WORDS = [f"{w};90" for w in "ABC DEF GHI ADG BEH CFI".split()] + [f"{w};50" for w in "JKL MNO PQR JMP KNQ LOR".split()]
@@ -93,6 +95,22 @@ def test_the_algorithm_named_runs_the_fills(files, tmp_path, algorithm):
     found = answer(run(*files(), ALL_9, "--algorithm", algorithm, "--count", "1", tmp_path=tmp_path))
 
     assert [(a["word"], rows_of(a)) for a in found["alternatives"]] == [("ABC", ["ABC", "DEF", "GHI"])]
+
+
+@pytest.mark.parametrize("algorithm", ["regex", "trie", "beam", "repair", "hybrid"])
+def test_the_lists_matcher_is_built_once_for_all_the_fills(files, tmp_path, monkeypatch, algorithm):
+    # With a large list one build takes seconds, and each fill used to pay it under regex and trie.
+    built = []
+    for matcher in (PatternMatcher, TriePatternMatcher):
+        original = matcher.__init__
+        monkeypatch.setattr(
+            matcher, "__init__", lambda self, *args, _init=original, **kw: (built.append(1), _init(self, *args, **kw))[1]
+        )
+
+    found = answer(run(*files(), ALL_9, "--algorithm", algorithm, tmp_path=tmp_path))
+
+    assert found["tried"] == 3
+    assert len(built) == 1
 
 
 def test_only_the_cells_asked_for_come_back(files, tmp_path):

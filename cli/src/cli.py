@@ -653,8 +653,8 @@ def _new_autofill(
     The engine ``--algorithm`` names, set to fill ``grid``: the one place a fresh ``fill`` and each fill
     of ``fill-area`` get theirs.
 
-    ``regex`` and ``trie`` are the classic ``Autofill``, which takes its time limit here, no pattern
-    matcher and no theme entries; ``state_manager`` is its alone. The others take their limit in
+    ``regex`` and ``trie`` are the classic ``Autofill``, which takes its time limit here and no theme
+    entries; ``state_manager`` is its alone. The others take their limit in
     ``fill(timeout=...)``.
     """
     if algorithm == "beam":
@@ -706,7 +706,7 @@ def _new_autofill(
     return Autofill(
         grid,
         word_list,
-        None,
+        pattern_matcher,
         timeout,
         min_score,
         algorithm,
