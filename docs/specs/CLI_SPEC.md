@@ -793,7 +793,7 @@ crossword fill-area GRID_FILE -w/--wordlists PATH [...] --cells JSON
 
 Fills one area of the grid a few ways, to choose from, and changes no grid and no list (item B of
 `docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md`). The grid, the lists and the saved index are read
-as by `check-fill`. With or without `--json-output` it prints the same single JSON object.
+as by `check-fill`. With or without `--json-output` it prints the same single JSON object on stdout.
 
 - **The area.** The empty cells among `--cells`, a JSON list of `[row, col]` pairs counted from 0. Letters and
   black squares among them are passed over.
@@ -809,6 +809,9 @@ as by `check-fill`. With or without `--json-output` it prints the same single JS
 - **What is kept.** The letters of the area's cells, nothing else. An entry that leaves the area gets letters
   only inside it.
 - **Where it stops.** At `--count` alternatives (3), at `--tries` fills run (6), or at the end of the words.
+- **As they come.** With `--json-output` each alternative is also written to stderr as soon as it is found, before
+  the next fill is run, as one progress event: `status` `running`, `data` `{"alternative": {...}}`, the object
+  `alternatives` will hold. `progress` counts alternatives; it says nothing about the time left.
 - **Time.** The lists are read once for all the fills, at the first one. A grid that gets no starting word
   never reads them.
 
