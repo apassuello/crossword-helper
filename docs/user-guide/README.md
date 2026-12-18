@@ -35,6 +35,7 @@ Pick the task you are doing.
 | Place and lock theme entries | [Add theme words](how-to/add-theme-words.md) |
 | Fill an entry from the words that fit it, best first | [Pick a word for an entry](how-to/pick-a-word-for-an-entry.md) |
 | See, while I type, that the grid can no longer be finished | [Catch a dead end while you fill by hand](how-to/catch-a-dead-end.md) |
+| See a few ways to fill one corner, and pick one | [Fill an area, with a choice of fills](how-to/fill-an-area.md) |
 | Fill the empty squares automatically | [Autofill a grid](how-to/autofill-a-grid.md) |
 | Write clues and keep them matching the grid | [Write clues](how-to/write-clues.md) |
 | Find and remove entries that are not words | [Check and clean a grid](how-to/check-and-clean-a-grid.md) |

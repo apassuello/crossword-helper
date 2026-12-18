@@ -33,6 +33,7 @@
       <li><a href="../how-to/add-theme-words.html">Add theme words</a></li>
       <li><a href="../how-to/pick-a-word-for-an-entry.html">Pick a word for an entry</a></li>
       <li><a href="../how-to/catch-a-dead-end.html">Catch a dead end</a></li>
+      <li><a href="../how-to/fill-an-area.html">Fill an area</a></li>
       <li><a href="../how-to/autofill-a-grid.html">Autofill a grid</a></li>
       <li><a href="../how-to/write-clues.html">Write clues</a></li>
       <li><a href="../how-to/check-and-clean-a-grid.html">Check and clean a grid</a></li>
@@ -348,6 +349,69 @@ pending; reads <code>Pausing…</code> until the run pauses), <code>Cancel</code
 <code>Resume</code> and <code>Discard</code> (while paused; <code>Resume</code> is greyed out with no list ticked or once the grid was changed since the pause),
 <code>Keep fill</code>, <code>Keep partial fill (N/M slots)</code>, <code>Reset</code> (after a run). The heading shows the number of empty slots (slots with some letters but not all still count as
 empty) and of theme words. The outcome messages are tabulated in <a href="../how-to/autofill-a-grid.html">Autofill a grid</a>.</p>
+<h3 id="fill-an-area">Fill an area</h3>
+<p>At the top of the Autofill tool; hidden from the start of a whole-grid autofill until its result is closed. It uses the
+tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use it: <a href="../how-to/fill-an-area.html">Fill an area</a>.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Choose an area</code>, <code>Choose another</code></td>
+<td>Lets you drag a rectangle on the grid; <code>Cancel</code> gives that up. The rectangle is outlined while the Autofill tool is open, until a fill is accepted or the grid is replaced</td>
+</tr>
+<tr>
+<td><code>Fill this area</code></td>
+<td>Looks for up to three fills of the empty squares inside the rectangle. Disabled when there is none, or with no list ticked</td>
+</tr>
+<tr>
+<td><code>Previous</code>, <code>Next</code></td>
+<td>Step through the fills found so far; the one you are on shows in grey in the grid</td>
+</tr>
+<tr>
+<td><code>Accept</code></td>
+<td>Writes that fill into the grid, as one <code>Undo</code> step, and ends the search</td>
+</tr>
+<tr>
+<td><code>Discard</code></td>
+<td>Drops every fill and ends the search</td>
+</tr>
+<tr>
+<td><code>Cancel</code> (while it looks)</td>
+<td>Ends the search and keeps the fills found</td>
+</tr>
+</tbody>
+</table></div>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Fill 1 of 2, shown in grey. Still looking for more.</code></td>
+<td>Two fills are in, and the search goes on</td>
+</tr>
+<tr>
+<td><code>No fill found for this area.</code></td>
+<td>No word tried led to a full grid in the time allowed</td>
+</tr>
+<tr>
+<td><code>The grid is a dead end as it stands, so there is nothing to start a fill from.</code></td>
+<td>The fill check would shade an entry amber: free it first</td>
+</tr>
+<tr>
+<td><code>Lost contact with the fill.</code></td>
+<td>The app lost its connection; the fills already found stay</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="clues-tool">Clues tool</h2>
 <p>How to use it: <a href="../how-to/write-clues.html">Write clues</a>.</p>
 <div class="g-table"><table>
@@ -589,7 +653,7 @@ except <code>Find placements</code> and <code>×</code>. While <code>Apply All B
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
+    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>
