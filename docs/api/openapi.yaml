@@ -2600,18 +2600,28 @@ components:
             enum: [python, package, credentials]
         commands:
           type: array
-          description: The preset commands; empty in the first version
+          description: The preset commands (theme-assistant spec, section 4.6)
           items:
             type: object
+            required: [id, label, needs]
             properties:
               id:
                 type: string
+                description: What a turn sends as `command`
               label:
                 type: string
+                description: The button's text
+              needs:
+                type: string
+                enum: [text, set]
+                description: |
+                  What a turn that sends the command must hold: `text`, a
+                  `message` that is not blank; `set`, a theme set with an
+                  entry that is not set aside.
 
     AssistantTurnRequest:
       type: object
-      required: [message, size, theme]
+      required: [size, theme]
       properties:
         conversation:
           type: array
@@ -2620,7 +2630,16 @@ components:
             type: object
         message:
           type: string
-          description: The constructor's message, not blank
+          description: |
+            The constructor's message, not blank. It may be absent or blank
+            only beside a `command` that needs a set.
+        command:
+          type: string
+          enum: [expand, repair, check, prune]
+          description: |
+            The `id` of a preset command of `/assistant/status`. Its text is
+            put before the message. A command sent without what it `needs`
+            is refused with `INVALID_REQUEST`.
         size:
           type: integer
           description: The grid's size

@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.13** · Claude with Arthur Passuello · 2026-12-17 · status: proposed by Claude, except where the
+**Version 0.1.14** · Claude with Arthur Passuello · 2026-12-18 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-17, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -409,7 +409,8 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
 item that can be told: below Python 3.10 it holds `python` alone, since the others cannot be checked. The check calls no outside service, so a key
 that exists but is wrong is found on the first turn. The backend runs no turn without that
 variable, whatever else the SDK could find on the machine. `commands` lists the preset commands of
-section 4.6 by `id` and `label`.
+section 4.6 by `id`, `label` and `needs`: `text` for a command that needs text in the message, `set` for
+one that needs a set that is not empty.
 
 The SDK is declared in `requirements-assistant.txt`, apart from `requirements.txt`, and the README names the
 command that installs it. `setup.sh` does not install it. The backend imports it only inside
@@ -421,7 +422,8 @@ command that installs it. `setup.sh` does not install it. The backend imports it
 `conversation` (what the last turn that ended with `end` returned; absent to start a conversation),
 `message`, `command` (at least one of the two), `size`, `theme` (the current set, as `/api/theme/report`
 takes it; it may be empty) and `wordlists` (the names selected for autofill, read as the fill routes read
-that field, its default included).
+that field, its default included). A command sent without what section 4.6 says it needs is a body that
+is not as described.
 
 A refusal is decided before the stream starts and is an ordinary JSON answer, built by `handle_error` in
 `backend/api/errors.py`: an `error` object with a `code` and a `message` for the constructor, and `missing`
@@ -546,7 +548,9 @@ copied from a source. The system prompt carries the index: each note's name and 
 
 A command is a preset message kept beside the notes. The view sends its `id`, with the input's text as
 `message` when there is any; the backend puts the command's text, then the message, in the conversation.
-The view disables a command button while what it needs is missing. The Expand command's text sets no limit
+The view disables a command button while what it needs is missing, and the backend refuses a command sent
+without it. An entry that is set aside is not in the set, as the Set view counts it, so a set whose every
+entry is set aside is empty. The Expand command's text sets no limit
 on what the model may propose (Decision 35). Decision 1 means that nothing is built for finding the idea.
 
 **[?]**
@@ -575,7 +579,10 @@ Top to bottom, the Assistant view shows:
    from `/api/theme/report`, read when the view opens and whenever the set changes. It is shown whether or
    not the assistant can run. When the report refuses the
    set, the strip shows the refusal's message in place of the chips. An empty set shows one line saying so.
-2. **The conversation.** The constructor's messages; the model's text as it arrives; a tool row per `tool`
+2. **The conversation.** The constructor's messages, a command's name above what was typed with it; the
+   model's text as it arrives, which after a look-up is all at once (the chat plan, "Found by step 4");
+   while a turn runs and its last part is not text, a waiting line: "Thinking…" before the first part,
+   "Working on the answer. It will arrive in one piece." after a tool row; a tool row per `tool`
    event, one line (`summary`) that opens to the result; candidate rows as section 4.6 describes them, each
    with the text, the length, the status and what it pairs with.
 3. **The command buttons**, from `commands`.
@@ -639,6 +646,8 @@ section 4.1), then a few real theme requests and what they show to correct. Its 
 which the model opens with `read_note`; Check and Prune ship with it if they are written and checked by then, and the <!-- docs-check: allow (planned by this spec, not built yet) -->
 code does not wait for them. `commands` is empty, so the view shows no command button. What the first version leaves
 out is built right after it, the command buttons and the remaining notes first. Nothing of it is dropped.
+The four command buttons and the notes Size and Freshness followed on 2026-12-18 (the chat plan's step 5); the
+set strip, the panel's width and the guide page are still to build.
 
 Stage 2 starts with two tasks, and nothing is built on what they check before they are done (Decision 33).
 
@@ -760,3 +769,10 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
   unusual list files; section 4.6's Repair row loses "swap"; the notes Expand and Repair are written.
 - 2026-12-17, Claude: 0.1.13, on the owner's words of 14:30. Decision 47: the first version holds a baseline of theme
   knowledge, so `read_note` and the notes index move from stage 3 to stage 2 (section 6). <!-- docs-check: allow (planned by this spec, not built yet) -->
+- 2026-12-18, Claude: 0.1.14, at the build of the command buttons (the chat plan's step 5). Section 4.2: `commands`
+  also gives `needs`. Sections 4.3 and 4.6: a command sent without what it needs is refused, and an entry that is set
+  aside is not in the set. Section 5, item 2: a command's name in its turn, and the waiting line; after a look-up the
+  text comes all at once (the owner's ruling of 2026-12-18 in the chat plan, "Found by step 4", which also says why the
+  built wording differs from the ruling's). Section 6: what followed the first version. `needs`, the name in the turn
+  and the wording are Claude's defaults, among those the owner approved with the step's plan on 2026-12-18 ("The rest
+  is approved").
