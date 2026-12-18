@@ -212,6 +212,7 @@ def validate_grid():
     {
         "valid": true,
         "word_count": 76,
+        "three_letter_word_count": 18,
         "black_square_count": 38,
         "black_square_percentage": 16.8,
         "limits": {"word_ceiling": 78, "black_limit": 38, "three_letter_words": 20},
@@ -223,6 +224,11 @@ def validate_grid():
     ``GridValidator.limit_warnings`` (none for a grid the structural check cannot read),
     ``suggestions`` is an empty list, and ``limits`` is the grid size's set from
     ``cli.src.core.profile`` (null for a size with none).
+
+    Plan of 2026-12-18, item A: ``word_count``, ``three_letter_word_count`` and
+    ``black_square_count`` are ``GridValidator.limit_counts`` of the same grid, words being entries
+    of three letters or more. For cells that reader refuses, the first and the last are counted
+    here and ``three_letter_word_count`` is null.
     """
     try:
         data = request.get_json()
@@ -252,6 +258,7 @@ def validate_grid():
         structural_valid = True
         structural_errors = []
         limit_warnings = []
+        counts = None
         try:
             from cli.src.core.grid import Grid
             from cli.src.core.validator import GridValidator
@@ -259,17 +266,23 @@ def validate_grid():
             structural_grid = Grid.from_dict({"grid": grid, "size": grid_size}, strict_size=False)
             structural_valid, structural_errors = GridValidator.validate_structural(structural_grid)
             limit_warnings = GridValidator.limit_warnings(structural_grid)
+            counts = GridValidator.limit_counts(structural_grid)
         except Exception as exc:
             logger.warning(f"Structural validation skipped (grid not CLI-string format?): {exc}")
 
-        # Count words
-        suggester = BlackSquareSuggester(grid_size)
-        word_count = suggester._count_words(grid)
-
-        # Count black squares
-        black_count = sum(
-            1 for row in grid for cell in row if (isinstance(cell, dict) and cell.get("isBlack", False)) or cell == "#"
-        )
+        if counts is not None:
+            # One count, the CLI's: the figures the limit lines above were built from.
+            word_count = counts["words"]
+            black_count = counts["black_squares"]
+            three_letter_count = counts["three_letter_words"]
+        else:
+            # Cells the CLI's reader refuses (the old dict cells): the backend's own two counts, and
+            # no three-letter count.
+            word_count = BlackSquareSuggester(grid_size)._count_words(grid)
+            black_count = sum(
+                1 for row in grid for cell in row if (isinstance(cell, dict) and cell.get("isBlack", False)) or cell == "#"
+            )
+            three_letter_count = None
 
         total_cells = grid_size * grid_size
         black_percentage = (black_count / total_cells) * 100
@@ -281,6 +294,7 @@ def validate_grid():
                 {
                     "valid": validation["valid"] and structural_valid,
                     "word_count": word_count,
+                    "three_letter_word_count": three_letter_count,
                     "black_square_count": black_count,
                     "black_square_percentage": round(black_percentage, 1),
                     "limits": asdict(limits) if limits is not None else None,
