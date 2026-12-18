@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.5.0**
+**Version 3.6.0**
 
 ---
 
@@ -695,7 +695,7 @@ end was found, and says nothing more.
 
 | Outcome | Exit | Output |
 |---|---|---|
-| The check ran | `0` | `{"success": true, "refuted", "entry"}`, plus `take_back` and `take_back_timed_out` with `--take-back` |
+| The check ran | `0` | `{"success": true, "refuted", "entry", "counts", "tightest"}`, plus `take_back` and `take_back_timed_out` with `--take-back` |
 | The grid file is missing, is not JSON, or holds no grid the reader accepts | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
 | A list file is missing, is not UTF-8, or uses more than 64 distinct letters | `1` | `{"success": false, "code": "INVALID_WORDLIST", "error": "<message>"}` |
 | No `-w` is given | `1` | `{"success": false, "code": "NO_WORDLIST", "error": "<message>"}` |
@@ -704,6 +704,15 @@ end was found, and says nothing more.
 `row` and `col` of its first cell (from 0), `direction`, `length`, `pattern` (its letters, `?` for an empty
 cell) and `cells` (its `[row, col]` pairs in reading order). One entry per answer, the same one for the same
 grid: freeing it can reveal another.
+
+**`counts` and `tightest`.** `counts` has one object for each open entry (an entry with an empty cell): `row`
+and `col` of its first cell (from 0), `direction`, and `count`, the words still possible for it once every
+crossing is taken into account. These are the words `rank-words` starts from, so a word already in the grid is
+not counted. A finished entry has no object. `tightest` is the object of `counts` with the fewest words left;
+among equals it is the first in reading order (by row, then column, of the first cell, Across before Down).
+It is `null` when `counts` is empty. A grid with a dead end has `"counts": []`: what the proof leaves in the
+other entries says nothing about a fill. A count is not a promise: an entry with words left can still have
+none that leads to a full grid.
 
 **`--take-back`.** `take_back` lists the placed words (finished entries) whose removal alone would leave no
 dead end, each in the form of `entry`: nearest the dead entry first, three at most. Taking a word back clears
@@ -723,7 +732,7 @@ which no word ends in `I`):
 python -m cli.src.cli check-fill puzzle.json -w words.txt --take-back
 ```
 ```json
-{"success": true, "refuted": true, "entry": {"row": 2, "col": 0, "direction": "across", "length": 5, "pattern": "????I", "cells": [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4]]}, "take_back": [{"row": 0, "col": 4, "direction": "down", "length": 5, "pattern": "ARISE", "cells": [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4]]}], "take_back_timed_out": false}
+{"success": true, "refuted": true, "entry": {"row": 2, "col": 0, "direction": "across", "length": 5, "pattern": "????I", "cells": [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4]]}, "counts": [], "tightest": null, "take_back": [{"row": 0, "col": 4, "direction": "down", "length": 5, "pattern": "ARISE", "cells": [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4]]}], "take_back_timed_out": false}
 ```
 
 ---
@@ -1167,6 +1176,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.6.0** — `check-fill` also answers with `counts`, the words still possible for each open entry after its crossings, and `tightest`, the entry with the fewest.
 - **3.5.0** — Added `rank-words`: the words still possible for one entry, ordered by score in steps of ten and then by the room they leave the crossing entries, in pages; `--drop-blocking` leaves out the words no fill could follow. It reads the saved index of `check-fill`.
 - **3.4.0** — Added `check-fill`: a proof, on the grid as it stands, that no fill exists from the given lists, naming the first entry left without a word; `--take-back` also names the placed words whose removal alone would free the grid. Its lists' prepared index is saved in `--index-dir` / `$CROSSWORD_INDEX_DIR`.
 - **3.3.3** — `stuck_cells` on `--resume` names the locked letters of an entry `repair` reports as `invalid_word`; it used to be `[]`. `fill --resume` of a full grid goes on repairing an invalid or repeated word, or reports it, where it used to report success. `--cleanup` clears the copy of a repeated word that the fill placed, and no longer reports success while an invalid or repeated word remains.

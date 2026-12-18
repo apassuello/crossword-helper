@@ -52,6 +52,29 @@ ROW_2_ACROSS = {
 }
 
 
+def counted(*rows):
+    """``counts`` entries from ``(row, col, direction, count)`` rows."""
+    return [{"row": row, "col": col, "direction": direction, "count": count} for row, col, direction, count in rows]
+
+
+# The empty FIX-A against WORDS, at the fixed point (``TestCheckFill`` in test_fillability.py derives the
+# words left). The pattern alone would give 9 for each three-letter entry and 2 or 3 for the longer ones.
+FIX_A_COUNTS = counted(
+    (0, 0, "across", 2),
+    (1, 0, "across", 2),
+    (2, 0, "across", 1),
+    (3, 1, "across", 1),
+    (4, 2, "across", 1),
+    (0, 0, "down", 3),
+    (0, 1, "down", 1),
+    (0, 2, "down", 1),
+    (2, 3, "down", 1),
+    (0, 4, "down", 1),
+)
+EARN_DOWN = {"row": 0, "col": 1, "direction": "down", "count": 1}
+NO_COUNTS = {"counts": [], "tightest": None}
+
+
 def write_grid(tmp_path, letters=None, rows=FIX_A, name="grid.json"):
     """A grid file of ``rows`` with ``letters`` (``{(row, col): letter}``) typed in."""
     cells = [list(row) for row in rows]
@@ -89,13 +112,19 @@ def refusal(result, code):
 class TestTheCheck:
     def test_an_open_grid_has_no_dead_end(self, tmp_path):
         words = write_list(tmp_path, "words.txt", WORDS)
-        assert answer(run(write_grid(tmp_path), "-w", words)) == {"success": True, "refuted": False, "entry": None}
+        assert answer(run(write_grid(tmp_path), "-w", words)) == {
+            "success": True,
+            "refuted": False,
+            "entry": None,
+            "counts": FIX_A_COUNTS,
+            "tightest": EARN_DOWN,
+        }
 
     def test_the_entry_the_proof_empties_first_is_reported_whole(self, tmp_path):
         # A at row 0, column 4 leaves ARISE down the last column, so row 2 must end in I: no word does.
         words = write_list(tmp_path, "words.txt", WORDS)
         found = answer(run(write_grid(tmp_path, {(0, 4): "A"}), "-w", words))
-        assert found == {"success": True, "refuted": True, "entry": ROW_2_ACROSS}
+        assert found == {"success": True, "refuted": True, "entry": ROW_2_ACROSS, **NO_COUNTS}
 
     def test_the_pattern_shows_the_letters_typed_in_the_entry(self, tmp_path):
         # No three-letter word starts with A: 1 Across is dead on its own pattern.
@@ -133,7 +162,14 @@ class TestTheCheck:
         rows = ["...", "###", "..."]
         words = write_list(tmp_path, "words.txt", [("SPY", 20), ("SAP", 20)])
         grid = write_grid(tmp_path, {(0, 0): "Q", (0, 1): "Z", (0, 2): "X"}, rows=rows)
-        assert answer(run(grid, "-w", words)) == {"success": True, "refuted": False, "entry": None}
+        row_2 = {"row": 2, "col": 0, "direction": "across", "count": 2}
+        assert answer(run(grid, "-w", words)) == {
+            "success": True,
+            "refuted": False,
+            "entry": None,
+            "counts": [row_2],
+            "tightest": row_2,
+        }
 
     def test_only_size_and_grid_are_read_from_the_file(self, tmp_path):
         # The web route sends those two keys alone. A saved grid file can hold more: its locks say
@@ -144,13 +180,73 @@ class TestTheCheck:
         cells = [list(row) for row in FIX_A]
         cells[0][4] = "A"
         path.write_text(json.dumps({"size": 5, "grid": cells, "locked": [[0, 0]], "clues": {"x": 1}}))
-        assert answer(run(str(path), "-w", words)) == {"success": True, "refuted": True, "entry": ROW_2_ACROSS}
+        assert answer(run(str(path), "-w", words)) == {
+            "success": True,
+            "refuted": True,
+            "entry": ROW_2_ACROSS,
+            **NO_COUNTS,
+        }
 
     def test_a_half_typed_entry_that_fits_no_word_is_the_dead_end(self, tmp_path):
         rows = ["...", "###", "..."]
         words = write_list(tmp_path, "words.txt", [("SPY", 20), ("SAP", 20)])
         grid = write_grid(tmp_path, {(2, 0): "Q", (2, 1): "Z"}, rows=rows)
         assert answer(run(grid, "-w", words))["entry"]["pattern"] == "QZ?"
+
+
+class TestTheCounts:
+    """``counts``: for each open entry, the words still possible once every crossing is taken into
+    account, the figure the ranked list starts from (plan of 2026-12-18, item A). ``tightest`` is the
+    entry with the fewest."""
+
+    def test_each_open_entry_carries_the_words_left_after_its_crossings(self, tmp_path):
+        # Nine three-letter words fit "???"; the crossings leave 1 Across two of them.
+        words = write_list(tmp_path, "words.txt", WORDS)
+        assert answer(run(write_grid(tmp_path), "-w", words))["counts"] == FIX_A_COUNTS
+
+    def test_a_full_entry_carries_no_count(self, tmp_path):
+        words = write_list(tmp_path, "words.txt", WORDS)
+        found = answer(run(write_grid(tmp_path, placed((1, 0, "across", "EAR"))), "-w", words))
+        assert found["counts"] == counted(
+            (0, 0, "across", 2),
+            (2, 0, "across", 1),
+            (3, 1, "across", 1),
+            (4, 2, "across", 1),
+            (0, 0, "down", 2),
+            (0, 1, "down", 1),
+            (0, 2, "down", 1),
+            (2, 3, "down", 1),
+            (0, 4, "down", 1),
+        )
+
+    def test_a_word_already_in_the_grid_is_not_counted(self, tmp_path):
+        # The two rows cross nothing, and both words fit either. With SPY in the first, the second has SAP alone.
+        rows = ["...", "###", "..."]
+        words = write_list(tmp_path, "words.txt", [("SPY", 20), ("SAP", 20)])
+        empty = answer(run(write_grid(tmp_path, rows=rows), "-w", words))
+        assert empty["counts"] == counted((0, 0, "across", 2), (2, 0, "across", 2))
+        with_spy = answer(run(write_grid(tmp_path, placed((0, 0, "across", "SPY")), rows=rows), "-w", words))
+        assert with_spy["counts"] == counted((2, 0, "across", 1))
+
+    def test_a_grid_with_a_dead_end_carries_no_counts(self, tmp_path):
+        # What the proof leaves in the other entries says nothing about a fill (``check_fill``).
+        words = write_list(tmp_path, "words.txt", WORDS)
+        found = answer(run(write_grid(tmp_path, {(0, 4): "A"}), "-w", words))
+        assert (found["refuted"], found["counts"], found["tightest"]) == (True, [], None)
+
+    def test_the_tightest_entry_is_the_first_in_reading_order_of_those_with_the_fewest_words(self, tmp_path):
+        # Seven entries have one word left. In the answer's own order the first is row 2 Across; in
+        # reading order it is the entry starting at row 0, column 1.
+        words = write_list(tmp_path, "words.txt", WORDS)
+        assert answer(run(write_grid(tmp_path), "-w", words))["tightest"] == EARN_DOWN
+
+    def test_two_entries_starting_in_one_cell_tie_with_across_first(self, tmp_path):
+        # 1 Across and 1 Down start together and have three words each; nothing else has fewer.
+        rows = ["...", ".##", ".##"]
+        words = write_list(tmp_path, "words.txt", [("SPA", 30), ("SAP", 20), ("SPY", 20)])
+        found = answer(run(write_grid(tmp_path, rows=rows), "-w", words))
+        assert found["counts"] == counted((0, 0, "across", 3), (0, 0, "down", 3))
+        assert found["tightest"] == {"row": 0, "col": 0, "direction": "across", "count": 3}
 
 
 ARISE_DOWN = {
@@ -185,6 +281,7 @@ class TestTakeBack:
             "success": True,
             "refuted": True,
             "entry": {**ROW_2_ACROSS, "pattern": "????I"},
+            **NO_COUNTS,
             "take_back": [ARISE_DOWN],
             "take_back_timed_out": False,
         }
@@ -210,9 +307,12 @@ class TestTakeBack:
             "success": True,
             "refuted": False,
             "entry": None,
+            "counts": found["counts"],
+            "tightest": EARN_DOWN,
             "take_back": [],
             "take_back_timed_out": False,
         }
+        assert len(found["counts"]) == 9
 
     def test_a_search_the_clock_stopped_says_so(self, tmp_path, monkeypatch):
         from cli.src.domain.fillability import TakeBack
@@ -233,7 +333,7 @@ class TestTheSavedIndex:
         words = write_list(tmp_path, "words.txt", WORDS)
         folder = tmp_path / "index"
         found = answer(run(write_grid(tmp_path, {(0, 4): "A"}), "-w", words, "--index-dir", str(folder)))
-        assert found == {"success": True, "refuted": True, "entry": ROW_2_ACROSS}
+        assert found == {"success": True, "refuted": True, "entry": ROW_2_ACROSS, **NO_COUNTS}
         assert [path.suffix for path in folder.iterdir()] == [".npz"]
 
     def test_the_next_run_answers_from_the_saved_index_without_reading_the_list(self, tmp_path, monkeypatch):

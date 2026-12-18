@@ -670,6 +670,8 @@ paths:
                   - success
                   - refuted
                   - entry
+                  - counts
+                  - tightest
                 properties:
                   success:
                     type: boolean
@@ -677,6 +679,24 @@ paths:
                   refuted:
                     type: boolean
                     description: True when no fill exists; false certifies nothing
+                  counts:
+                    type: array
+                    description: |
+                      One object for each open entry (an entry with an empty
+                      cell): the words still possible for it once every crossing
+                      is taken into account. A word already in the grid is not
+                      counted. Empty when `refuted` is true. A count is not a
+                      promise that any of its words leads to a full grid.
+                    items:
+                      $ref: '#/components/schemas/FillCheckCount'
+                  tightest:
+                    nullable: true
+                    description: |
+                      The object of `counts` with the fewest words left; among
+                      equals, the first in reading order (Across before Down
+                      from one cell). Null when `counts` is empty.
+                    allOf:
+                      - $ref: '#/components/schemas/FillCheckCount'
                   entry:
                     nullable: true
                     description: |
@@ -3374,6 +3394,24 @@ components:
             type: array
             items:
               type: integer
+
+    FillCheckCount:
+      type: object
+      description: The words left for one open entry, as `POST /grid/check-fill` counts them
+      required: [row, col, direction, count]
+      properties:
+        row:
+          type: integer
+          description: Row of the entry's first cell, zero-based
+        col:
+          type: integer
+          description: Column of the entry's first cell, zero-based
+        direction:
+          type: string
+          enum: [across, down]
+        count:
+          type: integer
+          minimum: 0
 
     Error:
       description: |
