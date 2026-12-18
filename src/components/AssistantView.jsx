@@ -13,6 +13,12 @@ const MISSING = {
 
 const CANNOT_BE_ADDED = ['duplicate', 'too_short', 'too_long'];
 
+// What a command button says while it is off because what the command needs is missing (section 4.6).
+const LACKS = {
+  text: 'Type the word or the category first',
+  set: 'Needs a theme set that is not empty',
+};
+
 /** What a tool gave, under its line (theme-assistant spec, section 5, item 2). */
 function ToolResult({ name, result }) {
   if (name === 'read_note') return <p className="assistant-note-text">{result.text}</p>;
@@ -81,15 +87,15 @@ function Candidates({ report, setLength, inSet, onAdd, addDisabled }) {
  * returns; `onAdd` takes the text of one entry for the set.
  */
 export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
-  const { turns, running, draft, setDraft, send, stop, startOver } = chat;
-  const [status, setStatus] = useState(null); // { missing } | { unreachable: true } | null while asked
+  const { turns, running, draft, setDraft, send, sendCommand, stop, startOver } = chat;
+  const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
   const inputRef = useRef(null);
 
   const readStatus = useCallback(() => {
     setStatus(null);
     api.assistantStatus().then(
-      ({ missing }) => setStatus({ missing }),
+      ({ missing, commands }) => setStatus({ missing, commands: commands ?? [] }),
       () => setStatus({ unreachable: true })
     );
   }, []);
@@ -130,6 +136,7 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
   // The set keeps a text without the blanks at its ends, as `addThemeLines` writes it.
   const texts = new Set((themeSet?.entries ?? []).map((entry) => entry.text.trim()));
   const inSet = (text) => texts.has(text.trim());
+  const lacks = (command) => (command.needs === 'set' ? (themeSet?.entries ?? []).length === 0 : !draft.trim());
 
   const onKeyDown = (e) => {
     // Enter also confirms a letter composed with an input method; that one is not a send.
@@ -157,7 +164,10 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
         )}
         {turns.map((turn, index) => (
           <div key={index} className="assistant-turn">
-            <p className="assistant-message">{turn.message}</p>
+            <p className="assistant-message">
+              {turn.command && <span className="assistant-command">{turn.command}</span>}
+              {turn.message}
+            </p>
             {turn.parts.map((part, at) =>
               part.type === 'text' ? (
                 <p key={at} className="assistant-reply">
@@ -179,7 +189,10 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
               )
             )}
             {running && index === turns.length - 1 && !turn.failure && turn.parts[turn.parts.length - 1]?.type !== 'text' && (
-              <p className="assistant-note">Thinking…</p>
+              // After a look-up the reply comes whole, not as it is written, and more look-ups may come before it.
+              <p className="assistant-note">
+                {turn.parts.length > 0 ? 'Working on the answer. It will arrive in one piece.' : 'Thinking…'}
+              </p>
             )}
             {turn.failure && (
               <p className="assistant-failure" role="alert">
@@ -190,6 +203,21 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
         ))}
         <div ref={endRef} />
       </div>
+      {status.commands.length > 0 && (
+        <div className="assistant-commands" role="group" aria-label="Commands">
+          {status.commands.map((command) => (
+            <button
+              key={command.id}
+              type="button"
+              disabled={running || lacks(command)}
+              title={lacks(command) ? LACKS[command.needs] : undefined}
+              onClick={thenType(() => sendCommand(command))}
+            >
+              {command.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="assistant-input">
         <textarea
           ref={inputRef}

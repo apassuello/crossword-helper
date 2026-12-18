@@ -23,8 +23,9 @@ function withText(parts, text) {
  * The theme assistant's chat, held by App so that closing the panel loses neither the conversation
  * nor a running turn (theme-assistant spec, section 5).
  *
- * `turns` is what the screen shows: { message, setLength, parts, failure, unavailable }, a part being a
- * text or a `tool` event, and `unavailable` a refusal because the assistant cannot run. What goes back to
+ * `turns` is what the screen shows: { command, message, setLength, parts, failure, unavailable }, `command`
+ * being the label of the command that sent the turn, if one did, a part being a text or a `tool` event,
+ * and `unavailable` a refusal because the assistant cannot run. What goes back to
  * the model is the conversation of the last turn that ended well, untouched (section 4.1, rule 4).
  */
 export function useAssistant({ size, themeSet, wordlists, docEpoch }) {
@@ -35,16 +36,21 @@ export function useAssistant({ size, themeSet, wordlists, docEpoch }) {
   // The running turn's AbortController. A turn that is not this one any more changes nothing.
   const turnRef = useRef(null);
 
-  const send = useCallback(async () => {
-    if (turnRef.current || !draft.trim()) return;
+  // `command` is one of the status route's commands, or nothing for a message typed (spec section 4.6).
+  const run = useCallback(async (command) => {
+    const theme = themeSet ?? EMPTY_SET;
+    // A report's entries after the first `setLength` are the model's candidates (spec section 4.6), whatever is added since.
+    const setLength = theme.entries?.length ?? 0;
+    const hasWhatItNeeds = command?.needs === 'set' ? setLength > 0 : draft.trim();
+    if (turnRef.current || !hasWhatItNeeds) return;
     const turn = new AbortController();
     turnRef.current = turn;
     setRunning(true);
     setDraft('');
-    const theme = themeSet ?? EMPTY_SET;
-    // A report's entries after the first `setLength` are the model's candidates (spec section 4.6), whatever is added since.
-    const setLength = theme.entries?.length ?? 0;
-    setTurns((all) => [...all, { message: draft, setLength, parts: [], failure: null, unavailable: false }]);
+    setTurns((all) => [
+      ...all,
+      { command: command?.label, message: draft, setLength, parts: [], failure: null, unavailable: false },
+    ]);
     const changeLast = (change) =>
       setTurns((all) => [...all.slice(0, -1), { ...all[all.length - 1], ...change(all[all.length - 1]) }]);
 
@@ -52,7 +58,7 @@ export function useAssistant({ size, themeSet, wordlists, docEpoch }) {
     let unavailable = false;
     try {
       await sendAssistantTurn(
-        { conversation: conversationRef.current, message: draft, size, theme, wordlists },
+        { conversation: conversationRef.current, command: command?.id, message: draft, size, theme, wordlists },
         (event) => {
           if (turn.signal.aborted) return;
           if (event.type === 'text') changeLast(({ parts }) => ({ parts: withText(parts, event.text) }));
@@ -75,8 +81,11 @@ export function useAssistant({ size, themeSet, wordlists, docEpoch }) {
     if (turn.signal.aborted) failure = notRemembered('You stopped this answer.');
     if (!failure) return;
     changeLast(() => ({ failure, unavailable }));
-    setDraft((typed) => (typed.trim() ? `${draft}\n${typed}` : draft));
+    // A command sent with nothing typed has nothing to put back.
+    setDraft((typed) => (!draft.trim() ? typed : typed.trim() ? `${draft}\n${typed}` : draft));
   }, [draft, size, themeSet, wordlists]);
+
+  const send = useCallback(() => run(), [run]);
 
   const stop = useCallback(() => turnRef.current?.abort(), []);
 
@@ -96,7 +105,7 @@ export function useAssistant({ size, themeSet, wordlists, docEpoch }) {
     startOver();
   }, [docEpoch, startOver]);
 
-  return { turns, running, draft, setDraft, send, stop, startOver };
+  return { turns, running, draft, setDraft, send, sendCommand: run, stop, startOver };
 }
 
 export default useAssistant;
