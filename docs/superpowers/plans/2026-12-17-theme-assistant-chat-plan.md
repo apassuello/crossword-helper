@@ -10,8 +10,8 @@ reply arrive, sees each proposal as a row with its length and whether it pairs, 
 not by the model, and adds one to his set with a click. For advice on building or repairing a theme, the model opens a note
 written from the craft sources, and he sees which one.
 
-**Not in this version, built right after it** (Decision 45): the four command buttons, the notes on size and on freshness,
-the set strip, the panel's width, the guide page.
+**Not in this version, built right after it** (Decision 45): the four command buttons and the notes on size and on
+freshness, which are step 5 below; the set strip, the panel's width and the guide page, which are not built.
 
 ## What it waits for
 
@@ -45,6 +45,13 @@ One session per step, tests first, one independent review at the end of step 3.
 Billed, so the owner runs them himself or says yes to a list of them first. Read for any length or pairing the model
 states with no tool result behind it, for whether the right note was opened, and for whether the advice follows it.
 - Proved by: the requests sent through the app in Firefox, each in a new conversation, then one conversation of two messages, on the owner's yes to their list; Stop pressed during one. What they showed is under "Found by step 4".
+
+**5. The command buttons, the last two notes, the wait after a look-up.** Built 2026-12-18, after the first version (Decision 45).
+- Backend: the four commands' texts in `backend/assistant/commands.py`; the status route lists each with its `id`, `label` and `needs`; a turn takes `command`, puts its text before the message, and is refused when what the command needs is missing.
+- Screen: the buttons above the input, each off while what it needs is missing and all off while a turn runs; a command's name in its turn; the waiting line after a look-up ("Found by step 4", the ruling). A set whose every entry is set aside counts as empty, as the Set view counts it.
+- Text: the notes `size` and `freshness`, drafted as the others were (a writer, a check for copied runs, a second reader), and the row M1-S5 in `docs/resources/SOURCES.md`.
+- Proved by: tests seen failing first; in Firefox against the stand-in, each button's off states, a command sent with nothing typed, Expand with text, a plain message on the same set that opens no note, the waiting line, Stop pressed while it showed. The stand-in's reply after a look-up now comes whole after a silence, as the API's did.
+- Not shown: the stand-in opens the note `expand` for every command, so no run shows a command reaching the note of its name; its text names that note and a test reads the text. The four command texts and the two notes have not been tried on the real model: no billed request was approved for this step.
 
 **Beside the code, as text:** the notes Check and Prune, drafted as Expand and Repair were: a writer, a check for copied
 runs, a second reader. Both are in this version (2026-12-17).
@@ -128,7 +135,8 @@ later. A first request with no tool round before it streamed its text over 3 to 
 - The platform's page on thinking calls grouped delivery expected while thinking is on, and this model's thinking cannot be turned off. The loop holds nothing back.
 - So for a request that runs a tool first, as most theme requests do, the constructor sees the tool lines and the rows as they happen, then "Thinking…", then the whole answer at once. "Sees the reply arrive", at the top of this page, holds only for an answer whose own turn runs no tool.
 - Stop works against the API: pressed while "Thinking…" showed, the backend shut the open stream's socket down within 4 seconds, the turn ended, and no request was sent again. A stop can hardly land while text is on its way, since the text comes with the end.
-- The owner's ruling of 2026-12-18: after a look-up the waiting line says that the answer is being written and arrives in one piece, in place of "Thinking…". It beat leaving the screen as it is with a sentence in the guide, and looking further, which would cost more billed requests where the platform's page calls this delivery expected. Not built here: it goes with the branch of the command buttons, which changes the assistant's panel.
+- The owner's ruling of 2026-12-18: after a look-up the waiting line says that the answer is being written and arrives in one piece, in place of "Thinking…". It beat leaving the screen as it is with a sentence in the guide, and looking further, which would cost more billed requests where the platform's page calls this delivery expected.
+  Built in step 5, in these words: "Working on the answer. It will arrive in one piece." They leave out "is being written": the line stands under the turn's last tool row, more look-ups may follow that row, and the view cannot tell which one is the last. Claude's wording, among the defaults the owner approved with the step's plan on 2026-12-18 ("The rest is approved").
 
 The scripts and what they printed are kept beside the handoff log, under `artifacts/step4-real-requests`, which is not tracked. The last three requests are in `tally-real-2.jsonl` there, their answers as shown on screen in `answer-6c-screen.json` and `answer-two-message-screen.json`.
 
@@ -146,6 +154,11 @@ The spec settles the rest of the screen, so there is no question for him here.
 - Tool lines are closed until clicked; candidate rows are always open.
 - Nothing on screen says what a turn cost. He gets the figure from Task 4's result.
 
+Step 5's, approved with its plan on 2026-12-18 ("The rest is approved"):
+- A command's name is shown in its turn, above what was typed with it.
+- A button that is off says why when the pointer rests on it.
+- The status route says what each command needs, so the view holds no list of its own.
+
 ## Merge requests
 
-Stage 1 after Task 2. Task 4 on its own, since it was done before the steps began. Steps 1 to 3 as one, after the review. Step 4's corrections on their own.
+Stage 1 after Task 2. Task 4 on its own, since it was done before the steps began. Steps 1 to 3 as one, after the review. Step 4's corrections on their own. Step 5 on its own.
