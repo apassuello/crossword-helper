@@ -290,6 +290,75 @@ describe('useAssistant', () => {
     });
   });
 
+  describe('a command', () => {
+    const EXPAND = { id: 'expand', label: 'Expand', needs: 'text' };
+    const CHECK = { id: 'check', label: 'Check', needs: 'set' };
+    const press = (result, command) =>
+      act(() => {
+        result.current.sendCommand(command);
+      });
+
+    it('goes with its id and with what is typed as its message', () => {
+      const { result } = mount();
+      act(() => result.current.setDraft('rivers'));
+      press(result, EXPAND);
+      expect(sent[0].body).toEqual({
+        conversation: undefined,
+        command: 'expand',
+        message: 'rivers',
+        size: 15,
+        theme: THEME,
+        wordlists: ['comprehensive'],
+      });
+      expect(result.current.draft).toBe('');
+      expect(result.current.turns).toEqual([
+        { command: 'Expand', message: 'rivers', setLength: 1, parts: [], failure: null, unavailable: false },
+      ]);
+    });
+
+    it('that needs only the set goes with nothing typed', () => {
+      const { result } = mount();
+      press(result, CHECK);
+      expect(sent[0].body.command).toBe('check');
+      expect(sent[0].body.message).toBe('');
+      expect(result.current.turns[0]).toMatchObject({ command: 'Check', message: '' });
+      expect(result.current.running).toBe(true);
+    });
+
+    it('is not sent without what it needs, nor while a turn runs', () => {
+      const { result } = mount();
+      press(result, EXPAND);
+      act(() => result.current.setDraft('  '));
+      press(result, EXPAND);
+      expect(sent).toHaveLength(0);
+
+      const empty = mount({ themeSet: { entries: [] } });
+      press(empty.result, CHECK);
+      const none = mount({ themeSet: null });
+      press(none.result, CHECK);
+      expect(sent).toHaveLength(0);
+
+      press(result, CHECK);
+      press(result, CHECK);
+      expect(sent).toHaveLength(1);
+    });
+
+    it('a message typed without one names no command', () => {
+      const { result } = mount();
+      ask(result, 'What pairs?');
+      expect('command' in sent[0].body && sent[0].body.command !== undefined).toBe(false);
+      expect(result.current.turns[0].command).toBeUndefined();
+    });
+
+    it('that failed with nothing typed leaves what was typed meanwhile as it is', async () => {
+      const { result } = mount();
+      press(result, CHECK);
+      act(() => result.current.setDraft('and the last two?'));
+      await sent[0].fail(new ApiError({ status: 500, code: 'X', message: 'It broke.' }));
+      expect(result.current.draft).toBe('and the last two?');
+    });
+  });
+
   it('sends nothing blank, and no second turn while one runs', () => {
     const { result } = mount();
     ask(result, '  \n');

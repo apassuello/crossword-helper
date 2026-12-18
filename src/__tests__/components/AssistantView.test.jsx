@@ -9,13 +9,19 @@ import AssistantView from '../../components/AssistantView';
 
 const SENT_TO = /your messages and your theme set are sent to Anthropic/i;
 
-const statusIs = (missing) =>
+const EXPAND = { id: 'expand', label: 'Expand', needs: 'text' };
+const CHECK = { id: 'check', label: 'Check', needs: 'set' };
+const COMMANDS = [EXPAND, { id: 'repair', label: 'Repair', needs: 'set' }, CHECK, { id: 'prune', label: 'Prune', needs: 'set' }];
+const WHOLE = 'Working on the answer. It will arrive in one piece.';
+
+const statusIs = (missing, commands = COMMANDS) =>
   server.use(
     http.get('*/api/assistant/status', () =>
-      HttpResponse.json({ available: missing.length === 0, missing, commands: [] })
+      HttpResponse.json({ available: missing.length === 0, missing, commands })
     )
   );
-const chat = (over = {}) => ({ turns: [], running: false, draft: '', setDraft: vi.fn(), send: vi.fn(), stop: vi.fn(), startOver: vi.fn(), ...over });
+const chat = (over = {}) => ({ turns: [], running: false, draft: '', setDraft: vi.fn(), send: vi.fn(), sendCommand: vi.fn(), stop: vi.fn(), startOver: vi.fn(), ...over });
+const commandButtons = () => within(screen.getByRole('group', { name: 'Commands' })).getAllByRole('button');
 const text = (words) => ({ type: 'text', text: words });
 const turnOf = (message, parts, over = {}) => ({ message, setLength: 1, parts, failure: null, ...over });
 const SET = { themeSet: { entries: [{ text: 'Moon River' }] }, onAdd: () => {}, addDisabled: false };
@@ -272,9 +278,84 @@ describe('AssistantView', () => {
     expect(rows()).toHaveLength(1);
   });
 
-  it('says that an answer is on its way after a tool run too', async () => {
+  // The plan's "Found by step 4": a reply that follows a look-up arrives whole, so the wait says so.
+  it('after a look-up the wait says that the answer arrives in one piece', async () => {
     statusIs([]);
-    render(<AssistantView {...SET} chat={chat({ turns: [turnOf('Hi', [text('Let me look.'), REPORT])], running: true })} />);
-    expect(await screen.findByText('Thinking…')).toBeInTheDocument();
+    const { rerender } = render(
+      <AssistantView {...SET} chat={chat({ turns: [turnOf('Hi', [text('Let me look.'), REPORT])], running: true })} />
+    );
+    expect(await screen.findByText(WHOLE)).toBeInTheDocument();
+    expect(screen.queryByText('Thinking…')).toBeNull();
+    rerender(<AssistantView {...SET} chat={chat({ turns: [turnOf('Hi', [REPORT, REPORT])], running: true })} />);
+    expect(screen.getByText(WHOLE)).toBeInTheDocument();
+    rerender(<AssistantView {...SET} chat={chat({ turns: [turnOf('Hi', [REPORT, text('Moon')])], running: true })} />);
+    expect(screen.queryByText(WHOLE)).toBeNull();
+    rerender(<AssistantView {...SET} chat={chat({ turns: [turnOf('Hi', [REPORT])] })} />);
+    expect(screen.queryByText(WHOLE)).toBeNull();
+  });
+
+  describe('the command buttons', () => {
+    it('are the commands of the status, in its order, between the conversation and the input', async () => {
+      statusIs([]);
+      render(<AssistantView {...SET} chat={chat()} />);
+      const box = await input();
+      expect(commandButtons().map((button) => button.textContent)).toEqual(['Expand', 'Repair', 'Check', 'Prune']);
+      const group = screen.getByRole('group', { name: 'Commands' });
+      const log = screen.getByRole('log', { name: 'Conversation' });
+      expect(log.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(group.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('there are none when the status lists none', async () => {
+      server.use(http.get('*/api/assistant/status', () => HttpResponse.json({ available: true, missing: [] })));
+      render(<AssistantView {...SET} chat={chat()} />);
+      await input();
+      expect(screen.queryByRole('group', { name: 'Commands' })).toBeNull();
+    });
+
+    const off = () => commandButtons().map((button) => button.disabled);
+
+    it('Expand is off until something is typed; the others need a set that is not empty', async () => {
+      statusIs([]);
+      const { rerender } = render(<AssistantView {...SET} chat={chat()} />);
+      await input();
+      expect(off()).toEqual([true, false, false, false]);
+      rerender(<AssistantView {...SET} chat={chat({ draft: '  ' })} />);
+      expect(off()).toEqual([true, false, false, false]);
+      rerender(<AssistantView {...SET} chat={chat({ draft: 'rivers' })} />);
+      expect(off()).toEqual([false, false, false, false]);
+      rerender(<AssistantView {...SET} themeSet={{ entries: [] }} chat={chat({ draft: 'rivers' })} />);
+      expect(off()).toEqual([false, true, true, true]);
+      rerender(<AssistantView {...SET} themeSet={null} chat={chat({ draft: 'rivers' })} />);
+      expect(off()).toEqual([false, true, true, true]);
+    });
+
+    it('all are off while a turn runs', async () => {
+      statusIs([]);
+      render(<AssistantView {...SET} chat={chat({ draft: 'rivers', turns: [turnOf('Hi', [])], running: true })} />);
+      await input();
+      expect(off()).toEqual([true, true, true, true]);
+    });
+
+    it('a press sends that command and leaves the keyboard in the input', async () => {
+      statusIs([]);
+      const c = chat();
+      render(<AssistantView {...SET} chat={c} />);
+      const box = await input();
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Check' }));
+      expect(c.sendCommand).toHaveBeenCalledWith(CHECK);
+      expect(c.send).not.toHaveBeenCalled();
+      expect(box).toHaveFocus();
+    });
+
+    it('a turn sent by a command shows its name, before what was typed with it', async () => {
+      statusIs([]);
+      const turns = [turnOf('', [text('Fine.')], { command: 'Check' }), turnOf('rivers', [], { command: 'Expand' })];
+      const { container } = render(<AssistantView {...SET} chat={chat({ turns })} />);
+      await input();
+      const [checked, expanded] = container.querySelectorAll('.assistant-message');
+      expect(checked).toHaveTextContent(/^Check$/);
+      expect(expanded).toHaveTextContent(/^Expand\s*rivers$/);
+    });
   });
 });
