@@ -45,6 +45,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import { allSlots } from '../../hooks/useGridGeometry';
+import { areaCellsOf } from '../../lib/areaFill';
 
 // minScore 30: the value the README's `fill` example uses (novice-readiness spec 0.2.7
 // §2.5 (#40)); it replaces the old panel's 50.
@@ -97,7 +98,13 @@ export function getThemeEntries(grid) {
 // `wordlists` / `onWordlistsChange` (#102) lift the word-list selection into the caller so
 // Verify and Clean can use it and it survives the panel closing. Without `wordlists` the
 // panel keeps its own selection, as before.
-export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChange }) {
+//
+// Fill an area (plan of 2026-12-18, item B, step 2): `areaFill` is `useAreaFill()`'s return value,
+// `selectedCell` the grid's selection and `onAcceptArea` writes the fill shown in grey into the
+// grid. The area is the selected entry and the entries crossing it (the plan's 3B, until the drag
+// of step 3), and the fills take this panel's minimum score, algorithm and lists. Without
+// `areaFill` nothing of it is drawn.
+export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChange, selectedCell, areaFill, onAcceptArea }) {
   const [ownOptions, setOptions] = useState(DEFAULT_OPTIONS);
   const controlled = wordlists !== undefined;
   const options = controlled ? { ...ownOptions, wordlists } : ownOptions;
@@ -179,6 +186,16 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
     machine.start({ ...options, themeEntries: getThemeEntries(grid) }, docId);
   };
 
+  const areaCells = areaFill ? areaCellsOf(grid, selectedCell) : [];
+  const handleFillArea = () => {
+    areaFill.start({
+      cells: areaCells,
+      wordlists: options.wordlists,
+      minScore: options.minScore,
+      algorithm: options.algorithm,
+    });
+  };
+
   // #52: Resume reuses the options form as it stands; the saved state supplies the grid.
   const handleResume = () => {
     machine.resume({ ...options, themeEntries: getThemeEntries(grid) }, docId);
@@ -211,6 +228,17 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
           </em>
         </h3>
       </div>
+
+      {areaFill && state === 'idle' && (
+        <AreaFillBlock
+          areaFill={areaFill}
+          cells={areaCells}
+          hasSelection={Boolean(selectedCell)}
+          noWordlists={noWordlists}
+          onFill={handleFillArea}
+          onAccept={onAcceptArea}
+        />
+      )}
 
       {state === 'paused' && (
         <div className="xw-af-progress-panel">
@@ -471,6 +499,71 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
           {noEmptySlots && <div className="xw-insp-mini">Clear some cells to run autofill again</div>}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Fill an area: the button, and what the fill has found so far. The first fill is shown in grey in
+ * the grid as soon as it is in, while the others are still looked for; Accept writes it, Discard
+ * drops them all, Cancel stops the search and keeps what is shown. Stepping through the others
+ * comes with the plan's step 3.
+ */
+function AreaFillBlock({ areaFill, cells, hasSelection, noWordlists, onFill, onAccept }) {
+  const { status, alternatives, shown, refuted, message } = areaFill;
+  const found = alternatives.length;
+  const looking = status === 'running';
+
+  let line;
+  if (shown) {
+    line = looking
+      ? `A first fill is shown in grey. Still looking: ${found} found so far.`
+      : `${found} ${found === 1 ? 'fill' : 'fills'} found; the first is shown in grey.`;
+  } else if (looking) {
+    line = 'Looking for a first fill…';
+  } else if (status === 'done') {
+    line = refuted
+      ? 'The grid is a dead end as it stands, so there is nothing to start a fill from.'
+      : 'No fill found for this area.';
+  } else if (!hasSelection) {
+    line = 'Select an entry in the grid: its empty cells and those of the entries crossing it are filled.';
+  } else if (cells.length === 0) {
+    line = 'The selected entry and the entries crossing it have no empty cell.';
+  } else {
+    line = `The selected entry and the entries crossing it: ${cells.length} empty ${cells.length === 1 ? 'cell' : 'cells'}.`;
+  }
+
+  return (
+    <div className="xw-af-area" data-area-fill={status}>
+      <div className="xw-af-section-head">Fill an area</div>
+      {status === 'failed' && (
+        <p className="xw-af-hint xw-af-area-failed" role="alert">
+          {message}
+        </p>
+      )}
+      {(status !== 'failed' || shown) && <p className="xw-af-hint">{line}</p>}
+      <div className="xw-af-actions-row">
+        {shown && (
+          <>
+            <button className="xw-primary-btn" onClick={onAccept}>
+              Accept
+            </button>
+            <button className="xw-ghost-btn" onClick={areaFill.discard}>
+              Discard
+            </button>
+          </>
+        )}
+        {looking && (
+          <button className="xw-danger-btn" onClick={areaFill.cancel}>
+            Cancel
+          </button>
+        )}
+        {!shown && !looking && (
+          <button className="xw-primary-btn" onClick={onFill} disabled={cells.length === 0 || noWordlists}>
+            Fill this area
+          </button>
+        )}
+      </div>
     </div>
   );
 }

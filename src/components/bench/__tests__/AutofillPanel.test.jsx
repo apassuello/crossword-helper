@@ -730,3 +730,137 @@ describe('AutofillPanel word-list selection owned by the parent (#102)', () => {
     expect(onWordlistsChange).not.toHaveBeenCalled();
   });
 });
+
+// Fill an area (plan of 2026-12-18, item B, step 2): the selected entry and its crossings, with the
+// panel's own minimum score, algorithm and lists. `areaFill` is shaped like useAreaFill()'s return.
+describe('AutofillPanel: Fill an area', () => {
+  // Two columns on the left, two on the right, joined by row 2.
+  const ROWS = ['..#..', '..#..', '.....', '..#..', '..#..'];
+  const LEFT_10 = [0, 1, 2, 3, 4].flatMap((r) => [[r, 0], [r, 1]]);
+  const SELECTED = { row: 0, col: 0, direction: 'across' };
+  const ABC = { word: 'AB', letters: [{ row: 0, col: 0, letter: 'A' }, { row: 0, col: 1, letter: 'B' }], seconds: 1 };
+
+  const areaFill = (overrides = {}) => ({
+    status: 'idle',
+    alternatives: [],
+    shown: null,
+    preview: new Map(),
+    refuted: false,
+    message: null,
+    start: vi.fn(),
+    cancel: vi.fn(),
+    discard: vi.fn(),
+    ...overrides,
+  });
+  const found = (alternatives, overrides = {}) => areaFill({ alternatives, shown: alternatives[0] || null, ...overrides });
+
+  const mount = async (props = {}) => {
+    const view = render(
+      <AutofillPanel
+        machine={baseMachine()}
+        grid={gridFromRows(ROWS)}
+        selectedCell={SELECTED}
+        areaFill={areaFill()}
+        onAcceptArea={vi.fn()}
+        {...props}
+      />
+    );
+    await flush();
+    return { ...view, area: view.container.querySelector('[data-area-fill]') };
+  };
+  const button = (area, name) => [...area.querySelectorAll('button')].find((b) => b.textContent === name);
+
+  it('asks for the empty cells of the selected entry and its crossings, with the panel\'s options', async () => {
+    const fill = areaFill();
+    const { area, getByDisplayValue } = await mount({ areaFill: fill });
+    expect(area.textContent).toContain('10 empty cells');
+
+    fireEvent.change(getByDisplayValue('Repair (Recommended)'), { target: { value: 'beam' } });
+    fireEvent.click(button(area, 'Fill this area'));
+
+    expect(fill.start).toHaveBeenCalledTimes(1);
+    expect(fill.start).toHaveBeenCalledWith({ cells: LEFT_10, wordlists: ['comprehensive'], minScore: 30, algorithm: 'beam' });
+  });
+
+  it('cannot be asked without a selected entry, without an empty cell or without a list', async () => {
+    const none = await mount({ selectedCell: null });
+    expect(button(none.area, 'Fill this area')).toBeDisabled();
+    expect(none.area.textContent).toContain('Select an entry');
+    none.unmount();
+
+    const full = await mount({ grid: gridFromRows(['AB#..', 'CD#..', 'EFGHI', 'JK#..', 'LM#..']) });
+    expect(button(full.area, 'Fill this area')).toBeDisabled();
+    expect(full.area.textContent).toContain('no empty cell');
+    full.unmount();
+
+    const noLists = await mount({ wordlists: [], onWordlistsChange: vi.fn() });
+    expect(button(noLists.area, 'Fill this area')).toBeDisabled();
+  });
+
+  it('while it looks, says so and offers Cancel alone', async () => {
+    const fill = areaFill({ status: 'running' });
+    const { area } = await mount({ areaFill: fill });
+
+    expect(area.textContent).toContain('Looking for a first fill');
+    expect([...area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Cancel']);
+
+    fireEvent.click(button(area, 'Cancel'));
+    expect(fill.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('with a first fill in grey and the search still on, offers Accept, Discard and Cancel', async () => {
+    const fill = found([ABC, ABC], { status: 'running' });
+    const onAcceptArea = vi.fn();
+    const { area } = await mount({ areaFill: fill, onAcceptArea });
+
+    expect(area.textContent).toContain('shown in grey');
+    expect(area.textContent).toContain('2 found so far');
+    expect([...area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Accept', 'Discard', 'Cancel']);
+
+    fireEvent.click(button(area, 'Accept'));
+    expect(onAcceptArea).toHaveBeenCalledTimes(1);
+    fireEvent.click(button(area, 'Discard'));
+    expect(fill.discard).toHaveBeenCalledTimes(1);
+  });
+
+  it('once the search is over, says how many fills were found', async () => {
+    const one = await mount({ areaFill: found([ABC], { status: 'done' }) });
+    expect(one.area.textContent).toContain('1 fill found');
+    expect([...one.area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Accept', 'Discard']);
+    one.unmount();
+
+    const three = await mount({ areaFill: found([ABC, ABC, ABC], { status: 'done' }) });
+    expect(three.area.textContent).toContain('3 fills found');
+    expect(three.area.textContent).toContain('the first is shown in grey');
+  });
+
+  it('says when no fill was found, and when the grid was already a dead end, and can be asked again', async () => {
+    const none = await mount({ areaFill: areaFill({ status: 'done' }) });
+    expect(none.area.textContent).toContain('No fill found for this area');
+    expect(button(none.area, 'Fill this area')).toBeEnabled();
+    none.unmount();
+
+    const dead = await mount({ areaFill: areaFill({ status: 'done', refuted: true }) });
+    expect(dead.area.textContent).toContain('dead end');
+  });
+
+  it('shows why a fill failed, and keeps Accept for a fill that came before', async () => {
+    const failed = await mount({ areaFill: areaFill({ status: 'failed', message: 'The area has no empty cell' }) });
+    expect(failed.area.textContent).toContain('The area has no empty cell');
+    expect(button(failed.area, 'Fill this area')).toBeEnabled();
+    failed.unmount();
+
+    const kept = await mount({ areaFill: found([ABC], { status: 'failed', message: 'Lost contact with the fill.' }) });
+    expect(kept.area.textContent).toContain('Lost contact with the fill.');
+    expect([...kept.area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Accept', 'Discard']);
+  });
+
+  it('is not offered while a whole-grid autofill is under way, nor without the hook', async () => {
+    const running = await mount({ machine: baseMachine({ state: 'running' }) });
+    expect(running.area).toBeNull();
+    running.unmount();
+
+    const without = await mount({ areaFill: undefined });
+    expect(without.area).toBeNull();
+  });
+});

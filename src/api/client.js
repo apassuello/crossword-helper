@@ -272,6 +272,17 @@ export const api = {
     );
   },
 
+  // One area of the grid filled a few ways (plan of 2026-12-18, item B). Answers at once with
+  // `{ task_id, progress_url, ceiling_seconds }`: each alternative then arrives on the task's stream
+  // (`openProgress`) as a running event with `data.alternative`, and `cancelFill` ends the command.
+  // Every letter of `grid` is held, so the grid goes as it is.
+  startAreaFill({ grid, size, wordlists, cells, minScore, algorithm }) {
+    return post(
+      '/api/grid/fill-area/with-progress',
+      clean({ grid, size, wordlists, cells, min_score: minScore, algorithm })
+    );
+  },
+
   // `wordlists` is not optional in practice: omitting it makes the backend
   // validate against the default list (comprehensive) alone, while verifyWords
   // validates against the ones passed here. Clean would then spare words that the grid

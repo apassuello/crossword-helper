@@ -95,6 +95,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-cell-number { font-family: var(--font-mono); font-size: 8.5px; fill: var(--ink-3); font-weight: 500; }
 .xw-cell-count { font-family: var(--font-mono); font-size: 8.5px; fill: var(--ink-3); font-weight: 500; }
 .xw-cell-count-one { fill: var(--accent); font-weight: 700; }
+.xw-cell-preview { fill: var(--ink-4); }
 .xw-cell-letter { font-family: var(--font-display); font-weight: 500; font-size: calc(var(--cell-px) * 0.52); font-variation-settings: "opsz" 144; }
 
 .xw-grid-caption { width: 100%; max-width: 780px; margin-top: 20px; padding: 0 4px; display: flex; justify-content: space-between; align-items: flex-start; font-family: var(--font-display); font-style: italic; font-size: 13px; color: var(--ink-3); }
@@ -198,6 +199,9 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-af-progress-panel.xw-af-failed { border-left: 3px solid var(--warn); }
 .xw-af-progress-label { font-family: var(--font-display); font-style: italic; color: var(--ink-2); font-size: 14px; margin-bottom: 8px; }
 .xw-af-hint { color: var(--ink-2); font-size: 13px; margin: 4px 0 0; }
+.xw-af-area { margin: 14px 22px 0; padding: 14px; background: var(--card); border: 1px solid var(--card-edge); border-radius: 4px; }
+.xw-af-area > .xw-af-section-head { border-top: 0; padding-top: 0; margin-top: 0; }
+.xw-af-area-failed { color: var(--warn); }
 .xw-progress-bar { height: 5px; background: var(--paper-3); border-radius: 3px; overflow: hidden; }
 .xw-progress-fill { height: 100%; background: var(--accent); transition: width .18s ease-out; }
 .xw-progress-meta { display: flex; justify-content: space-between; margin-top: 6px; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); }
