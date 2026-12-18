@@ -127,3 +127,26 @@ words rejected or approved for good; the partner slot; moving placement into the
   word left. The builder's reading, not ruled; the review of the branch pointed out the difference.
 - The count's answer also names the tightest entry, so the tie rule is in one place (`tightest_of`,
   `cli/src/core/fill_check.py`).
+
+## B, after step 1: the stop rule's timing and the ruling on it, 2026-12-18
+
+- Measured 2026-12-18 between 14:45 and 14:58 with `crossword fill-area` at `157da84`, `crossword_nexus.dict`, the
+  repair engine, on a 15x15 with three long entries placed and the rest empty, other sessions running (load
+  average 4 to 6, so upper bounds). Each alternative's `seconds` is when the command found it.
+  - South-west corner (rows 10-14, columns 0-5), saved index, three runs: first found after 10.5 to 11.1 s, second
+    after 15.7 to 17.0 s, third after 20.4 to 22.4 s. North-east corner, three runs: 7.1 to 7.3 s, 9.2 to 9.4 s,
+    10.7 to 10.8 s.
+  - No saved index, south-west, one run: first after 20.7 s. The fill check saves that index after an edit, so
+    the app should not meet this case; read from `_ask_about_grid`, not tried in the app.
+  - `comprehensive.txt`, south-west, one run: found after 9.8 s and 11.5 s, then four starting words failed at
+    15 s each and the command answered after 71.8 s. Under repair a starting word with no fill runs out its time.
+- The rule holds by when an alternative is found and fails by when the command answers, since step 1's command
+  prints one object at the end.
+- **Ruled by the owner, 2026-12-18 15:01, "A":** the alternatives are handed to the screen one at a time, the
+  first in grey as soon as it is found, and Cancel keeps those shown. It beat one reply at the end, which is
+  what step 1 built and which would have sent B to a search limited to the area. So step 2 also makes the
+  command print each alternative as it is found and the route pass it on as it comes.
+- Step 1's defaults, the builder's, shown to the owner with the question and not overruled: the starting entry
+  is the one with the most cells of the area, then the longer, then the first in reading order (the page says
+  "the area's longest entry"); two alternatives never show the same letters in that entry inside the area;
+  `fill`'s pre-flight is not run for these fills; 15 s a fill (30 s for hybrid), six starting words at most.
