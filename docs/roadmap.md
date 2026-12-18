@@ -33,8 +33,8 @@ The goal is met when milestones 1 to 5 are done. Each milestone holds at both si
 The items are capabilities, named as in the design's options section. An item marked "extent open" is in the
 milestone, but how far it goes is not yet specified. The options tables also mark smaller rows with a
 milestone and "extent open"; those belong to that milestone and are not repeated here. Until its milestone
-lands, a stage works as it does today. An item met in part stays unticked and says what is delivered and
-what is open.
+lands, a stage works as it does today. Where an unticked item carries a "Delivered" line, that part is on
+`main`, and its "Open" line says what is left.
 
 ### Milestone 1: A theme set
 
@@ -89,6 +89,10 @@ filled.
   - Open: a try on screen at 21x21.
 - [ ] Option counts drawn on the grid, and a jump to the most constrained slot.
 - [ ] Live counts against the venue profile.
+  - Delivered: the rail beside the grid counts the words and the black squares as the grid changes, and a
+    warning line appears when the words, the black squares or the three-letter words go over the usual
+    maximum for the grid's size (`GridValidator.limit_warnings`).
+  - Open: each count shown against its limit; the count of three-letter words.
 - [ ] Repair moves: swap two theme entries of equal length, flip the grid.
 
 ### Milestone 3: Fill with help
