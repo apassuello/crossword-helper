@@ -266,9 +266,16 @@ Introduce the exact defect the reviewer named — not a generic break — and wa
 cp <target-source>.py /tmp/target.orig          # bytes, not git: the file may be untracked,
                                                 # and checkout would discard other work in it
 # edit <target-source>.py to introduce the specific defect
-pytest '<path>::<Class>::<test>' -x --tb=line -o addopts=
+PYTHONDONTWRITEBYTECODE=1 pytest '<path>::<Class>::<test>' -x --tb=line -o addopts=
 cp /tmp/target.orig <target-source>.py && rm /tmp/target.orig
 ```
+
+**Keep the mutant out of the bytecode cache.** Python reuses a module's compiled file when the source
+has the same size and the same modification time to the second. A mutant of the same length as the
+original (`!=` to `==`), restored within that second, leaves its compiled file in use: the source is
+right and the next run still executes the mutant. `PYTHONDONTWRITEBYTECODE=1` on the mutant's run
+stops the file being written. This happened on 2026-12-18 in `cli/src/core/fill_check.py`: a test
+failed on restored source until the compiled file was deleted.
 
 **The acceptance criterion is narrow, and three failures in one session did not meet it:** the
 output must be a failure of the target assertion at its *own line* — not an exception raised
