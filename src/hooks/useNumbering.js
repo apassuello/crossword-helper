@@ -129,7 +129,10 @@ const DEBOUNCE_MS = 150;
  * `unverified` tracks the numbering call ONLY (independent `.then`s, never
  * Promise.all): a numbering rejection keeps the optimistic numbers, flips
  * `unverified` true and toasts; a validation resolution surfaces
- * `violations = [...warnings, ...suggestions]`.
+ * `violations = [...warnings, ...suggestions]`, and `counts`: the grid's word and three-letter
+ * word counts as the CLI counts them, with the limits of its size (plan of 2026-12-18, item A,
+ * docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md). `counts` carries the `size`
+ * it was asked for, and stays until the next answer: a reader shows it only for that size.
  *
  * `enabled` (default `true`) mutes the entire effect — no optimistic paint, no
  * API calls — while `false` (Task 11C: paused during a running/submitting
@@ -140,12 +143,15 @@ const DEBOUNCE_MS = 150;
  * muted — no special-casing needed beyond the dep-array re-fire.
  *
  * @param {{grid: object[][]|null, gridSize: number, setGrid: (g: object[][] | ((prev: object[][]) => object[][])) => void, pushToast: (t: {kind: string, message: string}) => void, enabled?: boolean}} params
- * @returns {{numbering: Record<string, number>, violations: string[], unverified: boolean, invalidate: () => void}}
+ * @returns {{numbering: Record<string, number>, violations: string[], unverified: boolean, invalidate: () => void,
+ *   counts: {size: number, words: number, threeLetter: number|null,
+ *     limits: {words: number|null, black: number|null, threeLetter: number|null}|null}|null}}
  */
 export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = true }) {
   const [numbering, setNumbering] = useState({});
   const [violations, setViolations] = useState([]);
   const [unverified, setUnverified] = useState(false);
+  const [counts, setCounts] = useState(null);
 
   // Latest grid, read at resolution time so a mid-flight letter edit survives.
   const gridRef = useRef(grid);
@@ -206,6 +212,19 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
         (resp) => {
           if (token !== tokenRef.current) return;
           setViolations([...(resp.warnings || []), ...(resp.suggestions || [])]);
+          if (typeof resp.word_count === 'number') {
+            const limits = resp.limits || null;
+            setCounts({
+              size: gridSize,
+              words: resp.word_count,
+              threeLetter: resp.three_letter_word_count ?? null,
+              limits: limits && {
+                words: limits.word_ceiling ?? null,
+                black: limits.black_limit ?? null,
+                threeLetter: limits.three_letter_words ?? null,
+              },
+            });
+          }
         },
         () => {
           if (token !== tokenRef.current) return;
@@ -228,7 +247,7 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
     ++tokenRef.current;
   }, []);
 
-  return { numbering, violations, unverified, invalidate };
+  return { numbering, violations, unverified, invalidate, counts };
 }
 
 export default useNumbering;

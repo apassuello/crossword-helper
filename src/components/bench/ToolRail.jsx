@@ -21,6 +21,13 @@
 //   - Dropped the bundle's dead per-tool `hint` field: keyboard letters
 //     (G/S/F/...) were defined but never rendered or wired to a shortcut.
 //   - stats: { total, black, blackPct, fillPct, words } — rendered verbatim.
+//
+// Plan of 2026-12-18, item A (docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md):
+// `stats` may also carry `threeLetter` and `limits: { words, black, threeLetter }`, the limits of
+// the grid's size. A count with a limit reads "76 / 78", in the warning colour when above it; a
+// count without one is plain. `words` null (no answer yet) is a dash. `tightest`
+// ({ number, direction, count }) is the open entry with the fewest words left; a click on its
+// line calls `onSelectTightest`.
 
 import React from 'react';
 
@@ -89,7 +96,30 @@ const ICONS = {
   ),
 };
 
-export function ToolRail({ tool, onSelectTool, viewToggles, onToggleView, stats, violations = [], unverified = false }) {
+function Against({ count, limit }) {
+  if (limit == null) return <span className="xw-rail-stat-val">{count}</span>;
+  return (
+    <span className={`xw-rail-stat-val${count > limit ? ' xw-rail-stat-over' : ''}`}>{`${count} / ${limit}`}</span>
+  );
+}
+
+function tightestText({ number, direction, count }) {
+  const name = `${number ? `${number} ` : ''}${direction === 'down' ? 'Down' : 'Across'}`;
+  return `${name}, ${count.toLocaleString('en-US')} ${count === 1 ? 'word' : 'words'}`;
+}
+
+export function ToolRail({
+  tool,
+  onSelectTool,
+  viewToggles,
+  onToggleView,
+  stats,
+  violations = [],
+  unverified = false,
+  tightest = null,
+  onSelectTightest,
+}) {
+  const limits = stats.limits || {};
   return (
     <nav className="xw-toolrail">
       <div className="xw-toolrail-top">
@@ -134,9 +164,44 @@ export function ToolRail({ tool, onSelectTool, viewToggles, onToggleView, stats,
 
         <div className="xw-rail-section-label" style={{ marginTop: 14 }}>GRID</div>
         <div className="xw-rail-stat"><span>Total</span><span className="xw-rail-stat-val">{stats.total}</span></div>
-        <div className="xw-rail-stat"><span>Black</span><span className="xw-rail-stat-val">{stats.black}<em>·</em>{stats.blackPct}%</span></div>
+        <div className="xw-rail-stat">
+          <span>Black</span>
+          {limits.black != null ? (
+            <Against count={stats.black} limit={limits.black} />
+          ) : (
+            <span className="xw-rail-stat-val">{stats.black}<em>·</em>{stats.blackPct}%</span>
+          )}
+        </div>
         <div className="xw-rail-stat"><span>Filled</span><span className="xw-rail-stat-val">{stats.fillPct}%</span></div>
-        <div className="xw-rail-stat"><span>Words</span><span className="xw-rail-stat-val">{stats.words}</span></div>
+        <div className="xw-rail-stat">
+          <span>Words</span>
+          {stats.words == null ? (
+            <span className="xw-rail-stat-val">–</span>
+          ) : (
+            <Against count={stats.words} limit={limits.words} />
+          )}
+        </div>
+        {stats.threeLetter != null && (
+          <div className="xw-rail-stat">
+            <span>3-letter</span>
+            <Against count={stats.threeLetter} limit={limits.threeLetter} />
+          </div>
+        )}
+
+        {tightest && (
+          <>
+            <div className="xw-rail-section-label" style={{ marginTop: 14 }}>TIGHTEST ENTRY</div>
+            <button
+              type="button"
+              className="xw-rail-tightest"
+              aria-label={`Tightest entry: ${tightestText(tightest)}`}
+              title="Select the open entry with the fewest words left"
+              onClick={onSelectTightest}
+            >
+              {tightestText(tightest)}
+            </button>
+          </>
+        )}
 
         {/* VIOLATIONS — advisory, live (plan Global Constraint 7): server-sourced
             warnings/suggestions from useNumbering's /api/grid/validate pass. Shown

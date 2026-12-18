@@ -435,3 +435,61 @@ describe('useFillCheck', () => {
     expect(result.current.status).toBe('off');
   });
 });
+
+// Plan of 2026-12-18, item A: the answer to a grid with no dead end carries, for each open entry,
+// the words it has left, and the entry with the fewest.
+describe('useFillCheck counts', () => {
+  const COUNTS = [
+    { row: 0, col: 0, direction: 'across', count: 2 },
+    { row: 0, col: 1, direction: 'down', count: 1 },
+  ];
+  const CLEAR_WITH_COUNTS = { ...CLEAR, counts: COUNTS, tightest: COUNTS[1] };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('gives the counts and the tightest entry of a grid with no dead end', async () => {
+    vi.spyOn(api, 'checkFill').mockResolvedValue(CLEAR_WITH_COUNTS);
+    const { result } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+    expect(result.current.counts).toEqual([]);
+    expect(result.current.tightest).toBeNull();
+
+    await wait(FILL_CHECK_WAIT_MS);
+    expect(result.current.status).toBe('clear');
+    expect(result.current.counts).toEqual(COUNTS);
+    expect(result.current.tightest).toEqual(COUNTS[1]);
+  });
+
+  it('takes them off the screen with the edit that outdates them, before the next answer', async () => {
+    vi.spyOn(api, 'checkFill').mockResolvedValue(CLEAR_WITH_COUNTS);
+    const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+    await wait(FILL_CHECK_WAIT_MS);
+    expect(result.current.counts).toEqual(COUNTS);
+
+    rerender(props({ grid: gridFromRows(withLetter(ROWS, 0, 0, 'S')) }));
+    expect(result.current.status).toBe('waiting');
+    expect(result.current.counts).toEqual([]);
+    expect(result.current.tightest).toBeNull();
+  });
+
+  it('gives none for a dead end, and none for an answer from a command that has no counts yet', async () => {
+    const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValue({ ...DEAD, counts: [], tightest: null });
+    const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+    await wait(FILL_CHECK_WAIT_MS);
+    expect(result.current.status).toBe('dead');
+    expect(result.current.counts).toEqual([]);
+
+    checkFill.mockResolvedValue(CLEAR);
+    rerender(props({ grid: gridFromRows(withLetter(ROWS, 0, 0, 'S')) }));
+    await wait(FILL_CHECK_WAIT_MS);
+    expect(result.current.status).toBe('clear');
+    expect(result.current.counts).toEqual([]);
+    expect(result.current.tightest).toBeNull();
+  });
+});

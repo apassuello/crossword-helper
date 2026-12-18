@@ -182,3 +182,71 @@ describe('ToolRail (mounted, controlled)', () => {
     expect(getByText(/VIOLATIONS/)).toHaveTextContent('(unverified)');
   });
 });
+
+// Plan of 2026-12-18, item A: the grid's counts beside the limits of its size, and the tightest entry.
+describe('ToolRail counts against the limits', () => {
+  const stat = (container, label) =>
+    [...container.querySelectorAll('.xw-rail-stat')].find((row) => row.firstChild.textContent === label);
+  const LIMITS_15 = { words: 78, black: 38, threeLetter: 20 };
+
+  it('shows each count beside its limit', () => {
+    const stats = { total: 225, black: 36, blackPct: 16, fillPct: 42, words: 76, threeLetter: 18, limits: LIMITS_15 };
+    const { container } = render(<ToolRail {...baseProps({ stats })} />);
+    expect(stat(container, 'Words').lastChild.textContent).toBe('76 / 78');
+    expect(stat(container, 'Black').lastChild.textContent).toBe('36 / 38');
+    expect(stat(container, '3-letter').lastChild.textContent).toBe('18 / 20');
+    expect(container.querySelectorAll('.xw-rail-stat-over')).toHaveLength(0);
+  });
+
+  it('a count above its limit is in the warning colour; one at its limit is not', () => {
+    const stats = { total: 225, black: 38, blackPct: 17, fillPct: 0, words: 80, threeLetter: 21, limits: LIMITS_15 };
+    const { container } = render(<ToolRail {...baseProps({ stats })} />);
+    const over = (label) => stat(container, label).lastChild.classList.contains('xw-rail-stat-over');
+    expect([over('Words'), over('Black'), over('3-letter')]).toEqual([true, false, true]);
+  });
+
+  it('a limit the size does not have leaves the plain count', () => {
+    // 11x11 has a black-square limit alone.
+    const stats = {
+      total: 121, black: 10, blackPct: 8, fillPct: 0, words: 34, threeLetter: 4,
+      limits: { words: null, black: 20, threeLetter: null },
+    };
+    const { container } = render(<ToolRail {...baseProps({ stats })} />);
+    expect(stat(container, 'Words').lastChild.textContent).toBe('34');
+    expect(stat(container, 'Black').lastChild.textContent).toBe('10 / 20');
+    expect(stat(container, '3-letter').lastChild.textContent).toBe('4');
+  });
+
+  it('a size with no limits shows the plain counts, the black squares with their share as before', () => {
+    const stats = { total: 169, black: 40, blackPct: 24, fillPct: 0, words: 66, threeLetter: 37, limits: null };
+    const { container } = render(<ToolRail {...baseProps({ stats })} />);
+    expect(stat(container, 'Words').lastChild.textContent).toBe('66');
+    expect(stat(container, 'Black').lastChild.textContent).toBe('40·24%');
+    expect(stat(container, '3-letter').lastChild.textContent).toBe('37');
+  });
+
+  it('before the counts are in, the words show a dash and there is no 3-letter row', () => {
+    const stats = { total: 225, black: 36, blackPct: 16, fillPct: 42, words: null, threeLetter: null, limits: null };
+    const { container } = render(<ToolRail {...baseProps({ stats })} />);
+    expect(stat(container, 'Words').lastChild.textContent).toBe('–');
+    expect(stat(container, '3-letter')).toBeUndefined();
+  });
+
+  it('names the tightest entry, and a click on it asks for that entry', () => {
+    const onSelectTightest = vi.fn();
+    const tightest = { number: 23, direction: 'across', count: 3 };
+    const { getByRole } = render(<ToolRail {...baseProps({ tightest, onSelectTightest })} />);
+    const button = getByRole('button', { name: 'Tightest entry: 23 Across, 3 words' });
+    fireEvent.click(button);
+    expect(onSelectTightest).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes one word in the singular and thousands with a comma; without a tightest entry, no line', () => {
+    const one = render(<ToolRail {...baseProps({ tightest: { number: 4, direction: 'down', count: 1 } })} />);
+    expect(one.getByRole('button', { name: 'Tightest entry: 4 Down, 1 word' })).toBeInTheDocument();
+    const many = render(<ToolRail {...baseProps({ tightest: { number: 1, direction: 'across', count: 4354 } })} />);
+    expect(many.getByRole('button', { name: 'Tightest entry: 1 Across, 4,354 words' })).toBeInTheDocument();
+    const none = render(<ToolRail {...baseProps()} />);
+    expect(none.container.querySelector('.xw-rail-tightest')).toBeNull();
+  });
+});

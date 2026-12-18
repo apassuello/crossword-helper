@@ -12,7 +12,7 @@ import { useUndoHistory } from './hooks/useUndoHistory';
 import { useClueReconcile } from './hooks/useClueReconcile';
 import { useAssistant } from './hooks/useAssistant';
 import { useToasts } from './components/bench/Toast';
-import { allSlots, slotAt } from './hooks/useGridGeometry';
+import { slotAt } from './hooks/useGridGeometry';
 import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumbering';
 import { useFillCheck } from './hooks/useFillCheck';
 import { mintDocId } from './lib/docId';
@@ -308,7 +308,7 @@ function App() {
   // violations against a grid that's deliberately incomplete mid-run. Flipping
   // back to enabled on completion re-fires against the grid as it stands then
   // (useNumbering's own [sig, enabled] dep array handles the catch-up).
-  const { violations, unverified, invalidate } = useNumbering({
+  const { violations, unverified, invalidate, counts: validatedCounts } = useNumbering({
     grid,
     gridSize,
     setGrid,
@@ -994,23 +994,35 @@ function App() {
     setCurrentTool(id);
   };
 
-  // ToolRail GRID stats (module-level calculateGridStats) + word count (geometry).
-  // Both are null-guarded so an uninitialized grid renders zeros, not a crash.
+  // ToolRail GRID stats (module-level calculateGridStats), null-guarded so an uninitialized grid
+  // renders zeros, not a crash. The word counts and the limits are the validation answer's (plan
+  // of 2026-12-18, item A): one count, the CLI's, of entries of three letters or more. They are
+  // shown only for the size they were asked for, and until they are in the words show a dash.
   const gridStats = grid ? calculateGridStats(grid) : null;
-  let wordCount = 0;
-  if (grid) {
-    const slots = allSlots(grid);
-    wordCount = slots.across.length + slots.down.length;
-  }
+  const sizeCounts = validatedCounts && validatedCounts.size === gridSize ? validatedCounts : null;
   const railStats = gridStats
     ? {
         total: gridStats.totalCells,
         black: gridStats.blackSquares,
         blackPct: gridStats.blackSquarePercent,
         fillPct: gridStats.fillPercent,
-        words: wordCount,
+        words: sizeCounts ? sizeCounts.words : null,
+        threeLetter: sizeCounts ? sizeCounts.threeLetter : null,
+        limits: sizeCounts ? sizeCounts.limits : null,
       }
     : { total: 0, black: 0, blackPct: 0, fillPct: 0, words: 0 };
+
+  // The open entry with the fewest words left (the live fill check's `tightest`), under its clue
+  // number, for the rail's line. A click selects it and gives the grid the keyboard.
+  const tightestCell = fillCheck.tightest && grid?.[fillCheck.tightest.row]?.[fillCheck.tightest.col];
+  const railTightest = tightestCell
+    ? { number: tightestCell.number, direction: fillCheck.tightest.direction, count: fillCheck.tightest.count }
+    : null;
+  const selectTightest = () => {
+    const { row, col, direction } = fillCheck.tightest;
+    setSelectedCell({ row, col, direction });
+    document.querySelector('.xw-grid-focus')?.focus();
+  };
 
   return (
     <div className="xw-app">
@@ -1068,6 +1080,8 @@ function App() {
           stats={railStats}
           violations={violations}
           unverified={unverified}
+          tightest={railTightest}
+          onSelectTightest={selectTightest}
         />
 
         <main className="xw-canvas">
@@ -1107,6 +1121,7 @@ function App() {
               onToggleLock={toggleThemeLock}
               editingPaused={editingPaused}
               deadCells={fillCheck.deadCells}
+              entryCounts={fillCheck.counts}
             />
             <FillCheckLine check={fillCheck} grid={grid} />
             <GridHintLine />

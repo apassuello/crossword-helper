@@ -17,6 +17,9 @@ import { useGridGeometry } from '../../hooks/useGridGeometry';
 // Numeric SVG geometry — DISTINCT from the CSS var(--cell-px). Kept in sync with
 // tokens.css (--cell-px: 38px) so cell-relative font sizing lines up.
 const CELL_PX = 38;
+// An open entry shows its count of words left only below this: roomier entries show nothing
+// (plan of 2026-12-18, option 1A).
+export const ENTRY_COUNT_SHOWN_BELOW = 100;
 const PAD = 12;
 
 /**
@@ -209,6 +212,7 @@ function CrosswordGrid({
   onMoveFocus,
   editingPaused = false,
   deadCells = null,
+  entryCounts = null,
 }) {
   const size = grid.length;
   const W = size * CELL_PX + 2 * PAD;
@@ -232,6 +236,18 @@ function CrosswordGrid({
     }
     return set;
   }, [focus, selectedDir, grid, size]);
+
+  // The counts to draw, by first cell ("row-col"): { across?, down? }. `entryCounts` is the live
+  // fill check's `counts`; a prop, as deadCells is, since it follows each edit.
+  const countMarks = useMemo(() => {
+    const marks = new Map();
+    for (const { row, col, direction, count } of entryCounts || []) {
+      if (count >= ENTRY_COUNT_SHOWN_BELOW) continue;
+      const key = `${row}-${col}`;
+      marks.set(key, { ...marks.get(key), [direction]: count });
+    }
+    return marks;
+  }, [entryCounts]);
 
   // Live state + handlers, refreshed every render. The keydown listener reads through
   // this ref so it never needs to be re-attached (the prototype's rebind defect).
@@ -375,6 +391,7 @@ function CrosswordGrid({
               const isFocus = focus && focus.row === r && focus.col === c;
               const isHi = highlighted.has(key);
               const tension = heatmap && !cell.isBlack ? constraintShade(r, c) : 0;
+              const counts = cell.isBlack ? undefined : countMarks.get(key);
 
               let fill = 'transparent';
               if (cell.isBlack) fill = 'var(--ink)';
@@ -458,6 +475,31 @@ function CrosswordGrid({
                       fill={cell.isError ? 'var(--danger)' : 'var(--ink)'}
                     >
                       {cell.letter}
+                    </text>
+                  )}
+                  {/* Words left for the entry starting here: Across at the bottom right, Down at
+                      the bottom left. One word left is highlighted. */}
+                  {counts?.across != null && (
+                    <text
+                      data-entry-count="across"
+                      x={x + CELL_PX - 3}
+                      y={y + CELL_PX - 3}
+                      textAnchor="end"
+                      className={`xw-cell-count${counts.across === 1 ? ' xw-cell-count-one' : ''}`}
+                      pointerEvents="none"
+                    >
+                      {`${counts.across}▸`}
+                    </text>
+                  )}
+                  {counts?.down != null && (
+                    <text
+                      data-entry-count="down"
+                      x={x + 3}
+                      y={y + CELL_PX - 3}
+                      className={`xw-cell-count${counts.down === 1 ? ' xw-cell-count-one' : ''}`}
+                      pointerEvents="none"
+                    >
+                      {`▾${counts.down}`}
                     </text>
                   )}
                   {/* Error underline */}

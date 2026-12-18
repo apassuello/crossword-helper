@@ -409,3 +409,65 @@ describe('CrosswordGrid while editingPaused (mounted)', () => {
     expect(props.onMoveFocus).not.toHaveBeenCalled();
   });
 });
+
+// Plan of 2026-12-18, item A: an open entry with few words left carries its count in its first
+// cell. A prop, as deadCells is: it follows each edit and is no part of the document.
+describe('CrosswordGrid entry counts (entryCounts)', () => {
+  const marks = (c) => [...c.querySelectorAll('[data-entry-count]')];
+
+  it('draws the count of an entry in its first cell, marked with its direction', () => {
+    const entryCounts = [
+      { row: 1, col: 0, direction: 'across', count: 12 },
+      { row: 0, col: 2, direction: 'down', count: 7 },
+    ];
+    const { container } = render(<CrosswordGrid {...baseProps({ entryCounts })} />);
+    const found = marks(container).map((m) => [m.getAttribute('data-entry-count'), m.textContent]);
+    expect(found).toEqual([
+      ['down', '▾7'],
+      ['across', '12▸'],
+    ]);
+    // Row 1, column 0: the across count sits in that cell, at its right edge.
+    const across = marks(container)[1];
+    expect(Number(across.getAttribute('x'))).toBeGreaterThan(12);
+    expect(Number(across.getAttribute('x'))).toBeLessThan(12 + 38);
+    expect(Number(across.getAttribute('y'))).toBeGreaterThan(12 + 38);
+    expect(Number(across.getAttribute('y'))).toBeLessThan(12 + 2 * 38);
+  });
+
+  it('a cell that starts two entries carries both counts', () => {
+    const entryCounts = [
+      { row: 0, col: 0, direction: 'across', count: 3 },
+      { row: 0, col: 0, direction: 'down', count: 40 },
+    ];
+    const { container } = render(<CrosswordGrid {...baseProps({ entryCounts })} />);
+    expect(marks(container).map((m) => m.textContent).sort()).toEqual(['3▸', '▾40']);
+  });
+
+  it('shows nothing for an entry with 100 words or more', () => {
+    const entryCounts = [
+      { row: 0, col: 0, direction: 'across', count: 99 },
+      { row: 1, col: 0, direction: 'across', count: 100 },
+      { row: 2, col: 0, direction: 'across', count: 4354 },
+    ];
+    const { container } = render(<CrosswordGrid {...baseProps({ entryCounts })} />);
+    expect(marks(container).map((m) => m.textContent)).toEqual(['99▸']);
+  });
+
+  it('highlights an entry with one word left, and no other', () => {
+    const entryCounts = [
+      { row: 0, col: 0, direction: 'across', count: 1 },
+      { row: 1, col: 0, direction: 'across', count: 2 },
+    ];
+    const { container } = render(<CrosswordGrid {...baseProps({ entryCounts })} />);
+    const [one, two] = marks(container);
+    expect(one.getAttribute('class')).toContain('xw-cell-count-one');
+    expect(two.getAttribute('class')).not.toContain('xw-cell-count-one');
+  });
+
+  it('draws none without the prop, and the marks take no click from the cell', () => {
+    expect(marks(render(<CrosswordGrid {...baseProps()} />).container)).toHaveLength(0);
+    const entryCounts = [{ row: 0, col: 0, direction: 'across', count: 5 }];
+    const { container } = render(<CrosswordGrid {...baseProps({ entryCounts })} />);
+    expect(marks(container)[0].getAttribute('pointer-events')).toBe('none');
+  });
+});
