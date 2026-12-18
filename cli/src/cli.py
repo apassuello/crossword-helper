@@ -2457,8 +2457,15 @@ def check_fill_command(grid_file: str, wordlists: tuple, index_dir: Optional[str
     cells no other finished entry holds. "take_back_timed_out": true means the search stopped after
     about two seconds with words still untried.
 
+    "counts" has, for each open entry, where it starts ("row", "col"), its "direction" and "count":
+    the words still possible for it once every crossing is taken into account. A word already in the
+    grid is not counted, and a finished entry has no count. "tightest" is the entry of "counts" with
+    the fewest words left, the first in reading order among equals, or null. A grid with a dead end
+    has no counts. A count is not a promise: an entry with words left can still have none that leads
+    to a full grid.
+
     With or without --json-output the same single JSON object is printed: {"success": true,
-    "refuted", "entry"} with exit 0, or {"success": false, "code", "error"} with exit 1, the code
+    "refuted", "entry", "counts", "tightest"} with exit 0, or {"success": false, "code", "error"} with exit 1, the code
     being INVALID_GRID, INVALID_WORDLIST or NO_WORDLIST.
 
     \b

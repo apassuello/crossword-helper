@@ -12,7 +12,7 @@ replace them.
 """
 
 import json
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from ..domain.fillability import check_fill, take_back
 from ..domain.letter_bitset import LetterBitsetIndex
@@ -58,9 +58,14 @@ def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False) ->
     """
     The check's answer for ``grid`` against ``index``, as the object the command prints.
 
-    ``{"success": True, "refuted": bool, "entry": ...}``. ``entry`` is ``None`` when nothing is
-    refuted, else the first entry the proof empties (``FillCheck.first_emptied``): one entry, the same
-    one for the same grid, since freeing it can reveal another.
+    ``{"success": True, "refuted": bool, "entry": ..., "counts": [...], "tightest": ...}``. ``entry``
+    is ``None`` when nothing is refuted, else the first entry the proof empties
+    (``FillCheck.first_emptied``): one entry, the same one for the same grid, since freeing it can
+    reveal another.
+
+    ``counts`` has one object per open entry (``entry_counts``) and ``tightest`` is the one with the
+    fewest words left (``tightest_of``), ``None`` when there is none. A refuted grid has no counts:
+    what the proof leaves in the other entries says nothing about a fill (``check_fill``).
 
     ``with_take_back`` adds two keys. ``take_back`` lists the placed words whose removal alone frees
     the grid (``take_back`` in ``src.domain.fillability``), each an entry like ``entry``, nearest the
@@ -73,7 +78,14 @@ def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False) ->
     fixed = fixed_from_grid(grid)
     result = check_fill(model, index, fixed, min_score=0)
     entry = None if result.first_emptied is None else entry_json(model, result.first_emptied, fixed)
-    answer: Dict[str, Any] = {"success": True, "refuted": result.refuted, "entry": entry}
+    counts = [] if result.refuted else entry_counts(model, index, result.word_masks)
+    answer: Dict[str, Any] = {
+        "success": True,
+        "refuted": result.refuted,
+        "entry": entry,
+        "counts": counts,
+        "tightest": tightest_of(counts),
+    }
     if with_take_back:
         words: List[Dict[str, Any]] = []
         timed_out = False
@@ -84,6 +96,41 @@ def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False) ->
         answer["take_back"] = words
         answer["take_back_timed_out"] = timed_out
     return answer
+
+
+def entry_counts(model: SlotModel, index: LetterBitsetIndex, word_masks: tuple) -> List[Dict[str, Any]]:
+    """
+    For each open entry, where it starts, its direction and ``count``: the words still possible for it
+    at the fixed point ``word_masks`` is (``FillCheck.word_masks``), in the model's entry order.
+
+    A full entry has no mask and so no count. A word already in the grid is not in any mask (the
+    propagator's not-equals rule), so it is not counted, as ``rank-words`` does not list it. A count
+    is not a promise: every word it counts survives the crossings, and none is shown to lead to a fill.
+    """
+    counts: List[Dict[str, Any]] = []
+    for slot, mask in zip(model.slots, word_masks):
+        if mask is not None:
+            counts.append(
+                {
+                    "row": int(slot.row),
+                    "col": int(slot.col),
+                    "direction": slot.direction,
+                    "count": int(index.count(mask)),
+                }
+            )
+    return counts
+
+
+def tightest_of(counts: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """
+    The entry of ``counts`` with the fewest words left, or ``None`` when ``counts`` is empty.
+
+    Ties go to the entry that comes first in reading order: by the row, then the column, of its first
+    cell, and Across before Down when both start there.
+    """
+    if not counts:
+        return None
+    return min(counts, key=lambda entry: (entry["count"], entry["row"], entry["col"], entry["direction"] != "across"))
 
 
 def entry_json(model: SlotModel, slot_id: int, fixed: tuple) -> Dict[str, Any]:

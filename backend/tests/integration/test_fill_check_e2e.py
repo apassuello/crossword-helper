@@ -37,6 +37,24 @@ ROW_2_ACROSS = {
     "cells": [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4]],
 }
 
+NO_COUNTS = {"counts": [], "tightest": None}
+# The empty FIX-A: the words each entry has left after its crossings, as test_check_fill_command.py pins them.
+FIX_A_COUNTS = [
+    {"row": row, "col": col, "direction": direction, "count": count}
+    for row, col, direction, count in [
+        (0, 0, "across", 2),
+        (1, 0, "across", 2),
+        (2, 0, "across", 1),
+        (3, 1, "across", 1),
+        (4, 2, "across", 1),
+        (0, 0, "down", 3),
+        (0, 1, "down", 1),
+        (0, 2, "down", 1),
+        (2, 3, "down", 1),
+        (0, 4, "down", 1),
+    ]
+]
+
 
 def _with(letters):
     grid = [list(row) for row in FIX_A]
@@ -87,7 +105,7 @@ def test_argv_contract_real_click_parser_accepts_the_adapters_arguments(tmp_path
         answer = CLIAdapter().check_fill({"size": 5, "grid": _with({(0, 4): "A"})}, [str(words)])
 
     assert seen["result"].exit_code == 0, seen["result"].output
-    assert answer == {"success": True, "refuted": True, "entry": ROW_2_ACROSS}
+    assert answer == {"success": True, "refuted": True, "entry": ROW_2_ACROSS, **NO_COUNTS}
 
 
 ARISE_PLACED = {(row, 4): letter for row, letter in enumerate("ARISE")}
@@ -95,6 +113,7 @@ WITH_ARISE_TO_TAKE_BACK = {
     "success": True,
     "refuted": True,
     "entry": {**ROW_2_ACROSS, "pattern": "????I"},
+    **NO_COUNTS,
     "take_back": [
         {
             "row": 0,
@@ -139,26 +158,42 @@ def test_the_word_to_take_back_reaches_the_browser_with_the_dead_entry(client, o
 def test_without_take_back_the_same_grid_names_the_entry_alone(client, own_lists):
     resp = _post(client, {"grid": _with(ARISE_PLACED), "size": 5, "wordlists": ["comprehensive"]})
     assert resp.status_code == 200
-    assert resp.get_json() == {"success": True, "refuted": True, "entry": {**ROW_2_ACROSS, "pattern": "????I"}}
+    assert resp.get_json() == {
+        "success": True,
+        "refuted": True,
+        "entry": {**ROW_2_ACROSS, "pattern": "????I"},
+        **NO_COUNTS,
+    }
 
 
 def test_a_dead_end_reaches_the_browser_as_the_entry_to_light(client, own_lists):
     resp = _post(client, {"grid": _with({(0, 4): "A"}), "size": 5, "wordlists": ["comprehensive"]})
     assert resp.status_code == 200
-    assert resp.get_json() == {"success": True, "refuted": True, "entry": ROW_2_ACROSS}
+    assert resp.get_json() == {"success": True, "refuted": True, "entry": ROW_2_ACROSS, **NO_COUNTS}
 
 
-def test_a_grid_with_no_dead_end_says_so(client, own_lists):
+def test_a_grid_with_no_dead_end_says_so_with_a_count_for_each_open_entry(client, own_lists):
     resp = _post(client, {"grid": FIX_A, "size": 5, "wordlists": ["comprehensive"]})
     assert resp.status_code == 200
-    assert resp.get_json() == {"success": True, "refuted": False, "entry": None}
+    assert resp.get_json() == {
+        "success": True,
+        "refuted": False,
+        "entry": None,
+        "counts": FIX_A_COUNTS,
+        "tightest": {"row": 0, "col": 1, "direction": "down", "count": 1},
+    }
 
 
 def test_the_real_default_list_on_the_example_grid(client):
     grid = json.loads((REPO_ROOT / "data" / "grids" / "example_15x15.json").read_text())
     resp = _post(client, {"grid": grid["grid"], "size": grid["size"]})
     assert resp.status_code == 200
-    assert resp.get_json() == {"success": True, "refuted": False, "entry": None}
+    answer = resp.get_json()
+    assert set(answer) == {"success", "refuted", "entry", "counts", "tightest"}
+    assert (answer["success"], answer["refuted"], answer["entry"]) == (True, False, None)
+    # The grid is empty, so each of its entries is open and has words left.
+    assert answer["counts"] and all(entry["count"] > 0 for entry in answer["counts"])
+    assert answer["tightest"]["count"] == min(entry["count"] for entry in answer["counts"])
 
 
 def test_a_grid_the_command_refuses_is_a_400_with_its_code(client, own_lists):
