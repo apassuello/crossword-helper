@@ -54,11 +54,12 @@ force for the grid's size.
     anywhere, and `--length` keeps the entries of a needed length; fixed-length patterns stay with the
     `pattern` command. The optional theme assistant is a chat beside the set: a proposal the model has run
     through the CLI's theme report shows as a row with its length and its partners, and a click adds it to
-    the set
+    the set. Four buttons, Check, Expand, Repair and Prune, send the usual requests, and the assistant has
+    notes on a theme's size and on its freshness
     ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md),
     [plan of the chat](superpowers/plans/2026-12-17-theme-assistant-chat-plan.md)).
-  - Open: the theme's size against the guidelines; the assistant's command buttons and its notes on size and
-    on freshness.
+  - Open: the theme's size against the guidelines; the four buttons and the two notes have not been tried with
+    the real model.
 
 ### Milestone 2: A grid you can trust
 
@@ -69,11 +70,17 @@ filled.
 
 - [ ] Placement suggestions moved into the CLI, where the project rule puts crossword logic. Today they live in
       the backend.
+  - Open, found in a dry run of one 15x15 on 2026-12-18: on an empty grid most suggestions for words of theme
+    length leave entries under three letters, because the score favours centred positions and does not look at
+    what they leave. The request does not carry the set's pairs or its centre entry. "Apply All Best
+    Placements" reports success even when it skips entries or leaves such short ones.
 - [ ] Placements that are proven unfillable are rejected; a placed entry's partner slot follows; theme
       entries are protected from edits.
   - Delivered: a placed theme letter is locked, and typing, Backspace, Delete and the black-square toggle
     leave a locked cell as it is.
-  - Open: rejecting placements by the proof; the partner slot.
+  - Open: rejecting placements by the proof; the partner slot. The proof considers entries of three letters or
+    more, so it does not reject a placement for the shorter ones it leaves: in the dry run it refuted none of
+    the suggestions on the empty grid.
 - [ ] Forced blocks: the blocks that the ends of theme entries force, with their partners.
   - Delivered: applying a suggested placement writes the black squares at the entry's ends and their
     mirror squares (`apply_checked_placement` in `backend/core/placement_validation.py`).
@@ -113,9 +120,16 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
     out, it says that not every word was checked. The `rank-words` command does the work
     ([plan](superpowers/plans/2026-12-17-milestone-3-core.md)).
   - Open: the letters every candidate shares; what a choice would force elsewhere; at 21x21 the search for
-    the words that would block can run out of time, and the list then holds words nobody checked.
+    the words that would block can run out of time, and the list then holds words nobody checked. A word can
+    be clicked before its check is done. Words of any score count as a fit, here and in the live signal, so
+    an entry with only junk words left raises nothing.
 - [ ] Autofill in small leaps: one region on request, several alternatives, accept or reject
       ([ADR-0004](adr/0004-autofill-is-a-helper-inside-stages.md)).
+  - Delivered: in the Autofill tool, `Choose an area` and a drag mark a rectangle, and up to three fills of it
+    show in grey as they are found; `Accept` writes one as a single undo step. The `fill-area` command does
+    the work ([plan](superpowers/plans/2026-12-18-counts-area-fill-placement.md), which holds the timings).
+  - Open: on a grid already filled by hand the default algorithm can take over a minute for one corner, and
+    no algorithm is best everywhere; not tried at 21x21.
 - [ ] Word verdicts that last: reject a word for good, approve one, change a score.
 - [ ] A guided walkback from a dead end that names the slots causing it.
 - [ ] Review list: every entry with its score, worst first; duplicates and shared word parts; obscure entries
@@ -132,6 +146,8 @@ Afterwards you can run one final report, test-solve in the app, and export the v
 - [ ] A fact-check list: the clues that hold something to verify.
 - [ ] One pre-submission report: every automatic check and the grid's statistics against the venue profile.
 - [ ] Test-solving: a solve mode in the app, a file or page for a test-solver, or both. Which: open.
+  - Open: no page can be handed to a solver yet. The app's HTML page and the CLI's both print the letters and
+    neither prints the clues; only the JSON export holds them.
 - [ ] Export in the format the venue asks for. Which format: open.
 - [ ] A "ready to submit" state: the report passes.
 
