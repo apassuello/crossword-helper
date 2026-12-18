@@ -252,8 +252,10 @@ class TestTheCounts:
         assert tightest_of(same_row) == same_row[1]
         assert tightest_of([]) is None
 
-    def test_two_entries_starting_in_one_cell_tie_with_across_first(self, tmp_path):
-        # 1 Across and 1 Down start together and have three words each; nothing else has fewer.
+    def test_two_entries_starting_in_one_cell_each_carry_a_count_and_the_across_one_is_named(self, tmp_path):
+        # 1 Across and 1 Down start together and have three words each; nothing else has fewer. The
+        # command lists Across first, so this would hold without the tie rule: the test above is
+        # the one that pins the rule. This one pins the answer the command gives.
         rows = ["...", ".##", ".##"]
         words = write_list(tmp_path, "words.txt", [("SPA", 30), ("SAP", 20), ("SPY", 20)])
         found = answer(run(write_grid(tmp_path, rows=rows), "-w", words))
