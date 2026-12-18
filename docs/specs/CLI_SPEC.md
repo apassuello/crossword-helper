@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.6.0**
+**Version 3.7.0**
 
 ---
 
@@ -87,6 +87,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `analyze` | Show per-cell constraint / word-placement impact data |
 | `check-fill` | Check whether the grid, as it stands, can still be filled; name the entry that cannot |
 | `rank-words` | List the words that fit one entry, best first; leave out those that would block the grid |
+| `fill-area` | Fill one area of the grid a few ways, to choose from; write nothing |
 | `build-cache` | Pre-build a binary wordlist cache (`.pkl`) |
 | `pause` | Request a running `fill --task-id` to pause |
 | `resume` | Continue a paused fill from saved state |
@@ -780,6 +781,52 @@ count. With or without `--json-output` it prints the same single JSON object.
 
 ---
 
+### `fill-area`
+
+**[SPEC]**
+```bash
+crossword fill-area GRID_FILE -w/--wordlists PATH [...] --cells JSON
+                    [--count N] [--tries N] [-t/--timeout SECONDS] [--min-score N]
+                    [-a/--algorithm regex|trie|beam|repair|hybrid] [--beam-width N]
+                    [--index-dir DIR] [--json-output]
+```
+
+Fills one area of the grid a few ways, to choose from, and changes no grid and no list (item B of
+`docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md`). The grid, the lists and the saved index are read
+as by `check-fill`. With or without `--json-output` it prints the same single JSON object.
+
+- **The area.** The empty cells among `--cells`, a JSON list of `[row, col]` pairs counted from 0. Letters and
+  black squares among them are passed over.
+- **The entry.** The entry with the most cells of the area; of two with as many, the longer; of two as long, the
+  first in reading order, Across before Down. Its words start the alternatives.
+- **The starting words.** The entry's words in `rank-words` order with the blocking ones left out, those scoring
+  under `--min-score` passed over. A word that would show, in the entry's cells inside the area, the letters of
+  an alternative already found is passed over too.
+- **The fills.** For each starting word the engine `--algorithm` names fills the whole grid, as `fill` would,
+  with the word and every letter of the grid held, whatever the file's `locked` key says. `--min-score` and
+  `--beam-width` are `fill`'s. A fill that fails, or runs past `--timeout` seconds (15; 10 at least, and 30 at
+  least for `hybrid`), drops its word and the next is tried. `fill`'s pre-flight is not run.
+- **What is kept.** The letters of the area's cells, nothing else. An entry that leaves the area gets letters
+  only inside it.
+- **Where it stops.** At `--count` alternatives (3), at `--tries` fills run (6), or at the end of the words.
+- **Time.** The lists are read once for all the fills, at the first one. A grid that gets no starting word
+  never reads them.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The area was read | `0` | `{"success": true, "refuted", "entry", "cells", "alternatives", "tried"}` |
+| The grid is already a dead end | `0` | The same, with `"refuted": true` and no alternatives |
+| The area lies in no entry of three letters or more | `0` | The same, with `"entry": null` and no alternatives |
+| `--cells` is not a list of pairs, names a cell outside the grid, or holds no empty cell | `1` | `{"success": false, "code": "INVALID_AREA", "error": "<message>"}` |
+| The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill`: `INVALID_GRID`, `INVALID_WORDLIST`, `NO_WORDLIST` |
+
+`cells` is the area in reading order and `entry` has the form of `check-fill`'s `entry`. Each item of
+`alternatives` is `{"word", "letters", "seconds"}`: the starting word, `{"row", "col", "letter"}` for each cell of
+the area that lies in an entry, and the time since the command started when the alternative was found. `tried`
+counts the fills run.
+
+---
+
 ### `build-cache`
 
 **[SPEC]**
@@ -1182,6 +1229,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.7.0** — Added `fill-area`: up to three fills of one area of the grid, each from another of the best-ranked words of the area's entry and kept only where a whole-grid fill followed with every letter held. It writes nothing.
 - **3.6.0** — `check-fill` also answers with `counts`, the words still possible for each open entry after its crossings, and `tightest`, the entry with the fewest. `validate` prints the three-letter word count and the limits of the grid's size.
 - **3.5.0** — Added `rank-words`: the words still possible for one entry, ordered by score in steps of ten and then by the room they leave the crossing entries, in pages; `--drop-blocking` leaves out the words no fill could follow. It reads the saved index of `check-fill`.
 - **3.4.0** — Added `check-fill`: a proof, on the grid as it stands, that no fill exists from the given lists, naming the first entry left without a word; `--take-back` also names the placed words whose removal alone would free the grid. Its lists' prepared index is saved in `--index-dir` / `$CROSSWORD_INDEX_DIR`.

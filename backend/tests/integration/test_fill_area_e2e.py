@@ -1,6 +1,6 @@
 """
-Real-subprocess seam test for POST /api/grid/fill-area (item B of the plan page for counts, area fill
-and placement, approved 2026-12-18): Flask test client, real CLIAdapter, real command, real fills.
+Real-subprocess seam test for POST /api/grid/fill-area (item B of the plan page,
+docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md): Flask test client, real CLIAdapter, real command, real fills.
 Only the folder the list names resolve in is the test's own.
 
 Deliberately UNMARKED (no `slow`): it must run in the default suite.

@@ -587,9 +587,9 @@ class CLIAdapter:
         """
         Fill one area of the grid a few ways, via ``crossword fill-area``.
 
-        Item B of the plan page for counts, area fill and placement (approved 2026-12-18). The grid
-        and the exits are as in ``check_fill``, whose saved index this reads. The command runs a
-        whole-grid fill for each starting word, so it gets ``AREA_FILL_TIMEOUT`` seconds.
+        Item B of the plan page (``docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md``).
+        The grid and the exits are as in ``check_fill``, whose saved index this reads. The command runs
+        a whole-grid fill for each starting word, so it gets ``AREA_FILL_TIMEOUT`` seconds.
 
         Args:
             grid_data: The JSON object to read (``size`` and ``grid``)

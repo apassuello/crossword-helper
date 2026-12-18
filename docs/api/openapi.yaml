@@ -899,6 +899,152 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /grid/fill-area:
+    post:
+      tags:
+        - Grid Helpers
+      summary: Fill one area of the grid a few ways, to choose from
+      description: |
+        Relays `crossword fill-area`. The area is the empty cells among
+        `cells`. The entry holding the most of them starts each alternative:
+        its best-ranked words are placed one at a time, a whole-grid fill is
+        run with every letter of the grid held, and only the area's letters
+        come back. So each alternative comes from a complete fill that exists,
+        and no two show the same letters in that entry. Nothing is written:
+        the editor places the alternative the user accepts. If `wordlists` is
+        omitted, the default wordlist (`comprehensive`) alone is used.
+
+        The request lasts as long as the fills: seconds for a first run of a
+        large list, and up to the time limit for each starting word whose fill
+        fails.
+      operationId: fillArea
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grid, cells]
+              properties:
+                grid:
+                  type: array
+                  description: Rows of cells, `#` black, `.` empty, else a letter
+                  items:
+                    type: array
+                    items:
+                      type: string
+                size:
+                  type: integer
+                  description: The grid's side; any size the CLI's grid reader accepts
+                wordlists:
+                  type: array
+                  description: List names, as `GET /wordlists` gives them
+                  items:
+                    type: string
+                  default: [comprehensive]
+                cells:
+                  type: array
+                  minItems: 1
+                  description: The area, as `[row, col]` pairs, zero-based; its empty cells are filled
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items:
+                      type: integer
+                min_score:
+                  type: integer
+                  description: Minimum word score for the starting words and the fills; the CLI's default (30) when omitted
+                algorithm:
+                  type: string
+                  enum: [regex, trie, beam, repair, hybrid]
+                  description: The fill algorithm; the CLI's default (`repair`) when omitted
+      responses:
+        '200':
+          description: The area was read
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, refuted, entry, cells, alternatives, tried]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  refuted:
+                    type: boolean
+                    description: |
+                      True when no fill exists for the grid as it stands, which
+                      leaves no word to start from: `alternatives` is empty.
+                  entry:
+                    nullable: true
+                    description: The entry the starting words are for; null when the area lies in no entry of three letters or more
+                    allOf:
+                      - $ref: '#/components/schemas/FillCheckEntry'
+                  cells:
+                    type: array
+                    description: The area, its empty cells as `[row, col]` pairs in reading order
+                    items:
+                      type: array
+                      items:
+                        type: integer
+                  alternatives:
+                    type: array
+                    description: Three at most; empty when no fill was found for the area
+                    items:
+                      type: object
+                      required: [word, letters, seconds]
+                      properties:
+                        word:
+                          type: string
+                          description: The starting word, placed in `entry`
+                        letters:
+                          type: array
+                          description: One item for each cell of the area that lies in an entry
+                          items:
+                            type: object
+                            required: [row, col, letter]
+                            properties:
+                              row:
+                                type: integer
+                              col:
+                                type: integer
+                              letter:
+                                type: string
+                        seconds:
+                          type: number
+                          description: Time since the command started when this alternative was found
+                  tried:
+                    type: integer
+                    description: How many starting words a fill was run from
+        '400':
+          description: |
+            Bad request. From the CLI, with its message: `INVALID_GRID`,
+            `INVALID_WORDLIST` and `INVALID_AREA` (a cell outside the grid, or
+            no empty cell in the area). From the backend, without running the
+            CLI: `NO_WORDLIST`, `UNKNOWN_WORDLIST` with
+            `details.unknown_wordlists`, and `INVALID_REQUEST` for a field of the
+            wrong kind; plus the content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Timeout. Code `TIMEOUT`, message `Area fill timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Internal error. Code `INTERNAL_ERROR`. Message
+            `Area fill returned unreadable output` when the CLI output is not
+            one JSON object, otherwise `Area fill failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /grid/clean:
     post:
       tags:
@@ -3400,7 +3546,7 @@ components:
 
     FillCheckEntry:
       type: object
-      description: One entry of the grid, as `POST /grid/check-fill` and `POST /grid/rank-words` name it
+      description: One entry of the grid, as `POST /grid/check-fill`, `POST /grid/rank-words` and `POST /grid/fill-area` name it
       required: [row, col, direction, length, pattern, cells]
       properties:
         row:

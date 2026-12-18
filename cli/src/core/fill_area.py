@@ -1,8 +1,8 @@
 """
 The area fill behind ``crossword fill-area``: a few fills of one part of the grid, to choose from.
 
-Item B of the plan page for counts, area fill and placement (approved 2026-12-18). The area is the empty
-cells among those given. The entry holding the most of them starts each alternative: its best-ranked
+Item B of the plan page (``docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md``). The area is the
+empty cells among those given. The entry holding the most of them starts each alternative: its best-ranked
 words (``rank-words`` with the blocking ones left out) are placed one at a time, a whole-grid fill is run
 with every letter of the grid and that word held, and only the area's letters are kept. So each
 alternative comes from a complete fill that exists, and two alternatives differ in that entry.

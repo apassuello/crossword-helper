@@ -2730,7 +2730,8 @@ def fill_area_command(
     """
     Fill one area of the grid a few ways, to choose from. Changes no grid and no list.
 
-    The area is the empty cells among --cells. Its entry with the most of those cells starts each
+    Item B of the plan page (docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md). The area is the
+    empty cells among --cells. Its entry with the most of those cells starts each
     alternative: the entry's best-ranked words are placed one at a time, each followed by a fill of the
     whole grid in which every letter already there is held, and only the area's letters are kept. A word
     whose fill fails is passed over. So an alternative comes from a complete fill that exists, two
