@@ -41,7 +41,9 @@ export function useAssistant({ size, themeSet, wordlists, docEpoch }) {
     const theme = themeSet ?? EMPTY_SET;
     // A report's entries after the first `setLength` are the model's candidates (spec section 4.6), whatever is added since.
     const setLength = theme.entries?.length ?? 0;
-    const hasWhatItNeeds = command?.needs === 'set' ? setLength > 0 : draft.trim();
+    // An entry that is set aside is not in the set: the view's buttons and the route count it so too.
+    const hasWhatItNeeds =
+      command?.needs === 'set' ? theme.entries?.some((entry) => entry.aside !== true) : draft.trim();
     if (turnRef.current || !hasWhatItNeeds) return;
     const turn = new AbortController();
     turnRef.current = turn;
