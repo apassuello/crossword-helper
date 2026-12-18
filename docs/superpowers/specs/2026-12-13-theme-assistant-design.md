@@ -773,6 +773,7 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
   also gives `needs`. Sections 4.3 and 4.6: a command sent without what it needs is refused, and an entry that is set
   aside is not in the set. Section 5, item 2: a command's name in its turn, and the waiting line; after a look-up the
   text comes all at once (the owner's ruling of 2026-12-18 in the chat plan, "Found by step 4", which also says why the
-  built wording differs from the ruling's). Section 6: what followed the first version. `needs`, the name in the turn
-  and the wording are Claude's defaults, among those the owner approved with the step's plan on 2026-12-18 ("The rest
-  is approved").
+  built wording differs from the ruling's). Section 6: what followed the first version. `needs` and the wait's wording
+  are Claude's defaults, among those the owner approved with the step's plan on 2026-12-18 ("The rest is approved").
+  The name in the turn and the set-aside rule are Claude's too and were not in that list: the chat plan's "Defaults on
+  screen" gives what each rests on.

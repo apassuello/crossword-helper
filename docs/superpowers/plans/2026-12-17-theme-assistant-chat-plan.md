@@ -50,7 +50,7 @@ states with no tool result behind it, for whether the right note was opened, and
 - Backend: the four commands' texts in `backend/assistant/commands.py`; the status route lists each with its `id`, `label` and `needs`; a turn takes `command`, puts its text before the message, and is refused when what the command needs is missing.
 - Screen: the buttons above the input, each off while what it needs is missing and all off while a turn runs; a command's name in its turn; the waiting line after a look-up ("Found by step 4", the ruling). A set whose every entry is set aside counts as empty, as the Set view counts it.
 - Text: the notes `size` and `freshness`, drafted as the others were (a writer, a check for copied runs, a second reader), and the row M1-S5 in `docs/resources/SOURCES.md`.
-- Proved by: tests seen failing first; in Firefox against the stand-in, each button's off states, a command sent with nothing typed, Expand with text, a plain message on the same set that opens no note, the waiting line, Stop pressed while it showed. The stand-in's reply after a look-up now comes whole after a silence, as the API's did.
+- Proved by: tests seen failing first; in Firefox against the stand-in, each button's off states, a command sent with nothing typed, Expand with text, a plain message on the same set that opens no note, the waiting line, Stop pressed while it showed; with every entry set aside the three set buttons off, and on again once one entry is brought back. The stand-in's reply after a look-up now comes whole after a silence, as the API's did.
 - Not shown: the stand-in opens the note `expand` for every command, so no run shows a command reaching the note of its name; its text names that note and a test reads the text. The four command texts and the two notes have not been tried on the real model: no billed request was approved for this step.
 
 **Beside the code, as text:** the notes Check and Prune, drafted as Expand and Repair were: a writer, a check for copied
@@ -154,10 +154,11 @@ The spec settles the rest of the screen, so there is no question for him here.
 - Tool lines are closed until clicked; candidate rows are always open.
 - Nothing on screen says what a turn cost. He gets the figure from Task 4's result.
 
-Step 5's, approved with its plan on 2026-12-18 ("The rest is approved"):
-- A command's name is shown in its turn, above what was typed with it.
-- A button that is off says why when the pointer rests on it.
-- The status route says what each command needs, so the view holds no list of its own.
+Step 5's, Claude's, each with what it rests on:
+- The status route says what each command needs, so the view holds no list of its own. Among the defaults the owner approved with the step's plan on 2026-12-18 ("The rest is approved").
+- A command's name is shown in its turn, above what was typed with it. A default of the build plan of 2026-12-18 12:46; the lane's handoff notes, which are not tracked, record his "go" to that plan. It was not in the list he approved at 14:24.
+- A button that is off says why when the pointer rests on it. Shown to nobody before it was built.
+- A set whose every entry is set aside counts as empty for Repair, Check and Prune. Decided while building, after the browser showed the three buttons on beside "0 in the set". His to overrule.
 
 ## Merge requests
 
