@@ -135,6 +135,26 @@ def test_the_minimum_score_holds_for_the_fills_too(files, tmp_path):
     assert len(answer(run(*files(words=words), ALL_9, "--min-score", "50", *trie, tmp_path=tmp_path))["alternatives"]) == 2
 
 
+def test_with_json_output_each_alternative_is_also_reported_on_stderr_as_a_running_progress_event(files, tmp_path):
+    result = run(*files(), ALL_9, "--json-output", tmp_path=tmp_path)
+
+    found = answer(result)
+    reported = [json.loads(line) for line in result.stderr.splitlines()]
+    assert [(event["type"], event["status"]) for event in reported] == [("progress", "running")] * 3
+    assert [event["data"] for event in reported] == [{"alternative": a} for a in found["alternatives"]]
+    assert [a["word"] for a in found["alternatives"]] == ["ABC", "ADG", "JKL"]
+    # The backend keeps a running event's progress from going down, and ends a stream at 100.
+    progress = [event["progress"] for event in reported]
+    assert progress == sorted(set(progress)) and 0 < progress[0] and progress[-1] < 100
+
+
+def test_without_json_output_nothing_is_written_to_stderr(files, tmp_path):
+    result = run(*files(), ALL_9, tmp_path=tmp_path)
+
+    assert len(answer(result)["alternatives"]) == 3
+    assert result.stderr == ""
+
+
 def test_the_grid_file_is_left_as_it_was(files, tmp_path):
     grid, words = files()
     before = open(grid).read()
