@@ -343,7 +343,7 @@ describe('useAssistant', () => {
       expect(sent).toHaveLength(1);
     });
 
-    it('that needs the set is not sent while every entry is set aside, as the view and the route count it', () => {
+    it('that needs the set is not sent while every entry is set aside', () => {
       const aside = [
         { text: 'Moon River', aside: true },
         { text: 'Star Trekker', aside: true },
