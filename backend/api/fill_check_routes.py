@@ -140,3 +140,55 @@ def rank_words():
     except Exception:
         logger.exception("Word ranking failed")
         return handle_error("INTERNAL_ERROR", "Word ranking failed", 500)
+
+
+FILL_ALGORITHMS = ("regex", "trie", "beam", "repair", "hybrid")
+
+
+def _is_cell_list(cells):
+    return (
+        isinstance(cells, list)
+        and bool(cells)
+        and all(isinstance(cell, list) and len(cell) == 2 and all(_is_int(n) for n in cell) for cell in cells)
+    )
+
+
+@fill_check_api.route("/grid/fill-area", methods=["POST"])
+def fill_area():
+    """POST /api/grid/fill-area - one area of the grid filled a few ways, to choose from.
+
+    Reads ``grid``, ``size`` and ``wordlists`` as ``check-fill`` does, ``cells`` (the area, as
+    ``[row, col]`` pairs counted from 0) and, when given, the Autofill panel's ``min_score`` and
+    ``algorithm``. 200 carries the command's answer unchanged. Which cells lie in the grid, and
+    every letter in it being held, are the command's to judge and to do.
+    """
+    try:
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
+
+        names, paths, refusal = _named_lists(data)
+        if refusal:
+            return refusal
+
+        cells = data.get("cells")
+        if not _is_cell_list(cells):
+            return handle_error("INVALID_REQUEST", "'cells' must be a list of [row, col] pairs of integers", 400)
+        min_score = data.get("min_score")
+        if "min_score" in data and not _is_int(min_score):
+            return handle_error("INVALID_REQUEST", "'min_score' must be an integer", 400)
+        algorithm = data.get("algorithm")
+        if "algorithm" in data and algorithm not in FILL_ALGORITHMS:
+            message = f"'algorithm' must be one of {', '.join(FILL_ALGORITHMS)}"
+            return handle_error("INVALID_REQUEST", message, 400)
+
+        answer = cli_adapter.fill_area(_document(data), paths, cells, min_score=min_score, algorithm=algorithm)
+        return _reply(answer, names, paths)
+
+    except FillCheckOutputError:
+        return handle_error("INTERNAL_ERROR", "Area fill returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Area fill timed out", 504)
+    except Exception:
+        logger.exception("Area fill failed")
+        return handle_error("INTERNAL_ERROR", "Area fill failed", 500)

@@ -52,7 +52,12 @@ class ThemeFindOutputError(RuntimeError):
 
 
 class FillCheckOutputError(RuntimeError):
-    """`check-fill` or `rank-words` produced output that is not one JSON object. Not a ValueError, as above."""
+    """`check-fill`, `rank-words` or `fill-area` produced output that is not one JSON object. Not a ValueError, as above."""
+
+
+# Seconds `fill-area` may run: its six starting words at the thirty seconds the hybrid engine takes
+# at least for one fill, and a minute to read the lists before the first.
+AREA_FILL_TIMEOUT = 6 * 30 + 60
 
 
 class CLIAdapter:
@@ -571,8 +576,49 @@ class CLIAdapter:
             options.append("--drop-blocking")
         return self._ask_about_grid("rank-words", grid_data, wordlist_paths, options)
 
+    def fill_area(
+        self,
+        grid_data: Dict[str, Any],
+        wordlist_paths: Iterable[str],
+        cells: List[List[int]],
+        min_score: Optional[int] = None,
+        algorithm: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Fill one area of the grid a few ways, via ``crossword fill-area``.
+
+        Item B of the plan page for counts, area fill and placement (approved 2026-12-18). The grid
+        and the exits are as in ``check_fill``, whose saved index this reads. The command runs a
+        whole-grid fill for each starting word, so it gets ``AREA_FILL_TIMEOUT`` seconds.
+
+        Args:
+            grid_data: The JSON object to read (``size`` and ``grid``)
+            wordlist_paths: The list files whose words may fill the grid
+            cells: The area, as ``[row, col]`` pairs counted from 0
+            min_score: The fills' minimum word score (``None``: the command's default)
+            algorithm: The fill algorithm (``None``: the command's default)
+
+        Returns:
+            The CLI's parsed JSON, or ``{"success": False, "code", "error"}``.
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object.
+            subprocess.TimeoutExpired: If command times out
+        """
+        options = ["--cells", json.dumps(cells)]
+        if min_score is not None:
+            options.extend(["--min-score", str(min_score)])
+        if algorithm is not None:
+            options.extend(["--algorithm", algorithm])
+        return self._ask_about_grid("fill-area", grid_data, wordlist_paths, options, timeout=AREA_FILL_TIMEOUT)
+
     def _ask_about_grid(
-        self, command: str, grid_data: Dict[str, Any], wordlist_paths: Iterable[str], options: List[str]
+        self,
+        command: str,
+        grid_data: Dict[str, Any],
+        wordlist_paths: Iterable[str],
+        options: List[str],
+        timeout: int = 60,
     ) -> Dict[str, Any]:
         """Run ``command`` on a temp file holding ``grid_data`` and return the one JSON object it prints."""
         import tempfile
@@ -586,7 +632,7 @@ class CLIAdapter:
             for path in wordlist_paths:
                 args.extend(["-w", path])
             args.extend(options)
-            stdout, _, _ = self._run_command(args, timeout=60, check_success=False)
+            stdout, _, _ = self._run_command(args, timeout=timeout, check_success=False)
             try:
                 result = json.loads(stdout)
             except json.JSONDecodeError:
