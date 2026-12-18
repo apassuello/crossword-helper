@@ -422,6 +422,9 @@ thing under test.
 - CI is the gate. It runs only on pushes to `main`/`develop` and on pull requests
   (`.github/workflows/test.yml`'s `on:` block): the full default suite, the slow suite, vitest
   and the build. A feature branch is fully checked once its PR is open, not when it is pushed.
+- The review is part of the checks (owner ruling, 2026-12-18). A pull request, documentation-only ones too, is
+  ready to merge when CI is green, the owner's automated `reviewer` has run on its final commit, and each
+  finding is fixed or answered. A finding is a claim to check against the code.
 - A red matrix run may be one failure and some cancellations: `test.yml` sets no `fail-fast`, so
   the default cancels the sibling jobs. Read each job's `conclusion` (`failure` vs `cancelled`).
   `gh run view --log-failed` refuses while any job is still running;

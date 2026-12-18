@@ -76,6 +76,11 @@ two come within 45 s, stop and report before step 2. The next step is then a sea
 
 ## C. Placement (only if 5B)
 
+**On hold since 2026-12-18.** A dry run of one 15x15 that day showed that this part, as approved, does not reach the fault
+the constructor meets: the proof refuted none of the suggestions saved from the empty grid, though most of them leave entries
+under three letters, which the proof does not consider. The cause is the score in `_score_placement`
+(`backend/core/theme_placer.py`). What replaces or joins this part is the owner's decision.
+
 **Build.** A command that takes the grid and the suggested placements and says which the proof refutes, in one call; the suggestion list
 marks them; the key handler's silent refusal on a locked letter gets a message. The suggestion code stays in the backend (issue #18 stays open).
 
