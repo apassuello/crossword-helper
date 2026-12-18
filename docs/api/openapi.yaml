@@ -3060,7 +3060,9 @@ components:
           type: boolean
         word_count:
           type: integer
-          description: Entries of three letters or more, as the CLI counts them
+          description: |
+            Entries of three letters or more, as the CLI counts them. For cells
+            that are not the CLI's strings, the backend's own count of the same.
         three_letter_word_count:
           type: integer
           nullable: true

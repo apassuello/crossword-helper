@@ -122,5 +122,8 @@ words rejected or approved for good; the partner slot; moving placement into the
 - 5B: ruling K's own words are "They are hidden, and show again when the list that placement takes is the
   same" (milestone 1 spec); the Apply button sentence is its reason, in
   `docs/out-of-scope/theme-suggestions-greyed-while-checking.md`.
+- 1A, "an entry with one word left is highlighted": built as the count itself in the accent colour and
+  bold. The entry's squares are not shaded: amber is the dead end's, and late in a fill many entries have one
+  word left. The builder's reading, not ruled; the review of the branch pointed out the difference.
 - The count's answer also names the tightest entry, so the tie rule is in one place (`tightest_of`,
   `cli/src/core/fill_check.py`).

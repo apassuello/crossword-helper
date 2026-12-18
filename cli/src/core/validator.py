@@ -68,8 +68,9 @@ class GridValidator:
         whatever the size: ``words``, ``black_squares`` and ``three_letter_words``.
 
         Words are the slots of ``Grid.get_word_slots()``, so entries of three letters or more: a
-        shorter run is an error ``validate_structural`` reports, not a word. This is the one count
-        the CLI's report, the backend's grid check and the editor's figures share.
+        shorter run is an error ``validate_structural`` reports, not a word. The limit lines,
+        ``get_grid_stats`` (and so ``validate``'s report) and the backend's grid check all take
+        their counts here; the editor's Words and 3-letter figures are that check's answer.
         """
         slots = grid.get_word_slots()
         return {
@@ -199,18 +200,18 @@ class GridValidator:
         across_words = [s for s in word_slots if s["direction"] == "across"]
         down_words = [s for s in word_slots if s["direction"] == "down"]
 
-        black_squares = len(grid.get_black_squares())
+        counts = GridValidator.limit_counts(grid)
         total_squares = grid.size * grid.size
-        white_squares = total_squares - black_squares
+        white_squares = total_squares - counts["black_squares"]
 
         return {
             "size": grid.size,
             "total_squares": total_squares,
-            "black_squares": black_squares,
+            "black_squares": counts["black_squares"],
             "white_squares": white_squares,
             "black_square_percentage": GridValidator._get_black_square_percentage(grid),
-            "word_count": len(word_slots),
-            "three_letter_word_count": sum(1 for s in word_slots if s["length"] == 3),
+            "word_count": counts["words"],
+            "three_letter_word_count": counts["three_letter_words"],
             "across_word_count": len(across_words),
             "down_word_count": len(down_words),
             "is_symmetric": grid.check_symmetry(),

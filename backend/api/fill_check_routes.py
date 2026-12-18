@@ -67,7 +67,8 @@ def check_fill():
 
     Reads ``grid``, ``size``, ``wordlists`` (absent: ``["comprehensive"]``, the default Verify
     Words uses) and ``take_back`` (absent: false). 200 carries the command's answer unchanged:
-    ``{"success": true, "refuted", "entry"}``, and with ``take_back: true`` also ``take_back`` (the
+    ``{"success": true, "refuted", "entry", "counts", "tightest"}`` (``counts``: the words left for
+    each open entry; ``tightest``: the one with the fewest), and with ``take_back: true`` also ``take_back`` (the
     placed words whose removal alone would free the grid) and ``take_back_timed_out``.
     ``refuted: false`` means no dead end was found, never that a fill exists. The grid is not
     checked here: the command judges it, and its refusal is a 400 with the command's own code.
