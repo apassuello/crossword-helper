@@ -343,6 +343,22 @@ describe('useAssistant', () => {
       expect(sent).toHaveLength(1);
     });
 
+    it('that needs the set is not sent while every entry is set aside, as the view and the route count it', () => {
+      const aside = [
+        { text: 'Moon River', aside: true },
+        { text: 'Star Trekker', aside: true },
+      ];
+      const none = mount({ themeSet: { entries: aside } });
+      press(none.result, CHECK);
+      expect(sent).toHaveLength(0);
+
+      const one = mount({ themeSet: { entries: [...aside, { text: 'Blue Moon' }] } });
+      press(one.result, CHECK);
+      expect(sent).toHaveLength(1);
+      // The candidates of a report are still counted from every entry, set aside or not.
+      expect(one.result.current.turns[0].setLength).toBe(3);
+    });
+
     it('a message typed without one names no command', () => {
       const { result } = mount();
       ask(result, 'What pairs?');
