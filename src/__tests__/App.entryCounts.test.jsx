@@ -120,6 +120,20 @@ describe('the counts on the grid in the App', () => {
     expect(screen.queryByRole('button', { name: /^Tightest entry/ })).toBeNull();
   });
 
+  it('the counts of one size are not shown for another: a new 11x11 waits for its own answer', async () => {
+    const { user, container } = await setup();
+    await waitFor(() => expect(railStat(container, 'Words').lastChild.textContent).toBe('30/78'));
+    // The answer for the next grid never comes.
+    api.validateGrid.mockImplementation(() => new Promise(() => {}));
+
+    await user.click(screen.getByRole('button', { name: '11×11' }));
+
+    await waitFor(() => expect(cells(container)).toHaveLength(121));
+    expect(railStat(container, 'Words').lastChild.textContent).toBe('–');
+    expect(railStat(container, 'Black').lastChild.textContent).toBe('0·0.0%');
+    expect(railStat(container, '3-letter')).toBeUndefined();
+  });
+
   it('the rail shows the counts of the validation answer beside the limits of the size', async () => {
     const { container } = await setup();
     await waitFor(() => expect(railStat(container, 'Words').lastChild.textContent).toBe('30/78'));

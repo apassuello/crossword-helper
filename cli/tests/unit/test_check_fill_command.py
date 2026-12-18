@@ -16,6 +16,7 @@ import pytest
 from click.testing import CliRunner
 
 from cli.src.cli import cli
+from cli.src.core.fill_check import tightest_of
 
 FIX_A = [
     "...#.",
@@ -239,6 +240,17 @@ class TestTheCounts:
         # reading order it is the entry starting at row 0, column 1.
         words = write_list(tmp_path, "words.txt", WORDS)
         assert answer(run(write_grid(tmp_path), "-w", words))["tightest"] == EARN_DOWN
+
+    def test_the_tie_rules_hold_whatever_order_the_counts_come_in(self):
+        # The command lists every Across before any Down, so through it the first of two equals is
+        # always the Across one. Here the order is turned round, and the rule has to do the work.
+        down, across = counted((0, 0, "down", 3), (0, 0, "across", 3))
+        assert tightest_of([down, across]) == across
+        later, earlier = counted((2, 0, "across", 1), (0, 1, "down", 1))
+        assert tightest_of([later, earlier]) == earlier
+        same_row = counted((1, 4, "across", 2), (1, 2, "down", 2))
+        assert tightest_of(same_row) == same_row[1]
+        assert tightest_of([]) is None
 
     def test_two_entries_starting_in_one_cell_tie_with_across_first(self, tmp_path):
         # 1 Across and 1 Down start together and have three words each; nothing else has fewer.

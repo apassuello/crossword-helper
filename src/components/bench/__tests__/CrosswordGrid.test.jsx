@@ -426,12 +426,12 @@ describe('CrosswordGrid entry counts (entryCounts)', () => {
       ['down', '▾7'],
       ['across', '12▸'],
     ]);
-    // Row 1, column 0: the across count sits in that cell, at its right edge.
-    const across = marks(container)[1];
-    expect(Number(across.getAttribute('x'))).toBeGreaterThan(12);
-    expect(Number(across.getAttribute('x'))).toBeLessThan(12 + 38);
-    expect(Number(across.getAttribute('y'))).toBeGreaterThan(12 + 38);
-    expect(Number(across.getAttribute('y'))).toBeLessThan(12 + 2 * 38);
+    // Cells are 38 wide behind a pad of 12. Down, row 0 column 2: bottom left of its cell, read
+    // from the left. Across, row 1 column 0: bottom right of its cell, read from the right.
+    const [down, across] = marks(container);
+    const place = (m) => [Number(m.getAttribute('x')), Number(m.getAttribute('y')), m.getAttribute('text-anchor')];
+    expect(place(down)).toEqual([12 + 2 * 38 + 3, 12 + 38 - 3, null]);
+    expect(place(across)).toEqual([12 + 38 - 3, 12 + 2 * 38 - 3, 'end']);
   });
 
   it('a cell that starts two entries carries both counts', () => {

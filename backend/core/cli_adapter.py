@@ -523,7 +523,7 @@ class CLIAdapter:
                 (``--take-back``)
 
         Returns:
-            The CLI's parsed JSON: ``{"success": True, "refuted", "entry"}``, with
+            The CLI's parsed JSON: ``{"success": True, "refuted", "entry", "counts", "tightest"}``, with
             ``take_back`` and ``take_back_timed_out`` when ``take_back`` was asked, or
             ``{"success": False, "code", "error"}``. A refusal's message can hold a list path.
 
