@@ -330,6 +330,17 @@ describe('AssistantView', () => {
       expect(off()).toEqual([false, true, true, true]);
     });
 
+    it('a set whose every entry is set aside is empty, as the Set view counts it', async () => {
+      statusIs([]);
+      const aside = { entries: [{ text: 'Moon River', aside: true }] };
+      const { rerender } = render(<AssistantView {...SET} themeSet={aside} chat={chat()} />);
+      await input();
+      expect(off()).toEqual([true, true, true, true]);
+      const one = { entries: [...aside.entries, { text: 'Star Trekker' }] };
+      rerender(<AssistantView {...SET} themeSet={one} chat={chat()} />);
+      expect(off()).toEqual([true, false, false, false]);
+    });
+
     it('all are off while a turn runs', async () => {
       statusIs([]);
       render(<AssistantView {...SET} chat={chat({ draft: 'rivers', turns: [turnOf('Hi', [])], running: true })} />);

@@ -85,6 +85,7 @@ def test_a_field_left_out(client, field):
         ({"command": "no_such_command"}, "no_such_command"),
         ({"command": "expand", "message": ""}, "Expand"),
         ({"command": "repair", "message": ""}, "Repair"),
+        ({"command": "check", "theme": {"entries": [{"text": "Solar Eclipse", "aside": True}]}}, "Check"),
     ],
 )
 def test_a_refused_command_is_named(client, change, word):
