@@ -555,7 +555,7 @@ function AreaFillBlock({ areaFill, cells, hasArea, choosing, noWordlists, onChoo
         </p>
       )}
       {(status !== 'failed' || shown || choosing) && <p className="xw-af-hint">{line}</p>}
-      {found > 1 && (
+      {shown && (
         <div className="xw-af-actions-row">
           <button className="xw-ghost-btn" onClick={areaFill.previous} disabled={index === 0}>
             Previous

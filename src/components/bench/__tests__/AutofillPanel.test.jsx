@@ -860,10 +860,12 @@ describe('AutofillPanel: Fill an area', () => {
     expect(last.previous).toHaveBeenCalledTimes(1);
   });
 
-  it('with one fill found there is nothing to step through', async () => {
+  it('with one fill found Previous and Next are there but off, so a second one moves no button', async () => {
     const one = await mount({ areaFill: found([ABC], { status: 'done' }) });
     expect(one.area.textContent).toContain('Fill 1 of 1, shown in grey.');
-    expect([...one.area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Accept', 'Discard']);
+    expect([...one.area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Previous', 'Next', 'Accept', 'Discard']);
+    expect(button(one.area, 'Previous')).toBeDisabled();
+    expect(button(one.area, 'Next')).toBeDisabled();
   });
 
   it('says when no fill was found, and when the grid was already a dead end, and can be asked again', async () => {
@@ -884,7 +886,7 @@ describe('AutofillPanel: Fill an area', () => {
 
     const kept = await mount({ areaFill: found([ABC], { status: 'failed', message: 'Lost contact with the fill.' }) });
     expect(kept.area.textContent).toContain('Lost contact with the fill.');
-    expect([...kept.area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Accept', 'Discard']);
+    expect([...kept.area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Previous', 'Next', 'Accept', 'Discard']);
   });
 
   it('is not offered while a whole-grid autofill is under way, nor without the hook', async () => {
