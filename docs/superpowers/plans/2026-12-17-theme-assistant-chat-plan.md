@@ -114,7 +114,8 @@ that its advice rests on it, and said which entries to drop.
 **Seen once, not corrected.** That last answer said that both lengths of the set, 12 and 13, are even, so that no entry could
 stand alone in the centre and one entry of each length had to go. The report gave the lengths; the mistake is in what the
 model drew from them. The next answer on the same set, to another question, said that a 13 can stand in the centre.
-One answer of two, so the prompt is left as it is.
+It was the first real use of the prompt's sentence on the centre. The prompt is left as it is: a correction needs one more billed
+request to show that it holds, and none is approved.
 
 **Left as it is.** The model repeats the rows' entries and lengths in its text, where the prompt asks for the reasons only.
 
@@ -127,7 +128,7 @@ later. A first request with no tool round before it streamed its text over 3 to 
 - The platform's page on thinking calls grouped delivery expected while thinking is on, and this model's thinking cannot be turned off. The loop holds nothing back.
 - So for a request that runs a tool first, as most theme requests do, the constructor sees the tool lines and the rows as they happen, then "Thinking…", then the whole answer at once. "Sees the reply arrive", at the top of this page, holds only for an answer whose own turn runs no tool.
 - Stop works against the API: pressed while "Thinking…" showed, the backend shut the open stream's socket down within 4 seconds, the turn ended, and no request was sent again. A stop can hardly land while text is on its way, since the text comes with the end.
-- Open with the owner: leave it and say so in the guide, word the wait differently on screen, or look further.
+- The owner's ruling of 2026-12-18: after a look-up the waiting line says that the answer is being written and arrives in one piece, in place of "Thinking…". It beat leaving the screen as it is with a sentence in the guide, and looking further, which would cost more billed requests where the platform's page calls this delivery expected. Not built here: it goes with the branch of the command buttons, which changes the assistant's panel.
 
 The scripts and what they printed are kept beside the handoff log, under `artifacts/step4-real-requests`, which is not tracked. The last three requests are in `tally-real-2.jsonl` there, their answers as shown on screen in `answer-6c-screen.json` and `answer-two-message-screen.json`.
 
