@@ -99,12 +99,23 @@ export function getThemeEntries(grid) {
 // Verify and Clean can use it and it survives the panel closing. Without `wordlists` the
 // panel keeps its own selection, as before.
 //
-// Fill an area (plan of 2026-12-18, item B, step 2): `areaFill` is `useAreaFill()`'s return value,
-// `selectedCell` the grid's selection and `onAcceptArea` writes the fill shown in grey into the
-// grid. The area is the selected entry and the entries crossing it (the plan's 3B, until the drag
-// of step 3), and the fills take this panel's minimum score, algorithm and lists. Without
-// `areaFill` nothing of it is drawn.
-export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChange, selectedCell, areaFill, onAcceptArea }) {
+// Fill an area (plan of 2026-12-18, item B): `areaFill` is `useAreaFill()`'s return value and
+// `onAcceptArea` writes the fill shown in grey into the grid. `area` is the rectangle dragged on the
+// grid, or null; `onChoosingArea(true)` asks the grid for a new one and `choosingArea` says it is
+// being drawn. The fills take this panel's minimum score, algorithm and lists. Without `areaFill`
+// nothing of it is drawn.
+export function AutofillPanel({
+  machine,
+  grid,
+  docId,
+  wordlists,
+  onWordlistsChange,
+  areaFill,
+  area,
+  choosingArea,
+  onChoosingArea,
+  onAcceptArea,
+}) {
   const [ownOptions, setOptions] = useState(DEFAULT_OPTIONS);
   const controlled = wordlists !== undefined;
   const options = controlled ? { ...ownOptions, wordlists } : ownOptions;
@@ -186,7 +197,7 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
     machine.start({ ...options, themeEntries: getThemeEntries(grid) }, docId);
   };
 
-  const areaCells = areaFill ? areaCellsOf(grid, selectedCell) : [];
+  const areaCells = areaFill ? areaCellsOf(grid, area) : [];
   const handleFillArea = () => {
     areaFill.start({
       cells: areaCells,
@@ -233,7 +244,9 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
         <AreaFillBlock
           areaFill={areaFill}
           cells={areaCells}
-          hasSelection={Boolean(selectedCell)}
+          hasArea={Boolean(area)}
+          choosing={Boolean(choosingArea)}
+          onChoosing={onChoosingArea}
           noWordlists={noWordlists}
           onFill={handleFillArea}
           onAccept={onAcceptArea}
@@ -504,33 +517,33 @@ export function AutofillPanel({ machine, grid, docId, wordlists, onWordlistsChan
 }
 
 /**
- * Fill an area: the button, and what the fill has found so far. The first fill is shown in grey in
- * the grid as soon as it is in, while the others are still looked for; Accept writes it, Discard
- * drops them all, Cancel stops the search and keeps what is shown. Stepping through the others
- * comes with the plan's step 3.
+ * Fill an area: choose a rectangle, fill it, and step through the fills found. The first is shown in
+ * grey in the grid as soon as it is in, while the others are still looked for; Accept writes the one
+ * shown, Discard drops them all, Cancel stops the search and keeps those found.
  */
-function AreaFillBlock({ areaFill, cells, hasSelection, noWordlists, onFill, onAccept }) {
-  const { status, alternatives, shown, refuted, message } = areaFill;
+function AreaFillBlock({ areaFill, cells, hasArea, choosing, noWordlists, onChoosing, onFill, onAccept }) {
+  const { status, alternatives, shown, index, refuted, message } = areaFill;
   const found = alternatives.length;
   const looking = status === 'running';
+  const asking = !shown && !looking;
 
   let line;
   if (shown) {
-    line = looking
-      ? `A first fill is shown in grey. Still looking: ${found} found so far.`
-      : `${found} ${found === 1 ? 'fill' : 'fills'} found; the first is shown in grey.`;
+    line = `Fill ${index + 1} of ${found}, shown in grey.${looking ? ' Still looking for more.' : ''}`;
   } else if (looking) {
     line = 'Looking for a first fill…';
+  } else if (choosing) {
+    line = 'Drag a rectangle on the grid. Its empty cells are the area.';
   } else if (status === 'done') {
     line = refuted
       ? 'The grid is a dead end as it stands, so there is nothing to start a fill from.'
       : 'No fill found for this area.';
-  } else if (!hasSelection) {
-    line = 'Select an entry in the grid: its empty cells and those of the entries crossing it are filled.';
+  } else if (!hasArea) {
+    line = 'See up to three ways to fill one part of the grid, and pick one.';
   } else if (cells.length === 0) {
-    line = 'The selected entry and the entries crossing it have no empty cell.';
+    line = 'The area has no empty cell.';
   } else {
-    line = `The selected entry and the entries crossing it: ${cells.length} empty ${cells.length === 1 ? 'cell' : 'cells'}.`;
+    line = `The area has ${cells.length} empty ${cells.length === 1 ? 'cell' : 'cells'}.`;
   }
 
   return (
@@ -541,7 +554,17 @@ function AreaFillBlock({ areaFill, cells, hasSelection, noWordlists, onFill, onA
           {message}
         </p>
       )}
-      {(status !== 'failed' || shown) && <p className="xw-af-hint">{line}</p>}
+      {(status !== 'failed' || shown || choosing) && <p className="xw-af-hint">{line}</p>}
+      {found > 1 && (
+        <div className="xw-af-actions-row">
+          <button className="xw-ghost-btn" onClick={areaFill.previous} disabled={index === 0}>
+            Previous
+          </button>
+          <button className="xw-ghost-btn" onClick={areaFill.next} disabled={index === found - 1}>
+            Next
+          </button>
+        </div>
+      )}
       <div className="xw-af-actions-row">
         {shown && (
           <>
@@ -558,9 +581,19 @@ function AreaFillBlock({ areaFill, cells, hasSelection, noWordlists, onFill, onA
             Cancel
           </button>
         )}
-        {!shown && !looking && (
+        {asking && choosing && (
+          <button className="xw-ghost-btn" onClick={() => onChoosing(false)}>
+            Cancel
+          </button>
+        )}
+        {asking && !choosing && hasArea && (
           <button className="xw-primary-btn" onClick={onFill} disabled={cells.length === 0 || noWordlists}>
             Fill this area
+          </button>
+        )}
+        {asking && !choosing && (
+          <button className={hasArea ? 'xw-ghost-btn' : 'xw-primary-btn'} onClick={() => onChoosing(true)}>
+            {hasArea ? 'Choose another' : 'Choose an area'}
           </button>
         )}
       </div>

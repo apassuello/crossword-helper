@@ -57,6 +57,17 @@ afterAll(() => {
   failOnUnhandledRequests();
 });
 
+// This jsdom has no PointerEvent, and testing-library then sends a plain Event, without the
+// coordinates a drag is read from.
+if (!window.PointerEvent) {
+  window.PointerEvent = class PointerEvent extends MouseEvent {
+    constructor(type, init = {}) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 0;
+    }
+  };
+}
+
 // Mock EventSource for SSE testing
 class MockEventSource {
   constructor(url) {

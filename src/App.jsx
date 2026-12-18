@@ -247,6 +247,16 @@ function App() {
   // Fill an area (plan of 2026-12-18, item B). It lives here, not in the Autofill panel, so the
   // fill shown in grey outlives the panel being closed.
   const areaFill = useAreaFill({ grid, gridSize, enabled: !editingPaused });
+  // The rectangle belongs to the document it was drawn on: a replaced one has another epoch. It is
+  // drawn, and can be dragged, only beside the panel's own block.
+  const [chosenArea, setChosenArea] = useState(null); // { rect, epoch } | null
+  const [choosingArea, setChoosingArea] = useState(false);
+  const areaOffered = currentTool === 'autofill' && autofill.state === 'idle';
+  const area = areaOffered && chosenArea && chosenArea.epoch === docEpoch ? chosenArea.rect : null;
+  const handleAreaChosen = (rect) => {
+    setChosenArea({ rect, epoch: docEpoch });
+    setChoosingArea(false);
+  };
 
   // Undo and redo (novice-readiness spec 0.2.18 §3.9 (U1)). One step per user action, recorded
   // at the handlers below, not inside `setGrid`: autofill merges, numbering and Verify write
@@ -757,6 +767,7 @@ function App() {
     if (editingPausedRef.current || !gridRef.current || !areaFill.shown) return;
     const { letters } = areaFill.shown;
     editGrid((prev) => writeAreaLetters(prev, letters));
+    setChosenArea(null);
   };
 
   const handleVerifyWords = useCallback(async () => {
@@ -1139,6 +1150,8 @@ function App() {
               deadCells={fillCheck.deadCells}
               entryCounts={fillCheck.counts}
               previewLetters={areaFill.preview}
+              area={area}
+              onAreaChosen={areaOffered && choosingArea ? handleAreaChosen : null}
             />
             <FillCheckLine check={fillCheck} grid={grid} />
             <GridHintLine />
@@ -1194,8 +1207,10 @@ function App() {
                 docId={docId}
                 wordlists={autofillWordlists}
                 onWordlistsChange={setAutofillWordlists}
-                selectedCell={selectedCell}
                 areaFill={areaFill}
+                area={area}
+                choosingArea={choosingArea}
+                onChoosingArea={setChoosingArea}
                 onAcceptArea={handleAcceptArea}
               />
             </div>

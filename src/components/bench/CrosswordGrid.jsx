@@ -3,7 +3,8 @@
 // focus/highlight states, theme locks, error underlines, and constraint heatmap shading.
 // All visual tokens read from CSS variables so light/dark/accent tweaks flow through.
 //
-// FULLY CONTROLLED: no internal grid state. The parent owns grid + focus + direction.
+// FULLY CONTROLLED: no internal grid state. The parent owns grid + focus + direction. The one piece
+// of local state is the rectangle of a drag under way (`onAreaChosen`).
 //
 // Keyboard model (Task 5 fix): the prototype re-attached its keydown listener on every
 // state change. Here the listener is attached exactly ONCE (empty-deps effect) and reads
@@ -11,7 +12,7 @@
 // switch is lifted into the PURE, exported `dispatchGridKey` so it is unit-testable
 // without mounting.
 
-import React, { useRef, useMemo, useEffect } from 'react';
+import React, { useRef, useMemo, useEffect, useState } from 'react';
 import { useGridGeometry } from '../../hooks/useGridGeometry';
 
 // Numeric SVG geometry — DISTINCT from the CSS var(--cell-px). Kept in sync with
@@ -214,6 +215,8 @@ function CrosswordGrid({
   deadCells = null,
   entryCounts = null,
   previewLetters = null,
+  area = null,
+  onAreaChosen = null,
 }) {
   const size = grid.length;
   const W = size * CELL_PX + 2 * PAD;
@@ -297,6 +300,38 @@ function CrosswordGrid({
     if (!editingPaused) onToggleLock(r, c);
   };
 
+  // Fill an area (plan of 2026-12-18, option 3A): with `onAreaChosen` given, a sheet over the cells
+  // takes the pointer and a drag draws a rectangle of cells, handed over on release. `area` is the
+  // one already chosen.
+  const svgRef = useRef(null);
+  const [drag, setDrag] = useState(null); // { from: [row, col], to: [row, col] } | null
+  const cellUnder = (e) => {
+    const box = svgRef.current.getBoundingClientRect();
+    const along = (pointer, start) => {
+      const at = Math.floor((((pointer - start) / box.width) * W - PAD) / CELL_PX);
+      return Math.min(size - 1, Math.max(0, at));
+    };
+    return [along(e.clientY, box.top), along(e.clientX, box.left)];
+  };
+  const spanned = ({ from, to }) => ({
+    top: Math.min(from[0], to[0]),
+    left: Math.min(from[1], to[1]),
+    bottom: Math.max(from[0], to[0]),
+    right: Math.max(from[1], to[1]),
+  });
+  const startDrag = (e) => {
+    // Captured, so the drag goes on when the pointer leaves the grid.
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const cell = cellUnder(e);
+    setDrag({ from: cell, to: cell });
+  };
+  const endDrag = (e) => {
+    if (!drag) return;
+    setDrag(null);
+    onAreaChosen(spanned({ from: drag.from, to: cellUnder(e) }));
+  };
+  const outlined = onAreaChosen ? drag && spanned(drag) : area;
+
   const constraintShade = (r, c) => {
     if (!heatmap) return 0;
     const rowArr = heatmap[r];
@@ -318,6 +353,7 @@ function CrosswordGrid({
       )}
       <div ref={containerRef} className="xw-grid-focus" tabIndex={0}>
         <svg
+          ref={svgRef}
           width={W}
           height={W}
           viewBox={`0 0 ${W} ${W}`}
@@ -546,6 +582,34 @@ function CrosswordGrid({
                 </g>
               );
             })
+          )}
+
+          {outlined && (
+            <rect
+              data-area-outline="true"
+              className="xw-area-outline"
+              x={PAD + outlined.left * CELL_PX}
+              y={PAD + outlined.top * CELL_PX}
+              width={(outlined.right - outlined.left + 1) * CELL_PX}
+              height={(outlined.bottom - outlined.top + 1) * CELL_PX}
+              pointerEvents="none"
+            />
+          )}
+          {onAreaChosen && (
+            <rect
+              data-area-sheet="true"
+              x={0}
+              y={0}
+              width={W}
+              height={W}
+              fill="none"
+              pointerEvents="all"
+              style={{ cursor: 'crosshair', touchAction: 'none' }}
+              onPointerDown={startDrag}
+              onPointerMove={(e) => drag && setDrag({ from: drag.from, to: cellUnder(e) })}
+              onPointerUp={endDrag}
+              onPointerCancel={() => setDrag(null)}
+            />
           )}
         </svg>
       </div>

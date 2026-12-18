@@ -731,22 +731,25 @@ describe('AutofillPanel word-list selection owned by the parent (#102)', () => {
   });
 });
 
-// Fill an area (plan of 2026-12-18, item B, step 2): the selected entry and its crossings, with the
-// panel's own minimum score, algorithm and lists. `areaFill` is shaped like useAreaFill()'s return.
+// Fill an area (plan of 2026-12-18, item B): the rectangle dragged on the grid, with the panel's own
+// minimum score, algorithm and lists. `areaFill` is shaped like useAreaFill()'s return.
 describe('AutofillPanel: Fill an area', () => {
   // Two columns on the left, two on the right, joined by row 2.
   const ROWS = ['..#..', '..#..', '.....', '..#..', '..#..'];
   const LEFT_10 = [0, 1, 2, 3, 4].flatMap((r) => [[r, 0], [r, 1]]);
-  const SELECTED = { row: 0, col: 0, direction: 'across' };
+  const LEFT = { top: 0, left: 0, bottom: 4, right: 1 };
   const ABC = { word: 'AB', letters: [{ row: 0, col: 0, letter: 'A' }, { row: 0, col: 1, letter: 'B' }], seconds: 1 };
 
   const areaFill = (overrides = {}) => ({
     status: 'idle',
     alternatives: [],
     shown: null,
+    index: 0,
     preview: new Map(),
     refuted: false,
     message: null,
+    previous: vi.fn(),
+    next: vi.fn(),
     start: vi.fn(),
     cancel: vi.fn(),
     discard: vi.fn(),
@@ -759,7 +762,9 @@ describe('AutofillPanel: Fill an area', () => {
       <AutofillPanel
         machine={baseMachine()}
         grid={gridFromRows(ROWS)}
-        selectedCell={SELECTED}
+        area={LEFT}
+        choosingArea={false}
+        onChoosingArea={vi.fn()}
         areaFill={areaFill()}
         onAcceptArea={vi.fn()}
         {...props}
@@ -770,7 +775,7 @@ describe('AutofillPanel: Fill an area', () => {
   };
   const button = (area, name) => [...area.querySelectorAll('button')].find((b) => b.textContent === name);
 
-  it('asks for the empty cells of the selected entry and its crossings, with the panel\'s options', async () => {
+  it('asks for the empty cells of the chosen rectangle, with the panel\'s options', async () => {
     const fill = areaFill();
     const { area, getByDisplayValue } = await mount({ areaFill: fill });
     expect(area.textContent).toContain('10 empty cells');
@@ -782,11 +787,28 @@ describe('AutofillPanel: Fill an area', () => {
     expect(fill.start).toHaveBeenCalledWith({ cells: LEFT_10, wordlists: ['comprehensive'], minScore: 30, algorithm: 'beam' });
   });
 
-  it('cannot be asked without a selected entry, without an empty cell or without a list', async () => {
-    const none = await mount({ selectedCell: null });
-    expect(button(none.area, 'Fill this area')).toBeDisabled();
-    expect(none.area.textContent).toContain('Select an entry');
+  it('starts with choosing the area, and the choice can be given up or made again', async () => {
+    const onChoosingArea = vi.fn();
+    const none = await mount({ area: null, onChoosingArea });
+    expect([...none.area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Choose an area']);
+    fireEvent.click(button(none.area, 'Choose an area'));
+    expect(onChoosingArea).toHaveBeenLastCalledWith(true);
     none.unmount();
+
+    const choosing = await mount({ area: null, choosingArea: true, onChoosingArea });
+    expect(choosing.area.textContent).toContain('Drag a rectangle on the grid');
+    expect([...choosing.area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Cancel']);
+    fireEvent.click(button(choosing.area, 'Cancel'));
+    expect(onChoosingArea).toHaveBeenLastCalledWith(false);
+    choosing.unmount();
+
+    const chosen = await mount({ onChoosingArea });
+    expect([...chosen.area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Fill this area', 'Choose another']);
+    fireEvent.click(button(chosen.area, 'Choose another'));
+    expect(onChoosingArea).toHaveBeenLastCalledWith(true);
+  });
+
+  it('cannot be asked without an empty cell or without a list', async () => {
 
     const full = await mount({ grid: gridFromRows(['AB#..', 'CD#..', 'EFGHI', 'JK#..', 'LM#..']) });
     expect(button(full.area, 'Fill this area')).toBeDisabled();
@@ -813,9 +835,8 @@ describe('AutofillPanel: Fill an area', () => {
     const onAcceptArea = vi.fn();
     const { area } = await mount({ areaFill: fill, onAcceptArea });
 
-    expect(area.textContent).toContain('shown in grey');
-    expect(area.textContent).toContain('2 found so far');
-    expect([...area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Accept', 'Discard', 'Cancel']);
+    expect(area.textContent).toContain('Fill 1 of 2, shown in grey. Still looking for more.');
+    expect([...area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Previous', 'Next', 'Accept', 'Discard', 'Cancel']);
 
     fireEvent.click(button(area, 'Accept'));
     expect(onAcceptArea).toHaveBeenCalledTimes(1);
@@ -823,15 +844,26 @@ describe('AutofillPanel: Fill an area', () => {
     expect(fill.discard).toHaveBeenCalledTimes(1);
   });
 
-  it('once the search is over, says how many fills were found', async () => {
-    const one = await mount({ areaFill: found([ABC], { status: 'done' }) });
-    expect(one.area.textContent).toContain('1 fill found');
-    expect([...one.area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Accept', 'Discard']);
-    one.unmount();
+  it('steps with Previous and Next, each off at its end', async () => {
+    const first = found([ABC, ABC, ABC], { status: 'done' });
+    const atFirst = await mount({ areaFill: first });
+    expect(button(atFirst.area, 'Previous')).toBeDisabled();
+    fireEvent.click(button(atFirst.area, 'Next'));
+    expect(first.next).toHaveBeenCalledTimes(1);
+    atFirst.unmount();
 
-    const three = await mount({ areaFill: found([ABC, ABC, ABC], { status: 'done' }) });
-    expect(three.area.textContent).toContain('3 fills found');
-    expect(three.area.textContent).toContain('the first is shown in grey');
+    const last = found([ABC, ABC, ABC], { status: 'done', index: 2 });
+    const atLast = await mount({ areaFill: last });
+    expect(atLast.area.textContent).toContain('Fill 3 of 3, shown in grey.');
+    expect(button(atLast.area, 'Next')).toBeDisabled();
+    fireEvent.click(button(atLast.area, 'Previous'));
+    expect(last.previous).toHaveBeenCalledTimes(1);
+  });
+
+  it('with one fill found there is nothing to step through', async () => {
+    const one = await mount({ areaFill: found([ABC], { status: 'done' }) });
+    expect(one.area.textContent).toContain('Fill 1 of 1, shown in grey.');
+    expect([...one.area.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Accept', 'Discard']);
   });
 
   it('says when no fill was found, and when the grid was already a dead end, and can be asked again', async () => {

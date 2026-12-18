@@ -96,6 +96,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-cell-count { font-family: var(--font-mono); font-size: 8.5px; fill: var(--ink-3); font-weight: 500; }
 .xw-cell-count-one { fill: var(--accent); font-weight: 700; }
 .xw-cell-preview { fill: var(--ink-4); }
+.xw-area-outline { fill: var(--accent-06); stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 3; }
 .xw-cell-letter { font-family: var(--font-display); font-weight: 500; font-size: calc(var(--cell-px) * 0.52); font-variation-settings: "opsz" 144; }
 
 .xw-grid-caption { width: 100%; max-width: 780px; margin-top: 20px; padding: 0 4px; display: flex; justify-content: space-between; align-items: flex-start; font-family: var(--font-display); font-style: italic; font-size: 13px; color: var(--ink-3); }
