@@ -215,7 +215,9 @@ familiar the word is: HAPPY scores low for its repeated P. So the same minimum s
 something different in each list, and a value tried with one list does not carry over to another.
 
 **[SPEC]** The app lists and finds `.txt` files only, and its panel skips `raw/`, `external/` and `archive/`. An
-`.owl` or `.dict` list is read by the CLI by path (`-w`), or used in the app as a `.txt` copy.
+`.owl` or `.dict` list is read by the CLI by path (`-w`), or used in the app as a `.txt` copy. One list is an
+exception: every theme search, the assistant's included, also reads `external/broda.owl` when the file is there
+(`theme_search_lists` in `backend/core/wordlist_resolver.py`).
 
 ```bash
 # Add a wordlist: drop a .txt file (one word per line, uppercase) into data/wordlists/
