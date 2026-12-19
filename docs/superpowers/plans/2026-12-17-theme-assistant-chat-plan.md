@@ -51,7 +51,7 @@ states with no tool result behind it, for whether the right note was opened, and
 - Screen: the buttons above the input, each off while what it needs is missing and all off while a turn runs; a command's name in its turn; the waiting line after a look-up ("Found by step 4", the ruling). A set whose every entry is set aside counts as empty, as the Set view counts it.
 - Text: the notes `size` and `freshness`, drafted as the others were (a writer, a check for copied runs, a second reader), and the row M1-S5 in `docs/resources/SOURCES.md`.
 - Proved by: tests seen failing first; in Firefox against the stand-in, each button's off states, a command sent with nothing typed, Expand with text, a plain message on the same set that opens no note, the waiting line, Stop pressed while it showed; with every entry set aside the three set buttons off, and on again once one entry is brought back. The stand-in's reply after a look-up now comes whole after a silence, as the API's did.
-- Not shown: the stand-in opens the note `expand` for every command, so no run shows a command reaching the note of its name; its text names that note and a test reads the text. The four command texts and the two notes have not been tried on the real model: no billed request was approved for this step.
+- Not shown: the stand-in opens the note `expand` for every command, so no run shows a command reaching the note of its name; its text names that note and a test reads the text. The four command texts and the two notes have not been tried on the real model: no billed request was approved for this step. Tried in part since: "Found by the owner's own try".
 
 **Beside the code, as text:** the notes Check and Prune, drafted as Expand and Repair were: a writer, a check for copied
 runs, a second reader. Both are in this version (2026-12-17).
@@ -139,6 +139,28 @@ later. A first request with no tool round before it streamed its text over 3 to 
   Built in step 5, in these words: "Working on the answer. It will arrive in one piece." They leave out "is being written": the line stands under the turn's last tool row, more look-ups may follow that row, and the view cannot tell which one is the last. Claude's wording, among the defaults the owner approved with the step's plan on 2026-12-18 ("The rest is approved").
 
 The scripts and what they printed are kept beside the handoff log, under `artifacts/step4-real-requests`, which is not tracked. The last three requests are in `tally-real-2.jsonl` there, their answers as shown on screen in `answer-6c-screen.json` and `answer-two-message-screen.json`.
+
+## Found by the owner's own try
+
+On 2026-12-19 the owner used the chat on a theme of his own, in the app with the key, with the four buttons and the notes
+`size` and `freshness` in place. One conversation of five turns. The theme and its entries are left out here on purpose. His
+words on it: "Seems to be working pretty well tbh".
+
+**Seen.** Four turns ended normally, each in under 35 seconds. One of them outlived a failed request: the SDK sent it again by itself.
+The first, from Expand, is the only answer that was checked: its lengths and pairings were right, and so was what it said of the centre.
+- It proposed five entries of 65 letters in all and did not say that this is more than the note `size` gives as usual for a grid 15 wide. It had not opened that note, and he had not asked about size.
+- It widened a remark in a note, on a word that every entry repeats, to a word that two of its five entries shared.
+
+**A request that got no answer.** The fifth turn was Check. The model asked for the note `check`, so the button reaches the note of its name.
+The next request was accepted (status 200) and then nothing came. After 300 seconds the turn ended with "There is no connection to
+Anthropic, or it was lost."
+- The 300 seconds are the SDK's own limit on a silent stream, which holds while the client is opened without a `timeout`, as `open_client` does.
+- The sentence is wrong for this case. The SDK's timeout error is a kind of connection error, and `_what_failed` has one sentence for both.
+- Nothing on screen suggested pressing Stop during the wait. Whether the request was billed is not known.
+- Seen once. No shorter limit and no other sentence is decided.
+
+**Not established.** The second and third turns each opened a note too, and the record does not say which; their answers were not
+read for this page. So no answer from the buttons Check, Repair and Prune has been checked, nor one that rests on `size` or on `freshness`.
 
 ## Settled by Task 4's record
 
