@@ -6,7 +6,7 @@ In this tutorial you build a small crossword in the Crossword Helper web app. Yo
 11×11 grid, place black squares, type one word, look up words by pattern, let the app fill the rest, check
 the result, save it, and export it as a web page.
 
-At the end you have two things: a grid saved in your browser, and a file named `crossword.html` on your
+At the end you have two things: a grid saved in your browser, and a file named `crossword-puzzle.html` on your
 computer that shows the grid.
 
 You will also see something the app does not hide: autofill can finish with entries that are not valid
@@ -214,23 +214,19 @@ You do not need to fix them to finish this tutorial. The how-to guide
 The grid is saved in your browser, not in the project folder. To see it, click **Grid** in the tool rail,
 then click `Open saved` under `Saved grids`. Your grid is in the list. Do not click `Delete` on it.
 
-### 11. Export the grid as HTML
+### 11. Export the puzzle to print it
 
 1. Click **Export** in the tool rail.
-2. In `Export Format`, choose `HTML (printable)`. The other options are `JSON (for reimport)` and
-   `Text (simple)`.
+2. In `Export Format`, choose `Puzzle (printable)`.
 3. Click `Export`.
 
-**You should see:** your browser downloads a file named `crossword.html`. Find it where your browser
-saves downloads, and open it in a browser.
+**You should see:** your browser downloads a file named `crossword-puzzle.html`, and a yellow box in the panel lists
+the entries with no clue. That is all of them, since this tutorial writes none
+([Write clues](../how-to/write-clues.md) is the page for that).
 
-Opened in a browser, it is a page headed "Crossword Puzzle" with the grid as a table: the square numbers,
-black squares, and your letters. It holds the grid only, with no clues. [?] *How it prints was not checked for
-this page.*
-
-![The exported crossword.html opened in Chrome](../images/export-html-page.png)
-
-*crossword.html in Chrome, exported from the grid shown in step 9.*
+Find the file where your browser saves downloads, and open it. It is the page you would give a solver: the empty
+numbered grid, and the numbers of the clues under Across and Down. Print it from the browser. The grid with its
+letters is the other export, `Solution (printable)`.
 
 ## Final result review
 
@@ -240,7 +236,7 @@ You now have:
 - the word JAZZ in 1-Across, kept through the autofill,
 - a fill from autofill that you accepted, with its doubtful entries listed by `Verify words`,
 - the grid saved in your browser, listed under `Open saved`,
-- a `crossword.html` file you can open and print.
+- a `crossword-puzzle.html` file you can open and print.
 
 Along the way you used the parts of the app you will use for any puzzle: the Grid tool for the grid, the
 GRID block for its numbers, `Search` to look up words, `Autofill` to fill, `Verify words` to check,
@@ -272,4 +268,4 @@ Everything you entered, in one place:
 | Typed word | JAZZ, from row 1, column 1, across |
 | Search pattern | `C?T` |
 | Autofill | `Repair (Recommended)`, `Timeout` `1 min`, other options as they were |
-| Export | `HTML (printable)`, file `crossword.html` |
+| Export | `Puzzle (printable)`, file `crossword-puzzle.html` |

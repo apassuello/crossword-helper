@@ -146,8 +146,9 @@ Afterwards you can run one final report, test-solve in the app, and export the v
 - [ ] A fact-check list: the clues that hold something to verify.
 - [ ] One pre-submission report: every automatic check and the grid's statistics against the venue profile.
 - [ ] Test-solving: a solve mode in the app, a file or page for a test-solver, or both. Which: open.
-  - Open: no page can be handed to a solver yet. The app's HTML page and the CLI's both print the letters and
-    neither prints the clues; only the JSON export holds them.
+  - Delivered: a page for a solver. `Export` writes a puzzle page (empty numbered grid, title, clues) and, apart from
+    it, a solution page. Both print from the browser, and a 15x15 with its clues fits one A4 page.
+  - Open: whether a solve mode in the app is wanted too.
 - [ ] Export in the format the venue asks for. Which format: open.
 - [ ] A "ready to submit" state: the report passes.
 

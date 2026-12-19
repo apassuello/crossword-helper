@@ -516,7 +516,7 @@ assertion is unchanged.
 - `docs/user-guide/reference/web-app.md`: the left-rail section gains Clues; the "not shown in the interface"
   paragraph drops "a Clues tool" and keeps `Include clues`.
 - `docs/user-guide/how-to/import-and-export-grids.md`: "The exports hold the grid only; they have no clues"
-  becomes: the JSON export carries clues; the HTML export has none.
+  becomes: the JSON export carries clues; the HTML export has none (until 2026-12-19, see §8).
 - `docs/user-guide/reference/file-formats.md`: a `clues` row in the grid-file table; the HTML export's "with no
   clues" stays true.
 - A new how-to for writing clues, covering stale clues, Keep and orphans.
@@ -535,6 +535,12 @@ keep the HTML and text exports in the browser, which carry no format rules. `imp
 `export --format json` (`cli/src/core/grid_file.py`), the adapter's `import_grid` and `export_grid_json`, and
 `POST /api/grid/import` and `/api/grid/export` replace the browser's validator and JSON serializer. The clue
 check keeps its §3.5 place, after the replacement confirm.
+
+**Changed for HTML (2026-12-19).** The owner answered "yes" to "Shall I start printing on a new branch, with the
+printed pages built in the command line?", with this ruling of 2026-12-08 shown beside it. The printable pages carry
+the clues and their statuses, which the CLI owns (Decision 6), so the browser's own HTML is gone: `export --format
+html` writes sub-project 2's puzzle page and solution page, and the app downloads them. The text export stays in the
+browser.
 
 **[SPEC]** `Grid.get_word_slots`' docstring gives its `pattern` as `'C?T'`, but the body joins raw `get_cell`
 values, so an empty square is `.` (`cli/src/core/grid.py`). The pattern builder used for matching is a separate

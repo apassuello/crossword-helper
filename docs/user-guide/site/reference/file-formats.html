@@ -148,11 +148,16 @@ list of objects that each hold a string <code>text</code> and have no <code>cent
 the blanks are removed. Any other <code>theme</code> (<code>{}</code>, <code>{"entries": []}</code>, an entry without a <code>text</code>, a mark that is
 neither <code>true</code> nor <code>false</code>) is read as no set, and the grid is opened all the same. Saved grids (<code>Save grid</code>) keep
 the set in the same shape. Rules: milestone-1 spec, sections 3 and 6.</p>
-<h2 id="html-export">HTML export</h2>
-<p>Written by <code>Export</code> with <code>HTML (printable)</code> as <code>crossword.html</code>: a single web page headed <code>Crossword Puzzle</code>
-holding one table. Each white square is a cell showing its clue number (small, top left) and its letter;
-each black square is a dark cell. It contains the grid only, with no clues. The page title is fixed.</p>
-<figure class="g-figure"><a href="../../images/export-html-page.png"><img alt="An exported crossword.html opened in Chrome" src="../../images/export-html-page.png" width="840" height="495" loading="lazy"></a></figure>
+<h2 id="printable-pages">Printable pages</h2>
+<p>Written by <code>Export</code> as two separate web pages, each a single file that needs nothing else:</p>
+<ul>
+<li><code>Puzzle (printable)</code>, as <code>crossword-puzzle.html</code>: the numbered grid without its letters, then the clue of every entry
+  under Across and Down. An entry with no clue keeps its number.</li>
+<li><code>Solution (printable)</code>, as <code>crossword-solution.html</code>: the numbered grid with its letters, and no clues.</li>
+</ul>
+<p>Both are headed with the <code>title</code> of the grid's <code>theme</code>, or <code>Crossword Puzzle</code> when it has none. The Import tool does
+not read them back.</p>
+<figure class="g-figure"><a href="../../images/export-html-page.png"><img alt="The exported puzzle page opened in Chrome" src="../../images/export-html-page.png" width="734" height="670" loading="lazy"></a></figure>
 <h2 id="text-export">Text export</h2>
 <p>Written by <code>Export</code> with <code>Text (simple)</code> as <code>crossword.txt</code>: a plain-text grid with <code>■</code> for black squares.</p>
 <h2 id="theme-word-file">Theme word file</h2>
@@ -265,7 +270,7 @@ lists are read-only.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#grid-file-json">Grid file (JSON)</a><ul><li><a href="#the-clues-object">The clues object</a></li><li><a href="#the-theme-object">The theme object</a></li></ul></li><li><a href="#html-export">HTML export</a></li><li><a href="#text-export">Text export</a></li><li><a href="#theme-word-file">Theme word file</a></li><li><a href="#word-list-file">Word list file</a></li><li><a href="#saved-grids">Saved grids</a></li></ul>
+    <ul><li><a href="#grid-file-json">Grid file (JSON)</a><ul><li><a href="#the-clues-object">The clues object</a></li><li><a href="#the-theme-object">The theme object</a></li></ul></li><li><a href="#printable-pages">Printable pages</a></li><li><a href="#text-export">Text export</a></li><li><a href="#theme-word-file">Theme word file</a></li><li><a href="#word-list-file">Word list file</a></li><li><a href="#saved-grids">Saved grids</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

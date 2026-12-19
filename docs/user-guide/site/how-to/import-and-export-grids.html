@@ -96,15 +96,31 @@ The imported words appear in the Theme tool the next time you open it
 <li>Choose <code>Export Format</code>:
    - <code>JSON (for reimport)</code> downloads <code>crossword.json</code>: the grid, its numbers, your clues and, when the grid has a theme
      set, that set, which the Import tool reads back.
-   - <code>HTML (printable)</code> downloads <code>crossword.html</code>, a web page with the grid, its numbers and your letters.
+   - <code>Puzzle (printable)</code> downloads <code>crossword-puzzle.html</code>: your title, the empty numbered grid, and your clues under
+     Across and Down.
+   - <code>Solution (printable)</code> downloads <code>crossword-solution.html</code>: the same grid with your letters.
    - <code>Text (simple)</code> downloads <code>crossword.txt</code>, a plain-text grid with <code>■</code> for black squares.</li>
-<li>Click <code>Preview</code> to look at the result in the panel (the HTML preview is not available; use <code>Export</code>), then
-   <code>Export</code> to download the file.</li>
+<li>Click <code>Export</code> to download the file. For JSON and text, <code>Preview</code> shows it in the panel first.</li>
 </ol>
-<figure class="g-figure is-narrow"><a href="../../images/export-panel.png"><img alt="The Export panel with HTML (printable) chosen" src="../../images/export-panel.png" width="459" height="870" loading="lazy"></a></figure>
-<figure class="g-figure"><a href="../../images/export-html-page.png"><img alt="The exported crossword.html opened in Chrome" src="../../images/export-html-page.png" width="840" height="495" loading="lazy"></a><figcaption>crossword.html opened in a browser: the grid with its numbers and letters, and no clues.</figcaption></figure>
-<p>The files go wherever your browser saves downloads. The JSON export carries your clues and your theme words;
-the HTML and text exports hold the grid only and have neither.</p>
+<figure class="g-figure is-narrow"><a href="../../images/export-panel.png"><img alt="The Export panel with Puzzle (printable) chosen" src="../../images/export-panel.png" width="459" height="870" loading="lazy"></a></figure>
+<p>The files go wherever your browser saves downloads. The JSON export carries your clues and your theme words; the
+text export holds the grid only.</p>
+<h2 id="print-the-puzzle">Print the puzzle</h2>
+<ol>
+<li>Export <code>Puzzle (printable)</code>, and <code>Solution (printable)</code> if you want the answers on paper too.</li>
+<li>If a yellow box appears in the panel, it names the entries to look at. The file is downloaded all the same:
+   - <code>No clue:</code> the entry is printed as a number with nothing after it.
+   - <code>Clue written for other letters:</code> the clue is printed as you wrote it, though the entry's letters have changed
+     since.
+   - <code>Not printed, its entry is gone:</code> the clue belongs to an entry that is no longer in the grid.</li>
+</ol>
+<p>The <code>Clues</code> tool is where you fix them: <a href="write-clues.html">Write clues</a>.
+3. Open the file in your browser and print it, or choose "Save as PDF" in the print window. The black squares print
+   black with the browser's usual settings.</p>
+<figure class="g-figure"><a href="../../images/export-html-page.png"><img alt="The exported puzzle page opened in Chrome" src="../../images/export-html-page.png" width="734" height="670" loading="lazy"></a><figcaption>crossword-puzzle.html opened in a browser. 5 Across has no clue yet, so only its number is printed.</figcaption></figure>
+<p>The heading is the <code>Title</code> of your theme set (<a href="add-theme-words.html">Add theme words</a>), or "Crossword Puzzle" when it
+is empty. A 15×15 puzzle and its clues fit one A4 page unless the clues are long; on US Letter paper the last few
+clues can fall on a second page, and a 21×21 puzzle takes two.</p>
 <p>A JSON export keeps letters and black squares but not which words are theme-locked. If you re-import it, the
 theme words can be overwritten; saving with <code>Save grid</code> keeps the locks (see "Known Limitations" in the
 <a href="https://github.com/apassuello/crossword-helper/blob/main/README.md">README</a>).</p>
@@ -123,7 +139,7 @@ in your browser's downloads folder.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#import-a-grid">Import a grid</a><ul><li><a href="#1-check-the-file">1. Check the file</a></li><li><a href="#2-load-it">2. Load it</a></li><li><a href="#3-import-it">3. Import it</a></li></ul></li><li><a href="#export-a-grid">Export a grid</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#import-a-grid">Import a grid</a><ul><li><a href="#1-check-the-file">1. Check the file</a></li><li><a href="#2-load-it">2. Load it</a></li><li><a href="#3-import-it">3. Import it</a></li></ul></li><li><a href="#export-a-grid">Export a grid</a></li><li><a href="#print-the-puzzle">Print the puzzle</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

@@ -105,7 +105,8 @@ any other refused grid file is.
 - A change of the theme set marks the document unsaved. Saving clears that, and the saved entry holds `theme`.
 - Opening a saved entry that holds a theme set shows its words in the theme panel, with their placement
   suggestions, without a file being chosen.
-- The JSON export holds `theme` when the document has a set. The printable and text exports do not change.
+- The JSON export holds `theme` when the document has a set. The text export does not change. The printable pages take
+  their heading from its `title` since 2026-12-19 (until then: "The printable and text exports do not change").
 - Importing a grid file replaces the theme set with the file's, or with none when the file has none.
 
 Its first rule is replaced by Decision 31 (section 6, the owner's ruling B, 2026-12-14): the file's lines are
