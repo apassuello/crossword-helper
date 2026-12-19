@@ -533,6 +533,53 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 <p>The title, the entries and their marks are saved with the grid. While autofill runs, every control above is disabled
 except <code>Find placements</code> and <code>×</code>. While <code>Apply All Best Placements</code> runs, it is disabled itself, and so are the title, the
 <code>Add</code> box and button, <code>From file</code> and the buttons of every row.</p>
+<h3 id="assistant">Assistant</h3>
+<p><code>Set</code> and <code>Assistant</code> at the top of the panel switch between the controls above and an optional chat. It needs a key and a
+package of its own; without them it says what is missing. The README has the steps, what is sent and who bills for it.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Message box, <code>Send</code></td>
+<td>Sends what you typed. <code>Enter</code> sends, <code>Shift+Enter</code> starts a new line</td>
+</tr>
+<tr>
+<td><code>Expand</code></td>
+<td>Proposes entries that belong with the word or category you typed</td>
+</tr>
+<tr>
+<td><code>Repair</code>, <code>Check</code>, <code>Prune</code></td>
+<td>Ask about the set: entries with no partner, entries that break the rule, which to keep</td>
+</tr>
+<tr>
+<td><code>Place theme</code></td>
+<td>Asks where the entries of your set go in the grid, and why</td>
+</tr>
+<tr>
+<td><code>Black squares</code></td>
+<td>Has the assistant look at the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid</td>
+</tr>
+<tr>
+<td><code>Add to set</code></td>
+<td>Beside an entry the assistant checked: adds it to your set</td>
+</tr>
+<tr>
+<td><code>Add these squares</code></td>
+<td>Under an answer that tried black squares: adds them with their mirror squares, whatever the <code>Symmetry</code> switch says. One <code>Undo</code> removes them all. A pair with a letter or a theme lock in the way is left out, and a message says so</td>
+</tr>
+<tr>
+<td><code>Stop</code>, <code>New conversation</code></td>
+<td>End the answer being written; clear the chat and start again</td>
+</tr>
+</tbody>
+</table></div>
+<p>A button that is off says why when the pointer rests on it. An answer that hears nothing from Anthropic for a minute ends
+with a message, and what you typed comes back to the box.</p>
 <h2 id="lists-tool">Lists tool</h2>
 <div class="g-table"><table>
 <thead>
@@ -678,7 +725,7 @@ except <code>Find placements</code> and <code>×</code>. While <code>Apply All B
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
+    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a><ul><li><a href="#assistant">Assistant</a></li></ul></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>
