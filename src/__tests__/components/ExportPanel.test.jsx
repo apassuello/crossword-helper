@@ -1,6 +1,6 @@
 /**
  * Tests for ExportPanel - grid export functionality
- * Tests format selection (JSON, HTML, Text), preview, export button
+ * Tests format selection (JSON, the two printable pages, Text), preview, export button
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -36,12 +36,6 @@ describe('ExportPanel Component', () => {
     expect(formatSelect).toHaveTextContent(/JSON/i);
   });
 
-  it('shows HTML export option', () => {
-    render(<ExportPanel {...defaultProps} />);
-    const formatSelect = screen.getByLabelText(/export format/i);
-    expect(formatSelect).toHaveTextContent(/HTML/i);
-  });
-
   it('shows Text export option', () => {
     render(<ExportPanel {...defaultProps} />);
     const formatSelect = screen.getByLabelText(/export format/i);
@@ -60,16 +54,17 @@ describe('ExportPanel Component', () => {
     expect(terms).not.toContain('.puz');
   });
 
-  it('keeps the JSON, HTML and Text options and Format Information terms', () => {
+  it('offers JSON, the two printable pages and Text, and explains each', () => {
     render(<ExportPanel {...defaultProps} />);
     const options = Array.from(document.querySelectorAll('option')).map((el) => el.textContent);
     expect(options).toEqual([
-      expect.stringMatching(/JSON/),
-      expect.stringMatching(/HTML/),
-      expect.stringMatching(/Text/),
+      'JSON (for reimport)',
+      'Puzzle (printable)',
+      'Solution (printable)',
+      'Text (simple)',
     ]);
     const terms = Array.from(document.querySelectorAll('dt')).map((el) => el.textContent);
-    expect(terms).toEqual(['JSON', 'HTML', 'Text']);
+    expect(terms).toEqual(['JSON', 'Puzzle', 'Solution', 'Text']);
   });
 
   it('generates preview when Preview button is clicked', async () => {

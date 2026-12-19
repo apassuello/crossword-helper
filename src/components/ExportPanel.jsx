@@ -3,28 +3,40 @@ import React, { useState, useRef } from 'react';
 import './ExportPanel.scss';
 import ProgressIndicator from './ProgressIndicator';
 import { api } from '../api/client';
-import { numberingMapFromGrid } from '../hooks/useNumbering';
+
+// The formats the CLI writes: what the request adds, and the downloaded file. Text is the browser's own.
+const CLI_FORMATS = {
+  json: { request: {}, filename: 'crossword.json', mimeType: 'application/json' },
+  puzzle: {
+    request: { format: 'html', solution: false },
+    filename: 'crossword-puzzle.html',
+    mimeType: 'text/html',
+  },
+  solution: {
+    request: { format: 'html', solution: true },
+    filename: 'crossword-solution.html',
+    mimeType: 'text/html',
+  },
+};
 
 function ExportPanel({ grid, gridSize, clues, theme }) {
   const [exportFormat, setExportFormat] = useState('json');
   const [preview, setPreview] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState(null);
+  const [warnings, setWarnings] = useState([]);
 
   const buildGridData = () => ({
     size: gridSize,
     grid: grid.map(row => row.map(cell =>
       cell.isBlack ? '#' : (cell.letter || '.')
     )),
-    // From the grid's own cell numbers, which are what the editor shows: useNumbering's map
-    // moves only on a successful server reconcile, so it can name an older layout (audit S5-4).
-    numbering: numberingMapFromGrid(grid),
     // Decision 7 (clue-authoring spec 0.1.4, section 1), section 3.5 "browser export": the file
     // always carries the clues, `{}` when there are none.
     clues: clues || {},
     // Decision 6 (milestone-1 spec, section 3): the JSON export holds the theme set when the
-    // document has one, and no `theme` key otherwise. Only the JSON request reads it: the printable
-    // and text exports print the grid alone.
+    // document has one, and no `theme` key otherwise. The printable pages take their heading from
+    // its title; the text export prints the grid alone.
     ...(theme ? { theme } : {})
   });
 
@@ -33,18 +45,17 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
   const previewSeq = useRef(0);
 
   /**
-   * The JSON grid file's text, written by the CLI (#114): the browser does not serialize the
-   * format. Resolves to `{ content }`, or to `{ error }` with the message to show.
+   * The file's text, written by the CLI (#114): the browser serializes neither the grid file nor
+   * the printable pages. Resolves to `{ content, warnings }`, or to `{ error }` with the message
+   * to show.
    */
-  const fetchJsonFile = async (gridData) => {
+  const fetchFile = async (gridData) => {
     try {
-      const { content } = await api.exportGrid({
-        size: gridData.size,
-        grid: gridData.grid,
-        clues: gridData.clues,
-        theme: gridData.theme,
+      const { content, warnings: found = [] } = await api.exportGrid({
+        ...gridData,
+        ...CLI_FORMATS[exportFormat].request,
       });
-      return { content };
+      return { content, warnings: found };
     } catch (err) {
       const message = err && err.message;
       return { error: err && err.status === 400 ? message : `Could not export the grid: ${message}.` };
@@ -56,25 +67,25 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
 
     setIsExporting(true);
     setError(null);
+    setWarnings([]);
     const gridData = buildGridData();
 
-    if (exportFormat === 'json') {
-      const { content, error: refusal } = await fetchJsonFile(gridData);
-      if (refusal !== undefined) setError(refusal);
-      else downloadFile('crossword.json', content, 'application/json');
+    if (CLI_FORMATS[exportFormat]) {
+      const { filename, mimeType } = CLI_FORMATS[exportFormat];
+      const { content, warnings: found, error: refusal } = await fetchFile(gridData);
+      if (refusal !== undefined) {
+        setError(refusal);
+      } else {
+        downloadFile(filename, content, mimeType);
+        setWarnings(found);
+      }
       setIsExporting(false);
       return;
     }
 
     // Add a small delay to show the progress indicator
     setTimeout(() => {
-      if (exportFormat === 'html') {
-        const html = generateHTML(gridData);
-        downloadFile('crossword.html', html, 'text/html');
-      } else if (exportFormat === 'text') {
-        const text = generateText(gridData);
-        downloadFile('crossword.txt', text, 'text/plain');
-      }
+      downloadFile('crossword.txt', generateText(gridData), 'text/plain');
       setIsExporting(false);
     }, 500);
   };
@@ -89,56 +100,6 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-  };
-
-  const generateHTML = (gridData) => {
-    let html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Crossword Puzzle</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
-    .grid { border-collapse: collapse; margin: 20px auto; }
-    .grid td {
-      width: 30px; height: 30px; border: 1px solid #333; text-align: center;
-      position: relative; font-size: 18px; font-weight: bold;
-    }
-    .grid td.black { background: #333; }
-    .grid td .number {
-      position: absolute; top: 2px; left: 2px; font-size: 10px; font-weight: normal;
-    }
-    h1 { text-align: center; }
-  </style>
-</head>
-<body>
-  <h1>Crossword Puzzle</h1>
-  <table class="grid">`;
-
-    for (let row = 0; row < gridData.size; row++) {
-      html += '<tr>';
-      for (let col = 0; col < gridData.size; col++) {
-        const cell = gridData.grid[row][col];
-        const number = gridData.numbering[`${row},${col}`];
-
-        if (cell === '#') {
-          html += '<td class="black"></td>';
-        } else {
-          html += '<td>';
-          if (number) {
-            html += `<span class="number">${number}</span>`;
-          }
-          if (cell !== '.') {
-            html += cell;
-          }
-          html += '</td>';
-        }
-      }
-      html += '</tr>';
-    }
-
-    html += '</table></body></html>';
-    return html;
   };
 
   const generateText = (gridData) => {
@@ -169,7 +130,7 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
     const gridData = buildGridData();
 
     if (exportFormat === 'json') {
-      const { content, error: refusal } = await fetchJsonFile(gridData);
+      const { content, error: refusal } = await fetchFile(gridData);
       if (seq !== previewSeq.current) return;
       if (refusal !== undefined) {
         setError(refusal);
@@ -180,7 +141,7 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
     } else if (exportFormat === 'text') {
       setPreview(generateText(gridData));
     } else {
-      setPreview('HTML preview not available - use Export to download');
+      setPreview('No preview for a printable page: use Export, then open the file.');
     }
   };
 
@@ -197,7 +158,8 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
             onChange={(e) => setExportFormat(e.target.value)}
           >
             <option value="json">JSON (for reimport)</option>
-            <option value="html">HTML (printable)</option>
+            <option value="puzzle">Puzzle (printable)</option>
+            <option value="solution">Solution (printable)</option>
             <option value="text">Text (simple)</option>
           </select>
         </div>
@@ -216,7 +178,7 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
         <div style={{marginTop: '1rem'}}>
           <ProgressIndicator
             type="spinner"
-            message={`Generating ${exportFormat.toUpperCase()} file...`}
+            message="Writing the file..."
             size="medium"
             color="primary"
           />
@@ -226,6 +188,17 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
       {error && (
         <div className="error-message" role="alert">
           <strong>Error:</strong> {error}
+        </div>
+      )}
+
+      {warnings.length > 0 && (
+        <div className="export-warnings" role="status">
+          <strong>Exported. Before you share it:</strong>
+          <ul>
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -244,8 +217,14 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
           <dt>JSON</dt>
           <dd>Complete grid data that can be reimported into this tool</dd>
 
-          <dt>HTML</dt>
-          <dd>Printable webpage with styled grid</dd>
+          <dt>Puzzle</dt>
+          <dd>
+            The empty numbered grid with its clues, under your theme set's title. Open the file and print it,
+            or save it as PDF from the print window
+          </dd>
+
+          <dt>Solution</dt>
+          <dd>The same grid with its letters, to keep or send apart from the puzzle</dd>
 
           <dt>Text</dt>
           <dd>Simple text representation using ■ for black squares</dd>

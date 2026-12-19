@@ -306,38 +306,95 @@ describe('ExportPanel JSON comes from the CLI (#114)', () => {
       expect('theme' in bodies[0]).toBe(false);
     });
 
-    it('HTML and text exports make no request and do not print the set', async () => {
+    it('the text export makes no request and does not print the set', async () => {
       const downloads = captureDownloads();
       try {
         const user = userEvent.setup();
         render(<ExportPanel {...props} theme={THEME} />);
-        for (const [i, format] of ['html', 'text'].entries()) {
-          await user.selectOptions(screen.getByLabelText(/export format/i), format);
-          await inAct(async () => user.click(await screen.findByRole('button', { name: /^export$/i })));
-          await waitFor(() => expect(downloads.blobs).toHaveLength(i + 1), { timeout: 3000 });
-          expect(await readBlob(downloads.blobs[i])).not.toMatch(/TINAFEY|AMYPOEHLER/);
-        }
+        await user.selectOptions(screen.getByLabelText(/export format/i), 'text');
+        await inAct(() => user.click(screen.getByRole('button', { name: /^export$/i })));
+        await waitFor(() => expect(downloads.blobs).toHaveLength(1), { timeout: 3000 });
+        expect(await readBlob(downloads.blobs[0])).not.toMatch(/TINAFEY|AMYPOEHLER/);
         expect(bodies).toHaveLength(0);
       } finally {
         downloads.restore();
       }
     });
   });
+});
 
-  it('HTML and text exports make no request', async () => {
-    const spy = vi.spyOn(api, 'exportGrid');
-    const downloads = captureDownloads();
-    try {
-      const user = userEvent.setup();
-      render(<ExportPanel {...props} />);
-      for (const [i, format] of ['html', 'text'].entries()) {
-        await user.selectOptions(screen.getByLabelText(/export format/i), format);
-        await inAct(async () => user.click(await screen.findByRole('button', { name: /^export$/i })));
-        await waitFor(() => expect(downloads.blobs).toHaveLength(i + 1), { timeout: 3000 });
-      }
-      expect(spy).not.toHaveBeenCalled();
-    } finally {
-      downloads.restore();
-    }
+describe('ExportPanel printable pages come from the CLI', () => {
+  const props = {
+    grid: [
+      [{ letter: 'C' }, { letter: 'A' }, { letter: 'T' }],
+      [{ letter: '' }, { isBlack: true }, { letter: '' }],
+      [{ letter: '' }, { letter: '' }, { letter: '' }],
+    ],
+    gridSize: 3,
+    clues: { '0,0,across': { text: 'Feline', answer: 'CAT' } },
+    theme: { title: 'Pets', entries: [] },
+  };
+  const PAGE = '<!DOCTYPE html>\n<p>by the CLI</p>\n';
+  let downloads;
+  let names;
+  beforeEach(() => {
+    downloads = captureDownloads();
+    names = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click() {
+      names.push(this.download);
+    });
+  });
+  afterEach(() => downloads.restore());
+
+  const exportAs = async (user, format) => {
+    await user.selectOptions(screen.getByLabelText(/export format/i), format);
+    await inAct(() => user.click(screen.getByRole('button', { name: /^export$/i })));
+  };
+
+  it.each([
+    ['Puzzle (printable)', false, 'crossword-puzzle.html'],
+    ['Solution (printable)', true, 'crossword-solution.html'],
+  ])('%s sends the document and downloads the page as it is', async (option, solution, file) => {
+    const bodies = [];
+    server.use(
+      http.post('/api/grid/export', async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ content: PAGE, warnings: [] });
+      })
+    );
+    render(<ExportPanel {...props} />);
+    await exportAs(userEvent.setup(), option);
+    await waitFor(() => expect(downloads.blobs).toHaveLength(1));
+    expect(bodies).toStrictEqual([
+      { size: 3, grid: GRID, clues: props.clues, theme: props.theme, format: 'html', solution },
+    ]);
+    expect(await readBlob(downloads.blobs[0])).toBe(PAGE);
+    expect(names).toStrictEqual([file]);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('names the entries to look at after the download, until the next export', async () => {
+    vi.spyOn(api, 'exportGrid')
+      .mockResolvedValueOnce({ content: PAGE, warnings: ['No clue: 3 Across.', 'Clue written for other letters: 1 Down.'] })
+      .mockResolvedValueOnce({ content: PAGE, warnings: [] });
+    const user = userEvent.setup();
+    render(<ExportPanel {...props} />);
+    await exportAs(user, 'Puzzle (printable)');
+    await waitFor(() => expect(downloads.blobs).toHaveLength(1));
+    const shown = Array.from(screen.getByRole('status').querySelectorAll('li')).map((el) => el.textContent);
+    expect(shown).toStrictEqual(['No clue: 3 Across.', 'Clue written for other letters: 1 Down.']);
+    await exportAs(user, 'Puzzle (printable)');
+    await waitFor(() => expect(downloads.blobs).toHaveLength(2));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('a refusal shows the CLI message and downloads nothing', async () => {
+    vi.spyOn(api, 'exportGrid').mockRejectedValue(
+      new ApiError({ status: 400, code: 'INVALID_GRID', message: 'Invalid clue "9,9,across": bad' })
+    );
+    render(<ExportPanel {...props} />);
+    await exportAs(userEvent.setup(), 'Solution (printable)');
+    await waitFor(() => expect(errorText()).toBe('Error: Invalid clue "9,9,across": bad'));
+    expect(downloads.blobs).toHaveLength(0);
   });
 });
