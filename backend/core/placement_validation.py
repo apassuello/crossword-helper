@@ -213,23 +213,29 @@ def short_entries_after(grid: List[List], placement: Dict, blacks: List[Cell]) -
     )
 
 
-def runs_beside_an_entry(grid: List[List], placement: Dict) -> bool:
-    """True when `placement` would lie against a parallel entry on the next row or column.
+def closeness_to_parallel_entries(grid: List[List], placement: Dict) -> Tuple[int, int]:
+    """(sides on which a parallel entry is on the very next line, how near the parallel entries are).
 
-    Two neighbouring squares of the word with letters on the same side are a parallel entry; a
-    single one is an entry that crosses or ends there. Read-only.
+    Both are 0 when three lines or more lie between. Two neighbouring squares with letters on one
+    line are a parallel entry there; a single one is an entry that crosses or ends there. Read-only.
     """
     row, col, down = placement["row"], placement["col"], placement["direction"] == "down"
     size = len(grid)
+    touching = nearness = 0
     for side in (-1, 1):
-        previous = False
-        for i in range(len(placement["word"])):
-            r, c = (row + i, col + side) if down else (row + side, col + i)
-            letter = 0 <= r < size and 0 <= c < size and _cell_state(grid, r, c)[0] == "letter"
-            if letter and previous:
-                return True
-            previous = letter
-    return False
+        for distance in (1, 2, 3):
+            line = (col if down else row) + side * distance
+            if not 0 <= line < size:
+                break
+            letters = [
+                _cell_state(grid, *((row + i, line) if down else (line, col + i)))[0] == "letter"
+                for i in range(len(placement["word"]))
+            ]
+            if any(a and b for a, b in zip(letters, letters[1:])):
+                touching += distance == 1
+                nearness += 4 - distance
+                break
+    return touching, nearness
 
 
 def _set_black(grid: List[List], r: int, c: int) -> None:

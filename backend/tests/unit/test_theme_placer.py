@@ -414,9 +414,9 @@ class TestTH4JointPlan:
 CAPPED_WORDS = ["MYNBIQP", "MZJPLSG", "QEJEYDT", "ZIRWZTE", "JDXCVKP", "RDLNKTU", "GRPOQIB", "ZRACXMW", "ZVUATPK", "HXKWCGS"]
 
 
-class TestPlanNodeCap:
-    def test_capped_plan_search_still_returns_a_valid_plan_and_suggests_every_fitting_word(self, monkeypatch):
-        """Spec 0.2.16 section 4 item 4: past the node budget the search keeps the best plan found so far."""
+class TestPlanWidth:
+    def test_a_narrow_plan_search_still_returns_a_valid_plan_and_suggests_every_fitting_word(self, monkeypatch):
+        """Spec 0.2.16 section 4 item 4: the search is bounded, and what it keeps is a plan that applies."""
         import backend.core.theme_placer as theme_placer
 
         calls = {"n": 0}
@@ -428,15 +428,15 @@ class TestPlanNodeCap:
 
         monkeypatch.setattr(theme_placer, "apply_checked_placement", spy)
 
-        # (i) the cap path was taken: tightening the limit strictly reduces the
-        # search work, which only happens if the cap branch cuts the search.
-        monkeypatch.setattr(theme_placer, "_PLAN_NODE_LIMIT", 1000)
+        # (i) the width bounds the work: one partial plan kept per word costs at
+        # most that word's candidates.
         ThemePlacer(7).suggest_placements(CAPPED_WORDS)
-        looser_calls = calls["n"]
-        monkeypatch.setattr(theme_placer, "_PLAN_NODE_LIMIT", 1)
+        wider_calls = calls["n"]
+        monkeypatch.setattr(theme_placer, "_PLAN_WIDTH", 1)
         calls["n"] = 0
         results = ThemePlacer(7).suggest_placements(CAPPED_WORDS)
-        assert calls["n"] < looser_calls, (calls["n"], looser_calls)
+        assert calls["n"] <= len(CAPPED_WORDS) * theme_placer.PLAN_CANDIDATES_PER_WORD
+        assert calls["n"] < wider_calls, (calls["n"], wider_calls)
 
         # (iii) every word fits somewhere on an empty 7x7, so every word is suggested.
         assert [r["word"] for r in results if not r["suggestions"]] == []
@@ -671,3 +671,47 @@ class TestPlanKeepsParallelEntriesApart:
             grid[r][2] = letter
         first = _suggest_via_route(client, ["ABCDE"], grid)[0]["suggestions"][0]
         assert (first["row"], first["direction"]) == (2, "across")
+
+    def test_three_full_width_entries_go_across_and_are_spread_over_the_grid(self, client):
+        # The owner's own theme, 2026-12-19: three 15s went into the three middle rows. None leaves a short
+        # entry, so only the distance tells the places apart. These three can cross, and did.
+        grid = [["."] * 15 for _ in range(15)]
+        results = _suggest_via_route(client, ["SCRATCHANDSNIFF", "PEERASSESSMENTS", "DOUBLEEXPOSURES"], grid)
+        firsts = [r["suggestions"][0] for r in results]
+        assert sorted((s["row"], s["direction"]) for s in firsts) == [(3, "across"), (7, "across"), (11, "across")]
+
+    def test_a_word_that_fits_only_downwards_still_goes_in(self, client):
+        # Row 0 and column 2 are open: ABCDE across puts its C where CXYZW starts downwards.
+        grid = [["."] * 5] + [["#", "#", ".", "#", "#"] for _ in range(4)]
+        results = _suggest_via_route(client, ["ABCDE", "CXYZW"], grid)
+        assert {r["word"]: r["suggestions"][0]["direction"] for r in results} == {"ABCDE": "across", "CXYZW": "down"}
+
+    def test_a_place_downwards_is_taken_before_one_against_a_parallel_entry(self, client):
+        # ABCDE fits across row 2, against the entry in row 1, or down column 0 through its B.
+        grid = self._open_rows(1, 2)
+        grid[1] = list("BLMNO")
+        for r in (0, 3, 4):
+            grid[r][0] = "."
+        first = _suggest_via_route(client, ["ABCDE"], grid)[0]["suggestions"][0]
+        assert (first["row"], first["col"], first["direction"]) == (0, 0, "down")
+
+    def test_every_suggestion_keeps_off_the_rows_beside_an_entry_on_the_grid(self, client):
+        grid = [["."] * 15 for _ in range(15)]
+        grid[7] = list("ABSOLUTEMONARCH")
+        suggestions = _suggest_via_route(client, ["BEYONDTHEPALEST"], grid)[0]["suggestions"]
+        across = [s["row"] for s in suggestions if s["direction"] == "across"]
+        assert across and not {6, 8} & set(across)
+
+
+class TestAWordAlreadyOnTheGrid:
+    @pytest.mark.parametrize("row, beside", [(0, None), (4, 5)])
+    def test_its_own_place_comes_first_wherever_it_is(self, client, row, beside):
+        """Otherwise Apply All would put the word in a second time, at a place that ranks better."""
+        grid = [["."] * 15 for _ in range(15)]
+        if beside is not None:
+            grid[beside][:11] = list("CANDLELIGHT")
+        grid[row][:10] = list("MAKEAWISH#")
+        for words in (["MAKEAWISH"], ["MAKEAWISH", "PARTYHATS"]):
+            by_word = {r["word"]: r["suggestions"][0] for r in _suggest_via_route(client, words, grid)}
+            first = by_word["MAKEAWISH"]
+            assert (first["row"], first["col"], first["direction"]) == (row, 0, "across")
