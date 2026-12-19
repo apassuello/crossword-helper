@@ -73,7 +73,7 @@ filled.
       the backend.
   - Delivered, after a dry run of one 15x15 on 2026-12-18: places that leave entries under three letters rank
     last, parallel entries are kept apart where they fit and spread over the grid, theme entries run across
-    unless they only fit down, and "Apply All Best Placements" says how many went in, what it skipped and what
+    by preference, and "Apply All Best Placements" says how many went in, what it skipped and what
     it left ([plan](superpowers/plans/2026-12-18-counts-area-fill-placement.md), part C).
   - Open: the request does not carry the set's pairs or its centre entry.
 - [ ] A placed entry's partner slot follows; theme entries are protected from edits.

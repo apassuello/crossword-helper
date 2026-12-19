@@ -407,7 +407,9 @@ class TestTH4JointPlan:
         t0 = time.perf_counter()
         first = ThemePlacer(15).suggest_placements(words, existing_grid=grid)
         elapsed = time.perf_counter() - t0
-        assert elapsed < 1.0, elapsed
+        # Catches a search that explodes, not a slow machine: CI runs this under coverage, several times
+        # slower. TestPlanWidth pins the work itself.
+        assert elapsed < 10.0, elapsed
         assert ThemePlacer(15).suggest_placements(words, existing_grid=grid) == first
 
 
