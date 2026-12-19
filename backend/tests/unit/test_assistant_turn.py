@@ -22,7 +22,8 @@ pytest.importorskip("anthropic", minversion="2.22.0")
 
 URL = "/api/assistant/turns"
 THEME = {"entries": [{"text": "Solar Eclipse"}]}
-BODY = {"message": "What pairs with this?", "size": 15, "theme": THEME}
+GRID = [["."] * 15 for _ in range(14)] + [list("ZYXWVUTSRQPONML")]
+BODY = {"message": "What pairs with this?", "size": 15, "theme": THEME, "grid": GRID}
 KEY = "sk-test-81d0-not-a-real-key"
 
 REAL_OPEN_CLIENT = loop.open_client
@@ -283,7 +284,7 @@ def test_every_request_of_a_turn_carries_the_same_tools_and_prompt(client, model
     stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
     _events(client.post(URL, json=BODY))
     one, two = stand_in.requests
-    assert [tool["name"] for tool in one["tools"]] == ["theme_report", "theme_find", "read_note"]
+    assert [tool["name"] for tool in one["tools"]] == ["theme_report", "theme_find", "grid_report", "read_note"]
     assert (one["tools"], one["system"]) == (two["tools"], two["system"])
 
 
@@ -311,9 +312,28 @@ def test_the_tools_read_the_turns_set_and_lists(client, model, monkeypatch):
     monkeypatch.setattr("backend.assistant.loop.Tools", Recorded)
     model(lambda body: reply("Hi"))
     _events(client.post(URL, json={**BODY, "wordlists": ["comprehensive"]}))
-    ((size, theme, lists),) = built
-    assert (size, theme) == (15, THEME)
+    ((size, theme, lists, grid, fill_lists),) = built
+    assert (size, theme, grid) == (15, THEME, GRID)
     assert list(lists.values())[0] == "comprehensive"
+    assert fill_lists == [path for path, name in lists.items() if name == "comprehensive"]
+
+
+def test_the_grid_reaches_the_model_only_when_a_tool_reads_it(client, model, monkeypatch):
+    """The view says so: "the grid when the assistant looks at it"."""
+
+    class Adapter:
+        def grid_report(self, document, wordlist_paths, squares=None):
+            return {"success": True, "rows": ["".join(row) for row in document["grid"]], "entries": []}
+
+    monkeypatch.setattr("backend.assistant.tools.get_adapter", Adapter)
+    replies = [reply("Hi."), reply(tools=[("grid_report", {"squares": []})]), reply("I see it.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    _events(client.post(URL, json={**BODY, "clues": {"1,A": {"text": "A clue of mine", "answer": "X"}}}))
+    _events(client.post(URL, json=BODY))
+
+    sent = [json.dumps(request) for request in stand_in.requests]
+    assert ["ZYXWVUTSRQPONML" in request for request in sent] == [False, False, True]
+    assert not any("A clue of mine" in request for request in sent)
 
 
 def test_stop_while_a_tool_runs_drops_its_result_and_asks_for_nothing_more(client, model, monkeypatch):

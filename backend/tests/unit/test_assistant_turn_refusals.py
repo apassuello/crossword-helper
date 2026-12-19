@@ -11,7 +11,7 @@ import pytest
 from backend.app import create_app
 
 URL = "/api/assistant/turns"
-BODY = {"message": "What pairs with these?", "size": 15, "theme": {"entries": []}}
+BODY = {"message": "What pairs with these?", "size": 15, "theme": {"entries": []}, "grid": [["."] * 15 for _ in range(15)]}
 SET = {"entries": [{"text": "Solar Eclipse"}]}
 
 
@@ -65,6 +65,8 @@ def test_only_json_is_read(client):
         {"size": True},
         {"theme": None},
         {"theme": []},
+        {"grid": None},
+        {"grid": "....."},
         {"conversation": {}},
         {"conversation": None},
         {"wordlists": "comprehensive"},
@@ -75,7 +77,7 @@ def test_a_body_not_as_described(client, change):
     _refused(client.post(URL, json={**BODY, **change}), 400, "INVALID_REQUEST")
 
 
-@pytest.mark.parametrize("field", ["message", "size", "theme"])
+@pytest.mark.parametrize("field", ["message", "size", "theme", "grid"])
 def test_a_field_left_out(client, field):
     body = {name: value for name, value in BODY.items() if name != field}
     _refused(client.post(URL, json=body), 400, "INVALID_REQUEST")

@@ -45,6 +45,9 @@ class Adapter:
     def theme_find(self, word, wordlist_paths, **options):
         return self._answer((word, wordlist_paths, options))
 
+    def grid_report(self, document, wordlist_paths, squares=None):
+        return self._answer((document, wordlist_paths, squares))
+
 
 @pytest.fixture
 def adapter(monkeypatch):
@@ -53,12 +56,16 @@ def adapter(monkeypatch):
     return adapter
 
 
+GRID = [["."] * 15 for _ in range(15)]
+FILL_LISTS = ["/srv/lists/comprehensive.txt"]
+
+
 def _tools(theme=THEME):
-    return Tools(15, theme, LISTS)
+    return Tools(15, theme, LISTS, GRID, FILL_LISTS)
 
 
 def test_the_definitions_are_strict_and_leave_no_field_optional():
-    assert [tool["name"] for tool in TOOLS] == ["theme_report", "theme_find", "read_note"]
+    assert [tool["name"] for tool in TOOLS] == ["theme_report", "theme_find", "grid_report", "read_note"]
     for tool in TOOLS:
         schema = tool["input_schema"]
         assert tool["strict"] is True
@@ -203,3 +210,48 @@ class TestInputsAreCheckedFirst:
     def test_forty_candidates_are_run(self, adapter):
         adapter.answer = REPORT
         assert _tools().run("theme_report", {"candidates": ["x"] * 40})["failed"] is False
+
+
+GRID_ANSWER = {
+    "success": True,
+    "rows": ["." * 15] * 15,
+    "entries": [{"number": 1, "direction": "down", "row": 0, "col": 14, "length": 15, "pattern": "?" * 15}],
+    "short": [],
+    "dead_entry": {"number": 1, "direction": "down", "row": 0, "col": 14},
+    "tightest": None,
+}
+
+
+class TestGridReport:
+    def test_the_grid_goes_to_the_command_with_the_set_and_the_lists_a_fill_uses(self, adapter):
+        """The phrase list is added to a theme search only: no fill places its entries."""
+        adapter.answer = GRID_ANSWER
+        run = _tools().run("grid_report", {"squares": []})
+        assert adapter.asked == [({"size": 15, "grid": GRID, "theme": THEME}, FILL_LISTS, None)]
+        assert (run["summary"], run["failed"]) == ("Looked at the grid", False)
+
+    def test_rows_and_columns_count_from_one_for_the_model_and_from_zero_for_the_command(self, adapter):
+        adapter.answer = {**GRID_ANSWER, "added": [{"row": 0, "col": 4}, {"row": 14, "col": 10}], "refused": []}
+        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 5}]})
+        assert adapter.asked[0][2] == [[0, 4]]
+        assert run["result"]["added"] == [{"row": 1, "col": 5}, {"row": 15, "col": 11}]
+        assert (run["result"]["entries"][0]["row"], run["result"]["entries"][0]["col"]) == (1, 15)
+        assert (run["result"]["dead_entry"]["row"], run["result"]["dead_entry"]["col"]) == (1, 15)
+        assert run["summary"] == "Tried 2 black squares in the grid, mirror squares included"
+
+    def test_squares_none_of_which_goes_in_are_said_so(self, adapter):
+        adapter.answer = {**GRID_ANSWER, "added": [], "refused": [{"row": 0, "col": 4, "why": "it holds a letter"}]}
+        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 5}]})
+        assert run["summary"] == "Tried black squares in the grid: none could go in"
+
+    @pytest.mark.parametrize("square", [{"row": 0, "col": 1}, {"row": 1, "col": 16}, {"row": -3, "col": 1}])
+    def test_a_square_outside_the_grid_is_told_to_the_model_and_not_run(self, adapter, square):
+        with pytest.raises(InputError, match="from 1 to 15"):
+            _tools().run("grid_report", {"squares": [square]})
+        assert adapter.asked == []
+
+    @pytest.mark.parametrize("squares", [[[1, 5]], [{"row": 1}], [{"row": "1", "col": 5}], [{"row": 1, "col": 5, "why": ""}]])
+    def test_a_square_not_as_defined_is_not_run(self, adapter, squares):
+        with pytest.raises(InputError):
+            _tools().run("grid_report", {"squares": squares})
+        assert adapter.asked == []

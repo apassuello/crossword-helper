@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
+import { hasWhatItNeeds } from '../lib/assistantNeeds';
 import { STATUS_TEXT } from '../lib/themeStatus';
 import './AssistantView.scss';
 
@@ -17,11 +18,21 @@ const CANNOT_BE_ADDED = ['duplicate', 'too_short', 'too_long'];
 const LACKS = {
   text: 'Type the word or the category first',
   set: 'Needs a theme set that is not empty',
+  grid: 'Needs a letter or a black square in the grid',
 };
 
 /** What a tool gave, under its line (theme-assistant spec, section 5, item 2). */
 function ToolResult({ name, result }) {
   if (name === 'read_note') return <p className="assistant-note-text">{result.text}</p>;
+  if (name === 'grid_report') {
+    const { words, black_squares: blacks, three_letter_words: threes } = result.counts;
+    return (
+      <>
+        <pre className="assistant-grid">{result.rows.join('\n')}</pre>
+        <p>{`Words: ${words}. Black squares: ${blacks}. Three-letter words: ${threes}.`}</p>
+      </>
+    );
+  }
   const found = name === 'theme_find';
   return (
     <ul className="assistant-result">
@@ -84,9 +95,9 @@ function Candidates({ report, setLength, inSet, onAdd, addDisabled }) {
 
 /**
  * The Assistant view of the theme panel (theme-assistant spec, section 5). `chat` is what `useAssistant`
- * returns; `onAdd` takes the text of one entry for the set.
+ * returns; `onAdd` takes the text of one entry for the set. `grid` is the document's, read for what a command needs.
  */
-export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
+export default function AssistantView({ chat, grid, themeSet, onAdd, addDisabled }) {
   const { turns, running, draft, setDraft, send, sendCommand, stop, startOver } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
@@ -136,9 +147,7 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
   // The set keeps a text without the blanks at its ends, as `addThemeLines` writes it.
   const texts = new Set((themeSet?.entries ?? []).map((entry) => entry.text.trim()));
   const inSet = (text) => texts.has(text.trim());
-  // An entry that is set aside is not in the set, as the Set view counts it.
-  const lacks = (command) =>
-    command.needs === 'set' ? !(themeSet?.entries ?? []).some((entry) => entry.aside !== true) : !draft.trim();
+  const lacks = (command) => !hasWhatItNeeds(command, { draft, themeSet, grid });
 
   const onKeyDown = (e) => {
     // Enter also confirms a letter composed with an input method; that one is not a send.
@@ -162,7 +171,9 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
       )}
       <div className="assistant-conversation" role="log" aria-label="Conversation">
         {turns.length === 0 && (
-          <p className="assistant-note">Your messages and your theme set are sent to Anthropic.</p>
+          <p className="assistant-note">
+            Your messages, your theme set and, when the assistant looks at it, your grid are sent to Anthropic.
+          </p>
         )}
         {turns.map((turn, index) => (
           <div key={index} className="assistant-turn">
@@ -224,7 +235,7 @@ export default function AssistantView({ chat, themeSet, onAdd, addDisabled }) {
         <textarea
           ref={inputRef}
           aria-label="Message"
-          placeholder="Ask about your theme"
+          placeholder="Ask about your theme or your grid"
           rows={3}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sendAssistantTurn } from '../api/assistant';
+import { toCliStrings } from '../api/gridCodec';
+import { hasWhatItNeeds } from '../lib/assistantNeeds';
 
 const EMPTY_SET = { entries: [] };
 
@@ -28,7 +30,7 @@ function withText(parts, text) {
  * and `unavailable` a refusal because the assistant cannot run. What goes back to
  * the model is the conversation of the last turn that ended well, untouched (section 4.1, rule 4).
  */
-export function useAssistant({ size, themeSet, wordlists, docEpoch }) {
+export function useAssistant({ size, grid, themeSet, wordlists, docEpoch }) {
   const [turns, setTurns] = useState([]);
   const [running, setRunning] = useState(false);
   const [draft, setDraft] = useState('');
@@ -41,10 +43,7 @@ export function useAssistant({ size, themeSet, wordlists, docEpoch }) {
     const theme = themeSet ?? EMPTY_SET;
     // A report's entries after the first `setLength` are the model's candidates (spec section 4.6), whatever is added since.
     const setLength = theme.entries?.length ?? 0;
-    // An entry that is set aside is not in the set: the view's buttons and the route count it so too.
-    const hasWhatItNeeds =
-      command?.needs === 'set' ? theme.entries?.some((entry) => entry.aside !== true) : draft.trim();
-    if (turnRef.current || !hasWhatItNeeds) return;
+    if (turnRef.current || !hasWhatItNeeds(command, { draft, themeSet, grid })) return;
     const turn = new AbortController();
     turnRef.current = turn;
     setRunning(true);
@@ -60,7 +59,15 @@ export function useAssistant({ size, themeSet, wordlists, docEpoch }) {
     let unavailable = false;
     try {
       await sendAssistantTurn(
-        { conversation: conversationRef.current, command: command?.id, message: draft, size, theme, wordlists },
+        {
+          conversation: conversationRef.current,
+          command: command?.id,
+          message: draft,
+          size,
+          grid: toCliStrings(grid),
+          theme,
+          wordlists,
+        },
         (event) => {
           if (turn.signal.aborted) return;
           if (event.type === 'text') changeLast(({ parts }) => ({ parts: withText(parts, event.text) }));
@@ -85,7 +92,7 @@ export function useAssistant({ size, themeSet, wordlists, docEpoch }) {
     changeLast(() => ({ failure, unavailable }));
     // A command sent with nothing typed has nothing to put back.
     setDraft((typed) => (!draft.trim() ? typed : typed.trim() ? `${draft}\n${typed}` : draft));
-  }, [draft, size, themeSet, wordlists]);
+  }, [draft, size, grid, themeSet, wordlists]);
 
   const send = useCallback(() => run(), [run]);
 

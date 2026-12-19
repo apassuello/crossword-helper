@@ -8,7 +8,7 @@ from backend.core.wordlist_resolver import theme_search_lists
 
 def _tools(*texts):
     lists, _ = theme_search_lists(["comprehensive"])
-    return Tools(15, {"entries": [{"text": text} for text in texts]}, lists)
+    return Tools(15, {"entries": [{"text": text} for text in texts]}, lists, [["."] * 15 for _ in range(15)], [])
 
 
 def test_the_candidates_follow_the_set_in_the_report():

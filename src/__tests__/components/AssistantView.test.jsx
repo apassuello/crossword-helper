@@ -6,11 +6,13 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '../fixtures/apiMocks';
 import AssistantView from '../../components/AssistantView';
+import { fromCliStrings } from '../../api/gridCodec';
 
-const SENT_TO = /your messages and your theme set are sent to Anthropic/i;
+const SENT_TO = /your messages, your theme set and, when the assistant looks at it, your grid are sent to Anthropic/i;
 
 const EXPAND = { id: 'expand', label: 'Expand', needs: 'text' };
 const CHECK = { id: 'check', label: 'Check', needs: 'set' };
+const BLACKS = { id: 'black-squares', label: 'Black squares', needs: 'grid' };
 const COMMANDS = [EXPAND, { id: 'repair', label: 'Repair', needs: 'set' }, CHECK, { id: 'prune', label: 'Prune', needs: 'set' }];
 const WHOLE = 'Working on the answer. It will arrive in one piece.';
 
@@ -24,7 +26,8 @@ const chat = (over = {}) => ({ turns: [], running: false, draft: '', setDraft: v
 const commandButtons = () => within(screen.getByRole('group', { name: 'Commands' })).getAllByRole('button');
 const text = (words) => ({ type: 'text', text: words });
 const turnOf = (message, parts, over = {}) => ({ message, setLength: 1, parts, failure: null, ...over });
-const SET = { themeSet: { entries: [{ text: 'Moon River' }] }, onAdd: () => {}, addDisabled: false };
+const BLANK = fromCliStrings([['.', '.'], ['.', '.']]);
+const SET = { grid: BLANK, themeSet: { entries: [{ text: 'Moon River' }] }, onAdd: () => {}, addDisabled: false };
 
 const entry = (index, words, length, status) => ({ index, text: words, normalized: '', length, status });
 const REPORT = {
@@ -67,6 +70,38 @@ describe('AssistantView', () => {
     expect(screen.queryByText(SENT_TO)).toBeNull();
     expect(screen.getByText('Hi')).toBeInTheDocument();
     expect(screen.getByText('Hello')).toBeInTheDocument();
+  });
+
+  it('a command that needs the grid is off, and says why, until a square holds a letter or is black', async () => {
+    statusIs([], [BLACKS]);
+    const { rerender } = render(<AssistantView {...SET} chat={chat()} />);
+    await input();
+    const [button] = commandButtons();
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', 'Needs a letter or a black square in the grid');
+    rerender(<AssistantView {...SET} grid={fromCliStrings([['.', '.'], ['#', '.']])} chat={chat()} />);
+    expect(button).toBeEnabled();
+    expect(button).not.toHaveAttribute('title');
+  });
+
+  it('a look at the grid opens on the grid it was given and its counts', async () => {
+    const look = {
+      type: 'tool',
+      name: 'grid_report',
+      summary: 'Tried 2 black squares in the grid, mirror squares included',
+      failed: false,
+      result: {
+        success: true,
+        rows: ['..#', 'SEA', '#..'],
+        counts: { words: 1, black_squares: 2, three_letter_words: 1 },
+        added: [{ row: 1, col: 3 }, { row: 3, col: 1 }],
+        refused: [],
+      },
+    };
+    await showTurn(turnOf('Next?', [look]));
+    const run = screen.getByText(look.summary).closest('details');
+    expect(run.querySelector('pre').textContent).toBe('..#\nSEA\n#..');
+    expect(within(run).getByText('Words: 1. Black squares: 2. Three-letter words: 1.')).toBeInTheDocument();
   });
 
   it('Enter sends; Shift and Enter does not', async () => {

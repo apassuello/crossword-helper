@@ -4,6 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useAssistant } from '../useAssistant';
 import { sendAssistantTurn } from '../../api/assistant';
 import { ApiError } from '../../api/client';
+import { fromCliStrings } from '../../api/gridCodec';
 
 vi.mock('../../api/assistant', () => ({ sendAssistantTurn: vi.fn() }));
 
@@ -33,7 +34,8 @@ beforeEach(() => {
   );
 });
 
-const PROPS = { size: 15, themeSet: THEME, wordlists: ['comprehensive'], docEpoch: 0 };
+const ROWS = [['A', '.', '#'], ['.', '.', '.'], ['#', '.', '.']];
+const PROPS = { size: 15, grid: fromCliStrings(ROWS), themeSet: THEME, wordlists: ['comprehensive'], docEpoch: 0 };
 const mount = (props = {}) =>
   renderHook((p) => useAssistant(p), {
     initialProps: { ...PROPS, ...props },
@@ -46,13 +48,14 @@ const ask = (result, text) => {
 };
 
 describe('useAssistant', () => {
-  it('sends the message with the size, the set and the lists, and empties the input', () => {
+  it('sends the message with the size, the grid, the set and the lists and nothing else, and empties the input', () => {
     const { result } = mount();
     ask(result, 'What pairs?');
     expect(sent[0].body).toEqual({
       conversation: undefined,
       message: 'What pairs?',
       size: 15,
+      grid: ROWS,
       theme: THEME,
       wordlists: ['comprehensive'],
     });
@@ -307,6 +310,7 @@ describe('useAssistant', () => {
         command: 'expand',
         message: 'rivers',
         size: 15,
+        grid: ROWS,
         theme: THEME,
         wordlists: ['comprehensive'],
       });
@@ -357,6 +361,19 @@ describe('useAssistant', () => {
       expect(sent).toHaveLength(1);
       // The candidates of a report are still counted from every entry, set aside or not.
       expect(one.result.current.turns[0].setLength).toBe(3);
+    });
+
+    it('that needs the grid goes once a square holds a letter or is black', () => {
+      const BLACKS = { id: 'black-squares', label: 'Black squares', needs: 'grid' };
+      const blank = mount({ grid: fromCliStrings([['.', '.'], ['.', '.']]), themeSet: null });
+      press(blank.result, BLACKS);
+      expect(sent).toHaveLength(0);
+
+      const lettered = mount({ grid: fromCliStrings([['.', 'A'], ['.', '.']]), themeSet: null });
+      press(lettered.result, BLACKS);
+      const blackened = mount({ grid: fromCliStrings([['.', '.'], ['#', '.']]), themeSet: null });
+      press(blackened.result, BLACKS);
+      expect(sent.map(({ body }) => body.command)).toEqual(['black-squares', 'black-squares']);
     });
 
     it('a message typed without one names no command', () => {
