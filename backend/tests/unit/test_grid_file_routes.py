@@ -236,6 +236,29 @@ class TestExport:
         assert resp.status_code == 400
         assert _error(resp) == ("INVALID_GRID", 'Invalid grid data: "theme" must be an object')
 
+    @pytest.mark.parametrize("solution", [True, False])
+    def test_html_replies_with_the_page_and_the_warnings(self, client, solution):
+        with _patched("<!DOCTYPE html>", "Warning: No clue: 1 Across.\n") as run:
+            resp = _post(client, EXPORT, {**self.BODY, "format": "html", "solution": solution})
+        assert resp.status_code == 200
+        assert resp.get_json() == {"content": "<!DOCTYPE html>", "warnings": ["No clue: 1 Across."]}
+        assert ("--solution" in run.call_args[0][0]) is solution
+
+    @pytest.mark.parametrize(
+        "extra,message",
+        [
+            ({"format": "pdf"}, "Field 'format' must be 'json' or 'html'"),
+            ({"format": ["html"]}, "Field 'format' must be 'json' or 'html'"),
+            ({"format": "html", "solution": "yes"}, "Field 'solution' must be true or false"),
+        ],
+    )
+    def test_an_unknown_format_or_solution_is_400_and_never_reaches_the_cli(self, client, extra, message):
+        with patch.object(CLIAdapter, "_run_command") as run:
+            resp = _post(client, EXPORT, {**self.BODY, **extra})
+        assert resp.status_code == 400
+        assert _error(resp) == ("INVALID_REQUEST", message)
+        run.assert_not_called()
+
     def test_a_request_the_validator_refuses_is_400_and_never_reaches_the_cli(self, client):
         with patch.object(CLIAdapter, "_run_command") as run:
             resp = _post(client, EXPORT, {"grid": GRID})
