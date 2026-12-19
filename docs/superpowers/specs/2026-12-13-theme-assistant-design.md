@@ -507,9 +507,9 @@ silent, or another failure with its status.
 
 A request that goes `SILENCE_SECONDS` (`backend/assistant/loop.py`) without a byte ends the turn. The SDK's own limit
 on a silent stream is five times as long. Before Anthropic accepts a request the SDK sends it again by itself, so that
-case takes longer; after it nothing is sent again. The limit is Claude's default, to be set for good from the
-first real runs: after a look-up the API sends nothing until the whole reply is written, so the limit also bounds how
-long that reply can be.
+case takes longer; after it nothing is sent again. The limit is Claude's default, kept after the first real runs (the chat
+plan, "The grid stage on the real model"): after a look-up the API sends nothing until the whole reply is written, so the
+limit also bounds how long that reply can be.
 
 By rule 4 of section 4.1, a turn that ends any other way than `end` returns no conversation, so the one the
 view holds stays as it was before the turn.
@@ -537,7 +537,7 @@ A fourth, `grid_report`, takes `squares`, the black squares to try as `row` and 
 grid as it is. It runs `grid-report` on the turn's grid, set and named lists, and returns the command's answer with every
 row and column counted from 1, as the app shows them. The system prompt tells the model to look again when a later message
 turns on the grid, which the constructor edits between messages; to propose no square that the tool has not tried in the
-same answer; and to let its last try hold exactly the squares it proposes, since those are the ones the view offers.
+same answer; and to let its last try hold exactly the squares it proposes, or none, since those are the ones the view offers.
 
 The tool definitions are strict: no other field is accepted. Before a `theme_find` result goes to the model
 or the view, the backend replaces each list path with the list's name and adds `searched`, the names of
@@ -614,7 +614,7 @@ Top to bottom, the Assistant view shows:
    "Working on the answer. It will arrive in one piece." after a tool row; a tool row per `tool`
    event, one line (`summary`) that opens to the result; candidate rows as section 4.6 describes them, each
    with the text, the length, the status and what it pairs with. Under an answer that ended well, the squares of its
-   last `grid_report` that put any in, by row and column, with `Add these squares` (Decision 49), or "in your grid"
+   last `grid_report`, if it put any in, by row and column, with `Add these squares` (Decision 49), or "in your grid"
    once all are black.
 3. **The command buttons**, from `commands`.
 4. **The input**, with Send. While a turn runs Send is replaced by Stop, which ends the request, and the
@@ -817,4 +817,4 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
   silent request. Section 4.6: the tool, two notes and their buttons. Section 5: the squares under an answer and the
   sentence on what is sent. Claude's defaults, on the plan page the owner approved at 20:05: the two buttons' names, place
   and needs, mirror squares whatever the Symmetry switch says, and the limit's first value. Claude's and not on that page:
-  a pair is left out whole, and an answer that failed offers no squares.
+  a pair is left out whole, an answer that failed offers no squares, and neither does one whose last look tried none.

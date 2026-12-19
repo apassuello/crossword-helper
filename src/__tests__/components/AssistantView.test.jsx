@@ -114,6 +114,8 @@ describe('AssistantView', () => {
       ...over,
     });
     const PAIR = [{ row: 1, col: 2 }, { row: 3, col: 2 }];
+    const LOOK = tried([], { result: { ...tried([]).result, added: undefined } });
+    const BROKEN = { type: 'tool', name: 'grid_report', summary: 'It failed', failed: true, result: { success: false } };
     const OTHER = [{ row: 1, col: 3 }, { row: 3, col: 1 }];
     const grid = (...lines) => fromCliStrings(lines.map((line) => [...line]));
     const OPEN = grid('...', '...', '...');
@@ -121,7 +123,7 @@ describe('AssistantView', () => {
 
     it('are added with a click, those of the last try only, counted from zero', async () => {
       const onAddSquares = vi.fn();
-      await showTurn(turnOf('Next?', [tried(OTHER), tried(PAIR), tried([]), text('Try these.')]), { grid: OPEN, onAddSquares });
+      await showTurn(turnOf('Next?', [tried(OTHER), tried(PAIR), BROKEN, text('Try these.')]), { grid: OPEN, onAddSquares });
       expect(screen.getByText('Row 1, column 2. Row 3, column 2.')).toBeInTheDocument();
       await userEvent.setup().click(addButton());
       expect(onAddSquares.mock.calls).toEqual([[[[0, 1], [2, 1]]]]);
@@ -145,7 +147,8 @@ describe('AssistantView', () => {
       ['while the answer is not finished', turnOf('Next?', [tried(PAIR)]), true],
       ['in an answer that failed', turnOf('Next?', [tried(PAIR)], { failure: 'It broke.' }), false],
       ['when none could go in', turnOf('Next?', [tried([]), text('None fits.')]), false],
-      ['for a look that tried none', turnOf('Next?', [tried([], { result: { ...tried([]).result, added: undefined } })]), false],
+      ['for a look that tried none', turnOf('Next?', [LOOK]), false],
+      ['when the assistant tried some and then looked without them', turnOf('Next?', [tried(PAIR), LOOK, text('None helps.')]), false],
     ])('are not offered %s', async (_, turn, running) => {
       statusIs([]);
       render(<AssistantView {...SET} grid={OPEN} chat={chat({ turns: [turn], running })} />);

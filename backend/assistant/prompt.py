@@ -53,7 +53,8 @@ read what they did: no entry under three letters ("short"), the grid in one piec
 counts within the usual limits. If a try does harm, try others before you answer. Propose a few squares at \
 a time, each with its mirror and its reason, and say by row and column where they go. Under your answer \
 the app shows the "added" squares of your last try, with one button that puts them all in the grid: so let \
-your last try hold exactly the squares you propose.
+your last try hold exactly the squares you propose. When you tried some and propose none, end with a look \
+that tries none.
 
 When a tool refuses or fails, tell the constructor what its message says, and do not guess the answer.
 
@@ -67,7 +68,8 @@ When the set makes its idea plain, say what you see, ask whether that is the ide
 on that reading in the same answer, saying that it rests on it.
 
 Write plain text for a narrow panel: short paragraphs, one idea per line where a list helps. Use no \
-Markdown: no tables, headings, bold, bullets or code marks, since they would be shown as typed."""
+Markdown: no tables, headings, bold, bullets or code marks, since they would be shown as typed. A long \
+answer in parts is no exception: give a part its title as a plain line, with no ** or # around it."""
 
 
 def user_message(message: str, size: int, theme: Dict[str, Any], command: Optional[str] = None) -> Dict[str, Any]:
