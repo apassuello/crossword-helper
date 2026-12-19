@@ -7,14 +7,21 @@ with symmetry, balance, and intersection considerations.
 
 from typing import Dict, List, Optional, Tuple
 
-from backend.core.placement_validation import _cell_state, apply_checked_placement, validate_placement
+from backend.core.placement_validation import (
+    _cell_state,
+    apply_checked_placement,
+    check_placement,
+    runs_beside_an_entry,
+    short_entries_after,
+)
 
 # Joint plan (spec 0.2.16 section 4 item 4): each word contributes its best K
 # candidates to the plan search, and the search stops expanding after
 # _PLAN_NODE_LIMIT nodes (keeping the best plan found so far), so the cost is
-# bounded whatever the grid and word count.
-PLAN_CANDIDATES_PER_WORD = 8
-_PLAN_NODE_LIMIT = 20000
+# bounded whatever the grid and word count. K leaves room to keep parallel
+# entries apart: a word's best few places are often neighbouring rows.
+PLAN_CANDIDATES_PER_WORD = 24
+_PLAN_NODE_LIMIT = 10000
 
 # Largest theme list the suggester accepts (spec 0.2.17 section 4 item 4).
 # Two reasons, both measured rather than assumed:
@@ -22,8 +29,8 @@ _PLAN_NODE_LIMIT = 20000
 #     submitted word, even a word with no candidates, so a list near Python's
 #     default recursion limit (1000) raised RecursionError and the route
 #     answered 500. 50 sits far under that limit.
-# (2) Latency: the TH4 review measured about 0.8 s for 40 long words on a
-#     21x21 grid at the node cap, and ranking cost grows with every word.
+# (2) Latency: 40 long words on a 21x21 grid take seconds at the node cap,
+#     and ranking cost grows with every word.
 MAX_THEME_WORDS = 50
 
 
@@ -56,10 +63,13 @@ class ThemePlacer:
     Strategy (spec 0.2.16 section 4 item 4):
     1. Sort words by length (longest first)
     2. Rank each word's placements on the grid as it is, independently of the
-       other theme words (symmetry, intersections with letters already on the
-       grid, position, diversity across the grid)
+       other theme words: first those whose black squares leave the fewest
+       entries under three letters, then by score (symmetry, intersections with
+       letters already on the grid, position, diversity across the grid)
     3. Choose a joint plan, one placement per word, that places the most words
-       when applied in turn, then the highest total score (_plan_placements)
+       when applied in turn, then keeps parallel entries apart, then leaves the
+       fewest entries under three letters, then scores highest
+       (_plan_placements)
     """
 
     def __init__(self, grid_size: int):
@@ -109,9 +119,14 @@ class ThemePlacer:
         # surviving candidate gets no suggestions — no fallback is fabricated.
         ranked: List[List[Tuple[Dict, int]]] = []
         for idx, (word, _) in enumerate(words_sorted):
-            placements = [p for p in self._generate_placements(word) if not validate_placement(self.grid, p)]
-            scored = [(p, self._score_placement_with_diversity(p, word, idx)) for p in placements]
-            scored.sort(key=lambda x: x[1], reverse=True)  # stable: ties keep scan order
+            scored = []
+            for p in self._generate_placements(word):
+                conflicts, boundary_blacks, twin_blacks = check_placement(self.grid, p)
+                if conflicts:
+                    continue
+                p["short_entries"] = short_entries_after(self.grid, p, boundary_blacks + twin_blacks)
+                scored.append((p, self._score_placement_with_diversity(p, word, idx)))
+            scored.sort(key=lambda x: (x[0]["short_entries"], -x[1]))  # stable: ties keep scan order
             ranked.append(scored)
 
         plan = self._plan_placements(ranked)
@@ -149,52 +164,63 @@ class ThemePlacer:
     def _plan_placements(self, ranked: List[List[Tuple[Dict, int]]]) -> List[Optional[Tuple[Dict, int]]]:
         """
         Choose one placement per word (or none) so the most words are placed
-        when applied in turn, then the highest total score.
+        when applied in turn; among those plans, the one with the fewest entries
+        lying against a parallel one (owner's ruling of 2026-12-19: kept apart
+        when they fit), then the fewest entries left under three letters, then
+        the highest total score.
 
         Each step is checked and applied on a working copy with
         apply_checked_placement — the same conflict check and the same black
         squares the apply route writes — so a placement whose blacks or twins
         would block a later word is seen here. Candidates are each word's top
-        PLAN_CANDIDATES_PER_WORD by score; ties resolve to the first plan found
+        PLAN_CANDIDATES_PER_WORD by rank; ties resolve to the first plan found
         (candidates tried best-first, "place" before "skip"), so the result is
         deterministic.
         """
         n = len(ranked)
         cands = [r[:PLAN_CANDIDATES_PER_WORD] for r in ranked]
-        # Upper bound on the score still obtainable from words i.. (best candidate each).
+        # Upper bounds on what words i.. can still add: one placement each, at its best score.
+        suffix_count = [0] * (n + 1)
         suffix_max = [0] * (n + 1)
         for i in range(n - 1, -1, -1):
-            suffix_max[i] = suffix_max[i + 1] + (cands[i][0][1] if cands[i] else 0)
+            suffix_count[i] = suffix_count[i + 1] + (1 if cands[i] else 0)
+            suffix_max[i] = suffix_max[i + 1] + max((c[1] for c in cands[i]), default=0)
 
-        best: Dict = {"count": -1, "score": -1, "plan": [None] * n}
+        # A plan's worth, compared in this order: words placed, -entries side by side,
+        # -short entries left, score. Only the first and the last can still rise.
+        best: Dict = {"worth": (-1, 0, 0, 0), "plan": [None] * n}
         nodes = [0]
 
-        def dfs(i: int, grid: List[List], count: int, score: int, chosen: List[Optional[Tuple[Dict, int]]]) -> None:
+        def dfs(i: int, grid: List[List], worth: Tuple, chosen: List[Optional[Tuple[Dict, int]]]) -> None:
             nodes[0] += 1
             if i == n:
-                if (count, score) > (best["count"], best["score"]):
-                    best["count"], best["score"], best["plan"] = count, score, list(chosen)
+                if worth > best["worth"]:
+                    best["worth"], best["plan"] = worth, list(chosen)
                 return
-            if nodes[0] > _PLAN_NODE_LIMIT and best["count"] >= 0:
+            if nodes[0] > _PLAN_NODE_LIMIT and best["worth"][0] >= 0:
                 return
-            reachable = count + sum(1 for c in cands[i:] if c)
-            if reachable < best["count"]:
-                return
-            if reachable == best["count"] and score + suffix_max[i] <= best["score"]:
+            count, beside, short, score = worth
+            if (count + suffix_count[i], beside, short, score + suffix_max[i]) <= best["worth"]:
                 return
             for item in cands[i]:
                 trial = [row[:] for row in grid]
                 conflicts, _ = apply_checked_placement(trial, item[0])
                 if conflicts:
                     continue
+                step = (
+                    count + 1,
+                    beside - runs_beside_an_entry(grid, item[0]),
+                    short - item[0]["short_entries"],
+                    score + item[1],
+                )
                 chosen.append(item)
-                dfs(i + 1, trial, count + 1, score + item[1], chosen)
+                dfs(i + 1, trial, step, chosen)
                 chosen.pop()
             chosen.append(None)
-            dfs(i + 1, grid, count, score, chosen)
+            dfs(i + 1, grid, worth, chosen)
             chosen.pop()
 
-        dfs(0, [row[:] for row in self.grid], 0, 0, [])
+        dfs(0, [row[:] for row in self.grid], (0, 0, 0, 0), [])
         return best["plan"]
 
     def _generate_placements(self, word: str) -> List[Dict]:
@@ -344,16 +370,6 @@ class ThemePlacer:
         elif min_distance > 2:
             score += 5
 
-        # ===============================
-        # PENALTIES
-        # ===============================
-        # Penalty for edge placements (avoid edges for long words)
-        if word_len > 8:
-            if row == 0 or row == self.grid_size - 1:
-                score -= 10
-            if col == 0 or col == self.grid_size - 1:
-                score -= 10
-
         return max(0, min(100, score))
 
     def _is_centered(self, row: int, col: int, word_len: int, direction: str) -> bool:
@@ -434,6 +450,10 @@ class ThemePlacer:
 
         if not reasons:
             reasons.append("Valid placement")
+
+        short = placement["short_entries"]
+        if short:
+            reasons.append(f"Leaves {short} {'entry' if short == 1 else 'entries'} shorter than 3 letters")
 
         return ", ".join(reasons)
 

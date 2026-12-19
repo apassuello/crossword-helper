@@ -110,13 +110,14 @@ class TestThemePlacer:
 
         # Create a grid with a single existing letter, positioned so it
         # intersects APPLE's 2nd letter ('P') at the grid's standard
-        # horizontally-centered slot (row 6, col 5): every suggestion is now
+        # horizontally-centered slot (row 7, col 5): every suggestion is now
         # gated through the applier's own validator (issue #15), so the
         # fixture must give the suggester a genuinely valid, well-scoring
         # intersection rather than relying on a placement that only *looks*
-        # symmetric.
+        # symmetric. Row 7, not 6 or 8: there the black squares at the ends are
+        # each other's mirror, so the place leaves no short entry.
         existing_grid = [["." for _ in range(15)] for _ in range(15)]
-        existing_grid[6][6] = "P"
+        existing_grid[7][6] = "P"
 
         results = placer.suggest_placements(["APPLE"], existing_grid=existing_grid)
 
@@ -125,7 +126,7 @@ class TestThemePlacer:
         assert len(suggestions) > 0
 
         # Check if intersection is detected when APPLE is placed across at
-        # (6, 5), intersecting the existing 'P' at (6, 6)
+        # (7, 5), intersecting the existing 'P' at (7, 6)
         found_intersection = False
         for sugg in suggestions:
             if "Intersects" in sugg["reasoning"]:
@@ -539,3 +540,134 @@ def test_suggestions_never_abut_an_existing_letter():
     }
     assert results[0]["suggestions"]
     assert (3, 3) not in cells | before
+
+
+# ---------------------------------------------------------------------------
+# Theme placement after the dry run of 2026-12-18 (part C of
+# docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md, owner's
+# rulings of 2026-12-19): positions that leave entries under three letters rank
+# last, the edge costs nothing, and the joint plan keeps parallel entries apart
+# when they fit.
+# ---------------------------------------------------------------------------
+
+DRY_RUN_THEME = ["HAPPYBIRTHDAY", "CANDLELIGHT", "GIFTWRAPPED", "MAKEAWISH", "PARTYHATS"]
+
+
+def _is_black(cell):
+    return cell.get("isBlack", False) if isinstance(cell, dict) else cell == "#"
+
+
+def _short_runs(grid):
+    """Count the white runs of one or two squares in every row and column."""
+    count = 0
+    for line in list(grid) + [list(col) for col in zip(*grid)]:
+        picture = "".join("#" if _is_black(c) else "." for c in line)
+        count += sum(1 for run in picture.split("#") if 0 < len(run) < 3)
+    return count
+
+
+def _cells_of(word, s):
+    return {(s["row"], s["col"] + i) if s["direction"] == "across" else (s["row"] + i, s["col"]) for i in range(len(word))}
+
+
+def _side_by_side(a, b):
+    """True when two parallel entries on neighbouring lines share a stretch of two squares or more."""
+    (word_a, s_a), (word_b, s_b) = a, b
+    if s_a["direction"] != s_b["direction"]:
+        return False
+    dr, dc = (1, 0) if s_a["direction"] == "across" else (0, 1)
+    cells_a, cells_b = _cells_of(word_a, s_a), _cells_of(word_b, s_b)
+    return any(len({(r + sign * dr, c + sign * dc) for r, c in cells_a} & cells_b) >= 2 for sign in (1, -1))
+
+
+def _applied(client, grid, word, s):
+    resp = client.post(
+        "/api/theme/apply-placement",
+        json={"grid": grid, "placement": {"word": word, "row": s["row"], "col": s["col"], "direction": s["direction"]}},
+    )
+    return resp.get_json()["grid"] if resp.status_code == 200 else None
+
+
+class TestShortEntriesRankLast:
+    def test_the_dry_run_theme_gets_no_suggestion_that_leaves_a_short_entry(self, client):
+        empty = [["."] * 15 for _ in range(15)]
+        results = _suggest_via_route(client, DRY_RUN_THEME, empty)
+        assert sorted(r["word"] for r in results) == sorted(DRY_RUN_THEME)
+        for r in results:
+            assert len(r["suggestions"]) == 3
+            assert [_short_runs(_applied(client, empty, r["word"], s)) for s in r["suggestions"]] == [0, 0, 0], r
+
+    def test_a_position_that_leaves_short_entries_is_kept_and_listed_after_those_that_leave_fewer(self, client):
+        # On an empty 5x5 CAT leaves none in the middle of an outer row, two from a corner, four in the centre.
+        empty = [["."] * 5 for _ in range(5)]
+        suggestions = ThemePlacer(5).suggest_placements(["CAT"], existing_grid=empty, max_suggestions_per_word=500)[0][
+            "suggestions"
+        ]
+        left = [_short_runs(_applied(client, empty, "CAT", s)) for s in suggestions]
+        assert left == sorted(left)
+        by_place = {(s["row"], s["col"], s["direction"]): n for s, n in zip(suggestions, left)}
+        assert [by_place[p] for p in ((0, 1, "across"), (0, 0, "across"), (2, 1, "across"))] == [0, 2, 4]
+
+    def test_the_reason_says_how_many_short_entries_a_position_leaves(self):
+        empty = [["."] * 5 for _ in range(5)]
+        suggestions = ThemePlacer(5).suggest_placements(["CAT"], existing_grid=empty, max_suggestions_per_word=500)[0][
+            "suggestions"
+        ]
+        reasons = {(s["row"], s["col"], s["direction"]): s["reasoning"] for s in suggestions}
+        assert "Leaves 4 entries shorter than 3 letters" in reasons[(2, 1, "across")]
+        clean = ThemePlacer(15).suggest_placements(["MAKEAWISH"])[0]["suggestions"][0]
+        assert "shorter than 3" not in clean["reasoning"]
+
+    @pytest.mark.parametrize(
+        "at_edge, inside",
+        [
+            ({"row": 3, "col": 0, "direction": "across"}, {"row": 3, "col": 1, "direction": "across"}),
+            ({"row": 0, "col": 3, "direction": "down"}, {"row": 1, "col": 3, "direction": "down"}),
+        ],
+    )
+    def test_a_long_word_scores_the_same_at_the_edge_as_one_square_in(self, at_edge, inside):
+        placer = ThemePlacer(15)
+        word = "MAKEAWISH"
+        assert placer._score_placement({**at_edge, "word": word}, word) == placer._score_placement(
+            {**inside, "word": word}, word
+        )
+
+
+class TestPlanKeepsParallelEntriesApart:
+    def test_the_dry_run_theme_goes_in_whole_with_no_short_entry_and_none_side_by_side(self, client):
+        grid = [["."] * 15 for _ in range(15)]
+        placed = []
+        for r in _suggest_via_route(client, DRY_RUN_THEME, grid):
+            after = _applied(client, grid, r["word"], r["suggestions"][0])
+            assert after is not None, r["word"]
+            grid = after
+            placed.append((r["word"], r["suggestions"][0]))
+        assert len(placed) == 5
+        assert _short_runs(grid) == 0
+        assert [(a[0], b[0]) for i, a in enumerate(placed) for b in placed[i + 1 :] if _side_by_side(a, b)] == []
+
+    @staticmethod
+    def _open_rows(*rows):
+        return [["."] * 5 if r in rows else ["#"] * 5 for r in range(5)]
+
+    def test_neighbouring_rows_are_left_for_a_free_one(self, client):
+        results = _suggest_via_route(client, ["ABCDE", "FGHIJ"], self._open_rows(1, 2, 4))
+        rows = {r["suggestions"][0]["row"] for r in results}
+        assert 4 in rows and len(rows) == 2
+
+    def test_neighbouring_rows_are_used_when_nothing_else_fits(self, client):
+        results = _suggest_via_route(client, ["ABCDE", "FGHIJ"], self._open_rows(1, 2))
+        assert {r["suggestions"][0]["row"] for r in results} == {1, 2}
+
+    def test_an_entry_already_on_the_grid_counts_too(self, client):
+        grid = self._open_rows(1, 2, 4)
+        grid[2] = list("KLMNO")
+        assert _suggest_via_route(client, ["ABCDE"], grid)[0]["suggestions"][0]["row"] == 4
+
+    def test_a_crossing_entry_is_not_side_by_side(self, client):
+        # Row 2 crosses the down entry in column 2; rows 1 and 2 are equally open otherwise.
+        grid = self._open_rows(1, 2, 3)
+        for r, letter in enumerate("PQCST"):
+            grid[r][2] = letter
+        first = _suggest_via_route(client, ["ABCDE"], grid)[0]["suggestions"][0]
+        assert (first["row"], first["direction"]) == (2, "across")
