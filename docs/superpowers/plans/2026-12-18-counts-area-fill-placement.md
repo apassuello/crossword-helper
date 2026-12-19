@@ -76,10 +76,13 @@ two come within 45 s, stop and report before step 2. The next step is then a sea
 
 ## C. Placement (only if 5B)
 
-**On hold since 2026-12-18.** A dry run of one 15x15 that day showed that this part, as approved, does not reach the fault
-the constructor meets: the proof refuted none of the suggestions saved from the empty grid, though most of them leave entries
-under three letters, which the proof does not consider. The cause is the score in `_score_placement`
-(`backend/core/theme_placer.py`). What replaces or joins this part is the owner's decision.
+**Widened and next, ruled by the owner 2026-12-19 ("1b 2a").** A dry run of one 15x15 on 2026-12-18 showed that this part, as
+approved, does not reach the fault the constructor meets: the proof refuted none of the suggestions saved from the empty grid,
+though most of them leave entries under three letters, which the proof does not consider. The cause is the score in
+`_score_placement` (`backend/core/theme_placer.py`). So, besides what is written below: positions that leave such short entries
+rank last, the penalty for starting at the edge goes, and "Apply All" says what it skipped and what it left. This beat sending
+the set's pairs and its centre entry as well (larger), building the part as first approved (the fault stays) and building
+nothing (placing by hand works). It comes before a page that prints the clues, which he ranked after it.
 
 **Build.** A command that takes the grid and the suggested placements and says which the proof refutes, in one call; the suggestion list
 marks them; the key handler's silent refusal on a locked letter gets a message. The suggestion code stays in the backend (issue #18 stays open).
@@ -183,5 +186,5 @@ words rejected or approved for good; the partner slot; moving placement into the
   fills from run to run.
 - Neither engine wins everywhere: run as a command on the open themed grid, trie found nothing in three areas where repair
   found three fills in each. The default is therefore unchanged, and the user guide says when to switch.
-- Open, for the owner: trying both engines for each starting word, or the search limited to the area's entries that the
-  stop rule names. Neither is built or approved.
+- Ruled by the owner, 2026-12-19, "3a": left as it is until he has tried it on his own puzzle. It beat trying both engines
+  for each starting word, and the search limited to the area's entries that the stop rule names.
