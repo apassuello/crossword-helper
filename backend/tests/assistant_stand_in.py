@@ -123,7 +123,7 @@ class StandIn:
                 begun = False
                 for step in steps:
                     if step is HOLD:
-                        self.connection.settimeout(30)
+                        self.connection.settimeout(120)  # longer than the app waits for a silent reply
                         if self.connection.recv(1) == b"":
                             stand_in.client_left.set()
                         self.close_connection = True
