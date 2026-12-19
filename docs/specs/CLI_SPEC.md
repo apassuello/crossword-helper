@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.7.0**
+**Version 3.8.0**
 
 ---
 
@@ -86,6 +86,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `import-grid` | Check a web-app grid file for import and print it normalized |
 | `analyze` | Show per-cell constraint / word-placement impact data |
 | `check-fill` | Check whether the grid, as it stands, can still be filled; name the entry that cannot |
+| `grid-report` | Describe the grid entry by entry, and what black squares tried in it would make of it |
 | `rank-words` | List the words that fit one entry, best first; leave out those that would block the grid |
 | `fill-area` | Fill one area of the grid a few ways, to choose from; write nothing |
 | `build-cache` | Pre-build a binary wordlist cache (`.pkl`) |
@@ -754,6 +755,45 @@ python -m cli.src.cli check-fill puzzle.json -w words.txt --take-back
 
 ---
 
+### `grid-report`
+
+**[SPEC]**
+```bash
+crossword grid-report GRID_FILE -w/--wordlists PATH [...] [--add JSON] [--index-dir DIR] [--json-output]
+```
+
+Describes the grid as it stands and changes no grid and no list. It is what the web app's optional assistant looks at
+(theme-assistant spec, Decision 48). The grid, the lists and the saved index are read as by `check-fill`, so words of any
+score count. The file's `theme` is read too, as by `theme report`. With or without `--json-output` it prints the same
+single JSON object.
+
+| Key | Holds |
+|---|---|
+| `size`, `rows` | The grid's size, and the grid as one string per row: `#` black, `.` empty |
+| `counts`, `usual_limits`, `over_limits` | `words`, `black_squares` and `three_letter_words`; a line naming the usual maximums of the size, or `null`; a line for each maximum exceeded |
+| `symmetric`, `connected` | Half-turn symmetry; whether all white squares hang together. As `validate` checks them |
+| `short` | The entries of one or two letters: `direction`, `row`, `col`, `length` |
+| `entries` | Every entry of three letters or more, whatever the check says |
+| `refuted`, `dead_entry`, `tightest` | The answer of `check-fill`. `dead_entry` and `tightest` are objects of `entries`, or `null` |
+
+Each object of `entries` has `number`, `direction`, `row`, `col` (from 0), `length` and `pattern` (`?` for an empty
+square). An open entry adds `fits`, the words its letters allow, and `left`, the count of `check-fill`: those still
+possible once every crossing is taken into account, `null` when the grid is a dead end. A finished entry adds `in_lists`
+and `theme`, whether its letters are those of an entry of the theme set that is not set aside.
+
+**`--add`.** A JSON list of `[row, col]` pairs, from 0. Each square is blacked out with its mirror square (half a turn)
+before the report, in the report alone. `added` then lists the squares that turned black, in reading order, and `refused`
+the others with `why`. A pair goes in whole or not at all, and never over a letter.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The grid was read | `0` | `{"success": true, ...}`, plus `added` and `refused` with `--add` |
+| `--add` is not such a list, is empty, or names a square outside the grid | `1` | `{"success": false, "code": "INVALID_SQUARE", "error": "<message>"}` |
+| The theme set is one `theme report` refuses | `1` | The same, with the code `INVALID_THEME` |
+| The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill` |
+
+---
+
 ### `rank-words`
 
 **[SPEC]**
@@ -1242,6 +1282,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.8.0** — Added `grid-report`: every entry of a grid with its letters and the words that fit it, the counts against
+  the usual maximums, and the same for the grid that black squares tried in it would make. It writes nothing.
 - **3.7.0** — Added `fill-area`: up to three fills of one area of the grid, each from another of the best-ranked words of the area's entry and kept only where a whole-grid fill followed with every letter held. It writes nothing.
 - **3.6.0** — `check-fill` also answers with `counts`, the words still possible for each open entry after its crossings, and `tightest`, the entry with the fewest. `validate` prints the three-letter word count and the limits of the grid's size.
 - **3.5.0** — Added `rank-words`: the words still possible for one entry, ordered by score in steps of ten and then by the room they leave the crossing entries, in pages; `--drop-blocking` leaves out the words no fill could follow. It reads the saved index of `check-fill`.

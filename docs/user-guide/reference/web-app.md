@@ -184,6 +184,25 @@ The title, the entries and their marks are saved with the grid. While autofill r
 except `Find placements` and `×`. While `Apply All Best Placements` runs, it is disabled itself, and so are the title, the
 `Add` box and button, `From file` and the buttons of every row.
 
+### Assistant
+
+`Set` and `Assistant` at the top of the panel switch between the controls above and an optional chat. It needs a key and a
+package of its own; without them it says what is missing. The README has the steps, what is sent and who bills for it.
+
+| Control | What it does |
+|---|---|
+| Message box, `Send` | Sends what you typed. `Enter` sends, `Shift+Enter` starts a new line |
+| `Expand` | Proposes entries that belong with the word or category you typed |
+| `Repair`, `Check`, `Prune` | Ask about the set: entries with no partner, entries that break the rule, which to keep |
+| `Place theme` | Asks where the entries of your set go in the grid, and why |
+| `Black squares` | Has the assistant look at the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid |
+| `Add to set` | Beside an entry the assistant checked: adds it to your set |
+| `Add these squares` | Under an answer that tried black squares: adds them with their mirror squares, whatever the `Symmetry` switch says. One `Undo` removes them all. A pair with a letter or a theme lock in the way is left out, and a message says so |
+| `Stop`, `New conversation` | End the answer being written; clear the chat and start again |
+
+A button that is off says why when the pointer rests on it. An answer that hears nothing from Anthropic for a minute ends
+with a message, and what you typed comes back to the box.
+
 ## Lists tool
 
 | Control | What it does |

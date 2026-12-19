@@ -54,7 +54,7 @@ force for the grid's size.
     anywhere, and `--length` keeps the entries of a needed length; fixed-length patterns stay with the
     `pattern` command. The optional theme assistant is a chat beside the set: a proposal the model has run
     through the CLI's theme report shows as a row with its length and its partners, and a click adds it to
-    the set. Four buttons, Check, Expand, Repair and Prune, send the usual requests, and the assistant has
+    the set. The buttons Check, Expand, Repair and Prune send the usual requests, and the assistant has
     notes on a theme's size and on its freshness
     ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md),
     [plan of the chat](superpowers/plans/2026-12-17-theme-assistant-chat-plan.md)).
@@ -87,6 +87,13 @@ filled.
   - Delivered: applying a suggested placement writes the black squares at the entry's ends and their
     mirror squares (`apply_checked_placement` in `backend/core/placement_validation.py`).
   - Open: showing those blocks before the placement is applied; the same for an entry typed by hand.
+- [ ] Know-how for the first steps: where theme entries go, how to start and continue the black squares, what to change when
+      nothing fits.
+  - Delivered, in the optional assistant: it looks at the grid, and the buttons `Place theme` and `Black squares` send
+    the usual requests. A black square it proposes has first been tried on a copy of the grid, and one click adds the
+    tried squares with their mirror squares. The `grid-report` command does the work
+    ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md), Decisions 48 and 49).
+  - Open: not yet tried with the real model. Without the assistant the app gives no such help.
 - [x] A live signal on every edit: a proof that no fill exists, naming the dead slots, and a plain "not
       decided" when it could not tell in time.
   - Delivered: half a second after an edit, the first entry the proof leaves without a word turns amber, and

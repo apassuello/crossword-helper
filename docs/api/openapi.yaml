@@ -1394,7 +1394,7 @@ paths:
       description: |
         Sends the conversation, the new message, the grid size and the theme set
         to Anthropic and streams the reply (theme-assistant spec, sections 4.3
-        and 4.4). Each turn is billed to the server's `ANTHROPIC_API_KEY`.
+        and 4.4). The grid is sent only when the model asks to look at it. Each turn is billed to the server's `ANTHROPIC_API_KEY`.
 
         The answer is a stream of unnamed `data: <json>` lines, with a comment
         line every 2 seconds while there is nothing to send. `done` or `error`
@@ -2751,15 +2751,16 @@ components:
                 description: The button's text
               needs:
                 type: string
-                enum: [text, set]
+                enum: [text, set, grid]
                 description: |
                   What a turn that sends the command must hold: `text`, a
                   `message` that is not blank; `set`, a theme set with an
-                  entry that is not set aside.
+                  entry that is not set aside; `grid`, a grid with a letter
+                  or a black square.
 
     AssistantTurnRequest:
       type: object
-      required: [size, theme]
+      required: [size, theme, grid]
       properties:
         conversation:
           type: array
@@ -2770,10 +2771,10 @@ components:
           type: string
           description: |
             The constructor's message, not blank. It may be absent or blank
-            only beside a `command` that needs a set.
+            only beside a `command` that needs a set or a grid.
         command:
           type: string
-          enum: [expand, repair, check, prune]
+          enum: [expand, repair, check, prune, placing-theme, black-squares]
           description: |
             The `id` of a preset command of `/assistant/status`. Its text is
             put before the message. A command sent without what it `needs`
@@ -2784,6 +2785,13 @@ components:
         theme:
           type: object
           description: The current theme set, as `/theme/report` takes it; it may be empty
+        grid:
+          type: array
+          description: The current grid, as `/grid/check-fill` takes it
+          items:
+            type: array
+            items:
+              type: string
         wordlists:
           type: array
           description: Names of the lists to search
@@ -2803,7 +2811,7 @@ components:
           description: For `text`, the next piece of the reply
         name:
           type: string
-          enum: [theme_report, theme_find, read_note]
+          enum: [theme_report, theme_find, grid_report, read_note]
           description: For `tool`, the tool that ran
         summary:
           type: string
@@ -2813,7 +2821,8 @@ components:
           description: |
             For `tool`, what the model was given: the body of `/theme/report`
             for the set followed by the candidates, the body of `/theme/find`,
-            or a note's `name` and `text`. With `failed`, `success` false and
+            the output of `crossword grid-report` with rows and columns counted
+            from 1, or a note's `name` and `text`. With `failed`, `success` false and
             an `error`.
         failed:
           type: boolean

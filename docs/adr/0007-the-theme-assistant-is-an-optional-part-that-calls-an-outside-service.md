@@ -23,6 +23,10 @@ The owner's part, in three answers of 2026-12-13:
   project to 3.10 (b) and pinning the last SDK release that installs on 3.9 (c): "1. a and install python
   3.10 (or later) on this machine".
 
+On 2026-12-19 he widened its scope beyond the "theme related task" to the start of the grid: placing the theme entries and
+the first black squares, with the grid shown to the model when it asks for it. To four choices put together, the first being
+this one or a static guide beside the grid, he answered "sure let's go" (19:52). Decision 48 of the theme-assistant spec.
+
 Which model the assistant uses, how the SDK is installed and what the chat's routes are called are not part
 of this decision. The theme-assistant spec holds them.
 
@@ -68,7 +72,7 @@ The Anthropic Python SDK needs Python 3.10 or later from its 1.0 release on. Its
 ## Consequences
 
 - The app has its first outside dependency. When the assistant is used, the conversation and the theme set
-  leave the machine for the Anthropic API.
+  leave the machine for the Anthropic API, and so does the grid when the assistant looks at it. Clues do not.
 - Each turn costs tokens on the account whose credentials the backend holds. No figure is given here:
   nothing has been measured.
 - The credentials stay on the backend. The browser never receives them.
