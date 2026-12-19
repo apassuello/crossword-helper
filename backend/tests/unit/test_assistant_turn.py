@@ -421,6 +421,38 @@ def test_a_reply_cut_off_by_the_network_is_not_an_end(client, model):
     assert "connection to Anthropic" in _failed(events)["message"]
 
 
+def test_the_limit_on_a_silence():
+    assert loop.SILENCE_SECONDS == 60
+
+
+@pytest.mark.parametrize("steps", [reply("half a rep")[:6] + [HOLD], [threading.Event()]], ids=["in a reply", "before it"])
+def test_a_request_that_goes_silent_ends_and_says_so(client, model, monkeypatch, steps):
+    """The SDK's timeout is one of its connection errors, and the connection is not what failed."""
+    monkeypatch.setattr(loop, "SILENCE_SECONDS", 0.2)
+    model(lambda body: steps)
+    began = time.monotonic()
+    message = _failed(_events(client.post(URL, json=BODY)))["message"]
+    assert time.monotonic() - began < 3
+    assert message == "Nothing came from Anthropic for 0.2 seconds, so the wait was ended. Send again, or try later."
+
+
+def test_a_reply_that_is_slow_but_not_silent_is_not_ended(client, model, monkeypatch):
+    monkeypatch.setattr(loop, "SILENCE_SECONDS", 0.4)
+    model(lambda body: reply("a ", "b ", "c ", "d ", pause=0.2))
+    assert _events(client.post(URL, json=BODY))[-1]["stop"] == "end"
+
+
+def test_a_connection_that_is_never_made_is_a_matter_of_the_connection():
+    import anthropic
+
+    class ConnectTimeout(Exception):
+        pass
+
+    error = anthropic.APITimeoutError(request=None)
+    error.__cause__ = ConnectTimeout()
+    assert "no connection to Anthropic" in loop._what_failed(error)
+
+
 @pytest.mark.parametrize("stop", ["pause_turn", "stop_sequence"])
 def test_a_stop_the_stream_has_no_word_for_is_an_error(client, model, stop):
     model(lambda body: reply("Hi", stop=stop))
