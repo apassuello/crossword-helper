@@ -60,12 +60,12 @@ The imported words appear in the Theme tool the next time you open it
 
 1. Open the **Export** tool.
 2. Choose `Export Format`:
-   - `JSON (for reimport)` downloads `crossword.json`: the grid, its numbers, your clues and, when the grid has a theme
-     set, that set, which the Import tool reads back.
-   - `Puzzle (printable)` downloads `crossword-puzzle.html`: your title, the empty numbered grid, and your clues under
-     Across and Down.
-   - `Solution (printable)` downloads `crossword-solution.html`: the same grid with your letters.
-   - `Text (simple)` downloads `crossword.txt`, a plain-text grid with `■` for black squares.
+    - `JSON (for reimport)` downloads `crossword.json`: the grid, its numbers, your clues and, when the grid has a theme
+      set, that set, which the Import tool reads back.
+    - `Puzzle (printable)` downloads `crossword-puzzle.html`: your title, the empty numbered grid, and your clues under
+      Across and Down.
+    - `Solution (printable)` downloads `crossword-solution.html`: the same grid with your letters.
+    - `Text (simple)` downloads `crossword.txt`, a plain-text grid with `■` for black squares.
 3. Click `Export` to download the file. For JSON and text, `Preview` shows it in the panel first.
 
 ![The Export panel with Puzzle (printable) chosen](../images/export-panel.png)
@@ -73,18 +73,24 @@ The imported words appear in the Theme tool the next time you open it
 The files go wherever your browser saves downloads. The JSON export carries your clues and your theme words; the
 text export holds the grid only.
 
+A JSON export keeps letters and black squares but not which words are theme-locked. If you re-import it, the
+theme words can be overwritten; saving with `Save grid` keeps the locks (see "Known Limitations" in the
+[README](../../../README.md)).
+
 ## Print the puzzle
 
 1. Export `Puzzle (printable)`, and `Solution (printable)` if you want the answers on paper too.
-2. If a yellow box appears in the panel, it names the entries to look at. The file is downloaded all the same:
-   - `No clue:` the entry is printed as a number with nothing after it.
-   - `Clue written for other letters:` the clue is printed as you wrote it, though the entry's letters have changed
-     since.
-   - `Not printed, its entry is gone:` the clue belongs to an entry that is no longer in the grid.
-
-   The `Clues` tool is where you fix them: [Write clues](write-clues.md).
+2. If a yellow box appears in the panel, read it: it names the entries to look at. The file is downloaded all the same.
 3. Open the file in your browser and print it, or choose "Save as PDF" in the print window. The black squares print
    black with the browser's usual settings.
+
+What the yellow box can say:
+
+- `No clue:` the entry is printed as a number with nothing after it.
+- `Clue written for other letters:` the clue is printed as you wrote it, though the entry's letters have changed since.
+- `Not printed, its entry is gone:` the clue belongs to an entry that is no longer in the grid.
+
+The `Clues` tool is where you fix them: [Write clues](write-clues.md).
 
 ![The exported puzzle page opened in Chrome](../images/export-html-page.png)
 
@@ -93,10 +99,6 @@ text export holds the grid only.
 The heading is the `Title` of your theme set ([Add theme words](add-theme-words.md)), or "Crossword Puzzle" when it
 is empty. A 15×15 puzzle and its clues fit one A4 page unless the clues are long; on US Letter paper the last few
 clues can fall on a second page, and a 21×21 puzzle takes two.
-
-A JSON export keeps letters and black squares but not which words are theme-locked. If you re-import it, the
-theme words can be overwritten; saving with `Save grid` keeps the locks (see "Known Limitations" in the
-[README](../../../README.md)).
 
 ## Final Result
 

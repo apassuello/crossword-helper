@@ -100,8 +100,8 @@ Written by `Export` as two separate web pages, each a single file that needs not
   under Across and Down. An entry with no clue keeps its number.
 - `Solution (printable)`, as `crossword-solution.html`: the numbered grid with its letters, and no clues.
 
-Both are headed with the `title` of the grid's `theme`, or `Crossword Puzzle` when it has none. The Import tool does
-not read them back.
+Both are headed with the `title` of the grid's `theme`, or `Crossword Puzzle` when it has none; the solution page adds
+`: solution` after it. The Import tool does not read them back.
 
 ![The exported puzzle page opened in Chrome](../images/export-html-page.png)
 
