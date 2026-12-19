@@ -1070,8 +1070,13 @@ paths:
       summary: Suggest theme word placements
       description: |
         Generate placement suggestions for theme words. Each word's suggestions
-        are its best placements on the grid as it is, ranked by symmetry,
-        position and intersections with letters already on the grid.
+        are its best placements on the grid as it is. They are ranked first by
+        what they cost the grid (a parallel entry on the next line, entries left
+        under three letters, running down, parallel entries within three lines),
+        then by symmetry, position and intersections with letters already on the
+        grid. `reasoning` says how many entries under three letters a placement
+        leaves, when it leaves any. The joint plan places as many words as it can,
+        then costs the grid least; a word already on the grid keeps its place.
         The words are listed with the joint plan's members first, in plan
         order, then the rest, so applying each word's first suggestion from
         top to bottom applies the plan before any word it leaves out.

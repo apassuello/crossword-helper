@@ -47,6 +47,6 @@
   <text class="t" x="360" y="178">(2 for COMET here). Undo reverses the placement.</text>
   <text class="t" x="360" y="204">Apply All Best Placements skips a word with no valid</text>
   <text class="t" x="360" y="224">placement, one whose best placement conflicts with</text>
-  <text class="t" x="360" y="244">letters already in the grid, or one already locked</text>
-  <text class="t" x="360" y="264">in its best placement ("already on grid").</text>
+  <text class="t" x="360" y="244">letters already in the grid. One already locked in</text>
+  <text class="t" x="360" y="264">place is listed apart ("Already on the grid").</text>
 </svg>

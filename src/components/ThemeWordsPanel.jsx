@@ -66,7 +66,7 @@ async function shortEntriesFor(grid, blackSquares) {
 
 // novice-readiness spec 0.2.24 §3.8 (#80; TH3 ruled by owner 2026-10-31): true when every cell of
 // `placement` already holds `word`'s letter and is theme-locked. Re-applying it changes nothing, so
-// it is not "its own apply" for Apply All's count; the summary lists it as `WORD (already on grid)`.
+// it is not "its own apply" for Apply All's count; the summary lists it under `Already on the grid`.
 // A matching word that is not locked (typed by hand) still needs the apply that locks it.
 // String cells ('#', '.', a letter) are never locked.
 function isPlacedAndLocked(grid, word, { row, col, direction }) {

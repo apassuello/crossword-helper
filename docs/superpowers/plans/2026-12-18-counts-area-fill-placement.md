@@ -84,8 +84,24 @@ rank last, the penalty for starting at the edge goes, and "Apply All" says what 
 the set's pairs and its centre entry as well (larger), building the part as first approved (the fault stays) and building
 nothing (placing by hand works). It comes before a page that prints the clues, which he ranked after it.
 
-**Build.** A command that takes the grid and the suggested placements and says which the proof refutes, in one call; the suggestion list
-marks them; the key handler's silent refusal on a locked letter gets a message. The suggestion code stays in the backend (issue #18 stays open).
+**First approved, dropped 2026-12-19 ("1A").** A command that says which suggested placements the proof refutes, and a list
+that leaves them out: before the black squares are in, the proof refutes good places too
+([why](../../out-of-scope/theme-placements-left-out-by-the-fill-proof.md)).
+
+**As built, 2026-12-19** (his "1A 2A" at 18:46). The suggestion code stays in the backend (issue #18 stays open).
+
+- A place is ranked by what it costs the grid, worst first: a parallel entry on the very next line, entries left under three
+  letters, running down, how near the parallel entries are within three lines (`ThemePlacer._cost`); then by score. The
+  edge penalty is gone.
+- "Apply All" takes the words' first suggestions, chosen together: as many words as fit, then the least cost. "2A": "leave at
+  least one row or column between parallel entries when they fit".
+- The builder's choices, not ruled: more than one line between when there is room, after the owner's own three entries of 15
+  letters went into the three middle rows the same evening; and across before down. With them the dry run's theme comes out
+  as two mirrored pairs around the centre entry.
+- A word already on the grid keeps its place. Before, it was offered a better one, and "Apply All" would have put it in twice.
+- The message starts "Placed 3 of 5 theme words", then what was skipped and what was left, and is green only when neither.
+- A key on a locked square says that it is locked and how to unlock it.
+- Not carried: the set's pairs and its centre entry. Seven entries on an 11x11 all go in, some of them side by side.
 
 ## Measured 2026-12-18, between 11:21 and 11:30, one run each unless said
 

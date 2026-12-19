@@ -70,17 +70,17 @@ filled.
 
 - [ ] Placement suggestions moved into the CLI, where the project rule puts crossword logic. Today they live in
       the backend.
-  - Open, found in a dry run of one 15x15 on 2026-12-18: on an empty grid most suggestions for words of theme
-    length leave entries under three letters, because the score favours centred positions and does not look at
-    what they leave. The request does not carry the set's pairs or its centre entry. "Apply All Best
-    Placements" reports success even when it skips entries or leaves such short ones.
-- [ ] Placements that are proven unfillable are rejected; a placed entry's partner slot follows; theme
-      entries are protected from edits.
+  - Delivered, after a dry run of one 15x15 on 2026-12-18: places that leave entries under three letters rank
+    last, parallel entries are kept apart where they fit and spread over the grid, theme entries run across
+    unless they only fit down, and "Apply All Best Placements" says how many went in, what it skipped and what
+    it left ([plan](superpowers/plans/2026-12-18-counts-area-fill-placement.md), part C).
+  - Open: the request does not carry the set's pairs or its centre entry.
+- [ ] A placed entry's partner slot follows; theme entries are protected from edits.
   - Delivered: a placed theme letter is locked, and typing, Backspace, Delete and the black-square toggle
-    leave a locked cell as it is.
-  - Open: rejecting placements by the proof; the partner slot. The proof considers entries of three letters or
-    more, so it does not reject a placement for the shorter ones it leaves: in the dry run it refuted none of
-    the suggestions on the empty grid.
+    leave a locked cell as it is and say why.
+  - Open: the partner slot.
+  - Ruled out, 2026-12-19: leaving out placements by the proof
+    ([why](out-of-scope/theme-placements-left-out-by-the-fill-proof.md)).
 - [ ] Forced blocks: the blocks that the ends of theme entries force, with their partners.
   - Delivered: applying a suggested placement writes the black squares at the entry's ends and their
     mirror squares (`apply_checked_placement` in `backend/core/placement_validation.py`).
