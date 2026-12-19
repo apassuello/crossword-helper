@@ -166,6 +166,22 @@ describe('leaving the page with a clue still being typed (spec 5.4)', () => {
     });
   });
 
+  it('does not depend on the order of listeners: Chrome runs them as registered, whatever `capture` says', async () => {
+    const add = window.addEventListener.bind(window);
+    vi.spyOn(window, 'addEventListener').mockImplementation((type, listener, options) =>
+      add(type, listener, type === 'pagehide' ? undefined : options)
+    );
+    const { user } = await boot();
+    await openClues(user);
+    await user.click(clueInputs()[0]);
+    await user.keyboard('Alpha');
+    await leavePage();
+    expect(storage.saveSync).toHaveBeenCalledTimes(1);
+    expect(storage.saveSync.mock.calls[0][0].clues).toEqual({
+      '0,0,across': { text: 'Alpha', answer: Q15 },
+    });
+  });
+
   it('a field with the focus and nothing typed saves nothing', async () => {
     const { user } = await boot();
     await openClues(user);
