@@ -93,37 +93,41 @@ The imported words appear in the Theme tool the next time you open it
 <h2 id="export-a-grid">Export a grid</h2>
 <ol>
 <li>Open the <strong>Export</strong> tool.</li>
-<li>Choose <code>Export Format</code>:
-   - <code>JSON (for reimport)</code> downloads <code>crossword.json</code>: the grid, its numbers, your clues and, when the grid has a theme
-     set, that set, which the Import tool reads back.
-   - <code>Puzzle (printable)</code> downloads <code>crossword-puzzle.html</code>: your title, the empty numbered grid, and your clues under
-     Across and Down.
-   - <code>Solution (printable)</code> downloads <code>crossword-solution.html</code>: the same grid with your letters.
-   - <code>Text (simple)</code> downloads <code>crossword.txt</code>, a plain-text grid with <code>■</code> for black squares.</li>
+<li>Choose <code>Export Format</code>:<ul>
+<li><code>JSON (for reimport)</code> downloads <code>crossword.json</code>: the grid, its numbers, your clues and, when the grid has a theme
+  set, that set, which the Import tool reads back.</li>
+<li><code>Puzzle (printable)</code> downloads <code>crossword-puzzle.html</code>: your title, the empty numbered grid, and your clues under
+  Across and Down.</li>
+<li><code>Solution (printable)</code> downloads <code>crossword-solution.html</code>: the same grid with your letters.</li>
+<li><code>Text (simple)</code> downloads <code>crossword.txt</code>, a plain-text grid with <code>■</code> for black squares.</li>
+</ul>
+</li>
 <li>Click <code>Export</code> to download the file. For JSON and text, <code>Preview</code> shows it in the panel first.</li>
 </ol>
 <figure class="g-figure is-narrow"><a href="../../images/export-panel.png"><img alt="The Export panel with Puzzle (printable) chosen" src="../../images/export-panel.png" width="459" height="870" loading="lazy"></a></figure>
 <p>The files go wherever your browser saves downloads. The JSON export carries your clues and your theme words; the
 text export holds the grid only.</p>
+<p>A JSON export keeps letters and black squares but not which words are theme-locked. If you re-import it, the
+theme words can be overwritten; saving with <code>Save grid</code> keeps the locks (see "Known Limitations" in the
+<a href="https://github.com/apassuello/crossword-helper/blob/main/README.md">README</a>).</p>
 <h2 id="print-the-puzzle">Print the puzzle</h2>
 <ol>
 <li>Export <code>Puzzle (printable)</code>, and <code>Solution (printable)</code> if you want the answers on paper too.</li>
-<li>If a yellow box appears in the panel, it names the entries to look at. The file is downloaded all the same:
-   - <code>No clue:</code> the entry is printed as a number with nothing after it.
-   - <code>Clue written for other letters:</code> the clue is printed as you wrote it, though the entry's letters have changed
-     since.
-   - <code>Not printed, its entry is gone:</code> the clue belongs to an entry that is no longer in the grid.</li>
+<li>If a yellow box appears in the panel, read it: it names the entries to look at. The file is downloaded all the same.</li>
+<li>Open the file in your browser and print it, or choose "Save as PDF" in the print window. The black squares print
+   black with the browser's usual settings.</li>
 </ol>
-<p>The <code>Clues</code> tool is where you fix them: <a href="write-clues.html">Write clues</a>.
-3. Open the file in your browser and print it, or choose "Save as PDF" in the print window. The black squares print
-   black with the browser's usual settings.</p>
+<p>What the yellow box can say:</p>
+<ul>
+<li><code>No clue:</code> the entry is printed as a number with nothing after it.</li>
+<li><code>Clue written for other letters:</code> the clue is printed as you wrote it, though the entry's letters have changed since.</li>
+<li><code>Not printed, its entry is gone:</code> the clue belongs to an entry that is no longer in the grid.</li>
+</ul>
+<p>The <code>Clues</code> tool is where you fix them: <a href="write-clues.html">Write clues</a>.</p>
 <figure class="g-figure"><a href="../../images/export-html-page.png"><img alt="The exported puzzle page opened in Chrome" src="../../images/export-html-page.png" width="734" height="670" loading="lazy"></a><figcaption>crossword-puzzle.html opened in a browser. 5 Across has no clue yet, so only its number is printed.</figcaption></figure>
 <p>The heading is the <code>Title</code> of your theme set (<a href="add-theme-words.html">Add theme words</a>), or "Crossword Puzzle" when it
 is empty. A 15×15 puzzle and its clues fit one A4 page unless the clues are long; on US Letter paper the last few
 clues can fall on a second page, and a 21×21 puzzle takes two.</p>
-<p>A JSON export keeps letters and black squares but not which words are theme-locked. If you re-import it, the
-theme words can be overwritten; saving with <code>Save grid</code> keeps the locks (see "Known Limitations" in the
-<a href="https://github.com/apassuello/crossword-helper/blob/main/README.md">README</a>).</p>
 <h2 id="final-result">Final Result</h2>
 <p>After an import, the grid appears in the editor and the GRID block shows its size. After an export, the file is
 in your browser's downloads folder.</p>
