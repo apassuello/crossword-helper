@@ -16,6 +16,21 @@
     }
   }
 
+  // Printed all the same: the entries whose clue is missing or outdated.
+  .export-warnings {
+    padding: 1rem;
+    background: #fff8e6;
+    border: 2px solid #f0d58c;
+    border-radius: 8px;
+    color: #6b4e00;
+    margin-bottom: 1.5rem;
+
+    ul {
+      margin: 0.25rem 0 0;
+      padding-left: 1.25rem;
+    }
+  }
+
   h2 {
     margin-bottom: 1.5rem;
     color: #667eea;

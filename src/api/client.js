@@ -148,8 +148,9 @@ export const api = {
 
   // Decision 6 (milestone-1 spec, section 3): `theme` is sent when the document has a set; `clean()`
   // drops an `undefined`, so no key goes out otherwise.
-  exportGrid({ size, grid, clues, theme }) {
-    return post('/api/grid/export', clean({ size, grid, clues, theme }));
+  // `format` 'html' asks for a printable page, with `solution` picking which.
+  exportGrid({ size, grid, clues, theme, format, solution }) {
+    return post('/api/grid/export', clean({ size, grid, clues, theme, format, solution }));
   },
 
   validateGrid({ grid, gridSize }) {
