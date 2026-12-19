@@ -115,7 +115,8 @@ breaks these rules, or whose key lies outside the grid, stops the import. See <a
 and <code>entries</code> is the list of them.</p>
 <pre><code class="language-json">&quot;theme&quot;: {&quot;entries&quot;: [{&quot;text&quot;: &quot;TINAFEY&quot;}, {&quot;text&quot;: &quot;AMYPOEHLER&quot;}]}
 </code></pre>
-<p>Four more keys may be present, and the CLI's <code>theme report</code> reads them. On an entry, <code>centre</code>, <code>revealer</code> and
+<p>Four more keys may be present. The CLI's <code>theme report</code> reads them, and the printable pages take their heading from
+<code>title</code>. On an entry, <code>centre</code>, <code>revealer</code> and
 <code>aside</code> are each <code>true</code> or <code>false</code>: <code>centre</code> marks the entry meant for the centre of the grid, where it needs no
 partner (at most one entry may hold <code>true</code>), <code>revealer</code> marks a revealer (any number may), and <code>aside</code> sets the
 entry aside: the report gives it the status <code>aside</code>, counts it for no pair, and does not take it as the earlier

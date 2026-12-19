@@ -52,7 +52,8 @@ and `entries` is the list of them.
 "theme": {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
 ```
 
-Four more keys may be present, and the CLI's `theme report` reads them. On an entry, `centre`, `revealer` and
+Four more keys may be present. The CLI's `theme report` reads them, and the printable pages take their heading from
+`title`. On an entry, `centre`, `revealer` and
 `aside` are each `true` or `false`: `centre` marks the entry meant for the centre of the grid, where it needs no
 partner (at most one entry may hold `true`), `revealer` marks a revealer (any number may), and `aside` sets the
 entry aside: the report gives it the status `aside`, counts it for no pair, and does not take it as the earlier
