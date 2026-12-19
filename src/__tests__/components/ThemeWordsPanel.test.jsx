@@ -694,6 +694,14 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
   // The summary toasts Apply All pushed (it addresses them with { id: 'apply-all' }).
   const summariesNow = (fn) =>
     fn.mock.calls.filter((c) => c[1] && c[1].id === 'apply-all').map((c) => c[0]);
+  // A run that left something undone reports in a notice of its own, never in the green toast.
+  const noticesNow = () => toast.mock.calls.filter((c) => c[1] && c[1].id === 'apply-all-notice').map((c) => c[0]);
+  const notices = async () => {
+    await waitFor(() => expect(noticesNow().length).toBeGreaterThan(0));
+    expect(summariesNow(toast.success)).toEqual([]);
+    expect(toast.dismiss).toHaveBeenCalledWith('apply-all'); // the loading toast gives way to it
+    return noticesNow();
+  };
   const summaries = async (fn) => {
     await waitFor(() => expect(summariesNow(fn).length).toBeGreaterThan(0));
     return summariesNow(fn);
@@ -721,10 +729,10 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     });
     await showList(['ALPHA', 'BETA', 'GAMMA', 'DELTA']);
     await clickApplyAll();
-    expect(await summaries(toast.success)).toEqual([
-      'Applied 1 theme words successfully! Skipped: ' +
+    expect(await notices()).toEqual([
+      'Placed 1 of 4 theme words. Skipped: ' +
         'ALPHA (skipped due to conflicts: ALPHA at (0,0) overlaps R); ' +
-        'BETA (boom); GAMMA (Could not reach the server)',
+        'BETA (boom); GAMMA (Could not reach the server).',
     ]);
     expect(requested).toEqual(['ALPHA', 'BETA', 'GAMMA', 'DELTA']);
   });
@@ -735,8 +743,8 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     });
     await showList(['ALPHA', 'BETA']);
     await clickApplyAll();
-    expect(await summaries(toast.success)).toEqual([
-      'Applied 1 theme words successfully! Skipped: ALPHA (skipped due to conflicts: a (+1 more))',
+    expect(await notices()).toEqual([
+      'Placed 1 of 2 theme words. Skipped: ALPHA (skipped due to conflicts: a (+1 more)).',
     ]);
   });
 
@@ -750,9 +758,9 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     await showList(['ALPHA', 'BETA', 'GAMMA', 'DELTA']);
     await clickApplyAll();
     expect(await summaries(toast.error)).toEqual([
-      'Could not apply any theme words Skipped: ' +
+      'Placed 0 of 4 theme words. Skipped: ' +
         'ALPHA (skipped due to conflicts: ALPHA at (0,0) overlaps R); ' +
-        'BETA (boom); GAMMA (Could not reach the server); DELTA (Failed to apply placement)',
+        'BETA (boom); GAMMA (Could not reach the server); DELTA (Failed to apply placement).',
     ]);
     expect(summariesNow(toast.success)).toEqual([]);
   });
@@ -766,9 +774,9 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
       ],
     });
     await clickApplyAll();
-    expect(await summaries(toast.success)).toEqual([
-      'Applied 1 theme words successfully! Skipped: ' +
-        'ONE (no valid placement); TWO (skipped due to conflicts: WARNING: crosses R)',
+    expect(await notices()).toEqual([
+      'Placed 1 of 3 theme words. Skipped: ' +
+        'ONE (no valid placement); TWO (skipped due to conflicts: WARNING: crosses R).',
     ]);
     expect(requested).toEqual(['THREE']);
   });
@@ -809,7 +817,7 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     });
     expect(applySpy).toHaveBeenCalledTimes(2);
     // Fake timers are on here, so read the toast calls directly instead of polling.
-    expect(summariesNow(toast.success)).toEqual(['Applied 1 theme words successfully!']);
+    expect(summariesNow(toast.success)).toEqual(['Placed 1 of 1 theme word.']);
   });
 
   // spec 0.2.24 §3.8 (#80): the server re-suggests a placed word at its own cells; listFor puts
@@ -827,7 +835,7 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     await showList(['BETA', 'ALPHA'], undefined, { initial: withWord('BETA', { locked: true }) });
     await clickApplyAll();
     expect(await summaries(toast.success)).toEqual([
-      'Applied 1 theme words successfully! Skipped: BETA (already on grid)',
+      'Placed 1 of 1 theme word. Already on the grid: BETA.',
     ]);
     expect(requested).toEqual(['ALPHA']);
   });
@@ -836,17 +844,16 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     answerApply({});
     await showList(['BETA', 'ALPHA'], undefined, { initial: withWord('BETA', { locked: false }) });
     await clickApplyAll();
-    expect(await summaries(toast.success)).toEqual(['Applied 2 theme words successfully!']);
+    expect(await summaries(toast.success)).toEqual(['Placed 2 of 2 theme words.']);
     expect(requested).toEqual(['BETA', 'ALPHA']);
   });
 
-  it('only every word already on the grid: the summary lists each, and nothing is sent', async () => {
+  it('every word already on the grid: it says so, as neither a success nor an error, and sends nothing', async () => {
     answerApply({});
     await showList(['BETA'], undefined, { initial: withWord('BETA', { locked: true }) });
     await clickApplyAll();
-    expect(await summaries(toast.error)).toEqual([
-      'Could not apply any theme words Skipped: BETA (already on grid)',
-    ]);
+    expect(await notices()).toEqual(['Every theme word is already on the grid.']);
+    expect(summariesNow(toast.error)).toEqual([]);
     expect(requested).toEqual([]);
   });
 
@@ -856,7 +863,7 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     await showList(['ALPHA', 'BETA'], undefined, { blacks: 2 });
     await clickApplyAll();
     expect(await summaries(toast.success)).toEqual([
-      'Applied 2 theme words successfully (added 4 black squares)!',
+      'Placed 2 of 2 theme words (added 4 black squares).',
     ]);
   });
 
@@ -890,8 +897,8 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     await waitFor(() => expect(bodies).toHaveLength(1));
     await act(async () => {}); // Host's write of the kept grid renders, as App's does before a reply
     await act(async () => release());
-    expect(await summaries(toast.success)).toEqual([
-      'Applied 2 theme words successfully! Left 2 entries shorter than 3 letters at (8, 4), (1, 14)-(1, 15): black them out before filling.',
+    expect(await notices()).toEqual([
+      'Placed 2 of 2 theme words. Left 2 entries shorter than 3 letters at (8, 4), (1, 14)-(1, 15): black them out before filling.',
     ]);
     expect(bodies).toHaveLength(1);
     expect(bodies[0].black_squares).toEqual([[1, 5], [2, 5]]);
@@ -922,10 +929,38 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     edited[4][3] = { ...edited[4][3], isBlack: true };
     rerender(ui(edited));
     await act(async () => failBeta(new Error('network down')));
-    await summaries(toast.success);
+    await notices();
     expect(check).toHaveBeenCalledTimes(1);
     expect(check.mock.calls[0][0].grid[4][3].isBlack).toBe(true);
     expect(check.mock.calls[0][0].blackSquares).toEqual([[3, 3]]);
+  });
+
+  it('a skipped word and short entries: what was skipped is told before what was left', async () => {
+    server.use(
+      http.post('/api/theme/apply-placement', async ({ request }) => {
+        const { placement } = await request.json();
+        if (placement.word === 'BETA') return HttpResponse.json(CONFLICT_400.body, { status: 400 });
+        return HttpResponse.json({ grid: gridWith(1), added_black_squares: [[1, 5]] });
+      })
+    );
+    shortEntriesRoute([[[7, 3]]]);
+    await showList(['ALPHA', 'BETA'], undefined, { blacks: 1 });
+    await clickApplyAll();
+    expect(await notices()).toEqual([
+      'Placed 1 of 2 theme words (added 1 black square). ' +
+        'Skipped: BETA (skipped due to conflicts: ALPHA at (0,0) overlaps R). ' +
+        'Left 1 entry shorter than 3 letters at (8, 4): black it out before filling.',
+    ]);
+  });
+
+  it('the next run takes down the notice of the one before', async () => {
+    answerApply({});
+    await showList(['BETA'], undefined, { initial: withWord('BETA', { locked: true }) }); // a run that leaves the grid as it is
+    await clickApplyAll();
+    await notices();
+    toast.dismiss.mockClear();
+    await clickApplyAll();
+    expect(toast.dismiss.mock.calls[0]).toEqual(['apply-all-notice']);
   });
 
   it('no word applied: no short-entries check', async () => {
@@ -1117,7 +1152,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     });
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        'Applied 1 theme words successfully! Skipped: BETA (already on grid)',
+        'Placed 1 of 1 theme word. Already on the grid: BETA.',
         { id: 'apply-all' }
       )
     );
@@ -1141,7 +1176,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     });
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
-        'Applied 1 theme words successfully! Skipped: BETA (already on grid)',
+        'Placed 1 of 1 theme word. Already on the grid: BETA.',
         { id: 'apply-all' }
       )
     );
@@ -1452,6 +1487,7 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     return { check, answer: (v) => act(async () => answer(v)) };
   };
   const summary = () => toast.success.mock.calls.filter((c) => c[1] && c[1].id === 'apply-all');
+  const notice = () => toast.mock.calls.filter((c) => c[1] && c[1].id === 'apply-all-notice');
 
   it('the batch closes before the short-entries check, once', async () => {
     const { events, onBatchEnd } = await setup(() => APPLIED);
@@ -1462,8 +1498,8 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     expect(events.slice(-2)).toEqual(['end', 'check']);
     expect(summary()).toHaveLength(0);
     await answer({ short_entries: [[[7, 3]]] });
-    await waitFor(() => expect(summary()).toHaveLength(1));
-    expect(summary()[0][0]).toContain('Left 1 entry shorter than 3 letters at (8, 4)');
+    await waitFor(() => expect(notice()).toHaveLength(1));
+    expect(notice()[0][0]).toContain('Left 1 entry shorter than 3 letters at (8, 4)');
     expect(onBatchEnd).toHaveBeenCalledTimes(1);
   });
 
@@ -1476,6 +1512,7 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     expect(toast.dismiss.mock.calls.filter((c) => c[0] === 'apply-all')).toHaveLength(1);
     await answer({ short_entries: [[[7, 3]]] });
     expect(summary()).toHaveLength(0);
+    expect(notice()).toHaveLength(0);
   });
 
   it('a document switch during the check drops the warning from the summary', async () => {
@@ -1486,7 +1523,7 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     switchDoc('doc-2');
     await answer({ short_entries: [[[7, 3]]] });
     await waitFor(() => expect(summary()).toHaveLength(1));
-    expect(summary()[0][0]).toBe('Applied 3 theme words successfully!');
+    expect(summary()[0][0]).toBe('Placed 3 of 3 theme words.');
   });
 
   it('single Apply: a document switch during the check drops the warning', async () => {
@@ -1515,7 +1552,7 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     editGrid(blackedAt(7, 3)); // the user blacks the square the warning would name
     await answer({ short_entries: [[[7, 3]]] });
     await waitFor(() => expect(summary()).toHaveLength(1));
-    expect(summary()[0][0]).toBe('Applied 3 theme words successfully!');
+    expect(summary()[0][0]).toBe('Placed 3 of 3 theme words.');
   });
 
   it('single Apply: an edit to the grid during the check drops the warning', async () => {
@@ -2335,7 +2372,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     decision33Controls().forEach((c) => expect(c).toBeDisabled());
     gate.resolve();
     await until(() =>
-      expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/^Applied 2 theme words/), {
+      expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/^Placed 2 of 2 theme words/), {
         id: 'apply-all',
       })
     );
