@@ -77,7 +77,7 @@ def _problem(data):
         command = COMMANDS.get(data["command"]) if isinstance(data["command"], str) else None
         if command is None:
             return f"'command' names no command: {data['command']!r}"
-    if command and command["needs"] == "set":
+    if command and command["needs"] != "text":
         if message is not None and not isinstance(message, str):
             return "'message' must be a text"
     elif not isinstance(message, str) or not message.strip():
@@ -90,6 +90,9 @@ def _problem(data):
         return "'theme' must be an object"
     if not isinstance(data.get("grid"), list):
         return "'grid' must be an array of rows"
+    if command and command["needs"] == "grid":
+        if all(cell in (".", "") for row in data["grid"] if isinstance(row, list) for cell in row):
+            return f"{command['label']} needs a letter or a black square in the grid"
     if command and command["needs"] == "set":
         entries = data["theme"].get("entries")
         if not isinstance(entries, list) or all(isinstance(entry, dict) and entry.get("aside") is True for entry in entries):

@@ -60,6 +60,10 @@ def test_only_json_is_read(client):
         {"command": "prune", "theme": {"entries": "none"}},
         {"command": "prune", "theme": {"entries": 7}},
         {"command": "prune", "theme": {"entries": True}},
+        {"command": "placing-theme"},
+        {"command": "black-squares", "message": 7, "grid": [["A"]]},
+        {"command": "black-squares", "grid": [[".", ""], [".", "."]]},
+        {"command": "black-squares", "grid": [None, 7]},
         {"size": None},
         {"size": "15"},
         {"size": True},
@@ -90,6 +94,8 @@ def test_a_field_left_out(client, field):
         ({"command": "expand", "message": ""}, "Expand"),
         ({"command": "repair", "message": ""}, "Repair"),
         ({"command": "check", "theme": {"entries": [{"text": "Solar Eclipse", "aside": True}]}}, "Check"),
+        ({"command": "placing-theme", "message": ""}, "Place theme"),
+        ({"command": "black-squares"}, "Black squares"),
     ],
 )
 def test_a_refused_command_is_named(client, change, word):

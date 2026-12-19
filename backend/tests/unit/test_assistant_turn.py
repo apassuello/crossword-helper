@@ -24,6 +24,7 @@ URL = "/api/assistant/turns"
 THEME = {"entries": [{"text": "Solar Eclipse"}]}
 GRID = [["."] * 15 for _ in range(14)] + [list("ZYXWVUTSRQPONML")]
 BODY = {"message": "What pairs with this?", "size": 15, "theme": THEME, "grid": GRID}
+COMMAND_IDS = ["expand", "repair", "check", "prune", "placing-theme", "black-squares"]
 KEY = "sk-test-81d0-not-a-real-key"
 
 REAL_OPEN_CLIENT = loop.open_client
@@ -126,7 +127,7 @@ def _asked(stand_in):
     return texts
 
 
-@pytest.mark.parametrize("command", ["expand", "repair", "check", "prune"])
+@pytest.mark.parametrize("command", COMMAND_IDS)
 def test_a_command_puts_its_text_before_the_message(client, model, command):
     """Section 4.6: the backend holds the command's text, and each sends the model to the note of its name."""
     stand_in = model(lambda body: reply("Hi"))
@@ -141,11 +142,11 @@ def test_a_command_puts_its_text_before_the_message(client, model, command):
 
 def test_the_commands_do_not_share_a_text(client, model):
     texts = set()
-    for command in ["expand", "repair", "check", "prune"]:
+    for command in COMMAND_IDS:
         stand_in = model(lambda body: reply("Hi"))
         _events(client.post(URL, json={**BODY, "command": command, "message": "rivers"}))
         texts.add(_asked(stand_in)[0])
-    assert len(texts) == 4
+    assert len(texts) == len(COMMAND_IDS)
 
 
 @pytest.mark.parametrize("message", [{}, {"message": ""}, {"message": "  "}])
@@ -156,6 +157,14 @@ def test_a_command_that_needs_only_the_set_goes_without_a_message(client, model,
 
     (text,) = _asked(stand_in)
     assert "note check" in text
+
+
+@pytest.mark.parametrize("cell", ["#", "A"])
+def test_black_squares_goes_with_neither_message_nor_set_once_the_grid_is_begun(client, model, cell):
+    stand_in = model(lambda body: reply("Hi"))
+    body = {"command": "black-squares", "size": 2, "theme": {"entries": []}, "grid": [[".", "."], [".", cell]]}
+    _events(client.post(URL, json=body))
+    assert "note black-squares" in stand_in.requests[0]["messages"][0]["content"][0]["text"]
 
 
 def test_the_next_turn_sends_the_conversation_back_unchanged(client, model):
