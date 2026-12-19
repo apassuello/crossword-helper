@@ -14,8 +14,8 @@ grid impossible to finish.
 
 ### 1. Choose the word lists
 
-The list uses the word lists ticked in the Autofill tool's Word Lists section, the shipped
-`Comprehensive Dictionary` by default. To use your own, see
+The list uses the ticked word lists, the shipped `Comprehensive Dictionary` by default. The ticks are lower in the
+same panel, under `Pattern Search`, and are the same ones as in Autofill. To use your own, see
 [Use your own word lists](use-your-own-word-lists.md). A list with scores of its own gives a better order: the
 shipped one has none, and the app guesses them from how common the letters are.
 
@@ -33,13 +33,14 @@ this one, the one left with the fewest words would still have 12. The order is b
 the grid is not listed.
 
 While the line reads `Checking which words would block the grid…`, the app tries the words in the grid one by
-one. Those after which the grid could no longer be filled then leave the list, and the line says how many:
+one. Until that is done they are greyed out and cannot be clicked, about four seconds at most on an open grid. Those
+after which the grid could no longer be filled then leave the list, and the line says how many:
 
 `6 words left out: they would block the grid.`
 
 A word that stays is one no dead end was found for. It is not a promise that the grid can be finished with it.
 
-Forty words are shown. `Show more` adds the next ones.
+Forty words are shown. `Show more` adds the next ones, greyed out until they are checked in turn.
 
 ### 4. Put a word in
 
@@ -57,7 +58,7 @@ The entry holds the word, and the line reads `This entry is full. Clear it to se
   selected, the line reads `No word can fit 23 Across any more.`
 - `Every word that fits would block the grid.` means the same for this entry: change a word that crosses it.
 - `Not every word below was checked.` appears when the trials took more than about four seconds, or the
-  request for them failed. Words of the list fit the entry but were not tried.
+  request for them failed. Words of the list fit the entry but were not tried. They can be clicked.
 - The first list after ticking a large word list is slower, because the word list is prepared and saved.
 
 ## Next Steps

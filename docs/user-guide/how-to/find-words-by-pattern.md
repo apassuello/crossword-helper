@@ -22,7 +22,9 @@ shorter one shows `Pattern must be at least 3 characters`. Lowercase is accepted
 
 ### 2. Choose which word lists to search
 
-Under `Search in wordlists:`, tick the lists to use. `Comprehensive Dictionary` is ticked by default. With nothing
+Under `Search in wordlists (the same ticks as in Autofill):`, tick the lists to use. `Comprehensive Dictionary` is
+ticked by default. The app has one set of ticks: what you change here also changes which lists Autofill, the fill
+check, `Verify words` and `Clean grid` use, and it is remembered when you reload the page. With nothing
 ticked, the app shows `Select at least one word list` and the `Search` button is disabled. To add your own
 list, see [Use your own word lists](use-your-own-word-lists.md).
 

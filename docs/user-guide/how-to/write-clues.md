@@ -34,8 +34,9 @@ A clue is committed, and so saved into the document, when you:
 
 - leave the field (click elsewhere, or press `Tab`),
 - press `Enter`, which commits and moves to the next row's field (after the last Across row comes the first
-  Down row), or
-- switch to another tool.
+  Down row),
+- switch to another tool, or
+- reload or leave the page.
 
 Press `Escape` instead to throw the draft away and keep the committed text.
 
@@ -46,7 +47,7 @@ What a commit does:
 | The same text as before | Nothing. No undo step is added |
 | New or changed text | The clue is stored with the entry's letters at that moment. Spaces at either end are dropped |
 | An empty field | The clue is removed |
-| More than 200 characters | Refused: `At most 200 characters.` shows under the field, the field keeps your text, and focus stays on the row. Shorten it and commit again |
+| More than 200 characters | Refused: `At most 200 characters.` shows under the field, the field keeps your text, and focus stays on the row. Shorten it and commit again: reloading the page now would lose it |
 
 ### 3. Save and undo
 

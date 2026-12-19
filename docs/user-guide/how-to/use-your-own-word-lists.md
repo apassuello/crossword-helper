@@ -35,7 +35,8 @@ skipped and why, so you can fix the file before you confirm.
 3. Type a name in `Wordlist Name:` and choose the file with `Select File:`.
 4. Click `Upload`. Nothing is stored yet: the app shows a `Preview` with the number of valid words, the
    number skipped with the reason for each kind, and the first words with their scores.
-5. Click `Confirm` to store the list, or `Cancel` to throw the preview away.
+5. Click `Confirm` to store the list, or `Cancel` to throw the preview away. A stored list is ticked for you, and
+   the panel says so. Lists that were ticked stay ticked.
 
 ![The upload preview: 3 valid words, 1 skipped as not letters only, with Confirm and Cancel](../images/lists-upload-preview.png)
 
@@ -50,11 +51,15 @@ for this page.*
 
 ### 3. Use it
 
-- **Autofill:** tick it under **Custom** in the Word Lists section. A ticked custom list shows a
-  `Priority theme list` choice; select it and the fill prefers words from that list
-  ([Autofill a grid](autofill-a-grid.md)). Note that `Verify words` and `Clean grid` use the lists ticked here
-  (the `Comprehensive Dictionary` by default, and when none is ticked), so ticking your list makes its words count as
-  valid ([Check and clean a grid](check-and-clean-a-grid.md)).
+Your list is ticked as soon as it is stored. The app has one set of ticks, which you can change in two places: in
+**Search**, and in **Autofill** under Word Lists, where yours is under **Custom**. Both always show the same.
+
+- **To use only your list:** untick `Comprehensive Dictionary`.
+- **To make a fill prefer it:** in Autofill, a ticked custom list shows a `Priority theme list` choice; select it
+  ([Autofill a grid](autofill-a-grid.md)).
+- **What else follows the ticks:** `Verify words` and `Clean grid` use them too (the `Comprehensive Dictionary` when
+  none is ticked), so the words of a ticked list count as valid
+  ([Check and clean a grid](check-and-clean-a-grid.md)).
 
 ### 4. Change or remove a custom list
 

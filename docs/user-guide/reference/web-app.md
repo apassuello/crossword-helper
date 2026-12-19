@@ -13,7 +13,7 @@ What each control in the web app is called, what it does, and its default. For i
 |---|---|
 | Status label | `online` when the backend is healthy, `degraded` when the backend reports itself unhealthy, `offline` when it cannot be reached |
 | `Undo`, `Redo` | Step back and forward through your edits. Disabled when there is nothing to undo or redo, while autofill runs, or while `Apply All Best Placements` runs |
-| `Verify words` | Checks every slot against the shipped `Comprehensive Dictionary` list only (not your own lists) and flags entries that are not in it. Disabled when `offline` or while autofill runs |
+| `Verify words` | Checks every slot against the ticked word lists (the shipped `Comprehensive Dictionary` when none is ticked) and flags entries that are in none of them. Disabled when `offline` or while autofill runs |
 | `Clean grid` | Clears the squares `Verify words` marks red, except theme-locked ones, after asking `Clean will remove N letters`. Disabled when `offline` or while autofill runs |
 | `Save grid` | Opens the `Name this grid` prompt (`Save`, `Cancel`) and saves the grid in the browser |
 | Saved label | `unsaved changes`, `saving…`, then `saved locally · just now` and later `saved locally · Nm ago`; `offline — will retry` if a save fails. Autosave runs about 30 seconds after you start editing |
@@ -65,16 +65,16 @@ the grid as it is now.
 
 ## Search tool
 
-The panel has two parts. The first lists the words that fit the selected entry, from the word lists ticked in
-Autofill's Word Lists, words of any score. How to use it:
+The panel has two parts, and both use the same ticked word lists. The first lists the words that fit the selected
+entry, words of any score. How to use it:
 [Pick a word for an entry](../how-to/pick-a-word-for-an-entry.md).
 
 | What it shows | When |
 |---|---|
 | `Words for 23 Across` and up to 40 words, each with its score and `leaves N` (the fewest words any crossing entry would still have; nothing when every crossing entry is finished) | An entry with an empty square is selected. Clicking a word writes it into the entry |
-| `Checking which words would block the grid…` | The words are shown, and are being tried one by one |
+| `Checking which words would block the grid…` | The words are shown, and are being tried one by one. Those not yet tried are greyed out and cannot be clicked |
 | `N words left out: they would block the grid.` | Words were taken off the list, since no fill could follow them |
-| `Not every word below was checked.` | The trials ran out of time, or could not be run |
+| `Not every word below was checked.` | The trials ran out of time, or could not be run. The words can be clicked |
 | `Every word that fits would block the grid.` | No word is left |
 | `Show more` | There are further words |
 | `Free 23 Across first.`, or `No word can fit 23 Across any more.` when that is the selected entry | The grid can no longer be filled as it stands |
@@ -84,12 +84,12 @@ Autofill's Word Lists, words of any score. How to use it:
 
 While autofill runs, the list stays as it was and its words cannot be clicked.
 
-The second part, `Pattern Search`, searches by a pattern you type, with list ticks of its own:
+The second part, `Pattern Search`, searches by a pattern you type:
 
 | Control | Default | Notes |
 |---|---|---|
 | Pattern field | empty | Placeholder `Enter pattern (e.g., ?I?A)`; at least 3 characters; `?` is an unknown letter; lowercase is accepted |
-| `Search in wordlists:` | `Comprehensive Dictionary` ticked | At least one must be ticked or `Search` is disabled |
+| `Search in wordlists (the same ticks as in Autofill):` | `Comprehensive Dictionary` ticked | One set of ticks for the whole app, remembered across a reload. At least one must be ticked or `Search` is disabled |
 | `Algorithm` | `Regex (Classic)` | Or `Trie (Fast)` |
 | `Sort by` | `Score` | Or `Alphabetical`, `Length`; applied when you click `Search` |
 | `Min Score` | 0 | Filters the results; applied when you click `Search` |
@@ -105,7 +105,7 @@ The second part, `Pattern Search`, searches by a pattern you type, with list tic
 | `Adaptive mode` | off | Adds a `Max adaptations` slider (1 to 5, default 3) |
 | `Partial fill` | off | |
 | `Cleanup invalid words` | off | |
-| Word Lists | `Comprehensive Dictionary` ticked on a first visit; after that the ticks are remembered across a reload | **Built-in** lists, and **Custom** lists, each of which can be made the `Priority theme list` when ticked |
+| Word Lists | `Comprehensive Dictionary` ticked on a first visit; after that the ticks are remembered across a reload. The same ticks as in Search | **Built-in** lists, and **Custom** lists, each of which can be made the `Priority theme list` when ticked |
 
 Buttons: `Start Autofill` (disabled with no list ticked or nothing to fill; shown only while no result is open, so
 click `Reset` after a result), `Pause` (during a run; greyed out for an adaptive-mode run and while a cancel is
@@ -144,7 +144,7 @@ How to use it: [Write clues](../how-to/write-clues.md).
 | Heading line | `Clues`, then `N across · N down` (the number of entries), with ` · N stale` and ` · N orphaned` added when those counts are not zero |
 | `Across · N`, `Down · N` | One row per entry of two or more squares, in reading order of its first square. An empty group says `No across words yet.` or `No down words yet.` |
 | Number button | Selects the entry in the grid and focuses the row's field. Still works while autofill runs |
-| Field (`Write a clue…`) | Commits on leaving the field, on `Enter` (which moves to the next row) and when you switch tool; `Escape` restores the committed text. Empty removes the clue; over 200 characters shows `At most 200 characters.` and commits nothing |
+| Field (`Write a clue…`) | Commits on leaving the field, on `Enter` (which moves to the next row), when you switch tool and when you reload or leave the page; `Escape` restores the committed text. Empty removes the clue; over 200 characters shows `At most 200 characters.` and commits nothing |
 | `Written for …` and `Keep` | Shown on a stale clue: the letters it was written for (`·` is an empty square) and a button that records the entry's current letters |
 | `Orphaned · N`, `Delete` | Clues whose entry no longer exists, with the line `These entries no longer exist. Copy a clue into an entry, or delete it.`; `Delete` removes one |
 
@@ -177,7 +177,7 @@ except `Find placements` and `×`. While `Apply All Best Placements` runs, it is
 
 | Control | What it does |
 |---|---|
-| `Upload Wordlist` (`Cancel Upload`) | Opens the upload form: `Wordlist Name:`, `Select File:`, `Upload` (shows a `Preview`), then `Confirm` or `Cancel` |
+| `Upload Wordlist` (`Cancel Upload`) | Opens the upload form: `Wordlist Name:`, `Select File:`, `Upload` (shows a `Preview`), then `Confirm` or `Cancel`. A confirmed list is ticked, and a line says so |
 | `Categories`, list names | Browse the shipped and custom lists |
 | `Show Stats`, `Add Words`, delete | For a custom list: statistics; `Add Words` opens a box (`Enter words (one per line)`) that you submit with `Add Words to List`; delete asks with a browser dialog (`Delete wordlist "custom/<name>"? This cannot be undone.`). Shipped lists are read-only |
 
