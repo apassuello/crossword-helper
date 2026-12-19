@@ -21,6 +21,10 @@
  *   'list'     `words`, `leftOut`; `checking` until the second answer is in; `timedOut` when words
  *              shown were not tried, for want of time or because the second question failed
  *   'failed'   `message` says why
+ *
+ * Each word carries `checked`: false from the first answer until the second one to its page. It turns
+ * true when that answer fails or runs out of time too, because no other is coming. `checking` is not
+ * the same: it is also true while a next page is asked for, over words that are already checked.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -69,8 +73,8 @@ export function useRankedWords({ grid, gridSize, wordlists, selectedCell, paused
     const token = tokenRef.current;
     const current = () => token === tokenRef.current;
     const show = (pages, checking) => setAnswer({ sig: asked.sig, status: 'list', pages, checking });
-    const page = (resp) => ({
-      words: resp.words,
+    const page = (resp, checked) => ({
+      words: resp.words.map((w) => ({ ...w, checked })),
       next: resp.next ?? null,
       leftOut: resp.left_out || 0,
       timedOut: Boolean(resp.timed_out),
@@ -84,15 +88,15 @@ export function useRankedWords({ grid, gridSize, wordlists, selectedCell, paused
           setAnswer({ sig: asked.sig, status: 'dead', deadEntry: resp.dead_entry });
           return;
         }
-        const first = [...before, page(resp)];
+        const first = [...before, page(resp, false)];
         show(first, true);
         api.rankWords({ ...asked.payload, offset, dropBlocking: true }).then(
           (checked) => {
-            if (current()) show([...before, page(checked)], false);
+            if (current()) show([...before, page(checked, true)], false);
           },
           () => {
             // The list stays, and says that it was not checked.
-            if (current()) show([...before, { ...page(resp), timedOut: true }], false);
+            if (current()) show([...before, { ...page(resp, true), timedOut: true }], false);
           }
         );
       },

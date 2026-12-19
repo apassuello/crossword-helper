@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
@@ -61,6 +61,34 @@ describe('the ranked word list in the App', () => {
     const asked = api.checkFill.mock.calls;
     await waitFor(() => expect(asked[asked.length - 1][0].grid[1].join('')).toBe(WORD), { timeout: 3000 });
     expect(container.querySelector('.xw-grid-focus')).toBeInTheDocument();
+  });
+
+  it('a word not checked yet cannot be clicked, and the click leaves the focus in the grid', async () => {
+    const answer = {
+      success: true, refuted: false, dead_entry: null, total: 1, next: null, left_out: 0, timed_out: false,
+      words: [{ word: WORD, score: 90, room: 12 }],
+    };
+    let finishCheck;
+    rankSpy.mockImplementation((q) =>
+      q.dropBlocking ? new Promise((resolve) => { finishCheck = () => resolve(answer); }) : Promise.resolve(answer));
+    const { user, panel, container } = await openSearchAt(15 + 6);
+    await user.click(cells(container)[15 + 6]);
+    const gridFocus = document.activeElement;
+    expect(container.querySelector('.xw-grid-focus')).toContainElement(gridFocus);
+
+    const row = await within(panel).findByRole('button', { name: new RegExp(WORD) });
+    await waitFor(() => expect(panel).toHaveTextContent('Checking which words would block the grid…'));
+    expect(row).toHaveAttribute('aria-disabled', 'true');
+    expect(row).not.toBeDisabled(); // a click on a disabled button would move the focus out of the grid
+    await user.click(row);
+    expect(panel).not.toHaveTextContent('This entry is full.');
+    expect(document.activeElement).toBe(gridFocus);
+
+    await act(async () => finishCheck());
+    const checked = within(panel).getByRole('button', { name: new RegExp(WORD) });
+    expect(checked).not.toHaveAttribute('aria-disabled');
+    await user.click(checked);
+    await waitFor(() => expect(panel).toHaveTextContent('This entry is full. Clear it to see words.'));
   });
 
   it('asks nothing while another tool is open', async () => {

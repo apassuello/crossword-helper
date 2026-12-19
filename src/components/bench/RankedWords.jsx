@@ -38,15 +38,18 @@ export default function RankedWords({ grid, gridSize, wordlists, selectedCell, e
       </p>
       {words.length > 0 && (
         <ul className="xw-ranked-list">
-          {words.map(({ word, score, room }) => (
+          {words.map(({ word, score, room, checked }) => (
             <li key={word}>
               <button
                 type="button"
                 className="xw-ranked-word"
-                disabled={editingPaused}
+                // Not `disabled`: a click on a disabled button takes the focus out of the grid.
+                aria-disabled={editingPaused || !checked ? 'true' : undefined}
                 // Keeps the focus in the grid, so typing goes on after the click.
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => onSelectWord(word, entry)}
+                onClick={() => {
+                  if (!editingPaused && checked) onSelectWord(word, entry);
+                }}
               >
                 <span className="xw-ranked-text">{word}</span>
                 <span className="xw-ranked-score" title="The word's score in its list">{score}</span>

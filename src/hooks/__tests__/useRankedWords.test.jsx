@@ -31,6 +31,7 @@ const props = (overrides = {}) => ({
 const wait = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
 const start = (overrides) => renderHook((p) => useRankedWords(p), { initialProps: props(overrides) });
 const shown = (result) => result.current.words.map((w) => w.word);
+const checkedOf = (result) => result.current.words.map((w) => [w.word, w.checked]);
 
 /** rankWords answering `plain`, and `checked` for the second step. */
 const answering = (plain, checked) =>
@@ -78,6 +79,46 @@ describe('useRankedWords', () => {
     await wait(RANK_WAIT_MS);
     expect(result.current).toMatchObject({ status: 'list', checking: false, leftOut: 0, timedOut: true });
     expect(shown(result)).toEqual(['CAT']);
+  });
+
+  it('a word counts as checked only once the second answer is in', async () => {
+    const second = deferred();
+    vi.spyOn(api, 'rankWords').mockImplementation((q) =>
+      q.dropBlocking ? second.p : Promise.resolve(list([word('BAD'), word('CAT')])));
+    const { result } = start();
+    await wait(RANK_WAIT_MS);
+    expect(checkedOf(result)).toEqual([['BAD', false], ['CAT', false]]);
+    await act(async () => second.resolve(list([word('CAT')], { left_out: 1 })));
+    expect(checkedOf(result)).toEqual([['CAT', true]]);
+  });
+
+  it.each([
+    ['fails', () => Promise.reject(new Error('boom'))],
+    ['runs out of time', () => Promise.resolve(list([word('CAT')], { timed_out: true }))],
+  ])('when the check %s its words are free to click: nothing more is coming', async (_name, second) => {
+    vi.spyOn(api, 'rankWords').mockImplementation((q) =>
+      q.dropBlocking ? second() : Promise.resolve(list([word('CAT')])));
+    const { result } = start();
+    await wait(RANK_WAIT_MS);
+    expect(checkedOf(result)).toEqual([['CAT', true]]);
+    expect(result.current.timedOut).toBe(true);
+  });
+
+  it('words already checked stay so while the next page is asked for and checked', async () => {
+    const plain = deferred();
+    const second = deferred();
+    vi.spyOn(api, 'rankWords').mockImplementation((q) => {
+      if (q.offset === 0) return Promise.resolve(list([word('ONE')], { next: 1 }));
+      return q.dropBlocking ? second.p : plain.p;
+    });
+    const { result } = start();
+    await wait(RANK_WAIT_MS);
+    act(() => result.current.more());
+    expect(checkedOf(result)).toEqual([['ONE', true]]);
+    await act(async () => plain.resolve(list([word('TWO')])));
+    expect(checkedOf(result)).toEqual([['ONE', true], ['TWO', false]]);
+    await act(async () => second.resolve(list([word('TWO')])));
+    expect(checkedOf(result)).toEqual([['ONE', true], ['TWO', true]]);
   });
 
   it('a dead end gives the entry to free, and is not asked about twice', async () => {
