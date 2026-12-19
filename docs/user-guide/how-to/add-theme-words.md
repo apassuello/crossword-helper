@@ -120,18 +120,24 @@ them as they are.
 
 The `Placement Suggestions` section lists each word with its candidate positions. Each suggestion shows
 `Row r, Col c (direction)` (counted from 1, like the labels on the grid), a score out of 100 and a short reason.
+The best places leave room between parallel entries, run across, and leave no empty entry of 1 or 2 squares beside
+the black squares they add; a place that does leave some comes later and says so (`Leaves 2 entries shorter than 3
+letters`). To put an entry somewhere else, type it there with a black square at each open end, click `Find
+placements`, and apply the first suggestion: a word that is already on the grid keeps its place.
 Hovering over a suggestion does not change the grid. Click `✓ Apply This Placement` to place and lock that word.
 
 ![Diagram: placing COMET writes and locks its letters and adds a black square at its open end](../images/diagram-theme-placement.svg)
 
-To place everything at once, click `Apply All Best Placements`. It applies each word's best suggestion in
-turn and skips a word that has no valid placement, whose best placement conflicts with something already in
-the grid, or that is already locked in its best placement (`already on grid`); the skipped words are listed with
-the reason. While it runs, the title, the box and the buttons of the set are greyed out.
+To place everything at once, click `Apply All Best Placements`. The first suggestions are chosen to go together: as
+many words as fit, with a row or column between parallel entries where the grid allows it. The message starts with
+how many went in, as `Placed 3 of 5 theme words`. It is green only when every word went in and no entry shorter
+than 3 letters was left. Otherwise it lists the words it skipped, each with the reason (no valid placement, or a
+conflict with something already in the grid), and stays longer. Words already locked in place are listed apart, as
+`Already on the grid`, and not counted. While it runs, the title, the box and the buttons of the set are greyed out.
 
 Placing a word can add black squares to the grid, so the `Black` count may rise; the message after a placement
 says how many it added. Those black squares can leave an empty entry of 1 or 2 squares, which a finished grid may
-not have. When they do, the message ends `Left N entries shorter than 3 letters at (row, column), …: black them
+not have. When they do, the message says `Left N entries shorter than 3 letters at (row, column), …: black them
 out before filling.` A 2-square entry is named by its first and last square, as `(1, 14)-(1, 15)`. Black out
 every square of each named entry: click it and press Space. With symmetry on, that also blacks the square's
 mirror, which is often another named square, so skip any square that has already turned black (pressing Space
@@ -140,13 +146,13 @@ on it again turns both back to white). Otherwise the grid fails the 3-letter min
 
 ![The grid after Apply All Best Placements, with the result messages](../images/theme-applied.png)
 
-*After Apply All Best Placements: three words placed and locked (red corners), eight black squares added, and STARLIGHT skipped because its R would land on MOONBEAM's N.*
+*After Apply All Best Placements: all four words placed across and locked (red corners), with ten black squares added. ORBIT and MOONBEAM, the top and bottom entries, are well clear of the two in the middle.*
 
 ### 7. Know what a lock does
 
 A placed theme word is theme-locked: its squares show a small coloured corner, you cannot overwrite them by
 typing or clear them with `Backspace`, you cannot make one of them black, `Clean grid` leaves them alone, and
-autofill treats them as fixed.
+autofill treats them as fixed. A key that would change a locked square shows a message that says it is locked.
 
 You can also lock a letter you typed yourself: right-click the square, or select it and press `Cmd+L` (`Ctrl+L`
 on Linux). The same action unlocks it.

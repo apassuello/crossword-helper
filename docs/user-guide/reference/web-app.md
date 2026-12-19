@@ -203,12 +203,12 @@ except `Find placements` and `×`. While `Apply All Best Placements` runs, it is
 | Input | Action |
 |---|---|
 | Click a square | Select it |
-| Letter keys | Write the letter and move on in the selected direction (not on black or theme-locked squares) |
+| Letter keys | Write the letter and move on in the selected direction (not on black squares; on a theme-locked one a message says it is locked) |
 | Arrow keys | Move; up and down select the down direction, left and right the across direction |
-| `Space` or `.` | Toggle black (not on a theme-locked square) |
+| `Space` or `.` | Toggle black (on a theme-locked square a message says it is locked) |
 | `Enter` | Switch between across and down |
 | `Tab`, `Shift+Tab` | Next, previous word start |
-| `Backspace`, `Delete` | Clear the letter; `Backspace` on an empty square steps back (nothing happens on a theme-locked square) |
+| `Backspace`, `Delete` | Clear the letter; `Backspace` on an empty square steps back (on a theme-locked square a message says it is locked) |
 | Right-click a square, or `Cmd+L` / `Ctrl+L` on the selected square | Toggle its theme lock |
 | `Shift`-click or `Alt`-click a square | Toggle black without selecting it |
 | Click the already-selected square | Switch between across and down |
