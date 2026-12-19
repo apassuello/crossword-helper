@@ -139,11 +139,20 @@
   margin-top: 8px;
 }
 
-.assistant-candidates {
-  .assistant-entry-text {
-    font-weight: 600;
-  }
+.assistant-squares {
+  margin: 0 0 12px;
 
+  p {
+    font-size: 0.85rem;
+  }
+}
+
+.assistant-candidates .assistant-entry-text {
+  font-weight: 600;
+}
+
+.assistant-candidates,
+.assistant-squares {
   .assistant-entry-added {
     color: var(--good);
     font-size: 0.85rem;

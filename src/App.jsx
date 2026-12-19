@@ -23,6 +23,7 @@ import { toSavedGrid, normalizeSavedGrid } from './api/gridCodec';
 import {
   writeLetter,
   writeToggleBlack,
+  writeBlackSquares,
   writeToggleThemeLock,
   themeWordAt,
   writeToggleThemeWord,
@@ -719,6 +720,21 @@ function App() {
     // black-square layout change. No manual renumber/validate here.
   }, [symmetryEnabled, editGrid]);
 
+  // The squares the assistant tried, one Undo step for all. The grid may have changed since the try, so
+  // what can go in is decided against the live one.
+  const addBlackSquares = useCallback((squares) => {
+    if (editingPausedRef.current || !gridRef.current) return;
+    const count = (grid) => grid.flat().filter((cell) => cell.isBlack).length;
+    const before = gridRef.current;
+    const after = writeBlackSquares(before, squares);
+    const added = count(after) - count(before);
+    if (added > 0) editGrid((prev) => writeBlackSquares(prev, squares));
+    const leftOut = squares.filter(([r, c]) => !after[r]?.[c]?.isBlack).length;
+    const said = added > 0 ? `Added ${added} black square${added === 1 ? '' : 's'}.` : 'No black square was added.';
+    const why = leftOut > 0 ? ` Left out ${leftOut}: a letter or a lock is there or on the mirror square.` : '';
+    pushToast({ kind: 'info', message: said + why });
+  }, [editGrid, pushToast]);
+
   const toggleThemeLock = useCallback((row, col) => {
     if (editingPausedRef.current) return;
     const grid = gridRef.current;
@@ -1367,6 +1383,7 @@ function App() {
               grid={grid}
               themeSet={themeSet}
               onAdd={addThemeEntries}
+              onAddSquares={addBlackSquares}
               addDisabled={setControlsDisabled}
             />
           )}

@@ -3,12 +3,14 @@
 Start the backend with a stand-in for the Anthropic API, to try the theme assistant without a key or a bill.
 
 The replies are canned, a word at a time; the tools they call are the real ones. A message that holds
-"note" has a note opened, one that holds "entries" has the word lists searched and two entries proposed,
-one that holds "slow" gets an answer that falls silent, to be stopped, one that holds "fail" gets the API's
-"overloaded", and any other is repeated. A command button's turn holds "note". A reply that follows a
-look-up comes as the API's did (chat plan, "Found by step 4"): a silence, then its whole text at once.
-When the app ends a reply early, the time is printed. Needs requirements-assistant.txt. PORT overrides
-5000, for this script and for the dev server alike.
+"black squares" has the grid looked at and three squares of its first rows tried, one that holds "note"
+has a note opened, one that holds "entries" has the word lists searched and two entries proposed, one that
+holds "slow" gets an answer that falls silent, to be stopped or to be ended by the app, one that holds
+"fail" gets the API's "overloaded", and any other is repeated. The turn of Black squares holds "black
+squares" and that of any other command button "note". A reply that follows a look-up comes as the API's did
+(chat plan, "Found by step 4"): a silence, then its whole text at once. When the app ends a reply early, the
+time is printed. Needs requirements-assistant.txt. PORT overrides 5000, for this script and for the dev
+server alike.
 
 Usage:
     python scripts/assistant_stand_in.py        # then, in another terminal: npm run dev
@@ -32,6 +34,11 @@ SECONDS_BEFORE_A_WHOLE_REPLY = 6
 
 
 TURNS = {
+    "black squares": [
+        (["Let me look at your grid."], [("grid_report", {"squares": []})]),
+        (["Now I try three squares."], [("grid_report", {"squares": [{"row": row, "col": 5} for row in (1, 2, 3)]})]),
+        (["This is the stand-in, not Claude. The squares it tried are below."], []),
+    ],
     "note": [
         (["Let me open the note on that."], [("read_note", {"name": "expand"})]),
         (["This is the stand-in, not Claude. The note is open above."], []),

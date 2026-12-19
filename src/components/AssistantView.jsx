@@ -93,11 +93,31 @@ function Candidates({ report, setLength, inSet, onAdd, addDisabled }) {
   );
 }
 
+/** The squares that the last try of a turn put in its grid, mirror squares among them, for the constructor's own. */
+function TriedSquares({ turn, grid, onAdd, addDisabled }) {
+  const tries = turn.parts.filter((part) => part.name === 'grid_report' && part.result.added?.length > 0);
+  if (tries.length === 0) return null;
+  const squares = tries[tries.length - 1].result.added;
+  return (
+    <div className="assistant-squares">
+      <p>{squares.map(({ row, col }) => `Row ${row}, column ${col}.`).join(' ')}</p>
+      {squares.every(({ row, col }) => grid?.[row - 1]?.[col - 1]?.isBlack) ? (
+        <span className="assistant-entry-added">in your grid</span>
+      ) : (
+        <button type="button" disabled={addDisabled} onClick={() => onAdd(squares.map(({ row, col }) => [row - 1, col - 1]))}>
+          Add these squares
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * The Assistant view of the theme panel (theme-assistant spec, section 5). `chat` is what `useAssistant`
- * returns; `onAdd` takes the text of one entry for the set. `grid` is the document's, read for what a command needs.
+ * returns; `onAdd` takes the text of one entry for the set, and `onAddSquares` [row, col]
+ * pairs, counted from 0, to blacken. `grid` is the document's.
  */
-export default function AssistantView({ chat, grid, themeSet, onAdd, addDisabled }) {
+export default function AssistantView({ chat, grid, themeSet, onAdd, onAddSquares, addDisabled }) {
   const { turns, running, draft, setDraft, send, sendCommand, stop, startOver } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
@@ -206,6 +226,9 @@ export default function AssistantView({ chat, grid, themeSet, onAdd, addDisabled
               <p className="assistant-note">
                 {turn.parts.length > 0 ? 'Working on the answer. It will arrive in one piece.' : 'Thinking…'}
               </p>
+            )}
+            {!turn.failure && !(running && index === turns.length - 1) && (
+              <TriedSquares turn={turn} grid={grid} onAdd={onAddSquares} addDisabled={addDisabled} />
             )}
             {turn.failure && (
               <p className="assistant-failure" role="alert">
