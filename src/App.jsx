@@ -422,12 +422,14 @@ function App() {
     setSavedSig(docSigOf(written.size, written.grid, written.clues));
     setSavedThemeSig(themeSigOf(written.theme ?? null));
   }, []);
+  const commitClueDraftRef = useRef(null); // commits the clue being typed; filled by the Clues panel
   const { savedLabel, saveNamed, adoptSavedAt, forget } = useSaveMachine({
     doc,
     isDirty,
     contentSig: saveSig,
     onForked,
     onSaved,
+    beforeLeave: () => commitClueDraftRef.current?.(),
   });
 
   // The Save button opens the name prompt (§3.4 G3); autosave never does. The prompt
@@ -1230,6 +1232,7 @@ function App() {
                 selectedCell={selectedCell}
                 editingPaused={editingPaused}
                 onCommit={(key, draft) => commitClue(key, draft, docEpoch)}
+                commitDraftRef={commitClueDraftRef}
                 onKeep={keepClue}
                 onDelete={deleteClue}
                 onSelect={(row, col, direction) => setSelectedCell({ row, col, direction })}

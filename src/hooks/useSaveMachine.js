@@ -45,6 +45,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import storage from '../lib/storage';
 import { useToasts } from '../components/bench/Toast';
 
@@ -64,13 +65,15 @@ const QUOTA_MESSAGE =
 
 /**
  * @param {{doc: {id: string}, isDirty: boolean, contentSig?: string, onForked?: (info: {id: string, name: string}) => void,
- *   onSaved?: (written: object) => void}} params
+ *   onSaved?: (written: object) => void, beforeLeave?: () => void}} params
+ *   `beforeLeave` puts what is still being typed into the document; it runs when the page is left, before
+ *   that moment's save looks at the document.
  * @returns {{status: 'pristine'|'dirty'|'saving'|'saved'|'error', savedLabel: string,
  *   save: () => Promise<void>,
  *   saveNamed: (name: string, opts?: {replaceEntryId?: string}) => Promise<boolean>,
  *   adoptSavedAt: (savedAt: string|null) => void, forget: () => void}}
  */
-export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved }) {
+export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved, beforeLeave }) {
   const { pushToast } = useToasts();
 
   const [status, setStatus] = useState('pristine');
@@ -85,6 +88,7 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved }) 
   const runSaveRef = useRef(() => {}); // latest runSave, called by timer + button
   const onForkedRef = useRef(onForked); // latest fork callback, read at resolve time
   const onSavedRef = useRef(onSaved); // latest saved callback, read at resolve time
+  const beforeLeaveRef = useRef(beforeLeave);
   // The savedAt this tab loaded or last wrote (S4). Deliberately NOT reset on a
   // doc.id change: Open saved / restore call setDocId and adoptSavedAt in one
   // handler, and an effect-time reset would overwrite the adopted value. A stale
@@ -112,6 +116,7 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved }) 
   isDirtyRef.current = isDirty;
   onForkedRef.current = onForked;
   onSavedRef.current = onSaved;
+  beforeLeaveRef.current = beforeLeave;
 
   function clearAutosave() {
     if (timerRef.current !== null) {
@@ -268,6 +273,9 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved }) 
   // S2). A clean document writes nothing; a failure shows no toast.
   useEffect(() => {
     const onPageHide = () => {
+      // Called from here, not from a listener of its own: Chrome runs pagehide listeners in the order
+      // they were added, even with `capture`. `flushSync` renders, so the refs below are up to date.
+      if (beforeLeaveRef.current) flushSync(beforeLeaveRef.current);
       if (!isDirtyRef.current) return;
       clearAutosave();
       runSaveRef.current({}, false, true);

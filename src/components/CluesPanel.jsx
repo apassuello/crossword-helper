@@ -14,10 +14,10 @@
  *
  * Props: grid, clues, displayStatuses, selectedCell ({row, col, direction} | null),
  * editingPaused, onCommit(key, draft) -> {error}, onKeep(key), onDelete(key),
- * onSelect(row, col, dir).
+ * onSelect(row, col, dir), commitDraftRef (optional): a ref that is given the function committing the
+ * clue being typed, for the caller to run when the page is left, which fires no blur.
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { allSlots, slotAt } from '../hooks/useGridGeometry';
 import { clueKey, compareClueKeys } from '../lib/clues';
 
@@ -51,6 +51,7 @@ function ClueRow({
   onKeep,
   onSelect,
   focusRow,
+  commitDraftRef,
 }) {
   const { key, row, col, dir, slot } = entry;
   const [draft, setDraft] = useState(committed);
@@ -89,16 +90,6 @@ function ClueRow({
 
   useEffect(() => () => commitRef.current(), []);
 
-  // Leaving or reloading the page fires no blur. `capture` runs this before the save machine's own
-  // pagehide listener, and `flushSync` lets that save read the document with the clue in it.
-  useEffect(() => {
-    const onPageHide = () => {
-      if (pending.current !== null) flushSync(() => commitRef.current());
-    };
-    window.addEventListener('pagehide', onPageHide, { capture: true });
-    return () => window.removeEventListener('pagehide', onPageHide, { capture: true });
-  }, []);
-
   const select = () => onSelect(row, col, dir);
   const label = `Clue for ${slot.number != null ? slot.number : DASH} ${dir}`;
 
@@ -134,6 +125,7 @@ function ClueRow({
           onChange={(e) => {
             setDraft(e.target.value);
             pending.current = e.target.value;
+            if (commitDraftRef) commitDraftRef.current = () => commitRef.current();
             setError(null);
           }}
           onBlur={commit}
@@ -182,6 +174,7 @@ export default function CluesPanel({
   onKeep,
   onDelete,
   onSelect,
+  commitDraftRef,
 }) {
   const slots = useMemo(() => allSlots(grid), [grid]);
   const entries = useMemo(() => {
@@ -252,6 +245,7 @@ export default function CluesPanel({
         onKeep={onKeep}
         onSelect={onSelect}
         focusRow={focusRow}
+        commitDraftRef={commitDraftRef}
       />
     );
   };
