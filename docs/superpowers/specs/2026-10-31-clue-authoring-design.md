@@ -518,7 +518,7 @@ assertion is unchanged.
 - `docs/user-guide/how-to/import-and-export-grids.md`: "The exports hold the grid only; they have no clues"
   becomes: the JSON export carries clues; the HTML export has none (until 2026-12-19, see §8).
 - `docs/user-guide/reference/file-formats.md`: a `clues` row in the grid-file table; the HTML export's "with no
-  clues" stays true.
+  clues" stays true (until 2026-12-19, see §8).
 - A new how-to for writing clues, covering stale clues, Keep and orphans.
 
 ---

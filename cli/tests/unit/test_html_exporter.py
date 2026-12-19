@@ -10,6 +10,7 @@ import re
 
 import pytest
 from src.core.grid import Grid
+from src.core.numbering import GridNumbering
 from src.export.html_exporter import HTMLExporter, clue_warnings
 
 CLUES = {"0,0,across": {"text": "Feline", "answer": "CAT"}, "0,0,down": {"text": "Letter <3> & on", "answer": "C??????????"}}
@@ -84,6 +85,18 @@ class TestHTMLExporterContent:
 
         assert 'class="letter"' not in html
         assert "CAT" not in html
+
+    @pytest.mark.parametrize("solution", [False, True])
+    def test_each_square_holds_its_own_number(self, grid, solution):
+        cells = re.findall(r'<div class="cell(?: black)?">(.*?)</div>', HTMLExporter.export(grid, solution=solution))
+        printed = {}
+        for i, cell in enumerate(cells):
+            number = re.search(r'class="number">(\d+)<', cell)
+            if number:
+                printed[divmod(i, 11)] = int(number.group(1))
+
+        assert len(cells) == 121
+        assert printed == GridNumbering.auto_number(grid)
 
     def test_export_to_file(self, grid, tmp_path):
         """export_to_file writes the same interpolated HTML."""

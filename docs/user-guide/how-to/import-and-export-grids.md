@@ -94,7 +94,8 @@ The `Clues` tool is where you fix them: [Write clues](write-clues.md).
 
 ![The exported puzzle page opened in Chrome](../images/export-html-page.png)
 
-*crossword-puzzle.html opened in a browser. 5 Across has no clue yet, so only its number is printed.*
+*crossword-puzzle.html opened in a browser. An entry with no clue yet, such as 5 Across, shows only its
+number.*
 
 The heading is the `Title` of your theme set ([Add theme words](add-theme-words.md)), or "Crossword Puzzle" when it
 is empty. A 15×15 puzzle and its clues fit one A4 page unless the clues are long; on US Letter paper the last few
