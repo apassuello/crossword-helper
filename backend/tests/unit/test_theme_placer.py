@@ -728,6 +728,18 @@ class TestAWordAlreadyOnTheGrid:
         assert (first["row"], first["col"], first["direction"]) == (10, 6, "across")
         assert [ok for _, ok in _apply_firsts_in_order(client, grid, results)] == [True] * 6
 
+    def test_it_is_not_given_up_for_another_word_that_needs_its_end_square(self, client):
+        # CAT is typed down column 3 and ends at row 3, the only row ABCDEFG fits in: one of the two goes in.
+        grid = [["#"] * 7 for _ in range(7)]
+        for r, letter in enumerate("CAT"):
+            grid[r][3] = letter
+        grid[3] = ["."] * 7
+        grid[6][:3] = ["."] * 3  # a second place for CAT
+        results = _suggest_via_route(client, ["ABCDEFG", "CAT"], grid)
+        first = next(r["suggestions"][0] for r in results if r["word"] == "CAT")
+        assert (first["row"], first["col"], first["direction"]) == (0, 3, "down")
+        assert _apply_firsts_in_order(client, grid, results) == [("CAT", True), ("ABCDEFG", False)]
+
 
 def test_the_plan_counts_the_short_entries_each_word_leaves_beside_the_ones_before_it(client):
     # Each of these leaves none when placed alone on an empty 13x13; together they left two.

@@ -178,6 +178,7 @@ class ThemePlacer:
             own_place = [c for c in candidates if c[0]["on_grid"]]
             extended = []
             for worth, grid, chosen in plans:
+                before = len(extended)
                 for item in (own_place or candidates)[:PLAN_CANDIDATES_PER_WORD]:
                     tried = self._try(grid, item[0])
                     if tried is None:
@@ -185,7 +186,10 @@ class ThemePlacer:
                     trial, cost = tried
                     gain = (1, *(-c for c in cost), item[1])
                     extended.append((tuple(w + g for w, g in zip(worth, gain)), trial, chosen + [item]))
-                extended.append((worth, grid, chosen + [None]))
+                # A word already on the grid is left out only where its place no longer fits: left out, it
+                # would be offered another one, and "Apply All" would put it in twice.
+                if not own_place or len(extended) == before:
+                    extended.append((worth, grid, chosen + [None]))
             extended.sort(key=lambda p: p[0], reverse=True)
             plans = extended[:_PLAN_WIDTH]
         return plans[0][2]
