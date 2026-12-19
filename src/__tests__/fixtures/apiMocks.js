@@ -395,9 +395,11 @@ export const handlers = [
   // Import wordlist
   http.post(`${API_BASE}/wordlists/import`, async ({ request }) => {
     const body = await request.json();
+    if (body.dry_run) return HttpResponse.json({ words: [{ word: 'CAT', score: 50 }], skipped: [] });
+    // The key the list is stored and ticked under, not the bare name.
     return HttpResponse.json({
-      success: true,
-      name: body.name || 'imported',
+      message: 'Wordlist imported successfully',
+      name: `${body.category || 'imports'}/${body.name}`,
       word_count: 100,
     }, { status: 201 });
   }),

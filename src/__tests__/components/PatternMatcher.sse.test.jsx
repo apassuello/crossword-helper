@@ -17,7 +17,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import PatternMatcher from '../../components/PatternMatcher';
+import PatternMatcher from '../fixtures/PatternMatcherHost';
 
 const sources = () => global.EventSource.instances;
 

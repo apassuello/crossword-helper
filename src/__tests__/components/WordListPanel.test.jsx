@@ -25,8 +25,8 @@ const LIST_RESPONSE = { wordlists: [], categories: {}, tags: {} };
 const parsed = (n) =>
   Array.from({ length: n }, (_, i) => ({ word: `WORD${String.fromCharCode(65 + (i % 26))}${i}`, score: 50 + i }));
 
-async function openUploadAndPick(user, file, name) {
-  render(<WordListPanel />);
+async function openUploadAndPick(user, file, name, props = {}) {
+  render(<WordListPanel {...props} />);
   await waitFor(() => expect(api.getWordlists).toHaveBeenCalled());
   await user.click(await screen.findByRole('button', { name: /upload wordlist/i }));
   const input = document.querySelector('input[type="file"]');
@@ -181,6 +181,51 @@ describe('WordListPanel upload', () => {
     });
     expect(screen.queryByText(/4 skipped/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/too short/)).not.toBeInTheDocument();
+  });
+});
+
+describe('WordListPanel upload notifies the parent', () => {
+  beforeEach(() => {
+    vi.spyOn(api, 'getWordlists').mockResolvedValue(LIST_RESPONSE);
+    vi.spyOn(api, 'getWordlist').mockResolvedValue({
+      metadata: { name: 'nexus', category: 'custom', description: '' },
+      words: ['AAA'],
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  async function uploadAndConfirm(onWordlistImported) {
+    const user = userEvent.setup();
+    await openUploadAndPick(user, new File(['CAT\nDOG'], 'nexus.dict'), null, { onWordlistImported });
+    await user.click(screen.getByRole('button', { name: /^upload$/i }));
+    const preview = await screen.findByTestId('upload-preview');
+    expect(onWordlistImported).not.toHaveBeenCalled(); // nothing is stored yet
+    await user.click(within(preview).getByRole('button', { name: /confirm/i }));
+  }
+
+  it('calls onWordlistImported once with the key the server stored it under, after Confirm, and says so', async () => {
+    vi.spyOn(api, 'importWordlist')
+      .mockResolvedValueOnce({ words: parsed(2), skipped: [] })
+      .mockResolvedValueOnce({ name: 'custom/nexus' });
+    const spy = vi.fn();
+    await uploadAndConfirm(spy);
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    expect(spy).toHaveBeenCalledWith('custom/nexus');
+    expect(
+      await screen.findByText('"nexus" is now ticked for Search and Autofill. Lists that were ticked stay ticked.')
+    ).toBeInTheDocument();
+  });
+
+  it('an import the server refuses does not notify the parent', async () => {
+    vi.spyOn(api, 'importWordlist')
+      .mockResolvedValueOnce({ words: parsed(2), skipped: [] })
+      .mockRejectedValueOnce(new Error('boom'));
+    const spy = vi.fn();
+    await uploadAndConfirm(spy);
+    expect(await screen.findByText('boom')).toBeInTheDocument();
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.queryByText(/is now ticked/)).not.toBeInTheDocument();
   });
 });
 

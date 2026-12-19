@@ -12,9 +12,9 @@ describe('default wordlist mocks', () => {
     expect(res.results).toEqual([{ word: 'CAT', source: 'comprehensive', score: 95 }]);
   });
 
-  it('importWordlist gets the import reply', async () => {
-    const res = await api.importWordlist({ name: 'mine', content: 'CAT\nDOG' });
-    expect(res.name).toBe('mine');
+  it('importWordlist gets the import reply, which names the list by its key', async () => {
+    const res = await api.importWordlist({ name: 'mine', category: 'custom', content: 'CAT\nDOG' });
+    expect(res.name).toBe('custom/mine');
   });
 
   it('a nested key the list mock offers can be fetched and deleted', async () => {
