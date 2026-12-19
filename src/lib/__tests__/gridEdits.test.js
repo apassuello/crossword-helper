@@ -5,10 +5,11 @@
  * object; inputs are never mutated; no write returns the input grid itself.
  */
 import { describe, it, expect } from 'vitest';
-import { makeCell } from '../../api/gridCodec';
+import { fromCliStrings, makeCell, toCliStrings } from '../../api/gridCodec';
 import {
   writeLetter,
   writeToggleBlack,
+  writeBlackSquares,
   writeToggleThemeLock,
   themeWordAt,
   writeToggleThemeWord,
@@ -1166,5 +1167,32 @@ describe('the operations never mutate their input', () => {
     const before = structuredClone(input);
     expect(() => op(input)).not.toThrow();
     expect(input).toEqual(before);
+  });
+});
+
+describe('writeBlackSquares', () => {
+  const rows = (grid) => toCliStrings(grid).map((row) => row.join(''));
+  const gridOf = (...lines) => fromCliStrings(lines.map((line) => [...line]));
+
+  it('blackens every square it is given, as squares the user wrote', () => {
+    const before = gridOf('...', '...', '...');
+    before[0][1].isBlocked = true;
+    const after = writeBlackSquares(before, [[0, 1], [2, 1]]);
+    expect(rows(after)).toEqual(['.#.', '...', '.#.']);
+    expect(after[0][1]).toMatchObject({ isBlack: true, isBlocked: false, isAutofilled: false });
+    expect(rows(before)).toEqual(['...', '...', '...']);
+    expect(after[1]).toEqual(before[1]);
+  });
+
+  it('leaves out both squares of a pair when either holds a letter or a lock', () => {
+    const before = gridOf('A..', '...', '...');
+    before[2][1].isThemeLocked = true;
+    const after = writeBlackSquares(before, [[0, 0], [2, 2], [0, 1], [2, 1], [0, 2], [2, 0]]);
+    expect(rows(after)).toEqual(['A.#', '...', '#..']);
+  });
+
+  it('gives back the grid itself when nothing is written', () => {
+    const before = gridOf('#.A', '...', '..#');
+    expect(writeBlackSquares(before, [[0, 0], [2, 2], [0, 2], [2, 0], [7, 7]])).toBe(before);
   });
 });

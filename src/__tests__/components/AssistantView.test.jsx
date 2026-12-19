@@ -104,6 +104,56 @@ describe('AssistantView', () => {
     expect(within(run).getByText('Words: 1. Black squares: 2. Three-letter words: 1.')).toBeInTheDocument();
   });
 
+  describe('the squares the assistant tried', () => {
+    const tried = (added, over = {}) => ({
+      type: 'tool',
+      name: 'grid_report',
+      summary: `Tried ${added.length} black squares`,
+      failed: false,
+      result: { success: true, rows: ['...'], counts: { words: 0, black_squares: 0, three_letter_words: 0 }, added, refused: [] },
+      ...over,
+    });
+    const PAIR = [{ row: 1, col: 2 }, { row: 3, col: 2 }];
+    const OTHER = [{ row: 1, col: 3 }, { row: 3, col: 1 }];
+    const grid = (...lines) => fromCliStrings(lines.map((line) => [...line]));
+    const OPEN = grid('...', '...', '...');
+    const addButton = () => screen.queryByRole('button', { name: 'Add these squares' });
+
+    it('are added with a click, those of the last try only, counted from zero', async () => {
+      const onAddSquares = vi.fn();
+      await showTurn(turnOf('Next?', [tried(OTHER), tried(PAIR), tried([]), text('Try these.')]), { grid: OPEN, onAddSquares });
+      expect(screen.getByText('Row 1, column 2. Row 3, column 2.')).toBeInTheDocument();
+      await userEvent.setup().click(addButton());
+      expect(onAddSquares.mock.calls).toEqual([[[[0, 1], [2, 1]]]]);
+    });
+
+    it('are said to be in the grid once they are', async () => {
+      const turn = turnOf('Next?', [tried(PAIR), text('Try these.')]);
+      const view = await showTurn(turn, { grid: grid('.#.', '...', '...') });
+      expect(addButton()).toBeEnabled();
+      view.rerender(<AssistantView {...SET} grid={grid('.#.', '...', '.#.')} chat={chat({ turns: [turn] })} />);
+      expect(addButton()).toBeNull();
+      expect(screen.getByText('in your grid')).toBeInTheDocument();
+    });
+
+    it('cannot be added while the set\'s controls are off', async () => {
+      await showTurn(turnOf('Next?', [tried(PAIR), text('Try these.')]), { grid: OPEN, addDisabled: true });
+      expect(addButton()).toBeDisabled();
+    });
+
+    it.each([
+      ['while the answer is not finished', turnOf('Next?', [tried(PAIR)]), true],
+      ['in an answer that failed', turnOf('Next?', [tried(PAIR)], { failure: 'It broke.' }), false],
+      ['when none could go in', turnOf('Next?', [tried([]), text('None fits.')]), false],
+      ['for a look that tried none', turnOf('Next?', [tried([], { result: { ...tried([]).result, added: undefined } })]), false],
+    ])('are not offered %s', async (_, turn, running) => {
+      statusIs([]);
+      render(<AssistantView {...SET} grid={OPEN} chat={chat({ turns: [turn], running })} />);
+      await input();
+      expect(addButton()).toBeNull();
+    });
+  });
+
   it('Enter sends; Shift and Enter does not', async () => {
     statusIs([]);
     const c = chat({ draft: 'What pairs?' });

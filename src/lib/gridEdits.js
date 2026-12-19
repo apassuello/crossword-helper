@@ -241,6 +241,23 @@ export function writeToggleBlack(grid, row, col, symmetryEnabled) {
   return withCells(grid, updates);
 }
 
+/**
+ * Blacken `squares` ([row, col] pairs). A square whose own cell or whose 180-degree partner holds a letter
+ * or a theme lock is left out, so that a pair goes in whole or not at all, as `grid-report --add` does it.
+ */
+export function writeBlackSquares(grid, squares) {
+  const inTheWay = (cell) => !cell.isBlack && (cell.letter || cell.isThemeLocked);
+  const updates = [];
+  for (const [r, c] of squares) {
+    const cell = grid[r]?.[c];
+    if (!cell || cell.isBlack) continue;
+    const [pr, pc] = mirrorOf(r, c, grid.length);
+    if (inTheWay(cell) || inTheWay(grid[pr][pc])) continue;
+    updates.push([r, c, written(cell, { isBlack: true, letter: '' })]);
+  }
+  return updates.length ? withCells(grid, updates) : grid;
+}
+
 /** Flip the theme lock on (row, col). A black cell is not written. */
 export function writeToggleThemeLock(grid, row, col) {
   const cell = grid[row][col];

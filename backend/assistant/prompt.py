@@ -51,7 +51,9 @@ Propose no black square that grid_report has not tried in this answer. Give it o
 adds the mirror square, half a turn around the centre. Then propose only squares it lists in "added", and \
 read what they did: no entry under three letters ("short"), the grid in one piece ("connected"), the \
 counts within the usual limits. If a try does harm, try others before you answer. Propose a few squares at \
-a time, each with its mirror and its reason, and say by row and column where they go.
+a time, each with its mirror and its reason, and say by row and column where they go. Under your answer \
+the app shows the "added" squares of your last try, with one button that puts them all in the grid: so let \
+your last try hold exactly the squares you propose.
 
 When a tool refuses or fails, tell the constructor what its message says, and do not guess the answer.
 

@@ -134,6 +134,39 @@ describe('the assistant in the theme panel', () => {
     expect(screen.getAllByText('Moon Rocks').some((el) => el.closest('.theme-workbench'))).toBe(true);
   });
 
+  it('tried squares go into the grid with a click, and one Undo takes them all out', async () => {
+    const added = [{ row: 1, col: 5 }, { row: 15, col: 11 }];
+    const result = { success: true, rows: ['.'], counts: { words: 0, black_squares: 2, three_letter_words: 0 }, added, refused: [] };
+    const events = [
+      { type: 'tool', name: 'grid_report', summary: 'Tried 2 black squares', result, failed: false },
+      { type: 'text', text: 'Add these.' },
+      { type: 'done', stop: 'end', conversation: [] },
+    ];
+    server.use(
+      http.post('*/api/assistant/turns', async ({ request }) => {
+        bodies.push(await request.json());
+        return new HttpResponse(events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join(''), {
+          headers: { 'Content-Type': 'text/event-stream' },
+        });
+      })
+    );
+    const user = userEvent.setup();
+    await openTheme(user);
+    await user.click(button('Assistant'));
+    const message = await screen.findByRole('textbox', { name: 'Message' });
+    await user.type(message, 'Next?{Enter}');
+    await user.click(await screen.findByRole('button', { name: 'Add these squares' }));
+    expect(await screen.findByText('Added 2 black squares.')).toBeInTheDocument();
+    expect(screen.getByText('in your grid')).toBeInTheDocument();
+    await user.type(message, 'And now?{Enter}');
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect([bodies[1].grid[0][4], bodies[1].grid[14][10], bodies[1].grid.flat().filter((cell) => cell === '#').length]).toEqual(['#', '#', 2]);
+
+    await user.click(screen.getByRole('button', { name: /^Undo/ }));
+    expect(await screen.findAllByRole('button', { name: 'Add these squares' })).toHaveLength(2);
+    expect(screen.queryByText('in your grid')).toBeNull();
+  });
+
   describe('while the model still writes', () => {
     // A turn that says "half" and then goes on without a word.
     const askWithoutEnd = async (user) => {
