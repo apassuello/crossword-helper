@@ -21,7 +21,7 @@ from .core.fill_check import check as check_grid_fill
 from .core.fill_check import read_grid as read_fill_check_grid
 from .core.fill_index import saved_index
 from .core.grid import Grid
-from .core.grid_file import NO_THEME, GridFileError, read_grid_document, write_grid_document
+from .core.grid_file import NO_THEME, GridFileError, check_theme, read_grid_document, write_grid_document
 from .core.numbering import GridNumbering
 from .core.profile import limits_summary
 from .core.rank_words import PAGE, ranked
@@ -30,7 +30,7 @@ from .core.theme_find import find as find_theme_entries
 from .core.theme_report import ThemeReportError, build_report
 from .core.validator import GridValidator
 from .domain.letter_bitset import LetterBitsetIndex
-from .export.html_exporter import HTMLExporter
+from .export.html_exporter import DEFAULT_TITLE, HTMLExporter, clue_warnings
 from .fill.autofill import Autofill
 from .fill.locked_letters import (
     POSTCONDITION_MESSAGE,
@@ -1926,17 +1926,27 @@ def show(grid_file: str, format: str, allow_nonstandard: bool):
     default="html",
     help="Export format: html (printable page) or json (the web app's grid file)",
 )
-@click.option("--output", "-o", type=click.Path(), required=True, help="Output file path ('-' for stdout with json)")
-@click.option("--title", "-t", default="Crossword Puzzle", help="Puzzle title")
+@click.option("--output", "-o", type=click.Path(), required=True, help="Output file path ('-' for stdout)")
+@click.option(
+    "--title",
+    "-t",
+    default=None,
+    help=f"Heading of the html page (default: the title of the file's theme set, else '{DEFAULT_TITLE}')",
+)
+@click.option("--solution", is_flag=True, default=False, help="With html: the solution page (letters, no clues)")
 @click.option(
     "--allow-nonstandard",
     is_flag=True,
     default=False,
     help="Allow non-standard grid sizes (not 11/15/21)",
 )
-def export(grid_file: str, format: str, output: str, title: str, allow_nonstandard: bool):
+def export(grid_file: str, format: str, output: str, title: Optional[str], solution: bool, allow_nonstandard: bool):
     """
     Export a crossword grid to various formats.
+
+    html writes the puzzle page: the empty numbered grid and the file's clues. With
+    --solution, the same grid with its letters and no clues. Entries with no clue, or
+    with a clue written for other letters, are named on stderr; the page is written anyway.
 
     json writes the web app's grid file: size, grid, numbering, the input's clues
     ({} when it has none) and, last, its theme when it has one (an object, else the
@@ -1945,12 +1955,34 @@ def export(grid_file: str, format: str, output: str, title: str, allow_nonstanda
 
     Examples:
         crossword export grid.json -o puzzle.html
+        crossword export grid.json --solution -o solution.html
         crossword export grid.json --format json -o crossword.json
     """
+    if solution and format != "html":
+        raise click.UsageError("--solution is only for html.")
     data, grid = _load_grid_or_exit(grid_file, allow_nonstandard=allow_nonstandard)
 
     if format == "html":
-        HTMLExporter.export_to_file(grid, output, title)
+        clues = data.get("clues")
+        clues = {} if clues is None else clues
+        try:
+            validate_clues(clues, grid.size)
+            if "theme" in data:
+                check_theme(data["theme"])
+        except (CluesError, GridFileError) as e:
+            click.echo(click.style(f"Error: {e}", fg="red"), err=True)
+            sys.exit(1)
+        if title is None:
+            theme_title = data.get("theme", {}).get("title")
+            title = theme_title.strip() if isinstance(theme_title, str) else ""
+        title = title or DEFAULT_TITLE
+        if not solution:
+            for warning in clue_warnings(grid, clues):
+                click.echo(click.style(f"Warning: {warning}", fg="yellow"), err=True)
+        if output == "-":
+            click.echo(HTMLExporter.export(grid, title, clues, solution), nl=False)
+            return
+        HTMLExporter.export_to_file(grid, output, title, clues, solution)
         click.echo(f"✓ Exported to HTML: {output}")
         return
 
