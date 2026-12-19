@@ -72,7 +72,7 @@
 </tr>
 <tr>
 <td><code>Verify words</code></td>
-<td>Checks every slot against the shipped <code>Comprehensive Dictionary</code> list only (not your own lists) and flags entries that are not in it. Disabled when <code>offline</code> or while autofill runs</td>
+<td>Checks every slot against the ticked word lists (the shipped <code>Comprehensive Dictionary</code> when none is ticked) and flags entries that are in none of them. Disabled when <code>offline</code> or while autofill runs</td>
 </tr>
 <tr>
 <td><code>Clean grid</code></td>
@@ -200,8 +200,8 @@ shaded, even when it is not in the lists (a name, a word of your own); a half-ty
 over the red of <code>Verify words</code> and of an autofill result: red is what that check or that run found, amber is
 the grid as it is now.</p>
 <h2 id="search-tool">Search tool</h2>
-<p>The panel has two parts. The first lists the words that fit the selected entry, from the word lists ticked in
-Autofill's Word Lists, words of any score. How to use it:
+<p>The panel has two parts, and both use the same ticked word lists. The first lists the words that fit the selected
+entry, words of any score. How to use it:
 <a href="../how-to/pick-a-word-for-an-entry.html">Pick a word for an entry</a>.</p>
 <div class="g-table"><table>
 <thead>
@@ -217,7 +217,7 @@ Autofill's Word Lists, words of any score. How to use it:
 </tr>
 <tr>
 <td><code>Checking which words would block the grid…</code></td>
-<td>The words are shown, and are being tried one by one</td>
+<td>The words are shown, and are being tried one by one. Those not yet tried are greyed out and cannot be clicked</td>
 </tr>
 <tr>
 <td><code>N words left out: they would block the grid.</code></td>
@@ -225,7 +225,7 @@ Autofill's Word Lists, words of any score. How to use it:
 </tr>
 <tr>
 <td><code>Not every word below was checked.</code></td>
-<td>The trials ran out of time, or could not be run</td>
+<td>The trials ran out of time, or could not be run. The words can be clicked</td>
 </tr>
 <tr>
 <td><code>Every word that fits would block the grid.</code></td>
@@ -254,7 +254,7 @@ Autofill's Word Lists, words of any score. How to use it:
 </tbody>
 </table></div>
 <p>While autofill runs, the list stays as it was and its words cannot be clicked.</p>
-<p>The second part, <code>Pattern Search</code>, searches by a pattern you type, with list ticks of its own:</p>
+<p>The second part, <code>Pattern Search</code>, searches by a pattern you type:</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -270,9 +270,9 @@ Autofill's Word Lists, words of any score. How to use it:
 <td>Placeholder <code>Enter pattern (e.g., ?I?A)</code>; at least 3 characters; <code>?</code> is an unknown letter; lowercase is accepted</td>
 </tr>
 <tr>
-<td><code>Search in wordlists:</code></td>
+<td><code>Search in wordlists (the same ticks as in Autofill):</code></td>
 <td><code>Comprehensive Dictionary</code> ticked</td>
-<td>At least one must be ticked or <code>Search</code> is disabled</td>
+<td>One set of ticks for the whole app, remembered across a reload. At least one must be ticked or <code>Search</code> is disabled</td>
 </tr>
 <tr>
 <td><code>Algorithm</code></td>
@@ -338,7 +338,7 @@ Autofill's Word Lists, words of any score. How to use it:
 </tr>
 <tr>
 <td>Word Lists</td>
-<td><code>Comprehensive Dictionary</code> ticked on a first visit; after that the ticks are remembered across a reload</td>
+<td><code>Comprehensive Dictionary</code> ticked on a first visit; after that the ticks are remembered across a reload. The same ticks as in Search</td>
 <td><strong>Built-in</strong> lists, and <strong>Custom</strong> lists, each of which can be made the <code>Priority theme list</code> when ticked</td>
 </tr>
 </tbody>
@@ -436,7 +436,7 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 </tr>
 <tr>
 <td>Field (<code>Write a clue…</code>)</td>
-<td>Commits on leaving the field, on <code>Enter</code> (which moves to the next row) and when you switch tool; <code>Escape</code> restores the committed text. Empty removes the clue; over 200 characters shows <code>At most 200 characters.</code> and commits nothing</td>
+<td>Commits on leaving the field, on <code>Enter</code> (which moves to the next row), when you switch tool and when you reload or leave the page; <code>Escape</code> restores the committed text. Empty removes the clue; over 200 characters shows <code>At most 200 characters.</code> and commits nothing</td>
 </tr>
 <tr>
 <td><code>Written for …</code> and <code>Keep</code></td>
@@ -523,7 +523,7 @@ except <code>Find placements</code> and <code>×</code>. While <code>Apply All B
 <tbody>
 <tr>
 <td><code>Upload Wordlist</code> (<code>Cancel Upload</code>)</td>
-<td>Opens the upload form: <code>Wordlist Name:</code>, <code>Select File:</code>, <code>Upload</code> (shows a <code>Preview</code>), then <code>Confirm</code> or <code>Cancel</code></td>
+<td>Opens the upload form: <code>Wordlist Name:</code>, <code>Select File:</code>, <code>Upload</code> (shows a <code>Preview</code>), then <code>Confirm</code> or <code>Cancel</code>. A confirmed list is ticked, and a line says so</td>
 </tr>
 <tr>
 <td><code>Categories</code>, list names</td>

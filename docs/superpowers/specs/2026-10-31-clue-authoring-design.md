@@ -344,8 +344,8 @@ closes the Theme panel by the existing path (novice spec §3.6).
 ### 5.4 Drafts and keys
 
 **[SPEC]**
-- A draft belongs to its input. It commits (§3.3) on blur, on Enter, and when the panel unmounts (a tool
-  switch). It is replaced by the committed text when the committed text changes beneath it (undo, redo), and
+- A draft belongs to its input. It commits (§3.3) on blur, on Enter, when the panel unmounts (a tool switch),
+  and when the page is left or reloaded, ahead of that moment's save (owner, 2026-12-19). It is replaced by the committed text when the committed text changes beneath it (undo, redo), and
   discarded when the document is replaced (New grid, size change, Open, import).
 - Enter commits and focuses the next row's input; after the last Across row comes the first Down row. When
   there is no next row, focus stays. When the commit is refused (§3.3), focus stays on the row (owner,

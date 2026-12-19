@@ -60,8 +60,8 @@ grid impossible to finish.</p>
 </ul>
 <h2 id="steps">Steps</h2>
 <h3 id="1-choose-the-word-lists">1. Choose the word lists</h3>
-<p>The list uses the word lists ticked in the Autofill tool's Word Lists section, the shipped
-<code>Comprehensive Dictionary</code> by default. To use your own, see
+<p>The list uses the ticked word lists, the shipped <code>Comprehensive Dictionary</code> by default. The ticks are lower in the
+same panel, under <code>Pattern Search</code>, and are the same ones as in Autofill. To use your own, see
 <a href="use-your-own-word-lists.html">Use your own word lists</a>. A list with scores of its own gives a better order: the
 shipped one has none, and the app guesses them from how common the letters are.</p>
 <h3 id="2-select-the-entry">2. Select the entry</h3>
@@ -74,10 +74,11 @@ this one, the one left with the fewest words would still have 12. The order is b
 90s, then the 80s), and inside a step the words that leave the most room come first. A word that is already in
 the grid is not listed.</p>
 <p>While the line reads <code>Checking which words would block the grid…</code>, the app tries the words in the grid one by
-one. Those after which the grid could no longer be filled then leave the list, and the line says how many:</p>
+one. Until that is done they are greyed out and cannot be clicked, about four seconds at most on an open grid. Those
+after which the grid could no longer be filled then leave the list, and the line says how many:</p>
 <p><code>6 words left out: they would block the grid.</code></p>
 <p>A word that stays is one no dead end was found for. It is not a promise that the grid can be finished with it.</p>
-<p>Forty words are shown. <code>Show more</code> adds the next ones.</p>
+<p>Forty words are shown. <code>Show more</code> adds the next ones, greyed out until they are checked in turn.</p>
 <h3 id="4-put-a-word-in">4. Put a word in</h3>
 <p>Click a word. It is written into the entry from its first square, wherever in the entry your selection is.
 <code>Undo</code> takes it back.</p>
@@ -90,7 +91,7 @@ one. Those after which the grid could no longer be filled then leave the list, a
   selected, the line reads <code>No word can fit 23 Across any more.</code></li>
 <li><code>Every word that fits would block the grid.</code> means the same for this entry: change a word that crosses it.</li>
 <li><code>Not every word below was checked.</code> appears when the trials took more than about four seconds, or the
-  request for them failed. Words of the list fit the entry but were not tried.</li>
+  request for them failed. Words of the list fit the entry but were not tried. They can be clicked.</li>
 <li>The first list after ticking a large word list is slower, because the word list is prepared and saved.</li>
 </ul>
 <h2 id="next-steps">Next Steps</h2>

@@ -14,6 +14,10 @@ impossible to fill leave the list, and a line says how many: "6 words left out: 
 | 1 | Where the list lives | **1A** at the top of the Search panel, following the selected entry and using the lists ticked under Autofill. Today's search by typed pattern stays below it, with its own list ticks, minimum score and sort, which act on that search only. **1B** a panel of its own: less crowded, but one more place that lists words. |
 | 2 | The September spec's decision 21, which keeps the new fill code out of the app until all its parts exist | **2A** lift it for this list too, as for milestone 2's check. **2B** keep it: milestone 3 then waits for two parts (C1b, C6) this list does not use. |
 
+**Changed 2026-12-19, after a dry run of one puzzle.** Pattern Search no longer has list ticks of its own: the app has one set, shown
+in Search and in Autofill, and an uploaded list is ticked. His words, to one set against two sets with the upload ticked in both: "Ok
+then yes, go with A for both questions". And a word cannot be clicked until its check is done, has failed or has run out of time.
+
 **Defaults, taken unless he says otherwise**
 - *Best first:* by score in steps of ten (100, then the 90s, then the 80s), and within a step the words that leave the most room first. The figure
   shown is the figure sorted by. One number mixing score and room gave the same top twelve in 5 of 6 entries tried, and is harder to read.
