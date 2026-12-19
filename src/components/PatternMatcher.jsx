@@ -5,7 +5,8 @@ import './PatternMatcher.scss';
 import ProgressIndicator from './ProgressIndicator';
 import { useSSEProgress } from '../hooks/useSSEProgress';
 
-function PatternMatcher({ selectedCell, onSelectWord, editingPaused = false }) {
+// `wordlists` / `onWordlistsChange(next)`: the ticks, held by the caller and shared with Autofill.
+function PatternMatcher({ selectedCell, onSelectWord, wordlists, onWordlistsChange, editingPaused = false }) {
   const [pattern, setPattern] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -13,7 +14,6 @@ function PatternMatcher({ selectedCell, onSelectWord, editingPaused = false }) {
   const [sortBy, setSortBy] = useState('score');
   const [filterMinScore, setFilterMinScore] = useState(0);
   const [availableWordlists, setAvailableWordlists] = useState([]);
-  const [selectedWordlists, setSelectedWordlists] = useState(['comprehensive']);
   const [algorithm, setAlgorithm] = useState('regex');  // Algorithm selection state
   const searchProgress = useSSEProgress();
 
@@ -41,13 +41,13 @@ function PatternMatcher({ selectedCell, onSelectWord, editingPaused = false }) {
 
   // novice-readiness spec 0.2.12 §4 (SR4): the CLI's built-in fallback list is
   // not reachable from the UI, so with no list ticked there is no search.
-  const noWordlist = selectedWordlists.length === 0;
+  const noWordlist = wordlists.length === 0;
 
   const searchPattern = useCallback(async () => {
     // The Search button is disabled while loading, but Enter reaches here
     // through handleKeyPress, so the guard has to live in the callback too
     // (audit S5-2, docs/dev/audit/ledger.md).
-    if (loading || selectedWordlists.length === 0) {
+    if (loading || wordlists.length === 0) {
       return;
     }
 
@@ -74,7 +74,7 @@ function PatternMatcher({ selectedCell, onSelectWord, editingPaused = false }) {
       const { task_id } = await api.startPatternSearch({
         pattern: pattern.toUpperCase(),
         maxResults: 50,
-        wordlists: selectedWordlists,
+        wordlists,
         algorithm,
       });
 
@@ -88,7 +88,7 @@ function PatternMatcher({ selectedCell, onSelectWord, editingPaused = false }) {
       setResults([]);
       setLoading(false);
     }
-  }, [loading, pattern, selectedWordlists, algorithm, searchProgress]);
+  }, [loading, pattern, wordlists, algorithm, searchProgress]);
 
   // Watch for search completion.
   // The final SSE event already carries the results (searchProgress.data.results),
@@ -197,7 +197,7 @@ function PatternMatcher({ selectedCell, onSelectWord, editingPaused = false }) {
         </div>
 
         <div className="wordlist-selector">
-          <label>Search in wordlists:</label>
+          <label>Search in wordlists (the same ticks as in Autofill):</label>
           <div className="wordlist-checkboxes">
             {availableWordlists.length === 0 && (
               <div className="wordlist-loading">Loading wordlists...</div>
@@ -206,12 +206,12 @@ function PatternMatcher({ selectedCell, onSelectWord, editingPaused = false }) {
               <label key={wl.key || wl.name} className="wordlist-option">
                 <input
                   type="checkbox"
-                  checked={selectedWordlists.includes(wl.key)}
+                  checked={wordlists.includes(wl.key)}
                   onChange={(e) => {
                     if (e.target.checked) {
-                      setSelectedWordlists([...selectedWordlists, wl.key]);
+                      onWordlistsChange([...wordlists, wl.key]);
                     } else {
-                      setSelectedWordlists(selectedWordlists.filter(w => w !== wl.key));
+                      onWordlistsChange(wordlists.filter(w => w !== wl.key));
                     }
                   }}
                 />

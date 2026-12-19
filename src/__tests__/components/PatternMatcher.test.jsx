@@ -12,7 +12,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import PatternMatcher from '../../components/PatternMatcher';
+import PatternMatcher from '../fixtures/PatternMatcherHost';
 import { mockApiEndpoint, mockApiError } from '../fixtures/apiMocks';
 import toast from 'react-hot-toast';
 

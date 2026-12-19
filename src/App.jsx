@@ -147,7 +147,8 @@ function App() {
   const [docEpoch, setDocEpoch] = useState(0);
   const docEpochRef = useRef(0);
   const [selectedCell, setSelectedCell] = useState(null);
-  // The ticked lists, remembered across a reload (owner, 2026-12-17).
+  // The ticked lists: one set for the whole app (owner, 2026-12-19), remembered across a reload
+  // (owner, 2026-12-17).
   const [autofillWordlists, setAutofillWordlists] = usePersistentState('crossword_ticked_wordlists', DEFAULT_WORDLISTS, {
     parse: parseWordlists,
   });
@@ -1194,6 +1195,8 @@ function App() {
               <PatternMatcher
                 selectedCell={selectedCell}
                 onSelectWord={handlePatternSelect}
+                wordlists={autofillWordlists}
+                onWordlistsChange={setAutofillWordlists}
                 editingPaused={editingPaused}
               />
             </div>
@@ -1238,6 +1241,9 @@ function App() {
             <div className="xw-inspector">
               <WordListPanel
                 onWordlistDeleted={(key) => setAutofillWordlists((prev) => prev.filter((k) => k !== key))}
+                onWordlistImported={(key) =>
+                  setAutofillWordlists((prev) => (prev.includes(key) ? prev : [...prev, key]))
+                }
               />
             </div>
           )}

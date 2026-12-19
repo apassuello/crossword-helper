@@ -3,8 +3,9 @@ import { api } from '../api/client';
 import './WordListPanel.scss';
 
 // `onWordlistDeleted(key)` (optional) tells the owner of a list selection that `key` is gone, so
-// it can stop sending it (#102, PR #129 review).
-const WordListPanel = ({ onWordlistDeleted }) => {
+// it can stop sending it (#102, PR #129 review). `onWordlistImported(key)` (optional) tells it that
+// an upload is stored under `key`, so it can tick it.
+const WordListPanel = ({ onWordlistDeleted, onWordlistImported }) => {
   const [wordlists, setWordlists] = useState([]);
   const [categories, setCategories] = useState({});
   const [tags, setTags] = useState({});
@@ -200,6 +201,12 @@ const WordListPanel = ({ onWordlistDeleted }) => {
       setLoading(true);
       setUploadError('');
       const response = await api.importWordlist(buildImport(preview.content, { dryRun: false }));
+      if (onWordlistImported) {
+        onWordlistImported(response.name);
+        setOperationStatus(
+          `"${uploadName.trim()}" is now ticked for Search and Autofill. Lists that were ticked stay ticked.`
+        );
+      }
       await loadWordlists();
       resetUpload();
       setLoading(false);
