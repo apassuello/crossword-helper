@@ -362,3 +362,88 @@ class TestExportJsonCommand:
         assert result.exit_code == 0, result.output
         assert "Exported to HTML" in result.output
         assert out.read_text().lstrip().lower().startswith("<!doctype html")
+
+
+class TestExportHtmlCommand:
+    """The puzzle page and the solution page (printing plan of 2026-12-19)."""
+
+    CLUES = {"0,0,across": {"text": "Feline", "answer": "CAT"}, "0,0,down": {"text": "Old one", "answer": "COW"}}
+    WARNINGS = ["Warning: No clue: 3 Across, 2 Down.", "Warning: Clue written for other letters: 1 Down."]
+
+    def _run(self, tmp_path, doc, *options):
+        """A real subprocess: stdout and stderr read apart under any Click version."""
+        path = tmp_path / "in.json"
+        path.write_text(json.dumps(doc))
+        cli_dir = Path(__file__).resolve().parents[2]
+        return subprocess.run(
+            [sys.executable, str(cli_dir / "crossword"), "export", str(path), "--allow-nonstandard", *options],
+            capture_output=True,
+            text=True,
+            cwd=cli_dir,
+        )
+
+    def test_the_puzzle_page_goes_to_stdout_and_the_warnings_to_stderr(self, tmp_path):
+        result = self._run(tmp_path, {**CAT, "clues": self.CLUES}, "-f", "html", "-o", "-")
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.startswith("<!DOCTYPE html>")
+        assert result.stdout.rstrip().endswith("</html>")
+        assert "Feline" in result.stdout and "Old one" in result.stdout
+        assert 'class="letter"' not in result.stdout
+        assert result.stderr.splitlines() == self.WARNINGS
+
+    def test_the_solution_page_has_the_letters_and_no_warning(self, tmp_path):
+        result = self._run(tmp_path, {**CAT, "clues": self.CLUES}, "--solution", "-o", "-")
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.count('class="letter"') == 3
+        assert "Feline" not in result.stdout
+        assert result.stderr == ""
+
+    def _page(self, tmp_path, doc, *options):
+        src = tmp_path / "in.json"
+        src.write_text(json.dumps(doc))
+        result = CliRunner().invoke(
+            cli, ["export", str(src), "-o", str(tmp_path / "out.html"), "--allow-nonstandard", *options]
+        )
+        assert result.exit_code == 0, result.output
+        return (tmp_path / "out.html").read_text()
+
+    @pytest.mark.parametrize(
+        "theme,options,heading",
+        [
+            ({"title": "Night Out", "entries": []}, [], "Night Out"),
+            ({"title": "Night Out", "entries": []}, ["--title", "Mine"], "Mine"),
+            ({"title": "  ", "entries": []}, [], "Crossword Puzzle"),
+            ({"title": 7, "entries": []}, [], "Crossword Puzzle"),
+            ({"entries": []}, [], "Crossword Puzzle"),
+        ],
+        ids=["theme-title", "option-wins", "blank", "not-text", "no-title"],
+    )
+    def test_the_heading(self, tmp_path, theme, options, heading):
+        assert f"<h1>{heading}</h1>" in self._page(tmp_path, {**CAT, "theme": theme}, *options)
+
+    def test_the_heading_without_a_theme(self, tmp_path):
+        assert "<h1>Crossword Puzzle</h1>" in self._page(tmp_path, CAT)
+
+    @pytest.mark.parametrize(
+        "extra,message",
+        [
+            ({"clues": {"9,9,across": {"text": "x", "answer": "Y"}}}, 'Invalid clue "9,9,across"'),
+            ({"theme": []}, THEME_REFUSAL),
+        ],
+        ids=["clues", "theme"],
+    )
+    def test_what_json_refuses_html_refuses(self, tmp_path, extra, message):
+        src = tmp_path / "in.json"
+        src.write_text(json.dumps({**CAT, **extra}))
+        out = tmp_path / "out.html"
+        result = CliRunner().invoke(cli, ["export", str(src), "-o", str(out), "--allow-nonstandard"])
+        assert result.exit_code == 1
+        assert message in result.output
+        assert not out.exists()
+
+    def test_solution_is_refused_with_json(self, tmp_path):
+        src = tmp_path / "in.json"
+        src.write_text(json.dumps(CAT))
+        result = CliRunner().invoke(cli, ["export", str(src), "-f", "json", "--solution", "-o", "-", "--allow-nonstandard"])
+        assert result.exit_code == 2
+        assert "--solution is only for html" in result.output

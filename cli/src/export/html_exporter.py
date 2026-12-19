@@ -1,199 +1,145 @@
 """
-HTML export for crossword grids.
+Printable HTML pages for a crossword: the puzzle (empty grid and clues) and its solution.
 
-Generates clean, printable HTML output for crossword puzzles.
+Sub-project 2 of the clue-authoring spec (section 0), "Export with clues (HTML first)".
 """
 
-from html import escape as html_escape
+from html import escape
+from typing import Dict, List, Optional, Tuple
 
+from ..core.clues import clue_statuses
 from ..core.grid import Grid
 from ..core.numbering import GridNumbering
+
+ClueMap = Dict[str, Dict[str, str]]
+
+DEFAULT_TITLE = "Crossword Puzzle"
+
+# The grid is drawn with borders and real text, so only the black squares need a background
+# to print; browsers drop backgrounds by default, and print-color-adjust keeps these.
+_STYLE = """
+        @page { margin: 12mm; }
+        body { max-width: 186mm; margin: 8mm auto; font-family: Georgia, "Times New Roman", serif; color: #000; }
+        h1 { margin: 0 0 4mm; text-align: center; font-size: 16pt; }
+        .grid {
+            display: grid; grid-template-columns: repeat(SIZE, CELL); width: max-content; margin: 0 auto 5mm;
+            border: solid #000; border-width: 1.5px 0.5px 0.5px 1.5px;
+        }
+        .cell { box-sizing: border-box; position: relative; height: CELL; border: solid #000; border-width: 0 1px 1px 0; }
+        .black { background: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .number { position: absolute; top: 0.3mm; left: 0.5mm; font: 6pt/1 Arial, sans-serif; }
+        .letter { display: block; padding-top: 1.4mm; text-align: center; font: bold 12pt/LINE Arial, sans-serif; }
+        .clues { column-count: 3; column-gap: 5mm; font-size: 9pt; line-height: 1.2; }
+        section + section { margin-top: 2mm; }
+        h2 { margin: 0 0 1mm; font-size: 10.5pt; break-after: avoid; }
+        .clue { margin: 0 0 0.6mm; padding-left: 6mm; text-indent: -6mm; break-inside: avoid; overflow-wrap: anywhere; }
+        .clue b { display: inline-block; min-width: 5mm; margin-right: 1mm; text-indent: 0; }
+        @media print { body { margin: 0; } }
+"""
+
+
+def _entries(grid: Grid) -> List[Tuple[int, str, str]]:
+    """(number, direction, clue key) of every entry, across first, each direction in number order."""
+    numbering = GridNumbering.auto_number(grid)
+    entries = [
+        (numbering[(s["row"], s["col"])], s["direction"], f'{s["row"]},{s["col"]},{s["direction"]}')
+        for s in grid.get_word_slots(min_length=2)
+    ]
+    return sorted(entries, key=lambda e: (e[1], e[0]))
+
+
+def clue_warnings(grid: Grid, clues: ClueMap) -> List[str]:
+    """
+    One sentence per kind of clue problem on the puzzle page, naming the entries.
+
+    The page is printed all the same (Arthur, 2026-12-19): an entry without a clue keeps its
+    number, a clue written for other letters is printed as it is, and a clue whose entry is
+    gone is left out. `clues` must be validated.
+    """
+    statuses = clue_statuses(grid, clues)
+    entries = _entries(grid)
+
+    def names(wanted: Optional[str]) -> str:
+        return ", ".join(f"{n} {direction.capitalize()}" for n, direction, key in entries if statuses.get(key) == wanted)
+
+    gone = ", ".join(clues[key]["answer"] for key in clues if statuses[key] == "orphaned")
+    found = [
+        ("No clue: {}.", names(None)),
+        ("Clue written for other letters: {}.", names("stale")),
+        ("Not printed, its entry is gone: the clue for {}.", gone),
+    ]
+    return [sentence.format(which) for sentence, which in found if which]
 
 
 class HTMLExporter:
     """Export crossword grids to HTML format."""
 
     @staticmethod
-    def export(grid: Grid, title: str = "Crossword Puzzle") -> str:
+    def export(grid: Grid, title: str = DEFAULT_TITLE, clues: Optional[ClueMap] = None, solution: bool = False) -> str:
         """
-        Export grid to HTML.
+        One printable page.
 
         Args:
             grid: Grid to export
             title: Puzzle title
+            clues: Validated clue map, for the puzzle page
+            solution: True for the solution page: the letters, and no clues
 
         Returns:
-            HTML string
+            HTML string, ASCII only: every other character is written as a reference, so
+            the encoding of a file or a pipe cannot change it
         """
         numbering = GridNumbering.auto_number(grid)
-        clue_positions = GridNumbering.get_clue_positions(grid)
+        heading = escape(f"{title}: solution" if solution else title)
+        cell_mm = min(7.5, 160 / grid.size)
+        style = _STYLE.replace("SIZE", str(int(grid.size))).replace("CELL", f"{cell_mm:.2f}mm")
+        style = style.replace("LINE", f"{cell_mm - 1.4:.2f}mm")
 
-        safe_title = html_escape(title)
-
-        html = """<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{title}</title>
-    <style>
-        body {{
-            font-family: Arial, sans-serif;
-            max-width: 800px;
-            margin: 40px auto;
-            padding: 20px;
-        }}
-        h1 {{
-            text-align: center;
-            color: #333;
-        }}
-        .grid-container {{
-            display: inline-block;
-            border: 2px solid #000;
-            margin: 20px 0;
-        }}
-        .grid {{
-            display: grid;
-            grid-template-columns: repeat({grid.size}, 40px);
-            gap: 0;
-        }}
-        .cell {{
-            width: 40px;
-            height: 40px;
-            border: 1px solid #999;
-            position: relative;
-            background: white;
-        }}
-        .cell.black {{
-            background: #000;
-            border: 1px solid #000;
-        }}
-        .cell-number {{
-            position: absolute;
-            top: 2px;
-            left: 2px;
-            font-size: 10px;
-            font-weight: bold;
-        }}
-        .cell-letter {{
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 20px;
-            font-weight: bold;
-        }}
-        .clues {{
-            margin-top: 30px;
-        }}
-        .clue-section {{
-            margin: 20px 0;
-        }}
-        .clue-section h2 {{
-            color: #333;
-            border-bottom: 2px solid #333;
-            padding-bottom: 5px;
-        }}
-        .clue {{
-            margin: 10px 0;
-            padding-left: 20px;
-        }}
-        .clue-number {{
-            font-weight: bold;
-            margin-right: 10px;
-        }}
-        @media print {{
-            .grid {{
-                grid-template-columns: repeat({grid.size}, 30px);
-            }}
-            .cell {{
-                width: 30px;
-                height: 30px;
-            }}
-        }}
-    </style>
-</head>
-<body>
-    <h1>{title}</h1>
-    <div class="grid-container">
-        <div class="grid">
-""".format(
-            title=safe_title, grid=grid
-        )
-
-        # Generate grid cells
+        lines = [
+            "<!DOCTYPE html>",
+            '<html lang="en">',
+            "<head>",
+            '    <meta charset="UTF-8">',
+            '    <meta name="viewport" content="width=device-width, initial-scale=1.0">',
+            f"    <title>{heading}</title>",
+            f"    <style>{style}    </style>",
+            "</head>",
+            "<body>",
+            f"    <h1>{heading}</h1>",
+            '    <div class="grid">',
+        ]
         for row in range(grid.size):
             for col in range(grid.size):
-                cell = grid.get_cell(row, col)
+                if grid.is_black(row, col):
+                    lines.append('        <div class="cell black"></div>')
+                    continue
+                number = numbering.get((row, col))
+                letter = grid.get_cell(row, col)
+                inside = f'<span class="number">{number}</span>' if number else ""
+                if solution and letter != ".":
+                    inside += f'<span class="letter">{letter}</span>'
+                lines.append(f'        <div class="cell">{inside}</div>')
+        lines.append("    </div>")
 
-                if cell == "#":
-                    html += '            <div class="cell black"></div>\n'
-                else:
-                    html += '            <div class="cell">\n'
+        if not solution:
+            entries = _entries(grid)
+            lines.append('    <div class="clues">')
+            for direction in ("across", "down"):
+                lines.append(f"        <section><h2>{direction.capitalize()}</h2>")
+                for number, entry_direction, key in entries:
+                    if entry_direction == direction:
+                        text = escape((clues or {}).get(key, {}).get("text", ""))
+                        lines.append(f'            <p class="clue"><b>{number}</b> {text}</p>')
+                lines.append("        </section>")
+            lines.append("    </div>")
 
-                    # Add number if present
-                    if (row, col) in numbering:
-                        num = numbering[(row, col)]
-                        html += f'                <span class="cell-number">{num}</span>\n'
-
-                    # Add letter if filled
-                    if cell != ".":
-                        html += f'                <span class="cell-letter">{cell}</span>\n'
-
-                    html += "            </div>\n"
-
-        html += """        </div>
-    </div>
-
-    <div class="clues">
-        <div class="clue-section">
-            <h2>Across</h2>
-"""
-
-        # Generate across clues
-        across_clues = [(num, info) for num, info in clue_positions.items() if info["has_across"]]
-        across_clues.sort(key=lambda x: x[0])
-
-        for num, info in across_clues:
-            html += '            <div class="clue">\n'
-            html += f'                <span class="clue-number">{num}.</span>\n'
-            html += f'                <span>({info["across_length"]} letters)</span>\n'
-            html += "            </div>\n"
-
-        html += """        </div>
-
-        <div class="clue-section">
-            <h2>Down</h2>
-"""
-
-        # Generate down clues
-        down_clues = [(num, info) for num, info in clue_positions.items() if info["has_down"]]
-        down_clues.sort(key=lambda x: x[0])
-
-        for num, info in down_clues:
-            html += '            <div class="clue">\n'
-            html += f'                <span class="clue-number">{num}.</span>\n'
-            html += f'                <span>({info["down_length"]} letters)</span>\n'
-            html += "            </div>\n"
-
-        html += """        </div>
-    </div>
-</body>
-</html>"""
-
-        return html
+        lines += ["</body>", "</html>", ""]
+        return "\n".join(lines).encode("ascii", "xmlcharrefreplace").decode("ascii")
 
     @staticmethod
-    def export_to_file(grid: Grid, filepath: str, title: str = "Crossword Puzzle") -> None:
-        """
-        Export grid to HTML file.
-
-        Args:
-            grid: Grid to export
-            filepath: Output file path
-            title: Puzzle title
-        """
-        html = HTMLExporter.export(grid, title)
-
+    def export_to_file(
+        grid: Grid, filepath: str, title: str = DEFAULT_TITLE, clues: Optional[ClueMap] = None, solution: bool = False
+    ) -> None:
+        """Write `export`'s page to `filepath`."""
         with open(filepath, "w", encoding="utf-8") as f:
-            f.write(html)
+            f.write(HTMLExporter.export(grid, title, clues, solution))
