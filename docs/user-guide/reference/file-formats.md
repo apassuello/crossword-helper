@@ -92,13 +92,18 @@ the blanks are removed. Any other `theme` (`{}`, `{"entries": []}`, an entry wit
 neither `true` nor `false`) is read as no set, and the grid is opened all the same. Saved grids (`Save grid`) keep
 the set in the same shape. Rules: milestone-1 spec, sections 3 and 6.
 
-## HTML export
+## Printable pages
 
-Written by `Export` with `HTML (printable)` as `crossword.html`: a single web page headed `Crossword Puzzle`
-holding one table. Each white square is a cell showing its clue number (small, top left) and its letter;
-each black square is a dark cell. It contains the grid only, with no clues. The page title is fixed.
+Written by `Export` as two separate web pages, each a single file that needs nothing else:
 
-![An exported crossword.html opened in Chrome](../images/export-html-page.png)
+- `Puzzle (printable)`, as `crossword-puzzle.html`: the numbered grid without its letters, then the clue of every entry
+  under Across and Down. An entry with no clue keeps its number.
+- `Solution (printable)`, as `crossword-solution.html`: the numbered grid with its letters, and no clues.
+
+Both are headed with the `title` of the grid's `theme`, or `Crossword Puzzle` when it has none. The Import tool does
+not read them back.
+
+![The exported puzzle page opened in Chrome](../images/export-html-page.png)
 
 ## Text export
 

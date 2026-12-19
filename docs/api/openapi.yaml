@@ -257,9 +257,15 @@ paths:
     post:
       tags:
         - Core Operations
-      summary: Grid file JSON export
+      summary: Grid file or printable page
       description: |
-        The web app's grid file, written by the CLI (`export --format json`,
+        With `format` `html`, a page to print, written by the CLI (`export
+        --format html`): the puzzle (empty numbered grid and clues) or, with
+        `solution`, the grid with its letters. The heading is the `title` of
+        `theme`. `warnings` names the entries whose clue is missing or
+        outdated; the page is written all the same.
+
+        Otherwise the web app's grid file, written by the CLI (`export --format json`,
         #114): `size`, `grid`, `numbering` (keyed `"row,col"`) and `clues`
         (`{}` when there are none), and `theme` last when the request has the
         key. The reply's `content` is the file's text, which the browser
@@ -282,8 +288,9 @@ paths:
         '400':
           description: |
             Bad request. Code `INVALID_GRID` when request validation fails or
-            the CLI refuses the grid or clues, with its message; plus the usual
-            content-type and JSON codes.
+            the CLI refuses the grid or clues, with its message;
+            `INVALID_REQUEST` for another `format` or a `solution` that is not
+            a boolean; plus the usual content-type and JSON codes.
           content:
             application/json:
               schema:
@@ -2588,6 +2595,14 @@ components:
             Optional. Written to the file as given, last, when the request has
             the key; the route does not check it. The CLI refuses a value that
             is not an object.
+        format:
+          type: string
+          enum: [json, html]
+          default: json
+        solution:
+          type: boolean
+          default: false
+          description: Read for `html` only. True for the solution page, false for the puzzle page.
 
     GridImportRequest:
       type: object
@@ -2623,7 +2638,15 @@ components:
       properties:
         content:
           type: string
-          description: The grid file's text, as the CLI wrote it
+          description: The text of the grid file or the page, as the CLI wrote it
+        warnings:
+          type: array
+          items:
+            type: string
+          description: |
+            With `format` `html` only: one sentence for each kind of clue
+            problem on the puzzle page, naming the entries; empty when there
+            is none, and for the solution page.
 
     ClueCheckResponse:
       type: object

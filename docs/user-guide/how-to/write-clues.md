@@ -99,7 +99,8 @@ The fields, `Keep` and `Delete` are disabled while an autofill run is going, and
 
 - The **JSON** export carries the clues, and the Import tool restores them, orphaned clues included. See
   [Import and export grids](import-and-export-grids.md).
-- The **HTML** and text exports hold the grid only, with no clues.
+- The **printable puzzle** page lists the clues under Across and Down, and the panel names the entries whose clue is
+  missing or out of date. The printable solution and the text export have no clues.
 - A grid that has no letters or black squares but has a clue counts as having content: New grid and Import ask
   `Replace the current grid? Unsaved changes are lost.` before replacing it.
 

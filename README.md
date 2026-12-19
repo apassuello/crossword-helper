@@ -83,7 +83,7 @@ Open http://localhost:5000. The tool rail on the left switches between tools:
 - **Clues** -- one row for each word in the grid; write a clue in its field, and `Keep` or `Delete` a clue
   whose word has changed or gone.
 - **Import** and **Export** -- `Import Grid` reads a saved grid from `Upload File` or `Paste JSON`;
-  `Export` saves the grid as JSON, HTML or text, and `Preview` shows it first.
+  `Export` saves the grid as JSON, as a page to print (the puzzle or its solution) or as text.
 
 The top bar has `Undo`, `Redo`, `Verify words`, `Clean grid` and `Save grid`. `Save grid` asks
 "Name this grid" (it suggests a name), then `Save`; the grid also saves itself as you work. `Undo` steps back one
@@ -101,7 +101,7 @@ Undo stops at a new grid, an import or an opened save.
   iterative repair; supports theme word locking
 - **Wordlists** -- ships with a curated list, `data/wordlists/comprehensive.txt`; upload your own
   or combine multiple lists
-- **Export** -- JSON (re-importable), HTML (printable) or plain text
+- **Export** -- JSON (re-importable), a printable puzzle page with its clues, a printable solution, or plain text
 
 ## Development Mode
 
@@ -152,8 +152,9 @@ python -m cli.src.cli validate puzzle.json
 # Create a new empty grid
 python -m cli.src.cli new --size 15 -o puzzle.json
 
-# Export to HTML
+# Export a page to print: the puzzle with its clues, then its solution
 python -m cli.src.cli export filled.json --format html -o puzzle.html
+python -m cli.src.cli export filled.json --format html --solution -o solution.html
 ```
 
 ## Running Tests

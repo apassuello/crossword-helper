@@ -82,7 +82,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `theme find` | Search word lists for entries that hold a word, each labelled `exact`, `word` or `letters` |
 | `normalize` | Normalize a clue entry (spaces, punctuation) |
 | `show` | Print a grid to the terminal |
-| `export` | Export a grid to HTML, or to the web app's grid file (JSON) |
+| `export` | Export a grid to a printable page (puzzle or solution), or to the web app's grid file (JSON) |
 | `import-grid` | Check a web-app grid file for import and print it normalized |
 | `analyze` | Show per-cell constraint / word-placement impact data |
 | `check-fill` | Check whether the grid, as it stands, can still be filled; name the entry that cannot |
@@ -605,19 +605,29 @@ formatted with clue numbers.
 
 **[SPEC]**
 ```bash
-crossword export GRID_FILE -f/--format {html|json} -o/--output PATH [-t/--title TEXT] [--allow-nonstandard]
+crossword export GRID_FILE -f/--format {html|json} -o/--output PATH [-t/--title TEXT] [--solution]
+                 [--allow-nonstandard]
 ```
 
 | Option | Type | Default | Notes |
 |---|---|---|---|
 | `--format`, `-f` | Choice `html`, `json` | `html` | `json` writes the web app's grid file (#114) |
-| `--output`, `-o` | Path | required | With `json`, `-` writes the file to stdout and nothing else |
-| `--title`, `-t` | string | `"Crossword Puzzle"` | `html` only |
+| `--output`, `-o` | Path | required | `-` writes the file to stdout and nothing else there |
+| `--title`, `-t` | string | the `title` of the file's `theme`, else `"Crossword Puzzle"` | `html` only |
+| `--solution` | flag | off | `html` only (exit `2` with `json`): the solution page instead of the puzzle page |
 | `--allow-nonstandard` | flag | off | — |
+
+`html` writes one page to print. The puzzle page holds the heading, the empty numbered grid, and the clue of every
+entry under Across and Down; with `--solution` it holds the heading, the grid and its letters, and no clues. The
+puzzle page is written whatever the state of its clues, and stderr names the entries to look at, one line for each
+case that occurs: `Warning: No clue: 3 Across, 12 Down.` (printed as a number alone), `Warning: Clue written for other
+letters: 5 Across.` (printed as written) and `Warning: Not printed, its entry is gone: the clue for CAT.` The page is
+ASCII, every other character being written as a reference. The web app's two printable exports are this command,
+through `POST /api/grid/export`.
 
 `json` writes `size`, `grid`, `numbering` (clue numbers keyed `"row,col"`) and the input's `clues` (`{}` when it
 has none), in that key order, then the input's `theme` unchanged when it has one: the file the web app's Import
-reads back. An invalid `clues` map, or a `theme` that is not an object (`null` included), exits `1` with
+reads back. In both formats, an invalid `clues` map, or a `theme` that is not an object (`null` included), exits `1` with
 `Error: <message>` on stderr. The web app's JSON export is this command, through `POST /api/grid/export`.
 
 **[?]** No other export formats (PDF, `.puz`) exist in the current CLI. If PDF/`.puz` support is planned, that

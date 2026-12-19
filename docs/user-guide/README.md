@@ -39,7 +39,7 @@ Pick the task you are doing.
 | Fill the empty squares automatically | [Autofill a grid](how-to/autofill-a-grid.md) |
 | Write clues and keep them matching the grid | [Write clues](how-to/write-clues.md) |
 | Find and remove entries that are not words | [Check and clean a grid](how-to/check-and-clean-a-grid.md) |
-| Load a grid from a file, or save one for printing | [Import and export grids](how-to/import-and-export-grids.md) |
+| Load a grid from a file, or print the puzzle and its solution | [Import and export grids](how-to/import-and-export-grids.md) |
 | Fix an error message | [Troubleshoot common problems](how-to/troubleshoot.md) |
 
 ## Reference

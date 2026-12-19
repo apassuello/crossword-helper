@@ -16,11 +16,14 @@ Usage:
 Autofill output differs from run to run, so the shots taken after a fill (Verify,
 Clean, Save, Export) use a fixed grid, scripts/guide_fixtures/tutorial-filled.json.
 If that file is missing, this script writes it from the live fill it just made.
+The picture of the printed page is that grid with the clues of tutorial-clues.json,
+written by `crossword export`, whose page the app downloads as it is.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -33,6 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "user-guide" / "images"
 FIXTURES = ROOT / "scripts" / "guide_fixtures"
 FILLED = FIXTURES / "tutorial-filled.json"
+CLUES = FIXTURES / "tutorial-clues.json"
 
 VIEWPORT = {"width": 1440, "height": 900}
 SCALE = 2
@@ -319,21 +323,21 @@ def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> N
     s.region("saved-grids", page.locator(".xw-inspector .xw-grid-panel"))
 
     tool(page, "Export")
-    page.locator(".xw-inspector select").first.select_option(label="HTML (printable)")
+    page.locator(".xw-inspector select").first.select_option(label="Puzzle (printable)")
     s.whole_panel("export-panel")
-    with page.expect_download() as dl:
-        page.locator(".xw-inspector .export-btn").click()
-    html_file = tmp / "crossword.html"
-    dl.value.save_as(str(html_file))
     if s._wanted("export-html-page"):
+        document = {**json.loads(FILLED.read_text()), "clues": json.loads(CLUES.read_text())}
+        grid_file, html_file = tmp / "printable.json", tmp / "crossword-puzzle.html"
+        grid_file.write_text(json.dumps(document))
+        command = [sys.executable, "-m", "cli.src.cli", "export", str(grid_file), "-o", str(html_file)]
+        subprocess.run([*command, "--title", "My first crossword"], cwd=ROOT, check=True)
         view = ctx.new_page()
-        view.set_viewport_size({"width": 900, "height": 760})
+        view.set_viewport_size({"width": 900, "height": 900})
         view.goto(html_file.as_uri())
         view.wait_for_timeout(300)
         box = view.evaluate(
             """() => { const r = document.body.getBoundingClientRect();
-                       const t = document.querySelector('table').getBoundingClientRect();
-                       return {x: r.x, y: 0, width: r.width, height: t.bottom + 32}; }"""
+                       return {x: r.x - 16, y: 0, width: r.width + 32, height: r.bottom + 16}; }"""
         )
         view.screenshot(path=str(OUT / "export-html-page.png"), clip=box)
         view.close()

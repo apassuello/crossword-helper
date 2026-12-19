@@ -260,9 +260,11 @@ Standard crossword entry normalization:
 
 **File:** `cli/src/export/html_exporter.py`
 
-- CSS Grid layout with auto-numbering integration
-- Responsive: 40px cells (screen), 30px (print)
-- Separate Across/Down clue sections with letter counts
+- Two pages: the puzzle (empty numbered grid, then the clues under Across and Down) and, with `--solution`, the
+  grid with its letters
+- Sized in millimetres for A4 and Letter; only the black squares need a background to print, and
+  `print-color-adjust` keeps it
+- `clue_warnings` names the entries whose clue is missing or outdated
 - HTML here; `crossword export --format json` writes the grid JSON file instead (`grid_file.py`)
 
 ---

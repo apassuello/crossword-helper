@@ -54,7 +54,7 @@
 <p>In this tutorial you build a small crossword in the Crossword Helper web app. You start from an empty
 11×11 grid, place black squares, type one word, look up words by pattern, let the app fill the rest, check
 the result, save it, and export it as a web page.</p>
-<p>At the end you have two things: a grid saved in your browser, and a file named <code>crossword.html</code> on your
+<p>At the end you have two things: a grid saved in your browser, and a file named <code>crossword-puzzle.html</code> on your
 computer that shows the grid.</p>
 <p>You will also see something the app does not hide: autofill can finish with entries that are not valid
 words. This tutorial shows you how to see them. Your grid will not match the examples letter for letter,
@@ -251,19 +251,18 @@ instead, with N the number of words checked.</p>
 <p class="g-check"><strong>You should see:</strong> a label next to the button reading <code>saved locally · just now</code>.</p>
 <p>The grid is saved in your browser, not in the project folder. To see it, click <strong>Grid</strong> in the tool rail,
 then click <code>Open saved</code> under <code>Saved grids</code>. Your grid is in the list. Do not click <code>Delete</code> on it.</p>
-<h3 id="11-export-the-grid-as-html">11. Export the grid as HTML</h3>
+<h3 id="11-export-the-puzzle-to-print-it">11. Export the puzzle to print it</h3>
 <ol>
 <li>Click <strong>Export</strong> in the tool rail.</li>
-<li>In <code>Export Format</code>, choose <code>HTML (printable)</code>. The other options are <code>JSON (for reimport)</code> and
-   <code>Text (simple)</code>.</li>
+<li>In <code>Export Format</code>, choose <code>Puzzle (printable)</code>.</li>
 <li>Click <code>Export</code>.</li>
 </ol>
-<p class="g-check"><strong>You should see:</strong> your browser downloads a file named <code>crossword.html</code>. Find it where your browser
-saves downloads, and open it in a browser.</p>
-<p>Opened in a browser, it is a page headed "Crossword Puzzle" with the grid as a table: the square numbers,
-black squares, and your letters. It holds the grid only, with no clues. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>How it prints was not checked for
-this page.</em></p>
-<figure class="g-figure"><a href="../../images/export-html-page.png"><img alt="The exported crossword.html opened in Chrome" src="../../images/export-html-page.png" width="840" height="495" loading="lazy"></a><figcaption>crossword.html in Chrome, exported from the grid shown in step 9.</figcaption></figure>
+<p class="g-check"><strong>You should see:</strong> your browser downloads a file named <code>crossword-puzzle.html</code>, and a yellow box in the panel lists
+the entries with no clue. That is all of them, since this tutorial writes none
+(<a href="../how-to/write-clues.html">Write clues</a> is the page for that).</p>
+<p>Find the file where your browser saves downloads, and open it. It is the page you would give a solver: the empty
+numbered grid, and the numbers of the clues under Across and Down. Print it from the browser. The grid with its
+letters is the other export, <code>Solution (printable)</code>.</p>
 <h2 id="final-result-review">Final result review</h2>
 <p>You now have:</p>
 <ul>
@@ -271,7 +270,7 @@ this page.</em></p>
 <li>the word JAZZ in 1-Across, kept through the autofill,</li>
 <li>a fill from autofill that you accepted, with its doubtful entries listed by <code>Verify words</code>,</li>
 <li>the grid saved in your browser, listed under <code>Open saved</code>,</li>
-<li>a <code>crossword.html</code> file you can open and print.</li>
+<li>a <code>crossword-puzzle.html</code> file you can open and print.</li>
 </ul>
 <p>Along the way you used the parts of the app you will use for any puzzle: the Grid tool for the grid, the
 GRID block for its numbers, <code>Search</code> to look up words, <code>Autofill</code> to fill, <code>Verify words</code> to check,
@@ -325,7 +324,7 @@ GRID block for its numbers, <code>Search</code> to look up words, <code>Autofill
 </tr>
 <tr>
 <td>Export</td>
-<td><code>HTML (printable)</code>, file <code>crossword.html</code></td>
+<td><code>Puzzle (printable)</code>, file <code>crossword-puzzle.html</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -335,7 +334,7 @@ GRID block for its numbers, <code>Search</code> to look up words, <code>Autofill
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#introduction">Introduction</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#step-by-step-implementation">Step-by-step implementation</a><ul><li><a href="#1-check-that-the-app-is-online">1. Check that the app is online</a></li><li><a href="#2-start-an-1111-grid">2. Start an 11×11 grid</a></li><li><a href="#3-check-that-symmetry-is-on">3. Check that Symmetry is on</a></li><li><a href="#4-place-the-black-squares">4. Place the black squares</a></li><li><a href="#5-type-your-first-word">5. Type your first word</a></li><li><a href="#6-check-the-word-with-verify-words">6. Check the word with Verify words</a></li><li><a href="#7-look-up-words-by-pattern">7. Look up words by pattern</a></li><li><a href="#8-run-autofill">8. Run autofill</a></li><li><a href="#9-see-which-words-are-invalid">9. See which words are invalid</a></li><li><a href="#10-save-the-grid">10. Save the grid</a></li><li><a href="#11-export-the-grid-as-html">11. Export the grid as HTML</a></li></ul></li><li><a href="#final-result-review">Final result review</a></li><li><a href="#next-steps">Next steps</a></li><li><a href="#complete-example">Complete example</a></li></ul>
+    <ul><li><a href="#introduction">Introduction</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#step-by-step-implementation">Step-by-step implementation</a><ul><li><a href="#1-check-that-the-app-is-online">1. Check that the app is online</a></li><li><a href="#2-start-an-1111-grid">2. Start an 11×11 grid</a></li><li><a href="#3-check-that-symmetry-is-on">3. Check that Symmetry is on</a></li><li><a href="#4-place-the-black-squares">4. Place the black squares</a></li><li><a href="#5-type-your-first-word">5. Type your first word</a></li><li><a href="#6-check-the-word-with-verify-words">6. Check the word with Verify words</a></li><li><a href="#7-look-up-words-by-pattern">7. Look up words by pattern</a></li><li><a href="#8-run-autofill">8. Run autofill</a></li><li><a href="#9-see-which-words-are-invalid">9. See which words are invalid</a></li><li><a href="#10-save-the-grid">10. Save the grid</a></li><li><a href="#11-export-the-puzzle-to-print-it">11. Export the puzzle to print it</a></li></ul></li><li><a href="#final-result-review">Final result review</a></li><li><a href="#next-steps">Next steps</a></li><li><a href="#complete-example">Complete example</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

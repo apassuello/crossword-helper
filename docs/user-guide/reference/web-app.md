@@ -194,9 +194,9 @@ except `Find placements` and `×`. While `Apply All Best Placements` runs, it is
 
 | Control | What it does |
 |---|---|
-| `Export Format` | `JSON (for reimport)` (carries your clues and your theme words), `HTML (printable)`, `Text (simple)` (no clues) |
+| `Export Format` | `JSON (for reimport)` (carries your clues and your theme words), `Puzzle (printable)` (empty grid and clues), `Solution (printable)` (letters, no clues), `Text (simple)` (no clues) |
 | `Preview` | Shows the text or JSON in the panel (not available for HTML) |
-| `Export` | Downloads `crossword.json`, `crossword.html` or `crossword.txt` |
+| `Export` | Downloads `crossword.json`, `crossword-puzzle.html`, `crossword-solution.html` or `crossword.txt`. After a puzzle page, a yellow box names the entries with a missing or outdated clue |
 
 ## Keyboard and mouse
 
