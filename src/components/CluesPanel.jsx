@@ -2,7 +2,7 @@
  * CluesPanel — where clues are written (clue-authoring spec 0.1.4, sections 5.2-5.5).
  *
  * Implements Decision 3 (clue-authoring spec 0.1.4, section 1): clues are written in a Clues panel,
- * one row per entry, with the text committed on blur, Enter or unmount.
+ * one row per entry, with the text committed on blur, Enter, unmount or when the page is left.
  *
  * Implements Decision 2 (clue-authoring spec 0.1.4, section 1): stale and orphaned clues are shown,
  * never silently lost. A stale row offers `Keep`; an orphaned clue sits in its own section with
@@ -17,6 +17,7 @@
  * onSelect(row, col, dir).
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { allSlots, slotAt } from '../hooks/useGridGeometry';
 import { clueKey, compareClueKeys } from '../lib/clues';
 
@@ -87,6 +88,16 @@ function ClueRow({
   commitRef.current = commit;
 
   useEffect(() => () => commitRef.current(), []);
+
+  // Leaving or reloading the page fires no blur. `capture` runs this before the save machine's own
+  // pagehide listener, and `flushSync` lets that save read the document with the clue in it.
+  useEffect(() => {
+    const onPageHide = () => {
+      if (pending.current !== null) flushSync(() => commitRef.current());
+    };
+    window.addEventListener('pagehide', onPageHide, { capture: true });
+    return () => window.removeEventListener('pagehide', onPageHide, { capture: true });
+  }, []);
 
   const select = () => onSelect(row, col, dir);
   const label = `Clue for ${slot.number != null ? slot.number : DASH} ${dir}`;
