@@ -425,6 +425,8 @@ thing under test.
 - The review is part of the checks (owner ruling, 2026-12-18). A pull request, documentation-only ones too, is
   ready to merge when CI is green, the owner's automated `reviewer` has run on its final commit, and each
   finding is fixed or answered. A finding is a claim to check against the code.
+- One pull request per piece the owner can try in the app, its roadmap update included (owner ruling, 2026-12-19),
+  not one per step of a plan and not one for the roadmap alone.
 - A red matrix run may be one failure and some cancellations: `test.yml` sets no `fail-fast`, so
   the default cancels the sibling jobs. Read each job's `conclusion` (`failure` vs `cancelled`).
   `gh run view --log-failed` refuses while any job is still running;
