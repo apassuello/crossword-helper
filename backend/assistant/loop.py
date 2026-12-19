@@ -21,6 +21,10 @@ MAX_TOOL_ROUNDS = 12
 
 KEEP_ALIVE_SECONDS = 2
 
+# How long a request may go without a byte. The SDK's own limit on a silent stream is 300. After a look-up the API
+# sends nothing until the whole reply is written, so this also bounds how long a reply there can be.
+SILENCE_SECONDS = 60
+
 # The stop reasons that end a turn, by section 4.4's word for each; the rest are failures.
 STOPS = {"refusal": "declined", "max_tokens": "cut"}
 
@@ -126,6 +130,8 @@ class Turn:
 
     def _ask(self, client) -> Optional[Dict[str, Any]]:
         """Send the conversation and pass the reply's text on; the whole reply, or None once the turn is stopped."""
+        import anthropic
+
         if self._stopped.is_set():
             return None
         with client.messages.stream(
@@ -136,6 +142,7 @@ class Turn:
             system=SYSTEM,
             tools=TOOLS,
             messages=self._messages,
+            timeout=anthropic.Timeout(SILENCE_SECONDS, connect=5),
         ) as model_stream:
             self._model_stream = model_stream
             try:
@@ -182,6 +189,9 @@ def _what_failed(error: Exception) -> str:
     """Section 4.5: which kind of failure this is, for the constructor. Nothing the API or the SDK says is repeated."""
     import anthropic
 
+    # The SDK's timeout is one of its connection errors. One that came while the connection was being made is that.
+    if isinstance(error, anthropic.APITimeoutError) and type(error.__cause__).__name__ != "ConnectTimeout":
+        return f"Nothing came from Anthropic for {SILENCE_SECONDS} seconds, so the wait was ended. Send again, or try later."
     if isinstance(error, anthropic.APIConnectionError):
         return "There is no connection to Anthropic, or it was lost. Check your internet connection, then send again."
     if not isinstance(error, anthropic.APIStatusError):
