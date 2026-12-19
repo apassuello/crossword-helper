@@ -1095,14 +1095,14 @@ validates the map and reports each clue's status. Rules: clue-authoring spec sec
 **[SPEC]** Optional key `"theme": {...}`, the theme set the constructor is developing (milestone-1 spec,
 section 3, Decision 1); the interface writes `{"entries": [{"text": "TINAFEY"}, ...]}`. `fill` carries the input
 file's `theme` unchanged into its output and into any pause state and never inspects it; `new` and
-`import-nyt` write none. `import-grid` and `export --format json` accept an object and refuse anything else
+`import-nyt` write none. `import-grid` and `export` accept an object and refuse anything else
 (`null` included). Rules: milestone-1 spec, section 3.
 
 **[SPEC]** Four optional keys join the `theme` object (milestone-1 spec, section 4, Decision 9, and section 6,
 Decision 29): `centre`, `revealer` and `aside` on an entry, each `true` or `false` (an absent key means `false`;
-at most one entry holds `centre: true`), and `title` on the `theme` object, a string that is not an entry. Only `crossword theme report` reads
-them; `fill` and the pause states carry the whole `theme` object, and `import-grid` and `export` still check
-only that `theme` is an object.
+at most one entry holds `centre: true`), and `title` on the `theme` object, a string that is not an entry.
+`crossword theme report` reads all four, and `export --format html` reads `title` for the page's heading. `fill` and
+the pause states carry the whole `theme` object, and `import-grid` and `export` check only that `theme` is an object.
 
 **[SPEC]** Optional key `"locked": [[row, col], ...]` (zero-based cells). On a
 fresh `fill` run the lock set is: with `--lock-filled` (the default) and a

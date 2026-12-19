@@ -173,7 +173,8 @@ with or without `--json-output`, as for `clues check`.
 | `revealer` | an entry | `true` or `false` | The entry is a revealer. Any number of entries may hold `true` |
 | `title` | the `theme` object | a string | The puzzle's title. It is not an entry: it is not normalised and has no length |
 
-An absent key means `false`, or no title. Only `theme report` reads these keys. `fill` and the pause states
+An absent key means `false`, or no title. Only `theme report` reads these keys, and, since
+2026-12-19, the printable pages read `title`. `fill` and the pause states
 carry the whole object (Decision 2). `import-grid` and `export` still check only that `theme` is an object
 (Decision 3). What the interface takes as a set (Decision 7) does not change, and the interface writes none of
 the three before slice 4.
