@@ -21,6 +21,8 @@ COMMANDS = [
     {"id": "repair", "label": "Repair", "needs": "set"},
     {"id": "check", "label": "Check", "needs": "set"},
     {"id": "prune", "label": "Prune", "needs": "set"},
+    {"id": "placing-theme", "label": "Place theme", "needs": "set"},
+    {"id": "black-squares", "label": "Black squares", "needs": "grid"},
 ]
 
 
