@@ -507,10 +507,12 @@ function ThemeWordsPanel({
       const batchBlacks = []; // #111: every black square the applied words added
       let keptGrid = grid; // #111: the newest grid the panel knows, checked when the batch ends
       const skipped = []; // `WORD (reason)`, in suggestion order
+      const alreadyOnGrid = [];
       let currentGrid = grid; // Track grid state through applications
       const requestDocId = docId;
 
       runningRef.current = true;
+      toast.dismiss('apply-all-notice');
       toast.loading('Applying all theme words...', { id: 'apply-all' });
 
       for (const wordData of suggestions) {
@@ -532,7 +534,7 @@ function ThemeWordsPanel({
           isPlacedAndLocked(currentGrid, wordData.word, bestSuggestion) ||
           isPlacedAndLocked(liveGridRef.current, wordData.word, bestSuggestion)
         ) {
-          skipped.push(`${wordData.word} (already on grid)`);
+          alreadyOnGrid.push(wordData.word);
           continue;
         }
 
@@ -590,10 +592,14 @@ function ThemeWordsPanel({
       if (!mountedRef.current) return; // panel closed: no summary for a run the user closed (F1); the unmount dismissed its toast
       endBatch();
 
-      // Show results: novice-readiness spec 0.2.7 §3.8 (TH3, PD-6-G19). N counts only
-      // the words this action applied; every skipped word is listed with its reason.
+      // Show results: novice-readiness spec 0.2.7 §3.8 (TH3, PD-6-G19), reworded by the owner's
+      // ruling of 2026-12-19: green only when every word went in and nothing short was left.
+      // The first number counts only the words this action applied, the second leaves out those
+      // already on the grid; every skipped word is listed with its reason.
       // 0.2.24 (#104): the black squares App wrote for them, when there are any.
-      const skippedText = skipped.length > 0 ? ` Skipped: ${skipped.join('; ')}` : '';
+      const total = suggestions.length - alreadyOnGrid.length;
+      const skippedText = skipped.length > 0 ? ` Skipped: ${skipped.join('; ')}.` : '';
+      const onGridText = alreadyOnGrid.length > 0 ? ` Already on the grid: ${alreadyOnGrid.join(', ')}.` : '';
       const addedText =
         addedBlackSquares > 0
           ? ` (added ${addedBlackSquares} black square${addedBlackSquares === 1 ? '' : 's'})`
@@ -605,12 +611,19 @@ function ThemeWordsPanel({
       const shortText = checked && warningStillFits(keptGrid, requestDocId) ? checked : '';
       setApplyingAll(false);
       runningRef.current = false;
-      if (successCount > 0) {
-        toast.success(`Applied ${successCount} theme words successfully${addedText}!${shortText}${skippedText}`, {
-          id: 'apply-all',
-        });
+      const summary =
+        total === 0
+          ? 'Every theme word is already on the grid.'
+          : `Placed ${successCount} of ${total} theme word${total === 1 ? '' : 's'}${addedText}.${skippedText}${shortText}${onGridText}`;
+      if (total > 0 && successCount === 0) {
+        toast.error(summary, { id: 'apply-all' });
+      } else if (total > 0 && !skippedText && !shortText) {
+        toast.success(summary, { id: 'apply-all' });
       } else {
-        toast.error(`Could not apply any theme words${skippedText}`, { id: 'apply-all' });
+        // An id of its own: react-hot-toast keeps a toast's options when its id is used again, so a
+        // later green summary would inherit this one's icon and duration.
+        toast.dismiss('apply-all');
+        toast(summary, { id: 'apply-all-notice', icon: total > 0 ? '⚠️' : undefined, duration: 10000 });
       }
     } finally {
       endBatch();

@@ -13,6 +13,7 @@
 // without mounting.
 
 import React, { useRef, useMemo, useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
 import { useGridGeometry } from '../../hooks/useGridGeometry';
 
 // Numeric SVG geometry — DISTINCT from the CSS var(--cell-px). Kept in sync with
@@ -126,7 +127,7 @@ export function dispatchGridKey(key, state) {
   // Space / period — toggle black (never on locked cells)
   if (k === ' ' || k === '.') {
     result.preventDefault = true;
-    if (!cell.isThemeLocked) actions.push({ type: 'toggleBlack', row, col });
+    actions.push(cell.isThemeLocked ? { type: 'refuseLocked' } : { type: 'toggleBlack', row, col });
     return result;
   }
 
@@ -152,7 +153,10 @@ export function dispatchGridKey(key, state) {
   // Backspace / Delete — clear letter, or step back on empty Backspace
   if (k === 'Backspace' || k === 'Delete') {
     result.preventDefault = true;
-    if (cell.isThemeLocked) return result;
+    if (cell.isThemeLocked) {
+      actions.push({ type: 'refuseLocked' });
+      return result;
+    }
     if (cell.letter) {
       actions.push({ type: 'setLetter', row, col, ch: '' });
     } else if (k === 'Backspace') {
@@ -165,6 +169,7 @@ export function dispatchGridKey(key, state) {
   // Letters — set + advance in selectedDir (blocked on black/locked cells)
   if (/^[A-Za-z]$/.test(k) && !meta && !ctrl) {
     result.preventDefault = true;
+    if (cell.isThemeLocked) actions.push({ type: 'refuseLocked' });
     if (cell.isThemeLocked || cell.isBlack) return result;
     actions.push({ type: 'setLetter', row, col, ch: k.toUpperCase() });
     if (selectedDir === 'across' && col < size - 1) actions.push({ type: 'moveFocus', row, col: col + 1 });
@@ -193,6 +198,11 @@ function applyGridKeyActions(actions, h) {
         break;
       case 'rotateDir':
         h.onRotateDir();
+        break;
+      case 'refuseLocked':
+        toast('This square is locked as part of the theme. Press Ctrl+L or Cmd+L to unlock it.', {
+          id: 'locked-square',
+        });
         break;
       default:
         break;

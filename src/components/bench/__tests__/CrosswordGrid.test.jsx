@@ -11,9 +11,12 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import CrosswordGrid, { dispatchGridKey } from '../CrosswordGrid';
 import { allSlots } from '../../../hooks/useGridGeometry';
 import { createEmptyGrid } from '../../../__tests__/fixtures/gridFixtures';
+
+vi.mock('react-hot-toast', () => ({ default: vi.fn() }));
 
 // Clickable interaction rects are the only rects with fill="transparent"
 const hitRects = (container) => container.querySelectorAll('rect[fill="transparent"]');
@@ -265,6 +268,39 @@ describe('CrosswordGrid (mounted, controlled)', () => {
     expect(propsB.onSetLetter).toHaveBeenCalledTimes(1);
     // A stale mount-time closure would instead have called the OLD handler set.
     expect(propsA.onSetLetter).not.toHaveBeenCalled();
+  });
+});
+
+describe('CrosswordGrid says why a locked square does not change', () => {
+  const LOCKED = 'This square is locked as part of the theme. Press Ctrl+L or Cmd+L to unlock it.';
+  const press = (key, over = {}) => {
+    const grid = createEmptyGrid(5);
+    grid[0][0] = { ...grid[0][0], letter: 'C', isThemeLocked: true };
+    grid[0][1] = { ...grid[0][1], isBlack: true };
+    const props = baseProps({ grid, ...over });
+    const { container } = render(<CrosswordGrid {...props} />);
+    fireEvent.keyDown(container.querySelector('[tabindex]'), { key });
+    return props;
+  };
+  beforeEach(() => toast.mockClear());
+
+  it.each(['a', ' ', '.', 'Backspace', 'Delete'])('key %j on a locked square', (key) => {
+    const props = press(key);
+    // One id, so holding a key down shows one message and not a stack of them.
+    expect(toast.mock.calls).toEqual([[LOCKED, { id: 'locked-square' }]]);
+    expect(props.onSetLetter).not.toHaveBeenCalled();
+    expect(props.onToggleBlack).not.toHaveBeenCalled();
+    expect(props.onMoveFocus).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['an arrow on a locked square', 'ArrowDown', {}],
+    ['a letter on an open square', 'a', { focus: { row: 2, col: 2 } }],
+    ['a letter on a black square', 'a', { focus: { row: 0, col: 1 } }],
+    ['a letter on a locked square while editing is paused', 'a', { editingPaused: true }],
+  ])('%s says nothing', (_, key, over) => {
+    press(key, over);
+    expect(toast).not.toHaveBeenCalled();
   });
 });
 
