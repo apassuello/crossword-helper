@@ -146,6 +146,35 @@ describe('the saved document carries clues (spec 3.5)', () => {
   });
 });
 
+describe('leaving the page with a clue still being typed (spec 5.4)', () => {
+  const leavePage = () =>
+    act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+      await Promise.resolve();
+    });
+
+  it('the pagehide save carries the typed clue, though the field never lost the focus', async () => {
+    const { user } = await boot();
+    await openClues(user);
+    await user.click(clueInputs()[0]);
+    await user.keyboard('Alpha');
+    expect(clueInputs()[0]).toHaveFocus();
+    await leavePage();
+    expect(storage.saveSync).toHaveBeenCalledTimes(1);
+    expect(storage.saveSync.mock.calls[0][0].clues).toEqual({
+      '0,0,across': { text: 'Alpha', answer: Q15 },
+    });
+  });
+
+  it('a field with the focus and nothing typed saves nothing', async () => {
+    const { user } = await boot();
+    await openClues(user);
+    await user.click(clueInputs()[0]);
+    await leavePage();
+    expect(storage.saveSync).not.toHaveBeenCalled();
+  });
+});
+
 describe('Open restores clues (spec 3.5, 4.2)', () => {
   const withClues = () =>
     entryOf('G', 'Gee', 15, { '1,1': { letter: 'F' } }, {
