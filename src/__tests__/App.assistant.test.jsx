@@ -72,6 +72,8 @@ describe('the assistant in the theme panel', () => {
     expect(await screen.findByText('Answer 1')).toBeInTheDocument();
     expect(bodies[0]).toMatchObject({ message: 'What pairs?', size: 15, wordlists: ['comprehensive'] });
     expect(bodies[0].theme.entries).toEqual([{ text: 'Moon River' }]);
+    expect(bodies[0].grid).toEqual(Array.from({ length: 15 }, () => Array(15).fill('.')));
+    expect(bodies[0]).not.toHaveProperty('clues');
 
     await user.click(button('×'));
     expect(screen.queryByText('Answer 1')).toBeNull();

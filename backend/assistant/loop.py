@@ -50,10 +50,12 @@ class Turn:
         size: int,
         theme: Dict[str, Any],
         lists: Dict[str, str],
+        grid: List[Any],
+        fill_lists: List[str],
         command: Optional[str] = None,
     ):
         self._messages = [*conversation, user_message(message, size, theme, command)]
-        self._tools = Tools(size, theme, lists)
+        self._tools = Tools(size, theme, lists, grid, fill_lists)
         self._events: "queue.Queue[Dict[str, Any]]" = queue.Queue()
         self._stopped = threading.Event()
         self._model_stream = None

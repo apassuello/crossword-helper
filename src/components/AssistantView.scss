@@ -93,6 +93,13 @@
   margin: 8px 0 !important;
 }
 
+.assistant-grid {
+  margin: 8px 0;
+  font-family: var(--font-mono);
+  line-height: 1.25;
+  letter-spacing: 0.35em;
+}
+
 .assistant-result,
 .assistant-candidates {
   list-style: none;

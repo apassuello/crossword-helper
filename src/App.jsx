@@ -1042,6 +1042,7 @@ function App() {
   const closeThemePanel = () => setShowThemePanel(false);
   const assistant = useAssistant({
     size: gridSize,
+    grid,
     themeSet,
     wordlists: validationWordlists(autofillWordlists),
     docEpoch,
@@ -1363,6 +1364,7 @@ function App() {
           assistantView={(setControlsDisabled) => (
             <AssistantView
               chat={assistant}
+              grid={grid}
               themeSet={themeSet}
               onAdd={addThemeEntries}
               addDisabled={setControlsDisabled}

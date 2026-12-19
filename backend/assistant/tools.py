@@ -1,4 +1,5 @@
-"""What the model can ask for: a check of entries, a search of the word lists, a note (theme-assistant spec, section 4.6)."""
+"""What the model can ask for: a check of entries, a search of the word lists, a look at the grid, a note
+(theme-assistant spec, section 4.6)."""
 
 import logging
 import subprocess
@@ -71,8 +72,30 @@ TOOLS = [
         },
     ),
     _definition(
+        "grid_report",
+        "Look at the constructor's grid as it is now. Returns the grid row by row, every entry with its number, start, "
+        "length and letters, the counts against the usual limits of the size, the entries under three letters, and "
+        "whether a dead end was found. Given squares, it first blacks them out, each with its mirror square, in the "
+        "report alone: the constructor's grid does not change.",
+        {
+            "squares": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "row": {"type": "integer", "description": "The row, counted from 1 at the top."},
+                        "col": {"type": "integer", "description": "The column, counted from 1 at the left."},
+                    },
+                    "required": ["row", "col"],
+                    "additionalProperties": False,
+                },
+                "description": "Black squares to try, one of each pair. Empty looks at the grid as it is.",
+            }
+        },
+    ),
+    _definition(
         "read_note",
-        "Read one of the notes on the craft of themes. The system prompt says when each is worth reading.",
+        "Read one of the notes on the craft of crosswords. The system prompt says when each is worth reading.",
         {"name": {"type": "string", "enum": list(NOTES), "description": "The note's name."}},
     ),
 ]
@@ -101,12 +124,19 @@ def _check(value: Any, schema: Dict[str, Any], what: str) -> None:
 
 
 class Tools:
-    """The tools of one turn: they read the grid size, the theme set and the lists it was sent with."""
+    """
+    The tools of one turn: they read the grid, the theme set and the lists it was sent with.
 
-    def __init__(self, size: int, theme: Dict[str, Any], lists: Dict[str, str]):
+    ``lists`` are those a theme search reads, each path with its name; ``fill_lists`` the paths among them
+    whose words a fill may use, which leaves out the phrase list added to every search.
+    """
+
+    def __init__(self, size: int, theme: Dict[str, Any], lists: Dict[str, str], grid: List[Any], fill_lists: List[str]):
         self._size = size
         self._theme = theme
         self._lists = lists
+        self._grid = grid
+        self._fill_lists = fill_lists
 
     def run(self, name: str, arguments: Any) -> Dict[str, Any]:
         """
@@ -122,6 +152,8 @@ class Tools:
             result, summary = self._report(**arguments)
         elif name == "theme_find":
             result, summary = self._find(**arguments)
+        elif name == "grid_report":
+            result, summary = self._look(**arguments)
         else:
             note = NOTES[arguments["name"]]
             result, summary = {"name": arguments["name"], "text": note["text"]}, f"Read the note: {arguments['name']}"
@@ -164,6 +196,31 @@ class Tools:
         if result["truncated"]:
             found += f", first {len(result['results'])} listed"
         return result, f"Searched for “{word}”{where}: {found}"
+
+    def _look(self, squares: List[Dict[str, int]]):
+        if not all(1 <= square[name] <= self._size for square in squares for name in ("row", "col")):
+            raise InputError(f"rows and columns run from 1 to {self._size}")
+        document = {"size": self._size, "grid": self._grid, "theme": self._theme}
+        pairs = [[square["row"] - 1, square["col"] - 1] for square in squares]
+        result = _asked(
+            lambda: get_adapter().grid_report(document, self._fill_lists, squares=pairs or None), "The look at the grid"
+        )
+        if result.get("success") is not True:
+            return name_lists(result, self._lists), ""
+        if not squares:
+            return _from_one(result), "Looked at the grid"
+        count = len(result["added"])
+        tried = f"Tried {count} black square{'' if count == 1 else 's'} in the grid, mirror squares included"
+        return _from_one(result), tried if count else "Tried black squares in the grid: none could go in"
+
+
+def _from_one(value: Any) -> Any:
+    """A report with every ``row`` and ``col`` counted from 1, as the app shows them, where the CLI counts from 0."""
+    if isinstance(value, list):
+        return [_from_one(item) for item in value]
+    if isinstance(value, dict):
+        return {key: item + 1 if key in ("row", "col") else _from_one(item) for key, item in value.items()}
+    return value
 
 
 def _asked(command, what: str) -> Dict[str, Any]:

@@ -7,7 +7,7 @@ from backend.api.grid_file_routes import _json_body
 from backend.assistant.availability import missing_items
 from backend.assistant.commands import COMMANDS
 from backend.assistant.loop import Turn
-from backend.core.wordlist_resolver import theme_search_lists
+from backend.core.wordlist_resolver import resolve_wordlist_paths_strict, theme_search_lists
 
 assistant_api = Blueprint("assistant", __name__)
 
@@ -50,8 +50,18 @@ def assistant_turn():
             details={"unknown_wordlists": unknown},
         )
 
+    # The phrase list is in `lists` for the theme searches alone: no fill places its entries.
+    fill_lists, _ = resolve_wordlist_paths_strict(names)
+
     turn = Turn(
-        data.get("conversation", []), data.get("message") or "", data["size"], data["theme"], lists, data.get("command")
+        data.get("conversation", []),
+        data.get("message") or "",
+        data["size"],
+        data["theme"],
+        lists,
+        data["grid"],
+        fill_lists,
+        data.get("command"),
     )
     return Response(
         turn.stream(),
@@ -78,6 +88,8 @@ def _problem(data):
         return "'size' must be a whole number"
     if not isinstance(data.get("theme"), dict):
         return "'theme' must be an object"
+    if not isinstance(data.get("grid"), list):
+        return "'grid' must be an array of rows"
     if command and command["needs"] == "set":
         entries = data["theme"].get("entries")
         if not isinstance(entries, list) or all(isinstance(entry, dict) and entry.get("aside") is True for entry in entries):
