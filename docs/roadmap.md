@@ -58,8 +58,9 @@ force for the grid's size.
     notes on a theme's size and on its freshness
     ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md),
     [plan of the chat](superpowers/plans/2026-12-17-theme-assistant-chat-plan.md)).
-  - Open: the theme's size against the guidelines; the four buttons and the two notes have not been tried with
-    the real model.
+  - Open: the theme's size against the guidelines. With the real model, of the four buttons only Expand has
+    given an answer that was checked; Check was pressed and got none, and Repair, Prune and the two notes have
+    not been seen at work (2026-12-19).
 
 ### Milestone 2: A grid you can trust
 

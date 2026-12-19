@@ -227,8 +227,8 @@ characteristic runtime.
 ## 8. Theme Word Support
 
 ### Theme Placement (`backend/core/theme_placer.py`)
-- Ranks a word's places first by what they cost the grid, worst first: a parallel entry on the next line, entries left under three letters, running down, and how near the parallel entries are within three lines (`ThemePlacer._cost`); then by score
-- Chooses the words' first suggestions together, longest word first: as many words as fit, then the least cost, then the highest score, keeping a bounded number of partial plans after each word (`_plan_placements`). A word already on the grid keeps its place
+- Ranks a word's places first by what they cost the grid, worst first: a parallel entry on the next line, entries left under three letters, running down, and how near the parallel entries are within three lines (`ThemePlacer._try`); then by score
+- Chooses the words' first suggestions together, longest word first after those already on the grid: as many words as it finds room for, then the least cost, then the highest score, keeping a bounded number of partial plans after each word (`_plan_placements`). A word already on the grid keeps its place
 - Multi-factor scoring: symmetry (+20), intersections (+10 each), position preference (center bias), length consideration (no penalty for the edge; no spacing term: every word is ranked on the grid as it is)
 - Generates 3 ranked suggestions per word
 - Locked theme words survive autofill clearing

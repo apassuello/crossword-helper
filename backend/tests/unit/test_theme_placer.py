@@ -716,3 +716,22 @@ class TestAWordAlreadyOnTheGrid:
             by_word = {r["word"]: r["suggestions"][0] for r in _suggest_via_route(client, words, grid)}
             first = by_word["MAKEAWISH"]
             assert (first["row"], first["col"], first["direction"]) == (row, 0, "across")
+
+    def test_it_keeps_its_place_when_longer_words_want_the_squares_around_it(self, client):
+        # CCC is typed in the last row without black squares. The longer words are placed around it: the
+        # plan once gave them the squares its ends need, and offered CCC a second place.
+        grid = [["."] * 11 for _ in range(11)]
+        grid[10][6:9] = list("CCC")
+        words = ["ACEBDCBC", "EBCEAC", "DBC", "CCEADBDBA", "AAF", "CCC"]
+        results = _suggest_via_route(client, words, grid)
+        first = next(r["suggestions"][0] for r in results if r["word"] == "CCC")
+        assert (first["row"], first["col"], first["direction"]) == (10, 6, "across")
+        assert [ok for _, ok in _apply_firsts_in_order(client, grid, results)] == [True] * 6
+
+
+def test_the_plan_counts_the_short_entries_each_word_leaves_beside_the_ones_before_it(client):
+    # Each of these leaves none when placed alone on an empty 13x13; together they left two.
+    grid = [["."] * 13 for _ in range(13)]
+    for r in _suggest_via_route(client, ["AHCBBE", "EFGHDC", "CGDAAA"], grid):
+        grid = _applied(client, grid, r["word"], r["suggestions"][0])
+    assert _short_runs(grid) == 0

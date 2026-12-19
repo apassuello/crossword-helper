@@ -272,7 +272,7 @@ describe('CrosswordGrid (mounted, controlled)', () => {
 });
 
 describe('CrosswordGrid says why a locked square does not change', () => {
-  const LOCKED = 'This square is locked as part of the theme. Press Ctrl+L or Cmd+L to unlock it.';
+  const LOCKED = 'This square is locked. Press Ctrl+L or Cmd+L to unlock it.';
   const press = (key, over = {}) => {
     const grid = createEmptyGrid(5);
     grid[0][0] = { ...grid[0][0], letter: 'C', isThemeLocked: true };

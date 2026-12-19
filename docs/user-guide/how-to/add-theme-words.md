@@ -121,7 +121,7 @@ them as they are.
 The `Placement Suggestions` section lists each word with its candidate positions. Each suggestion shows
 `Row r, Col c (direction)` (counted from 1, like the labels on the grid), a score out of 100 and a short reason.
 The best places leave room between parallel entries, run across, and leave no empty entry of 1 or 2 squares beside
-the black squares they add; a place that does leave some comes later and says so (`Leaves 2 entries shorter than 3
+the black squares they add; a place that does leave some comes after the others like it and says so (`Leaves 2 entries shorter than 3
 letters`). To put an entry somewhere else, type it there with a black square at each open end, click `Find
 placements`, and apply the first suggestion: a word that is already on the grid keeps its place.
 Hovering over a suggestion does not change the grid. Click `✓ Apply This Placement` to place and lock that word.
@@ -129,10 +129,10 @@ Hovering over a suggestion does not change the grid. Click `✓ Apply This Place
 ![Diagram: placing COMET writes and locks its letters and adds a black square at its open end](../images/diagram-theme-placement.svg)
 
 To place everything at once, click `Apply All Best Placements`. The first suggestions are chosen to go together: as
-many words as fit, with a row or column between parallel entries where the grid allows it. The message starts with
+many words as the app finds room for, with a row or column between parallel entries where the grid allows it. The message starts with
 how many went in, as `Placed 3 of 5 theme words`. It is green only when every word went in and no entry shorter
 than 3 letters was left. Otherwise it lists the words it skipped, each with the reason (no valid placement, or a
-conflict with something already in the grid), and stays longer. Words already locked in place are listed apart, as
+conflict with something already in the grid), or says that short entries were not checked, and stays longer. Words already locked in place are listed apart, as
 `Already on the grid`, and not counted. While it runs, the title, the box and the buttons of the set are greyed out.
 
 Placing a word can add black squares to the grid, so the `Black` count may rise; the message after a placement

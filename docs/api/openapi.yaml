@@ -1075,8 +1075,10 @@ paths:
         under three letters, running down, parallel entries within three lines),
         then by symmetry, position and intersections with letters already on the
         grid. `reasoning` says how many entries under three letters a placement
-        leaves, when it leaves any. The joint plan places as many words as it can,
-        then costs the grid least; a word already on the grid keeps its place.
+        leaves, when it leaves any. The first suggestion of a word in the joint plan
+        is the plan's, which can rank below the word's others. The plan places as many
+        words as its bounded search finds room for, then costs the grid least; a word
+        already on the grid keeps its place.
         The words are listed with the joint plan's members first, in plan
         order, then the rest, so applying each word's first suggestion from
         top to bottom applies the plan before any word it leaves out.
