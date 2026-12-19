@@ -195,6 +195,43 @@ def validate_placement(grid: List[List], placement: Dict) -> List[str]:
     return conflicts
 
 
+def short_entries_after(grid: List[List], placement: Dict, blacks: List[Cell]) -> int:
+    """How many empty 1-2 cell entries `blacks` would leave once `placement` is written.
+
+    `blacks` are the boundary and twin squares check_placement returned for this placement on this
+    grid. Entries that hold a letter are not counted: check_placement refuses those. Read-only.
+    """
+    row, col, down = placement["row"], placement["col"], placement["direction"] == "down"
+    word_cells = {(row + i, col) if down else (row, col + i) for i in range(len(placement["word"]))}
+    return len(
+        empty_short_entries(
+            len(grid),
+            blacks,
+            is_black=lambda r, c: _cell_state(grid, r, c)[0] == "black",
+            has_letter=lambda r, c: (r, c) in word_cells or _cell_state(grid, r, c)[0] == "letter",
+        )
+    )
+
+
+def runs_beside_an_entry(grid: List[List], placement: Dict) -> bool:
+    """True when `placement` would lie against a parallel entry on the next row or column.
+
+    Two neighbouring squares of the word with letters on the same side are a parallel entry; a
+    single one is an entry that crosses or ends there. Read-only.
+    """
+    row, col, down = placement["row"], placement["col"], placement["direction"] == "down"
+    size = len(grid)
+    for side in (-1, 1):
+        previous = False
+        for i in range(len(placement["word"])):
+            r, c = (row + i, col + side) if down else (row + side, col + i)
+            letter = 0 <= r < size and 0 <= c < size and _cell_state(grid, r, c)[0] == "letter"
+            if letter and previous:
+                return True
+            previous = letter
+    return False
+
+
 def _set_black(grid: List[List], r: int, c: int) -> None:
     """Turn a cell into a black square, preserving cell format."""
     if isinstance(grid[r][c], dict):
