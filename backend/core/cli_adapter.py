@@ -356,22 +356,53 @@ class CLIAdapter:
         Raises:
             subprocess.TimeoutExpired: If command times out
         """
+        result = self._export_grid(grid_data, ["--format", "json", "-o", "-"], allow_nonstandard)
+        result.pop("warnings", None)
+        return result
+
+    def export_grid_html(
+        self, grid_data: Dict[str, Any], solution: bool = False, allow_nonstandard: bool = False
+    ) -> Dict[str, Any]:
+        """
+        One printable page via ``crossword export --format html -o -``.
+
+        Args:
+            grid_data: As for ``export_grid_json``; the CLI takes the heading from the
+                theme set's title
+            solution: True for the solution page, False for the puzzle page
+            allow_nonstandard: Allow non-standard grid sizes (not 11/15/21)
+
+        Returns:
+            ``{"success": True, "content": <the page>, "warnings": [<sentence>, ...]}``, the
+            warnings naming the entries whose clue is missing or outdated, or
+            ``{"success": False, "error": <the CLI's message>}`` when it exits non-zero
+
+        Raises:
+            subprocess.TimeoutExpired: If command times out
+        """
+        options = ["--format", "html", "-o", "-"] + (["--solution"] if solution else [])
+        return self._export_grid(grid_data, options, allow_nonstandard)
+
+    def _export_grid(self, grid_data: Dict[str, Any], options: List[str], allow_nonstandard: bool) -> Dict[str, Any]:
+        """Run ``crossword export`` on a temp file holding ``grid_data`` and read its exit."""
         import tempfile
 
         with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             json.dump(grid_data, f)
             temp_path = f.name
 
+        def lines_after(prefix: str, text: str) -> List[str]:
+            return [line[len(prefix) :] for line in text.strip().splitlines() if line.startswith(prefix)]
+
         try:
-            args = ["export", temp_path, "--format", "json", "-o", "-"]
+            args = ["export", temp_path, *options]
             if allow_nonstandard:
                 args.append("--allow-nonstandard")
             stdout, stderr, returncode = self._run_command(args, timeout=60, check_success=False)
             if returncode != 0:
-                lines = [ln for ln in stderr.strip().splitlines() if ln.startswith("Error: ")]
-                message = lines[-1][len("Error: ") :] if lines else "Export failed"
-                return {"success": False, "error": message}
-            return {"success": True, "content": stdout}
+                errors = lines_after("Error: ", stderr)
+                return {"success": False, "error": errors[-1] if errors else "Export failed"}
+            return {"success": True, "content": stdout, "warnings": lines_after("Warning: ", stderr)}
         finally:
             Path(temp_path).unlink(missing_ok=True)
 

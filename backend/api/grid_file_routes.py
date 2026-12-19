@@ -1,9 +1,9 @@
 """
-Grid-file routes: import check and JSON export (#114).
+Grid-file routes: import check, JSON export (#114) and the printable pages.
 
-The CLI owns the web app's grid file (``cli/src/core/grid_file.py``); these routes only
-relay ``import-grid`` and ``export --format json`` over HTTP, so the browser holds no
-validator or serializer for the format.
+The CLI owns the web app's grid file (``cli/src/core/grid_file.py``) and the printable
+pages (``cli/src/export/html_exporter.py``); these routes only relay ``import-grid`` and
+``export`` over HTTP, so the browser holds no validator or serializer for either.
 """
 
 import subprocess
@@ -80,19 +80,28 @@ def import_grid():
 
 @grid_file_api.route("/grid/export", methods=["POST"])
 def export_grid():
-    """POST /api/grid/export - the web app's grid file, written by the CLI.
+    """POST /api/grid/export - the web app's grid file or a printable page, written by the CLI.
 
-    Request ``{"size", "grid", "clues", "theme"}``; ``clues`` and ``theme`` are optional.
+    Request ``{"size", "grid", "clues", "theme", "format", "solution"}``; all but ``size``
+    and ``grid`` are optional. ``format`` is ``"json"`` (the default) or ``"html"``;
+    ``solution``, read for html only, picks the solution page over the puzzle page.
     ``theme`` is passed to the CLI whenever the request has the key, whatever its value
     (``null`` and ``[]`` included): the CLI is the validator (Decision 5, milestone-1
     spec, section 3). 200 carries ``{"content": "<file text>"}``, which the browser
-    downloads as it is. A grid, clue map or theme the CLI refuses is a 400
+    downloads as it is, and for html ``"warnings"``, the CLI's sentences on entries whose
+    clue is missing or outdated. A grid, clue map or theme the CLI refuses is a 400
     ``INVALID_GRID`` with the CLI's message.
     """
     try:
         data = _json_body()
         if isinstance(data, tuple):
             return data
+        export_format = data.get("format", "json")
+        if export_format not in ("json", "html"):
+            return handle_error("INVALID_REQUEST", "Field 'format' must be 'json' or 'html'", 400)
+        solution = data.get("solution", False)
+        if not isinstance(solution, bool):
+            return handle_error("INVALID_REQUEST", "Field 'solution' must be true or false", 400)
         try:
             data = validate_grid_request(data)
         except ValueError as e:
@@ -105,10 +114,13 @@ def export_grid():
         if "theme" in data:
             grid_data["theme"] = data["theme"]
 
-        result = cli_adapter.export_grid_json(grid_data, allow_nonstandard=allow_nonstandard)
+        if export_format == "html":
+            result = cli_adapter.export_grid_html(grid_data, solution=solution, allow_nonstandard=allow_nonstandard)
+        else:
+            result = cli_adapter.export_grid_json(grid_data, allow_nonstandard=allow_nonstandard)
 
         if result.get("success") is True:
-            return jsonify({"content": result["content"]}), 200
+            return jsonify({key: value for key, value in result.items() if key != "success"}), 200
         return handle_error("INVALID_GRID", str(result.get("error", "")), 400)
 
     except subprocess.TimeoutExpired:

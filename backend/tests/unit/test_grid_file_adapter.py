@@ -119,3 +119,40 @@ class TestExportGridJson:
     def test_exit_one_with_no_error_line_gives_a_fixed_message(self, adapter):
         result, _ = self._call(adapter, "", "Traceback (most recent call last):\n  boom\n", returncode=1)
         assert result == {"success": False, "error": "Export failed"}
+
+
+class TestExportGridHtml:
+    DOC = TestExportGridJson.DOC
+    PAGE = "<!DOCTYPE html>\n"
+
+    def _call(self, adapter, stdout=PAGE, stderr="", returncode=0, **options):
+        seen = {}
+        fake = _fake(seen, stdout, stderr, returncode, reader=lambda p: json.loads(p.read_text()))
+        with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+            result = adapter.export_grid_html(self.DOC, **options)
+        return result, seen
+
+    def test_argv_of_the_puzzle_page(self, adapter):
+        _, seen = self._call(adapter)
+        assert seen["args"] == ["export", str(seen["path"]), "--format", "html", "-o", "-"]
+
+    def test_argv_of_the_solution_page(self, adapter):
+        _, seen = self._call(adapter, solution=True, allow_nonstandard=True)
+        assert seen["args"][3:] == ["html", "-o", "-", "--solution", "--allow-nonstandard"]
+
+    def test_the_warning_lines_come_back_without_their_prefix(self, adapter):
+        stderr = "Warning: No clue: 3 Across.\nsomething else\nWarning: Clue written for other letters: 1 Down.\n"
+        result, _ = self._call(adapter, stderr=stderr)
+        assert result == {
+            "success": True,
+            "content": self.PAGE,
+            "warnings": ["No clue: 3 Across.", "Clue written for other letters: 1 Down."],
+        }
+
+    def test_no_warning_is_an_empty_list(self, adapter):
+        assert self._call(adapter)[0]["warnings"] == []
+
+    def test_a_refusal_is_read_as_for_json(self, adapter):
+        result, seen = self._call(adapter, "", "Error: bad clue\n", returncode=1)
+        assert result == {"success": False, "error": "bad clue"}
+        assert not seen["path"].exists()

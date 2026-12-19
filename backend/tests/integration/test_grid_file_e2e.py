@@ -107,6 +107,44 @@ def test_export_then_import_round_trips_size_grid_and_clues(client):
     assert imported.get_json() == {"size": 3, "grid": GRID, "clues": CLUES}
 
 
+def test_html_argv_contract_real_click_parser_accepts_the_adapters_arguments(tmp_path):
+    from cli.src.cli import cli
+
+    doc = {"size": 3, "grid": GRID, "clues": CLUES}
+    with patch.object(CLIAdapter, "_run_command", return_value=("", "", 0)) as run:
+        CLIAdapter().export_grid_html(doc, solution=True, allow_nonstandard=True)
+
+    result = CliRunner().invoke(cli, _real_argv(run, tmp_path, json.dumps(doc)))
+
+    assert result.exit_code == 0, result.output
+    assert result.output.startswith("<!DOCTYPE html>")
+
+
+def test_the_printable_pages_and_their_warnings_come_through_the_route(client):
+    body = {
+        "size": 3,
+        "grid": GRID,
+        "clues": {"0,0,across": {"text": "Caf\u00e9 pet", "answer": "COW"}},
+        "theme": {"title": "Pets", "entries": []},
+        "format": "html",
+    }
+    puzzle = _post(client, "/api/grid/export", body)
+    assert puzzle.status_code == 200
+    page = puzzle.get_json()["content"]
+    assert "<h1>Pets</h1>" in page
+    assert "Caf&#233; pet" in page
+    assert 'class="letter"' not in page
+    assert puzzle.get_json()["warnings"] == [
+        "No clue: 3 Across, 1 Down, 2 Down.",
+        "Clue written for other letters: 1 Across.",
+    ]
+
+    solution = _post(client, "/api/grid/export", {**body, "solution": True})
+    assert solution.status_code == 200
+    assert solution.get_json()["content"].count('class="letter"') == 3
+    assert solution.get_json()["warnings"] == []
+
+
 def test_export_of_an_invalid_clue_map_is_400_with_the_cli_message(client):
     resp = _post(client, "/api/grid/export", {"size": 3, "grid": GRID, "clues": {"9,9,across": {"text": "x", "answer": "Y"}}})
     assert resp.status_code == 400
