@@ -22,7 +22,7 @@ MAX_TOOL_ROUNDS = 12
 KEEP_ALIVE_SECONDS = 2
 
 # How long a request may go without a byte. The SDK's own limit on a silent stream is 300. After a look-up the API
-# sends nothing until the whole reply is written, so this also bounds how long a reply there can be.
+# sends nothing until the whole reply is written, at 100 to 115 tokens a second, so this also bounds such a reply.
 SILENCE_SECONDS = 60
 
 # The stop reasons that end a turn, by section 4.4's word for each; the rest are failures.

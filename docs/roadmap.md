@@ -58,9 +58,8 @@ force for the grid's size.
     notes on a theme's size and on its freshness
     ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md),
     [plan of the chat](superpowers/plans/2026-12-17-theme-assistant-chat-plan.md)).
-  - Open: the theme's size against the guidelines. With the real model, of the four buttons only Expand has
-    given an answer that was checked; Check was pressed and got none, and Repair, Prune and the two notes have
-    not been seen at work (2026-12-19).
+  - Open: the theme's size against the guidelines. The notes on size and freshness have not been seen at work with
+    the real model (2026-12-19).
 
 ### Milestone 2: A grid you can trust
 
@@ -93,7 +92,8 @@ filled.
     the usual requests. A black square it proposes has first been tried on a copy of the grid, and one click adds the
     tried squares with their mirror squares. The `grid-report` command does the work
     ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md), Decisions 48 and 49).
-  - Open: not yet tried with the real model. Without the assistant the app gives no such help.
+  - Open: tried with the real model on invented 15x15 grids only, and no grid has been taken from this advice to a
+    full fill. Without the assistant the app gives no such help.
 - [x] A live signal on every edit: a proof that no fill exists, naming the dead slots, and a plain "not
       decided" when it could not tell in time.
   - Delivered: half a second after an edit, the first entry the proof leaves without a word turns amber, and

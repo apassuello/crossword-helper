@@ -159,8 +159,36 @@ Anthropic, or it was lost."
 - Nothing on screen suggested pressing Stop during the wait. Whether the request was billed is not known.
 - Seen once. No shorter limit and no other sentence is decided.
 
-**Not established.** The second and third turns each opened a note too, and the record does not say which; their answers were not
-read for this page. So no answer from the buttons Check, Repair and Prune has been checked, nor one that rests on `size` or on `freshness`.
+**Not established that day.** The second and third turns each opened a note too, and the record does not say which; their
+answers were not read for this page. So no answer from the buttons Check, Repair and Prune has been checked, nor one that rests on `size` or on `freshness`.
+
+## The grid stage on the real model
+
+On 2026-12-19 seven requests went through the turn route to the real model, approved by the owner from a list with its cost
+("sure"), on invented themes and grids: Place theme; Black squares on three full-width entries and no black square; "Look at
+the grid now, what would be the next steps ?" with those squares added; Black squares on a finished pattern that one placed
+word had made a dead end; then Check, Repair and Prune. All seven ended normally. Together they cost under a dollar.
+
+**Seen.**
+- Each opened the note of its name, and the typed question looked at the grid again before it answered.
+- In the second and third answers every number checked against `grid-report` was right: the columns without a word before and
+  after, the words left, the counts.
+- Black squares tried sets that did not help, said so, and ended on the set it proposed. On the dead end it named the placed
+  word as the cause, tried one pair, rejected it and proposed none.
+- Check found the entry whose key word stands at the other end; Repair gave an inflected form for the centre and partners of the
+  missing length, each checked; Prune grouped the set by length and said which entry to drop first.
+
+**Corrected from it.**
+- The first answer had headings in Markdown bold. The prompt's rule now names the long answer in parts; none of the six after
+  it had any.
+- The view offered the last squares that went in, so it would have offered the pair the assistant had rejected. The last look of
+  the turn now decides.
+
+**The limit on a silence.** The longest silence was 20 seconds, before a reply of 2,320 tokens. At that pace 60 seconds hold a
+reply about three times as long, so the limit stays.
+
+**Not established.** Nobody has followed the advice to a filled grid. An answer that rests on `size` or `freshness`, a 21x21 grid
+and the correction to the view on the real model are not tried.
 
 ## Settled by Task 4's record
 

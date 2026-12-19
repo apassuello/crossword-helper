@@ -93,11 +93,14 @@ function Candidates({ report, setLength, inSet, onAdd, addDisabled }) {
   );
 }
 
-/** The squares that the last try of a turn put in its grid, mirror squares among them, for the constructor's own. */
+/**
+ * The squares that the last look of a turn tried in the grid, mirror squares among them. A look that tried none
+ * offers none: the assistant ends on one when it proposes no square after all.
+ */
 function TriedSquares({ turn, grid, onAdd, addDisabled }) {
-  const tries = turn.parts.filter((part) => part.name === 'grid_report' && part.result.added?.length > 0);
-  if (tries.length === 0) return null;
-  const squares = tries[tries.length - 1].result.added;
+  const looks = turn.parts.filter((part) => part.name === 'grid_report' && !part.failed);
+  const squares = looks[looks.length - 1]?.result.added ?? [];
+  if (squares.length === 0) return null;
   return (
     <div className="assistant-squares">
       <p>{squares.map(({ row, col }) => `Row ${row}, column ${col}.`).join(' ')}</p>
