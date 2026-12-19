@@ -665,12 +665,13 @@ class TestPlanKeepsParallelEntriesApart:
         assert _suggest_via_route(client, ["ABCDE"], grid)[0]["suggestions"][0]["row"] == 4
 
     def test_a_crossing_entry_is_not_side_by_side(self, client):
-        # Row 2 crosses the down entry in column 2; rows 1 and 2 are equally open otherwise.
-        grid = self._open_rows(1, 2, 3)
-        for r, letter in enumerate("PQCST"):
-            grid[r][2] = letter
-        first = _suggest_via_route(client, ["ABCDE"], grid)[0]["suggestions"][0]
-        assert (first["row"], first["direction"]) == (2, "across")
+        # 7x7: ABDCEFG fits in row 0, clear of everything, or in row 3, the better place, through the C of
+        # the down entry PCT, whose P and T are the only letters on the next rows.
+        grid = [["."] * 7 if r in (0, 3) else ["#"] * 7 for r in range(7)]
+        for r, letter in ((2, "P"), (3, "C"), (4, "T")):
+            grid[r][3] = letter
+        suggestions = _suggest_via_route(client, ["ABDCEFG"], grid)[0]["suggestions"]
+        assert [(s["row"], s["direction"]) for s in suggestions] == [(3, "across"), (0, "across")]
 
     def test_three_full_width_entries_go_across_and_are_spread_over_the_grid(self, client):
         # The owner's own theme, 2026-12-19: three 15s went into the three middle rows. None leaves a short

@@ -1278,10 +1278,11 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       // word 1 applied, word 2 dropped (false) -> no request for word 3
       expect(applySpy).toHaveBeenCalledTimes(2);
       expect(onApply).toHaveBeenCalledTimes(2);
-      const summary = (fn) => fn.mock.calls.filter((c) => c[1] && c[1].id === 'apply-all');
+      const summary = (fn) => fn.mock.calls.filter((c) => /^apply-all/.test(c[1]?.id));
       // only the "Applying..." loading toast carries the id; no success/error summary
       expect(summary(toast.success)).toEqual([]);
       expect(summary(toast.error)).toEqual([]);
+      expect(summary(toast)).toEqual([]);
       expect(toast.dismiss).toHaveBeenCalledWith('apply-all'); // the loading toast does not linger
       // the run is over, so the set can be changed again
       const removes = screen.getAllByRole('button', { name: 'Remove' });
@@ -1307,9 +1308,10 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       await flush();
       await flush();
       expect(applySpy).toHaveBeenCalledTimes(1);
-      const summary = (fn) => fn.mock.calls.filter((c) => c[1] && c[1].id === 'apply-all');
+      const summary = (fn) => fn.mock.calls.filter((c) => /^apply-all/.test(c[1]?.id));
       expect(summary(toast.success)).toEqual([]);
       expect(summary(toast.error)).toEqual([]);
+      expect(summary(toast)).toEqual([]);
     });
 
     it('Apply All: a first-word drop sends nothing further and counts nothing', async () => {
@@ -1319,14 +1321,8 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
       await flush();
       await flush();
       expect(applySpy).toHaveBeenCalledTimes(1);
-      expect(toast.success).not.toHaveBeenCalledWith(
-        expect.stringContaining('Applied'),
-        expect.anything()
-      );
-      expect(toast.error).not.toHaveBeenCalledWith(
-        expect.stringContaining('Could not apply'),
-        expect.anything()
-      );
+      const summary = (fn) => fn.mock.calls.filter((c) => /^apply-all/.test(c[1]?.id));
+      expect([toast, toast.success, toast.error].flatMap(summary)).toEqual([]);
     });
   });
 });
@@ -1455,9 +1451,10 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     expect(onBatchEnd).toHaveBeenCalledTimes(1);
     expect(onBatchEnd.mock.calls[0][0]).toBe(token);
     // PR #90 Greptile third review: a closed run shows no summary and its loading toast goes
-    const applyAll = (c) => c[1] && c[1].id === 'apply-all';
+    const applyAll = (c) => /^apply-all/.test(c[1]?.id);
     expect(toast.success.mock.calls.filter(applyAll)).toHaveLength(0);
     expect(toast.error.mock.calls.filter(applyAll)).toHaveLength(0);
+    expect(toast.mock.calls.filter(applyAll)).toHaveLength(0);
     expect(toast.dismiss.mock.calls.filter((c) => c[0] === 'apply-all')).toHaveLength(1);
   });
 

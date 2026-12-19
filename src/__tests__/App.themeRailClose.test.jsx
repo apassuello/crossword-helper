@@ -152,9 +152,10 @@ describe('closing the Theme panel mid Apply All stops the run, whichever way it 
     });
 
     expect(applied).toEqual([1, 2]); // word 3 is never sent
-    const applyAll = (c) => c[1] && c[1].id === 'apply-all';
+    const applyAll = (c) => /^apply-all/.test(c[1]?.id);
     expect(toast.success.mock.calls.filter(applyAll)).toHaveLength(0);
     expect(toast.error.mock.calls.filter(applyAll)).toHaveLength(0);
+    expect(toast.mock.calls.filter(applyAll)).toHaveLength(0);
     expect(toast.dismiss.mock.calls.filter((c) => c[0] === 'apply-all')).toHaveLength(1);
     expect(letters(container)).not.toContain('Q'); // the reply that landed after the close is dropped
   });
