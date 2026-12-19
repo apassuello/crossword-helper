@@ -18,10 +18,14 @@ from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, va
 from .core.fill_area import ALTERNATIVES, TRIES, area_fills, read_cells
 from .core.fill_check import FillCheckError
 from .core.fill_check import check as check_grid_fill
+from .core.fill_check import grid_of, read_document
 from .core.fill_check import read_grid as read_fill_check_grid
 from .core.fill_index import saved_index
 from .core.grid import Grid
 from .core.grid_file import NO_THEME, GridFileError, check_theme, read_grid_document, write_grid_document
+from .core.grid_report import add_squares, read_squares
+from .core.grid_report import report as report_on_grid
+from .core.grid_report import theme_forms
 from .core.numbering import GridNumbering
 from .core.profile import limits_summary
 from .core.rank_words import PAGE, ranked
@@ -2563,6 +2567,71 @@ def check_fill_command(grid_file: str, wordlists: tuple, index_dir: Optional[str
     try:
         grid = read_fill_check_grid(grid_file)
         answer = check_grid_fill(grid, _fill_check_index(wordlists, index_dir), with_take_back=take_back)
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps(answer))
+
+
+@cli.command("grid-report")
+@click.argument("grid_file")
+@click.option(
+    "--wordlists",
+    "-w",
+    multiple=True,
+    help="Word list file whose words may fill the grid (repeat for more; they are read together).",
+)
+@click.option(
+    "--add",
+    "squares",
+    default=None,
+    help='Black squares to try first, as a JSON list of [row, col] pairs counted from 0, such as "[[0, 4]]".',
+)
+@click.option(
+    "--index-dir",
+    default=None,
+    help="Folder for the saved index of the lists, the one check-fill uses.",
+)
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def grid_report_command(grid_file: str, wordlists: tuple, squares: Optional[str], index_dir: Optional[str], json_output: bool):
+    """
+    Describe the grid as it stands, entry by entry, and what black squares would make of it. Changes no
+    grid and no list.
+
+    "entries" has every entry of three letters or more: its "number", "direction", "row" and "col" counted
+    from 0, "length" and "pattern". An open entry adds "fits", the words its letters allow, and "left", the
+    words still possible once every crossing is taken into account (null when the grid is a dead end). A
+    finished entry adds "in_lists" and "theme": whether the word is in the lists, and whether its letters are
+    those of an entry of the file's theme set, one that is set aside not counting. Words of any score count.
+
+    "rows" is the grid, a string per row. "counts", "usual_limits" and "over_limits" are the words, black
+    squares and three-letter words against the usual maximums of the size; "symmetric" and "connected" are
+    what validate checks, and "short" the entries under three letters. "refuted", "dead_entry" and "tightest"
+    are check-fill's answer: "refuted": false means no dead end was found, not that the grid can be filled.
+
+    --add blacks out squares before the report, each with its mirror square, in the report alone. A square is
+    refused, and its mirror with it, when either holds a letter. "added" then lists the squares that turned
+    black and "refused" the others with "why".
+
+    One JSON object is printed, with exit 0, or {"success": false, "code", "error"} with exit 1, the code
+    being INVALID_GRID, INVALID_THEME, INVALID_SQUARE, INVALID_WORDLIST or NO_WORDLIST.
+
+    \b
+    Example:
+        crossword grid-report puzzle.json -w data/wordlists/comprehensive.txt --add "[[0, 4], [0, 10]]"
+    """
+    try:
+        document = read_document(grid_file)
+        grid = grid_of(document)
+        theme = theme_forms(document)
+        tried = {} if squares is None else add_squares(grid, read_squares(squares))
+        answer = {**report_on_grid(grid, _fill_check_index(wordlists, index_dir), theme), **tried}
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)
