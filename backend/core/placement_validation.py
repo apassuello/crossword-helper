@@ -195,24 +195,6 @@ def validate_placement(grid: List[List], placement: Dict) -> List[str]:
     return conflicts
 
 
-def short_entries_after(grid: List[List], placement: Dict, blacks: List[Cell]) -> int:
-    """How many empty 1-2 cell entries `blacks` would leave once `placement` is written.
-
-    `blacks` are the boundary and twin squares check_placement returned for this placement on this
-    grid. Entries that hold a letter are not counted: check_placement refuses those. Read-only.
-    """
-    row, col, down = placement["row"], placement["col"], placement["direction"] == "down"
-    word_cells = {(row + i, col) if down else (row, col + i) for i in range(len(placement["word"]))}
-    return len(
-        empty_short_entries(
-            len(grid),
-            blacks,
-            is_black=lambda r, c: _cell_state(grid, r, c)[0] == "black",
-            has_letter=lambda r, c: (r, c) in word_cells or _cell_state(grid, r, c)[0] == "letter",
-        )
-    )
-
-
 def closeness_to_parallel_entries(grid: List[List], placement: Dict) -> Tuple[int, int]:
     """(sides on which a parallel entry is on the very next line, how near the parallel entries are).
 

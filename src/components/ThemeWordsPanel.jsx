@@ -52,7 +52,7 @@ export function shortEntriesText(entries) {
 
 // #111 (Greptile, PR #137): the short entries are recomputed by the server on the grid the panel
 // kept, never read off an apply reply, so a square the user blacked or typed while a request was
-// out is accounted for. A failed check only loses the warning, never the apply.
+// out is accounted for. A failed check gives null: it loses the warning, never the apply.
 async function shortEntriesFor(grid, blackSquares) {
   if (!grid || !blackSquares || blackSquares.length === 0) return '';
   try {
@@ -60,7 +60,7 @@ async function shortEntriesFor(grid, blackSquares) {
     return shortEntriesText(entries);
   } catch (error) {
     console.error('Error checking short entries:', error);
-    return '';
+    return null;
   }
 }
 
@@ -608,22 +608,24 @@ function ThemeWordsPanel({
       // now must dismiss it (#111).
       const checked = successCount > 0 ? await shortEntriesFor(keptGrid, batchBlacks) : '';
       if (!mountedRef.current) return; // the unmount dismissed the loading toast
-      const shortText = checked && warningStillFits(keptGrid, requestDocId) ? checked : '';
+      const shortText =
+        checked === null || (checked && !warningStillFits(keptGrid, requestDocId))
+          ? ' Entries shorter than 3 letters were not checked.'
+          : checked;
       setApplyingAll(false);
       runningRef.current = false;
       const summary =
         total === 0
           ? 'Every theme word is already on the grid.'
           : `Placed ${successCount} of ${total} theme word${total === 1 ? '' : 's'}${addedText}.${skippedText}${shortText}${onGridText}`;
-      if (total > 0 && successCount === 0) {
-        toast.error(summary, { id: 'apply-all' });
-      } else if (total > 0 && !skippedText && !shortText) {
+      if (total > 0 && successCount === total && !shortText) {
         toast.success(summary, { id: 'apply-all' });
       } else {
         // An id of its own: react-hot-toast keeps a toast's options when its id is used again, so a
         // later green summary would inherit this one's icon and duration.
         toast.dismiss('apply-all');
-        toast(summary, { id: 'apply-all-notice', icon: total > 0 ? '⚠️' : undefined, duration: 10000 });
+        const show = total > 0 && successCount === 0 ? toast.error : toast;
+        show(summary, { id: 'apply-all-notice', icon: successCount > 0 ? '⚠️' : undefined, duration: 10000 });
       }
     } finally {
       endBatch();

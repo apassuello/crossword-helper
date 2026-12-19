@@ -91,9 +91,9 @@ that leaves them out: before the black squares are in, the proof refutes good pl
 **As built, 2026-12-19** (his "1A 2A" at 18:46). The suggestion code stays in the backend (issue #18 stays open).
 
 - A place is ranked by what it costs the grid, worst first: a parallel entry on the very next line, entries left under three
-  letters, running down, how near the parallel entries are within three lines (`ThemePlacer._cost`); then by score. The
+  letters, running down, how near the parallel entries are within three lines (`ThemePlacer._try`); then by score. The
   edge penalty is gone.
-- "Apply All" takes the words' first suggestions, chosen together: as many words as fit, then the least cost. "2A": "leave at
+- "Apply All" takes the words' first suggestions, chosen together: as many words as a bounded search finds room for, then the least cost. "2A": "leave at
   least one row or column between parallel entries when they fit".
 - The builder's choices, not ruled: more than one line between when there is room, after the owner's own three entries of 15
   letters went into the three middle rows the same evening; and across before down. With them the dry run's theme comes out

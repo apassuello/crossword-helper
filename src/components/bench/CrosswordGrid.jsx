@@ -200,7 +200,7 @@ function applyGridKeyActions(actions, h) {
         h.onRotateDir();
         break;
       case 'refuseLocked':
-        toast('This square is locked as part of the theme. Press Ctrl+L or Cmd+L to unlock it.', {
+        toast('This square is locked. Press Ctrl+L or Cmd+L to unlock it.', {
           id: 'locked-square',
         });
         break;

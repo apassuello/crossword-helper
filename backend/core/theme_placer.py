@@ -10,9 +10,8 @@ from typing import Dict, List, Optional, Tuple
 from backend.core.placement_validation import (
     _cell_state,
     apply_checked_placement,
-    check_placement,
     closeness_to_parallel_entries,
-    short_entries_after,
+    short_entries_left,
 )
 
 # Joint plan (spec 0.2.16 section 4 item 4): each word contributes its best K
@@ -57,7 +56,7 @@ class ThemePlacer:
     Strategy (spec 0.2.16 section 4 item 4):
     1. Sort words by length (longest first)
     2. Rank each word's placements on the grid as it is, independently of the
-       other theme words: by what each costs the grid (_cost), then by score
+       other theme words: by what each costs the grid (_try), then by score
        (symmetry, intersections with letters already on the grid, position,
        diversity across the grid)
     3. Choose a joint plan, one placement per word, that places the most words
@@ -114,19 +113,22 @@ class ThemePlacer:
         for idx, (word, _) in enumerate(words_sorted):
             scored = []
             for p in self._generate_placements(word):
-                conflicts, boundary_blacks, twin_blacks = check_placement(self.grid, p)
-                if conflicts:
+                tried = self._try(self.grid, p)
+                if tried is None:
                     continue
-                p["short_entries"] = short_entries_after(self.grid, p, boundary_blacks + twin_blacks)
+                cost = tried[1]
+                p["short_entries"] = cost[1]
                 p["on_grid"] = self._count_intersections(p, word) == len(word)
-                scored.append((p, self._score_placement_with_diversity(p, word, idx)))
+                scored.append((cost, (p, self._score_placement_with_diversity(p, word, idx))))
             # stable: ties keep scan order
-            scored.sort(key=lambda x: (self._cost(self.grid, x[0]), -x[1]))
-            ranked.append(scored)
+            scored.sort(key=lambda x: (x[0], -x[1][1]))
+            ranked.append([item for _, item in scored])
 
-        plan = self._plan_placements(ranked)
+        # Words already on the grid come first, so that no other word takes a square their places need.
+        plan_order = sorted(range(len(ranked)), key=lambda i: not any(p["on_grid"] for p, _ in ranked[i]))
+        plan = dict(zip(plan_order, self._plan_placements([ranked[i] for i in plan_order])))
 
-        members = [i for i in range(len(words_sorted)) if plan[i] is not None]
+        members = [i for i in plan_order if plan[i] is not None]
         others = [i for i in range(len(words_sorted)) if plan[i] is None]
 
         results = []
@@ -160,12 +162,13 @@ class ThemePlacer:
         """
         Choose one placement per word (or none) so the most words are placed
         when applied in turn; among those plans, the one that costs the grid
-        least (_cost), then the one with the highest total score.
+        least, then the one with the highest total score. Only the best
+        _PLAN_WIDTH partial plans are followed, so on a crowded grid a better
+        plan can be missed.
 
-        Each step is checked and applied on a working copy with
-        apply_checked_placement — the same conflict check and the same black
-        squares the apply route writes — so a placement whose blacks or twins
-        would block a later word is seen here. Candidates are each word's top
+        Each step is tried on the grid the earlier ones leave (_try), so a
+        placement whose blacks or twins would block a later word, or leave a
+        short entry beside one, is seen here. Candidates are each word's top
         PLAN_CANDIDATES_PER_WORD by rank, or only its own place when the word is
         already on the grid. The sort is stable, so the result is deterministic.
         """
@@ -176,12 +179,11 @@ class ThemePlacer:
             extended = []
             for worth, grid, chosen in plans:
                 for item in (own_place or candidates)[:PLAN_CANDIDATES_PER_WORD]:
-                    placement, score = item
-                    trial = [row[:] for row in grid]
-                    conflicts, _ = apply_checked_placement(trial, placement)
-                    if conflicts:
+                    tried = self._try(grid, item[0])
+                    if tried is None:
                         continue
-                    gain = (1, *(-c for c in self._cost(grid, placement)), score)
+                    trial, cost = tried
+                    gain = (1, *(-c for c in cost), item[1])
                     extended.append((tuple(w + g for w, g in zip(worth, gain)), trial, chosen + [item]))
                 extended.append((worth, grid, chosen + [None]))
             extended.sort(key=lambda p: p[0], reverse=True)
@@ -189,14 +191,21 @@ class ThemePlacer:
         return plans[0][2]
 
     @staticmethod
-    def _cost(grid: List[List], placement: Dict) -> Tuple[int, int, int, int]:
-        """What a placement costs the grid, worst first (owner's rulings of 2026-12-19).
+    def _try(grid: List[List], placement: Dict) -> Optional[Tuple[List[List], Tuple[int, int, int, int]]]:
+        """The grid with `placement` applied, and what that costs; None when it conflicts.
 
-        Parallel entries on the very next line, entries left under three letters, running down (a theme
-        runs across by custom; the builder's choice, not ruled), then how near the parallel entries are.
+        Applied with apply_checked_placement: the same conflict check and the same black squares as
+        the apply route. The cost, worst first (owner's rulings of 2026-12-19): parallel entries on
+        the very next line, entries left under three letters, running down (a theme runs across by
+        custom; the builder's choice, not ruled), then how near the parallel entries are.
         """
+        trial = [row[:] for row in grid]
+        conflicts, blacks = apply_checked_placement(trial, placement)
+        if conflicts:
+            return None
         touching, nearness = closeness_to_parallel_entries(grid, placement)
-        return touching, placement["short_entries"], int(placement["direction"] == "down"), nearness
+        short = len(short_entries_left(trial, blacks))
+        return trial, (touching, short, int(placement["direction"] == "down"), nearness)
 
     def _generate_placements(self, word: str) -> List[Dict]:
         """Generate all valid placements for a word."""

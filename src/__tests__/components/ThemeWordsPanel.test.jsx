@@ -757,7 +757,11 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     });
     await showList(['ALPHA', 'BETA', 'GAMMA', 'DELTA']);
     await clickApplyAll();
-    expect(await summaries(toast.error)).toEqual([
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    // The longest list of reasons: it stays as long as the notice of a partial run does.
+    expect(toast.error.mock.calls.map((c) => c[1])).toEqual([{ id: 'apply-all-notice', icon: undefined, duration: 10000 }]);
+    expect(toast.dismiss).toHaveBeenCalledWith('apply-all');
+    expect(toast.error.mock.calls.map((c) => c[0])).toEqual([
       'Placed 0 of 4 theme words. Skipped: ' +
         'ALPHA (skipped due to conflicts: ALPHA at (0,0) overlaps R); ' +
         'BETA (boom); GAMMA (Could not reach the server); DELTA (Failed to apply placement).',
@@ -963,12 +967,27 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     expect(toast.dismiss.mock.calls[0]).toEqual(['apply-all-notice']);
   });
 
+  it('a failed short-entries check: not green, since what was left is not known', async () => {
+    answerApply({});
+    server.use(
+      http.post('/api/theme/apply-placement', () =>
+        HttpResponse.json({ grid: gridWith(1), added_black_squares: [[1, 5]] })
+      ),
+      http.post('/api/theme/short-entries', () => HttpResponse.json({ error: 'boom' }, { status: 500 }))
+    );
+    await showList(['ALPHA']);
+    await clickApplyAll();
+    expect(await notices()).toEqual([
+      'Placed 1 of 1 theme word. Entries shorter than 3 letters were not checked.',
+    ]);
+  });
+
   it('no word applied: no short-entries check', async () => {
     answerApply({ ALPHA: 'network' });
     const bodies = shortEntriesRoute([[[7, 3]]]);
     await showList(['ALPHA']);
     await clickApplyAll();
-    await summaries(toast.error);
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(bodies).toHaveLength(0);
   });
 
@@ -1519,8 +1538,9 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
     switchDoc('doc-2');
     await answer({ short_entries: [[[7, 3]]] });
-    await waitFor(() => expect(summary()).toHaveLength(1));
-    expect(summary()[0][0]).toBe('Placed 3 of 3 theme words.');
+    await waitFor(() => expect(notice()).toHaveLength(1));
+    expect(notice()[0][0]).toBe('Placed 3 of 3 theme words. Entries shorter than 3 letters were not checked.');
+    expect(summary()).toHaveLength(0);
   });
 
   it('single Apply: a document switch during the check drops the warning', async () => {
@@ -1548,8 +1568,9 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
     editGrid(blackedAt(7, 3)); // the user blacks the square the warning would name
     await answer({ short_entries: [[[7, 3]]] });
-    await waitFor(() => expect(summary()).toHaveLength(1));
-    expect(summary()[0][0]).toBe('Placed 3 of 3 theme words.');
+    await waitFor(() => expect(notice()).toHaveLength(1));
+    expect(notice()[0][0]).toBe('Placed 3 of 3 theme words. Entries shorter than 3 letters were not checked.');
+    expect(summary()).toHaveLength(0);
   });
 
   it('single Apply: an edit to the grid during the check drops the warning', async () => {
