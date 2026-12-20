@@ -47,7 +47,7 @@ The button under the grid acts on the selected word, in the selected direction.
 | Control | What it does |
 |---|---|
 | `Mark as theme word` | Locks every square of the word and adds the word to the theme set, unless an entry with the same grid form is there; one set aside comes back. A word with an empty square, or under three letters, is not marked, and a message says why |
-| `Unmark theme word` | Shown when every square of the word is locked. Unlocks them, except those of a marked word that crosses. The letters stay, and the word stays in the theme set |
+| `Unmark theme word` | Shown when every square of a word of three letters or more is locked. Unlocks them, except those of a marked word that crosses. The letters stay, and the word stays in the theme set |
 
 The button is greyed out with no selection, on a black square, and while autofill or `Apply All Best Placements` runs.
 
