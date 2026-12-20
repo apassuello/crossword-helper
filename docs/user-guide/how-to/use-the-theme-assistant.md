@@ -191,6 +191,7 @@ there by your own clicks.
 
 ## Next Steps
 
+- See the whole work, from the idea to the printed page: [Build a themed crossword](../tutorials/themed-crossword.md).
 - Place and lock your entries: [Add theme words](add-theme-words.md).
 - Go on with the black squares yourself: [Set up the grid](set-up-the-grid.md).
 - Every control of the chat: [Web app reference](../reference/web-app.md#assistant).

@@ -11,7 +11,7 @@ and `Under the weather` across the middle gives the joke away.
 
 *What you print at the end.*
 
-**Before you start:** the app is installed and open in your browser ([Install on macOS](../how-to/install-on-macos.md)),
+**Before you start:** the app is installed and open in your browser ([Install the app](../how-to/install-on-macos.md)),
 and the top bar reads `online`. If you have never used the app, the
 [small first puzzle](first-crossword.md) shows you around it first.
 
@@ -57,7 +57,8 @@ browser only; step 9 makes a copy you can keep elsewhere.
 **You should see:** `pairs` under two entries and `centre, fits` under the third.
 
 > **Your own theme.** For a first puzzle take three entries: a pair of 8 to 11 letters and one for the middle. Every
-> further entry makes the grid harder to fill. The optional chat, under `Assistant`, can suggest entries.
+> further entry makes the grid harder to fill. The optional chat, under `Assistant`, can suggest entries:
+> see [Use the theme assistant](../how-to/use-the-theme-assistant.md).
 
 ## 4. Place the theme entries
 

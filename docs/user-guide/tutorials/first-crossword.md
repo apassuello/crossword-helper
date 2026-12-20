@@ -19,7 +19,7 @@ how-to guide linked at the end for when you want to go further.
 ## Prerequisites
 
 - The app is installed and running. If it is not, follow
-  [Install Crossword Helper on macOS](../how-to/install-on-macos.md) first, then come back.
+  [Install Crossword Helper](../how-to/install-on-macos.md) first, then come back.
 - The app is open in your browser at <http://localhost:5000> (or the port you started it on).
 - A grid you have not edited. [?] *If the current grid already has letters in it, the app may ask you to
   confirm before step 2 replaces it; this was not tried on this page.*
