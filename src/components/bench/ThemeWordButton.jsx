@@ -7,7 +7,7 @@ export default function ThemeWordButton({ grid, selectedCell, paused = false, on
   const status = selectedCell ? themeWordAt(grid, row, col, direction).status : 'none';
   const off = paused || status === 'none';
   return (
-    <div className="xw-theme-word">
+    <div className="xw-mark-word">
       <button
         type="button"
         className="xw-ghost-btn"
