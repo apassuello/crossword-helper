@@ -155,6 +155,7 @@ function ThemeWordsPanel({
   onToggleCentre,
   onSetTitle,
   onApplyPlacement,
+  onPreviewPlacement,
   onBatchBegin,
   onBatchEnd,
   onClose,
@@ -433,6 +434,25 @@ function ThemeWordsPanel({
     // analyzePlacements is read at fire time; the triggers are these.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gridSig, suggestions, applyingAll]);
+
+  // The card the pointer or the Tab key came to last, by its place in the list: a refetch puts
+  // another suggestion under a pointer that has not moved, and no event says so.
+  const [previewCard, setPreviewCard] = useState(null); // { wordIdx, sugIdx } | null
+  const previewed =
+    previewCard && suggestions && !editingPaused && !isSuperseded()
+      ? suggestions[previewCard.wordIdx]?.suggestions[previewCard.sugIdx] || null
+      : null;
+  useEffect(() => {
+    if (!previewed) return undefined;
+    onPreviewPlacement?.(previewed);
+    return () => onPreviewPlacement?.(null);
+  }, [previewed, onPreviewPlacement]);
+
+  // Cards that go away send no leave or blur event.
+  const listShowing = !!suggestions;
+  useEffect(() => {
+    if (!listShowing) setPreviewCard(null);
+  }, [listShowing]);
 
   const handleApplyPlacement = async (wordData, suggestionIndex) => {
     const suggestion = wordData.suggestions[suggestionIndex];
@@ -801,7 +821,7 @@ function ThemeWordsPanel({
           <div className="suggestions-section">
             <h3>Placement Suggestions</h3>
             <p className="help-text">
-              Click "Apply This Placement" to place a word and lock it.
+              Point at a suggestion to see it on the grid. Click "Apply This Placement" to place a word and lock it.
             </p>
 
             {/* Apply All Button */}
@@ -829,7 +849,12 @@ function ThemeWordsPanel({
                 )}
 
                 {wordData.suggestions.map((suggestion, sugIdx) => (
-                  <div key={sugIdx} className="suggestion-card">
+                  <div
+                    key={sugIdx}
+                    className="suggestion-card"
+                    onMouseEnter={() => setPreviewCard({ wordIdx, sugIdx })}
+                    onMouseLeave={() => setPreviewCard(null)}
+                  >
                     <div className="suggestion-header">
                       <span className="placement-info">
                         Row {suggestion.row + 1}, Col {suggestion.col + 1} ({suggestion.direction})
@@ -847,6 +872,13 @@ function ThemeWordsPanel({
                       className="apply-btn"
                       disabled={editingPaused}
                       onClick={() => handleApplyPlacement(wordData, sugIdx)}
+                      // Not onFocus: a clicked button keeps the focus after the pointer has left its card,
+                      // and gets it again when the window does.
+                      onKeyUp={(e) => e.key === 'Tab' && setPreviewCard({ wordIdx, sugIdx })}
+                      // The pointer may be on another card by now.
+                      onBlur={() =>
+                        setPreviewCard((c) => (c && c.wordIdx === wordIdx && c.sugIdx === sugIdx ? null : c))
+                      }
                     >
                       ✓ Apply This Placement
                     </button>
