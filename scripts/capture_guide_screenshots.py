@@ -53,6 +53,9 @@ SCALE = 2
 # Tutorial step 4: (row, column), counted from 1.
 TUTORIAL_BLACKS = [(1, 5), (2, 5), (3, 5), (4, 1), (4, 6), (4, 7), (4, 8), (5, 1), (5, 8), (6, 4)]
 
+# Tutorial step 10: the entries given a clue, as keys of CLUES (row and column from 0).
+TUTORIAL_CLUED = ["0,0,across", "1,5,across", "2,5,across"]
+
 # The recipe's black squares by step, (row, column) counted from 1; Symmetry adds the mirror squares.
 RECIPE_ABOVE_THEME = [(1, 11), (2, 11)]
 RECIPE_MIDDLE = [(7, 4), (7, 10), (6, 1), (6, 2), (6, 3), (6, 4), (6, 5), (6, 9)]
@@ -402,6 +405,7 @@ def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> N
     open_app(page, url)
 
     # --- The app at a glance -------------------------------------------------------------
+    page.locator(".xw-toolrail-bottom", has_text="0/38").wait_for(timeout=10000)  # the limits arrive after the grid
     annotate_overview(page)
     s.full("app-overview")
     clear_annotations(page)
@@ -413,7 +417,7 @@ def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> N
         page.keyboard.press("Space")
     click_cell(page, 1, 1)
     page.keyboard.type("JAZZ")
-    page.wait_for_timeout(400)
+    page.get_by_text("No dead end found.").wait_for(timeout=20000)  # the counts come with this line
     s.region("tutorial-grid", page.locator(".xw-toolrail-bottom"), page.locator(".xw-grid-wrap"))
 
     button(page, "Verify words", exact=False).click()
@@ -469,6 +473,20 @@ def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> N
     confirm.wait_for(timeout=5000)
     s.region("clean-confirm", page.locator(".xw-topbar-right"), confirm)
     confirm.get_by_role("button", name="Cancel").click()
+
+    # --- Tutorial: three clues ------------------------------------------------------------
+    clues = json.loads(CLUES.read_text())
+    tool(page, "Clues")
+    for key in TUTORIAL_CLUED:
+        row, col, _ = key.split(",")
+        click_cell(page, int(row) + 1, int(col) + 1)
+        page.locator(".xw-clue-row.on .xw-clue-input").fill(clues[key]["text"])
+        page.keyboard.press("Enter")
+    rows = page.locator(".xw-clue-row")
+    rows.first.scroll_into_view_if_needed()
+    page.wait_for_timeout(300)
+    s.region("tutorial-clues", page.locator(".xw-clues-head-bar"), rows.nth(0), rows.nth(5), pad=0)
+    tool(page, "Grid")
 
     # --- Save, saved list, export ---------------------------------------------------------
     button(page, "Save grid", exact=False).click()

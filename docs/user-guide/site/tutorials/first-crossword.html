@@ -52,9 +52,9 @@
 <h2 id="introduction">Introduction</h2>
 <p>In this tutorial you build a small crossword in the Crossword Helper web app. You start from an empty
 11×11 grid, place black squares, type one word, look up words by pattern, let the app fill the rest, check
-the result, save it, and export it as a web page.</p>
-<p>At the end you have two things: a grid saved in your browser, and a file named <code>crossword-puzzle.html</code> on your
-computer that shows the grid.</p>
+the result, write three clues, save the puzzle, and export it as a page you can print.</p>
+<p>At the end you have two things: a puzzle saved in your browser, and a file named <code>crossword-puzzle.html</code> on your
+computer with the empty grid and your clues.</p>
 <p>You will also see something the app does not hide: autofill can finish with entries that are not valid
 words. This tutorial shows you how to see them. Your grid will not match the examples letter for letter,
 because autofill gives different results from run to run. Every step still works whatever it returns.</p>
@@ -65,17 +65,17 @@ how-to guide linked at the end for when you want to go further.</p>
 <li>The app is installed and running. If it is not, follow
   <a href="../how-to/install-on-macos.html">Install Crossword Helper</a> first, then come back.</li>
 <li>The app is open in your browser at <a href="http://localhost:5000">http://localhost:5000</a> (or the port you started it on).</li>
-<li>A grid you have not edited. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>If the current grid already has letters in it, the app may ask you to
-  confirm before step 2 replaces it; this was not tried on this page.</em></li>
+<li>A grid you do not need to keep. If the current grid has letters or black squares in it, step 2 asks
+  <code>Replace the current grid? Unsaved changes are lost.</code>: click <code>Replace</code>, or <code>Cancel</code> and save it first.</li>
 </ul>
 <h2 id="step-by-step-implementation">Step-by-step implementation</h2>
 <h3 id="1-check-that-the-app-is-online">1. Check that the app is online</h3>
 <p>Look at the top bar. A status label reads <code>online</code>. The top bar also has the buttons <code>Undo</code>, <code>Redo</code>,
 <code>Verify words</code>, <code>Clean grid</code> and <code>Save grid</code>.</p>
 <p>On the left is the tool rail: Grid, Search, Autofill, Clues, Theme, Lists, Import and Export. This tutorial uses
-Grid, Search, Autofill and Export.</p>
+Grid, Search, Autofill, Clues and Export.</p>
 <p>The app starts with an empty 15×15 grid.</p>
-<figure class="g-figure"><a href="../../images/app-overview.png"><img alt="The app on first start, with its five areas numbered" src="../../images/app-overview.png" width="1440" height="900" loading="lazy"></a><figcaption>(1) top bar, (2) tool rail, (3) Symmetry, the GRID block and VIOLATIONS, (4) the grid, (5) the panel of the tool you picked.</figcaption></figure>
+<figure class="g-figure"><a href="../../images/app-overview.png"><img alt="The app on first start, with its five areas numbered" src="../../images/app-overview.png" width="1440" height="900" loading="lazy"></a><figcaption>(1) top bar, (2) tool rail, (3) Symmetry, Fill check and the GRID block, (4) the grid, (5) the panel of the tool you picked.</figcaption></figure>
 <p class="g-check"><strong>You should see:</strong> <code>online</code> in the top bar and an empty grid in the middle of the page.</p>
 <p>If the label does not read <code>online</code>, see <a href="../how-to/troubleshoot.html">Troubleshoot common problems</a>.</p>
 <h3 id="2-start-an-1111-grid">2. Start an 11×11 grid</h3>
@@ -84,7 +84,7 @@ Grid, Search, Autofill and Export.</p>
 <li>Under <code>New grid</code>, click <code>11×11</code>.</li>
 </ol>
 <p class="g-check"><strong>You should see:</strong> a smaller, empty grid. In the GRID block on the left, <code>Total</code> reads 121 and <code>Black</code>
-reads 0.</p>
+reads <code>0/20</code>: no black squares yet, and 20 is the usual maximum for this size.</p>
 <h3 id="3-check-that-symmetry-is-on">3. Check that Symmetry is on</h3>
 <p>In the tool rail, under VIEW, find the <code>Symmetry</code> toggle. It is on by default and shows highlighted when on.</p>
 <p>With Symmetry on, every black square you place also turns the square on the opposite side of the grid
@@ -160,13 +160,13 @@ column 1 is the left column. Click, then press Space, on each of these squares:<
 column 7 turns black on its own.</p>
 <p>If you black out a wrong square, click <code>Undo</code>, or press Cmd+Z on macOS (Ctrl+Z on Linux). <code>Undo</code> steps
 back one edit at a time.</p>
-<p class="g-check"><strong>You should see:</strong> in the GRID block, <code>Black</code> reads <code>20 · 16.5%</code> and <code>Words</code> reads 42. The grid has black
+<p class="g-check"><strong>You should see:</strong> in the GRID block, <code>Black</code> reads <code>20/20</code> and <code>Words</code> reads 42. The grid has black
 squares in the pattern shown by the table and its mirror image.</p>
-<figure class="g-figure"><a href="../../images/tutorial-grid.png"><img alt="The 11×11 grid after step 4, with JAZZ typed in step 5" src="../../images/tutorial-grid.png" width="800" height="834" loading="lazy"></a><figcaption>The grid after steps 4 and 5: twenty black squares, JAZZ in the top row, and the GRID block reading Black 20 · 16.5% and Words 42.</figcaption></figure>
+<figure class="g-figure"><a href="../../images/tutorial-grid.png"><img alt="The 11×11 grid after step 4, with JAZZ typed in step 5" src="../../images/tutorial-grid.png" width="800" height="834" loading="lazy"></a><figcaption>The grid after steps 4 and 5: twenty black squares, JAZZ in the top row, and the GRID block reading Black 20/20 and Words 42.</figcaption></figure>
 <p>Below the grid, a hint line lists the keys that work in the grid: "Type letters · Arrows move · Space or .
 black square · Enter switch direction · Tab next word · Backspace clear".</p>
 <p>No VIOLATIONS block appears on the left. Twenty black squares is the usual maximum for 11x11, and a line
-such as "21 black squares: the usual maximum for 11x11 is 20." shows only above it. Such a line is only a
+such as "22 black squares: the usual maximum for 11x11 is 20." shows only above it. Such a line is only a
 warning: it never stops you.</p>
 <h3 id="5-type-your-first-word">5. Type your first word</h3>
 <ol>
@@ -175,6 +175,11 @@ warning: it never stops you.</p>
 </ol>
 <p class="g-check"><strong>You should see:</strong> the four squares of the first across word fill with J A Z Z, and <code>Filled</code> in the GRID
 block reads 4.0%.</p>
+<p>About a second later, small numbers appear in some squares, as in the picture above. Each is the number of words in
+your word list that still fit the entry starting there: <code>▾7</code> under the first Z means seven words are left for
+3-Down. Under <code>TIGHTEST</code> on the left, the app names the entry with the fewest, here <code>3 Down</code>, <code>7 words</code>. The line
+under the grid reads "No dead end found.": the app sees no entry that has run out of words. It is not a promise that
+the grid can be filled.</p>
 <h3 id="6-check-the-word-with-verify-words">6. Check the word with Verify words</h3>
 <p>Click <code>Verify words</code> in the top bar.</p>
 <p class="g-check"><strong>You should see:</strong> a message reading "All 5 words valid!".</p>
@@ -183,7 +188,7 @@ block reads 4.0%.</p>
 <h3 id="7-look-up-words-by-pattern">7. Look up words by pattern</h3>
 <ol>
 <li>Click <strong>Search</strong> in the tool rail.</li>
-<li>In the field with the placeholder "Enter pattern (e.g., ?I?A)", type <code>C?T</code>. The <code>?</code> stands for one
+<li>Under <code>Pattern Search</code>, in the field with the placeholder "Enter pattern (e.g., ?I?A)", type <code>C?T</code>. The <code>?</code> stands for one
    unknown letter.</li>
 <li>Click <code>Search</code>.</li>
 </ol>
@@ -199,7 +204,8 @@ Keep that in mind when you check the filled grid in step 9.</p>
 <ol>
 <li>Click <strong>Autofill</strong> in the tool rail. The heading <code>Autofill</code> is followed by a count of empty slots.
    With only JAZZ typed, it reads 41 empty slots (a slot is one across or down entry that is not yet
-   completely filled).</li>
+   completely filled). Leave <code>Choose an area</code> at the top of the panel alone: it fills one part of a grid, and
+   here you fill all of it.</li>
 <li>Leave <code>Algorithm</code> on <code>Repair (Recommended)</code>.</li>
 <li>Set <code>Timeout</code> to <code>1 min</code>. The options run from 1 min to 30 min, and the default is 5 min. A shorter
    timeout keeps the tutorial short.</li>
@@ -208,8 +214,8 @@ Keep that in mind when you check the filled grid in step 9.</p>
 <li>Click <code>Start Autofill</code>.</li>
 </ol>
 <p class="g-check"><strong>You should see, while it runs:</strong> the text "Editing is paused while autofill runs." above the grid, a
-progress bar with a percentage, <code>Pause</code> and <code>Cancel</code> buttons, and changing messages such as "Repairing 6
-invalid words". Do not click in the grid until the run ends.</p>
+progress bar with a percentage, <code>Pause</code> and <code>Cancel</code> buttons, and changing messages such as "Filling:
+14/42 slots (500 steps)" and "Repairing 8 invalid words". Do not click in the grid until the run ends.</p>
 <figure class="g-figure"><a href="../../images/autofill-running.png"><img alt="Autofill running: the grid paused, a progress bar, and Pause and Cancel buttons" src="../../images/autofill-running.png" width="1440" height="900" loading="lazy"></a><figcaption>A run in progress. The letters appearing in the grid change as the run goes; yours will differ.</figcaption></figure>
 <p class="g-check"><strong>You should see, when it ends:</strong> a message like "Filled 42/42 slots — 7 entries may be invalid or repeated
 (use Verify Words to check for invalid ones)", with two buttons, <code>Keep fill</code> and <code>Reset</code>. Your numbers will differ.</p>
@@ -226,63 +232,83 @@ message above says so: "entries may be invalid or repeated". That is why the nex
 issues, see <a href="https://github.com/apassuello/crossword-helper/blob/main/README.md#known-limitations">Known Limitations</a> in the README.</p>
 </blockquote>
 <p>If your run ends with <code>Successfully filled N/M slots!</code>, the fill is already in the grid and there is no <code>Keep fill</code>
-button: click <code>Reset</code> and carry on. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>If it ends with another message and no <code>Keep fill</code> button, the grid keeps
-the letters it had before the run and steps 10 and 11 still work on it; that outcome was not reached when this
-page was written.</em></p>
+button: click <code>Reset</code> and carry on.</p>
+<p>If you click <code>Cancel</code> during the run, the panel reads <code>Cancelled by user</code> and the grid goes back to JAZZ alone. Click
+<code>Reset</code>, then <code>Start Autofill</code> to try again; leave <code>Keep partial fill</code> alone if it is offered. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>The other endings are listed in
+<a href="../how-to/autofill-a-grid.html#3-read-the-result">Autofill a grid</a>; none came up when this page was tried.</em></p>
 <h3 id="9-see-which-words-are-invalid">9. See which words are invalid</h3>
 <p>Click <code>Verify words</code> in the top bar.</p>
-<p class="g-check"><strong>You should see:</strong> a message like "7 of 42 words flagged — 7 invalid: STEFAR, ITKINS, NSENOT, JCL, ZOTRI,
-ONOA, ESPIA". The flagged words differ in every run. If nothing is flagged, you see "All N words valid!"
+<p class="g-check"><strong>You should see:</strong> a message like "7 of 42 words flagged — 7 invalid: CEEPIA, JDE, ZUTCF, SEOA, RNF, ESPIA,
+NETPTY". The flagged words differ in every run. If nothing is flagged, you see "All N words valid!"
 instead, with N the number of words checked.</p>
-<p>The flagged words are marked on the grid: their letters turn red and get a short red underline.</p>
+<p>The flagged words are marked on the grid: their letters turn red and get a short red underline.
+A word can hold red letters and still be valid: in the picture below, the J of JAZZ is red because the word going down
+from it is flagged. The message has the list.</p>
 <figure class="g-figure"><a href="../../images/verify-flagged.png"><img alt="A filled grid after Verify words: flagged letters in red and the list of invalid words" src="../../images/verify-flagged.png" width="1440" height="900" loading="lazy"></a><figcaption>One filled grid after Verify words. Your fill, and so your flagged words, will differ.</figcaption></figure>
 <p>You do not need to fix them to finish this tutorial. The how-to guide
 <a href="../how-to/check-and-clean-a-grid.html">Check and clean a grid</a> covers what to do with them, and the
 <code>Clean grid</code> button in the top bar belongs to that guide.</p>
-<h3 id="10-save-the-grid">10. Save the grid</h3>
+<h3 id="10-write-three-clues">10. Write three clues</h3>
+<ol>
+<li>Click <strong>Clues</strong> in the tool rail. The panel has one row for each entry, the across entries first. Each row shows the
+   entry's number, its letters, and a field with the text "Write a clue…".</li>
+<li>In the first row, JAZZ, click the field and type <code>New Orleans music</code>.</li>
+<li>Press Enter. The clue is kept, and the cursor moves to the next row.</li>
+<li>Pick two more words that step 9 did not flag, and write a clue for each in the same way. In the picture they are
+   RAMONE and SPIRIT; yours will differ.</li>
+</ol>
+<figure class="g-figure"><a href="../../images/tutorial-clues.png"><img alt="The Clues panel with a clue for JAZZ, RAMONE and SPIRIT" src="../../images/tutorial-clues.png" width="459" height="468" loading="lazy"></a></figure>
+<p class="g-check"><strong>You should see:</strong> your three clues in their rows. When you click a field, its entry is highlighted in the grid.</p>
+<p>A finished puzzle has a clue for every entry. Three are enough to see how they print.</p>
+<h3 id="11-save-the-grid">11. Save the grid</h3>
 <ol>
 <li>Click <code>Save grid</code> in the top bar.</li>
 <li>A prompt titled "Name this grid" opens. The name field is filled in with a suggestion of the form
-   <code>11×11 2026-10-29 13:53</code> (your date and time). Keep it.</li>
+   <code>11×11 2026-12-20 19:47</code> (your date and time). Keep it.</li>
 <li>Click <code>Save</code>.</li>
 </ol>
 <figure class="g-figure"><a href="../../images/save-prompt.png"><img alt="The Name this grid prompt under the Save grid button" src="../../images/save-prompt.png" width="636" height="190" loading="lazy"></a></figure>
 <p class="g-check"><strong>You should see:</strong> a label next to the button reading <code>saved locally · just now</code>.</p>
-<p>The grid is saved in your browser, not in the project folder. To see it, click <strong>Grid</strong> in the tool rail,
+<p>The grid and its clues are saved in your browser, not in the project folder. To see it, click <strong>Grid</strong> in the tool rail,
 then click <code>Open saved</code> under <code>Saved grids</code>. Your grid is in the list. Do not click <code>Delete</code> on it.</p>
-<h3 id="11-export-the-puzzle-to-print-it">11. Export the puzzle to print it</h3>
+<h3 id="12-export-the-puzzle-to-print-it">12. Export the puzzle to print it</h3>
 <ol>
 <li>Click <strong>Export</strong> in the tool rail.</li>
 <li>In <code>Export Format</code>, choose <code>Puzzle (printable)</code>.</li>
 <li>Click <code>Export</code>.</li>
 </ol>
-<p class="g-check"><strong>You should see:</strong> your browser downloads a file named <code>crossword-puzzle.html</code>, and a yellow box in the panel lists
-the entries with no clue. That is all of them, since this tutorial writes none
-(<a href="../how-to/write-clues.html">Write clues</a> is the page for that).</p>
+<p class="g-check"><strong>You should see:</strong> your browser downloads a file named <code>crossword-puzzle.html</code>, and a yellow box in the panel starts with
+"Exported. Before you share it:" and lists the entries with no clue. That is every entry but your three.</p>
 <p>Find the file where your browser saves downloads, and open it. It is the page you would give a solver: the empty
-numbered grid, and the numbers of the clues under Across and Down. Print it from the browser. The grid with its
-letters is the other export, <code>Solution (printable)</code>.</p>
+numbered grid, and under it the clues, Across and then Down. Your three clues stand beside their numbers; the other
+numbers have nothing after them. The heading is <code>Crossword Puzzle</code>, until you type a <code>Title</code> in the Theme tool. Print
+it from the browser.</p>
+<p>The grid with its letters is the other export, <code>Solution (printable)</code>, a file named <code>crossword-solution.html</code>.</p>
 <h2 id="final-result-review">Final result review</h2>
 <p>You now have:</p>
 <ul>
 <li>an 11×11 puzzle with black squares placed symmetrically,</li>
 <li>the word JAZZ in 1-Across, kept through the autofill,</li>
 <li>a fill from autofill that you accepted, with its doubtful entries listed by <code>Verify words</code>,</li>
-<li>the grid saved in your browser, listed under <code>Open saved</code>,</li>
+<li>three clues, kept with the grid,</li>
+<li>the puzzle saved in your browser, listed under <code>Open saved</code>,</li>
 <li>a <code>crossword-puzzle.html</code> file you can open and print.</li>
 </ul>
 <p>Along the way you used the parts of the app you will use for any puzzle: the Grid tool for the grid, the
 GRID block for its numbers, <code>Search</code> to look up words, <code>Autofill</code> to fill, <code>Verify words</code> to check,
-<code>Save grid</code> to keep your work, and <code>Export</code> to take it out of the app.</p>
+<code>Clues</code> to write the clues, <code>Save grid</code> to keep your work, and <code>Export</code> to take it out of the app.</p>
 <h2 id="next-steps">Next steps</h2>
+<p>For a whole puzzle with a theme, go on to
+<a href="themed-crossword.html">Build a themed crossword, from idea to printed page</a>.</p>
 <p>Each guide below goes deeper on one thing you just did:</p>
 <ul>
 <li>Step 2 to 4, the grid: <a href="../how-to/set-up-the-grid.html">Set up the grid</a></li>
 <li>Step 7, finding words: <a href="../how-to/find-words-by-pattern.html">Find words by pattern</a></li>
 <li>Step 8, filling: <a href="../how-to/autofill-a-grid.html">Autofill a grid</a></li>
 <li>Step 9, checking: <a href="../how-to/check-and-clean-a-grid.html">Check and clean a grid</a></li>
-<li>Step 10, saving: <a href="../how-to/save-open-and-recover.html">Save, open and recover your work</a></li>
-<li>Step 11, exporting: <a href="../how-to/import-and-export-grids.html">Import and export grids</a></li>
+<li>Step 10, clues: <a href="../how-to/write-clues.html">Write clues</a></li>
+<li>Step 11, saving: <a href="../how-to/save-open-and-recover.html">Save, open and recover your work</a></li>
+<li>Step 12, exporting: <a href="../how-to/import-and-export-grids.html">Import and export grids</a></li>
 <li>Every button and option: <a href="../reference/web-app.html">Web app reference</a></li>
 <li>Something went wrong: <a href="../how-to/troubleshoot.html">Troubleshoot common problems</a></li>
 <li>Open autofill and other issues: <a href="https://github.com/apassuello/crossword-helper/blob/main/README.md#known-limitations">Known Limitations</a></li>
@@ -322,6 +348,10 @@ GRID block for its numbers, <code>Search</code> to look up words, <code>Autofill
 <td><code>Repair (Recommended)</code>, <code>Timeout</code> <code>1 min</code>, other options as they were</td>
 </tr>
 <tr>
+<td>Clues</td>
+<td>JAZZ: "New Orleans music", and two of your own</td>
+</tr>
+<tr>
 <td>Export</td>
 <td><code>Puzzle (printable)</code>, file <code>crossword-puzzle.html</code></td>
 </tr>
@@ -333,7 +363,7 @@ GRID block for its numbers, <code>Search</code> to look up words, <code>Autofill
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#introduction">Introduction</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#step-by-step-implementation">Step-by-step implementation</a><ul><li><a href="#1-check-that-the-app-is-online">1. Check that the app is online</a></li><li><a href="#2-start-an-1111-grid">2. Start an 11×11 grid</a></li><li><a href="#3-check-that-symmetry-is-on">3. Check that Symmetry is on</a></li><li><a href="#4-place-the-black-squares">4. Place the black squares</a></li><li><a href="#5-type-your-first-word">5. Type your first word</a></li><li><a href="#6-check-the-word-with-verify-words">6. Check the word with Verify words</a></li><li><a href="#7-look-up-words-by-pattern">7. Look up words by pattern</a></li><li><a href="#8-run-autofill">8. Run autofill</a></li><li><a href="#9-see-which-words-are-invalid">9. See which words are invalid</a></li><li><a href="#10-save-the-grid">10. Save the grid</a></li><li><a href="#11-export-the-puzzle-to-print-it">11. Export the puzzle to print it</a></li></ul></li><li><a href="#final-result-review">Final result review</a></li><li><a href="#next-steps">Next steps</a></li><li><a href="#complete-example">Complete example</a></li></ul>
+    <ul><li><a href="#introduction">Introduction</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#step-by-step-implementation">Step-by-step implementation</a><ul><li><a href="#1-check-that-the-app-is-online">1. Check that the app is online</a></li><li><a href="#2-start-an-1111-grid">2. Start an 11×11 grid</a></li><li><a href="#3-check-that-symmetry-is-on">3. Check that Symmetry is on</a></li><li><a href="#4-place-the-black-squares">4. Place the black squares</a></li><li><a href="#5-type-your-first-word">5. Type your first word</a></li><li><a href="#6-check-the-word-with-verify-words">6. Check the word with Verify words</a></li><li><a href="#7-look-up-words-by-pattern">7. Look up words by pattern</a></li><li><a href="#8-run-autofill">8. Run autofill</a></li><li><a href="#9-see-which-words-are-invalid">9. See which words are invalid</a></li><li><a href="#10-write-three-clues">10. Write three clues</a></li><li><a href="#11-save-the-grid">11. Save the grid</a></li><li><a href="#12-export-the-puzzle-to-print-it">12. Export the puzzle to print it</a></li></ul></li><li><a href="#final-result-review">Final result review</a></li><li><a href="#next-steps">Next steps</a></li><li><a href="#complete-example">Complete example</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>
