@@ -1,0 +1,654 @@
+{
+ "size": 15,
+ "grid": [
+  [
+   "A",
+   "B",
+   "U",
+   "T",
+   "#",
+   "B",
+   "L",
+   "I",
+   "P",
+   "S",
+   "#",
+   "B",
+   "O",
+   "B",
+   "S"
+  ],
+  [
+   "M",
+   "U",
+   "S",
+   "H",
+   "#",
+   "E",
+   "A",
+   "T",
+   "A",
+   "T",
+   "#",
+   "A",
+   "B",
+   "L",
+   "E"
+  ],
+  [
+   "B",
+   "R",
+   "A",
+   "I",
+   "N",
+   "S",
+   "T",
+   "O",
+   "R",
+   "M",
+   "#",
+   "S",
+   "O",
+   "O",
+   "T"
+  ],
+  [
+   "E",
+   "M",
+   "I",
+   "R",
+   "A",
+   "T",
+   "E",
+   "#",
+   "T",
+   "A",
+   "B",
+   "S",
+   "E",
+   "T",
+   "S"
+  ],
+  [
+   "R",
+   "A",
+   "N",
+   "D",
+   "B",
+   "#",
+   "#",
+   "C",
+   "I",
+   "R",
+   "R",
+   "I",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "#",
+   "#",
+   "F",
+   "A",
+   "A",
+   "#",
+   "K",
+   "I",
+   "N",
+   "E",
+   "C",
+   "T"
+  ],
+  [
+   "D",
+   "U",
+   "A",
+   "#",
+   "B",
+   "A",
+   "C",
+   "K",
+   "S",
+   "#",
+   "D",
+   "E",
+   "C",
+   "O",
+   "Y"
+  ],
+  [
+   "U",
+   "N",
+   "D",
+   "E",
+   "R",
+   "T",
+   "H",
+   "E",
+   "W",
+   "E",
+   "A",
+   "T",
+   "H",
+   "E",
+   "R"
+  ],
+  [
+   "A",
+   "D",
+   "D",
+   "L",
+   "E",
+   "#",
+   "E",
+   "M",
+   "A",
+   "I",
+   "L",
+   "#",
+   "O",
+   "N",
+   "A"
+  ],
+  [
+   "L",
+   "O",
+   "S",
+   "S",
+   "E",
+   "S",
+   "#",
+   "I",
+   "N",
+   "N",
+   "#",
+   "#",
+   "#",
+   "#",
+   "#"
+  ],
+  [
+   "#",
+   "#",
+   "#",
+   "I",
+   "C",
+   "E",
+   "A",
+   "X",
+   "#",
+   "#",
+   "E",
+   "L",
+   "O",
+   "P",
+   "E"
+  ],
+  [
+   "W",
+   "E",
+   "R",
+   "N",
+   "H",
+   "E",
+   "R",
+   "#",
+   "D",
+   "O",
+   "N",
+   "O",
+   "V",
+   "A",
+   "N"
+  ],
+  [
+   "I",
+   "T",
+   "O",
+   "O",
+   "#",
+   "S",
+   "E",
+   "C",
+   "O",
+   "N",
+   "D",
+   "W",
+   "I",
+   "N",
+   "D"
+  ],
+  [
+   "F",
+   "A",
+   "I",
+   "R",
+   "#",
+   "A",
+   "N",
+   "G",
+   "L",
+   "E",
+   "#",
+   "E",
+   "N",
+   "D",
+   "O"
+  ],
+  [
+   "E",
+   "L",
+   "L",
+   "E",
+   "#",
+   "W",
+   "A",
+   "I",
+   "L",
+   "S",
+   "#",
+   "R",
+   "E",
+   "A",
+   "R"
+  ]
+ ],
+ "numbering": {
+  "0,0": 1,
+  "0,1": 2,
+  "0,2": 3,
+  "0,3": 4,
+  "0,5": 5,
+  "0,6": 6,
+  "0,7": 7,
+  "0,8": 8,
+  "0,9": 9,
+  "0,11": 10,
+  "0,12": 11,
+  "0,13": 12,
+  "0,14": 13,
+  "1,0": 14,
+  "1,5": 15,
+  "1,11": 16,
+  "2,0": 17,
+  "2,4": 18,
+  "2,11": 19,
+  "3,0": 20,
+  "3,8": 21,
+  "3,10": 22,
+  "4,0": 23,
+  "4,7": 24,
+  "5,5": 25,
+  "5,6": 26,
+  "5,9": 27,
+  "5,12": 28,
+  "5,13": 29,
+  "5,14": 30,
+  "6,0": 31,
+  "6,1": 32,
+  "6,2": 33,
+  "6,4": 34,
+  "6,8": 35,
+  "6,10": 36,
+  "7,0": 37,
+  "7,3": 38,
+  "7,9": 39,
+  "8,0": 40,
+  "8,6": 41,
+  "8,12": 42,
+  "9,0": 43,
+  "9,5": 44,
+  "9,7": 45,
+  "10,3": 46,
+  "10,6": 47,
+  "10,10": 48,
+  "10,11": 49,
+  "10,12": 50,
+  "10,13": 51,
+  "10,14": 52,
+  "11,0": 53,
+  "11,1": 54,
+  "11,2": 55,
+  "11,8": 56,
+  "11,9": 57,
+  "12,0": 58,
+  "12,5": 59,
+  "12,7": 60,
+  "13,0": 61,
+  "13,5": 62,
+  "13,11": 63,
+  "14,0": 64,
+  "14,5": 65,
+  "14,11": 66
+ },
+ "clues": {
+  "0,0,across": {
+   "text": "Share a border with",
+   "answer": "ABUT"
+  },
+  "0,5,across": {
+   "text": "Dots on a radar screen",
+   "answer": "BLIPS"
+  },
+  "0,11,across": {
+   "text": "Short, even haircuts",
+   "answer": "BOBS"
+  },
+  "1,0,across": {
+   "text": "Call to a dog team",
+   "answer": "MUSH"
+  },
+  "1,5,across": {
+   "text": "Pester persistently, with \"away\"",
+   "answer": "EATAT"
+  },
+  "1,11,across": {
+   "text": "Having what it takes",
+   "answer": "ABLE"
+  },
+  "2,0,across": {
+   "text": "Toss ideas around as a group",
+   "answer": "BRAINSTORM"
+  },
+  "2,11,across": {
+   "text": "Chimney sweep's bane",
+   "answer": "SOOT"
+  },
+  "3,0,across": {
+   "text": "Dubai or Sharjah, for one",
+   "answer": "EMIRATE"
+  },
+  "3,8,across": {
+   "text": "Apps that replaced paper cheat sheets for guitarists",
+   "answer": "TABSETS"
+  },
+  "4,0,across": {
+   "text": "Music genre of Aretha Franklin and Usher",
+   "answer": "RANDB"
+  },
+  "4,7,across": {
+   "text": "High, wispy clouds",
+   "answer": "CIRRI"
+  },
+  "5,5,across": {
+   "text": "Agency that clears planes for takeoff",
+   "answer": "FAA"
+  },
+  "5,9,across": {
+   "text": "Motion sensor once sold with the Xbox",
+   "answer": "KINECT"
+  },
+  "6,0,across": {
+   "text": "Singer Lipa",
+   "answer": "DUA"
+  },
+  "6,4,across": {
+   "text": "Supports, as a candidate",
+   "answer": "BACKS"
+  },
+  "6,10,across": {
+   "text": "Wooden duck, perhaps",
+   "answer": "DECOY"
+  },
+  "7,0,across": {
+   "text": "Feeling ill, or a hint to the ends of 17- and 59-Across",
+   "answer": "UNDERTHEWEATHER"
+  },
+  "8,0,across": {
+   "text": "Confuse",
+   "answer": "ADDLE"
+  },
+  "8,6,across": {
+   "text": "It may land in a spam folder",
+   "answer": "EMAIL"
+  },
+  "8,12,across": {
+   "text": "\"___ clear day you can see forever\"",
+   "answer": "ONA"
+  },
+  "9,0,across": {
+   "text": "They sit across from wins in the standings",
+   "answer": "LOSSES"
+  },
+  "9,7,across": {
+   "text": "Roadside lodging",
+   "answer": "INN"
+  },
+  "10,3,across": {
+   "text": "Tool for climbing a frozen waterfall",
+   "answer": "ICEAX"
+  },
+  "10,10,across": {
+   "text": "Run off to marry",
+   "answer": "ELOPE"
+  },
+  "11,0,across": {
+   "text": "Rocket engineer von Braun",
+   "answer": "WERNHER"
+  },
+  "11,8,across": {
+   "text": "\"Mellow Yellow\" singer",
+   "answer": "DONOVAN"
+  },
+  "12,0,across": {
+   "text": "\"Same here!\"",
+   "answer": "ITOO"
+  },
+  "12,5,across": {
+   "text": "Fresh burst of energy",
+   "answer": "SECONDWIND"
+  },
+  "13,0,across": {
+   "text": "Place for rides and cotton candy",
+   "answer": "FAIR"
+  },
+  "13,5,across": {
+   "text": "What a protractor measures",
+   "answer": "ANGLE"
+  },
+  "13,11,across": {
+   "text": "Inner: Prefix",
+   "answer": "ENDO"
+  },
+  "14,0,across": {
+   "text": "Fashion magazine whose name means \"she\"",
+   "answer": "ELLE"
+  },
+  "14,5,across": {
+   "text": "Cries loudly",
+   "answer": "WAILS"
+  },
+  "14,11,across": {
+   "text": "Back",
+   "answer": "REAR"
+  },
+  "0,0,down": {
+   "text": "Fossilized resin in some jewelry",
+   "answer": "AMBER"
+  },
+  "0,1,down": {
+   "text": "Myanmar, once",
+   "answer": "BURMA"
+  },
+  "0,2,down": {
+   "text": "Sprinter Bolt",
+   "answer": "USAIN"
+  },
+  "0,3,down": {
+   "text": "Bronze medal position",
+   "answer": "THIRD"
+  },
+  "0,5,down": {
+   "text": "Second to none",
+   "answer": "BEST"
+  },
+  "0,6,down": {
+   "text": "Past the deadline",
+   "answer": "LATE"
+  },
+  "0,7,down": {
+   "text": "Judge Lance of 1990s headlines",
+   "answer": "ITO"
+  },
+  "0,8,down": {
+   "text": "___ pris (bias): Fr.",
+   "answer": "PARTI"
+  },
+  "0,9,down": {
+   "text": "Venice landmark, familiarly",
+   "answer": "STMARK"
+  },
+  "0,11,down": {
+   "text": "Bed for a newborn",
+   "answer": "BASSINET"
+  },
+  "0,12,down": {
+   "text": "Woodwind that tunes the orchestra",
+   "answer": "OBOE"
+  },
+  "0,13,down": {
+   "text": "Spot of ink",
+   "answer": "BLOT"
+  },
+  "0,14,down": {
+   "text": "Tennis match units",
+   "answer": "SETS"
+  },
+  "2,4,down": {
+   "text": "Catch in the act",
+   "answer": "NAB"
+  },
+  "3,10,down": {
+   "text": "Kind of shower or gown",
+   "answer": "BRIDAL"
+  },
+  "4,7,down": {
+   "text": "Box in the baking aisle",
+   "answer": "CAKEMIX"
+  },
+  "5,5,down": {
+   "text": "Butter or lard",
+   "answer": "FAT"
+  },
+  "5,6,down": {
+   "text": "Dull pain",
+   "answer": "ACHE"
+  },
+  "5,12,down": {
+   "text": "Canyon comeback",
+   "answer": "ECHO"
+  },
+  "5,13,down": {
+   "text": "\"Fargo\" director",
+   "answer": "COEN"
+  },
+  "5,14,down": {
+   "text": "Model Banks",
+   "answer": "TYRA"
+  },
+  "6,0,down": {
+   "text": "Having two parts",
+   "answer": "DUAL"
+  },
+  "6,1,down": {
+   "text": "Reverse, as a mistake",
+   "answer": "UNDO"
+  },
+  "6,2,down": {
+   "text": "Puts in",
+   "answer": "ADDS"
+  },
+  "6,4,down": {
+   "text": "Kind of birth, feet first",
+   "answer": "BREECH"
+  },
+  "6,8,down": {
+   "text": "Graceful pond bird",
+   "answer": "SWAN"
+  },
+  "7,3,down": {
+   "text": "Hamlet's castle",
+   "answer": "ELSINORE"
+  },
+  "7,9,down": {
+   "text": "One, in Berlin",
+   "answer": "EIN"
+  },
+  "9,5,down": {
+   "text": "Playground plank",
+   "answer": "SEESAW"
+  },
+  "10,6,down": {
+   "text": "Concert venue",
+   "answer": "ARENA"
+  },
+  "10,10,down": {
+   "text": "Finish",
+   "answer": "END"
+  },
+  "10,11,down": {
+   "text": "Bring down",
+   "answer": "LOWER"
+  },
+  "10,12,down": {
+   "text": "Like sheep",
+   "answer": "OVINE"
+  },
+  "10,13,down": {
+   "text": "Bamboo eater",
+   "answer": "PANDA"
+  },
+  "10,14,down": {
+   "text": "Forest moon of the Ewoks",
+   "answer": "ENDOR"
+  },
+  "11,0,down": {
+   "text": "Husband's partner, perhaps",
+   "answer": "WIFE"
+  },
+  "11,1,down": {
+   "text": "And others: Abbr.",
+   "answer": "ETAL"
+  },
+  "11,2,down": {
+   "text": "Stir up, as water",
+   "answer": "ROIL"
+  },
+  "11,8,down": {
+   "text": "Toy with a house of its own",
+   "answer": "DOLL"
+  },
+  "11,9,down": {
+   "text": "Small bills",
+   "answer": "ONES"
+  },
+  "12,7,down": {
+   "text": "Movie effects, for short",
+   "answer": "CGI"
+  }
+ },
+ "theme": {
+  "entries": [
+   {
+    "text": "Brainstorm"
+   },
+   {
+    "text": "Under the weather",
+    "centre": true,
+    "revealer": true
+   },
+   {
+    "text": "Second wind"
+   },
+   {
+    "text": "Purple rain",
+    "aside": true
+   }
+  ],
+  "title": "Weather report"
+ }
+}

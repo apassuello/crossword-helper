@@ -18,6 +18,11 @@ Clean, Save, Export) use a fixed grid, scripts/guide_fixtures/tutorial-filled.js
 If that file is missing, this script writes it from the live fill it just made.
 The picture of the printed page is that grid with the clues of tutorial-clues.json,
 written by `crossword export`, whose page the app downloads as it is.
+
+The pictures named recipe-* come from a flow of their own, which carries out the steps of
+tutorials/themed-crossword.md as a reader would: it uploads the word list the page names (and
+deletes it from data/wordlists/custom at the end, unless it was there before), places the theme, sets the black squares and
+fills the grid. The clues and the printed page come from scripts/guide_fixtures/recipe-finished.json.
 """
 from __future__ import annotations
 
@@ -37,12 +42,19 @@ OUT = ROOT / "docs" / "user-guide" / "images"
 FIXTURES = ROOT / "scripts" / "guide_fixtures"
 FILLED = FIXTURES / "tutorial-filled.json"
 CLUES = FIXTURES / "tutorial-clues.json"
+RECIPE_FINISHED = FIXTURES / "recipe-finished.json"
+RECIPE_LIST = ROOT / "data" / "wordlists" / "external" / "crossword_nexus.dict"
 
 VIEWPORT = {"width": 1440, "height": 900}
 SCALE = 2
 
 # Tutorial step 4: (row, column), counted from 1.
 TUTORIAL_BLACKS = [(1, 5), (2, 5), (3, 5), (4, 1), (4, 6), (4, 7), (4, 8), (5, 1), (5, 8), (6, 4)]
+
+# The recipe's black squares by step, (row, column) counted from 1; Symmetry adds the mirror squares.
+RECIPE_ABOVE_THEME = [(1, 11), (2, 11)]
+RECIPE_MIDDLE = [(7, 4), (7, 10), (6, 1), (6, 2), (6, 3), (6, 4), (6, 5), (6, 9)]
+RECIPE_OUTER = [(5, 6), (5, 7), (5, 13), (5, 14), (5, 15), (4, 8), (1, 5), (2, 5)]
 
 IMPORT_EXAMPLE = {
     "size": 5,
@@ -112,14 +124,26 @@ def tool(page: Page, name: str) -> None:
     page.wait_for_timeout(300)
 
 
-def click_cell(page: Page, row: int, col: int) -> None:
-    """Click the square at (row, col), counted from 1, by geometry of the grid SVG."""
+def cell_centre(page: Page, row: int, col: int) -> tuple[float, float]:
+    """The middle of the square at (row, col), counted from 1, by geometry of the grid SVG."""
     svg = page.locator(".xw-grid-svg")
     size = int(svg.get_attribute("aria-label").split(" by ")[0])
     box = svg.bounding_box()
     inset = 12  # the SVG draws the grid 12px inside its box
     cell = (box["width"] - 2 * inset) / size
-    page.mouse.click(box["x"] + inset + cell * (col - 0.5), box["y"] + inset + cell * (row - 0.5))
+    return box["x"] + inset + cell * (col - 0.5), box["y"] + inset + cell * (row - 0.5)
+
+
+def click_cell(page: Page, row: int, col: int) -> None:
+    page.mouse.click(*cell_centre(page, row, col))
+
+
+def drag_area(page: Page, start: tuple[int, int], end: tuple[int, int]) -> None:
+    """Drag from one square to another, each (row, column) counted from 1, as an area is chosen."""
+    page.mouse.move(*cell_centre(page, *start))
+    page.mouse.down()
+    page.mouse.move(*cell_centre(page, *end), steps=10)
+    page.mouse.up()
 
 
 def dismiss_toasts(page: Page) -> None:
@@ -210,27 +234,170 @@ def run(url: str, only: set[str] | None) -> list[str]:
     tmp = Path(tempfile.mkdtemp(prefix="guide-capture-"))
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome")
-        ctx = browser.new_context(viewport=VIEWPORT, device_scale_factor=SCALE, color_scheme="light", accept_downloads=True)
-        page = ctx.new_page()
-        s = Shooter(page, only)
+        taken: list[str] = []
         try:
-            _flow(page, ctx, s, url, tmp)
-        except Exception:
-            debug = tmp / "failure.png"
-            page.screenshot(path=str(debug))
-            print(f"capture failed; page state saved to {debug}", file=sys.stderr)
-            raise
+            for flow, prefix in ((_flow, ""), (_recipe_flow, "recipe-")):
+                if only and not any(name.startswith("recipe-") == bool(prefix) for name in only):
+                    continue
+                ctx = browser.new_context(
+                    viewport=VIEWPORT, device_scale_factor=SCALE, color_scheme="light", accept_downloads=True
+                )
+                page = ctx.new_page()
+                s = Shooter(page, only)
+                try:
+                    flow(page, ctx, s, url, tmp)
+                except Exception:
+                    debug = tmp / "failure.png"
+                    page.screenshot(path=str(debug))
+                    print(f"capture failed; page state saved to {debug}", file=sys.stderr)
+                    raise
+                finally:
+                    ctx.close()
+                taken += s.taken
         finally:
             browser.close()
-    return s.taken
+    return taken
 
 
-def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> None:
+def open_app(page: Page, url: str) -> None:
     page.goto(url)
     page.locator(".xw-status", has_text="online").wait_for(timeout=15000)
     page.evaluate("() => { localStorage.setItem('xw_theme', 'light'); }")
     page.reload()
     page.locator(".xw-status", has_text="online").wait_for(timeout=15000)
+
+
+def blacken(page: Page, squares: list[tuple[int, int]]) -> None:
+    for r, c in squares:
+        click_cell(page, r, c)
+        page.keyboard.press(".")
+
+
+def shoot_exported_page(ctx: BrowserContext, s: Shooter, name: str, html_file: Path) -> None:
+    view = ctx.new_page()
+    view.set_viewport_size({"width": 900, "height": 900})
+    view.goto(html_file.as_uri())
+    view.wait_for_timeout(300)
+    box = view.evaluate(
+        """() => { const r = document.body.getBoundingClientRect();
+                   return {x: r.x - 16, y: 0, width: r.width + 32, height: r.bottom + 16}; }"""
+    )
+    view.screenshot(path=str(OUT / f"{name}.png"), clip=box, full_page=True)
+    view.close()
+    s.taken.append(name)
+
+
+def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> None:
+    """The steps of tutorials/themed-crossword.md, in its order."""
+    open_app(page, url)
+    panel = page.locator(".xw-inspector")
+    stored_list = f"{url}/api/wordlists/custom/Crossword Nexus"
+    already_there = page.request.get(stored_list).ok  # a list of the user's own is not ours to delete
+    try:
+        # Word list: upload it, then tick it alone.
+        tool(page, "Lists")
+        button(page, "Upload Wordlist", exact=False).click()
+        panel.locator("input[type=text]").first.fill("Crossword Nexus")
+        panel.locator("input[type=file]").first.set_input_files(str(RECIPE_LIST))
+        panel.get_by_role("button", name="Upload", exact=True).click()
+        panel.get_by_role("button", name="Confirm", exact=True).click(timeout=60000)
+        panel.get_by_text("is now ticked", exact=False).first.wait_for(timeout=60000)
+        tool(page, "Autofill")
+        panel.locator("label", has_text="Crossword Nexus").first.wait_for(timeout=15000)
+        panel.locator("label", has_text="Comprehensive Dictionary").locator("input").uncheck()
+
+        # Theme list.
+        tool(page, "Theme")
+        theme = page.locator(".theme-words-panel")
+        theme.locator("input[type=text]").first.fill("Weather report")
+        theme.locator("textarea").first.fill("Brainstorm\nSecond wind\nUnder the weather\nPurple rain")
+        theme.get_by_role("button", name="Add", exact=True).click()
+        page.locator(".theme-summary", has_text="4 in the set").wait_for(timeout=20000)
+        theme.get_by_role("button", name="Set aside").nth(3).click()
+        theme.get_by_role("button", name="Centre").nth(2).click()
+        theme.get_by_role("button", name="Revealer").nth(2).click()
+        page.get_by_text("centre, fits").wait_for(timeout=20000)
+        page.wait_for_timeout(500)
+        s.region("recipe-theme-list", theme)
+
+        # The centre entry from its suggestion, the pair by hand.
+        button(page, "Find placements").click()
+        place = theme.get_by_text("Row 8, Col 1 (across)")
+        place.first.wait_for(timeout=20000)
+        theme.get_by_role("button", name="Apply This Placement", exact=False).first.click()
+        page.wait_for_timeout(1000)
+        dismiss_toasts(page)
+        theme.get_by_role("button", name="×").click()
+        tool(page, "Grid")
+        click_cell(page, 3, 1)
+        page.keyboard.type("BRAINSTORM.")
+        click_cell(page, 3, 1)
+        button(page, "Mark as theme word").click()
+        click_cell(page, 13, 6)
+        page.keyboard.type("SECONDWIND")
+        click_cell(page, 13, 6)
+        button(page, "Mark as theme word").click()
+        blacken(page, RECIPE_ABOVE_THEME)
+        page.get_by_text("any more", exact=False).first.wait_for(timeout=15000)
+        wait_hot_toasts_gone(page)
+        s.region(
+            "recipe-theme-placed",
+            page.locator(".xw-toolrail-bottom"),
+            page.locator(".xw-grid-wrap"),
+            page.get_by_text("any more", exact=False).first,
+        )
+
+        # Black squares, then the fill.
+        blacken(page, RECIPE_MIDDLE)
+        blacken(page, RECIPE_OUTER)
+        tight = page.locator(".xw-toolrail-bottom").get_by_text("TIGHTEST", exact=False)
+        page.get_by_text("No dead end found.").first.wait_for(timeout=15000)
+        tight.first.wait_for(timeout=15000)
+        page.wait_for_timeout(1500)
+        s.region("recipe-pattern", page.locator(".xw-toolrail-bottom"), page.locator(".xw-grid-wrap"))
+        tool(page, "Autofill")
+        slider = panel.locator("input[type=range]").first
+        slider.focus()
+        while slider.input_value() != "50":
+            page.keyboard.press("ArrowRight")
+        button(page, "Choose an area").click()
+        drag_area(page, (1, 1), (15, 15))
+        button(page, "Fill this area").click()
+        page.get_by_text("Fill 1 of", exact=False).wait_for(timeout=240000)
+        button(page, "Cancel").wait_for(state="detached", timeout=240000)
+        while button(page, "Next").is_enabled():
+            button(page, "Next").click()
+        page.wait_for_timeout(300)
+        s.full("recipe-fill")
+        button(page, "Accept").click()
+        button(page, "Verify words", exact=False).click()
+        wait_toast(page, "valid")
+        export_json(page, tmp / "recipe-grid.json")
+        if json.loads((tmp / "recipe-grid.json").read_text())["grid"] != json.loads(RECIPE_FINISHED.read_text())["grid"]:
+            print(
+                "the recipe's fill is not the one its clues were written for; see tutorials/themed-crossword.md",
+                file=sys.stderr,
+            )
+
+        # The clues and the printed page, from the finished puzzle.
+        import_json(page, json.loads(RECIPE_FINISHED.read_text()))
+        button(page, "Import Grid").click()
+        button(page, "Replace").click()
+        button(page, "Open saved").wait_for(timeout=15000)  # the import checks the clues, then opens the Grid tool
+        tool(page, "Export")
+        panel.locator("select").first.select_option(label="Puzzle (printable)")
+        with page.expect_download() as dl:
+            panel.locator(".export-btn").click()
+        dl.value.save_as(str(tmp / "recipe-puzzle.html"))
+        if s._wanted("recipe-printed-puzzle"):
+            shoot_exported_page(ctx, s, "recipe-printed-puzzle", tmp / "recipe-puzzle.html")
+    finally:
+        if not already_there:
+            page.request.delete(stored_list)
+
+
+def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> None:
+    open_app(page, url)
 
     # --- The app at a glance -------------------------------------------------------------
     annotate_overview(page)
@@ -331,17 +498,7 @@ def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> N
         grid_file.write_text(json.dumps(document))
         command = [sys.executable, "-m", "cli.src.cli", "export", str(grid_file), "-o", str(html_file)]
         subprocess.run([*command, "--title", "My first crossword"], cwd=ROOT, check=True)
-        view = ctx.new_page()
-        view.set_viewport_size({"width": 900, "height": 900})
-        view.goto(html_file.as_uri())
-        view.wait_for_timeout(300)
-        box = view.evaluate(
-            """() => { const r = document.body.getBoundingClientRect();
-                       return {x: r.x - 16, y: 0, width: r.width + 32, height: r.bottom + 16}; }"""
-        )
-        view.screenshot(path=str(OUT / "export-html-page.png"), clip=box)
-        view.close()
-        s.taken.append("export-html-page")
+        shoot_exported_page(ctx, s, "export-html-page", html_file)
 
     # --- Reload: the restore banner -------------------------------------------------------
     page.reload()

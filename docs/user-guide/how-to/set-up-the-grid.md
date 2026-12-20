@@ -8,6 +8,8 @@ warnings.
 ## Prerequisites
 
 - The app is running ([Install on macOS](install-on-macos.md)).
+- For a puzzle with a theme, start the grid (step 1), then [place the theme words](add-theme-words.md), then come back for
+  the black squares.
 
 ## Steps
 

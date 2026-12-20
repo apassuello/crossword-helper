@@ -21,27 +21,25 @@
     <h2>Start here</h2>
     <ul>
       <li><a href="index.html" aria-current="page">Overview</a></li>
-      <li><a href="how-to/install-on-macos.html">Install on macOS</a></li>
-      <li><a href="tutorials/first-crossword.html">Your first crossword</a></li>
+      <li><a href="how-to/install-on-macos.html">Install and set up</a></li>
+      <li><a href="tutorials/first-crossword.html">Get started</a></li>
+      <li><a href="tutorials/themed-crossword.html">Build a crossword from start to finish</a></li>
     </ul>
-    <h2>How-to guides</h2>
+    <h2>User manual</h2>
     <ul>
-      <li><a href="how-to/set-up-the-grid.html">Set up the grid</a></li>
-      <li><a href="how-to/save-open-and-recover.html">Save, reopen and recover</a></li>
-      <li><a href="how-to/find-words-by-pattern.html">Find words by pattern</a></li>
       <li><a href="how-to/use-your-own-word-lists.html">Use your own word lists</a></li>
+      <li><a href="how-to/save-open-and-recover.html">Save, reopen and recover</a></li>
       <li><a href="how-to/add-theme-words.html">Add theme words</a></li>
+      <li><a href="how-to/set-up-the-grid.html">Set up the grid</a></li>
+      <li><a href="how-to/fill-an-area.html">Fill an area</a></li>
       <li><a href="how-to/pick-a-word-for-an-entry.html">Pick a word for an entry</a></li>
       <li><a href="how-to/catch-a-dead-end.html">Catch a dead end</a></li>
-      <li><a href="how-to/fill-an-area.html">Fill an area</a></li>
+      <li><a href="how-to/find-words-by-pattern.html">Find words by pattern</a></li>
       <li><a href="how-to/autofill-a-grid.html">Autofill a grid</a></li>
-      <li><a href="how-to/write-clues.html">Write clues</a></li>
       <li><a href="how-to/check-and-clean-a-grid.html">Check and clean a grid</a></li>
+      <li><a href="how-to/write-clues.html">Write clues</a></li>
       <li><a href="how-to/import-and-export-grids.html">Import and export grids</a></li>
       <li><a href="how-to/troubleshoot.html">Troubleshoot</a></li>
-    </ul>
-    <h2>Reference</h2>
-    <ul>
       <li><a href="reference/web-app.html">Web app reference</a></li>
       <li><a href="reference/file-formats.html">File formats</a></li>
     </ul>
@@ -53,99 +51,125 @@
 <p>For people who want to build crosswords with the Crossword Helper web app. It covers installing the app on a
 Mac, building a puzzle, and looking up what each control does. It does not cover changing the software; for
 that, see the <a href="https://github.com/apassuello/crossword-helper/blob/main/docs/README.md">contributor documentation</a>.</p>
+<h2 id="where-to-start">Where to start</h2>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>You want to</th>
+<th>Go to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Install and set up</strong></td>
+<td><a href="how-to/install-on-macos.html">Install Crossword Helper on macOS</a>: from the GitHub repository to the app open in your browser</td>
+</tr>
+<tr>
+<td><strong>Get started</strong></td>
+<td><a href="tutorials/first-crossword.html">Your first crossword</a>: a small puzzle, to see what each part of the app does</td>
+</tr>
+<tr>
+<td><strong>Build a crossword from start to finish</strong></td>
+<td><a href="tutorials/themed-crossword.html">Build a themed crossword</a>: a 15×15 with a theme, from the first idea to the printed puzzle and its solution</td>
+</tr>
+<tr>
+<td><strong>User manual</strong></td>
+<td><a href="#user-manual">The list below</a>: one page per task, then every control, option and key</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="good-to-know">Good to know</h2>
 <p>Autofill is known to be imperfect: it can return entries that are not valid words, and some settings can stop
 without changing the grid. The guide says so where it matters, and the open issues are listed under
 "Known Limitations" in the <a href="https://github.com/apassuello/crossword-helper/blob/main/README.md#known-limitations">project README</a>.</p>
 <p>Once the project is on your computer, this guide also opens as a web page with a page list and the same
 pictures: open <code>docs/user-guide/site/index.html</code> in your browser.</p>
 <figure class="g-figure"><a href="../images/app-overview.png"><img alt="The Crossword Helper web app with its five areas numbered" src="../images/app-overview.png" width="1440" height="900" loading="lazy"></a><figcaption>The app at a glance: (1) the top bar, with the status, Undo, Redo, Verify words, Clean grid and Save grid; (2) the tool rail; (3) the Symmetry switch, the grid's statistics and its violations; (4) the grid; (5) the panel of the tool you picked.</figcaption></figure>
-<h2 id="start-here">Start here</h2>
-<ol>
-<li><a href="how-to/install-on-macos.html">Install Crossword Helper on macOS</a>: from the GitHub repository to the app open
-   in your browser.</li>
-<li><a href="tutorials/first-crossword.html">Your first crossword</a>: build, fill, save and export a small puzzle, step by
-   step.</li>
-</ol>
-<h2 id="how-to-guides">How-to guides</h2>
-<p>Pick the task you are doing.</p>
+<h2 id="user-manual">User manual</h2>
+<p>In the order of the work. Each page stands on its own.</p>
 <div class="g-table"><table>
 <thead>
 <tr>
+<th>Step</th>
 <th>I want to</th>
-<th>Guide</th>
+<th>Page</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Start a grid and shape the black squares</td>
-<td><a href="how-to/set-up-the-grid.html">Set up the grid</a></td>
-</tr>
-<tr>
-<td>Keep my work, get it back, undo a mistake</td>
-<td><a href="how-to/save-open-and-recover.html">Save, reopen and recover your work</a></td>
-</tr>
-<tr>
-<td>List the words that fit a pattern like <code>C?T</code></td>
-<td><a href="how-to/find-words-by-pattern.html">Find words by pattern</a></td>
-</tr>
-<tr>
+<td>Prepare</td>
 <td>Add words of my own to the word lists</td>
 <td><a href="how-to/use-your-own-word-lists.html">Use your own word lists</a></td>
 </tr>
 <tr>
-<td>Place and lock theme entries</td>
+<td></td>
+<td>Keep my work, get it back, undo a mistake</td>
+<td><a href="how-to/save-open-and-recover.html">Save, reopen and recover your work</a></td>
+</tr>
+<tr>
+<td>Theme</td>
+<td>Collect, place and lock theme entries</td>
 <td><a href="how-to/add-theme-words.html">Add theme words</a></td>
 </tr>
 <tr>
+<td>Grid</td>
+<td>Start a grid and shape the black squares</td>
+<td><a href="how-to/set-up-the-grid.html">Set up the grid</a></td>
+</tr>
+<tr>
+<td>Fill</td>
+<td>See a few ways to fill the grid or one corner, and pick one</td>
+<td><a href="how-to/fill-an-area.html">Fill an area, with a choice of fills</a></td>
+</tr>
+<tr>
+<td></td>
 <td>Fill an entry from the words that fit it, best first</td>
 <td><a href="how-to/pick-a-word-for-an-entry.html">Pick a word for an entry</a></td>
 </tr>
 <tr>
+<td></td>
 <td>See, while I type, that the grid can no longer be finished</td>
 <td><a href="how-to/catch-a-dead-end.html">Catch a dead end while you fill by hand</a></td>
 </tr>
 <tr>
-<td>See a few ways to fill one corner, and pick one</td>
-<td><a href="how-to/fill-an-area.html">Fill an area, with a choice of fills</a></td>
+<td></td>
+<td>List the words that fit a pattern like <code>C?T</code></td>
+<td><a href="how-to/find-words-by-pattern.html">Find words by pattern</a></td>
 </tr>
 <tr>
+<td></td>
 <td>Fill the empty squares automatically</td>
 <td><a href="how-to/autofill-a-grid.html">Autofill a grid</a></td>
 </tr>
 <tr>
-<td>Write clues and keep them matching the grid</td>
-<td><a href="how-to/write-clues.html">Write clues</a></td>
-</tr>
-<tr>
+<td></td>
 <td>Find and remove entries that are not words</td>
 <td><a href="how-to/check-and-clean-a-grid.html">Check and clean a grid</a></td>
 </tr>
 <tr>
-<td>Load a grid from a file, or print the puzzle and its solution</td>
+<td>Clues</td>
+<td>Write clues and keep them matching the grid</td>
+<td><a href="how-to/write-clues.html">Write clues</a></td>
+</tr>
+<tr>
+<td>Finish</td>
+<td>Print the puzzle and its solution, or load a grid from a file</td>
 <td><a href="how-to/import-and-export-grids.html">Import and export grids</a></td>
 </tr>
 <tr>
+<td>Any time</td>
 <td>Fix an error message</td>
 <td><a href="how-to/troubleshoot.html">Troubleshoot common problems</a></td>
 </tr>
-</tbody>
-</table></div>
-<h2 id="reference">Reference</h2>
-<div class="g-table"><table>
-<thead>
 <tr>
-<th>Page</th>
-<th>Contents</th>
-</tr>
-</thead>
-<tbody>
-<tr>
+<td></td>
+<td>Look up a control, an option or a key</td>
 <td><a href="reference/web-app.html">Web app reference</a></td>
-<td>Every control, option default and key</td>
 </tr>
 <tr>
+<td></td>
+<td>Look up a file's layout</td>
 <td><a href="reference/file-formats.html">File formats</a></td>
-<td>Grid, theme word and word list files, and the exports</td>
 </tr>
 </tbody>
 </table></div>
@@ -158,12 +182,12 @@ pictures: open <code>docs/user-guide/site/index.html</code> in your browser.</p>
   construction technique.</li>
 </ul>
     </article>
-    <nav class="g-pager" aria-label="Previous and next page"><span></span><a class="is-next" href="how-to/install-on-macos.html"><small>Next</small>Install on macOS</a></nav>
+    <nav class="g-pager" aria-label="Previous and next page"><span></span><a class="is-next" href="how-to/install-on-macos.html"><small>Next</small>Install and set up</a></nav>
     <p class="g-source">This page is built from <a href="https://github.com/apassuello/crossword-helper/blob/main/docs/user-guide/README.md">docs/user-guide/README.md</a>.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#start-here">Start here</a></li><li><a href="#how-to-guides">How-to guides</a></li><li><a href="#reference">Reference</a></li><li><a href="#elsewhere-in-the-project">Elsewhere in the project</a></li></ul>
+    <ul><li><a href="#where-to-start">Where to start</a></li><li><a href="#good-to-know">Good to know</a></li><li><a href="#user-manual">User manual</a></li><li><a href="#elsewhere-in-the-project">Elsewhere in the project</a></li></ul>
   </aside>
 </div>
 <script src="assets/guide.js"></script>
