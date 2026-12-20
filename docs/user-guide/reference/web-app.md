@@ -201,7 +201,8 @@ package of its own; without them it says what is missing. The README has the ste
 | `Stop`, `New conversation` | End the answer being written; clear the chat and start again |
 
 A button that is off says why when the pointer rests on it. An answer that hears nothing from Anthropic for a minute ends
-with a message, and what you typed comes back to the box.
+with a message, and what you typed comes back to the box. If Anthropic has not taken the request yet, the app first sends it
+twice more, so the message can take about three minutes.
 
 ## Lists tool
 
