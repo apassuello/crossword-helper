@@ -31,6 +31,7 @@ function baseProps(overrides = {}) {
     onSetLetter: vi.fn(),
     onToggleBlack: vi.fn(),
     onToggleLock: vi.fn(),
+    onToggleThemeWord: vi.fn(),
     onRotateDir: vi.fn(),
     onMoveFocus: vi.fn(),
     ...overrides,
@@ -116,9 +117,20 @@ describe('dispatchGridKey (pure key dispatch)', () => {
     expect(actions).toContainEqual({ type: 'moveFocus', row: 1, col: 0 });
   });
 
-  it('Ctrl+L toggles the theme lock', () => {
-    const { actions } = dispatchGridKey({ key: 'l', ctrlKey: true }, state());
-    expect(actions).toContainEqual({ type: 'toggleLock', row: 0, col: 0 });
+  it.each([
+    ['Ctrl+L', { key: 'l', ctrlKey: true }],
+    ['Cmd+L', { key: 'l', metaKey: true }],
+  ])('%s marks or unmarks the word in the selected direction', (_name, key) => {
+    const { preventDefault, actions } = dispatchGridKey(key, state({ selectedDir: 'down' }));
+    expect(preventDefault).toBe(true);
+    expect(actions).toEqual([{ type: 'toggleThemeWord', row: 0, col: 0, dir: 'down' }]);
+  });
+
+  it('a held Ctrl+L acts once: its repeats are swallowed', () => {
+    expect(dispatchGridKey({ key: 'l', ctrlKey: true, repeat: true }, state())).toEqual({
+      preventDefault: true,
+      actions: [],
+    });
   });
 
   it('Backspace clears a filled cell', () => {
@@ -186,6 +198,16 @@ describe('CrosswordGrid (mounted, controlled)', () => {
     const { container } = render(<CrosswordGrid {...props} />);
     fireEvent.contextMenu(hitRects(container)[0]);
     expect(props.onToggleLock).toHaveBeenCalledWith(0, 0);
+  });
+
+  it('Ctrl+L calls onToggleThemeWord once while it is held, and never the single lock', () => {
+    const props = baseProps({ focus: { row: 1, col: 2 }, selectedDir: 'down' });
+    const { container } = render(<CrosswordGrid {...props} />);
+    const el = container.querySelector('.xw-grid-focus');
+    fireEvent.keyDown(el, { key: 'l', ctrlKey: true });
+    fireEvent.keyDown(el, { key: 'l', ctrlKey: true, repeat: true });
+    expect(props.onToggleThemeWord.mock.calls).toEqual([[1, 2, 'down']]);
+    expect(props.onToggleLock).not.toHaveBeenCalled();
   });
 
   it('typing advances focus in selectedDir', () => {
@@ -272,7 +294,8 @@ describe('CrosswordGrid (mounted, controlled)', () => {
 });
 
 describe('CrosswordGrid says why a locked square does not change', () => {
-  const LOCKED = 'This square is locked. Press Ctrl+L or Cmd+L to unlock it.';
+  const LOCKED =
+    'This square is locked. Right-click it to unlock it. Cmd+L or Ctrl+L unmarks a whole theme word.';
   const press = (key, over = {}) => {
     const grid = createEmptyGrid(5);
     grid[0][0] = { ...grid[0][0], letter: 'C', isThemeLocked: true };

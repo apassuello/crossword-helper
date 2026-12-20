@@ -60,7 +60,7 @@ function nextWordStart(slots, focus, dir, forward) {
  * PURE key dispatch. Given a minimal key descriptor and grid state, return the intended
  * actions — no side effects, no React. Actions are applied by `applyGridKeyActions`.
  *
- * @param {{key:string, shiftKey?:boolean, ctrlKey?:boolean, metaKey?:boolean}} key
+ * @param {{key:string, shiftKey?:boolean, ctrlKey?:boolean, metaKey?:boolean, repeat?:boolean}} key
  * @param {{grid, size, focus, selectedDir, slots}} state
  * @returns {{preventDefault:boolean, actions:Array<object>}}
  */
@@ -93,10 +93,10 @@ export function dispatchGridKey(key, state) {
     return result;
   }
 
-  // Ctrl/Cmd+L — toggle theme lock
+  // Ctrl/Cmd+L — mark or unmark the whole theme word; held down, it acts once
   if ((ctrl || meta) && k.toLowerCase() === 'l') {
     result.preventDefault = true;
-    actions.push({ type: 'toggleLock', row, col });
+    if (!key.repeat) actions.push({ type: 'toggleThemeWord', row, col, dir: selectedDir });
     return result;
   }
 
@@ -193,16 +193,17 @@ function applyGridKeyActions(actions, h) {
       case 'toggleBlack':
         h.onToggleBlack(a.row, a.col);
         break;
-      case 'toggleLock':
-        h.onToggleLock(a.row, a.col);
+      case 'toggleThemeWord':
+        h.onToggleThemeWord(a.row, a.col, a.dir);
         break;
       case 'rotateDir':
         h.onRotateDir();
         break;
       case 'refuseLocked':
-        toast('This square is locked. Press Ctrl+L or Cmd+L to unlock it.', {
-          id: 'locked-square',
-        });
+        toast(
+          'This square is locked. Right-click it to unlock it. Cmd+L or Ctrl+L unmarks a whole theme word.',
+          { id: 'locked-square' }
+        );
         break;
       default:
         break;
@@ -219,6 +220,7 @@ function CrosswordGrid({
   onSetLetter,
   onToggleBlack,
   onToggleLock,
+  onToggleThemeWord,
   onRotateDir,
   onMoveFocus,
   editingPaused = false,
@@ -273,7 +275,7 @@ function CrosswordGrid({
     selectedDir,
     slots,
     editingPaused,
-    handlers: { onSetLetter, onToggleBlack, onToggleLock, onRotateDir, onMoveFocus },
+    handlers: { onSetLetter, onToggleBlack, onToggleThemeWord, onRotateDir, onMoveFocus },
   };
 
   // Attach the keydown listener EXACTLY ONCE.
@@ -284,7 +286,7 @@ function CrosswordGrid({
       const st = stateRef.current;
       if (!st.focus) return;
       const { preventDefault, actions } = dispatchGridKey(
-        { key: e.key, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey },
+        { key: e.key, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, repeat: e.repeat },
         st
       );
       if (preventDefault) e.preventDefault();

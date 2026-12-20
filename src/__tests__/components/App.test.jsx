@@ -225,9 +225,9 @@ describe('App black squares and hint line (§3.3)', () => {
     const A = [2, 3];
     const partner = [SIZE - 1 - A[0], SIZE - 1 - A[1]];
 
-    // Lock A with Ctrl+L.
+    // Lock A with a right-click, then select it.
+    fireEvent.contextMenu(cells(container)[idx(...A)]);
     await user.click(cells(container)[idx(...A)]);
-    fireEvent.keyDown(focusEl(container), { key: 'l', ctrlKey: true });
 
     // Space on the locked cell: refused.
     fireEvent.keyDown(focusEl(container), { key: ' ' });
@@ -1363,11 +1363,10 @@ describe('App Search placement (§3.5 #62, SR-PLACE)', () => {
     const { container } = renderApp();
     await waitFor(() => expect(cells(container)).toHaveLength(SIZE * SIZE));
 
-    // Row 0: col 1 holds X and is locked with Ctrl+L; col 3 is black (Space).
+    // Row 0: col 1 holds X and is locked with a right-click; col 3 is black (Space).
     await user.click(cells(container)[idx(0, 1)]);
     fireEvent.keyDown(focusEl(container), { key: 'x' });
-    await user.click(cells(container)[idx(0, 1)]);
-    fireEvent.keyDown(focusEl(container), { key: 'l', ctrlKey: true });
+    fireEvent.contextMenu(cells(container)[idx(0, 1)]);
     await user.click(cells(container)[idx(0, 3)]);
     fireEvent.keyDown(focusEl(container), { key: ' ' });
     expect(letters(container)).toEqual(['X']);
@@ -1456,7 +1455,7 @@ describe('App Verify and Clean (§3.5 G5, §2.3 S1, #63)', () => {
   };
   const lockAt = async (user, container, r, c) => {
     await clickCell(user, container, r, c);
-    fireEvent.keyDown(focusEl(container), { key: 'l', ctrlKey: true });
+    fireEvent.contextMenu(cells(container)[idx(r, c)]);
   };
   const typeCat = async (user, container) => {
     await typeAt(user, container, 0, 0, 'c');

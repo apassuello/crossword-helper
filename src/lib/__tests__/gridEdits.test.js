@@ -10,6 +10,8 @@ import {
   writeLetter,
   writeToggleBlack,
   writeToggleThemeLock,
+  themeWordAt,
+  writeToggleThemeWord,
   writePatternWord,
   writeAppliedTheme,
   countAppliedThemeCells,
@@ -26,6 +28,7 @@ import {
   removeThemeEntry,
   setThemeEntryAside,
   bringThemeEntryBack,
+  withMarkedThemeWord,
   toggleThemeRevealer,
   toggleThemeCentre,
   setThemeTitle,
@@ -155,6 +158,107 @@ describe('writeToggleThemeLock', () => {
   it('a black cell is not written: returns the input grid', () => {
     const g = freeze(mk(3, { '1,1': { isBlack: true } }));
     expect(writeToggleThemeLock(g, 1, 1)).toBe(g);
+  });
+});
+
+// A grid from rows of text: '#' black, '.' empty, 'a' a letter, 'A' a locked letter, '*' locked and empty.
+const fromRows = (rows) =>
+  freeze(
+    rows.map((row) =>
+      [...row].map((ch) => {
+        if (ch === '#') return cell({ isBlack: true });
+        if (ch === '.') return cell();
+        if (ch === '*') return cell({ isThemeLocked: true });
+        return cell({ letter: ch.toUpperCase(), isThemeLocked: ch !== ch.toLowerCase() });
+      })
+    )
+  );
+const toRows = (g) =>
+  g.map((row) =>
+    row
+      .map((x) => {
+        if (x.isBlack) return '#';
+        if (!x.letter) return x.isThemeLocked ? '*' : '.';
+        return x.isThemeLocked ? x.letter : x.letter.toLowerCase();
+      })
+      .join('')
+  );
+
+describe('themeWordAt', () => {
+  const at = (rows, r, c, dir) => {
+    const { status, word } = themeWordAt(fromRows(rows), r, c, dir);
+    return [status, word];
+  };
+
+  it('reads the word through the square in the given direction', () => {
+    const rows = ['cat#', 'o...', 'd...', '....'];
+    expect(at(rows, 0, 1, 'across')).toEqual(['open', 'CAT']);
+    expect(at(rows, 0, 0, 'down')).toEqual(['unfinished', '']);
+  });
+
+  it('a black square has no word', () => {
+    expect(at(['cat#', '....', '....', '....'], 0, 3, 'across')).toEqual(['none', '']);
+  });
+
+  it('two letters are too short, also when both are locked', () => {
+    expect(at(['at#.', '....', '....', '....'], 0, 0, 'across')).toEqual(['short', '']);
+    expect(at(['AT#.', '....', '....', '....'], 0, 0, 'across')).toEqual(['short', '']);
+  });
+
+  it('partly locked is not marked; fully locked is', () => {
+    expect(at(['CAt#', '....', '....', '....'], 0, 0, 'across')).toEqual(['open', 'CAT']);
+    expect(at(['CAT#', '....', '....', '....'], 0, 0, 'across')).toEqual(['marked', 'CAT']);
+  });
+
+  it('fully locked with an empty square is marked, so it can be unmarked', () => {
+    expect(at(['C*T#', '....', '....', '....'], 0, 0, 'across')[0]).toBe('marked');
+  });
+});
+
+describe('writeToggleThemeWord', () => {
+  it('locks the squares that are not locked yet and leaves every other square', () => {
+    const g = fromRows(['cAt#', 'o...', 'd...', '....']);
+    const out = writeToggleThemeWord(g, 0, 2, 'across');
+    expect(toRows(out)).toEqual(['CAT#', 'o...', 'd...', '....']);
+    expect(out[0][1]).toBe(g[0][1]);
+    expect(out[1][0]).toBe(g[1][0]);
+  });
+
+  it('a square it locks is the user\'s: the autofill and red flags are cleared', () => {
+    const g = freeze(
+      mk(3, {
+        '0,0': { letter: 'C', isAutofilled: true, isBlocked: true },
+        '0,1': { letter: 'A' },
+        '0,2': { letter: 'T' },
+      })
+    );
+    expect(flags(writeToggleThemeWord(g, 0, 0, 'across')[0][0])).toEqual({ letter: 'C', a: false, b: false });
+  });
+
+  it('unlocks a marked word and keeps its letters', () => {
+    const g = fromRows(['CAT#', 'o...', 'd...', '....']);
+    expect(toRows(writeToggleThemeWord(g, 0, 1, 'across'))).toEqual(['cat#', 'o...', 'd...', '....']);
+  });
+
+  it('keeps the lock on a square of a marked word that crosses', () => {
+    const g = fromRows(['CAT#', 'O...', 'D...', '#...']);
+    expect(toRows(writeToggleThemeWord(g, 0, 1, 'across'))).toEqual(['Cat#', 'O...', 'D...', '#...']);
+    expect(toRows(writeToggleThemeWord(g, 1, 0, 'down'))).toEqual(['CAT#', 'o...', 'd...', '#...']);
+  });
+
+  it('a crossing that is locked in part, or of two letters, holds nothing', () => {
+    expect(toRows(writeToggleThemeWord(fromRows(['CAT#', 'O...', 'd...', '#...']), 0, 1, 'across'))[0]).toBe('cat#');
+    expect(toRows(writeToggleThemeWord(fromRows(['CAT#', 'O...', '#...', '....']), 0, 1, 'across'))[0]).toBe('cat#');
+  });
+
+  it('answers the input grid when there is nothing to write', () => {
+    const rows = ['ca.#', 'at#.', '....', '....'];
+    const g = fromRows(rows);
+    expect(writeToggleThemeWord(g, 0, 0, 'across')).toBe(g); // unfinished
+    expect(writeToggleThemeWord(g, 1, 0, 'across')).toBe(g); // too short
+    expect(writeToggleThemeWord(g, 0, 3, 'across')).toBe(g); // black
+    const block = fromRows(['CAT', 'ODE', 'DEN']);
+    expect(writeToggleThemeWord(block, 0, 0, 'across')).toBe(block); // every square is held by a crossing
   });
 });
 
@@ -813,6 +917,38 @@ describe('setThemeEntryAside and bringThemeEntryBack (Decision 22)', () => {
       entries: [{ text: 'A', aside: true, centre: true, revealer: true }],
     });
     expect(bringThemeEntryBack(start, 0).entries[0]).toEqual({ text: 'A' });
+  });
+});
+
+describe('withMarkedThemeWord', () => {
+  // The report's entries: the CLI's grid form beside each text.
+  const FORMS = [{ text: 'Tina Fey', normalized: 'TINAFEY' }, { text: 'CAT', normalized: 'CAT' }];
+
+  it('adds the word at the end, also to no set', () => {
+    expect(withMarkedThemeWord(null, 'CAT', [])).toEqual({ entries: [{ text: 'CAT' }] });
+    expect(texts(withMarkedThemeWord(deepFreeze({ entries: [{ text: 'A' }] }), 'CAT', []))).toEqual(['A', 'CAT']);
+  });
+
+  it('an entry with the same grid form is the word: the very set comes back', () => {
+    const set = deepFreeze({ entries: [{ text: 'Tina Fey', centre: true }] });
+    expect(withMarkedThemeWord(set, 'TINAFEY', FORMS)).toBe(set);
+  });
+
+  it('an entry that reads exactly as the word needs no report', () => {
+    const set = deepFreeze({ entries: [{ text: 'CAT' }] });
+    expect(withMarkedThemeWord(set, 'CAT', [])).toBe(set);
+  });
+
+  it('brings a set-aside entry back, found by its text and not by its place in the report', () => {
+    const set = deepFreeze({ entries: [{ text: 'NEW' }, { text: 'CAT' }, { text: 'Tina Fey', aside: true }] });
+    expect(withMarkedThemeWord(set, 'TINAFEY', FORMS)).toEqual({
+      entries: [{ text: 'NEW' }, { text: 'CAT' }, { text: 'Tina Fey' }],
+    });
+  });
+
+  it('a second entry of the word stays aside when one is in use', () => {
+    const set = deepFreeze({ entries: [{ text: 'Tina Fey', aside: true }, { text: 'TINAFEY' }] });
+    expect(withMarkedThemeWord(set, 'TINAFEY', FORMS)).toBe(set);
   });
 });
 

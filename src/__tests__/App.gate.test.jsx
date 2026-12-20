@@ -138,7 +138,7 @@ const focusCell = async (user, container, i) => {
 };
 
 describe('App D1 gate: keyboard and pointer writers', () => {
-  it('control (no run live): a letter, Space, Ctrl+L and Shift+click each write', async () => {
+  it('control (no run live): a letter, Space, right-click, Ctrl+L and Shift+click each write', async () => {
     const { user, container } = await boot();
     expect(screen.queryByText(STATUS)).not.toBeInTheDocument();
 
@@ -146,9 +146,15 @@ describe('App D1 gate: keyboard and pointer writers', () => {
     await user.keyboard('B');
     expect(letters(container)).toEqual(['B']);
 
-    await focusCell(user, container, 20);
-    await user.keyboard('{Control>}l{/Control}');
+    fireEvent.contextMenu(cells(container)[20]);
     expect(lockCount(container)).toBe(1);
+
+    // A whole row of fifteen: Ctrl+L marks the word.
+    await focusCell(user, container, 60);
+    await user.keyboard('ABCDEFGHIJKLMNO');
+    await focusCell(user, container, 60);
+    await user.keyboard('{Control>}l{/Control}');
+    expect(lockCount(container)).toBe(16);
 
     expect(blackCount(container)).toBe(0);
     await focusCell(user, container, 40);
@@ -176,6 +182,10 @@ describe('App D1 gate: keyboard and pointer writers', () => {
 
   it('submitting: Ctrl+L, Space and Shift+click leave the grid unchanged', async () => {
     const { user, container } = await boot();
+    await focusCell(user, container, 15);
+    await user.keyboard('ABCDEFGHIJKLMNO');
+    const typed = letters(container);
+    expect(typed).toHaveLength(15);
     await startAutofill(user);
 
     await focusCell(user, container, 20);
@@ -187,7 +197,7 @@ describe('App D1 gate: keyboard and pointer writers', () => {
     fireEvent.contextMenu(cells(container)[102]);
     expect(blackCount(container)).toBe(0);
     expect(lockCount(container)).toBe(0);
-    expect(letters(container)).toEqual([]);
+    expect(letters(container)).toEqual(typed);
   });
 
   it('terminal state (startFill rejects): status gone and typing writes again', async () => {
@@ -361,18 +371,23 @@ describe('App D1 gate: handlers called directly while a run is live', () => {
     expect(letters(container)).toEqual(['Z']);
     await call(captured.grid.onToggleLock, 3, 3);
     expect(lockCount(container)).toBe(1);
+    for (let c = 0; c < 15; c += 1) await call(captured.grid.onSetLetter, 9, c, 'A');
+    await call(captured.grid.onToggleThemeWord, 9, 0, 'across');
+    expect(lockCount(container)).toBe(16);
     await call(captured.grid.onToggleBlack, 6, 6);
     expect(blackCount(container)).toBeGreaterThan(0);
     void user;
   });
 
-  it('setLetter, toggleBlackSquare and toggleThemeLock return before any state change', async () => {
+  it('setLetter, toggleBlackSquare, toggleThemeLock and toggleThemeWord return before any state change', async () => {
     const { user, container } = await boot();
+    for (let c = 0; c < 15; c += 1) await call(captured.grid.onSetLetter, 9, c, 'A');
     await startAutofill(user);
+    await call(captured.grid.onToggleThemeWord, 9, 0, 'across');
     await call(captured.grid.onSetLetter, 0, 0, 'Z');
     await call(captured.grid.onToggleLock, 3, 3);
     await call(captured.grid.onToggleBlack, 6, 6);
-    expect(letters(container)).toEqual([]);
+    expect(letters(container)).toEqual(Array(15).fill('A'));
     expect(lockCount(container)).toBe(0);
     expect(blackCount(container)).toBe(0);
   });
