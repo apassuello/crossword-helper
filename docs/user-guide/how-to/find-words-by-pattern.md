@@ -8,7 +8,7 @@ see [Pick a word for an entry](pick-a-word-for-an-entry.md).
 
 ## Prerequisites
 
-- The app is running ([Install on macOS](install-on-macos.md)).
+- The app is running ([Install the app](install-on-macos.md)).
 
 ## Steps
 

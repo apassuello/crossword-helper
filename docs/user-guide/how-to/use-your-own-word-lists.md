@@ -7,7 +7,7 @@ Autofill. Use this when the shipped list lacks words you want, such as names or 
 
 ## Prerequisites
 
-- The app is running ([Install on macOS](install-on-macos.md)), started from the project folder.
+- The app is running ([Install the app](install-on-macos.md)), started from the project folder.
 - A plain text file with your words.
 
 ## Steps

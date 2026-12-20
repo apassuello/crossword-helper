@@ -58,6 +58,7 @@ NAV: list[tuple[str, list[tuple[str, str]]]] = [
             ("how-to/use-your-own-word-lists.md", "Use your own word lists"),
             ("how-to/save-open-and-recover.md", "Save, reopen and recover"),
             ("how-to/add-theme-words.md", "Add theme words"),
+            ("how-to/use-the-theme-assistant.md", "Use the theme assistant"),
             ("how-to/set-up-the-grid.md", "Set up the grid"),
             ("how-to/fill-an-area.md", "Fill an area"),
             ("how-to/pick-a-word-for-an-entry.md", "Pick a word for an entry"),

@@ -1,17 +1,20 @@
-# Install Crossword Helper on macOS
+# Install Crossword Helper
 
 ## Goal
 
 Install Crossword Helper and everything it depends on from its GitHub repository, then open the web app
-in your browser. You need to be able to open Terminal and paste commands. Linux works the same way;
-Windows is not supported.
+in your browser. You need to be able to open Terminal and paste commands. The steps are the same on a Mac and on
+Linux. Windows is not supported.
 
 ## Prerequisites
 
-- **Python 3.9 or later.** Install it from [python.org](https://www.python.org/downloads/). The `python3`
-  that comes with macOS is a stub that opens an Xcode command-line-tools install dialog the first time
-  you use it; either route works. [?] *The stub's behaviour is quoted from the project README and could not
-  be run on the Linux machine this guide was checked on.*
+- **Python 3.10 or later.** On a Mac, install it from [python.org](https://www.python.org/downloads/). The app also
+  runs on 3.9, but the optional [theme assistant](use-the-theme-assistant.md) does not, and 3.9 is the version that Apple's
+  own developer tools install. On a Mac without those tools, the first use of `python3` opens a dialog that offers to
+  install them. [?] *The dialog was not seen: the Mac this page was checked on already has the tools.*
+- **On Linux**, install your distribution's `python3` and `python3-venv` packages, for example
+  `sudo apt install python3 python3-venv`. [?] *The steps below were run on Linux when this page was first written, but this
+  command was not.*
 - **Node.js 18 or later (LTS).** Install it from [nodejs.org](https://nodejs.org/). `npm` comes with it.
 - An internet connection: the setup step downloads Python and JavaScript packages.
 
@@ -35,13 +38,8 @@ cd crossword-helper
 ```
 
 or use **Download ZIP** on the GitHub page, extract it, then in Terminal change into the extracted folder (`cd`
-followed by the folder's path) and run:
-
-```bash
-chmod +x setup.sh
-```
-
-A clone keeps the script executable, so the `chmod` is only needed after a ZIP download.
+followed by the folder's path). If the next step answers `permission denied`, run `chmod +x setup.sh` once and
+try again.
 
 ### 2. Run the setup script
 
@@ -54,14 +52,14 @@ the Python packages from `requirements.txt` into it, installs the JavaScript pac
 builds the web interface into `frontend/dist/`. The packages go into `venv/` and `node_modules/` inside the
 project folder, not into your system Python or global Node packages.
 
-When it works, the output looks like this (from a Linux run; version numbers on your Mac will differ). After
+When it works, the output looks like this (your version numbers may differ, and the build prints some warnings that you can ignore). After
 `=== Setup complete ===` the script prints a few more lines repeating how to start the app:
 
 ```text
 === Crossword Helper Setup ===
 
-[ok] Python 3.13
-[ok] Node.js v22.22.0
+[ok] Python 3.12
+[ok] Node.js v26.7.0
 
 Creating Python virtual environment...
 [ok] Virtual environment created at venv/
@@ -108,7 +106,7 @@ PORT=5001 python3 run.py
 
 Then open <http://localhost:5001>. Use that port wherever this guide says `localhost:5000`, and start the app the
 same way every time. [?] *On macOS the AirPlay Receiver service can hold port 5000; this is stated in a code
-comment in `run.py` and was not reproduced on the Linux machine used to check this page.*
+comment in `run.py` and was not seen while this page was checked.*
 
 ### 5. Stop and restart later
 
@@ -119,6 +117,17 @@ before `python3` if you used another port):
 source venv/bin/activate
 python3 run.py
 ```
+
+### 6. Optional: the theme assistant
+
+A chat with Claude, Anthropic's AI model, can help with the theme and the first black squares. It needs a package and a
+key of its own, and Anthropic bills its answers to you. [Use the theme assistant](use-the-theme-assistant.md) has the steps. Nothing
+else in the app needs it.
+
+### 7. Optional: your own word lists
+
+The app comes with word lists, and one of them is ticked from the start, so you can build a puzzle at once. To add words of your own,
+see [Use your own word lists](use-your-own-word-lists.md).
 
 ## Final Result
 
@@ -137,12 +146,32 @@ curl http://localhost:5000/api/health
 
 Fetch the new code (`git pull` in a clone, or download a fresh ZIP) and run `./setup.sh` again. The script
 can be repeated: on a second run it reports `Virtual environment already exists` and reinstalls the
-packages.
+packages. Then start the app again.
 
-Word lists you uploaded are stored in `data/wordlists/custom/` inside the project folder (saved grids are in
-your browser and are not affected). A fresh ZIP in a new folder starts without your uploaded lists, so copy
-that folder across. [?] *Uploads also change the tracked file `data/wordlists/metadata.json`, which may make
-`git pull` refuse to update; this was not reproduced.*
+Word lists you uploaded are in `data/wordlists/custom/` inside the project folder. An update in place keeps them. A fresh
+ZIP in a new folder starts without them, so copy that folder across. Saved grids are in your browser and are not affected.
+
+### If you use the theme assistant
+
+Update its package too. `./setup.sh` does not do it:
+
+```bash
+source venv/bin/activate
+pip install -r requirements-assistant.txt
+```
+
+### If `git pull` stops because of `metadata.json`
+
+The message is `Your local changes to the following files would be overwritten by merge`, and it names
+`data/wordlists/metadata.json`. The cause is a word list you uploaded: the app notes each upload in that file. Put the file
+back as it was, then pull again:
+
+```bash
+git checkout -- data/wordlists/metadata.json
+git pull
+```
+
+Your lists stay, and the app still offers them. Only the note of which file each came from is lost.
 
 ## Next Steps
 

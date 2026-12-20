@@ -1,0 +1,196 @@
+# Use the theme assistant
+
+## Goal
+
+Get help with the start of a puzzle from a chat with Claude, Anthropic's AI model: finding theme entries, choosing
+between them, deciding where they go in the grid, and placing the first black squares. The assistant is optional.
+Everything else in the app works without it.
+
+## Before you decide
+
+- **It costs money.** Anthropic bills each answer to your own account. In tries on 15×15 puzzles in December 2026,
+  `Check` and `Prune` cost about 5 US cents an answer, and the other buttons between 7 and 26. Those search the
+  word lists or try squares in the grid before they answer. A long conversation costs more, because all of it is sent
+  again with each message.
+- **What is sent.** Your messages, your theme set with its title, what the assistant finds in your word lists, and your
+  grid when it looks at it. It goes to Anthropic, under your account. Nothing is sent until you press a button of the chat or `Send`.
+- **It proposes, and you decide.** Nothing goes into your set or your grid until you click. It can be wrong, also
+  about what it has just counted, so check what matters to you.
+
+## Set it up, once
+
+You need the app installed ([Install Crossword Helper](install-on-macos.md)). Run the commands below in Terminal,
+in the project folder.
+
+### 1. Check the Python version
+
+The assistant needs Python 3.10 or later. The rest of the app also runs on 3.9, which is what Apple's own developer
+tools install, so check which one the app was set up with:
+
+```bash
+venv/bin/python3 --version
+```
+
+If it prints 3.9, install a newer Python from [python.org](https://www.python.org/downloads/), open a new Terminal window, and set
+the app up again with it:
+
+```bash
+python3 --version              # must now print 3.10 or later
+python3 -m venv --clear venv
+./setup.sh
+```
+
+The second line matters: without it, `./setup.sh` keeps the old Python. Your word lists and saved grids are not
+touched.
+
+### 2. Install its package
+
+```bash
+source venv/bin/activate
+pip install -r requirements-assistant.txt
+```
+
+### 3. Get a key from Anthropic
+
+The key is what lets the app ask Claude on your account. In the [Claude Console](https://platform.claude.com/):
+
+1. Sign in, or create an account.
+2. Buy credits on the Billing page. Answers are paid from them, and stop when they run out.
+3. If you like, set your own monthly limit under
+   [Spend limits](https://platform.claude.com/docs/en/api/rate-limits).
+4. Create a key on the [API keys](https://platform.claude.com/keys/api-keys) page. For `Scope`, choose a workspace, not
+   `Organization`. The key is shown only once: copy it.
+
+Anthropic describes these steps in [Get your Claude API key](https://platform.claude.com/docs/en/get-api-key). [?] *The
+steps in the Console are taken from Anthropic's pages, read in December 2026. They were not carried out with a new
+account for this page.*
+
+Treat the key like a password. Anyone who has it can spend your credits. Do not write it in a file of the project.
+
+### 4. Start the app with the key
+
+The app reads the key when it starts. Stop the app first if it is running (`Ctrl+C`). There are two ways to give it.
+
+**Paste it each time.** After the first line, paste the key and press `Return`. Nothing shows while you paste.
+
+```bash
+source venv/bin/activate
+read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY && python3 run.py
+```
+
+**Or keep it in your Mac's Keychain**, where passwords are kept. Store it once:
+
+```bash
+security add-generic-password -a "$USER" -s crossword-helper-anthropic -w
+```
+
+Terminal asks for the password data: paste the key. Then start the app like this each time:
+
+```bash
+source venv/bin/activate
+ANTHROPIC_API_KEY="$(security find-generic-password -s crossword-helper-anthropic -w)" python3 run.py
+```
+
+To replace the key later, run the first command with `-U` before `-w`. [?] *Storing and reading a key were checked; the
+question that Terminal asks was seen, but could not be answered by the script that checked this page.*
+
+### 5. Open the chat
+
+In the app, click **Theme** in the left rail, then `Assistant` at the top of the panel. If something is still missing,
+the panel says what.
+
+![The Assistant view with its six buttons, a message typed in the box](../images/assistant-ready.png)
+
+*The chat before the first message. `Expand` is on because something is typed. The others are grey until there is a set or a grid
+for them to work on.*
+
+## Use it, in the order of the work
+
+A button sends a ready-made question. `Expand` needs some words in the box; with the others you can add some, such as
+"I need four of them." An answer usually takes less than a minute. Above it, small lines tell you what the assistant did, such as
+`Checked your set`. Click one to see the details.
+
+### Find entries: `Expand`
+
+Type the idea, for example "phrases that start with a kind of weather", and press `Expand`. The assistant searches
+the word lists you have ticked, and a list of phrases that comes with the app. It proposes entries with their lengths and says which ones pair up. `Add to set` beside an entry puts it in your set.
+
+![Entries proposed by the assistant, each with its length, its partner and an Add to set button](../images/assistant-expand.png)
+
+*A real answer to the message above. "Not in your set" means that the partner is another of the proposals: add both.*
+
+### Mend the lengths: `Repair`
+
+In a symmetric grid, theme entries sit opposite a partner of the same length. Press `Repair` when the set shows
+entries without a partner. It names them and offers entries of the missing length, each with `Add to set`, or
+another way out, such as the centre row for an entry with an odd number of letters.
+
+### Look for the odd one out: `Check`
+
+Press `Check` when the set feels complete. It says what rule it thinks your entries follow, and which entry breaks it: a
+key word at the other end of the phrase, or a word used twice. If it read your idea wrongly, tell it the idea
+and ask again.
+
+### Choose: `Prune`
+
+With more entries than you need, type how many you want to keep and press `Prune`. It groups the entries by
+length, says what speaks against some of them, and gives a few combinations that work, with the one it prefers.
+
+### Place the entries: `Place theme`
+
+It gives a row and columns for each entry, with the reason, and the black squares this forces. It does not place the
+entries: do that yourself under `Set`, or by typing them in the grid ([Add theme words](add-theme-words.md)). Place them
+first. Then click `Add these squares` under the answer to add the black squares.
+
+### Start the black squares: `Black squares`
+
+With your theme entries in the grid, press `Black squares`. The assistant looks at the grid, tries a few squares in a copy of it, and
+proposes the ones that help, with the reason. `Add these squares` adds them with their mirror squares, whatever the `Symmetry`
+switch says. One `Undo` takes them all out again. Then press `Black squares` again for the next few.
+
+![Six black squares added to a grid with three theme entries, beside the answer that proposed them](../images/assistant-black-squares.png)
+
+*A first step, after `Add these squares`. The line under the grid still says that no word fits 1 Down. That is normal this
+early: the long columns need more black squares.*
+
+If nothing fits any more, it says what to change first instead of adding squares.
+
+### Ask in your own words
+
+Type a question and press `Enter` or `Send`. `Shift+Enter` starts a new line. The assistant remembers the
+conversation, so "why not row 3?" works. `New conversation` starts afresh, which also makes the next answers cheaper. The
+conversation is not saved with the grid: it is lost when you open another grid or start a new one, and when you reload the page.
+
+## Its limits
+
+- As of December 2026 it has been tried on 15×15 grids only, and nobody has taken its advice from an empty grid to a finished
+  puzzle.
+- It helps with the theme and the first black squares. It does not fill the grid and does not write clues.
+
+## When no answer comes
+
+After each of these, what you typed is back in the box, so you can send it again. The assistant forgets the message that
+failed and keeps the conversation before it.
+
+| Message | What to do |
+|---|---|
+| `Nothing came from Anthropic for 60 seconds, so the wait was ended.` | Send it again, or try later. The message comes after about a minute, or about three if Anthropic never took the request, because the app then tries twice more by itself. `Stop` ends the wait sooner |
+| `There is no connection to Anthropic, or it was lost.` | Check your internet connection, then send again |
+| `Anthropic rejected the API key.` | Start the app again with the right key |
+| `Anthropic reports a problem with your account's billing.` | Look at the Billing page of the Claude Console |
+| `… too many requests, or that your spending limit is reached.` | Wait, or look at your limit in the Console |
+| `Anthropic could not answer (status …).` | The fault is at Anthropic's end. Try later |
+| `The conversation is too long for the assistant.` | Click `New conversation` |
+| `The assistant stopped: it used its tools too many times …` | Ask for less at once |
+| `The backend could not be reached.` | The app itself has stopped. Start it again in Terminal, then send again, or press `Retry` if the panel shows it |
+
+## Final Result
+
+You have a theme set whose entries pair up, and a grid with the entries and the first black squares in it, all of them put
+there by your own clicks.
+
+## Next Steps
+
+- Place and lock your entries: [Add theme words](add-theme-words.md).
+- Go on with the black squares yourself: [Set up the grid](set-up-the-grid.md).
+- Every control of the chat: [Web app reference](../reference/web-app.md#assistant).

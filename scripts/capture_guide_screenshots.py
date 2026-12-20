@@ -23,6 +23,8 @@ The pictures named recipe-* come from a flow of their own, which carries out the
 tutorials/themed-crossword.md as a reader would: it uploads the word list the page names (and
 deletes it from data/wordlists/custom at the end, unless it was there before), places the theme, sets the black squares and
 fills the grid. The clues and the printed page come from scripts/guide_fixtures/recipe-finished.json.
+
+The three `assistant-*.png` pictures are not taken here: two show real answers, which Anthropic bills.
 """
 from __future__ import annotations
 

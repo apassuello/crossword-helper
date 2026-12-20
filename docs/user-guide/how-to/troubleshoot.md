@@ -36,6 +36,12 @@ PORT=5001 python3 run.py
 The web interface was not built. Run `./setup.sh` again (it builds the interface), or run `npm run build` in the
 project folder, then restart `python3 run.py`.
 
+### The Assistant says that something is missing
+
+The optional chat needs Python 3.10, a package and a key of its own, and the panel names what it lacks.
+[Use the theme assistant](use-the-theme-assistant.md#set-it-up-once) has the steps, and what to do
+[when no answer comes](use-the-theme-assistant.md#when-no-answer-comes).
+
 ## While using the app
 
 ### The top bar says `offline`

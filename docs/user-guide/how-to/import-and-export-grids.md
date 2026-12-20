@@ -8,7 +8,7 @@ puzzle outside the browser.
 
 ## Prerequisites
 
-- The app is running ([Install on macOS](install-on-macos.md)).
+- The app is running ([Install the app](install-on-macos.md)).
 - For import: a JSON file or JSON text in the format below.
 
 ## Import a grid

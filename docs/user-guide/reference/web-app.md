@@ -187,7 +187,8 @@ except `Find placements` and `×`. While `Apply All Best Placements` runs, it is
 ### Assistant
 
 `Set` and `Assistant` at the top of the panel switch between the controls above and an optional chat. It needs a key and a
-package of its own; without them it says what is missing. The README has the steps, what is sent and who bills for it.
+package of its own; without them it says what is missing.
+[Use the theme assistant](../how-to/use-the-theme-assistant.md) has the steps, what is sent and what it costs.
 
 | Control | What it does |
 |---|---|
@@ -199,6 +200,7 @@ package of its own; without them it says what is missing. The README has the ste
 | `Add to set` | Beside an entry the assistant checked: adds it to your set |
 | `Add these squares` | Under an answer that tried black squares: adds them with their mirror squares, whatever the `Symmetry` switch says. One `Undo` removes them all. A pair with a letter or a theme lock in the way is left out, and a message says so |
 | `Stop`, `New conversation` | End the answer being written; clear the chat and start again |
+| `Retry` | Shows in place of the chat when the app's backend cannot be reached: looks for it again |
 
 A button that is off says why when the pointer rests on it. An answer that hears nothing from Anthropic for a minute ends
 with a message, and what you typed comes back to the box. If Anthropic has not taken the request yet, the app first sends it
