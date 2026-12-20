@@ -29,7 +29,7 @@ sources: [M1-S1, M1-S5, C-4, C-5, C-6, C-9, C-11]
 
 ## In the app
 - In the Theme panel, under Set: Find placements, then Apply This Placement on the row wanted. That writes the entry and locks its letters.
-- If the row wanted is not offered, type the entry in that row on the grid, then use Find placements and Apply This Placement to lock it.
+- If the row wanted is not offered, type the entry in that row on the grid, then press Mark as theme word under the grid. That locks its letters.
 - Keep Symmetry on. Black squares come next: see `black-squares`.
 
 ## What goes wrong
