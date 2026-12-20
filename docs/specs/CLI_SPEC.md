@@ -769,12 +769,12 @@ single JSON object.
 
 | Key | Holds |
 |---|---|
-| `size`, `rows` | The grid's size, and the grid as one string per row: `#` black, `.` empty |
+| `size`, `rows` | The grid's size, and the grid as one string per row: `#` black, `.` empty, else the letter |
 | `counts`, `usual_limits`, `over_limits` | `words`, `black_squares` and `three_letter_words`; a line naming the usual maximums of the size, or `null`; a line for each maximum exceeded |
 | `symmetric`, `connected` | Half-turn symmetry; whether all white squares hang together. As `validate` checks them |
 | `short` | The entries of one or two letters: `direction`, `row`, `col`, `length` |
 | `entries` | Every entry of three letters or more, whatever the check says |
-| `refuted`, `dead_entry`, `tightest` | The answer of `check-fill`. `dead_entry` and `tightest` are objects of `entries`, or `null` |
+| `refuted`, `dead_entry`, `tightest` | The answer of `check-fill`. `tightest` is an object of `entries`, and `dead_entry` one without its `fits` and `left`; either can be `null` |
 
 Each object of `entries` has `number`, `direction`, `row`, `col` (from 0), `length` and `pattern` (`?` for an empty
 square). An open entry adds `fits`, the words its letters allow, and `left`, the count of `check-fill`: those still
