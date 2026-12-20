@@ -46,12 +46,10 @@ instead.
 
 ### The theme assistant (optional)
 
-A chat about your theme and the start of your grid, under `Theme`, then `Assistant`. It searches your word lists and
-checks the length and pairing of each entry it proposes with the app's own commands, and you add the ones you like with
-a click. It says where theme entries usually go, and tries black squares on a copy of your grid before it proposes them.
-`Stop` ends an answer, and `New conversation` starts afresh, as a new grid does. It sends your messages, your theme set,
-what its searches find and, when it looks at it, your grid to Anthropic, and Anthropic bills each answer to your API key. It needs Python 3.10 or
-later and a package of its own. With `venv` active:
+A chat with Claude about your theme and the start of your grid, under `Theme`, then `Assistant`. It sends your messages,
+your theme set, what its searches find and, when it looks at it, your grid to Anthropic, and Anthropic bills each answer
+to your API key. [Use the theme assistant](docs/user-guide/how-to/use-the-theme-assistant.md) explains how to get a key, what
+an answer costs and what each button does. It needs Python 3.10 or later and a package of its own. With `venv` active:
 
 ```bash
 pip install -r requirements-assistant.txt
@@ -66,7 +64,7 @@ Without them the rest of the app works as before. To look at the chat without a 
 
 ## Using the app
 
-New to the app? Start with the [user guide](docs/user-guide/README.md): a macOS install walkthrough, a first-crossword
+New to the app? Start with the [user guide](docs/user-guide/README.md): an install walkthrough, a first-crossword
 tutorial, how-to guides and a reference.
 
 Open http://localhost:5000. The tool rail on the left switches between tools:

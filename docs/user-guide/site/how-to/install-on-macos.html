@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install Crossword Helper on macOS · Crossword Helper user guide</title>
+<title>Install Crossword Helper · Crossword Helper user guide</title>
 <link rel="stylesheet" href="../assets/guide.css">
 <script>
   try { var t = localStorage.getItem('guide-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -30,6 +30,7 @@
       <li><a href="use-your-own-word-lists.html">Use your own word lists</a></li>
       <li><a href="save-open-and-recover.html">Save, reopen and recover</a></li>
       <li><a href="add-theme-words.html">Add theme words</a></li>
+      <li><a href="use-the-theme-assistant.html">Use the theme assistant</a></li>
       <li><a href="set-up-the-grid.html">Set up the grid</a></li>
       <li><a href="fill-an-area.html">Fill an area</a></li>
       <li><a href="pick-a-word-for-an-entry.html">Pick a word for an entry</a></li>
@@ -47,17 +48,20 @@
   <main class="g-main">
     <p class="g-kind">How-to guide</p>
     <article class="g-article">
-<h1 id="install-crossword-helper-on-macos">Install Crossword Helper on macOS</h1>
+<h1 id="install-crossword-helper">Install Crossword Helper</h1>
 <h2 id="goal">Goal</h2>
 <p>Install Crossword Helper and everything it depends on from its GitHub repository, then open the web app
-in your browser. You need to be able to open Terminal and paste commands. Linux works the same way;
-Windows is not supported.</p>
+in your browser. You need to be able to open Terminal and paste commands. The steps are the same on a Mac and on
+Linux. Windows is not supported.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
-<li><strong>Python 3.9 or later.</strong> Install it from <a href="https://www.python.org/downloads/">python.org</a>. The <code>python3</code>
-  that comes with macOS is a stub that opens an Xcode command-line-tools install dialog the first time
-  you use it; either route works. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>The stub's behaviour is quoted from the project README and could not
-  be run on the Linux machine this guide was checked on.</em></li>
+<li><strong>Python 3.10 or later.</strong> On a Mac, install it from <a href="https://www.python.org/downloads/">python.org</a>. The app also
+  runs on 3.9, but the optional <a href="use-the-theme-assistant.html">theme assistant</a> does not, and 3.9 is the version that Apple's
+  own developer tools install. On a Mac without those tools, the first use of <code>python3</code> opens a dialog that offers to
+  install them. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>The dialog was not seen: the Mac this page was checked on already has the tools.</em></li>
+<li><strong>On Linux</strong>, install your distribution's <code>python3</code> and <code>python3-venv</code> packages, for example
+  <code>sudo apt install python3 python3-venv</code>. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>The steps below were run on Linux when this page was first written, but this
+  command was not.</em></li>
 <li><strong>Node.js 18 or later (LTS).</strong> Install it from <a href="https://nodejs.org/">nodejs.org</a>. <code>npm</code> comes with it.</li>
 <li>An internet connection: the setup step downloads Python and JavaScript packages.</li>
 </ul>
@@ -73,10 +77,8 @@ npm --version
 cd crossword-helper
 </code></pre>
 <p>or use <strong>Download ZIP</strong> on the GitHub page, extract it, then in Terminal change into the extracted folder (<code>cd</code>
-followed by the folder's path) and run:</p>
-<pre><code class="language-bash">chmod +x setup.sh
-</code></pre>
-<p>A clone keeps the script executable, so the <code>chmod</code> is only needed after a ZIP download.</p>
+followed by the folder's path). If the next step answers <code>permission denied</code>, run <code>chmod +x setup.sh</code> once and
+try again.</p>
 <h3 id="2-run-the-setup-script">2. Run the setup script</h3>
 <pre><code class="language-bash">./setup.sh
 </code></pre>
@@ -84,12 +86,12 @@ followed by the folder's path) and run:</p>
 the Python packages from <code>requirements.txt</code> into it, installs the JavaScript packages with <code>npm ci</code>, and
 builds the web interface into <code>frontend/dist/</code>. The packages go into <code>venv/</code> and <code>node_modules/</code> inside the
 project folder, not into your system Python or global Node packages.</p>
-<p>When it works, the output looks like this (from a Linux run; version numbers on your Mac will differ). After
+<p>When it works, the output looks like this (your version numbers may differ, and the build prints some warnings that you can ignore). After
 <code>=== Setup complete ===</code> the script prints a few more lines repeating how to start the app:</p>
 <pre><code class="language-text">=== Crossword Helper Setup ===
 
-[ok] Python 3.13
-[ok] Node.js v22.22.0
+[ok] Python 3.12
+[ok] Node.js v26.7.0
 
 Creating Python virtual environment...
 [ok] Virtual environment created at venv/
@@ -122,13 +124,20 @@ holds the port. Start on a different one and open that address instead:</p>
 </code></pre>
 <p>Then open <a href="http://localhost:5001">http://localhost:5001</a>. Use that port wherever this guide says <code>localhost:5000</code>, and start the app the
 same way every time. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>On macOS the AirPlay Receiver service can hold port 5000; this is stated in a code
-comment in <code>run.py</code> and was not reproduced on the Linux machine used to check this page.</em></p>
+comment in <code>run.py</code> and was not seen while this page was checked.</em></p>
 <h3 id="5-stop-and-restart-later">5. Stop and restart later</h3>
 <p>Press <code>Ctrl+C</code> in the terminal to stop the app. To start it again, from the project folder (put <code>PORT=5001</code>
 before <code>python3</code> if you used another port):</p>
 <pre><code class="language-bash">source venv/bin/activate
 python3 run.py
 </code></pre>
+<h3 id="6-optional-the-theme-assistant">6. Optional: the theme assistant</h3>
+<p>A chat with Claude, Anthropic's AI model, can help with the theme and the first black squares. It needs a package and a
+key of its own, and Anthropic bills its answers to you. <a href="use-the-theme-assistant.html">Use the theme assistant</a> has the steps. Nothing
+else in the app needs it.</p>
+<h3 id="7-optional-your-own-word-lists">7. Optional: your own word lists</h3>
+<p>The app comes with word lists, and one of them is ticked from the start, so you can build a puzzle at once. To add words of your own,
+see <a href="use-your-own-word-lists.html">Use your own word lists</a>.</p>
 <h2 id="final-result">Final Result</h2>
 <p>With the app running, the status label in the top bar reads <strong>online</strong>. You can also check from a second
 Terminal window (replace <code>5000</code> with your port if you started on another):</p>
@@ -139,11 +148,22 @@ Terminal window (replace <code>5000</code> with your port if you started on anot
 <h2 id="update-to-a-newer-version">Update to a newer version</h2>
 <p>Fetch the new code (<code>git pull</code> in a clone, or download a fresh ZIP) and run <code>./setup.sh</code> again. The script
 can be repeated: on a second run it reports <code>Virtual environment already exists</code> and reinstalls the
-packages.</p>
-<p>Word lists you uploaded are stored in <code>data/wordlists/custom/</code> inside the project folder (saved grids are in
-your browser and are not affected). A fresh ZIP in a new folder starts without your uploaded lists, so copy
-that folder across. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>Uploads also change the tracked file <code>data/wordlists/metadata.json</code>, which may make
-<code>git pull</code> refuse to update; this was not reproduced.</em></p>
+packages. Then start the app again.</p>
+<p>Word lists you uploaded are in <code>data/wordlists/custom/</code> inside the project folder. An update in place keeps them. A fresh
+ZIP in a new folder starts without them, so copy that folder across. Saved grids are in your browser and are not affected.</p>
+<h3 id="if-you-use-the-theme-assistant">If you use the theme assistant</h3>
+<p>Update its package too. <code>./setup.sh</code> does not do it:</p>
+<pre><code class="language-bash">source venv/bin/activate
+pip install -r requirements-assistant.txt
+</code></pre>
+<h3 id="if-git-pull-stops-because-of-metadatajson">If <code>git pull</code> stops because of <code>metadata.json</code></h3>
+<p>The message is <code>Your local changes to the following files would be overwritten by merge</code>, and it names
+<code>data/wordlists/metadata.json</code>. The cause is a word list you uploaded: the app notes each upload in that file. Put the file
+back as it was, then pull again:</p>
+<pre><code class="language-bash">git checkout -- data/wordlists/metadata.json
+git pull
+</code></pre>
+<p>Your lists stay, and the app still offers them. Only the note of which file each came from is lost.</p>
 <h2 id="next-steps">Next Steps</h2>
 <ul>
 <li>Build your first puzzle: <a href="../tutorials/first-crossword.html">Your first crossword</a>.</li>
@@ -155,7 +175,7 @@ that folder across. <span class="g-unverified" title="Not checked against the ru
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-get-the-code">1. Get the code</a></li><li><a href="#2-run-the-setup-script">2. Run the setup script</a></li><li><a href="#3-start-the-app">3. Start the app</a></li><li><a href="#4-open-it-in-your-browser">4. Open it in your browser</a></li><li><a href="#5-stop-and-restart-later">5. Stop and restart later</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#update-to-a-newer-version">Update to a newer version</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-get-the-code">1. Get the code</a></li><li><a href="#2-run-the-setup-script">2. Run the setup script</a></li><li><a href="#3-start-the-app">3. Start the app</a></li><li><a href="#4-open-it-in-your-browser">4. Open it in your browser</a></li><li><a href="#5-stop-and-restart-later">5. Stop and restart later</a></li><li><a href="#6-optional-the-theme-assistant">6. Optional: the theme assistant</a></li><li><a href="#7-optional-your-own-word-lists">7. Optional: your own word lists</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#update-to-a-newer-version">Update to a newer version</a><ul><li><a href="#if-you-use-the-theme-assistant">If you use the theme assistant</a></li><li><a href="#if-git-pull-stops-because-of-metadatajson">If git pull stops because of metadata.json</a></li></ul></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

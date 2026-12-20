@@ -15,14 +15,14 @@ typed.
 
 | ID | Page | Claim | Proof | Status | Evidence |
 |---|---|---|---|---|---|
-| I-01 | install-on-macos | Windows is not supported; macOS and Linux are | README.md:18 (policy statement; no Windows branch in `setup.sh`) | verified | read |
-| I-02 | install-on-macos | Python 3.9 or later is required | `PYTHON_MISSING` setup.sh:10; version test setup.sh:24 | verified | setup run printed `[ok] Python 3.13` |
+| I-01 | install-on-macos | Windows is not supported; macOS and Linux are | README.md, "Before you start" (policy statement; no Windows branch in `setup.sh`) | verified | setup run on Linux when the page was written, on a Mac, 2026-12-20 |
+| I-02 | install-on-macos | The app runs on Python 3.9; the theme assistant needs 3.10 | `PYTHON_MISSING` and the version test in setup.sh; `missing_items` in backend/assistant/availability.py | verified | Mac, 2026-12-20: setup run with Python 3.9.6 ended normally, and `missing_items()` answered `['python']` |
 | I-03 | install-on-macos | Node.js 18 or later is required | `NODE_MISSING` setup.sh:11; test setup.sh:37 | verified | setup run; `Missing: node` run with node hidden |
 | I-04 | install-on-macos | npm comes with Node.js | `NPM_MISSING` setup.sh:12 ("installed with Node.js 18 or later") | verified | setup run |
-| I-05 | install-on-macos | The macOS system `python3` is a stub that opens an Xcode command-line-tools dialog | README.md:20-22 | unverified | not macOS; page marks it `[?]` |
+| I-05 | install-on-macos | Apple's developer tools install Python 3.9; without them the first use of `python3` opens a dialog that offers to install them | `/usr/bin/python3 --version` | verified for the version, unverified for the dialog | Mac, 2026-12-20: `Python 3.9.6` from the Command Line Tools; the dialog was not seen, page marks it `[?]` |
 | I-06 | install-on-macos | Clone URL is `https://github.com/apassuello/crossword-helper.git` | README.md:27; `git remote get-url origin` | verified | git remote |
 | I-07a | install-on-macos | `setup.sh` is committed executable, so a clone needs no `chmod` | `git ls-files -s setup.sh` shows mode 100755 | verified | git index |
-| I-07b | install-on-macos | A ZIP download needs `chmod +x setup.sh` | README.md:26-28 | unverified | ZIP not downloaded; wording is the README's |
+| I-07b | install-on-macos | `chmod +x setup.sh` is needed only if the next step answers `permission denied` | GitHub's ZIP keeps the file's mode | verified | Mac, 2026-12-20: main.zip unpacked with ditto and with unzip, `setup.sh` executable both times |
 | I-08 | install-on-macos | `setup.sh` creates `venv/`, installs `requirements.txt`, runs `npm ci`, builds into `frontend/dist/` | `python3 -m venv` setup.sh:71; `pip install -r` setup.sh:83; `npm ci` setup.sh:93; build setup.sh:103-104 | verified | setup run, rc=0 |
 | I-09 | install-on-macos | Packages go into `venv/` and `node_modules/` in the project folder | `VENV_DIR` setup.sh:62; `npm ci` in `$SCRIPT_DIR` setup.sh:88-93; both dirs gitignored | verified | `ls`, git status clean after setup |
 | I-10 | install-on-macos | The success output ends as shown | `[ok]` echo lines through setup.sh:104; `=== Setup complete ===` setup.sh:108 | verified | `setup-run.txt` (excerpt in page, Linux) |
@@ -348,8 +348,32 @@ typed.
 | V-15 | find-words-by-pattern, web-app | `Sort by` and `Min Score` apply when `Search` is clicked | `searchPattern` PatternMatcher.jsx:93-125 | verified | reviewer runtime (order changed only after re-search) |
 | V-16 | set-up-the-grid | VIOLATIONS carries warnings about the grid (isolated regions, a word under three letters, 0-based positions) as well as the limit lines | `useNumbering` puts `warnings` and `suggestions` in the list (useNumbering.js:132); the route's answer holds the limit lines and the structural messages in `warnings`, and `suggestions` is always `[]` (`validate_grid`, grid_routes.py), so the advice arrives only through `warnings` | verified | `backend/tests/unit/test_grid_routes.py` runs the route and asserts `suggestions == []` and the limit lines in `warnings`; the route was also run on the tutorial's 11x11 (slice-3 fix review, 2026-12-14) |
 | V-17 | import-and-export-grids | Import errors: `Invalid cell value at (r, c): "x". Must be '#', '.', or A-Z.` and `Invalid cell at (r, c): must be a string, got …`; 0-based | ImportPanel.jsx:99,103 | verified (code) | |
-| V-18 | install-on-macos | Uploads change tracked `data/wordlists/metadata.json`; may make `git pull` refuse | reviewer saw the tracked file modified by an upload | unverified | pull conflict inferred, not reproduced; page marks `[?]` |
+| V-18 | install-on-macos | An upload changes tracked `data/wordlists/metadata.json`; `git pull` refuses only when the update changes that file; after `git checkout --` of it the list is still offered | `save_metadata` and `list_all` in wordlist_manager.py | verified | Mac, 2026-12-20, in throwaway clones: list uploaded in the app; pull of a commit that left the file alone went through, pull of one that changed it was refused with the message quoted; after the two commands `list_all()` still gave the list |
 | V-19 | install-on-macos | Uploaded lists live in `data/wordlists/custom/` inside the project folder | WordListManager default dir wordlist_manager.py:28; `category: 'custom'` | verified (code) | |
+
+### Use the theme assistant, and the set-up steps added with it (2026-12-20)
+
+Run on a Mac, Python 3.12, in a fresh clone at `ecaef25`, in Chrome. "Real" is one press of each button on the real model with an
+invented theme, 2026-12-20; "stand-in" is `scripts/assistant_stand_in.py`.
+
+| ID | Page | Claim | Proof | Status | Evidence |
+|---|---|---|---|---|---|
+| Q-01 | use-the-theme-assistant | An answer cost about 5 cents for `Check` and `Prune`, 7 to 26 for the others | usage of each request at 4 and 20 USD per million tokens, cache included | verified for these tries | real, 2026-12-20: Check 0.040, Prune 0.055, Repair 0.075, Black squares 0.123, Place theme 0.138, Expand 0.183 USD; 2026-12-19: 0.04 to 0.26 |
+| Q-02 | use-the-theme-assistant | What is sent: messages, the theme set with its title, what the searches find, the grid when looked at; nothing before a button or `Send` | `user_message` prompt.py; `Tools.run` tools.py; `missing_items` calls no service | verified (code) | |
+| Q-03 | use-the-theme-assistant, install-on-macos | `./setup.sh` keeps the Python of an existing `venv`; `python3 -m venv --clear venv` replaces it | `[ ! -d "$VENV_DIR" ]` setup.sh | verified | run: 3.9.6 kept after a second setup, 3.12.9 after `--clear` |
+| Q-04 | use-the-theme-assistant, install-on-macos | `./setup.sh` neither installs nor updates the assistant's package | setup.sh installs requirements.txt only | verified | run: an older version put in by hand was still there after setup |
+| Q-05 | use-the-theme-assistant | Console steps: credits first, `Spend limits`, `Create key`, `Scope`, key shown once | platform.claude.com/docs/en/get-api-key and /docs/en/api/rate-limits; support.claude.com article 8977456 | unverified | read 2026-12-20, not carried out; page marks `[?]` |
+| Q-06 | use-the-theme-assistant | A key scoped to `Organization` does not serve the app | get-api-key: each request must then name a workspace in a header; `open_client` loop.py sends none | unverified | read, not run |
+| Q-07 | use-the-theme-assistant | `read -rs ... && export ... && python3 run.py` gives the app the key | `os.environ["ANTHROPIC_API_KEY"]` loop.py | verified | run with a dummy value in zsh and bash |
+| Q-08 | use-the-theme-assistant | The Keychain commands store and give back the key; `-U` replaces it | `security help add-generic-password` | verified for storing and reading, unverified for the question asked and `-U` | dummy value in a throwaway keychain; page marks `[?]` |
+| Q-09 | use-the-theme-assistant | Which buttons are off until there is text, a set or a grid | `COMMANDS` commands.py; `hasWhatItNeeds` assistantNeeds.js | verified | stand-in and real: the buttons off and their titles read on screen |
+| Q-10 | use-the-theme-assistant | What each of the six buttons gives back | the notes in backend/assistant/notes/ | verified for these tries | real: one answer each, 13 to 39 seconds |
+| Q-11 | use-the-theme-assistant | `Expand` searches the ticked lists and the phrase list that comes with the app | `theme_search_lists` wordlist_resolver.py | verified (code) | |
+| Q-12 | use-the-theme-assistant, web-app | `Add these squares` adds the squares of the last try with their mirror squares | `TriedSquares` AssistantView.jsx | verified | real: two tries, 18 squares then 6; the 6 the answer proposed were offered and added |
+| Q-13 | use-the-theme-assistant | The conversation is kept when the panel closes; lost with another grid or a reload | `useAssistant` useAssistant.js (`docEpoch`) | verified; another grid is code-read only | stand-in: closed, reopened, reloaded |
+| Q-14 | use-the-theme-assistant | Messages when no answer comes; what was typed comes back | `_what_failed` loop.py; `STOPS`, `notRemembered` useAssistant.js | verified for silence, a rejected key, status 529, `Stop` and the backend down; the others code-read only | stand-in; a made-up key sent to Anthropic was rejected; silence ended after 61 seconds |
+| Q-15 | use-the-theme-assistant, web-app | About three minutes when Anthropic never takes the request | `SILENCE_SECONDS` loop.py, per attempt; `DEFAULT_MAX_RETRIES = 2` in the SDK | verified (code); not reproduced | |
+| Q-16 | web-app | `Retry` shows when the backend cannot be reached | `status.unreachable` AssistantView.jsx | verified | backend stopped, view opened again |
 
 ## Rows of `tutorials/themed-crossword.md`
 

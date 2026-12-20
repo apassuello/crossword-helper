@@ -8,7 +8,7 @@ export.
 
 ## Prerequisites
 
-- The app is running ([Install on macOS](install-on-macos.md)).
+- The app is running ([Install the app](install-on-macos.md)).
 - A grid with at least one white run of two or more squares. Clues belong to those runs, called entries
   here. Squares that start no entry of two or more letters have no row.
 
