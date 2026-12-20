@@ -227,6 +227,7 @@ function CrosswordGrid({
   deadCells = null,
   entryCounts = null,
   previewLetters = null,
+  placementPreview = null,
   area = null,
   onAreaChosen = null,
 }) {
@@ -441,6 +442,9 @@ function CrosswordGrid({
               const isHi = highlighted.has(key);
               const tension = heatmap && !cell.isBlack ? constraintShade(r, c) : 0;
               const counts = cell.isBlack ? undefined : countMarks.get(key);
+              const placed = placementPreview?.letters.has(key);
+              const blackened = placementPreview?.blacks.has(key);
+              const greyLetter = blackened ? undefined : placementPreview?.letters.get(key) ?? previewLetters?.get(key);
 
               let fill = 'transparent';
               if (cell.isBlack) fill = 'var(--ink)';
@@ -489,6 +493,19 @@ function CrosswordGrid({
                       pointerEvents="none"
                     />
                   )}
+                  {/* A theme placement the user is pointing at, not applied (placementPreview): the word's
+                      squares and the squares it would make black. A prop, as previewLetters is. */}
+                  {(placed || blackened) && (
+                    <rect
+                      data-placement={blackened ? 'black' : 'word'}
+                      x={x + 0.5}
+                      y={y + 0.5}
+                      width={CELL_PX - 1}
+                      height={CELL_PX - 1}
+                      className={blackened ? 'xw-placement-black' : 'xw-placement-word'}
+                      pointerEvents="none"
+                    />
+                  )}
                   <rect
                     x={x}
                     y={y}
@@ -527,9 +544,10 @@ function CrosswordGrid({
                     </text>
                   )}
                   {/* Grey: a letter of an area fill not yet accepted (previewLetters, "row-col" keys to
-                      letters). A prop, not a cell field: it is no part of the grid until Accept
-                      writes it, so the counts, the fill check, saving and undo do not see it. */}
-                  {!cell.letter && !cell.isBlack && previewLetters?.has(key) && (
+                      letters), or of the placement pointed at, which stands in front. A prop, not a
+                      cell field: it is no part of the grid until Accept or Apply writes it, so the
+                      counts, the fill check, saving and undo do not see it. */}
+                  {!cell.letter && !cell.isBlack && greyLetter && (
                     <text
                       data-preview="true"
                       x={x + CELL_PX / 2}
@@ -538,7 +556,7 @@ function CrosswordGrid({
                       textAnchor="middle"
                       pointerEvents="none"
                     >
-                      {previewLetters.get(key)}
+                      {greyLetter}
                     </text>
                   )}
                   {/* Words left for the entry starting here: Across at the bottom right, Down at

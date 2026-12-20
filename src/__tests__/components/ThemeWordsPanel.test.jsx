@@ -991,14 +991,13 @@ describe('ThemeWordsPanel Apply All reports each word\'s real failure (Task 6.14
     expect(bodies).toHaveLength(0);
   });
 
-  // spec 0.2.24 §3.8 (#106): hovering a suggestion previews nothing, so the help text says so by
-  // not promising it.
-  it('the suggestions help text names the Apply button and promises no hover preview', async () => {
+  it('the suggestions help text names the preview and the Apply button', async () => {
     await showList(['ALPHA']);
     expect(
-      screen.getByText('Click "Apply This Placement" to place a word and lock it.')
+      screen.getByText(
+        'Point at a suggestion to see it on the grid. Click "Apply This Placement" to place a word and lock it.'
+      )
     ).toBeInTheDocument();
-    expect(screen.queryByText(/hover/i)).toBeNull();
   });
 });
 

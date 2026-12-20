@@ -17,6 +17,7 @@ import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumb
 import { useFillCheck } from './hooks/useFillCheck';
 import { useAreaFill } from './hooks/useAreaFill';
 import { writeAreaLetters } from './lib/areaFill';
+import { placementPreviewOf } from './lib/placementPreview';
 import { mintDocId } from './lib/docId';
 import storage from './lib/storage';
 import { toSavedGrid, normalizeSavedGrid } from './api/gridCodec';
@@ -255,6 +256,11 @@ function App() {
   // Fill an area (plan of 2026-12-18, item B). It lives here, not in the Autofill panel, so the
   // fill shown in grey outlives the panel being closed.
   const areaFill = useAreaFill({ grid, gridSize, enabled: !editingPaused });
+
+  // The placement suggestion pointed at in the Theme panel, drawn on the grid and no part of it.
+  const [previewedPlacement, setPreviewedPlacement] = useState(null);
+  const placementPreview = useMemo(() => placementPreviewOf(previewedPlacement), [previewedPlacement]);
+
   // The rectangle belongs to the document it was drawn on: a replaced one has another epoch. It is
   // drawn, and can be dragged, only beside the panel's own block.
   const [chosenArea, setChosenArea] = useState(null); // { rect, epoch } | null
@@ -1223,6 +1229,7 @@ function App() {
               deadCells={fillCheck.deadCells}
               entryCounts={fillCheck.counts}
               previewLetters={areaFill.preview}
+              placementPreview={placementPreview}
               area={area}
               onAreaChosen={areaOffered && choosingArea ? handleAreaChosen : null}
             />
@@ -1373,6 +1380,7 @@ function App() {
           onToggleCentre={(index) => setThemeSet((prev) => toggleThemeCentre(prev, index))}
           onSetTitle={(title) => setThemeSet((prev) => setThemeTitle(prev, title))}
           onApplyPlacement={handleThemeWordApplied}
+          onPreviewPlacement={setPreviewedPlacement}
           onBatchBegin={beginBatch}
           onBatchEnd={commitBatch}
           editingPaused={editingPaused}

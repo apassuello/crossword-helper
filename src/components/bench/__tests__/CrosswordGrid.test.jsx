@@ -564,6 +564,54 @@ describe('CrosswordGrid preview letters (previewLetters)', () => {
   });
 });
 
+describe('CrosswordGrid placement preview (placementPreview)', () => {
+  const squares = (c, kind) =>
+    [...c.querySelectorAll(`[data-placement="${kind}"]`)].map((m) => [
+      (Number(m.getAttribute('y')) - 12.5) / 38,
+      (Number(m.getAttribute('x')) - 12.5) / 38,
+    ]);
+  const letters = (c) => [...c.querySelectorAll('[data-preview]')].map((m) => m.textContent);
+  const placementPreview = { letters: new Map([['1-0', 'C'], ['1-1', 'A'], ['1-2', 'T']]), blacks: new Set(['1-3', '3-1']) };
+
+  it("colours the word's squares, greys its letters, and marks the black squares it would add", () => {
+    const { container } = render(<CrosswordGrid {...baseProps({ placementPreview })} />);
+
+    expect(squares(container, 'word')).toEqual([[1, 0], [1, 1], [1, 2]]);
+    expect(letters(container)).toEqual(['C', 'A', 'T']);
+    expect(squares(container, 'black')).toEqual([[1, 3], [3, 1]]);
+  });
+
+  it('colours a square that already holds a letter, and leaves that letter alone', () => {
+    const grid = createEmptyGrid(5);
+    grid[1][1] = { ...grid[1][1], letter: 'A' };
+    const { container } = render(<CrosswordGrid {...baseProps({ grid, placementPreview })} />);
+
+    expect(squares(container, 'word')).toEqual([[1, 0], [1, 1], [1, 2]]);
+    expect(letters(container)).toEqual(['C', 'T']);
+  });
+
+  it("stands in front of an area fill's letters on its own squares only", () => {
+    const previewLetters = new Map([['1-1', 'X'], ['1-3', 'Y'], ['4-4', 'Z']]);
+    const { container } = render(<CrosswordGrid {...baseProps({ placementPreview, previewLetters })} />);
+
+    expect(letters(container)).toEqual(['C', 'A', 'T', 'Z']);
+  });
+
+  it('lets clicks through to the squares under it', () => {
+    const { container } = render(<CrosswordGrid {...baseProps({ placementPreview })} />);
+
+    const marks = [...container.querySelectorAll('[data-placement], [data-preview]')];
+    expect(marks).toHaveLength(8);
+    expect(marks.every((m) => m.getAttribute('pointer-events') === 'none')).toBe(true);
+  });
+
+  it('draws none without the prop', () => {
+    const { container } = render(<CrosswordGrid {...baseProps()} />);
+
+    expect(container.querySelectorAll('[data-placement]')).toHaveLength(0);
+  });
+});
+
 // Fill an area (plan of 2026-12-18, option 3A): while an area is being chosen a drag draws a
 // rectangle of cells; otherwise the grid answers clicks as it always does. The drawing is 5 cells of
 // 38 with a margin of 12 and shown at half size here, so cell (r, c) has its middle at
