@@ -21,7 +21,7 @@ how-to guide linked at the end for when you want to go further.
 - The app is installed and running. If it is not, follow
   [Install Crossword Helper](../how-to/install-on-macos.md) first, then come back.
 - The app is open in your browser at <http://localhost:5000> (or the port you started it on).
-- A grid you do not need to keep. If the current grid has letters or black squares in it, step 2 asks
+- A grid you do not need to keep. If the current one has letters, black squares, clues or a theme list, step 2 asks
   `Replace the current grid? Unsaved changes are lost.`: click `Replace`, or `Cancel` and save it first.
 
 ## Step-by-step implementation
