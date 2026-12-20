@@ -30,13 +30,23 @@ MAX_THEME_WORDS = 50
 class ThemePlacementSuggestion:
     """A single placement suggestion for a theme word."""
 
-    def __init__(self, word: str, row: int, col: int, direction: str, score: int, reasoning: str):
+    def __init__(
+        self,
+        word: str,
+        row: int,
+        col: int,
+        direction: str,
+        score: int,
+        reasoning: str,
+        added_black_squares: List[List[int]],
+    ):
         self.word = word
         self.row = row
         self.col = col
         self.direction = direction
         self.score = score
         self.reasoning = reasoning
+        self.added_black_squares = added_black_squares
 
     def to_dict(self):
         return {
@@ -46,6 +56,7 @@ class ThemePlacementSuggestion:
             "direction": self.direction,
             "score": self.score,
             "reasoning": self.reasoning,
+            "added_black_squares": self.added_black_squares,
         }
 
 
@@ -116,7 +127,7 @@ class ThemePlacer:
                 tried = self._try(self.grid, p)
                 if tried is None:
                     continue
-                cost = tried[1]
+                _, cost, p["added_black_squares"] = tried
                 p["short_entries"] = cost[1]
                 p["on_grid"] = self._count_intersections(p, word) == len(word)
                 scored.append((cost, (p, self._score_placement_with_diversity(p, word, idx))))
@@ -152,6 +163,7 @@ class ThemePlacer:
                         # via diversity bonuses before this clamp.
                         score=max(0, min(100, score)),
                         reasoning=self._generate_reasoning(placement, score, word),
+                        added_black_squares=placement["added_black_squares"],
                     ).to_dict()
                 )
             results.append({"word": word, "length": word_len, "suggestions": suggestions})
@@ -183,7 +195,7 @@ class ThemePlacer:
                     tried = self._try(grid, item[0])
                     if tried is None:
                         continue
-                    trial, cost = tried
+                    trial, cost, _ = tried
                     gain = (1, *(-c for c in cost), item[1])
                     extended.append((tuple(w + g for w, g in zip(worth, gain)), trial, chosen + [item]))
                 # A word already on the grid is left out only where its place no longer fits: left out, it
@@ -195,8 +207,8 @@ class ThemePlacer:
         return plans[0][2]
 
     @staticmethod
-    def _try(grid: List[List], placement: Dict) -> Optional[Tuple[List[List], Tuple[int, int, int, int]]]:
-        """The grid with `placement` applied, and what that costs; None when it conflicts.
+    def _try(grid: List[List], placement: Dict) -> Optional[Tuple[List[List], Tuple[int, int, int, int], List[List[int]]]]:
+        """The grid with `placement` applied, what that costs, and the black squares it adds; None when it conflicts.
 
         Applied with apply_checked_placement: the same conflict check and the same black squares as
         the apply route. The cost, worst first (owner's rulings of 2026-12-19): parallel entries on
@@ -209,7 +221,7 @@ class ThemePlacer:
             return None
         touching, nearness = closeness_to_parallel_entries(grid, placement)
         short = len(short_entries_left(trial, blacks))
-        return trial, (touching, short, int(placement["direction"] == "down"), nearness)
+        return trial, (touching, short, int(placement["direction"] == "down"), nearness), blacks
 
     def _generate_placements(self, word: str) -> List[Dict]:
         """Generate all valid placements for a word."""

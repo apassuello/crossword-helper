@@ -3405,6 +3405,16 @@ components:
                       maximum: 100
                     reasoning:
                       type: string
+                    added_black_squares:
+                      type: array
+                      description: |
+                        The black squares applying this placement adds to the grid it was asked for, as
+                        zero-based [row, col] pairs: the word's open ends and their 180-degree mirror squares.
+                        Squares that are already black are left out.
+                      items:
+                        type: array
+                        items:
+                          type: integer
         grid_size:
           type: integer
 

@@ -590,6 +590,42 @@ def _applied(client, grid, word, s):
     return resp.get_json()["grid"] if resp.status_code == 200 else None
 
 
+class TestSuggestionsNameTheBlackSquaresTheyAdd:
+    """The panel draws a suggestion on the grid before it is applied, from `added_black_squares`."""
+
+    def _by_place(self, client, grid):
+        # 500: every position, so each one below is in the list whatever its rank.
+        resp = client.post(
+            "/api/theme/suggest-placements",
+            json={"theme_words": ["CAT"], "grid_size": 5, "existing_grid": grid, "max_suggestions": 500},
+        )
+        assert resp.status_code == 200, resp.get_json()
+        return {(s["row"], s["col"], s["direction"]): s for s in resp.get_json()["suggestions"][0]["suggestions"]}
+
+    def test_the_open_ends_and_their_mirror_squares(self, client):
+        by_place = self._by_place(client, [["."] * 5 for _ in range(5)])
+        assert sorted(by_place[(0, 1, "across")]["added_black_squares"]) == [[0, 0], [0, 4], [4, 0], [4, 4]]
+        assert sorted(by_place[(0, 0, "across")]["added_black_squares"]) == [[0, 3], [4, 1]]
+        assert sorted(by_place[(0, 0, "down")]["added_black_squares"]) == [[1, 4], [3, 0]]
+
+    def test_a_square_that_is_already_black_is_not_added(self, client):
+        grid = [["."] * 5 for _ in range(5)]
+        grid[4][1] = "#"
+        assert self._by_place(client, grid)[(0, 0, "across")]["added_black_squares"] == [[0, 3]]
+
+    @pytest.mark.parametrize("black", [None, (4, 1)])
+    def test_they_are_the_squares_the_apply_route_then_adds(self, client, black):
+        grid = [["."] * 5 for _ in range(5)]
+        if black:
+            grid[black[0]][black[1]] = "#"
+        for (row, col, direction), s in self._by_place(client, grid).items():
+            reply = client.post(
+                "/api/theme/apply-placement",
+                json={"grid": grid, "placement": {"word": "CAT", "row": row, "col": col, "direction": direction}},
+            ).get_json()
+            assert s["added_black_squares"] == reply["added_black_squares"], (row, col, direction)
+
+
 class TestShortEntriesRankLast:
     def test_the_dry_run_theme_gets_no_suggestion_that_leaves_a_short_entry(self, client):
         empty = [["."] * 15 for _ in range(15)]
