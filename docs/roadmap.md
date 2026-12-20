@@ -84,8 +84,9 @@ filled.
     ([why](out-of-scope/theme-placements-left-out-by-the-fill-proof.md)).
 - [ ] Forced blocks: the blocks that the ends of theme entries force, with their partners.
   - Delivered: applying a suggested placement writes the black squares at the entry's ends and their
-    mirror squares (`apply_checked_placement` in `backend/core/placement_validation.py`).
-  - Open: showing those blocks before the placement is applied; the same for an entry typed by hand.
+    mirror squares (`apply_checked_placement` in `backend/core/placement_validation.py`). Pointing at the
+    suggestion shows the entry and those squares on the grid first.
+  - Open: the same for an entry typed by hand.
 - [ ] Know-how for the first steps: where theme entries go, how to start and continue the black squares, what to change when
       nothing fits.
   - Delivered, in the optional assistant: it looks at the grid, and the buttons `Place theme` and `Black squares` send

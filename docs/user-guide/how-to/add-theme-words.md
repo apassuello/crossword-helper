@@ -124,7 +124,10 @@ The best places leave room between parallel entries, run across, and leave no em
 the black squares they add; a place that does leave some comes after the others like it and says so (`Leaves 2 entries shorter than 3
 letters`). To put an entry somewhere else, type it there with a black square at each open end, click `Find
 placements`, and apply the first suggestion: a word that is already on the grid keeps its place.
-Hovering over a suggestion does not change the grid. Click `✓ Apply This Placement` to place and lock that word.
+Point at a suggestion to see it on the grid before you place it: the word's squares are coloured, its letters are grey,
+and the black squares it would add are dark grey. Nothing is written until you click, and moving off the suggestion
+clears it. Reaching `✓ Apply This Placement` with the Tab key shows the same. Click `✓ Apply This Placement` to place
+and lock that word.
 
 ![Diagram: placing COMET writes and locks its letters and adds a black square at its open end](../images/diagram-theme-placement.svg)
 

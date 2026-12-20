@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.32** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.33** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -721,10 +721,13 @@ shortcut and no Escape handler, so a covered top bar makes Save unreachable unti
   counts the listed cells its merge actually writes (a cell the user changed in flight keeps the user's value
   and is not counted). App's apply toast appends ` (added N black squares)` when N > 0, and Apply All's summary
   carries the total the same way. `onApplyPlacement` returns `{ applied: true, addedBlackSquares: N }` when App
-  wrote the grid; any other return is a dropped reply (PD-6-G12). Out of scope: showing the black squares
-  before the apply.
-- **No hover promise (#106).** The suggestions help text reads `Click "Apply This Placement" to place a word
-  and lock it.` Hovering a suggestion changes nothing, and the unused hover handlers are removed.
+  wrote the grid; any other return is a dropped reply (PD-6-G12).
+- **Placement preview (#106).** Pointing at a suggestion, or reaching its button with the Tab key, shows it on the
+  grid: the word's squares coloured, its letters grey in the empty ones, and the black squares the apply would add.
+  The squares come with the suggestion (`added_black_squares`, worked out by the function the apply uses). The preview
+  is no part of the grid, so nothing is written, saved or undoable. None is shown while `editingPaused`, nor while the
+  list is superseded. The help text reads `Point at a suggestion to see it on the grid. Click "Apply This Placement"
+  to place a word and lock it.`
 - **Positions are 1-based (#94).** Every position the Theme panel shows (the placement label, and the skip and
   conflict reasons from Apply and Apply All) counts rows and columns from 1, matching the grid's labels:
   the cell the grid shows as row 8, col 9 is reported as `Row 8, Col 9` and `(8, 9)`. The payload fields
@@ -1289,3 +1292,7 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   the same day: a full resumed grid with an invalid or repeated word is repaired or reported, where it was called
   done; `--cleanup` clears the copy of a repeated word that the fill placed, never a typed one, and reports a word it
   could not clear; §2.3's "every slot filled" message says "invalid or repeated".
+- 0.2.33 (2026-12-20): §3.8's #106 and #104 bullets. Pointing at a placement suggestion shows it on the grid, with the
+  black squares it would add. Owner 2026-12-19 asked for it, and ruled the black squares in on 2026-12-20; this
+  replaces his ruling of 2026-10-31 (0.2.24) to remove the promise. Beat: showing the word's squares only
+  (`docs/out-of-scope/placement-preview-without-the-black-squares.md`).
