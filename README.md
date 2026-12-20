@@ -17,15 +17,16 @@ logic lives in the CLI; the web app is a thin wrapper around it.
 
 You need two tools installed first. Windows is not supported yet (macOS and Linux only).
 
-- **Python 3.9 or later.** On macOS, install it from [python.org](https://www.python.org/downloads/).
+- **Python 3.10 or later.** On macOS, install it from [python.org](https://www.python.org/downloads/).
   The `python3` that ships with macOS is a stub that opens an Xcode command-line-tools install dialog
-  the first time you use it; either path works. On Linux, install your distribution's `python3` and
+  the first time you use it. Those tools bring Python 3.9, which runs everything but the optional theme
+  assistant. On Linux, install your distribution's `python3` and
   `python3-venv` packages (for example `sudo apt install python3 python3-venv`).
 - **Node.js 18 or later (LTS).** Install it from [nodejs.org](https://nodejs.org/), or use your
   distribution's package if it is version 18 or later.
 - **The code.** Either use "Download ZIP" on the GitHub page and extract it, or run
-  `git clone https://github.com/apassuello/crossword-helper.git`. After a ZIP extract, the
-  `chmod +x setup.sh` line in Quick Start below is part of the steps.
+  `git clone https://github.com/apassuello/crossword-helper.git`. The
+  `chmod +x setup.sh` line in Quick Start below is needed only if `./setup.sh` answers `permission denied`.
 
 ## Quick Start
 
