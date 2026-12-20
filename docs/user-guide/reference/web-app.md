@@ -176,7 +176,7 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 | `Set aside`, `Bring back` | `Set aside` lists the entry under `Set aside (N)`, off the set and without its marks. `Bring back` returns it to its place, without marks |
 | `Remove` | Deletes the entry at once, with no question. `Undo` does not bring it back |
 | `Find placements` | Asks for suggestions for the entries that read `pairs`, `no partner`, `centre, fits` or `centre, does not fit`. Disabled when there are none and until the entries have been checked. The suggestions are also found when the panel opens on a grid that has entries, if at least one of them is one that `Find placements` takes |
-| `Placement Suggestions` > `✓ Apply This Placement` | Places and locks one suggestion. Each suggestion shows `Row r, Col c (direction)` (from 1), a score out of 100 and a reason; hovering changes nothing on the grid |
+| `Placement Suggestions` > `✓ Apply This Placement` | Places and locks one suggestion. Each suggestion shows `Row r, Col c (direction)` (from 1), a score out of 100 and a reason; pointing at it, or reaching its button with the Tab key, shows the word and the black squares it would add on the grid, without writing them. Nothing is shown while autofill runs, nor for a moment after a change to the grid, until the suggestions have been found again |
 | `Apply All Best Placements` | Places every word's best non-conflicting suggestion and lists the words it skipped. Placing can add black squares |
 | `×` | Closes the panel |
 
