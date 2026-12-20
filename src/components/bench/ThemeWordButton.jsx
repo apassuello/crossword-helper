@@ -1,0 +1,26 @@
+import React from 'react';
+import { themeWordAt } from '../../lib/gridEdits';
+
+/** The button under the grid that marks or unmarks the selected word; its text says which it will do. */
+export default function ThemeWordButton({ grid, selectedCell, paused = false, onToggle }) {
+  const { row, col, direction } = selectedCell || {};
+  const status = selectedCell ? themeWordAt(grid, row, col, direction).status : 'none';
+  const off = paused || status === 'none';
+  return (
+    <div className="xw-theme-word">
+      <button
+        type="button"
+        className="xw-ghost-btn"
+        title="Cmd+L or Ctrl+L"
+        // Not `disabled`: a click on a disabled button takes the focus out of the grid.
+        aria-disabled={off ? 'true' : undefined}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          if (!off) onToggle(row, col, direction);
+        }}
+      >
+        {status === 'marked' ? 'Unmark theme word' : 'Mark as theme word'}
+      </button>
+    </div>
+  );
+}

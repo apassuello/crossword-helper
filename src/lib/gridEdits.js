@@ -10,7 +10,7 @@
  * returns its input grid (same reference).
  */
 import { normalizeCell } from '../api/gridCodec';
-import { mirrorOf } from '../hooks/useGridGeometry';
+import { mirrorOf, slotAt } from '../hooks/useGridGeometry';
 
 /** A user-written copy of `cell`: `changes` applied, autofill and red cleared. */
 function written(cell, changes) {
@@ -175,6 +175,20 @@ export function bringThemeEntryBack(themeSet, index) {
 }
 
 /**
+ * The set with the marked `word` (its letters as the grid holds them) in it. `forms` are the theme
+ * report's entries: the CLI's `normalized` form beside each `text`. They are matched by text, never
+ * by index, because the set can have changed while the report was out. An entry of the word in use is
+ * no change; one set aside comes back; else the word goes last.
+ */
+export function withMarkedThemeWord(themeSet, word, forms) {
+  const spellings = new Set([word, ...forms.filter((f) => f.normalized === word).map((f) => f.text)]);
+  const entries = (themeSet && themeSet.entries) || [];
+  const own = entries.map((e, i) => ({ i, e })).filter(({ e }) => spellings.has(e.text));
+  if (own.some(({ e }) => e.aside !== true)) return themeSet;
+  return own.length > 0 ? bringThemeEntryBack(themeSet, own[0].i) : addThemeLines(themeSet, word);
+}
+
+/**
  * Decision 23 (milestone-1 spec, section 6): `mark` on the entry at `index` when off, off when on;
  * other entries' marks are untouched. A set-aside entry cannot be marked (Decision 22).
  */
@@ -234,6 +248,43 @@ export function writeToggleThemeLock(grid, row, col) {
   return withCells(grid, [
     [row, col, written(cell, { isThemeLocked: !cell.isThemeLocked })],
   ]);
+}
+
+const THEME_WORD_MIN = 3;
+
+const allLocked = (grid, cells) => cells.every(([r, c]) => grid[r][c].isThemeLocked);
+
+/**
+ * What marking would meet at (row, col) in `dir`: `none` (a black square), `short` (under three
+ * letters), `marked` (every square locked, empty ones too, so that it can be unmarked),
+ * `unfinished` (an empty square) or `open`. `word` is its letters, '' unless `open` or `marked`.
+ */
+export function themeWordAt(grid, row, col, dir) {
+  const { cells, pattern, length } = slotAt(grid, row, col, dir);
+  if (length === 0) return { status: 'none', word: '', cells };
+  if (length < THEME_WORD_MIN) return { status: 'short', word: '', cells };
+  if (allLocked(grid, cells)) return { status: 'marked', word: pattern, cells };
+  if (pattern.includes('?')) return { status: 'unfinished', word: '', cells };
+  return { status: 'open', word: pattern, cells };
+}
+
+/**
+ * Lock every square of an `open` word, or unlock a `marked` one. No document records which squares
+ * belong to which theme word, so a square stays locked when the word crossing it is marked too.
+ */
+export function writeToggleThemeWord(grid, row, col, dir) {
+  const { status, cells } = themeWordAt(grid, row, col, dir);
+  if (status !== 'open' && status !== 'marked') return grid;
+  const lock = status === 'open';
+  const crossing = dir === 'across' ? 'down' : 'across';
+  const changed = cells.filter(([r, c]) =>
+    lock ? !grid[r][c].isThemeLocked : themeWordAt(grid, r, c, crossing).status !== 'marked'
+  );
+  if (changed.length === 0) return grid;
+  return withCells(
+    grid,
+    changed.map(([r, c]) => [r, c, written(grid[r][c], { isThemeLocked: lock })])
+  );
 }
 
 /**

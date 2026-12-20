@@ -24,6 +24,8 @@ import {
   writeLetter,
   writeToggleBlack,
   writeToggleThemeLock,
+  themeWordAt,
+  writeToggleThemeWord,
   writePatternWord,
   writeAppliedTheme,
   countAppliedThemeCells,
@@ -39,6 +41,7 @@ import {
   removeThemeEntry,
   setThemeEntryAside,
   bringThemeEntryBack,
+  withMarkedThemeWord,
   toggleThemeRevealer,
   toggleThemeCentre,
   setThemeTitle,
@@ -52,6 +55,7 @@ import InlineConfirm from './components/bench/InlineConfirm';
 import RankedWords from './components/bench/RankedWords';
 import GridHintLine from './components/bench/GridHintLine';
 import FillCheckLine from './components/bench/FillCheckLine';
+import ThemeWordButton from './components/bench/ThemeWordButton';
 import GridPanel from './components/bench/GridPanel';
 import { IMPORT_MIN_SIZE, IMPORT_MAX_SIZE } from './lib/gridSizes';
 import PatternMatcher from './components/PatternMatcher';
@@ -141,6 +145,8 @@ function App() {
   // `docSigOf` or the undo history (owner ruling): undo and redo leave it alone, and unsaved state
   // for it is the second comparison `themeSig !== savedThemeSig` below.
   const [themeSet, setThemeSet] = useState(null);
+  const themeSetRef = useRef(themeSet);
+  themeSetRef.current = themeSet;
   // Counts document replacements (New grid, size change, Open, import). It keys the Clues panel and
   // is bound into the handlers the panel is given, so a draft typed in a replaced document is
   // dropped, never committed into its successor (spec section 5.4).
@@ -273,6 +279,8 @@ function App() {
     canRedo,
     batchOpen,
   } = useUndoHistory({ grid, gridSize, clues, setGrid, setClues, editingPausedRef });
+  const batchOpenRef = useRef(batchOpen);
+  batchOpenRef.current = batchOpen;
   // Decision 6 (clue-authoring spec 0.1.4, section 1), section 5.6: the CLI's statuses, when current.
   const displayStatuses = useClueReconcile({
     grid,
@@ -719,6 +727,50 @@ function App() {
     editGrid((prev) => writeToggleThemeLock(prev, row, col));
   }, [editGrid]);
 
+  // A marked word joins the theme set unless an entry with its grid form is there. The forms come from
+  // the theme report, so the CLI's rule is the only one; with no report the word is added as it is.
+  const addMarkedWord = useCallback((word) => {
+    const theme = themeSetRef.current;
+    if (!theme || !(theme.entries || []).length) {
+      setThemeSet((prev) => withMarkedThemeWord(prev, word, []));
+      return;
+    }
+    const epoch = docEpochRef.current;
+    const land = (forms) => {
+      if (epoch !== docEpochRef.current) return; // the document was replaced
+      setThemeSet((prev) => withMarkedThemeWord(prev, word, forms));
+    };
+    api.themeReport({ size: gridSizeRef.current, theme }).then(
+      (answer) => land(answer && Array.isArray(answer.entries) ? answer.entries : []),
+      () => land([])
+    );
+  }, []);
+
+  // Cmd/Ctrl+L and the button under the grid. Off while Apply All runs, as the set's own controls are
+  // (docs/out-of-scope/theme-set-edited-during-apply-all.md).
+  const toggleThemeWord = useCallback((row, col, dir) => {
+    if (editingPausedRef.current || batchOpenRef.current || !gridRef.current) return;
+    const { status, word } = themeWordAt(gridRef.current, row, col, dir);
+    if (status === 'none') return;
+    if (status === 'short') {
+      pushToast({ kind: 'info', message: 'A theme word needs three letters or more.' });
+      return;
+    }
+    if (status === 'unfinished') {
+      pushToast({ kind: 'info', message: 'Finish the word first, then mark it as a theme word.' });
+      return;
+    }
+    if (writeToggleThemeWord(gridRef.current, row, col, dir) === gridRef.current) {
+      pushToast({
+        kind: 'info',
+        message: 'Every square here is also in a marked word that crosses it. Right-click a square to unlock it.',
+      });
+      return;
+    }
+    editGrid((prev) => writeToggleThemeWord(prev, row, col, dir));
+    if (status === 'open') addMarkedWord(word);
+  }, [editGrid, addMarkedWord, pushToast]);
+
   const setLetter = useCallback((row, col, letter) => {
     if (editingPausedRef.current) return;
     const grid = gridRef.current;
@@ -1149,12 +1201,22 @@ function App() {
               onSetLetter={setLetter}
               onToggleBlack={toggleBlackSquare}
               onToggleLock={toggleThemeLock}
+              onToggleThemeWord={toggleThemeWord}
               editingPaused={editingPaused}
               deadCells={fillCheck.deadCells}
               entryCounts={fillCheck.counts}
               previewLetters={areaFill.preview}
               area={area}
               onAreaChosen={areaOffered && choosingArea ? handleAreaChosen : null}
+            />
+            <ThemeWordButton
+              grid={grid}
+              selectedCell={selectedCell}
+              paused={editingPaused || batchOpen}
+              onToggle={(row, col, direction) => {
+                toggleThemeWord(row, col, direction);
+                document.querySelector('.xw-grid-focus')?.focus();
+              }}
             />
             <FillCheckLine check={fillCheck} grid={grid} />
             <GridHintLine />
