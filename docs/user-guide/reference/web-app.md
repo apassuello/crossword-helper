@@ -1,7 +1,7 @@
 # Web app reference
 
 What each control in the web app is called, what it does, and its default. For instructions, see the
-[how-to guides](../README.md#how-to-guides). Labels are written as they appear on screen.
+[user manual](../README.md#user-manual). Labels are written as they appear on screen.
 
 ![The web app with its five areas numbered](../images/app-overview.png)
 

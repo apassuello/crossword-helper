@@ -220,7 +220,7 @@ typed.
 | E-06 | import-and-export-grids | Import over a grid with letters, black squares or clues asks `Replace the current grid? Unsaved changes are lost.` | `REPLACE_MESSAGE` ImportPanel.jsx; `documentHasContent` gridEdits.js, passed as `gridHasContent` in App.jsx | verified (code) | not run for Import; New grid with a clue only: CLU-6 (see K-20) |
 | E-07 | import-and-export-grids | An import starts a new document; undo does not cross it | README.md:63-64 ("Undo stops at a new grid, an import or an opened save") | unverified | README wording |
 | E-08 | import-and-export-grids | Export formats: JSON→`crossword.json`, puzzle→`crossword-puzzle.html`, solution→`crossword-solution.html`, Text→`crossword.txt` (`■`) | `CLI_FORMATS`, `generateText` ExportPanel.jsx | verified | both pages downloaded in Firefox, 2026-12-19 |
-| E-09 | import-and-export-grids | The JSON export (grid, numbers and clues) can be re-imported by the Import tool | `handleExport` ExportPanel.jsx; `handleImport` ImportPanel.jsx | verified | Task 12 browser acceptance, CLU-7: export captured at `URL.createObjectURL`, then fed through the real `#file-upload` input; the clues, orphan included, came back. Not exercised: the OS save and open dialogs; theme locks are not kept (E-12) |
+| E-09 | import-and-export-grids | The JSON export (grid, numbers and clues) can be re-imported by the Import tool | `handleExport` ExportPanel.jsx; `checkClues` and `onImport` ImportPanel.jsx | verified | Task 12 browser acceptance, CLU-7: export captured at `URL.createObjectURL`, then fed through the real `#file-upload` input; the clues, orphan included, came back. Not exercised: the OS save and open dialogs; theme locks are not kept (E-12) |
 | E-10 | import-and-export-grids | `Preview` shows JSON and text; a printable page has none | `handlePreview` ExportPanel.jsx | verified (code) | not run |
 | E-11a | import-and-export-grids | The puzzle page carries the clues and no letters, the solution page the letters and no clues; the JSON export carries the clues | `HTMLExporter.export` html_exporter.py; `buildGridData` ExportPanel.jsx | verified | Firefox and headless Chrome, 2026-12-19: exported from the app, printed to PDF |
 | E-11b | import-and-export-grids | The text export has no clues | `generateText` ExportPanel.jsx never reads `clues` | verified (code) | not run |
@@ -350,6 +350,25 @@ typed.
 | V-17 | import-and-export-grids | Import errors: `Invalid cell value at (r, c): "x". Must be '#', '.', or A-Z.` and `Invalid cell at (r, c): must be a string, got …`; 0-based | ImportPanel.jsx:99,103 | verified (code) | |
 | V-18 | install-on-macos | Uploads change tracked `data/wordlists/metadata.json`; may make `git pull` refuse | reviewer saw the tracked file modified by an upload | unverified | pull conflict inferred, not reproduced; page marks `[?]` |
 | V-19 | install-on-macos | Uploaded lists live in `data/wordlists/custom/` inside the project folder | WordListManager default dir wordlist_manager.py:28; `category: 'custom'` | verified (code) | |
+
+## Rows of `tutorials/themed-crossword.md`
+
+| ID | Page | Claim | Proof | Status | Evidence |
+|---|---|---|---|---|---|
+| B-01 | themed-crossword | The upload of `crossword_nexus.dict` shows a preview, then says that the list is ticked | `handleConfirm` WordListPanel.jsx | verified | run in Chrome on 2026-12-20, the steps of `_recipe_flow` in capture_guide_screenshots.py |
+| B-02 | themed-crossword | Opened before that message, the Autofill tool lacks the new list until it is opened again | seen twice, with the tool opened at once after `Confirm` | verified | run in Chrome on 2026-12-20 |
+| B-03 | themed-crossword | The set reads `pairs`, `pairs` and `centre, fits`; the first suggestion for the centre entry is row 8, column 1 | `_statuses` theme_report.py; `_score_placement` theme_placer.py | verified | run in Chrome on 2026-12-20, the steps of `_recipe_flow` in capture_guide_screenshots.py |
+| B-04 | themed-crossword | After a word is typed the cursor stands on the next square, so `.` makes that one black; a click on it first would turn the direction to down | `handleCellClick` CrosswordGrid.jsx | verified | both run in Chrome on 2026-12-20 |
+| B-05 | themed-crossword | Row 3 from the left edge is not among the suggestions for BRAINSTORM | the suggestions list, on the empty grid and with the centre entry in | verified | run in Chrome on 2026-12-20 |
+| B-06 | themed-crossword | The fill check names a stuck entry once the theme is in, and finds no dead end after the black squares of row 6 | `check-fill` | verified | run in Chrome on 2026-12-20, the steps of `_recipe_flow` in capture_guide_screenshots.py |
+| B-07 | themed-crossword | The finished pattern reads `Black 38/38`, `Words 76/78`, `3-letter 10/20` | `GridValidator.limit_counts` | verified | run in Chrome on 2026-12-20, the steps of `_recipe_flow` in capture_guide_screenshots.py |
+| B-08 | themed-crossword | With the whole grid as the area and `Min Score` 50, two fills are found and every entry is in the list | `fill-area`; `All 76 words valid!` | verified | run in Chrome on 2026-12-20, the steps of `_recipe_flow` in capture_guide_screenshots.py; the first fill came after 37 seconds, and the same two fills in every run |
+| B-09 | themed-crossword | Other patterns around the same theme mostly have no fill at 50 and have one at 30 | `fill-area` on five generated patterns, one at a time: one of five at 50, five of five at 30 | verified | command line, 2026-12-20 |
+| B-10 | themed-crossword | `Start Autofill` can leave entries that are not words | the tutorial's own run, steps 8 and 9; `fill` on six patterns | verified | command line, 2026-12-20 |
+| B-11 | themed-crossword | `Min Score` goes back to 30 when you change tools | `minScore: 30` AutofillPanel.jsx, state of the panel | verified | run in Chrome on 2026-12-20 |
+| B-12 | themed-crossword | A corner cleared with `Backspace` can be filled again by itself, and `Undo` brings the old letters back | `fill-area`; three fills in six seconds at `Min Score` 30 | verified | run in Chrome on 2026-12-20 |
+| B-13 | themed-crossword | The puzzle and its clues print on one A4 page | PDF made by Chrome from the exported page: one page | verified | 2026-12-20; not tried on paper, nor from Safari |
+| B-14 | themed-crossword | The JSON export brings back the grid, the clues and the theme list | `checkClues` and `onImport` ImportPanel.jsx | verified | run in Chrome on 2026-12-20, the steps of `_recipe_flow` in capture_guide_screenshots.py |
 
 ## Status counts
 

@@ -8,8 +8,9 @@ fill.
 
 ## Prerequisites
 
-- The app is running and a grid is open, with the black squares you want
-  ([Set up the grid](set-up-the-grid.md)). The panel reads the current grid size, so choose the size first.
+- The app is running and an empty grid of the size you want is open ([Set up the grid](set-up-the-grid.md)). The
+  panel reads the current grid size, so choose the size first. Place the theme before you add black squares: the
+  theme entries decide where many of them go.
 - A text file with one entry per line is optional. You can type or paste the entries instead.
 
 ## Steps

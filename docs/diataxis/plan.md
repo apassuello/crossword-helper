@@ -364,7 +364,7 @@ Diátaxis classification: navigation hub (not one of the four types; contains li
 Purpose: Tell a reader which page to open for their situation.
 Contents:
   - Who this guide is for; web app vs command line in two sentences
-  - "Start here": the macOS install how-to, then the tutorial
+  - "Where to start": four doors, namely install, the first tutorial, the themed puzzle from start to finish, the user manual
   - Tables of how-tos by goal, reference pages, and the existing API / CLI-spec links
 Depends on:
   - how-to/install-on-macos.md
