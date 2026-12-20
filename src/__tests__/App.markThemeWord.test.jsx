@@ -138,7 +138,7 @@ describe('the grid', () => {
   });
 
   it('a word held whole by marked crossings says so, and is no undo step', async () => {
-    const { container } = await boot();
+    const { user, container } = await boot();
     // A 3x3 corner between black squares, every square locked.
     act(() => {
       for (const i of [0, 1, 2]) {
@@ -158,6 +158,9 @@ describe('the grid', () => {
     act(() => captured.grid.onToggleThemeWord(0, 0, 'across'));
     expect(await screen.findByText(HELD)).toBeInTheDocument();
     expect(locks(container)).toBe(9);
+    // Undo takes back the last lock set above, so the refused unmark left no step before it.
+    await user.click(screen.getByRole('button', { name: /^undo/i }));
+    expect(locks(container)).toBe(8);
   });
 });
 
