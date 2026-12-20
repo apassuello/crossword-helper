@@ -24,7 +24,7 @@ defaults unless you have a reason to change them:
 
 ![The Autofill panel with its options](../images/autofill-options.png)
 
-*The Autofill panel, here with Timeout set to 1 min. The lists under Custom are the ones on the computer this was captured on.*
+*The Autofill panel, here with Timeout set to 1 min. Lists you upload join Demo Words under Custom.*
 
 | Option | What it does | Default |
 |---|---|---|

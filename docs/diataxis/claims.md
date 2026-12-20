@@ -88,24 +88,24 @@ typed.
 | F-17 | find-words-by-pattern | `-w` can be repeated | `multiple=True` cli.py pattern option | cut (D8: GUI only; was verified (code)) | one list used in runs |
 | T-01 | first-crossword | Top bar status label reads `online` when the backend is up | TopBar.jsx `label` logic; observed | verified | browser run |
 | T-02 | first-crossword | Top bar has `Undo`, `Redo`, `Verify words`, `Clean grid`, `Save grid` | TopBar.jsx button labels | verified | first.png |
-| T-03 | first-crossword | Tool rail lists Grid, Search, Autofill, Clues, Theme, Lists, Import, Export | `TOOLS` ToolRail.jsx | verified (code) | not run; first.png predates the Clues tool |
+| T-03 | first-crossword | Tool rail lists Grid, Search, Autofill, Clues, Theme, Lists, Import, Export | `TOOLS` ToolRail.jsx; observed | verified | walk of the page in Chrome, 2026-12-20 |
 | T-04 | first-crossword | App starts with an empty 15×15 grid | observed Total 225 | verified | look.js |
-| T-05 | first-crossword | `11×11` under `New grid` gives an empty 11×11 grid, Total 121, Black 0 | GridPanel.jsx `NEW_GRID_SIZES`; observed | verified | tut2.js |
+| T-05 | first-crossword | `11×11` under `New grid` gives an empty 11×11 grid, Total 121, Black `0/20` | GridPanel.jsx `NEW_GRID_SIZES`; observed | verified | walk of the page in Chrome, 2026-12-20 |
 | T-06 | first-crossword | GRID block shows Total, Black, Filled, Words | ToolRail.jsx `xw-rail-stat` | verified | browser |
 | T-07 | first-crossword | `Symmetry` is on by default and highlighted | observed class `on` | verified | tut.js |
 | T-08 | first-crossword | With Symmetry on a black square also blackens the 180° opposite square | observed Black 20 after 10 clicks | verified | tut2.js |
 | T-09 | first-crossword | Square (1,5) mirrors to (11,7) | 180° symmetry arithmetic `N-1-r`; pattern validated by CLI | verified | t1-blacks.png |
 | T-10 | first-crossword | Click a square then Space makes it black | CrosswordGrid.jsx key dispatch (`k === ' '`) | verified | tut2.js |
-| T-11 | first-crossword | The ten listed squares give `Black 20 · 16.5%` and `Words 42` | observed | verified | tut.js, tut2.js |
+| T-11 | first-crossword | The ten listed squares give `Black 20/20` and `Words 42` | observed | verified | walk of the page in Chrome, 2026-12-20 |
 | T-12 | first-crossword | Hint line text under the grid | GridHintLine.jsx | verified | first.png |
-| T-13 | first-crossword | The tutorial's 11x11 (20 black squares, 42 words) shows no VIOLATIONS block; a limit line such as "21 black squares: the usual maximum for 11x11 is 20." shows only above 20, and never stops anything | `violations.length > 0 &&` ToolRail.jsx (the block renders only with lines); `limit_lines` profile.py (above the number, not at it); `GridValidator.limit_warnings` | verified (code) | the tutorial's 11x11 run through `GridValidator.validate_structural` and `GridValidator.limit_warnings` at `fbab242`: no error, no line. Not observed in a browser on that page |
-| T-14 | first-crossword | `Undo` steps back one edit; Cmd+Z / Ctrl+Z | App.jsx undo listener | verified (code) | not run |
+| T-13 | first-crossword | The tutorial's 11x11 (20 black squares, 42 words) shows no VIOLATIONS block; a limit line such as "22 black squares: the usual maximum for 11x11 is 20." shows only above 20, and never stops anything | `violations.length > 0 &&` ToolRail.jsx; `limit_lines` profile.py (above the number, not at it); observed at 20 and, with one more pair, at 22 | verified | walk of the page in Chrome, 2026-12-20; the pair also made entries shorter than three letters, which the block lists too |
+| T-14 | first-crossword | `Undo` steps back one edit; Cmd+Z / Ctrl+Z | App.jsx undo listener; the button took back one black pair | verified for the button, verified (code) for the keys | walk of the page in Chrome, 2026-12-20 |
 | T-15 | first-crossword | Clicking the top-left square and typing J A Z Z fills four squares; `Filled` reads 4.0% | observed | verified | tut.js |
-| T-16 | first-crossword | `Verify words` with only JAZZ typed gives `All 5 words valid!` | App.jsx toast `All ${total_checked} words valid!`; observed | verified | tut.js |
+| T-16 | first-crossword | `Verify words` with only JAZZ typed gives `All 5 words valid!` | App.jsx toast `All ${total_checked} words valid!`; observed | verified | walk of the page in Chrome, 2026-12-20 |
 | T-17 | first-crossword | If nothing is flagged the message is `All N words valid!` | App.jsx toast | verified | same |
 | T-18 | first-crossword | Search placeholder and `Search` button | PatternMatcher.jsx | verified | tut2.js |
 | T-19 | first-crossword | `?` stands for one unknown letter | README.md:52; CLI `pattern` docstring | verified | CLI runs |
-| T-20 | first-crossword | `C?T` gives `Results (7)` as listed | observed | verified | tut2.js |
+| T-20 | first-crossword | `C?T` gives `Results (7)` as listed | observed | verified | walk of the page in Chrome, 2026-12-20 |
 | T-21 | first-crossword | The list is large and not every entry is an everyday word (CRT, CST) | observed | verified | runs |
 | T-22 | first-crossword | Searching does not change the grid | observed grid unchanged after search; click-to-insert is a separate action (F-09) | verified | tut2.js |
 | T-23 | first-crossword | Autofill heading shows a count of empty slots (41 with only JAZZ typed) | AutofillPanel.jsx `countEmptySlots`; observed | verified | tut2.js |
@@ -113,27 +113,30 @@ typed.
 | T-25 | first-crossword | `Timeout` options 1/2/5/10/30 min; default 5 min | AutofillPanel.jsx options; `timeout: 300` | verified | browser |
 | T-26 | first-crossword | `Min Score: 30`; Adaptive/Partial/Cleanup unticked; `Comprehensive Dictionary` ticked | `DEFAULT_OPTIONS` (`minScore: 30`, `wordlists: ['comprehensive']`) | verified | s2-autofill-end.png |
 | T-27 | first-crossword | `Start Autofill` starts the run | AutofillPanel.jsx | verified | tut2.js |
-| T-28 | first-crossword | During a run: `Editing is paused while autofill runs.`, progress bar, `Pause` and `Cancel`, messages like `Repairing 6 invalid words` | CrosswordGrid.jsx status text; the Pause and Cancel buttons in AutofillPanel.jsx; observed in t3-autofill.png | verified | `autofill-running.png`, retaken 2026-12-13 from the running app (PR #157): `Pause` and `Cancel` shown; pause, resume, cancel driven in Chrome |
-| T-29 | first-crossword | Run ends with a message like `Filled 42/42 slots — 7 entries may be invalid or repeated (use Verify Words to check for invalid ones)`, `Keep fill`, `Reset` | `problematicCount` message in useAutofillMachine.js | verified (code) | vitest (useAutofillMachine); the run in tut2.js showed the wording before 2026-12-17 |
+| T-28 | first-crossword | During a run: `Editing is paused while autofill runs.`, progress bar, `Pause` and `Cancel`, messages like `Filling: 14/42 slots (500 steps)` and `Repairing 8 invalid words` | CrosswordGrid.jsx status text; the Pause and Cancel buttons in AutofillPanel.jsx; observed | verified | walk of the page in Chrome, 2026-12-20; `autofill-running.png` retaken the same day. Pause and resume driven in Chrome for PR #157 |
+| T-29 | first-crossword | Run ends with a message like `Filled 42/42 slots — 7 entries may be invalid or repeated (use Verify Words to check for invalid ones)`, `Keep fill`, `Reset` | `problematicCount` message in useAutofillMachine.js; observed | verified | walk of the page in Chrome, 2026-12-20, after 47 s with `Timeout` at 1 min |
 | T-30 | first-crossword | Grid stays as before the run until `Keep fill` is clicked | useAutofillMachine.js header (restores Start snapshot); observed Filled 4.0% at run end | verified | tut2.js |
-| T-31 | first-crossword | After `Keep fill`, `Filled` reads 100.0% (that run) and JAZZ stays | observed | verified | tut2.js |
+| T-31 | first-crossword | After `Keep fill`, `Filled` reads 100.0% (that run) and JAZZ stays | observed | verified | walk of the page in Chrome, 2026-12-20 |
 | T-32 | first-crossword | Results differ from run to run | two runs flagged different words | verified | tut2.js (two runs) |
 | T-33 | first-crossword | Autofill can return invalid words | observed; README Known Limitations | verified | tut2.js |
 | T-34 | first-crossword | README `Known Limitations` holds open autofill issues | README.md "Known Limitations" Autofill bullet | verified | read |
-| T-35 | first-crossword | After autofill, `Verify words` gives `7 of 42 words flagged — 7 invalid: …` | App.jsx toast; observed | verified | tut2.js |
-| T-36 | first-crossword | Flagged words show red letters and a short red underline | CrosswordGrid.jsx `cell.isError` fill `var(--danger)` (letter colour); underline: agent cites CrosswordGrid.jsx:448-456 | verified (code) for red; underline unverified | not viewed in a screenshot |
+| T-35 | first-crossword | After autofill, `Verify words` gives `7 of 42 words flagged — 7 invalid: …` | App.jsx toast; observed | verified | walk of the page in Chrome, 2026-12-20 |
+| T-36 | first-crossword | Flagged words show red letters and a short red underline; a valid word shows red letters where a flagged word crosses it | CrosswordGrid.jsx `cell.isError`; observed in `verify-flagged.png` (the J of JAZZ, from JTE) | verified | walk of the page in Chrome, 2026-12-20 |
 | T-37 | first-crossword | `Clean grid` belongs to the check-and-clean how-to | TopBar.jsx title | verified | n/a |
-| T-38 | first-crossword | `Save grid` opens `Name this grid`, suggested name like `11×11 2026-10-29 13:53`, `Save`, `Cancel` | SaveNamePrompt.jsx; observed | verified | tut2.js |
-| T-39 | first-crossword | After `Save`, label reads `saved locally · just now` | useSaveMachine.js | verified | tut2.js |
+| T-38 | first-crossword | `Save grid` opens `Name this grid`, suggested name like `11×11 2026-12-20 19:47`, `Save`, `Cancel` | SaveNamePrompt.jsx; observed | verified | walk of the page in Chrome, 2026-12-20 |
+| T-39 | first-crossword | After `Save`, label reads `saved locally · just now` | useSaveMachine.js; observed | verified | walk of the page in Chrome, 2026-12-20 |
 | T-40 | first-crossword | Saved grids live in the browser, not the project folder | storage.js `localStorage` | verified | read |
-| T-41 | first-crossword | `Open saved` lists the saved grid with `Open` and `Delete` | GridPanel.jsx, SavedGridsList.jsx | verified (code) | not opened in a run |
+| T-41 | first-crossword | `Open saved` lists the saved grid with `Open` and `Delete` | GridPanel.jsx, SavedGridsList.jsx; observed | verified | walk of the page in Chrome, 2026-12-20 |
 | T-42 | first-crossword | Export tool: `Export Format` with the four options, `Preview`, `Export` | ExportPanel.jsx | verified | options read from the page in Firefox, 2026-12-19 |
-| T-43 | first-crossword | `Export` with `Puzzle (printable)` downloads `crossword-puzzle.html` | `CLI_FORMATS` ExportPanel.jsx | verified | downloaded in Firefox, 2026-12-19 |
-| T-44 | first-crossword | The exported page holds the empty numbered grid and the clue numbers; with no clues written, the panel lists every entry | `HTMLExporter.export`, `clue_warnings` html_exporter.py | verified (code) | the list was seen for two entries, not for all |
+| T-43 | first-crossword | `Export` downloads `crossword-puzzle.html` with `Puzzle (printable)` and `crossword-solution.html` with `Solution (printable)` | `CLI_FORMATS` ExportPanel.jsx; observed | verified | walk of the page in Chrome, 2026-12-20; the first also in Firefox, 2026-12-19 |
+| T-44 | first-crossword | The exported page holds the empty numbered grid, the written clues beside their numbers and nothing after the others, under the heading `Crossword Puzzle`; the panel says `Exported. Before you share it:` and lists every entry without a clue | `HTMLExporter.export`, `clue_warnings` html_exporter.py; observed with three clues of 42 | verified | walk of the page in Chrome, 2026-12-20 |
 | T-45 | first-crossword | The downloaded file is in the browser's download location | browser behaviour | unverified | not covered |
 | T-46 | first-crossword | How `crossword-puzzle.html` looks opened and printed | see E-11a and E-11c | verified | Firefox and headless Chrome, 2026-12-19 |
-| T-47 | first-crossword | A confirmation may appear when `11×11` replaces a non-empty grid | GridPanel.jsx `REPLACE_MESSAGE`; page marks `[?]` | unverified (also see G-02: code-supported) | not run |
-| T-48 | first-crossword | A run with a different ending leaves the grid unchanged; steps 10-11 still work | useAutofillMachine.js header; page marks `[?]` | unverified | not run |
+| T-47 | first-crossword | `11×11` on a grid that has content asks `Replace the current grid? Unsaved changes are lost.`, with `Replace` and `Cancel` | GridPanel.jsx `REPLACE_MESSAGE`; observed; content is a letter, a black square or a clue (see G-02) | verified | walk of the page in Chrome, 2026-12-20 |
+| T-48 | first-crossword | `Cancel` during a run gives `Cancelled by user` and the grid as it was before the run; after `Reset` a new run can be started; `Keep partial fill` may be offered | useAutofillMachine.js; observed twice, cancelled after 1.5 s (no offer) and after 12 s (offered) | verified | walk of the page in Chrome, 2026-12-20; the other endings did not come up and are marked `[?]` |
+| T-49 | first-crossword | After JAZZ, counts such as `▾7` stand in some squares, `TIGHTEST` reads `3 Down`, `7 words`, and the line under the grid reads `No dead end found.` | observed | verified | walk of the page in Chrome, 2026-12-20 |
+| T-50 | first-crossword | The Clues panel has a row for each entry, across first, with number, letters and a `Write a clue…` field; a click on a field highlights the entry in the grid; Enter keeps the clue and moves to the next row | CluesPanel.jsx; observed | verified | walk of the page in Chrome, 2026-12-20 |
+| T-51 | first-crossword | The clues are saved with the grid | the saved grid opened again from `Open saved`, its three clues in their rows; see K-07 | verified | walk of the page in Chrome, 2026-12-20 |
 | L-01 | use-your-own-word-lists | Line formats `WORD`, `WORD;50`, `word,50`; blank and `#` lines ignored | `WordList.parse_line` word_list.py:259-291; `_load_wordlist_words` cli.py; parse-wordlist docstring | verified | `parse-wordlist mine.txt` run |
 | L-02 | use-your-own-word-lists | Only A-Z kept; accents folded (`CAFÉ`→`CAFE`); `ab-cd`, `HELLO WORLD` skipped `not letters only` | `canonical_word` word_list.py:169; `_is_valid_word` word_list.py:181 | verified | run output |
 | L-03 | use-your-own-word-lists | `word,score` header skipped as `malformed score` | `parse_line` returns None on non-numeric score; run output | verified | run |

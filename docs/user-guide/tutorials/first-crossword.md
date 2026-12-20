@@ -4,10 +4,10 @@
 
 In this tutorial you build a small crossword in the Crossword Helper web app. You start from an empty
 11×11 grid, place black squares, type one word, look up words by pattern, let the app fill the rest, check
-the result, save it, and export it as a web page.
+the result, write three clues, save the puzzle, and export it as a page you can print.
 
-At the end you have two things: a grid saved in your browser, and a file named `crossword-puzzle.html` on your
-computer that shows the grid.
+At the end you have two things: a puzzle saved in your browser, and a file named `crossword-puzzle.html` on your
+computer with the empty grid and your clues.
 
 You will also see something the app does not hide: autofill can finish with entries that are not valid
 words. This tutorial shows you how to see them. Your grid will not match the examples letter for letter,
@@ -21,8 +21,8 @@ how-to guide linked at the end for when you want to go further.
 - The app is installed and running. If it is not, follow
   [Install Crossword Helper](../how-to/install-on-macos.md) first, then come back.
 - The app is open in your browser at <http://localhost:5000> (or the port you started it on).
-- A grid you have not edited. [?] *If the current grid already has letters in it, the app may ask you to
-  confirm before step 2 replaces it; this was not tried on this page.*
+- A grid you do not need to keep. If the current grid has letters or black squares in it, step 2 asks
+  `Replace the current grid? Unsaved changes are lost.`: click `Replace`, or `Cancel` and save it first.
 
 ## Step-by-step implementation
 
@@ -32,13 +32,13 @@ Look at the top bar. A status label reads `online`. The top bar also has the but
 `Verify words`, `Clean grid` and `Save grid`.
 
 On the left is the tool rail: Grid, Search, Autofill, Clues, Theme, Lists, Import and Export. This tutorial uses
-Grid, Search, Autofill and Export.
+Grid, Search, Autofill, Clues and Export.
 
 The app starts with an empty 15×15 grid.
 
 ![The app on first start, with its five areas numbered](../images/app-overview.png)
 
-*(1) top bar, (2) tool rail, (3) Symmetry, the GRID block and VIOLATIONS, (4) the grid, (5) the panel of the tool you picked.*
+*(1) top bar, (2) tool rail, (3) Symmetry, Fill check and the GRID block, (4) the grid, (5) the panel of the tool you picked.*
 
 **You should see:** `online` in the top bar and an empty grid in the middle of the page.
 
@@ -50,7 +50,7 @@ If the label does not read `online`, see [Troubleshoot common problems](../how-t
 2. Under `New grid`, click `11×11`.
 
 **You should see:** a smaller, empty grid. In the GRID block on the left, `Total` reads 121 and `Black`
-reads 0.
+reads `0/20`: no black squares yet, and 20 is the usual maximum for this size.
 
 ### 3. Check that Symmetry is on
 
@@ -89,18 +89,18 @@ column 7 turns black on its own.
 If you black out a wrong square, click `Undo`, or press Cmd+Z on macOS (Ctrl+Z on Linux). `Undo` steps
 back one edit at a time.
 
-**You should see:** in the GRID block, `Black` reads `20 · 16.5%` and `Words` reads 42. The grid has black
+**You should see:** in the GRID block, `Black` reads `20/20` and `Words` reads 42. The grid has black
 squares in the pattern shown by the table and its mirror image.
 
 ![The 11×11 grid after step 4, with JAZZ typed in step 5](../images/tutorial-grid.png)
 
-*The grid after steps 4 and 5: twenty black squares, JAZZ in the top row, and the GRID block reading Black 20 · 16.5% and Words 42.*
+*The grid after steps 4 and 5: twenty black squares, JAZZ in the top row, and the GRID block reading Black 20/20 and Words 42.*
 
 Below the grid, a hint line lists the keys that work in the grid: "Type letters · Arrows move · Space or .
 black square · Enter switch direction · Tab next word · Backspace clear".
 
 No VIOLATIONS block appears on the left. Twenty black squares is the usual maximum for 11x11, and a line
-such as "21 black squares: the usual maximum for 11x11 is 20." shows only above it. Such a line is only a
+such as "22 black squares: the usual maximum for 11x11 is 20." shows only above it. Such a line is only a
 warning: it never stops you.
 
 ### 5. Type your first word
@@ -110,6 +110,12 @@ warning: it never stops you.
 
 **You should see:** the four squares of the first across word fill with J A Z Z, and `Filled` in the GRID
 block reads 4.0%.
+
+About a second later, small numbers appear in some squares, as in the picture above. Each is the number of words in
+your word list that still fit the entry starting there: `▾7` under the first Z means seven words are left for
+3-Down. Under `TIGHTEST` on the left, the app names the entry with the fewest, here `3 Down`, `7 words`. The line
+under the grid reads "No dead end found.": the app sees no entry that has run out of words. It is not a promise that
+the grid can be filled.
 
 ### 6. Check the word with Verify words
 
@@ -124,7 +130,7 @@ This is the check you will use again in step 9, when the grid is full.
 ### 7. Look up words by pattern
 
 1. Click **Search** in the tool rail.
-2. In the field with the placeholder "Enter pattern (e.g., ?I?A)", type `C?T`. The `?` stands for one
+2. Under `Pattern Search`, in the field with the placeholder "Enter pattern (e.g., ?I?A)", type `C?T`. The `?` stands for one
    unknown letter.
 3. Click `Search`.
 
@@ -145,7 +151,8 @@ Autofill picks words for the empty squares. Your JAZZ stays.
 
 1. Click **Autofill** in the tool rail. The heading `Autofill` is followed by a count of empty slots.
    With only JAZZ typed, it reads 41 empty slots (a slot is one across or down entry that is not yet
-   completely filled).
+   completely filled). Leave `Choose an area` at the top of the panel alone: it fills one part of a grid, and
+   here you fill all of it.
 2. Leave `Algorithm` on `Repair (Recommended)`.
 3. Set `Timeout` to `1 min`. The options run from 1 min to 30 min, and the default is 5 min. A shorter
    timeout keeps the tutorial short.
@@ -154,8 +161,8 @@ Autofill picks words for the empty squares. Your JAZZ stays.
 5. Click `Start Autofill`.
 
 **You should see, while it runs:** the text "Editing is paused while autofill runs." above the grid, a
-progress bar with a percentage, `Pause` and `Cancel` buttons, and changing messages such as "Repairing 6
-invalid words". Do not click in the grid until the run ends.
+progress bar with a percentage, `Pause` and `Cancel` buttons, and changing messages such as "Filling:
+14/42 slots (500 steps)" and "Repairing 8 invalid words". Do not click in the grid until the run ends.
 
 ![Autofill running: the grid paused, a progress bar, and Pause and Cancel buttons](../images/autofill-running.png)
 
@@ -178,19 +185,23 @@ reads 100.0% in the run this page was written from.
 > issues, see [Known Limitations](../../../README.md#known-limitations) in the README.
 
 If your run ends with `Successfully filled N/M slots!`, the fill is already in the grid and there is no `Keep fill`
-button: click `Reset` and carry on. [?] *If it ends with another message and no `Keep fill` button, the grid keeps
-the letters it had before the run and steps 10 and 11 still work on it; that outcome was not reached when this
-page was written.*
+button: click `Reset` and carry on.
+
+If you click `Cancel` during the run, the panel reads `Cancelled by user` and the grid goes back to JAZZ alone. Click
+`Reset`, then `Start Autofill` to try again; leave `Keep partial fill` alone if it is offered. [?] *The other endings are listed in
+[Autofill a grid](../how-to/autofill-a-grid.md#3-read-the-result); none came up when this page was tried.*
 
 ### 9. See which words are invalid
 
 Click `Verify words` in the top bar.
 
-**You should see:** a message like "7 of 42 words flagged — 7 invalid: STEFAR, ITKINS, NSENOT, JCL, ZOTRI,
-ONOA, ESPIA". The flagged words differ in every run. If nothing is flagged, you see "All N words valid!"
+**You should see:** a message like "7 of 42 words flagged — 7 invalid: CEEPIA, JDE, ZUTCF, SEOA, RNF, ESPIA,
+NETPTY". The flagged words differ in every run. If nothing is flagged, you see "All N words valid!"
 instead, with N the number of words checked.
 
 The flagged words are marked on the grid: their letters turn red and get a short red underline.
+A word can hold red letters and still be valid: in the picture below, the J of JAZZ is red because the word going down
+from it is flagged. The message has the list.
 
 ![A filled grid after Verify words: flagged letters in red and the list of invalid words](../images/verify-flagged.png)
 
@@ -200,33 +211,50 @@ You do not need to fix them to finish this tutorial. The how-to guide
 [Check and clean a grid](../how-to/check-and-clean-a-grid.md) covers what to do with them, and the
 `Clean grid` button in the top bar belongs to that guide.
 
-### 10. Save the grid
+### 10. Write three clues
+
+1. Click **Clues** in the tool rail. The panel has one row for each entry, the across entries first. Each row shows the
+   entry's number, its letters, and a field with the text "Write a clue…".
+2. In the first row, JAZZ, click the field and type `New Orleans music`.
+3. Press Enter. The clue is kept, and the cursor moves to the next row.
+4. Pick two more words that step 9 did not flag, and write a clue for each in the same way. In the picture they are
+   RAMONE and SPIRIT; yours will differ.
+
+![The Clues panel with a clue for JAZZ, RAMONE and SPIRIT](../images/tutorial-clues.png)
+
+**You should see:** your three clues in their rows. When you click a field, its entry is highlighted in the grid.
+
+A finished puzzle has a clue for every entry. Three are enough to see how they print.
+
+### 11. Save the grid
 
 1. Click `Save grid` in the top bar.
 2. A prompt titled "Name this grid" opens. The name field is filled in with a suggestion of the form
-   `11×11 2026-10-29 13:53` (your date and time). Keep it.
+   `11×11 2026-12-20 19:47` (your date and time). Keep it.
 3. Click `Save`.
 
 ![The Name this grid prompt under the Save grid button](../images/save-prompt.png)
 
 **You should see:** a label next to the button reading `saved locally · just now`.
 
-The grid is saved in your browser, not in the project folder. To see it, click **Grid** in the tool rail,
+The grid and its clues are saved in your browser, not in the project folder. To see it, click **Grid** in the tool rail,
 then click `Open saved` under `Saved grids`. Your grid is in the list. Do not click `Delete` on it.
 
-### 11. Export the puzzle to print it
+### 12. Export the puzzle to print it
 
 1. Click **Export** in the tool rail.
 2. In `Export Format`, choose `Puzzle (printable)`.
 3. Click `Export`.
 
-**You should see:** your browser downloads a file named `crossword-puzzle.html`, and a yellow box in the panel lists
-the entries with no clue. That is all of them, since this tutorial writes none
-([Write clues](../how-to/write-clues.md) is the page for that).
+**You should see:** your browser downloads a file named `crossword-puzzle.html`, and a yellow box in the panel starts with
+"Exported. Before you share it:" and lists the entries with no clue. That is every entry but your three.
 
 Find the file where your browser saves downloads, and open it. It is the page you would give a solver: the empty
-numbered grid, and the numbers of the clues under Across and Down. Print it from the browser. The grid with its
-letters is the other export, `Solution (printable)`.
+numbered grid, and under it the clues, Across and then Down. Your three clues stand beside their numbers; the other
+numbers have nothing after them. The heading is `Crossword Puzzle`, until you type a `Title` in the Theme tool. Print
+it from the browser.
+
+The grid with its letters is the other export, `Solution (printable)`, a file named `crossword-solution.html`.
 
 ## Final result review
 
@@ -235,14 +263,18 @@ You now have:
 - an 11×11 puzzle with black squares placed symmetrically,
 - the word JAZZ in 1-Across, kept through the autofill,
 - a fill from autofill that you accepted, with its doubtful entries listed by `Verify words`,
-- the grid saved in your browser, listed under `Open saved`,
+- three clues, kept with the grid,
+- the puzzle saved in your browser, listed under `Open saved`,
 - a `crossword-puzzle.html` file you can open and print.
 
 Along the way you used the parts of the app you will use for any puzzle: the Grid tool for the grid, the
 GRID block for its numbers, `Search` to look up words, `Autofill` to fill, `Verify words` to check,
-`Save grid` to keep your work, and `Export` to take it out of the app.
+`Clues` to write the clues, `Save grid` to keep your work, and `Export` to take it out of the app.
 
 ## Next steps
+
+For a whole puzzle with a theme, go on to
+[Build a themed crossword, from idea to printed page](themed-crossword.md).
 
 Each guide below goes deeper on one thing you just did:
 
@@ -250,8 +282,9 @@ Each guide below goes deeper on one thing you just did:
 - Step 7, finding words: [Find words by pattern](../how-to/find-words-by-pattern.md)
 - Step 8, filling: [Autofill a grid](../how-to/autofill-a-grid.md)
 - Step 9, checking: [Check and clean a grid](../how-to/check-and-clean-a-grid.md)
-- Step 10, saving: [Save, open and recover your work](../how-to/save-open-and-recover.md)
-- Step 11, exporting: [Import and export grids](../how-to/import-and-export-grids.md)
+- Step 10, clues: [Write clues](../how-to/write-clues.md)
+- Step 11, saving: [Save, open and recover your work](../how-to/save-open-and-recover.md)
+- Step 12, exporting: [Import and export grids](../how-to/import-and-export-grids.md)
 - Every button and option: [Web app reference](../reference/web-app.md)
 - Something went wrong: [Troubleshoot common problems](../how-to/troubleshoot.md)
 - Open autofill and other issues: [Known Limitations](../../../README.md#known-limitations)
@@ -268,4 +301,5 @@ Everything you entered, in one place:
 | Typed word | JAZZ, from row 1, column 1, across |
 | Search pattern | `C?T` |
 | Autofill | `Repair (Recommended)`, `Timeout` `1 min`, other options as they were |
+| Clues | JAZZ: "New Orleans music", and two of your own |
 | Export | `Puzzle (printable)`, file `crossword-puzzle.html` |
