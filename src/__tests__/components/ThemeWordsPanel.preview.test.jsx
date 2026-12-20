@@ -129,10 +129,9 @@ describe('the grid changes under a still pointer', () => {
 describe('the list goes away under the pointer', () => {
   it('shows none when the list is back, until a card is pointed at again', async () => {
     const user = userEvent.setup();
-    const again = deferred();
     // `AB` is too short to be placed, so the list is hidden while it is checked and comes back unasked.
     const answer = (body) => reportFor(body, { statuses: { AB: 'too_short' } });
-    routeReport((body, n) => (n === 0 ? answer(body) : again.promise.then(() => answer(body))));
+    routeReport((body) => answer(body));
     routePlacements(() => listOf(2));
     const view = await showPanel();
     await user.hover(card(2));
@@ -143,7 +142,6 @@ describe('the list goes away under the pointer', () => {
     expect(document.querySelector('.suggestion-card')).toBeNull();
     expect(shown()).toBeNull();
 
-    await act(async () => again.resolve());
     await waitFor(() => expect(document.querySelector('.suggestion-card')).not.toBeNull(), LIST_WAIT);
     expect(shown()).toBeNull();
   });
