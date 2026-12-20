@@ -378,9 +378,9 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 }
 
 /* Mark or unmark the selected word, under the grid */
-.xw-theme-word { margin: 10px 0 0; text-align: center; }
-.xw-theme-word .xw-ghost-btn { padding: 6px 14px; }
-.xw-theme-word .xw-ghost-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.xw-mark-word { margin: 10px 0 0; text-align: center; }
+.xw-mark-word .xw-ghost-btn { padding: 6px 14px; }
+.xw-mark-word .xw-ghost-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 
 /* The live fill check's line under the grid (milestone 2 core plan). It keeps its height
    when empty, so the grid does not move as answers come and go. */
