@@ -171,7 +171,8 @@ git checkout -- data/wordlists/metadata.json
 git pull
 ```
 
-Your lists stay, and the app still offers them. Only the note of which file each came from is lost.
+Your lists stay, and the app still offers them. Only what the app noted about each upload is lost, such as the file it came
+from and the date.
 
 ## Next Steps
 
