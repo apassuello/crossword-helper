@@ -199,9 +199,18 @@ on it again turns both back to white). Otherwise the grid fails the 3-letter min
 <p>A placed theme word is theme-locked: its squares show a small coloured corner, you cannot overwrite them by
 typing or clear them with <code>Backspace</code>, you cannot make one of them black, <code>Clean grid</code> leaves them alone, and
 autofill treats them as fixed. A key that would change a locked square shows a message that says it is locked.</p>
-<p>You can also lock a letter you typed yourself: right-click the square, or select it and press <code>Cmd+L</code> (<code>Ctrl+L</code>
-on Linux). The same action unlocks it.</p>
+<p>To lock a single square, right-click it. The same action unlocks it.</p>
 <p>If you change the grid so a suggestion no longer fits, the suggestions are refreshed for the changed grid.</p>
+<h3 id="8-mark-a-word-you-typed-yourself">8. Mark a word you typed yourself</h3>
+<p>Select the word in the grid, in the direction it runs, and click <code>Mark as theme word</code> under the grid, or press <code>Cmd+L</code>
+(<code>Ctrl+L</code> on Linux). Every square of the word is locked, and the word joins the set if it is not there. <code>Tina Fey</code>
+in the set is the same word as <code>TINAFEY</code> in the grid, so it is not added twice; an entry you had set aside comes
+back.</p>
+<p>The word must be finished and have three letters or more. Otherwise nothing is marked, and a message says why.</p>
+<p>On a marked word the button reads <code>Unmark theme word</code>, and it or <code>Cmd+L</code> unlocks the word. The letters stay, and so
+do the locks of a marked word that crosses it. The word also stays in the set: <code>Remove</code> takes it off.</p>
+<p><code>Undo</code> reverses the locks, not the change to the set. Marking is off while autofill or <code>Apply All Best Placements</code>
+runs.</p>
 <h2 id="final-result">Final Result</h2>
 <p>The theme entries you chose are in the grid, marked as locked, and they are still there after an autofill.</p>
 <h2 id="known-problems">Known problems</h2>
@@ -221,7 +230,7 @@ on Linux). The same action unlocks it.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-open-the-theme-tool">1. Open the Theme tool</a></li><li><a href="#2-add-entries">2. Add entries</a></li><li><a href="#3-read-the-rows">3. Read the rows</a></li><li><a href="#4-shape-the-set">4. Shape the set</a></li><li><a href="#5-find-placements">5. Find placements</a></li><li><a href="#6-place-the-words">6. Place the words</a></li><li><a href="#7-know-what-a-lock-does">7. Know what a lock does</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-open-the-theme-tool">1. Open the Theme tool</a></li><li><a href="#2-add-entries">2. Add entries</a></li><li><a href="#3-read-the-rows">3. Read the rows</a></li><li><a href="#4-shape-the-set">4. Shape the set</a></li><li><a href="#5-find-placements">5. Find placements</a></li><li><a href="#6-place-the-words">6. Place the words</a></li><li><a href="#7-know-what-a-lock-does">7. Know what a lock does</a></li><li><a href="#8-mark-a-word-you-typed-yourself">8. Mark a word you typed yourself</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

@@ -154,10 +154,24 @@ A placed theme word is theme-locked: its squares show a small coloured corner, y
 typing or clear them with `Backspace`, you cannot make one of them black, `Clean grid` leaves them alone, and
 autofill treats them as fixed. A key that would change a locked square shows a message that says it is locked.
 
-You can also lock a letter you typed yourself: right-click the square, or select it and press `Cmd+L` (`Ctrl+L`
-on Linux). The same action unlocks it.
+To lock a single square, right-click it. The same action unlocks it.
 
 If you change the grid so a suggestion no longer fits, the suggestions are refreshed for the changed grid.
+
+### 8. Mark a word you typed yourself
+
+Select the word in the grid, in the direction it runs, and click `Mark as theme word` under the grid, or press `Cmd+L`
+(`Ctrl+L` on Linux). Every square of the word is locked, and the word joins the set if it is not there. `Tina Fey`
+in the set is the same word as `TINAFEY` in the grid, so it is not added twice; an entry you had set aside comes
+back.
+
+The word must be finished and have three letters or more. Otherwise nothing is marked, and a message says why.
+
+On a marked word the button reads `Unmark theme word`, and it or `Cmd+L` unlocks the word. The letters stay, and so
+do the locks of a marked word that crosses it. The word also stays in the set: `Remove` takes it off.
+
+`Undo` reverses the locks, not the change to the set. Marking is off while autofill or `Apply All Best Placements`
+runs.
 
 ## Final Result
 

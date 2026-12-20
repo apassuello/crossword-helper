@@ -151,6 +151,27 @@
 </tbody>
 </table></div>
 <p>The app opens with an empty 15×15 grid.</p>
+<h2 id="theme-word-button">Theme word button</h2>
+<p>The button under the grid acts on the selected word, in the selected direction.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Mark as theme word</code></td>
+<td>Locks every square of the word and adds the word to the theme set, unless an entry with the same grid form is there; one set aside comes back. A word with an empty square, or under three letters, is not marked, and a message says why</td>
+</tr>
+<tr>
+<td><code>Unmark theme word</code></td>
+<td>Shown when every square of the word is locked. Unlocks them, except those of a marked word that crosses. The letters stay, and the word stays in the theme set</td>
+</tr>
+</tbody>
+</table></div>
+<p>The button is greyed out with no selection, on a black square, and while autofill or <code>Apply All Best Placements</code> runs.</p>
 <h2 id="fill-check">Fill check</h2>
 <p>About half a second after you stop editing (a letter or a black square), the app checks whether the grid, as it
 stands, can still be filled from the word lists ticked in Autofill's Word Lists (the shipped
@@ -623,8 +644,12 @@ except <code>Find placements</code> and <code>×</code>. While <code>Apply All B
 <td>Clear the letter; <code>Backspace</code> on an empty square steps back (on a theme-locked square a message says it is locked)</td>
 </tr>
 <tr>
-<td>Right-click a square, or <code>Cmd+L</code> / <code>Ctrl+L</code> on the selected square</td>
+<td>Right-click a square</td>
 <td>Toggle its theme lock</td>
+</tr>
+<tr>
+<td><code>Cmd+L</code> / <code>Ctrl+L</code></td>
+<td>Mark or unmark the selected word as a theme word, as the button under the grid does</td>
 </tr>
 <tr>
 <td><code>Shift</code>-click or <code>Alt</code>-click a square</td>
@@ -653,7 +678,7 @@ except <code>Find placements</code> and <code>×</code>. While <code>Apply All B
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
+    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

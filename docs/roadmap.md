@@ -78,7 +78,8 @@ filled.
   - Open: the request does not carry the set's pairs or its centre entry.
 - [ ] A placed entry's partner slot follows; theme entries are protected from edits.
   - Delivered: a placed theme letter is locked, and typing, Backspace, Delete and the black-square toggle
-    leave a locked cell as it is and say why.
+    leave a locked cell as it is and say why. A word typed by hand is marked as a theme word with `Cmd+L` or a
+    button under the grid: the whole word is locked and joins the theme set. The same action unmarks it.
   - Open: the partner slot.
   - Ruled out, 2026-12-19: leaving out placements by the proof
     ([why](out-of-scope/theme-placements-left-out-by-the-fill-proof.md)).
