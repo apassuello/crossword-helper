@@ -140,7 +140,7 @@ length, says what speaks against some of them, and gives a few combinations that
 
 It gives a row and columns for each entry, with the reason, and the black squares this forces. It does not place the
 entries: do that yourself under `Set`, or by typing them in the grid ([Add theme words](add-theme-words.md)). Place them
-first. Then click `Add these squares` under the answer to add the black squares.
+first. Then, if the answer proposes black squares, click `Add these squares` under it.
 
 ### Start the black squares: `Black squares`
 
