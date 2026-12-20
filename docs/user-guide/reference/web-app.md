@@ -40,6 +40,17 @@ What each control in the web app is called, what it does, and its default. For i
 
 The app opens with an empty 15×15 grid.
 
+## Theme word button
+
+The button under the grid acts on the selected word, in the selected direction.
+
+| Control | What it does |
+|---|---|
+| `Mark as theme word` | Locks every square of the word and adds the word to the theme set, unless an entry with the same grid form is there; one set aside comes back. A word with an empty square, or under three letters, is not marked, and a message says why |
+| `Unmark theme word` | Shown when every square of the word is locked. Unlocks them, except those of a marked word that crosses. The letters stay, and the word stays in the theme set |
+
+The button is greyed out with no selection, on a black square, and while autofill or `Apply All Best Placements` runs.
+
 ## Fill check
 
 About half a second after you stop editing (a letter or a black square), the app checks whether the grid, as it
@@ -209,7 +220,8 @@ except `Find placements` and `×`. While `Apply All Best Placements` runs, it is
 | `Enter` | Switch between across and down |
 | `Tab`, `Shift+Tab` | Next, previous word start |
 | `Backspace`, `Delete` | Clear the letter; `Backspace` on an empty square steps back (on a theme-locked square a message says it is locked) |
-| Right-click a square, or `Cmd+L` / `Ctrl+L` on the selected square | Toggle its theme lock |
+| Right-click a square | Toggle its theme lock |
+| `Cmd+L` / `Ctrl+L` | Mark or unmark the selected word as a theme word, as the button under the grid does |
 | `Shift`-click or `Alt`-click a square | Toggle black without selecting it |
 | Click the already-selected square | Switch between across and down |
 | `Cmd+Z` / `Ctrl+Z` | Undo |
