@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sendAssistantTurn } from '../api/assistant';
 import { toCliStrings } from '../api/gridCodec';
+import { numberLabel } from '../components/bench/FillCheckLine';
 import { hasWhatItNeeds } from '../lib/assistantNeeds';
+import { slotAt } from './useGridGeometry';
 
 const EMPTY_SET = { entries: [] };
 
@@ -12,6 +14,28 @@ const STOPS = {
   limit: 'The assistant stopped: it used its tools too many times without finishing. Ask for less at once.',
 };
 const notRemembered = (why) => `${why} This message and its answer are not remembered.`;
+
+/** The squares with a theme lock, as [row, col] from 0 in reading order: an empty one too (`writeToggleThemeLock`). */
+function lockedSquares(grid) {
+  const squares = [];
+  (grid ?? []).forEach((cells, row) =>
+    cells.forEach((cell, col) => {
+      if (cell.isThemeLocked) squares.push([row, col]);
+    })
+  );
+  return squares;
+}
+
+/**
+ * The label the app shows for the selected entry, as `RankedWords` and the clue list reach it: the number on the
+ * first square of the word and its direction. A square alone in its direction is no entry (the number on it is
+ * the other direction's), and a grid not yet numbered has no label to give.
+ */
+function selectedLabel(grid, selectedCell) {
+  if (!grid || !selectedCell) return undefined;
+  const { number, length } = slotAt(grid, selectedCell.row, selectedCell.col, selectedCell.direction || 'across');
+  return length >= 2 && number ? numberLabel(number, selectedCell.direction || 'across') : undefined;
+}
 
 /** A turn's parts, in the order they came, with a piece of text added to the last text or begun after a tool run. */
 function withText(parts, text) {
@@ -25,16 +49,19 @@ function withText(parts, text) {
  * The theme assistant's chat, held by App so that closing the panel loses neither the conversation
  * nor a running turn (theme-assistant spec, section 5).
  *
- * `turns` is what the screen shows: { command, message, setLength, wordlists, parts, failure, unavailable },
+ * `turns` is what the screen shows: { command, message, setLength, wordlists, parts, failure, unavailable, state },
+ * `state` being the `state` event the turn's message came with ({ summary, read }), absent until it arrives,
  * `command` being the label of the command that sent the turn, if one did, `wordlists` the lists it was sent
  * with (the returned `wordlists` are those ticked now), a part being a text or a `tool` event,
- * and `unavailable` a refusal because the assistant cannot run. What goes back to
+ * and `unavailable` a refusal because the assistant cannot run. `cost` is the dollars every `usage` event of the
+ * conversation has added up to, `null` before the first; it lives and ends with the conversation. What goes back to
  * the model is the conversation of the last turn that ended well, untouched (section 4.1, rule 4).
  */
-export function useAssistant({ size, grid, themeSet, wordlists, docEpoch }) {
+export function useAssistant({ size, grid, themeSet, wordlists, docEpoch, selectedCell }) {
   const [turns, setTurns] = useState([]);
   const [running, setRunning] = useState(false);
   const [draft, setDraft] = useState('');
+  const [cost, setCost] = useState(null);
   const conversationRef = useRef(undefined);
   // The running turn's AbortController. A turn that is not this one any more changes nothing.
   const turnRef = useRef(null);
@@ -45,6 +72,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, docEpoch }) {
     // A report's entries after the first `setLength` are the model's candidates (spec section 4.6), whatever is added since.
     const setLength = theme.entries?.length ?? 0;
     if (turnRef.current || !hasWhatItNeeds(command, { draft, themeSet, grid })) return;
+    const locked = lockedSquares(grid);
     const turn = new AbortController();
     turnRef.current = turn;
     setRunning(true);
@@ -66,6 +94,9 @@ export function useAssistant({ size, grid, themeSet, wordlists, docEpoch }) {
           message: draft,
           size,
           grid: toCliStrings(grid),
+          // What the grid says to the model with this message: absent means none (the backend's contract).
+          locked: locked.length > 0 ? locked : undefined,
+          selected: selectedLabel(grid, selectedCell),
           theme,
           wordlists,
         },
@@ -73,6 +104,8 @@ export function useAssistant({ size, grid, themeSet, wordlists, docEpoch }) {
           if (turn.signal.aborted) return;
           if (event.type === 'text') changeLast(({ parts }) => ({ parts: withText(parts, event.text) }));
           else if (event.type === 'tool') changeLast(({ parts }) => ({ parts: [...parts, event] }));
+          else if (event.type === 'state') changeLast(() => ({ state: { summary: event.summary, read: event.read } }));
+          else if (event.type === 'usage') setCost((sum) => (sum ?? 0) + event.cost);
           else if (event.type === 'error') failure = notRemembered(event.message);
           else if (event.type === 'done' && event.stop === 'end') conversationRef.current = event.conversation;
           else if (event.type === 'done') failure = notRemembered(STOPS[event.stop] ?? 'The assistant did not finish.');
@@ -93,7 +126,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, docEpoch }) {
     changeLast(() => ({ failure, unavailable }));
     // A command sent with nothing typed has nothing to put back.
     setDraft((typed) => (!draft.trim() ? typed : typed.trim() ? `${draft}\n${typed}` : draft));
-  }, [draft, size, grid, themeSet, wordlists]);
+  }, [draft, size, grid, themeSet, wordlists, selectedCell]);
 
   const send = useCallback(() => run(), [run]);
 
@@ -105,6 +138,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, docEpoch }) {
     conversationRef.current = undefined;
     setRunning(false);
     setTurns([]);
+    setCost(null);
   }, []);
 
   // Decision 36: a candidate row holds for the set its turn was sent with, so a new document starts a new conversation.
@@ -115,7 +149,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, docEpoch }) {
     startOver();
   }, [docEpoch, startOver]);
 
-  return { turns, running, draft, setDraft, send, sendCommand: run, stop, startOver, wordlists };
+  return { turns, running, cost, draft, setDraft, send, sendCommand: run, stop, startOver, wordlists };
 }
 
 export default useAssistant;

@@ -8,7 +8,7 @@ import { server } from '../fixtures/apiMocks';
 import AssistantView from '../../components/AssistantView';
 import { fromCliStrings } from '../../api/gridCodec';
 
-const SENT_TO = /your messages, your theme set and, when the assistant looks at it, your grid are sent to Anthropic/i;
+const SENT_TO = /your messages, your theme set and your grid, with every message, are sent to Anthropic/i;
 
 const EXPAND = { id: 'expand', label: 'Expand', needs: 'text' };
 const CHECK = { id: 'check', label: 'Check', needs: 'set' };
@@ -70,6 +70,61 @@ describe('AssistantView', () => {
     expect(screen.queryByText(SENT_TO)).toBeNull();
     expect(screen.getByText('Hi')).toBeInTheDocument();
     expect(screen.getByText('Hello')).toBeInTheDocument();
+  });
+
+  it('says under each message what the grid said with it, and an earlier message keeps its own', async () => {
+    const first = turnOf('One', [text('Hello')], { state: { summary: '3 across words, 3 down words', read: true } });
+    const second = turnOf('Two', [text('Again')], { state: { summary: '4 across words, 3 down words', read: true } });
+    statusIs([]);
+    render(<AssistantView {...SET} chat={chat({ turns: [first, second] })} />);
+    await input();
+    const [one, two] = document.querySelectorAll('.assistant-turn');
+    expect(within(one).getByText('Sent with it: 3 across words, 3 down words')).toBeInTheDocument();
+    expect(within(two).getByText('Sent with it: 4 across words, 3 down words')).toBeInTheDocument();
+    expect(within(one).queryByText(/4 across words/)).toBeNull();
+    // Under the message, before the reply.
+    expect(one.children[0]).toHaveTextContent('One');
+    expect(one.children[1]).toHaveTextContent('Sent with it:');
+    expect(one.children[2]).toHaveTextContent('Hello');
+  });
+
+  it('says nothing under a message that got no state, and says only the sentence when the grid could not be read', async () => {
+    const none = turnOf('One', [text('Hello')]);
+    const unread = turnOf('Two', [], { state: { summary: 'The grid could not be read: it is broken.', read: false } });
+    statusIs([]);
+    render(<AssistantView {...SET} chat={chat({ turns: [none, unread] })} />);
+    await input();
+    const [one, two] = document.querySelectorAll('.assistant-turn');
+    expect(within(one).queryByText(/Sent with it/)).toBeNull();
+    expect(within(two).getByText('The grid could not be read: it is broken.')).toBeInTheDocument();
+    expect(within(two).queryByText(/Sent with it/)).toBeNull();
+  });
+
+  describe('the cost line', () => {
+    const withCost = async (cost) => {
+      statusIs([]);
+      render(<AssistantView {...SET} chat={chat({ turns: [turnOf('Hi', [text('Hello')])], cost })} />);
+      await input();
+    };
+
+    it.each([
+      [0.42, 'This conversation so far: about $0.42'],
+      [0.4249, 'This conversation so far: about $0.42'],
+      [1.005, 'This conversation so far: about $1.00'],
+      [12, 'This conversation so far: about $12.00'],
+      [0.0049, 'This conversation so far: under $0.01'],
+      [0.0001, 'This conversation so far: under $0.01'],
+      [0.005, 'This conversation so far: about $0.01'],
+      [0, 'This conversation so far: about $0.00'],
+    ])('shows %s as "%s"', async (cost, line) => {
+      await withCost(cost);
+      expect(screen.getByText(line)).toBeInTheDocument();
+    });
+
+    it('is hidden before the first usage', async () => {
+      await withCost(null);
+      expect(screen.queryByText(/This conversation so far/)).toBeNull();
+    });
   });
 
   it('a command that needs the grid is off, and says why, until a square holds a letter or is black', async () => {
