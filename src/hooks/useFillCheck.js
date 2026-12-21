@@ -7,7 +7,8 @@
  * filled, and names the entry that became impossible.
  *
  * An answer belongs to the grid it was asked for, and to nothing else:
- *   - What the check reads is the SIGNATURE: size, black squares, letters and the ticked lists.
+ *   - What the check reads is the SIGNATURE: size, black squares, letters, the ticked lists and the
+ *     minimum score (`null` counts every word).
  *     A rewrite of the grid that changes none of them (renumbering, a red mark, a lock) asks
  *     nothing and keeps the answer.
  *   - The answer is stored with its signature and shown only while that is still the current
@@ -53,23 +54,25 @@ const NO_WORDS = [];
 const NO_COUNTS = [];
 
 /**
- * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], enabled?: boolean}} params
+ * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], minScore?: number|null,
+ *   enabled?: boolean}} params
  * @returns {{status: string, entry: object|null, deadCells: Set<string>, takeBack: object[],
  *   counts: {row: number, col: number, direction: string, count: number}[], tightest: object|null}}
  *   `deadCells` holds "row-col" keys, the form CrosswordGrid uses; `takeBack` holds entries of
  *   the same form as `entry`; `tightest` is one item of `counts`.
  */
-export function useFillCheck({ grid, gridSize, wordlists, enabled = true }) {
+export function useFillCheck({ grid, gridSize, wordlists, minScore = null, enabled = true }) {
   const [answer, setAnswer] = useState(null); // { sig, status, entry, takeBack? } | null
   const tokenRef = useRef(0);
 
   const question = useMemo(() => {
     if (!enabled || !grid) return null;
     const payload = { grid: toCliStrings(grid), size: gridSize, wordlists };
+    if (minScore !== null) payload.minScore = minScore;
     return { payload, sig: JSON.stringify(payload) };
     // `wordlists` is compared by value through the signature below, never by identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, grid, gridSize, wordlists.join('\n')]);
+  }, [enabled, grid, gridSize, wordlists.join('\n'), minScore]);
   const sig = question ? question.sig : null;
 
   // The payload of the current signature, read when the wait ends. Two grids with one

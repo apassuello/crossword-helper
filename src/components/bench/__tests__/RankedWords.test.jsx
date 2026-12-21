@@ -40,6 +40,19 @@ describe('rankedWordsMessage', () => {
   ])('%j', (state, text) => {
     expect(line(state)).toBe(text);
   });
+
+  it('names the minimum score in the dead-end sentence of the selected entry, and nowhere else', () => {
+    const across4 = { row: 1, col: 0, direction: 'across' };
+    const dead = (entry) => rankedWordsMessage({ status: 'dead', entry, deadEntry: across4 }, grid, 50);
+    expect(dead(across4)).toBe("This grid can't be filled with words of 50 or more: the words run out at 4 Across.");
+    expect(dead({ ...across4, direction: 'down' })).toBe('Free 4 Across first.');
+    expect(rankedWordsMessage({ status: 'dead', entry: across4, deadEntry: across4 }, grid, null)).toBe(
+      "This grid can't be filled as it stands: the words run out at 4 Across."
+    );
+    expect(rankedWordsMessage({ status: 'list', words: [], leftOut: 3 }, grid, 50)).toBe(
+      'Every word that fits would block the grid.'
+    );
+  });
 });
 
 describe('a click on a word whose check is done', () => {
@@ -121,5 +134,59 @@ describe('a theme set the command left out', () => {
     );
     expect(await screen.findByText('The theme set was left out: Invalid theme: x')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Checking which words would block the grid…');
+  });
+});
+
+describe('a minimum score', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  const cell = { row: 0, col: 0, direction: 'across' };
+  const answer = (words) => ({
+    success: true, refuted: false, dead_entry: null, total: words.length, next: null, left_out: 0, timed_out: false, words,
+  });
+  const show = (minScore, words) => {
+    const spy = vi.spyOn(api, 'rankWords').mockResolvedValue(answer(words));
+    render(
+      <RankedWords
+        grid={grid} gridSize={3} wordlists={['comprehensive']} selectedCell={cell} minScore={minScore} onSelectWord={vi.fn()}
+      />
+    );
+    return spy;
+  };
+
+  it('is sent to both questions, and the list says that words under it are not shown', async () => {
+    const spy = show(50, [{ word: 'CAT', score: 60, room: 3 }]);
+    expect(await screen.findByText('Words under 50 are not shown.')).toBeInTheDocument();
+    expect(spy.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(spy.mock.calls.every((c) => c[0].minScore === 50)).toBe(true);
+  });
+
+  it('the line sits under the list', async () => {
+    show(50, [{ word: 'CAT', score: 60, room: 3 }]);
+    const note = await screen.findByText('Words under 50 are not shown.');
+    const list = document.querySelector('.xw-ranked-list');
+    expect(list.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('also says that theme words are shown whatever their score, when one is under it or has none', async () => {
+    show(50, [{ word: 'FOG', score: null, room: 4, theme: true }, { word: 'CAT', score: 60, room: 3 }]);
+    expect(
+      await screen.findByText('Words under 50 are not shown. Theme words are shown whatever their score.')
+    ).toBeInTheDocument();
+  });
+
+  it('does not mention theme words when none of them is under the minimum', async () => {
+    show(50, [{ word: 'FOG', score: 70, room: 4, theme: true }, { word: 'CAT', score: 60, room: 3 }]);
+    expect(await screen.findByText('Words under 50 are not shown.')).toBeInTheDocument();
+  });
+
+  it('says nothing about it with no minimum, or with no words', async () => {
+    show(null, [{ word: 'CAT', score: 60, room: 3 }]);
+    await screen.findByRole('button', { name: /CAT/ });
+    expect(screen.queryByText(/are not shown/)).toBeNull();
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+    show(50, []);
+    await screen.findByText('Every word that fits would block the grid.');
+    expect(screen.queryByText(/are not shown/)).toBeNull();
   });
 });

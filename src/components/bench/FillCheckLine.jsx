@@ -25,21 +25,35 @@ function oneOf(labels) {
   return `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}`;
 }
 
-/** The line's text for a check as useFillCheck returns it; '' when there is nothing to say. */
-export function fillCheckMessage({ status, entry, takeBack = [] }, grid) {
-  if (status === 'clear') return NO_DEAD_END;
+/**
+ * The line's text for a check as useFillCheck returns it; '' when there is nothing to say.
+ * With a `minScore` the line says which words the check counted.
+ */
+export function fillCheckMessage({ status, entry, takeBack = [] }, grid, minScore = null) {
+  if (status === 'clear') return minScore === null ? NO_DEAD_END : `No dead end found, with words of ${minScore} or more.`;
   if (status === 'unchecked') return 'Not checked.';
   if (status !== 'dead' || !entry) return '';
-  const dead = `This grid can't be filled as it stands: the words run out at ${entryLabel(entry, grid)}.`;
+  const cannot = minScore === null ? 'as it stands' : `with words of ${minScore} or more`;
+  const dead = `This grid can't be filled ${cannot}: the words run out at ${entryLabel(entry, grid)}.`;
   if (takeBack.length === 0) return dead;
   return `${dead} Taking back ${oneOf(takeBack.map((word) => entryLabel(word, grid)))} would free it.`;
 }
 
-export default function FillCheckLine({ check, grid }) {
+export default function FillCheckLine({ check, grid, minScore = 30, atMinScore = false, onAtMinScoreChange }) {
   if (check.status === 'off') return null;
   return (
-    <p className="xw-fill-check" role="status" data-status={check.status}>
-      {fillCheckMessage(check, grid)}
-    </p>
+    <>
+      <p className="xw-fill-check" role="status" data-status={check.status}>
+        {fillCheckMessage(check, grid, atMinScore ? minScore : null)}
+      </p>
+      <label className="xw-fill-check-min">
+        <input
+          type="checkbox"
+          checked={atMinScore}
+          onChange={(e) => onAtMinScoreChange && onAtMinScoreChange(e.target.checked)}
+        />{' '}
+        Count only words of {minScore} or more
+      </label>
+    </>
   );
 }

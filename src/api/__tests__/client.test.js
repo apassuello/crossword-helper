@@ -245,6 +245,30 @@ describe('api client', () => {
     expect(checked).toEqual({ ...question, drop_blocking: true });
   });
 
+  it('checkFill sends min_score when there is a minimum, and nothing for null or undefined', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, refuted: false, entry: null }));
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'] };
+    await api.checkFill({ ...question, minScore: 50 });
+    await api.checkFill({ ...question, minScore: 0 });
+    await api.checkFill({ ...question, minScore: null });
+    await api.checkFill({ ...question, minScore: undefined });
+    const bodies = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(bodies[0]).toEqual({ ...question, min_score: 50 });
+    expect(bodies[1]).toEqual({ ...question, min_score: 0 });
+    expect(bodies[2]).toEqual(question);
+    expect(bodies[3]).toEqual(question);
+  });
+
+  it('rankWords sends min_score when there is a minimum, and nothing for null', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, words: [] }));
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'], row: 0, col: 0, direction: 'down', offset: 0 };
+    await api.rankWords({ ...question, minScore: 50 });
+    await api.rankWords({ ...question, minScore: null });
+    const [withMin, without] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(withMin).toEqual({ ...question, min_score: 50 });
+    expect(without).toEqual(question);
+  });
+
   it('rankWords sends the theme set when there is one', async () => {
     fetchMock.mockResolvedValue(res({ success: true, words: [] }));
     const theme = { entries: [{ text: 'Fog' }] };

@@ -89,6 +89,12 @@ const parseWordlists = (raw) => {
   if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) throw new TypeError('not a list of names');
   return names;
 };
+/** The remembered minimum score: a whole number from 0 to 100, and anything else counts as nothing stored. */
+const DEFAULT_MIN_SCORE = 30;
+const parseMinScore = (raw) => {
+  const figure = JSON.parse(raw);
+  return Number.isInteger(figure) && figure >= 0 && figure <= 100 ? figure : DEFAULT_MIN_SCORE;
+};
 // Value-stable key of the lists Verify and Clean send (ticks append, so equal selections have
 // equal order); a string, so effects and guards compare by value, never by array identity.
 const listsKey = (selected) => validationWordlists(selected).join('\n');
@@ -162,6 +168,12 @@ function App() {
   const [autofillWordlists, setAutofillWordlists] = usePersistentState('crossword_ticked_wordlists', DEFAULT_WORDLISTS, {
     parse: parseWordlists,
   });
+  // The Autofill slider's figure, remembered across a reload; the live checks count only words of
+  // that score or more when `checksAtMinScore` is ticked (a box beside the line under the grid, off
+  // until then). `checkMinScore` is what they are asked with: null counts every word.
+  const [minScore, setMinScore] = usePersistentState('crossword_min_score', DEFAULT_MIN_SCORE, { parse: parseMinScore });
+  const [checksAtMinScore, setChecksAtMinScore] = usePersistentState('crossword_checks_at_min_score', false);
+  const checkMinScore = checksAtMinScore ? minScore : null;
   const [currentTool, setCurrentTool] = useState('edit'); // edit, search, autofill, clues, lists, import, export
   const [showThemePanel, setShowThemePanel] = useState(false);
   // Black-square symmetry toggle, persisted (JSON boolean). usePersistentState
@@ -252,6 +264,7 @@ function App() {
     grid,
     gridSize,
     wordlists: validationWordlists(autofillWordlists),
+    minScore: checkMinScore,
     enabled: fillCheckEnabled && !editingPaused,
   });
 
@@ -1092,6 +1105,7 @@ function App() {
     grid,
     themeSet,
     wordlists: validationWordlists(autofillWordlists),
+    minScore: checkMinScore,
     docEpoch,
     selectedCell,
   });
@@ -1268,7 +1282,13 @@ function App() {
                 document.querySelector('.xw-grid-focus')?.focus();
               }}
             />
-            <FillCheckLine check={fillCheck} grid={grid} />
+            <FillCheckLine
+              check={fillCheck}
+              grid={grid}
+              minScore={minScore}
+              atMinScore={checksAtMinScore}
+              onAtMinScoreChange={setChecksAtMinScore}
+            />
             <GridHintLine />
             </>
           ) : (
@@ -1302,6 +1322,7 @@ function App() {
                 grid={grid}
                 gridSize={gridSize}
                 wordlists={validationWordlists(autofillWordlists)}
+                minScore={checkMinScore}
                 selectedCell={selectedCell}
                 themeSet={themeSet}
                 editingPaused={editingPaused}
@@ -1325,6 +1346,8 @@ function App() {
                 docId={docId}
                 wordlists={autofillWordlists}
                 onWordlistsChange={setAutofillWordlists}
+                minScore={minScore}
+                onMinScoreChange={setMinScore}
                 areaFill={areaFill}
                 area={area}
                 choosingArea={choosingArea}

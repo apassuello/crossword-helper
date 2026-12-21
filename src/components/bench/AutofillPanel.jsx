@@ -97,7 +97,8 @@ export function getThemeEntries(grid) {
 
 // `wordlists` / `onWordlistsChange` (#102) lift the word-list selection into the caller so
 // Verify and Clean can use it and it survives the panel closing. Without `wordlists` the
-// panel keeps its own selection, as before.
+// panel keeps its own selection, as before. `minScore` / `onMinScoreChange` lift the slider the
+// same way, so the live checks can count at that score and it is remembered across reloads.
 //
 // Fill an area (plan of 2026-12-18, item B): `areaFill` is `useAreaFill()`'s return value and
 // `onAcceptArea` writes the fill shown in grey into the grid. `area` is the rectangle dragged on the
@@ -110,6 +111,8 @@ export function AutofillPanel({
   docId,
   wordlists,
   onWordlistsChange,
+  minScore,
+  onMinScoreChange,
   areaFill,
   area,
   choosingArea,
@@ -118,7 +121,12 @@ export function AutofillPanel({
 }) {
   const [ownOptions, setOptions] = useState(DEFAULT_OPTIONS);
   const controlled = wordlists !== undefined;
-  const options = controlled ? { ...ownOptions, wordlists } : ownOptions;
+  const minScoreControlled = minScore !== undefined;
+  const options = {
+    ...ownOptions,
+    ...(controlled ? { wordlists } : {}),
+    ...(minScoreControlled ? { minScore } : {}),
+  };
   const optionsRef = useRef(options);
   optionsRef.current = options;
   const onChangeRef = useRef(onWordlistsChange);
@@ -167,7 +175,13 @@ export function AutofillPanel({
     };
   }, []);
 
-  const handleOptionChange = (key, value) => setOptions((prev) => ({ ...prev, [key]: value }));
+  const handleOptionChange = (key, value) => {
+    if (key === 'minScore' && minScoreControlled) {
+      if (onMinScoreChange) onMinScoreChange(value);
+      return;
+    }
+    setOptions((prev) => ({ ...prev, [key]: value }));
+  };
 
   const toggleWordlist = (id, checked) => {
     if (controlled) {

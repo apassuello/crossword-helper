@@ -63,6 +63,17 @@ describe('the ranked word list in the App', () => {
     expect(container.querySelector('.xw-grid-focus')).toBeInTheDocument();
   });
 
+  it('asks with no minimum until the box under the grid is ticked, then with the Autofill figure, and says so under the list', async () => {
+    const { user, panel } = await openSearchAt(15 + 6);
+    await within(panel).findByRole('button', { name: new RegExp(WORD) });
+    expect(rankSpy.mock.calls.every((c) => !('minScore' in c[0]))).toBe(true);
+    expect(within(panel).queryByText(/are not shown/)).toBeNull();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Count only words of 30 or more' }));
+    await within(panel).findByText('Words under 30 are not shown.');
+    expect(rankSpy.mock.calls[rankSpy.mock.calls.length - 1][0].minScore).toBe(30);
+  });
+
   it('asks with the theme set the App holds', async () => {
     const user = userEvent.setup();
     const { container } = render(<App />, { wrapper: ToastProvider });

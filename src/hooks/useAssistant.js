@@ -49,15 +49,15 @@ function withText(parts, text) {
  * The theme assistant's chat, held by App so that closing the panel loses neither the conversation
  * nor a running turn (theme-assistant spec, section 5).
  *
- * `turns` is what the screen shows: { command, message, setLength, wordlists, parts, failure, unavailable, state },
+ * `turns` is what the screen shows: { command, message, setLength, wordlists, minScore, parts, failure, unavailable, state },
  * `state` being the `state` event the turn's message came with ({ summary, read }), absent until it arrives,
- * `command` being the label of the command that sent the turn, if one did, `wordlists` the lists it was sent
- * with (the returned `wordlists` are those ticked now), a part being a text or a `tool` event,
- * and `unavailable` a refusal because the assistant cannot run. `cost` is the dollars every `usage` event of the
- * conversation has added up to, `null` before the first; it lives and ends with the conversation. What goes back to
- * the model is the conversation of the last turn that ended well, untouched (section 4.1, rule 4).
+ * `command` being the label of the command that sent the turn, if one did, `wordlists` the lists and `minScore`
+ * the minimum score (`null` for none) it was sent with (the returned ones are those in force now), a part being a text
+ * or a `tool` event, and `unavailable` a refusal because the assistant cannot run. `cost` is the dollars every `usage`
+ * event of the conversation has added up to, `null` before the first; it lives and ends with the conversation. What goes
+ * back to the model is the conversation of the last turn that ended well, untouched (section 4.1, rule 4).
  */
-export function useAssistant({ size, grid, themeSet, wordlists, docEpoch, selectedCell }) {
+export function useAssistant({ size, grid, themeSet, wordlists, minScore = null, docEpoch, selectedCell }) {
   const [turns, setTurns] = useState([]);
   const [running, setRunning] = useState(false);
   const [draft, setDraft] = useState('');
@@ -79,7 +79,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, docEpoch, select
     setDraft('');
     setTurns((all) => [
       ...all,
-      { command: command?.label, message: draft, setLength, wordlists, parts: [], failure: null, unavailable: false },
+      { command: command?.label, message: draft, setLength, wordlists, minScore, parts: [], failure: null, unavailable: false },
     ]);
     const changeLast = (change) =>
       setTurns((all) => [...all.slice(0, -1), { ...all[all.length - 1], ...change(all[all.length - 1]) }]);
@@ -99,6 +99,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, docEpoch, select
           selected: selectedLabel(grid, selectedCell),
           theme,
           wordlists,
+          ...(minScore !== null ? { min_score: minScore } : {}),
         },
         (event) => {
           if (turn.signal.aborted) return;
@@ -126,7 +127,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, docEpoch, select
     changeLast(() => ({ failure, unavailable }));
     // A command sent with nothing typed has nothing to put back.
     setDraft((typed) => (!draft.trim() ? typed : typed.trim() ? `${draft}\n${typed}` : draft));
-  }, [draft, size, grid, themeSet, wordlists, selectedCell]);
+  }, [draft, size, grid, themeSet, wordlists, minScore, selectedCell]);
 
   const send = useCallback(() => run(), [run]);
 
@@ -149,7 +150,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, docEpoch, select
     startOver();
   }, [docEpoch, startOver]);
 
-  return { turns, running, cost, draft, setDraft, send, sendCommand: run, stop, startOver, wordlists };
+  return { turns, running, cost, draft, setDraft, send, sendCommand: run, stop, startOver, wordlists, minScore };
 }
 
 export default useAssistant;

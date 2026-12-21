@@ -76,6 +76,24 @@ describe('useRankedWords', () => {
     expect(spy).toHaveBeenCalledTimes(2);
   });
 
+  it('sends the minimum score with both questions only when there is one, and asks again when it changes', async () => {
+    const spy = answering(list([word('CAT')]), list([word('CAT')]));
+    const { rerender } = start();
+    await wait(RANK_WAIT_MS);
+    expect(spy.mock.calls.some((c) => 'minScore' in c[0])).toBe(false);
+    rerender(props({ minScore: 50 }));
+    await wait(RANK_WAIT_MS);
+    expect(spy).toHaveBeenCalledTimes(4);
+    expect(spy.mock.calls.slice(2).map((c) => c[0].minScore)).toEqual([50, 50]);
+    rerender(props({ minScore: 60 }));
+    await wait(RANK_WAIT_MS);
+    expect(spy).toHaveBeenCalledTimes(6);
+    rerender(props({ minScore: null }));
+    await wait(RANK_WAIT_MS);
+    expect(spy).toHaveBeenCalledTimes(8);
+    expect('minScore' in spy.mock.calls[6][0]).toBe(false);
+  });
+
   it('sends no theme when there is no set', async () => {
     const spy = answering(list([word('CAT')]), list([word('CAT')]));
     start();
