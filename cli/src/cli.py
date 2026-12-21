@@ -3708,5 +3708,51 @@ def import_nyt(nyt_file: str, output: Optional[str], filled: bool, verify: bool,
             click.echo(f"Saved {'filled' if filled else 'empty'} grid to: {output}")
 
 
+@cli.command("review")
+@click.argument("grid_file")
+@click.option(
+    "--wordlists",
+    "-w",
+    multiple=True,
+    help="Word list file that scores the words (repeat for more; a word takes its score from the first that holds it).",
+)
+@click.option(
+    "--index-dir",
+    default=None,
+    help="Folder for the saved index of the lists, the one check-fill uses.",
+)
+def review_command(grid_file: str, wordlists: tuple, index_dir: Optional[str]):
+    """
+    Review the grid's finished entries, worst first, and the words it repeats. Changes no grid and no list.
+
+    "entries" has each finished entry of three letters or more: its "number", "direction", "row" and "col"
+    counted from 0, "word", "score" (the list's own; null when no list holds the word), "in_lists" and
+    "theme" (whether its letters are those of an entry of the file's theme set, one that is set aside not
+    counting). Entries in no list come first, then by score, lowest first, then in reading order; a theme
+    entry comes after all the others, since a theme word is often in no list on purpose. Words of any score
+    count. "open" is how many entries are not finished. "repeats" has each word in more than one entry, with
+    those entries in reading order.
+
+    One JSON object is printed: {"success": true, "open", "entries", "repeats"} with exit 0, or
+    {"success": false, "code", "error"} with exit 1, the code being INVALID_GRID, INVALID_THEME,
+    INVALID_WORDLIST or NO_WORDLIST.
+
+    \b
+    Example:
+        crossword review puzzle.json -w data/wordlists/comprehensive.txt
+    """
+    from .core.review import review
+
+    try:
+        document = read_document(grid_file)
+        grid = grid_of(document)
+        theme = theme_forms(document)
+        answer = review(grid, _fill_check_index(wordlists, index_dir), theme)
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+    click.echo(json.dumps(answer))
+
+
 if __name__ == "__main__":
     cli()
