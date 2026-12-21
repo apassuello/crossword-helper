@@ -161,3 +161,106 @@ class TestGridReport:
     def test_the_dead_end_is_at_that_score(self, files):
         found = run("grid-report", *files(rows=["G..", "D..", "..."]), "--min-score", "50")
         assert (found["refuted"], found["dead_entry"]["pattern"]) == (True, "GD?")
+
+
+MIXED = ["ABC.", "EFGH", "IJKL", "MNO#"]
+# Row 0 reads ABC? (four letters) and column 3 reads ?HL (three): they meet in the one open cell.
+MIXED_WORDS = ["ABCD;50", "ABCX;20", "DHL;20", "XHL;50"]
+
+
+class TestAnyScoreUpTo:
+    """``--any-score-up-to N``: entries of N letters or fewer count every word, whatever ``--min-score`` says."""
+
+    def test_a_grid_the_minimum_refutes_is_not_when_its_short_entry_counts_every_word(self, files):
+        grid = files(rows=["G..", "D..", "..."])
+        found = run("check-fill", *grid, "--min-score", "50", "--any-score-up-to", "3")
+        assert (found["refuted"], found["entry"]) == (False, None)
+
+    def test_with_every_entry_short_the_counts_are_those_of_no_minimum(self, files):
+        grid = files()
+        assert counts(run("check-fill", *grid, "--min-score", "50", "--any-score-up-to", "3")) == counts(
+            run("check-fill", *grid)
+        )
+
+    def test_a_cut_off_under_every_length_changes_nothing(self, files):
+        grid = files()
+        assert run("check-fill", *grid, "--min-score", "50", "--any-score-up-to", "2") == run(
+            "check-fill", *grid, "--min-score", "50"
+        )
+
+    def test_zero_is_none_and_is_the_default(self, files):
+        grid = files()
+        assert run("check-fill", *grid, "--min-score", "50", "--any-score-up-to", "0") == run(
+            "check-fill", *grid, "--min-score", "50"
+        )
+
+    def test_a_longer_entry_still_counts_only_words_of_the_minimum(self, files):
+        grid = files(rows=MIXED, words=MIXED_WORDS)
+        assert run("check-fill", *grid, "--min-score", "50")["refuted"] is True
+        found = run("check-fill", *grid, "--min-score", "50", "--any-score-up-to", "3")
+        assert found["refuted"] is False
+        # ABCX, at 20, is a four-letter word: it does not count, so XHL has no partner and goes with it.
+        assert counts(found) == [(0, 0, "across", 1), (0, 3, "down", 1)]
+
+    def test_a_cut_off_of_four_counts_the_weak_four_letter_word_too(self, files):
+        grid = files(rows=MIXED, words=MIXED_WORDS)
+        found = run("check-fill", *grid, "--min-score", "50", "--any-score-up-to", "4")
+        assert counts(found) == [(0, 0, "across", 2), (0, 3, "down", 2)]
+
+    def test_the_word_to_take_back_is_found_at_the_cut_off_too(self, files):
+        # GDX typed in row 0: with every short entry counted, nothing is refuted, so nothing is named.
+        grid = files(rows=["GDX", "...", "..."])
+        found = run("check-fill", *grid, "--take-back", "--min-score", "50", "--any-score-up-to", "3")
+        assert (found["refuted"], found["take_back"]) == (False, [])
+
+    def test_a_negative_cut_off_is_refused(self, files):
+        grid = files()
+        result = CliRunner().invoke(
+            cli, ["check-fill", grid[0], "-w", grid[1], "--index-dir", grid[2], "--any-score-up-to", "-1"]
+        )
+        assert result.exit_code != 0
+
+    def test_rank_words_lists_a_weak_short_word(self, files):
+        grid = files()
+        where = ("--row", "0", "--col", "0", "--direction", "down", "--min-score", "50")
+        assert "GDX" not in [word["word"] for word in run("rank-words", *grid, *where)["words"]]
+        found = run("rank-words", *grid, *where, "--any-score-up-to", "3")
+        assert "GDX" in [word["word"] for word in found["words"]]
+        assert found["total"] == len(run("rank-words", *grid, *where[:-2])["words"])
+
+    def test_rank_words_leaves_a_weak_word_of_a_longer_entry_out(self, files):
+        grid = files(rows=MIXED, words=MIXED_WORDS)
+        where = ("--row", "0", "--col", "0", "--direction", "across", "--min-score", "50", "--any-score-up-to", "3")
+        assert [word["word"] for word in run("rank-words", *grid, *where)["words"]] == ["ABCD"]
+
+    def test_rank_words_drop_blocking_tries_each_word_at_the_cut_off(self, files):
+        # CFZ blocks at 50 (see TestRankWords): a cut-off under every length leaves that, one at 3 lifts it.
+        grid = files(words=ADX_WEAK)
+        where = ("--row", "2", "--col", "0", "--direction", "across", "--drop-blocking", "--min-score", "50")
+        assert "CFZ" not in [word["word"] for word in run("rank-words", *grid, *where, "--any-score-up-to", "2")["words"]]
+        assert "CFZ" in [word["word"] for word in run("rank-words", *grid, *where, "--any-score-up-to", "3")["words"]]
+
+    def test_a_set_word_finishing_a_short_crossing_as_a_weak_word_is_put_first_at_the_cut_off(self, files):
+        # ABCD finishes column 3 as DHL, at 20: a word of a short entry, so room 1 at the cut-off; at 50 alone, 0.
+        words = MIXED_WORDS + ["ABCY;50", "YHL;50"]
+        grid = files(rows=MIXED, words=words, theme=["ABCD"])
+        where = ("--row", "0", "--col", "0", "--direction", "across", "--min-score", "50")
+        assert run("rank-words", *grid, *where)["words"] == [{"word": "ABCY", "score": 50, "room": 1}]
+        found = run("rank-words", *grid, *where, "--any-score-up-to", "3")
+        assert found["words"][0] == {"word": "ABCD", "score": 50, "room": 1, "theme": True}
+
+    def test_grid_report_fits_is_counted_per_entry_length(self, files):
+        grid = files(rows=MIXED, words=MIXED_WORDS)
+        found = run("grid-report", *grid, "--min-score", "50", "--any-score-up-to", "3")
+        assert entry_at(found, 0, 0, "across")["fits"] == 1
+        assert entry_at(found, 0, 3, "down")["fits"] == 2
+        found = run("grid-report", *grid, "--min-score", "50", "--any-score-up-to", "4")
+        assert entry_at(found, 0, 0, "across")["fits"] == 2
+
+    def test_grid_report_dead_end_is_at_the_cut_off(self, files):
+        found = run("grid-report", *files(rows=["G..", "D..", "..."]), "--min-score", "50", "--any-score-up-to", "3")
+        assert (found["refuted"], found["dead_entry"]) == (False, None)
+
+    def test_grid_report_in_lists_stays_at_any_score(self, files):
+        found = run("grid-report", *files(rows=["GDX", "...", "..."]), "--min-score", "50", "--any-score-up-to", "3")
+        assert entry_at(found, 0, 0, "across")["in_lists"] is True

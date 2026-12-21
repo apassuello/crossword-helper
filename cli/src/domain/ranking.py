@@ -32,7 +32,7 @@ from typing import Callable, Sequence
 import numpy as np
 
 from .letter_bitset import LetterBitsetIndex
-from .propagator import propagate
+from .propagator import MinScore, propagate
 from .slot_model import SlotModel, pattern
 
 SCORE_STEP = 10
@@ -115,7 +115,7 @@ def drop_blocking(
     words: Sequence[RankedWord],
     *,
     keep: int,
-    min_score: int = 0,
+    min_score: MinScore = 0,
     budget_seconds: float = 4.0,
     clock: Callable[[], float] = time.monotonic,
 ) -> Checked:
@@ -164,7 +164,7 @@ def placement(
     fixed: tuple[str, ...],
     slot_id: int,
     text: str,
-    min_score: int = 0,
+    min_score: MinScore = 0,
 ) -> Placement:
     """
     What writing text into slot_id leaves: one proof, on the grid with the word in.
@@ -179,7 +179,8 @@ def placement(
     which the proof does not flag. At a dead end the masks say nothing about a fill, and crossings is ().
 
     Only words of min_score or more count, for the proof and for every figure, so an entry the word finishes
-    as a word of the lists under min_score has the figure 0 too; 0, as in check-fill, is every word. The word
+    as a word of the lists under min_score has the figure 0 too; 0, as in check-fill, is every word. A function
+    of the entry's length (propagate's policy) is read at the length of each crossing entry. The word
     written in is never judged by its own score.
 
     Raises:
@@ -211,6 +212,7 @@ def placement(
             continue  # finished before the word: nothing about it changes
         mask = result.state.word_masks[other]
         if mask is None:  # the word finished it
-            mask = index.mask(pattern(model, other, after), min_score)
+            floor = min_score(model.slots[other].length) if callable(min_score) else min_score
+            mask = index.mask(pattern(model, other, after), floor)
         crossings.append((other, int(index.count(mask))))
     return Placement(dead_end=False, crossings=tuple(crossings))

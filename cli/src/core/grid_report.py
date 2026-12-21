@@ -14,6 +14,7 @@ import json
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from ..domain.letter_bitset import LetterBitsetIndex
+from ..domain.propagator import MinScore
 from ..domain.slot_model import SlotModel, fixed_from_grid, pattern
 from .conventions import ConventionHelper
 from .fill_check import FillCheckError, check
@@ -195,7 +196,7 @@ def add_squares(grid: Grid, squares: List[Cell]) -> Dict[str, Any]:
     return {"added": _listed(added), "refused": refused}
 
 
-def report(grid: Grid, index: LetterBitsetIndex, theme: Set[str], min_score: int = 0) -> Dict[str, Any]:
+def report(grid: Grid, index: LetterBitsetIndex, theme: Set[str], min_score: MinScore = 0) -> Dict[str, Any]:
     """
     The report on ``grid``, as the object the command prints. Rows and columns are counted from 0.
 
@@ -226,7 +227,8 @@ def report(grid: Grid, index: LetterBitsetIndex, theme: Set[str], min_score: int
             "pattern": letters,
         }
         if "?" in letters:
-            entry.update(fits=index.count_matches(letters, min_score=min_score), left=left.get(place))
+            floor = min_score(slot.length) if callable(min_score) else min_score
+            entry.update(fits=index.count_matches(letters, min_score=floor), left=left.get(place))
         else:
             entry.update(in_lists=index.count_matches(letters, min_score=0) > 0, theme=letters in theme)
         entries.append(entry)
