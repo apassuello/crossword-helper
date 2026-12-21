@@ -1,7 +1,7 @@
 ---
 name: black-squares
-when: The constructor asks what to do next in the grid, where black squares go, whether the pattern is sound, or why nothing fits any more.
-sources: [M1-S1, M1-S2, C-2, C-4, C-6, C-9, C-11, B-C03]
+when: The constructor asks what to do next in the grid, where black squares go, whether the pattern is sound, or why nothing fits while the pattern is not finished.
+sources: [M1-S1, M1-S2, C-2, C-4, C-11]
 ---
 # Black squares
 
@@ -35,13 +35,7 @@ sources: [M1-S1, M1-S2, C-2, C-4, C-6, C-9, C-11, B-C03]
 - A cheater is a square that shortens two entries and adds no word. Berry and Leban leave them out of the first pattern and add one only where the fill fails without it [M1-S1, C-2].
 
 ## When nothing fits
-`refuted` says so; `dead_entry` is one entry without a word. Early on it only means that the pattern is not finished. Once the pattern is done, or while filling, offer these, the least work first. That order is ours.
-1. Take back the last words placed around the dead entry [B-C03].
-2. Move a few black squares near it [C-2, C-6]. Try the move with `open` and `squares` in one call before you offer it.
-3. Add a cheater there [C-2].
-4. Let two equally long theme entries trade places [C-2, C-6].
-5. Change the ending of a theme entry, and so its length [C-6]: see `repair`.
-6. Begin the pattern again. Dodge dropped a grid after hours of work and began anew without the entry that had no partner [C-9].
+`refuted` says so; `dead_entry` is one entry without a word. While the pattern is not finished it only means that: with the theme alone in, the long rows leave the columns no word [M1-S1]. The entries whose `fits` is 0 show where a square is needed; go on by the procedure above. Once the pattern is done, see `fill-dead-end`.
 
 ## What goes wrong
 - Reading `refuted` false as a promise. Salomon: a grid that a program can fill may still not fill well [C-4].
