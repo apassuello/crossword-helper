@@ -83,6 +83,7 @@ entry, words of any score. How to use it:
 | What it shows | When |
 |---|---|
 | `Words for 23 Across` and up to 40 words, each with its score and `leaves N` (the fewest words any crossing entry would still have; nothing when every crossing entry is finished) | An entry with an empty square is selected. Clicking a word writes it into the entry |
+| `THEME` beside a word, first in the list | A word of the theme set that fits the entry, when the app finds no dead end with it written in and every crossing entry keeps a word. `leaves N` is counted with the word written in; no score when no ticked list holds the word |
 | `Checking which words would block the grid…` | The words are shown, and are being tried one by one. Those not yet tried are greyed out and cannot be clicked |
 | `N words left out: they would block the grid.` | Words were taken off the list, since no fill could follow them |
 | `Not every word below was checked.` | The trials ran out of time, or could not be run. The words can be clicked |
@@ -178,6 +179,13 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 | `Find placements` | Asks for suggestions for the entries that read `pairs`, `no partner`, `centre, fits` or `centre, does not fit`. Disabled when there are none and until the entries have been checked. The suggestions are also found when the panel opens on a grid that has entries, if at least one of them is one that `Find placements` takes |
 | `Placement Suggestions` > `✓ Apply This Placement` | Places and locks one suggestion. Each suggestion shows `Row r, Col c (direction)` (from 1), a score out of 100 and a reason; pointing at it, or reaching its button with the Tab key, shows the word and the black squares it would add on the grid, without writing them. Nothing is shown while autofill runs, nor for a moment after a change to the grid, until the suggestions have been found again |
 | `Apply All Best Placements` | Places every word's best non-conflicting suggestion and lists the words it skipped. Placing can add black squares |
+| `Theme words not on the grid` > `List where they fit` | Lists each entry of the set that no whole entry of the grid reads, except those set aside, with every open entry of its length whose letters agree with it (`47 Down`), no black square added. `Looking for places…` while it works. Disabled while the set is empty. Any change of the grid, of the set or of the ticked word lists clears the list |
+| `On the grid: N of M · S squares` | How many entries of the set a whole entry of the grid reads, out of those that can go on it, and the squares they cover |
+| A place | `No dead end found. Tightest crossing: N words.`, `Would finish 31 Down as letters that are in none of the lists.` or `Dead end: the grid can't be filled with the word here.` (listed last), and below it the words each crossing entry would still have (`46 Across 283 · 53 Across 162`), at any score. Pointing at it shows the word on the grid; `Place` writes it and marks it as a theme word, one `Undo` step. Five places a word, then `Show all N` |
+| `No open entry of the grid takes it as the grid stands.` | No place for that entry |
+| `The grid can't be filled as it stands: the words run out at 23 Across. …` | The grid is a dead end before any word is written: nearly every place is flagged for that reason |
+| `Not every place was checked.` | The trials ran out of time; a place not tried reads `Not checked.` and has no figures |
+| `Every theme word is on the grid.`, `The set has no word that can go on the grid.` | Nothing to list |
 | `×` | Closes the panel |
 
 The title, the entries and their marks are saved with the grid. While autofill runs, every control above is disabled

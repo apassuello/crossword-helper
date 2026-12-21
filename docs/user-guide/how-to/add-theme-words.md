@@ -179,6 +179,28 @@ do the locks of a marked word that crosses it. The word also stays in the set: `
 `Undo` reverses the locks, not the change to the set. Marking is off while autofill or `Apply All Best Placements`
 runs.
 
+### 9. Place the short words once the black squares are in
+
+`Find placements` places the theme before the black squares, and can add some. For the short words of the set, wait
+until the black squares are in, then click `List where they fit` at the foot of the Theme tool. For each entry of the
+set that no whole entry of the grid reads yet, the list shows every open entry of its length whose letters already in
+the grid agree with it, named as on the grid (`47 Down`). Nothing is cleared and no black square is added. The line at
+the top says how many of the set are on the grid, as `On the grid: 3 of 9 · 35 squares`.
+
+Each place gives the words each crossing entry would still have with the word written in, as
+`46 Across 283 · 53 Across 162`, and the fewest of them: `No dead end found. Tightest crossing: 162 words.` The places
+with the most room come first, five of them; `Show all 12` shows the rest. A place where the app finds that the grid
+could no longer be filled says `Dead end: the grid can't be filled with the word here.` and comes last. A place where
+the word would complete a crossing entry as letters that no ticked list holds says so: `Would finish 31 Down as
+letters that are in none of the lists.` Such places stay in the list and can be placed. `No dead end found` is not a
+promise that the grid fills.
+
+Point at a place to see the word on the grid. `Place` writes it and marks it as a theme word, and one `Undo` takes it
+back. Any change of the grid, of the set or of the ticked word lists clears the list, placing a word among them: click
+`List where they fit` again for the next word. While the app works, the line reads `Looking for places…`.
+
+The same words come first in the Search tool: see [Pick a word for an entry](pick-a-word-for-an-entry.md).
+
 ## Final Result
 
 The theme entries you chose are in the grid, marked as locked, and they are still there after an autofill.

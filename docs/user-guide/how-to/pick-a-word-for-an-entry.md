@@ -32,6 +32,11 @@ this one, the one left with the fewest words would still have 12. The order is b
 90s, then the 80s), and inside a step the words that leave the most room come first. A word that is already in
 the grid is not listed.
 
+The words of the theme set that fit the entry come first, marked `THEME`, when the app finds no dead end with the
+word written in and every crossing entry keeps a word. Their figure is counted with the word written in, and a word
+that no ticked list holds shows no score. A word of the set that fails that test keeps its place by score, or is
+not listed when no ticked list holds it; [Add theme words](add-theme-words.md), step 9, lists it with the reason.
+
 While the line reads `Checking which words would block the grid…`, the app tries the words in the grid one by
 one. Until that is done they are greyed out and cannot be clicked, about four seconds at most on an open grid. Those
 after which the grid could no longer be filled then leave the list, and the line says how many:

@@ -84,6 +84,17 @@ filled.
   - Open: the partner slot.
   - Ruled out, 2026-12-19: leaving out placements by the proof
     ([why](out-of-scope/theme-placements-left-out-by-the-fill-proof.md)).
+- [ ] The theme set's short entries placed once the black squares are in.
+  - Delivered: at the foot of the Theme panel, `List where they fit` lists each entry of the set that is not on
+    the grid with every open entry of its length whose letters agree, and the words each crossing entry would
+    still have with the word written in. A place where the app finds a dead end is flagged and listed last, and
+    one that would finish a crossing entry as letters no list holds says so; nothing is hidden. Pointing at a
+    place shows the word on the grid, and `Place` writes and marks it with no black square added. In the Search
+    panel the set's words that fit the selected entry come first, marked `theme`. The `theme fit` and
+    `rank-words` commands do the work.
+  - Open: the panel shows one figure per crossing entry, at any score, until the app has a minimum score to
+    send (the command already takes `--min-score`). A word is placed one click at a time; the area fill does not
+    try the set's words first ([why](out-of-scope/area-fill-trying-the-theme-set-first.md)).
 - [ ] Forced blocks: the blocks that the ends of theme entries force, with their partners.
   - Delivered: applying a suggested placement writes the black squares at the entry's ends and their
     mirror squares (`apply_checked_placement` in `backend/core/placement_validation.py`). Pointing at the
@@ -139,7 +150,8 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
   - Delivered: selecting an entry lists the words that fit it at the top of the Search panel, by the list's
     score in steps of ten and then by the room each word leaves its crossing entries; a click puts the word
     in. The words that would block the grid then leave the list, and a line says how many; when time runs
-    out, it says that not every word was checked. The `rank-words` command does the work
+    out, it says that not every word was checked. The theme set's words that fit come first, marked `theme`,
+    when the app finds no dead end with the word written in. The `rank-words` command does the work
     ([plan](superpowers/plans/2026-12-17-milestone-3-core.md)).
   - Open: the letters every candidate shares; what a choice would force elsewhere; at 21x21 the search for
     the words that would block can run out of time, and the list then holds words nobody checked. Words of any

@@ -107,6 +107,10 @@ square follows. Work from the middle outwards. (Some constructors start at the e
 > them, names any word that is too short. The line under the grid must end on `No dead end found.` If it names an
 > entry, put a black square in or near that entry, or move one. Aim for words of 3 to 8 letters around your theme.
 
+> **Short theme words.** This recipe has none, but if your set has some (`FOG`, `HAIL`), now is the time to place them:
+> in the Theme panel, click `List where they fit`. Each word comes with the open entries it fits and what it would leave
+> the entries that cross it; `Place` writes one. See [Add theme words](../how-to/add-theme-words.md), step 9.
+
 ## 6. Fill the grid
 
 1. Click **Autofill**. Move `Min Score` to 50, which keeps out the weaker words.

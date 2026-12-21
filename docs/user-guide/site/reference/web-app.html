@@ -236,6 +236,10 @@ entry, words of any score. How to use it:
 <td>An entry with an empty square is selected. Clicking a word writes it into the entry</td>
 </tr>
 <tr>
+<td><code>THEME</code> beside a word, first in the list</td>
+<td>A word of the theme set that fits the entry, when the app finds no dead end with it written in and every crossing entry keeps a word. <code>leaves N</code> is counted with the word written in; no score when no ticked list holds the word</td>
+</tr>
+<tr>
 <td><code>Checking which words would block the grid…</code></td>
 <td>The words are shown, and are being tried one by one. Those not yet tried are greyed out and cannot be clicked</td>
 </tr>
@@ -522,6 +526,34 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 <tr>
 <td><code>Apply All Best Placements</code></td>
 <td>Places every word's best non-conflicting suggestion and lists the words it skipped. Placing can add black squares</td>
+</tr>
+<tr>
+<td><code>Theme words not on the grid</code> &gt; <code>List where they fit</code></td>
+<td>Lists each entry of the set that no whole entry of the grid reads, except those set aside, with every open entry of its length whose letters agree with it (<code>47 Down</code>), no black square added. <code>Looking for places…</code> while it works. Disabled while the set is empty. Any change of the grid, of the set or of the ticked word lists clears the list</td>
+</tr>
+<tr>
+<td><code>On the grid: N of M · S squares</code></td>
+<td>How many entries of the set a whole entry of the grid reads, out of those that can go on it, and the squares they cover</td>
+</tr>
+<tr>
+<td>A place</td>
+<td><code>No dead end found. Tightest crossing: N words.</code>, <code>Would finish 31 Down as letters that are in none of the lists.</code> or <code>Dead end: the grid can't be filled with the word here.</code> (listed last), and below it the words each crossing entry would still have (<code>46 Across 283 · 53 Across 162</code>), at any score. Pointing at it shows the word on the grid; <code>Place</code> writes it and marks it as a theme word, one <code>Undo</code> step. Five places a word, then <code>Show all N</code></td>
+</tr>
+<tr>
+<td><code>No open entry of the grid takes it as the grid stands.</code></td>
+<td>No place for that entry</td>
+</tr>
+<tr>
+<td><code>The grid can't be filled as it stands: the words run out at 23 Across. …</code></td>
+<td>The grid is a dead end before any word is written: nearly every place is flagged for that reason</td>
+</tr>
+<tr>
+<td><code>Not every place was checked.</code></td>
+<td>The trials ran out of time; a place not tried reads <code>Not checked.</code> and has no figures</td>
+</tr>
+<tr>
+<td><code>Every theme word is on the grid.</code>, <code>The set has no word that can go on the grid.</code></td>
+<td>Nothing to list</td>
 </tr>
 <tr>
 <td><code>×</code></td>

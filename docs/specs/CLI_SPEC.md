@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.9.0**
+**Version 3.10.0**
 
 ---
 
@@ -79,6 +79,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `number` | Auto-number a grid's cells |
 | `clues check` | Validate a grid file's clues and report each clue's status |
 | `theme report` | Report on a grid file's theme set: each entry's grid form, length and status |
+| `theme fit` | List the theme set's entries that are not on the grid, each with the places it could go |
 | `theme find` | Search word lists for entries that hold a word, each labelled `exact`, `word` or `letters` |
 | `normalize` | Normalize a clue entry (spaces, punctuation) |
 | `show` | Print a grid to the terminal |
@@ -500,6 +501,54 @@ python -m cli.src.cli theme report puzzle.json
 
 ---
 
+### `theme fit`
+
+**[SPEC]**
+```bash
+crossword theme fit GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--index-dir DIR] [--json-output]
+```
+
+Lists the entries of a grid file's theme set that are not on the grid, each with the places it could go, and writes
+nothing (plan of 2026-12-20 for the theme entries still in the set once the black squares are in). The set is read as
+by `theme report`, the grid, the lists and the saved index as by `check-fill`. With or without `--json-output` it prints
+the same single JSON object.
+
+- **Which entries.** Those `theme report` gives the status `orphan`, `paired` or `centre`. One that a whole entry of
+  the grid reads, marked or not, is in `on_grid` with where it is; the others are in `entries`, in the set's order.
+  `counts` is `{"words", "of", "squares"}`: how many are on the grid, out of how many that count, and the squares they
+  cover.
+- **Places.** Every open entry of the grid of the word's length whose letters already there agree with it. No black
+  square is added or moved and nothing is cleared.
+- **Each place is tried.** The word is written in and the proof of `check-fill` run on that grid. `dead_end` is `true`
+  when the proof refutes it, `false` when it finds no dead end (no promise that the grid fills), `null` when the place
+  was not tried for want of time (about eight seconds in all; `timed_out` is then `true`). `crossings` has every crossing
+  entry that was open before the word, with `count`, the words it would still have, and `room` is the lowest `count`.
+  A crossing entry the word finishes has `finished` `true` and counts `1` when its letters are a word of the lists and
+  `0` when they are not, which the proof does not flag. These counts follow every consequence of the word, so they can
+  be lower than `rank-words`' `room`, and a word no list holds gets a true figure.
+- **Order.** Places with no dead end first, the most `room` first; then those not tried; the dead ends last.
+- **`--min-score N`.** Above 0, `dead_end`, `count` and `room` are about the words of score `N` or more, and each place
+  is tried again with words of any score: `dead_end_any` and each crossing's `count_any`. At 0 they repeat `dead_end`
+  and `count`.
+- **The grid as it stands.** `refuted` and `dead_entry` are `check-fill`'s answer before any word, at `--min-score`,
+  and `refuted_any` the same at any score: on a grid that is already a dead end nearly every place is flagged for that
+  reason.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The set was read | `0` | `{"success": true, "refuted", "refuted_any", "dead_entry", "on_grid", "counts", "entries", "timed_out"}` |
+| The grid, the set or a list is refused, or no `-w` is given | `1` | `{"success": false, "code", "error"}`, the code being `INVALID_GRID`, `INVALID_THEME`, `INVALID_WORDLIST` or `NO_WORDLIST` |
+
+An item of `entries` is `{"index", "text", "normalized", "length", "places"}`; a place is `{"row", "col", "direction",
+"dead_end", "dead_end_any", "room", "crossings"}`, and a crossing `{"row", "col", "direction", "count", "count_any",
+"finished"}`, rows and columns counted from 0.
+
+```bash
+python -m cli.src.cli theme fit puzzle.json -w data/wordlists/comprehensive.txt --min-score 50
+```
+
+---
+
 ### `theme find`
 
 **[SPEC]**
@@ -828,6 +877,11 @@ count. With or without `--json-output` it prints the same single JSON object.
   page goes on until it holds `--limit` words. `left_out` counts the words left out. The trials stop after
   about four seconds; `timed_out` is then `true` and the page is completed with words not tried. A word that
   stays is one no dead end was found for, never one that is sure to work.
+- **The theme set first.** When the file has a `theme`, its entries that `theme fit` would list and that fit the
+  entry are written in one at a time and the proof run, as by `theme fit`. Those it finds no dead end for, and
+  that leave every crossing entry a word, come first, the most `room` first, marked `"theme": true`; their `room`
+  is that trial's, and their `score` is `null` when no list holds them. The others stay where the lists put
+  them, or are not listed. The pages, `total` and `--drop-blocking` run over the one order.
 
 | Outcome | Exit | Output |
 |---|---|---|
@@ -835,9 +889,11 @@ count. With or without `--json-output` it prints the same single JSON object.
 | The grid is already a dead end | `0` | The same, with `"refuted": true`, no words, and `dead_entry` the entry `check-fill` names |
 | No entry of three letters or more runs that way through the cell | `1` | `{"success": false, "code": "INVALID_ENTRY", "error": "<message>"}` |
 | The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill`: `INVALID_GRID`, `INVALID_WORDLIST`, `NO_WORDLIST` |
+| The theme set is one `theme report` refuses | `1` | The same, with the code `INVALID_THEME` |
 
 `entry` and `dead_entry` have the form of `check-fill`'s `entry`; each item of `words` is
-`{"word", "score", "room"}`. A finished entry has no words, and its `pattern` holds no `?`.
+`{"word", "score", "room"}`, with `"theme": true` added on the set's words. A finished entry has no words, and its
+`pattern` holds no `?`.
 
 ---
 
@@ -1292,6 +1348,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.10.0** — Added `theme fit`: the theme set's entries that are not on the grid, each with the open entries it fits and,
+  for each, the proof's verdict and what every crossing entry would keep. `rank-words` puts the set's words that fit
+  first, marked `theme`. Neither writes anything.
 - **3.9.0** — `grid-report` takes `--remove`: black squares to open before those of `--add` go in, so that a move can be
   tried. With either option the answer has `removed`, `added` and `refused`.
 - **3.8.0** — Added `grid-report`: every entry of a grid with its letters and the words that fit it, the counts against
