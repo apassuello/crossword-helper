@@ -1,8 +1,9 @@
 # The look-ahead with one figure for each crossing
 
 **Proposed.** Two forms. One figure from every word list at any score, the reading closest to the owner's words "using
-ALL the available word lists" (2026-12-21). Or one figure from the ticked lists at the minimum score, like the other
-checks. Claude put both to the owner on 2026-12-21 beside a card with two figures.
+ALL the available word lists" (2026-12-21). Or one figure from the ticked lists at the minimum score, the figure the
+checks are to give once they honour the minimum score; today they count words of any score. Claude put both to the owner
+on 2026-12-21 beside a card with two figures.
 
 **Why not.** The generous figure can call a place open that is dead at the score the grid is filled with: the owner's
 own grid that day had no dead end at any score and was refuted at his minimum. The strict figure says nothing of what a
