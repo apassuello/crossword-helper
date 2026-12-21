@@ -39,6 +39,10 @@ not listed when no ticked list holds it; [Add theme words](add-theme-words.md), 
 A click writes a theme word like any other, without marking it: press `Cmd+L` on it to mark it as a theme word, or
 use `Place` in the Theme tool, which writes and marks it at once.
 
+A line that starts `The theme set was left out:` means the set could not be read: the words are ranked as if there
+were none, and the rest of the line says what is wrong with it. `Not every theme word was tried in time` means that
+some words of the set were not tried, and so are not put first.
+
 While the line reads `Checking which words would block the grid…`, the app tries the words in the grid one by
 one. Until that is done they are greyed out and cannot be clicked, about four seconds at most on an open grid. Those
 after which the grid could no longer be filled then leave the list, and the line says how many:
