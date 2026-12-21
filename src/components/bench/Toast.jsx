@@ -25,6 +25,7 @@ let nextId = 0;
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const timersRef = useRef(new Map());
+  const keysRef = useRef(new Map());
 
   // Clear every pending auto-dismiss timer on unmount — otherwise a toast
   // pushed just before unmount leaks a live setTimeout past the provider's
@@ -47,9 +48,13 @@ export function ToastProvider({ children }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // A `key` names a toast that is shown once: pushed again, it replaces the one on screen.
   const pushToast = useCallback(
-    ({ kind = 'error', message }) => {
+    ({ kind = 'error', message, key }) => {
+      const shown = key === undefined ? undefined : keysRef.current.get(key);
+      if (shown !== undefined) dismiss(shown);
       const id = nextId++;
+      if (key !== undefined) keysRef.current.set(key, id);
       setToasts((prev) => [...prev, { id, kind, message }]);
       const timer = setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
       timersRef.current.set(id, timer);
@@ -85,7 +90,7 @@ export function ToastProvider({ children }) {
 }
 
 /**
- * @returns {{pushToast: (toast: {kind?: 'error'|'info', message: string}) => void}}
+ * @returns {{pushToast: (toast: {kind?: 'error'|'info', message: string, key?: string}) => void}}
  */
 export function useToasts() {
   const ctx = useContext(ToastContext);

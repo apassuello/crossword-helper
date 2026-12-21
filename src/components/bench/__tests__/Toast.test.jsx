@@ -30,6 +30,7 @@ function Harness() {
       <button onClick={() => pushToast({ kind: 'error', message: 'X' })}>push-error-x</button>
       <button onClick={() => pushToast({ kind: 'error', message: 'first' })}>push-first</button>
       <button onClick={() => pushToast({ kind: 'info', message: 'second' })}>push-second</button>
+      <button onClick={() => pushToast({ kind: 'info', message: 'again', key: 'same' })}>push-keyed</button>
     </div>
   );
 }
@@ -43,6 +44,21 @@ function renderHarness() {
 }
 
 describe('ToastProvider / useToasts', () => {
+  it('a toast pushed again with the same key replaces the one shown, which stays its full time from the last push', () => {
+    renderHarness();
+    fireEvent.click(screen.getByText('push-keyed'));
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    fireEvent.click(screen.getByText('push-keyed'));
+    fireEvent.click(screen.getByText('push-keyed'));
+    expect(screen.getAllByText('again')).toHaveLength(1);
+    act(() => {
+      vi.advanceTimersByTime(5999);
+    });
+    expect(screen.getAllByText('again')).toHaveLength(1);
+  });
+
   it('pushToast adds a toast with the message text to the document', () => {
     renderHarness();
     fireEvent.click(screen.getByText('push-error-x'));
