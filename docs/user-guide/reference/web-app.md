@@ -83,7 +83,7 @@ entry, words of any score. How to use it:
 | What it shows | When |
 |---|---|
 | `Words for 23 Across` and up to 40 words, each with its score and `leaves N` (the fewest words any crossing entry would still have; nothing when every crossing entry is finished) | An entry with an empty square is selected. Clicking a word writes it into the entry |
-| `THEME` beside a word, first in the list | A word of the theme set that fits the entry, when the app finds no dead end with it written in and every crossing entry keeps a word. `leaves N` is counted with the word written in; no score when no ticked list holds the word |
+| `THEME` beside a word, first in the list | A word of the theme set that fits the entry, when the app finds no dead end with it written in and every crossing entry keeps a word. `leaves N` is counted with the word written in; no score when no ticked list holds the word. A click writes it without marking it |
 | `Checking which words would block the grid…` | The words are shown, and are being tried one by one. Those not yet tried are greyed out and cannot be clicked |
 | `N words left out: they would block the grid.` | Words were taken off the list, since no fill could follow them |
 | `Not every word below was checked.` | The trials ran out of time, or could not be run. The words can be clicked |
