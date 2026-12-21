@@ -7,11 +7,15 @@ starting at 0.
 
 **Why not.** B makes a fresh install, at 30 with `comprehensive`, stop counting HAPPY (10) and BELL (3) for everyone,
 without anyone choosing it, against the ruling of 2026-12-17 that the checks count words of any score. C lets the fill
-and the checks disagree, and leaves two figures to keep in step. The build he approved (Arthur, 2026-12-21, 19:36: "part
-1 approved yes", to the page whose plain yes builds option 1A) keeps one figure, Autofill's `Min Score`, and a box beside
-the line under the grid, off on a fresh install, that turns it on for the checks.
+and the checks disagree, and leaves two figures to keep in step. Arthur approved the part (2026-12-21, 19:36, in the
+coordinator's tab: "part 1 approved yes") without naming an option; the page says a plain yes builds option 1A, so 1A
+was built as the page's default, open to his override: one figure, Autofill's `Min Score`, and a box below the line
+under the grid, off on a fresh install, that turns it on for the checks. At 20:18 the same day, offered a figure of the
+checks' own again among three ways to make the minimum configurable, he chose the cut-off for short entries
+([note](checks-short-entries-by-the-fill-algorithm.md)).
 
 **What would change this.** A list whose scores everyone trusts becoming the default, or the fill and the checks needing
 different figures in practice.
 
-**Came up.** 2026-12-21 (proposed; not in the approved build).
+**Came up.** 2026-12-21 (proposed; built without it as the page's default), 2026-12-21 20:18 (the checks' own figure,
+offered again, not chosen).
