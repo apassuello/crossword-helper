@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.10.0**
+**Version 3.11.0**
 
 ---
 
@@ -809,7 +809,7 @@ python -m cli.src.cli check-fill puzzle.json -w words.txt --take-back
 
 **[SPEC]**
 ```bash
-crossword grid-report GRID_FILE -w/--wordlists PATH [...] [--add JSON] [--remove JSON] [--index-dir DIR] [--json-output]
+crossword grid-report GRID_FILE -w/--wordlists PATH [...] [--add JSON] [--remove JSON] [--state] [--index-dir DIR] [--json-output]
 ```
 
 Describes the grid as it stands and changes no grid and no list. It is what the web app's optional assistant looks at
@@ -838,18 +838,37 @@ before the report, in the report alone. A pair goes in whole or not at all, and 
 are opened before the squares of `--add` go in, so the two options together try a move. An opened square is empty. A pair
 is opened whole or not at all, and stays black when either square ends a finished entry whose letters are those of an
 entry of the theme set that is not set aside: open, it would make that entry longer. The theme set is all the command
-knows of theme words; a lock on a letter is not read. A pair that both options name, by either of its squares, is
-refused in both.
+knows of theme words; a lock on a letter is not read (`--state` reads locks for one purpose, below). A pair that both
+options name, by either of its squares, is refused in both.
 
 With either option the answer has three more keys, whichever option was given: `removed`, the squares that were opened,
 and `added`, those that turned black, both in reading order; and `refused`, the squares that stayed as they were, each
 with `why`: the squares of a pair that both options name first, then the others of `--remove`, then the others of `--add`.
+
+**`--state`.** Prints the compact state of the grid in place of the report: one object, small enough to send with every
+message of a conversation, and derived from the report, so the two cannot disagree. It has the keys of the report that
+say how the grid stands, with the same values (`success`, `size`, `rows`, `counts`, `usual_limits`, `over_limits`,
+`symmetric`, `connected`, `short`, `refuted`, `dead_entry`), not `entries`, and three of its own. With `--add` or `--remove` it
+is the state of the grid after the try, and the answer has `removed`, `added` and `refused` as above.
+
+| Key | Holds |
+|---|---|
+| `tightest` | A list of the open entries with the fewest words left, three at most, fewest first and in reading order among equals: `number`, `direction`, `row`, `col`, `length` and `left`. Empty when the grid is a dead end or has no open entry. In the report `tightest` is one object of `entries`; here it is this list |
+| `theme` | `on_grid`: a row for each finished entry whose letters are those of an entry of the theme set that is not set aside, with that entry's `text` as the set holds it, `number`, `direction`, `row`, `col`, `length` and `locked`. `off_grid`: the other entries of the set, each `text` and `length` (its letters). `aside`: the entries set aside, whether or not their letters are on the grid, each `text` and `length`. An entry of the set whose letters an earlier entry that is not set aside has is left out. All three are empty when the file has no theme |
+| `off_list` | The finished entries that are in no list and are not a theme entry (a word set aside is not one): `number`, `direction`, `row`, `col`, `length` |
+
+An entry of the set is matched to the grid by its letters, as `theme report` forms them. `locked` is true when every
+square of the entry is in the file's `locked` list, the form `fill` reads (`[[row, col], ...]`). It is the one place this
+command reads that key: no refusal of `--remove` depends on it, and the report does not read it. A `locked` list the
+grid cannot hold, a square outside the grid or one without a letter, is refused as for `fill`, with the code
+`INVALID_GRID`.
 
 | Outcome | Exit | Output |
 |---|---|---|
 | The grid was read | `0` | `{"success": true, ...}`, plus `removed`, `added` and `refused` with `--add` or `--remove` |
 | `--add` or `--remove` is not such a list, is empty, or names a square outside the grid | `1` | `{"success": false, "code": "INVALID_SQUARE", "error": "<message>"}` |
 | The theme set is one `theme report` refuses | `1` | The same, with the code `INVALID_THEME` |
+| With `--state`, the file's `locked` list names a square outside the grid or one without a letter | `1` | The same, with the code `INVALID_GRID` |
 | The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill` |
 
 ---
@@ -1353,6 +1372,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.11.0** — `grid-report` takes `--state`: the compact state of the grid, with the three open entries that have the fewest
+  words left, where each theme word stands (and whether its squares are locked), and the finished entries of no list.
 - **3.10.0** — Added `theme fit`: the theme set's entries that are not on the grid, each with the open entries it fits and,
   for each, the proof's verdict and what every crossing entry would keep. `rank-words` puts the set's words that fit
   first, marked `theme`, and ranks without a set `theme report` refuses, saying so. Neither writes anything.
