@@ -140,7 +140,7 @@ first of four choices put to him together at 19:30, which he answered with three
 |---|---|---|---|
 | 48 | The guidance for placing theme entries and for black squares lives in the chat, which can look at the grid: two notes in our own words, a button for each, and a time limit with a message for a request that goes silent. It widens the scope of Decision 2 and adds two buttons to the four of Decision 22 | "sure let's go" | A static guide beside the grid (`docs/out-of-scope/grid-guidance-as-a-static-guide.md`) |
 | 49 | Black squares the assistant has tried go into the grid with one click on `Add these squares`, mirror squares included, as one Undo step | "Sure, go with A" | Text only, the constructor clicking each square (`docs/out-of-scope/assistant-squares-as-text-only.md`) |
-| 50 | The assistant can try opening black squares that are in the grid, alone or with new ones (a move), and the view shows beside the button what the check found in the try, from the tool's result. The one button makes the tried move: that part is the coordinator's reading of the owner's word, put to him on 2026-12-21 and not yet answered in his own words | "sure", 2026-12-21 12:18, to "Should `worker-session-1` start building part 2 now, so the assistant can try opening and moving squares and the app shows its verdict beside the button?" (as the coordinator session reports it) | A try that only adds, the model's sentence being all the constructor has for a move. A button that only adds while the move is said in words is not recorded as ruled out: see the note in the matter |
+| 50 | The assistant can try opening black squares that are in the grid, alone or with new ones (a move), and the view shows beside the button what the check found in the try, from the tool's result. The one button makes the tried move, opening squares included | "sure", 2026-12-21 12:18, to "Should `worker-session-1` start building part 2 now, so the assistant can try opening and moving squares and the app shows its verdict beside the button?"; then "Default to all", 2026-12-21 13:46, to nine questions that each showed one option as recommended, the first being "May the assistant's button open black squares, not only add them?" with "a: always your click, and the button does exactly what was tried, opening squares and later placing words included" (both as the coordinator session reports them) | A try that only adds, the model's sentence being all the constructor has for a move. A button that only adds while a move is said in words (`docs/out-of-scope/assistant-button-that-only-adds.md`). The assistant changing the grid itself while it answers (`docs/out-of-scope/assistant-changing-the-grid-itself.md`) |
 
 **[NOTE]**
 
@@ -786,8 +786,8 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 ## 8. Changelog
 
 - 2026-12-21, Claude: 0.1.16, Decision 50. `grid_report` takes `open`; the view's button makes a tried move and shows
-  the check's verdict on the try (sections 4.1, 4.6 and 5). Whether the button may open squares rests on the
-  coordinator's reading of the owner's "sure" until he says it himself.
+  the check's verdict on the try (sections 4.1, 4.6 and 5). That the button may open squares rested on the
+  coordinator's reading of the owner's "sure" until 13:46, when he took the recommended option of the question put to him.
 - 2026-12-13, Claude: 0.1.0, first text, from the design draft of the same day and the owner's rulings.
 - 2026-12-13, Claude: 0.1.1, after one review. A turn is remembered only when it ends normally; `theme find`
   has its own reader rules and fuller fixtures; refusals, the stream's end, the width's range and the
