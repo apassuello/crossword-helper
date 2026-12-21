@@ -22,7 +22,7 @@ PRICE_INPUT = 4.0
 PRICE_OUTPUT = 20.0
 PRICE_CACHE_WRITE = 5.0
 PRICE_CACHE_READ = 0.20
-EFFORT = "medium"
+EFFORT = "high"
 MAX_TOKENS = 16000
 MAX_TOOL_ROUNDS = 12
 
@@ -30,7 +30,7 @@ KEEP_ALIVE_SECONDS = 2
 
 # How long a request may go without a byte. The SDK's own limit on a silent stream is 300. After a look-up the API
 # sends nothing until the whole reply is written, at 100 to 115 tokens a second, so this also bounds such a reply.
-SILENCE_SECONDS = 60
+SILENCE_SECONDS = 120
 
 # The stop reasons that end a turn, by section 4.4's word for each; the rest are failures.
 STOPS = {"refusal": "declined", "max_tokens": "cut"}
