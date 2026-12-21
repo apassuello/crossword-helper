@@ -1649,11 +1649,14 @@ paths:
       description: |
         Sends the conversation, the new message, the grid size and the theme set
         to Anthropic and streams the reply (theme-assistant spec, sections 4.3
-        and 4.4). The grid is sent only when the model asks to look at it. Each turn is billed to the server's `ANTHROPIC_API_KEY`.
+        and 4.4). The grid's state, from `crossword grid-report --state`, goes
+        with every message, and the whole grid whenever the model looks at it
+        with a tool. Each turn is billed to the server's `ANTHROPIC_API_KEY`.
 
         The answer is a stream of unnamed `data: <json>` lines, with a comment
-        line every 2 seconds while there is nothing to send. `done` or `error`
-        is the last event; a stream that ends with neither was cut off. Ending
+        line every 2 seconds while there is nothing to send. `state` is the
+        first event, and a `usage` follows each finished request to Anthropic.
+        `done` or `error` is the last event; a stream that ends with neither was cut off. Ending
         the request stops the turn. The server keeps no conversation: send back
         the `conversation` of the last `done`, unchanged.
       operationId: assistantTurn
@@ -3053,6 +3056,23 @@ components:
           default: [comprehensive]
           items:
             type: string
+        locked:
+          type: array
+          description: |
+            The marked squares, `[row, col]` pairs counted from 0, as the grid
+            file's `locked` list. The state says whether each theme word is
+            marked; a mark on a square without a letter is ignored. Absent is none
+          default: []
+          items:
+            type: array
+            items:
+              type: integer
+            minItems: 2
+            maxItems: 2
+        selected:
+          type: string
+          pattern: '^[1-9][0-9]* (Across|Down)$'
+          description: The entry selected in the grid, as the app labels it; absent when none
 
     AssistantEvent:
       type: object
@@ -3060,7 +3080,7 @@ components:
       properties:
         type:
           type: string
-          enum: [text, tool, done, error]
+          enum: [state, text, tool, usage, done, error]
         text:
           type: string
           description: For `text`, the next piece of the reply
@@ -3070,7 +3090,27 @@ components:
           description: For `tool`, the tool that ran
         summary:
           type: string
-          description: For `tool`, one line on what ran, or why it was refused
+          description: |
+            For `tool`, one line on what ran, or why it was refused. For
+            `state`, the line on the grid that was sent with the message
+        read:
+          type: boolean
+          description: For `state`, false when the grid could not be read; `summary` then says why
+        input:
+          type: integer
+          description: For `usage`, the tokens sent that were not read from the cache
+        output:
+          type: integer
+          description: For `usage`, the tokens of the reply
+        cache_write:
+          type: integer
+          description: For `usage`, the tokens written to the cache
+        cache_read:
+          type: integer
+          description: For `usage`, the tokens read from the cache
+        cost:
+          type: number
+          description: For `usage`, the request's cost in dollars at the prices beside the model in `backend/assistant/loop.py`
         result:
           type: object
           description: |
