@@ -35,6 +35,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
 import { slotAt } from './useGridGeometry';
+import { themeForCommands } from '../lib/gridEdits';
 
 export const RANK_WAIT_MS = 250;
 const MIN_ENTRY = 3;
@@ -61,7 +62,8 @@ function questionOf(grid, gridSize, wordlists, selectedCell, themeSet) {
  *   more: (() => void)|null}}
  *   `more` asks for the next page; null when there is none, or it cannot be asked for yet.
  */
-export function useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet = null, paused = false }) {
+export function useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet: wholeSet = null, paused = false }) {
+  const themeSet = themeForCommands(wholeSet);
   const [answer, setAnswer] = useState(null); // { sig, status, pages, checking, deadEntry, message }
   const tokenRef = useRef(0);
 

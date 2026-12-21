@@ -65,6 +65,17 @@ describe('useRankedWords', () => {
     expect(spy).toHaveBeenCalledTimes(4);
   });
 
+  it('a change of the title alone asks nothing again, and the title is not sent', async () => {
+    const spy = answering(list([word('CAT')]), list([word('CAT')]));
+    const entries = [{ text: 'Fog' }];
+    const { rerender } = start({ themeSet: { title: 'Weather', entries } });
+    await wait(RANK_WAIT_MS);
+    expect(spy.mock.calls.map((c) => c[0].theme)).toEqual([{ entries }, { entries }]);
+    rerender(props({ themeSet: { title: 'Weathers', entries } }));
+    await wait(RANK_WAIT_MS);
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
   it('sends no theme when there is no set', async () => {
     const spy = answering(list([word('CAT')]), list([word('CAT')]));
     start();

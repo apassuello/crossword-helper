@@ -3,13 +3,14 @@
 // the fill", as settled on 2026-12-21: a place the fill proof refutes stays in the list, said to be a
 // dead end and listed last, and every crossing entry shows the words it would still have.
 //
-// The list is asked for by a button. Any change of the grid, of the set or of the ticked lists drops
-// it and the button brings it back (ruling D of 2026-12-14, docs/out-of-scope/
+// The list is asked for by a button. Any change of the grid, of the set's entries or of the ticked lists
+// drops it (the title is not sent, as the command does not read it) and the button brings it back (ruling D of 2026-12-14, docs/out-of-scope/
 // theme-suggestions-fetched-while-typing.md): placing a word is such a change.
 import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
+import { themeForCommands } from '../lib/gridEdits';
 import { entryLabel } from './bench/FillCheckLine';
 
 const SHOWN_AT_FIRST = 5;
@@ -60,7 +61,7 @@ export default function ThemeFitList({
   disabled = false,
 }) {
   const entries = (themeSet && themeSet.entries) || [];
-  const question = grid ? { grid: toCliStrings(grid), size: gridSize, theme: themeSet, wordlists } : null;
+  const question = grid ? { grid: toCliStrings(grid), size: gridSize, theme: themeForCommands(themeSet), wordlists } : null;
   const key = JSON.stringify(question);
   const keyRef = useRef(key);
   keyRef.current = key;

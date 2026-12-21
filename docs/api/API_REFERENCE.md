@@ -251,7 +251,7 @@ bodies are defined by `openapi.yaml`'s `/theme/find` entry.
 `crossword theme fit` over the named lists: each entry of the set that is not on the grid, with every open entry of
 its length whose letters agree, the proof's verdict on the grid with the word written in, and what each crossing entry
 would keep. The CLI judges the grid and the set; nothing is written. The editor asks when `List where they fit` is
-clicked, and a change of the grid, the set or the lists drops the answer. The reply status codes and bodies are
+clicked, and a change of the grid, the set's entries or the lists drops the answer. The reply status codes and bodies are
 defined by `openapi.yaml`'s `/theme/fit` entry.
 
 ---

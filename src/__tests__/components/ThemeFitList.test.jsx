@@ -1,6 +1,6 @@
 /**
  * ThemeFitList: the theme words that are not on the grid, each with the places it could go
- * (`POST /api/theme/fit`). A button asks; any change of the grid, the set or the ticked lists drops
+ * (`POST /api/theme/fit`). A button asks; any change of the grid, the set's entries or the ticked lists drops
  * the list, and the button brings it back.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -195,6 +195,14 @@ describe('what drops the list', () => {
     expect(document.querySelector('.theme-fit-counts')).not.toBeNull();
     view.rerender(list({ wordlists: ['one'] }));
     expect(document.querySelector('.theme-fit-counts')).toBeNull();
+  });
+
+  it('a change of the title alone keeps the list: the command does not read it, and it is not sent', async () => {
+    const titled = { title: 'Weather', ...THEME };
+    const view = await shown(ANSWER, { themeSet: titled });
+    expect('title' in api.themeFit.mock.calls[0][0].theme).toBe(false);
+    view.rerender(list({ themeSet: { ...titled, title: 'Weathers' } }));
+    expect(document.querySelector('.theme-fit-counts')).not.toBeNull();
   });
 
   it('an answer that arrives after the grid changed is not shown', async () => {

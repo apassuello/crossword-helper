@@ -226,6 +226,13 @@ export function setThemeTitle(themeSet, title) {
   return nextThemeSet(themeSet, cleanedEntries(themeSet), String(title));
 }
 
+/** The set as `theme fit` and `rank-words` read it: no title, so a title change asks nothing again (as Decision 25). */
+export function themeForCommands(themeSet) {
+  if (!themeSet) return null;
+  const { title: _title, ...read } = themeSet;
+  return read;
+}
+
 /** Flip black on (row, col) and, with symmetry, on its 180-degree partner. */
 export function writeToggleBlack(grid, row, col, symmetryEnabled) {
   const size = grid.length;
