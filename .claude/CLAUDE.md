@@ -24,6 +24,11 @@ python -m cli.src.cli --help   # lists the CLI commands; --help per command is a
 python -c "import cli.src.cli as m; print(m.__file__)"   # which checkout a test run imports (`cli` is a namespace package: `cli.__file__` is None)
 ```
 
+Run Python tests with the main folder's `venv/bin/python -m pytest`, from the root of the checkout under
+test (a worktree's tests then import the worktree). Another Python passes for the wrong reason: an older
+Anthropic SDK makes `test_assistant_turn.py` skip at import with rc 0, and another Click's `CliRunner`
+mixes stderr into stdout differently from the pinned one.
+
 ---
 
 ## Architecture

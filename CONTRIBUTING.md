@@ -294,8 +294,8 @@ Prefer not needing this at all: write the test first and watch it fail, which ob
 property for free at the moment it is cheapest. This recipe is the remedy for a skipped RED, not a
 substitute for one.
 
-**[SPEC] Four shapes of a test that cannot fail, all found by mutation runs, none by reading.**
-Each was met during the novice-readiness phases (2026-10-23 to 10-25); the remedy for every one is a
+**[SPEC] Shapes of a test that cannot fail.**
+The first four were met during the novice-readiness phases (2026-10-23 to 10-25), all by mutation runs and none by reading; the remedy for every one is a
 mutation proof at the target assertion, per the block above.
 - *The fixture exits early.* A RED-first test that passes before the fix usually means the fixture
   never reaches the code under test. Five cases in Phase 2. Use a fixture that discriminates.
@@ -305,6 +305,15 @@ mutation proof at the target assertion, per the block above.
   npm prints nothing, so the test checked a behaviour that does not exist.
 - *The gate exits 0 before scanning.* `check-guards.sh` in staged mode with nothing staged (see §2).
   A silent gate pass needs a planted-violation control.
+- *The absence passes with nothing built.* A test that something is no longer shown is green on a
+  component that never showed it. Assert that it was showing first (2026-12-20,
+  `ThemeWordsPanel.preview.test.jsx`).
+
+Two timing traps. Testing Library's `findBy*` already is `waitFor`, with a one-second
+`asyncUtilTimeout`: swapping one for the other changes nothing. Raise the bound on that path's waits,
+kept well under vitest's `testTimeout` so a mutant still fails at its own line, and prove it by
+delaying the mock past the old bound. And a wall-clock bound in a unit test must hold under coverage:
+CI runs the suites with `--cov`, several times slower than a local run.
 
 A related trap: under a strict boolean-return contract, every bare `vi.fn()` host returns
 `undefined`, which the code reads as "dropped", so tests unrelated to the return value pass
@@ -375,7 +384,13 @@ thing under test.
   new page must also be added to `NAV` in that script. Screenshots in `docs/user-guide/images/` come from
   `scripts/capture_guide_screenshots.py` (needs `pip install playwright` and Google Chrome; its docstring
   lists the steps); re-run it after a UI change and commit the images that changed. The `diagram-*.svg`
-  files there are hand-drawn: edit them directly.
+  files there are hand-drawn: edit them directly. What the builder does not do: a fenced block inside a
+  bullet list comes out as one inline line (use a short section instead); a nested list needs four
+  spaces of indent, or its items print as dashes; it stops on a `NAV` row with no file
+  (`check_nav_complete`), so of two branches that each add a page, the second to merge rebases and
+  rebuilds. The capture script waits for on-screen text, so rewording a line it waits for means
+  changing the script too. Take guide pictures from a worktree's app, never the main folder's: the
+  main folder holds the owner's private word lists, and their names once reached two public pictures.
 - **A commit sha cited in a doc is a pointer, and history rewrites break it.** Stripping trailers
   from this branch rewrote every sha on it, orphaning citations in three plan docs and in this file.
   Distinguish this from the rule above: a *dated claim* is archival and must not be corrected, but a
