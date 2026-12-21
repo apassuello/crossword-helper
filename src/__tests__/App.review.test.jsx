@@ -1,5 +1,5 @@
 /**
- * The review list in the real App (fill design, package 4, section 6.3): the `Review` tool in the rail
+ * The review list in the real App (docs/specs/CLI_SPEC.md, `review`): the `Review` tool in the rail
  * opens it, it asks about the grid with the ticked lists, and a click on an entry selects that entry
  * on the grid and gives the grid the keyboard. Real App, real hook, real timers; only the API client
  * is spied.

@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.11.0**
+**Version 3.13.0**
 
 ---
 
@@ -90,6 +90,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `grid-report` | Describe the grid entry by entry, and what squares blacked or opened in it would make of it |
 | `rank-words` | List the words that fit one entry, best first; leave out those that would block the grid |
 | `fill-area` | Fill one area of the grid a few ways, to choose from; write nothing |
+| `review` | List a grid's finished entries, worst first, and the words it repeats; write nothing |
 | `build-cache` | Pre-build a binary wordlist cache (`.pkl`) |
 | `pause` | Request a running `fill --task-id` to pause |
 | `resume` | Continue a paused fill from saved state |
@@ -972,6 +973,49 @@ counts the fills run.
 
 ---
 
+### `review`
+
+**[SPEC]**
+```bash
+crossword review GRID_FILE -w/--wordlists PATH [...] [--index-dir DIR] [--json-output]
+```
+
+The last look over a grid: its finished entries, the weakest first, and the words it uses twice. It writes nothing and
+works on a grid that is not full, listing what is finished and counting what is open. The grid, the lists and the saved
+index are read as by `check-fill`, the theme set as by `grid-report`. With or without `--json-output` it prints the same
+single JSON object.
+
+- **Which entries.** Every finished entry of three letters or more, with `number`, `direction`, `row` and `col` counted
+  from 0, and `word`. `open` is how many entries are not finished.
+- **Score.** The list's own, whatever minimum score a fill used: words of any score count. With several `-w`, a word
+  takes its score from the first list that holds it. `score` is `null` and `in_lists` `false` when no list holds it.
+- **Theme.** `theme` is `true` when the entry's letters are those of an entry of the file's theme set that is not set
+  aside. A set with only a title, or none, marks nothing.
+- **Order.** Entries in no list first, then by score, lowest first, then in reading order (row, column, Across before
+  Down); a theme entry comes after all the others, in the same order among themselves, since a theme word is often in
+  no list on purpose. This rule is Claude's default for the review (2026-12-21), told to the owner and not ruled by him.
+- **`repeats`.** Each word that is in more than one entry, with those entries in reading order, the words in the reading
+  order of their first entry. It is the detector the repair solver clears repeats with (`repeated_words`,
+  `cli/src/fill/repeats.py`).
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The grid was read | `0` | `{"success": true, "open", "entries", "repeats"}` |
+| The grid, the set or a list is refused, or no `-w` is given | `1` | `{"success": false, "code", "error"}`, the code being `INVALID_GRID`, `INVALID_THEME`, `INVALID_WORDLIST` or `NO_WORDLIST` |
+
+An item of `entries` is `{"number", "direction", "row", "col", "word", "score", "in_lists", "theme"}`; an item of
+`repeats` is `{"word", "entries"}`, each entry `{"number", "direction", "row", "col"}`.
+
+The web app shows it as the `Review` tool of the rail (the owner, 2026-12-21: "D2 - A", a `Review` tool in the rail, over
+a list inside the Grid panel and one that opens from `Verify words`). The list is asked for when the tool opens and by
+`Review again`, never by an edit: an edit greys it until it is asked again.
+
+```bash
+python -m cli.src.cli review puzzle.json -w data/wordlists/comprehensive.txt
+```
+
+---
+
 ### `build-cache`
 
 **[SPEC]**
@@ -1374,6 +1418,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.13.0** — Added `review`: a grid's finished entries, those in no list first and then by score, lowest first,
+  theme entries last, and the words it repeats. It writes nothing.
 - **3.11.0** — `grid-report` takes `--state`: the compact state of the grid, with the three open entries that have the fewest
   words left, where each theme word stands (and whether its squares are locked), the finished entries of no list, and
   the usual maximums of the size as numbers.

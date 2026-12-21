@@ -1177,7 +1177,7 @@ class CLIAdapter:
         """
         The grid's finished entries, worst first, and the words it repeats, via ``crossword review``.
 
-        Fill design, package 4, section 6.3. ``document`` (``size``, ``grid`` and, when the grid has a theme
+        ``docs/specs/CLI_SPEC.md``, ``review``. ``document`` (``size``, ``grid`` and, when the grid has a theme
         set, ``theme``) is written to a temp file as given. Exit 0 and exit 1 both carry one JSON object, so
         both are returned parsed; the timeout and the exits are as in ``check_fill``, whose saved index
         this reads.

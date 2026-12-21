@@ -1,5 +1,5 @@
 """
-CLIAdapter.review (fill design, package 4, section 6.3: ``crossword review``).
+CLIAdapter.review (``docs/specs/CLI_SPEC.md``, ``review``).
 
 ``_run_command`` is patched, so these pin the argv the adapter builds, the grid file it writes and how it
 reads each exit. The argv is fed to the real click parser in backend/tests/integration/test_review_e2e.py.
