@@ -722,7 +722,7 @@ function App() {
     // neither the cell nor its partner changes.
     if (!canToggleBlack(grid, row, col, symmetryEnabled)) {
       const ends = [[row, col], ...(symmetryEnabled ? [mirrorOf(row, col, grid.length)] : [])];
-      if (opensMarkedThemeWordEnd(grid, ends)) {
+      if (grid[row][col].isBlack && opensMarkedThemeWordEnd(grid, ends)) {
         pushToast({
           kind: 'info',
           key: 'theme-word-end',
