@@ -19,7 +19,7 @@ from .conventions import ConventionHelper
 from .fill_check import FillCheckError, check
 from .grid import Grid
 from .numbering import GridNumbering
-from .profile import limits_summary
+from .profile import limits_for, limits_summary
 from .stranding import MIN_ENTRY_LENGTH
 from .theme_report import INVALID_THEME_CODE, ThemeReportError, check_document
 from .validator import GridValidator
@@ -276,6 +276,18 @@ SHARED_KEYS = (
 )
 
 
+def usual_maximums(size: int) -> Optional[Dict[str, Optional[int]]]:
+    """The maximums ``usual_limits`` names for ``size``, under the keys of ``counts``; ``None`` for a size with none."""
+    limits = limits_for(size)
+    if limits is None:
+        return None
+    return {
+        "words": limits.word_ceiling,
+        "black_squares": limits.black_limit,
+        "three_letter_words": limits.three_letter_words,
+    }
+
+
 def locked_cells(document: Dict[str, Any]) -> Set[Cell]:
     """
     The squares the document's ``"locked"`` key names, none when it has none, as ``Grid.from_dict`` reads them.
@@ -299,6 +311,9 @@ def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
     The compact state of a grid: ``found``, the ``report`` on it, boiled down, with ``document``'s theme set and locks.
 
     It has the keys of the report that say how the grid stands, with the same values: those of ``SHARED_KEYS``. Its own keys:
+
+    - ``limits``: the maximums of ``usual_limits`` as numbers, under the keys of ``counts`` (``usual_maximums``), a
+      limit the size does not have being ``None``; ``None`` for a size with no set.
 
     - ``tightest``: the open entries with the fewest words left, at most ``TIGHTEST_COUNT``, fewest first and
       in reading order among equals (the order of ``tightest_of`` in ``fill_check``); empty when the grid is
@@ -358,6 +373,7 @@ def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
 
     return {
         **{key: found[key] for key in SHARED_KEYS},
+        "limits": usual_maximums(found["size"]),
         "tightest": [{**place(entry), "left": entry["left"]} for entry in tightest],
         "theme": {"on_grid": on_grid, "off_grid": off_grid, "aside": aside},
         "off_list": [place(entry) for entry in finished if not entry["in_lists"] and not entry["theme"]],
