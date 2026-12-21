@@ -14,6 +14,7 @@ from werkzeug.serving import make_server
 
 from backend.app import create_app
 from backend.assistant import loop
+from backend.assistant.state import GridState
 from backend.assistant.tools import NOTES
 from backend.tests.assistant_stand_in import HOLD, StandIn, reply
 
@@ -28,6 +29,19 @@ COMMAND_IDS = ["expand", "repair", "check", "prune", "placing-theme", "black-squ
 KEY = "sk-test-81d0-not-a-real-key"
 
 REAL_OPEN_CLIENT = loop.open_client
+REAL_READ_STATE = loop.read_state
+STATE = GridState("The grid as it stands with this message (stand-in).", "black squares 0 · words 30", True)
+# Every answer's stream opens with the line under the constructor's message.
+STATE_EVENT = {"type": "state", "summary": STATE.summary, "read": True}
+STATE_CHUNK = f"data: {json.dumps(STATE_EVENT)}\n\n".encode()
+
+
+@pytest.fixture(autouse=True)
+def states(monkeypatch):
+    """The arguments each turn asked the state with; the state is ``STATE``, so no test runs the CLI unless it says so."""
+    asked = []
+    monkeypatch.setattr("backend.assistant.loop.read_state", lambda *given: asked.append(given) or STATE)
+    return asked
 
 
 @pytest.fixture
@@ -76,6 +90,7 @@ def test_the_reply_comes_in_pieces_and_ends_with_the_conversation(client, model)
     events = _events(client.post(URL, json=BODY))
 
     assert events[:-1] == [
+        STATE_EVENT,
         {"type": "text", "text": "Moon "},
         {"type": "text", "text": "River "},
         {"type": "text", "text": "does."},
@@ -113,17 +128,63 @@ def test_what_the_model_is_sent(client, model):
     assert sent["cache_control"] == {"type": "ephemeral"}
     assert "Markdown" in sent["system"]
     (asked,) = sent["messages"]
-    message, data = asked["content"]
+    message, data, state = asked["content"]
     assert message["text"] == "What pairs with this?"
     assert json.loads(data["text"][data["text"].index("{") :]) == {"size": 15, "theme": THEME}
+    assert state == {"type": "text", "text": STATE.text}
+
+
+def test_the_state_is_asked_once_with_the_turns_grid_marks_and_selection(client, model, states):
+    model(lambda body: reply("Hi"))
+    _events(client.post(URL, json={**BODY, "wordlists": ["comprehensive"], "locked": [[14, 0]], "selected": "16 Across"}))
+    ((size, theme, lists, grid, fill_lists, locked, selected),) = states
+    assert (size, theme, grid, locked, selected) == (15, THEME, GRID, [[14, 0]], "16 Across")
+    assert list(lists.values())[0] == "comprehensive"
+    assert fill_lists == [path for path, name in lists.items() if name == "comprehensive"]
+
+
+def test_no_marks_and_no_selection_are_asked_as_none(client, model, states):
+    model(lambda body: reply("Hi"))
+    _events(client.post(URL, json=BODY))
+    ((*_, locked, selected),) = states
+    assert (locked, selected) == ([], None)
+
+
+def test_a_state_that_could_not_be_read_is_said_and_the_turn_goes_on(client, model, monkeypatch):
+    unread = GridState("The grid could not be read: no.", "The grid could not be read: no.", False)
+    monkeypatch.setattr("backend.assistant.loop.read_state", lambda *given: unread)
+    stand_in = model(lambda body: reply("Hi"))
+    events = _events(client.post(URL, json=BODY))
+    assert events[0] == {"type": "state", "summary": unread.summary, "read": False}
+    assert events[-1]["type"] == "done"
+    (sent,) = stand_in.requests
+    assert sent["messages"][0]["content"][-1]["text"] == unread.text
+
+
+def test_the_state_comes_from_the_real_command(client, model, monkeypatch):
+    """The one turn test that runs ``grid-report --state`` itself (CLAUDE.md, seam tests)."""
+    monkeypatch.setattr("backend.assistant.loop.read_state", REAL_READ_STATE)
+    stand_in = model(lambda body: reply("Hi"))
+    events = _events(client.post(URL, json={**BODY, "wordlists": ["core/crosswordese"], "selected": "16 Across"}))
+
+    state = events[0]
+    assert (state["type"], state["read"]) == ("state", True)
+    assert state["summary"].startswith("0 of 1 theme words on the grid · black squares 0 of 38 · words 30 of 78")
+    assert state["summary"].endswith("· selected 16 Across")
+    (sent,) = stand_in.requests
+    text = sent["messages"][0]["content"][-1]["text"]
+    assert text.startswith("The grid as it stands with this message.")
+    assert "ZYXWVUTSRQPONML" in text
+    assert "Word lists ticked: 1 (core/crosswordese)." in text
 
 
 def _asked(stand_in):
     """The texts of the one message a turn sent, the size and set left off its end."""
     (sent,) = stand_in.requests
     (asked,) = sent["messages"]
-    *texts, data = [block["text"] for block in asked["content"]]
+    *texts, data, state = [block["text"] for block in asked["content"]]
     assert json.loads(data[data.index("{") :]) == {"size": 15, "theme": THEME}
+    assert state == STATE.text
     return texts
 
 
@@ -187,6 +248,7 @@ def test_a_piece_is_passed_on_while_the_model_still_writes(client, model):
     model(lambda body: steps)
     chunks = client.post(URL, json=BODY).iter_encoded()
 
+    assert next(chunks) == STATE_CHUNK
     assert next(chunks) == b'data: {"type": "text", "text": "first"}\n\n'
     go_on.set()
     assert b'"second"' in next(chunks)
@@ -198,14 +260,16 @@ def test_a_waiting_turn_writes_a_comment_every_two_seconds(client, model, monkey
     model(lambda body: reply()[:1] + [HOLD])
     resp = client.post(URL, json=BODY)
     chunks = resp.iter_encoded()
-    assert [next(chunks), next(chunks)] == [b": heartbeat\n\n"] * 2
+    assert [next(chunks), next(chunks), next(chunks)] == [STATE_CHUNK] + [b": heartbeat\n\n"] * 2
     resp.close()
 
 
 def test_stop_ends_the_models_stream_while_it_is_silent(client, model):
     stand_in = model(lambda body: reply("first")[:6] + [HOLD])
     resp = client.post(URL, json=BODY)
-    assert b'"first"' in next(resp.iter_encoded())
+    chunks = resp.iter_encoded()
+    assert next(chunks) == STATE_CHUNK
+    assert b'"first"' in next(chunks)
     assert len(_turn_threads()) == 1
     resp.close()
 
@@ -253,6 +317,7 @@ def test_a_tool_is_run_and_its_result_goes_to_the_view_and_to_the_model(client, 
 
     result = {"success": True, "entries": []}
     assert events[:-1] == [
+        STATE_EVENT,
         {"type": "text", "text": "Let me check."},
         {"type": "tool", "name": "theme_report", "summary": "Checked Moon Rocks", "result": result, "failed": False},
         {"type": "text", "text": "They pair."},
@@ -327,22 +392,20 @@ def test_the_tools_read_the_turns_set_and_lists(client, model, monkeypatch):
     assert fill_lists == [path for path, name in lists.items() if name == "comprehensive"]
 
 
-def test_the_grid_reaches_the_model_only_when_a_tool_reads_it(client, model, monkeypatch):
-    """The view says so: "the grid when the assistant looks at it"."""
+def test_each_message_carries_the_state_of_its_own_grid_and_no_clue_reaches_the_model(client, model, monkeypatch):
+    """The state stays in the conversation as sent: older than the grid only across turns (plan, Rules)."""
+    states = iter([GridState("State at the first message.", "", True), GridState("State at the second message.", "", True)])
+    monkeypatch.setattr("backend.assistant.loop.read_state", lambda *given: next(states))
+    stand_in = model(lambda body: reply("Hi"))
+    first = _events(client.post(URL, json={**BODY, "clues": {"1,A": {"text": "A clue of mine", "answer": "X"}}}))
+    _events(client.post(URL, json={**BODY, "message": "And now?", "conversation": first[-1]["conversation"]}))
 
-    class Adapter:
-        def grid_report(self, document, wordlist_paths, squares=None, remove=None):
-            return {"success": True, "rows": ["".join(row) for row in document["grid"]], "entries": []}
-
-    monkeypatch.setattr("backend.assistant.tools.get_adapter", Adapter)
-    replies = [reply("Hi."), reply(tools=[("grid_report", {"squares": [], "open": []})]), reply("I see it.")]
-    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
-    _events(client.post(URL, json={**BODY, "clues": {"1,A": {"text": "A clue of mine", "answer": "X"}}}))
-    _events(client.post(URL, json=BODY))
-
-    sent = [json.dumps(request) for request in stand_in.requests]
-    assert ["ZYXWVUTSRQPONML" in request for request in sent] == [False, False, True]
-    assert not any("A clue of mine" in request for request in sent)
+    _, two = stand_in.requests
+    assert [message["content"][-1]["text"] for message in two["messages"][::2]] == [
+        "State at the first message.",
+        "State at the second message.",
+    ]
+    assert not any("A clue of mine" in json.dumps(request) for request in stand_in.requests)
 
 
 def test_stop_while_a_tool_runs_drops_its_result_and_asks_for_nothing_more(client, model, monkeypatch):
@@ -417,7 +480,7 @@ def _api_error(kind, message="no"):
 def test_a_reply_cut_off_by_the_network_is_not_an_end(client, model):
     model(lambda body: reply("half a rep")[:6])
     events = _events(client.post(URL, json=BODY))
-    assert events[0] == {"type": "text", "text": "half a rep"}
+    assert events[:2] == [STATE_EVENT, {"type": "text", "text": "half a rep"}]
     assert "connection to Anthropic" in _failed(events)["message"]
 
 
@@ -463,12 +526,12 @@ def test_a_stop_the_stream_has_no_word_for_is_an_error(client, model, stop):
 def test_a_declined_or_cut_reply_ends_the_turn_without_a_conversation(client, model, stop, said):
     model(lambda body: reply("Hi", stop=stop))
     events = _events(client.post(URL, json=BODY))
-    assert events == [{"type": "text", "text": "Hi"}, {"type": "done", "stop": said}]
+    assert events == [STATE_EVENT, {"type": "text", "text": "Hi"}, {"type": "done", "stop": said}]
 
 
 def test_a_reply_cut_while_it_asks_for_a_tool_runs_nothing(client, model, tool_runs):
     stand_in = model(lambda body: reply(tools=[REPORT_CALL], stop="max_tokens"))
-    assert _events(client.post(URL, json=BODY)) == [{"type": "done", "stop": "cut"}]
+    assert _events(client.post(URL, json=BODY)) == [STATE_EVENT, {"type": "done", "stop": "cut"}]
     assert tool_runs == []
     assert len(stand_in.requests) == 1
 
@@ -500,7 +563,7 @@ def test_a_failure_in_the_middle_of_a_reply_is_told_by_its_type(client, model, k
     """It comes after the answer's status, which is 200."""
     model(lambda body: reply("half")[:6] + [_api_error(kind)])
     events = _events(client.post(URL, json=BODY))
-    assert events[0] == {"type": "text", "text": "half"}
+    assert events[:2] == [STATE_EVENT, {"type": "text", "text": "half"}]
     message = _failed(events)["message"]
     assert says in message
     assert "200" not in message
