@@ -153,6 +153,15 @@ to him in the tab of `worker-session-1`, which he answered with two tokens, "5a 
 | 53 | The conversation is cached for an hour, and a cache write is priced at that rate | "5a 7a", 2026-12-21 19:13, `worker-session-1`'s tab, to row 5 of the same table, "How long the assistant's prompt cache lasts", with the options "a. One hour" and "b. Keep five minutes" | The five-minute cache; and, before that, replacing the old looks by one line (withdrawn: the documentation names editing earlier messages as a case that breaks the model's thinking) and having the API clear the old looks (dropped 2026-12-21 at 14:12: no saving over the one-hour cache) |
 | 55 | The grid's state counts the words the box beside the line under the grid counts: with a minimum score ticked, those of that score or more, short entries by the cut-off. The state and every look say which words they counted | "go, A, and post the replies after the fix", 2026-12-22 13:00, `worker-session-3`'s tab, to "A: the summary sent to the assistant follows the minimum-score box (recommended). B: it counts words of any score." | The state at any score, as slice 1 built it (`docs/out-of-scope/assistant-state-at-any-score.md`) |
 
+On 2026-12-21 the owner was asked what the assistant should get for the fill, and answered twice: "I would lean toward A for 1"
+at 17:33 to a first question whose option A was that the fill's know-how reaches him first as notes the assistant reads, and
+"D1 - 2" at 19:47 to the choice of what it gets now. Decision 54 is both answers. That a lean is the ruling is Claude's
+reading.
+
+| # | Matter | The owner's words | What it beat |
+|---|---|---|---|
+| 54 | The assistant's scope widens, in words, from the theme and the start of the grid (Decisions 2 and 48) to the order and the method of the fill: where to start, how to work an open corner, what to do at a dead end, what to look at on a full grid. It reaches him as four notes the assistant reads, `fill-order`, `open-corner`, `fill-dead-end` and `full-grid`, and the notes send him to the app's own list of the words that fit the selected entry for the words themselves. The assistant names no word to enter and changes nothing in the grid. No command button for the four notes on the first day | "I would lean toward A for 1", 2026-12-21 17:33; "D1 - 2", 2026-12-21 19:47 | Notes alone, with no word of the app's list in them; the notes plus a read-only tool that returns the words for an entry (a small paid try is to decide whether it is added later); two tools, the words for an entry and a pattern search, with more data in each message |
+
 **[NOTE]**
 
 The Python the owner asked for in Decision 5 was already on his machine: `python3` on his path and the
@@ -613,9 +622,13 @@ copied from a source. The system prompt carries the index: each note's name and 
 | Check consistency | The consistency rules; misfit cases; the four faults | Check | A set that is not empty |
 | Prune | Sounding natural; whether it can be clued; one unifying idea | Prune | A set that is not empty |
 | Place the entries | Rows, edges, the centre; which entry in which place; the steps in the app | Place theme | A set that is not empty |
-| Black squares | What each square forces; the orders the authors give; where a square helps; what to change when nothing fits | Black squares | A letter or a black square in the grid |
+| Black squares | What each square forces; the orders the authors give; where a square helps; what a dead end means while the pattern is not finished | Black squares | A letter or a black square in the grid |
 | Size, revealer, title | What each source advises; where a revealer goes | none | |
 | Freshness | Where to look for earlier puzzles | none | |
+| Fill order | Where to start the fill and what comes next; Berry's three rules; not corner after corner | none | |
+| Open corner | How big is too big; making it smaller first; filling a stack layer by layer | none | |
+| Fill dead end | What every author shares, where they differ, and the ways each gives; weak words with no dead end; the score | none | |
+| Full grid | The last once-over: theme entries, repeated words, the three worst entries | none | |
 
 A command is a preset message kept beside the notes. The view sends its `id`, with the input's text as
 `message` when there is any; the backend puts the command's text, then the message, then the command's note in the
@@ -844,6 +857,12 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
   the state, its line on the page and the result of `grid_report` name the words they counted (sections 4.3, 4.5 and
   4.6). Claude's and not the owner's: `counted` in the result, the system prompt's sentences on it, and the minimum
   named in the page's line. 0.1.18 and Decision 54 are the notes on filling, on a branch of their own at this date.
+- 2026-12-21, Claude: 0.1.18, Decision 54. Section 4.6: the notes `fill-order`, `open-corner`, `fill-dead-end` and
+  `full-grid`, a row each in the table of notes; `black-squares` keeps the early dead end only and sends the later one to
+  `fill-dead-end`. The system prompt's first sentence now names the fill, and one sentence says that the assistant cannot
+  list the words that fit an entry and that every count it is given is of words of any score. Claude's and not the owner's:
+  the four notes' contents and headers, the two prompt sentences, no command button on the first day, and that his lean of
+  17:33 is the ruling.
 - 2026-12-21, Claude: 0.1.17, at the build of slice 1 of the assistant's work with the grid. Decisions 51 to 53. Sections
   4.3 to 4.6: the turn takes `locked` and `selected`, reads the grid's state first and sends it with every message, the
   stream opens with a `state` event and gives a `usage` event after each finished request, a command's message carries

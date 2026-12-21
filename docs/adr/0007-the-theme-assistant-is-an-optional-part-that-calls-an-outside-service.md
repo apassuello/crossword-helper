@@ -26,6 +26,9 @@ The owner's part, in three answers of 2026-12-13:
 On 2026-12-19 he widened its scope beyond the "theme related task" to the start of the grid: placing the theme entries and
 the first black squares, with the grid shown to the model when it asks for it. To four choices put together, the first being
 this one or a static guide beside the grid, he answered "sure let's go" (19:52). Decision 48 of the theme-assistant spec.
+On 2026-12-21 it widened again, to the order and the method of the fill, in words: four notes the assistant reads, which
+send him to the app's own list of words for the words themselves. The assistant names no word to enter and changes nothing
+in the grid. Decision 54 of the theme-assistant spec.
 
 Which model the assistant uses, how the SDK is installed and what the chat's routes are called are not part
 of this decision. The theme-assistant spec holds them.
