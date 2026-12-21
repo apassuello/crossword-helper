@@ -1298,8 +1298,11 @@ describe('the squares of a try', () => {
       });
     });
 
-    it('is not stopped by a square to open that is open already', () => {
+    it('is not stopped by a square to open that is open already, a letter of a marked word included', () => {
       expect(rows(writeTriedSquares(gridOf('.#.', '...', '.#.'), [[0, 1], [1, 1], [2, 1]], []))).toEqual(['...', '...', '...']);
+      const cat = gridOf('CAT#.', '.....', '..#..', '.....', '.#...');
+      for (const c of [0, 1, 2]) cat[0][c].isThemeLocked = true;
+      expect(rows(writeTriedSquares(cat, [[2, 2], [0, 1]], []))).toEqual(['CAT#.', '.....', '.....', '.....', '.#...']);
     });
 
     it('with no square to open, blackens what can go in, as writeBlackSquares does', () => {

@@ -487,7 +487,7 @@ describe('App: the black square where a marked theme word ends (#206)', () => {
   const ENDS =
     'This black square, or its mirror square, ends a marked theme word: opened, it would make the word longer. Unmark the word first (Cmd+L or Ctrl+L).';
 
-  it('stays black on Space or a click, and a message says why', async () => {
+  it('stays black on Space or a Shift-click, and a message says why', async () => {
     const { container } = await boot();
     for (const [c, ch] of [[0, 'C'], [1, 'A'], [2, 'T']]) await call(captured.grid.onSetLetter, 0, c, ch);
     await call(captured.grid.onToggleBlack, 0, 3);
