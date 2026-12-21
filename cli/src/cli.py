@@ -2734,7 +2734,8 @@ def grid_report_command(
     and "aside", those set aside whether or not they are on the grid, both with "text" and "length". "off_list"
     is the finished entries that are in no list and are not a theme entry. With --add or --remove it is the
     state of the grid after the try, with "removed", "added" and "refused" as above. A "locked" list the grid
-    cannot hold, a square outside it or without a letter, is refused as INVALID_GRID.
+    cannot hold, one of the wrong shape or naming a square outside it, is refused as INVALID_GRID; a lock on a
+    square that holds no letter, empty or black, is ignored.
 
     One JSON object is printed, with exit 0, or {"success": false, "code", "error"} with exit 1, the code
     being INVALID_GRID, INVALID_THEME, INVALID_SQUARE, INVALID_WORDLIST or NO_WORDLIST.

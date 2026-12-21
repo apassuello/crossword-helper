@@ -247,10 +247,18 @@ class TestLockedEntries:
         found = state_of(tmp_path, rows=ROWS, theme=self.THEME)
         assert [w["locked"] for w in found["theme"]["on_grid"]] == [False, False]
 
-    @pytest.mark.parametrize("cells", ["[[0, 0]]x", [[0, 9]], [[0, 3]], [[0]]])
-    def test_locks_the_grid_would_refuse_are_refused(self, tmp_path, cells):
+    @pytest.mark.parametrize("cells", ["[[0, 0]]x", [[0, 9]], [[-1, 0]], [[0]], [[0, 0, 1]], [[0.5, 0]], [[True, 0]], "x"])
+    def test_locks_of_the_wrong_shape_or_outside_the_grid_are_refused(self, tmp_path, cells):
         found = state_of(tmp_path, rows=ROWS, theme=self.THEME, locked=cells, exit_code=1)
         assert (found["success"], found["code"]) == (False, "INVALID_GRID")
+
+    @pytest.mark.parametrize("empty", [[1, 1], [0, 3]], ids=["an empty square", "a black square"])
+    def test_a_lock_on_a_square_without_a_letter_is_ignored(self, tmp_path, empty):
+        # The state is sent with every message; a lock the constructor's letters have outlived must not cost it.
+        assert self.locked(tmp_path, [[0, 0], [0, 1], [0, 2], empty]) == {"across": True, "down": False}
+
+    def test_a_lock_on_an_empty_square_alone_locks_nothing(self, tmp_path):
+        assert self.locked(tmp_path, [[1, 1]]) == {"across": False, "down": False}
 
     def test_the_full_report_still_reads_no_lock(self, tmp_path):
         found = full_of(tmp_path, rows=ROWS, locked=[[0, 9]])

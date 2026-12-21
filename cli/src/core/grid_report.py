@@ -281,17 +281,15 @@ def locked_cells(document: Dict[str, Any]) -> Set[Cell]:
     The squares the document's ``"locked"`` key names, none when it has none, as ``Grid.from_dict`` reads them.
 
     ``grid_of`` leaves the key out, so ``report`` never reads a lock; ``state`` reads it to say whether a theme
-    word is marked. Raises ``FillCheckError("INVALID_GRID")`` for a key ``Grid.from_dict`` refuses, a square
-    outside the grid or one that holds no letter among them.
+    word is marked. A lock on a square that holds no letter, empty or black, is left out: the state goes with
+    every message, and a mark the constructor's letters have outlived must not cost it. Raises
+    ``FillCheckError("INVALID_GRID")`` for a key ``Grid.from_dict`` refuses by its shape, or a square outside the grid.
     """
     if "locked" not in document:
         return set()
     try:
-        return set(
-            Grid.from_dict(
-                {key: document[key] for key in ("size", "grid", "locked") if key in document}, strict_size=False
-            ).locked_cells
-        )
+        grid = Grid.from_dict({key: document[key] for key in ("size", "grid") if key in document}, strict_size=False)
+        return grid._parse_locked(document["locked"], ignore_letterless=True)
     except ValueError as e:
         raise FillCheckError("INVALID_GRID", str(e)) from None
 

@@ -507,12 +507,14 @@ class Grid:
 
         return grid
 
-    def _parse_locked(self, locked) -> Set[Tuple[int, int]]:
+    def _parse_locked(self, locked, ignore_letterless: bool = False) -> Set[Tuple[int, int]]:
         """
         Validate a ``"locked"`` value and return it as a set of cells.
 
         Raises ``ValueError`` on any malformed, out-of-bounds or letterless
         entry rather than dropping it (novice-readiness spec 0.2.4 §2.1 (C12)).
+        With ``ignore_letterless`` a square that holds no letter, empty or black,
+        is left out of the set instead; every other fault still raises.
         """
         if not isinstance(locked, list):
             raise ValueError(f"'locked' must be a list of [row, col] pairs, got {locked!r}")
@@ -528,6 +530,8 @@ class Grid:
             if not (0 <= row < self.size and 0 <= col < self.size):
                 raise ValueError(f"'locked' cell ({row}, {col}) is out of bounds for {self.size}×{self.size} grid")
             if not self.has_letter(row, col):
+                if ignore_letterless:
+                    continue
                 raise ValueError(f"'locked' cell ({row}, {col}) holds no letter")
             cells.add((row, col))
         return cells
