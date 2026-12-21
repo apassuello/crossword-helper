@@ -48,7 +48,7 @@ instead.
 ### The theme assistant (optional)
 
 A chat with Claude about your theme and the start of your grid, under `Theme`, then `Assistant`. It sends your messages,
-your theme set, what its searches find and, when it looks at it, your grid to Anthropic, and Anthropic bills each answer
+your theme set, what its searches find and your grid, with every message, to Anthropic, and Anthropic bills each answer
 to your API key. [Use the theme assistant](docs/user-guide/how-to/use-the-theme-assistant.md) explains how to get a key, what
 an answer costs and what each button does. It needs Python 3.10 or later and a package of its own. With `venv` active:
 

@@ -11,9 +11,14 @@ Everything else in the app works without it.
 - **It costs money.** Anthropic bills each answer to your own account. In tries on 15×15 puzzles in December 2026,
   `Check` and `Prune` cost about 5 US cents an answer, and the other buttons between 7 and 26. Those search the
   word lists or try squares in the grid before they answer. A long conversation costs more, because all of it is sent
-  again with each message.
+  again with each message. Above the conversation the chat shows `This conversation so far: about $…`, the sum of
+  its answers at the prices the app has in it. It is an estimate, not Anthropic's bill. [?] *Those tries were made
+  before the assistant was set to think harder and to keep a conversation for an hour; they were not repeated with
+  those settings.*
 - **What is sent.** Your messages, your theme set with its title, what the assistant finds in your word lists, and your
-  grid when it looks at it. It goes to Anthropic, under your account. Nothing is sent until you press a button of the chat or `Send`.
+  grid with every message: a description of it in words (how many black squares and words it has, where each theme word
+  stands, the entries with the fewest words left, its rows), the squares you have marked as theme words and the entry you
+  have selected. It goes to Anthropic, under your account. Nothing is sent until you press a button of the chat or `Send`.
 - **It proposes, and you decide.** Nothing goes into your set or your grid until you click. It can be wrong, also
   about what it has just counted, so check what matters to you.
 
@@ -102,13 +107,23 @@ the panel says what.
 ![The Assistant view with its six buttons, a message typed in the box](../images/assistant-ready.png)
 
 *The chat before the first message. `Expand` is on because something is typed. The others are grey until there is a set or a grid
-for them to work on.*
+for them to work on. The picture was taken before the sentence at the top was reworded; it now reads `Your messages, your
+theme set and your grid, with every message, are sent to Anthropic.`*
 
 ## Use it, in the order of the work
 
-A button sends a ready-made question. `Expand` needs some words in the box; with the others you can add some, such as
-"I need four of them." An answer usually takes less than a minute. Above it, small lines tell you what the assistant did, such as
+A button sends a ready-made question, with the assistant's own notes on that task, which the app sends along unless the
+conversation holds them already. `Expand` needs some words in the box; with the others you can add some, such as
+"I need four of them." An answer usually takes less than a minute. [?] *That was seen before the assistant was set to think harder; it may now take longer.*
+Above it, small lines tell you what the assistant did, such as
 `Checked your set`. Click one to see the details.
+
+Under each of your messages a line starts with `Sent with it:` and says in short what was sent about your grid: how many
+theme words are on it, the black squares and words against the usual maximums, whether a dead end was found, and the entry
+you had selected. The assistant reads the grid as it stood at each message, so after you change the grid, send a new
+message and it sees the change. If the app could not read the grid, the line says why instead, and the assistant answers
+without it. Above the conversation, `This conversation so far` gives what the answers have cost. It starts with the first
+answer, and `New conversation` or another grid sets it back.
 
 ### Find entries: `Expand`
 
@@ -117,7 +132,9 @@ the word lists you have ticked, and a list of phrases that comes with the app. I
 
 ![Entries proposed by the assistant, each with its length, its partner and an Add to set button](../images/assistant-expand.png)
 
-*A real answer to the message above. "Not in your set" means that the partner is another of the proposals: add both.*
+*A real answer to the message above. "Not in your set" means that the partner is another of the proposals: add both. The picture was taken before a button carried its note and
+before the line under your message: the row `Read the note: expand` no longer comes after a button, and `Sent with it:` now
+sits under your message.*
 
 ### Mend the lengths: `Repair`
 
@@ -144,7 +161,7 @@ first. Then, if the answer proposes black squares, click `Add these squares` und
 
 ### Start the black squares: `Black squares`
 
-With your theme entries in the grid, press `Black squares`. The assistant looks at the grid, tries a few squares in a copy of it, and
+With your theme entries in the grid, press `Black squares`. The assistant reads the state of the grid that goes with the message, tries a few squares in a copy of it, and
 proposes the ones that help, with the reason. `Add these squares` adds them with their mirror squares, whatever the `Symmetry`
 switch says. One `Undo` takes them all out again. Then press `Black squares` again for the next few.
 
@@ -157,7 +174,9 @@ grid or tick other word lists, a line says that what the check found is not show
 
 *A first step, after `Add these squares`. The line under the grid still names 1 Down: the grid can't be filled as it
 stands. That is normal this early: the long columns need more black squares. The picture was taken before that line was
-reworded; it now reads `This grid can't be filled as it stands: the words run out at 1 Down.`*
+reworded; it now reads `This grid can't be filled as it stands: the words run out at 1 Down.` It was also taken before a
+button carried its note, so the row `Read the note: black-squares` no longer comes after a button, and before the line
+`Sent with it:` and the cost line.*
 
 If nothing fits any more, it says what to change first instead of adding squares.
 

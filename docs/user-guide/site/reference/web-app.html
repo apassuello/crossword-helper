@@ -575,7 +575,8 @@ except <code>Find placements</code> and <code>×</code>. While <code>Apply All B
 <h3 id="assistant">Assistant</h3>
 <p><code>Set</code> and <code>Assistant</code> at the top of the panel switch between the controls above and an optional chat. It needs a key and a
 package of its own; without them it says what is missing.
-<a href="../how-to/use-the-theme-assistant.html">Use the theme assistant</a> has the steps, what is sent and what it costs.</p>
+<a href="../how-to/use-the-theme-assistant.html">Use the theme assistant</a> has the steps, what is sent and what it costs. Each message
+sends the grid's state in words, the squares you have marked as theme words and the entry you have selected.</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -602,7 +603,7 @@ package of its own; without them it says what is missing.
 </tr>
 <tr>
 <td><code>Black squares</code></td>
-<td>Has the assistant look at the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid</td>
+<td>Has the assistant read the state of the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid</td>
 </tr>
 <tr>
 <td><code>Add to set</code></td>
@@ -621,6 +622,14 @@ package of its own; without them it says what is missing.
 <td>The line beside either button: what the fill check found in the grid the assistant tried. <code>No dead end found.</code>, or <code>a dead end</code> and the entry for which no word of your lists is left once every crossing is counted, the entry the line under the grid names after the click. Shown only while the click would give that very grid with the word lists ticked when the assistant looked; otherwise a line says that what the check found is not shown</td>
 </tr>
 <tr>
+<td><code>Sent with it:</code></td>
+<td>The line under each of your messages: in short, the state of the grid that went with it (theme words on the grid, black squares and words against the usual maximums, whether a dead end was found, the entry selected), or the sentence saying why it could not be read</td>
+</tr>
+<tr>
+<td><code>This conversation so far: about $…</code></td>
+<td>Above the conversation, from the first answer: what the answers have cost, as the app adds them up (<code>under $0.01</code> for less than half a cent). <code>New conversation</code> and another grid clear it</td>
+</tr>
+<tr>
 <td><code>Stop</code>, <code>New conversation</code></td>
 <td>End the answer being written; clear the chat and start again</td>
 </tr>
@@ -630,9 +639,9 @@ package of its own; without them it says what is missing.
 </tr>
 </tbody>
 </table></div>
-<p>A button that is off says why when the pointer rests on it. An answer that hears nothing from Anthropic for a minute ends
+<p>A button that is off says why when the pointer rests on it. An answer that hears nothing from Anthropic for two minutes ends
 with a message, and what you typed comes back to the box. If Anthropic has not taken the request yet, the app first sends it
-twice more, so the message can take about three minutes.</p>
+twice more, so the message can take about six minutes.</p>
 <h2 id="lists-tool">Lists tool</h2>
 <div class="g-table"><table>
 <thead>
