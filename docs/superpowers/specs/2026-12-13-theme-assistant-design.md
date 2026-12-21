@@ -154,13 +154,13 @@ to him in the tab of `worker-session-1`, which he answered with two tokens, "5a 
 | 55 | The grid's state counts the words the box beside the line under the grid counts: with a minimum score ticked, those of that score or more, short entries by the cut-off. The state and every look say which words they counted | "go, A, and post the replies after the fix", 2026-12-22 13:00, `worker-session-3`'s tab, to "A: the summary sent to the assistant follows the minimum-score box (recommended). B: it counts words of any score." | The state at any score, as slice 1 built it (`docs/out-of-scope/assistant-state-at-any-score.md`) |
 
 On 2026-12-21 the owner was asked what the assistant should get for the fill, and answered twice: "I would lean toward A for 1"
-at 17:33 to a first question whose option A was that the fill's know-how reaches him first as notes the assistant reads, and
-"D1 - 2" at 19:47 to the choice of what it gets now. Decision 54 is both answers. That a lean is the ruling is Claude's
-reading.
+at 17:33 and "D1 - 2" at 19:47. Both answers, and the options they chose among, are as the design of the lane
+`worker-session-4` for help with the fill records them (2026-12-21); the lane that wrote this row did not see the question of
+17:33. That a lean is the ruling is that design's reading, and Claude's here. Decision 54 is both answers.
 
 | # | Matter | The owner's words | What it beat |
 |---|---|---|---|
-| 54 | The assistant's scope widens, in words, from the theme and the start of the grid (Decisions 2 and 48) to the order and the method of the fill: where to start, how to work an open corner, what to do at a dead end, what to look at on a full grid. It reaches him as four notes the assistant reads, `fill-order`, `open-corner`, `fill-dead-end` and `full-grid`, and the notes send him to the app's own list of the words that fit the selected entry for the words themselves. The assistant names no word to enter and changes nothing in the grid. No command button for the four notes on the first day | "I would lean toward A for 1", 2026-12-21 17:33; "D1 - 2", 2026-12-21 19:47 | Notes alone, with no word of the app's list in them; the notes plus a read-only tool that returns the words for an entry (a small paid try is to decide whether it is added later); two tools, the words for an entry and a pattern search, with more data in each message |
+| 54 | The assistant's scope widens, in words, from the theme and the start of the grid (Decisions 2 and 48) to the order and the method of the fill: where to start, how to work an open corner, what to do at a dead end, what to look at on a full grid. The fill's know-how reaches him first as four notes the assistant reads, `fill-order`, `open-corner`, `fill-dead-end` and `full-grid`, written now, and the notes send him to the app's own list of the words that fit the selected entry for the words themselves. The assistant names no word to enter and changes nothing in the grid. No command button for the four notes on the first day | "I would lean toward A for 1", 2026-12-21 17:33; "D1 - 2", 2026-12-21 19:47, which chose option 2 of the design's D1: notes that send him to the app's own word list | Waiting for the seventh slice of the assistant design to write the know-how (the alternative, as that design records it). For D1: notes alone (option 1); option 2 plus a read-only words tool (option 3, which a small paid try is to decide later); two tools, the words for an entry and a pattern search, with more data per message (option 4) |
 
 **[NOTE]**
 
