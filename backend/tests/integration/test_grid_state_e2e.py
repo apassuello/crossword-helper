@@ -74,3 +74,15 @@ def test_the_state_on_the_real_command_carries_the_marks_and_the_theme_set(words
     assert (answer["dead_entry"]["number"], answer["dead_entry"]["direction"]) == (6, "across")
     assert answer["tightest"] == []
     assert "entries" not in answer
+
+
+def test_the_words_the_assistant_is_given_come_from_the_real_command(words):
+    from backend.assistant.state import read_state
+
+    blank = [["."] * 15 for _ in range(15)]
+    state = read_state(15, DOCUMENT["theme"], {words: "words"}, blank, [words], [], "1 Across")
+
+    assert state.read is True
+    assert "black squares 0 of 38 · words 30 of 78" in state.summary
+    assert "Usual maximums for 15x15: 78 words, 38 black squares, 20 three-letter words." in state.text
+    assert "Word lists ticked: 1 (words)." in state.text

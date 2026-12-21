@@ -1,6 +1,5 @@
 """The grid's state as the assistant is given it with every message (theme-assistant spec, 4.3 and 4.5; Decision 51)."""
 
-import re
 from typing import Any, Dict, List, NamedTuple, Optional
 
 from backend.assistant.tools import _asked, _from_one
@@ -121,10 +120,10 @@ def _text(state: Dict[str, Any], selected: Optional[str], names: List[str]) -> s
     return "\n".join(lines)
 
 
-def _maximum(state: Dict[str, Any], what: str) -> str:
-    """ " of N" when the CLI's sentence on the usual maximums names one for ``what``, else nothing."""
-    found = re.search(rf"(\d+) {what}", state["usual_limits"] or "")
-    return f" of {found.group(1)}" if found else ""
+def _maximum(state: Dict[str, Any], key: str) -> str:
+    """ " of N" when the size has a usual maximum for the count ``key``, else nothing."""
+    maximum = (state["limits"] or {}).get(key)
+    return "" if maximum is None else f" of {maximum}"
 
 
 def _summary(state: Dict[str, Any], selected: Optional[str]) -> str:
@@ -134,7 +133,7 @@ def _summary(state: Dict[str, Any], selected: Optional[str]) -> str:
     wanted = len(on_grid) + len(theme["off_grid"])
     counts = state["counts"]
     parts = [f"{len(on_grid)} of {wanted} theme words on the grid"] if wanted else []
-    parts.append(f"black squares {counts['black_squares']}{_maximum(state, 'black squares')}")
+    parts.append(f"black squares {counts['black_squares']}{_maximum(state, 'black_squares')}")
     parts.append(f"words {counts['words']}{_maximum(state, 'words')}")
     parts.append(f"a dead end at {_label(state['dead_entry'])}" if state["refuted"] else "no dead end found")
     if selected:
