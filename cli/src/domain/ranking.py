@@ -16,6 +16,11 @@ was found for, never one that is sure to work.
 
 Room is counted once per crossing and letter and read off for every word. crossing_counts answers for one
 word at a time, and calling it for each word of an open entry takes seconds.
+
+placement is for one word in one entry, a word of any kind: it writes the word in and runs the proof on
+that grid. rank_words' room reads the grid as it stands, whose fixed point has already dropped every
+crossing word that only a word outside the lists would support, so for such a word (a theme entry often is
+one) that figure can be 0 at a place where the word goes in and every crossing entry keeps words.
 """
 
 from __future__ import annotations
@@ -28,7 +33,7 @@ import numpy as np
 
 from .letter_bitset import LetterBitsetIndex
 from .propagator import propagate
-from .slot_model import SlotModel
+from .slot_model import SlotModel, pattern
 
 SCORE_STEP = 10
 
@@ -142,3 +147,67 @@ def drop_blocking(
             kept.append(word)
         tried += 1
     return Checked(words=tuple(kept), left_out=tried - len(kept), tried=tried, timed_out=False)
+
+
+@dataclass(frozen=True)
+class Placement:
+    dead_end: bool  # True: the proof refutes the grid with the word written in
+    # (slot id, words left) for each crossing entry that was open before the word; () at a dead end
+    crossings: tuple[tuple[int, int], ...]
+
+
+def placement(
+    model: SlotModel,
+    index: LetterBitsetIndex,
+    fixed: tuple[str, ...],
+    slot_id: int,
+    text: str,
+    min_score: int = 0,
+) -> Placement:
+    """
+    What writing text into slot_id leaves: one proof, on the grid with the word in.
+
+    dead_end is check_fill's answer on that grid, for a word in the lists or in none: the proof never
+    judges a finished entry. It is one-sided like that answer, so False is "no dead end found".
+
+    crossings has every crossing entry that was open before the word, in model.crossings order, with the
+    words it still has at the new fixed point: fewer, for a word of the lists, than the figure behind
+    rank_words' room can say, since that one stops at the crossing itself. An entry the word finishes has no
+    words left to choose: its figure is 1 when its letters are a word of the lists and 0 when they are not,
+    which the proof does not flag. At a dead end the masks say nothing about a fill, and crossings is ().
+
+    Only words of min_score or more count, for the proof and for every figure; 0, as in check-fill, is
+    every word. The word written in is never judged by its own score.
+
+    Raises:
+        ValueError: text is not of the entry's length, or disagrees with a letter already there.
+    """
+    slot = model.slots[slot_id]
+    if len(text) != slot.length:
+        raise ValueError(f"word {text!r} has length {len(text)}; slot {slot_id} has length {slot.length}")
+    written = list(fixed)
+    for cell, letter in zip(slot.cells, text):
+        if written[cell] not in ("", letter):
+            raise ValueError(f"word {text!r} disagrees with the letter {written[cell]!r} already in slot {slot_id}")
+        written[cell] = letter
+    after = tuple(written)
+
+    result = propagate(model, index, after, min_score=min_score)
+    if result.wiped:
+        return Placement(dead_end=True, crossings=())
+
+    crossings = []
+    for crossing in model.crossings:
+        if crossing.across_id == slot_id:
+            other = crossing.down_id
+        elif crossing.down_id == slot_id:
+            other = crossing.across_id
+        else:
+            continue
+        if "?" not in pattern(model, other, fixed):
+            continue  # finished before the word: nothing about it changes
+        mask = result.state.word_masks[other]
+        if mask is None:  # the word finished it
+            mask = index.mask(pattern(model, other, after), min_score)
+        crossings.append((other, int(index.count(mask))))
+    return Placement(dead_end=False, crossings=tuple(crossings))
