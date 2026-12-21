@@ -653,8 +653,9 @@ away.
 
 The line "With these changes:" is the try's `refuted` and `dead_entry`, not the model's text: "No dead end found.", or
 "a dead end. Once every crossing is counted, no word of your lists is left for" the entry. It says what the check
-proves: the entry is the first one the proof empties, and words may still match that entry's own letters, which the
-sentence of the line under the grid ("No word can fit ...") does not make plain. The view shows the line only while
+proves: the entry is the first one the proof empties, and words may still match that entry's own letters. The line under
+the grid says the same in a sentence of its own ("This grid can't be filled as it stands: the words run out at ...").
+The view shows the line only while
 writing the try onto the grid as it is would give the rows the tool returned, and the lists ticked are those the turn
 was sent with: the verdict and the entry's number belong to that grid and those lists. Otherwise a line says that what
 the check found is not shown.
@@ -788,6 +789,7 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 - 2026-12-21, Claude: 0.1.16, Decision 50. `grid_report` takes `open`; the view's button makes a tried move and shows
   the check's verdict on the try (sections 4.1, 4.6 and 5). That the button may open squares rested on the
   coordinator's reading of the owner's "sure" until 13:46, when he took the recommended option of the question put to him.
+  The line under the grid now says what the check proves in its own sentence, so section 5 no longer sets the two apart.
 - 2026-12-13, Claude: 0.1.0, first text, from the design draft of the same day and the owner's rulings.
 - 2026-12-13, Claude: 0.1.1, after one review. A turn is remembered only when it ends normally; `theme find`
   has its own reader rules and fuller fixtures; refusals, the stream's end, the width's range and the

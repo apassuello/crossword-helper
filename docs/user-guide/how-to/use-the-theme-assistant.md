@@ -155,8 +155,9 @@ grid or tick other word lists, a line says that what the check found is not show
 
 ![Six black squares added to a grid with three theme entries, beside the answer that proposed them](../images/assistant-black-squares.png)
 
-*A first step, after `Add these squares`. The line under the grid still says that no word fits 1 Down. That is normal this
-early: the long columns need more black squares.*
+*A first step, after `Add these squares`. The line under the grid still names 1 Down: the grid can't be filled as it
+stands. That is normal this early: the long columns need more black squares. The picture was taken before that line was
+reworded; it now reads `This grid can't be filled as it stands: the words run out at 1 Down.`*
 
 If nothing fits any more, it says what to change first instead of adding squares.
 
