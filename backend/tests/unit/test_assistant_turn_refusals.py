@@ -99,6 +99,11 @@ def test_only_json_is_read(client):
         {"min_score": 101},
         {"min_score": True},
         {"min_score": None},
+        {"any_score_up_to": "3"},
+        {"any_score_up_to": -1},
+        {"any_score_up_to": 26},
+        {"any_score_up_to": True},
+        {"any_score_up_to": None},
     ],
 )
 def test_a_body_not_as_described(client, change):

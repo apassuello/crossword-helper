@@ -68,6 +68,10 @@ def _min_score_option(min_score: Optional[int]) -> List[str]:
     return [] if min_score is None else ["--min-score", str(min_score)]
 
 
+def _any_score_up_to_option(any_score_up_to: Optional[int]) -> List[str]:
+    return [] if any_score_up_to is None else ["--any-score-up-to", str(any_score_up_to)]
+
+
 class CLIAdapter:
     """
     Adapter for calling crossword CLI commands from web API.
@@ -553,6 +557,7 @@ class CLIAdapter:
         wordlist_paths: Iterable[str],
         take_back: bool = False,
         min_score: Optional[int] = None,
+        any_score_up_to: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         Check whether a grid can still be filled, via ``crossword check-fill``.
@@ -572,6 +577,8 @@ class CLIAdapter:
             take_back: Also ask for the placed words whose removal would free the grid
                 (``--take-back``)
             min_score: Count only the words of this score or more (``None``: the command's default, every word)
+            any_score_up_to: Entries of this many letters or fewer count every word, whatever ``min_score``
+                (``None``: the command's default, none)
 
         Returns:
             The CLI's parsed JSON: ``{"success": True, "refuted", "entry", "counts", "tightest"}``, with
@@ -583,7 +590,9 @@ class CLIAdapter:
                 carries none of the CLI's output.
             subprocess.TimeoutExpired: If command times out
         """
-        options = (["--take-back"] if take_back else []) + _min_score_option(min_score)
+        options = (
+            (["--take-back"] if take_back else []) + _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
+        )
         return self._ask_about_grid("check-fill", grid_data, wordlist_paths, options)
 
     def grid_report(
@@ -593,6 +602,7 @@ class CLIAdapter:
         squares: Optional[List[List[int]]] = None,
         remove: Optional[List[List[int]]] = None,
         min_score: Optional[int] = None,
+        any_score_up_to: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         Describe a grid entry by entry, and with squares tried in it, via ``crossword grid-report``.
@@ -605,6 +615,8 @@ class CLIAdapter:
             squares: The black squares to try, as ``[row, col]`` pairs counted from 0; none tries nothing
             remove: The black squares to open first, in the same form (``--remove``); none opens nothing
             min_score: Count only the words of this score or more (``None``: the command's default, every word)
+            any_score_up_to: Entries of this many letters or fewer count every word, whatever ``min_score``
+                (``None``: the command's default, none)
 
         Returns:
             The CLI's parsed JSON, or ``{"success": False, "code", "error"}``. A refusal's message can hold
@@ -617,7 +629,8 @@ class CLIAdapter:
         options = ["--add", json.dumps(squares)] if squares else []
         if remove:
             options += ["--remove", json.dumps(remove)]
-        return self._ask_about_grid("grid-report", document, wordlist_paths, options + _min_score_option(min_score))
+        options += _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
+        return self._ask_about_grid("grid-report", document, wordlist_paths, options)
 
     def theme_fit(
         self, document: Dict[str, Any], wordlist_paths: Iterable[str], min_score: Optional[int] = None
@@ -676,6 +689,7 @@ class CLIAdapter:
         offset: int = 0,
         drop_blocking: bool = False,
         min_score: Optional[int] = None,
+        any_score_up_to: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         List the words that fit one entry, best first, via ``crossword rank-words``.
@@ -691,6 +705,8 @@ class CLIAdapter:
             offset: Where in the ranked order the page starts (``next`` of the page before)
             drop_blocking: Also try each word and leave out those that would block the grid
             min_score: List and count only the words of this score or more (``None``: every word)
+            any_score_up_to: Entries of this many letters or fewer count every word, whatever ``min_score``
+                (``None``: none)
 
         Returns:
             The CLI's parsed JSON, or ``{"success": False, "code", "error"}``.
@@ -702,7 +718,8 @@ class CLIAdapter:
         options = ["--row", str(row), "--col", str(col), "--direction", direction, "--offset", str(offset)]
         if drop_blocking:
             options.append("--drop-blocking")
-        return self._ask_about_grid("rank-words", grid_data, wordlist_paths, options + _min_score_option(min_score))
+        options += _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
+        return self._ask_about_grid("rank-words", grid_data, wordlist_paths, options)
 
     def fill_area(
         self,

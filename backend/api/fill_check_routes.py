@@ -81,13 +81,27 @@ def min_score_problem(data):
     return None
 
 
+def any_score_up_to_problem(data):
+    """What is wrong with the body's ``any_score_up_to``, or None: absent, or a whole number from 0 to 25."""
+    if "any_score_up_to" in data and not (_is_int(data["any_score_up_to"]) and 0 <= data["any_score_up_to"] <= 25):
+        return "'any_score_up_to' must be a whole number from 0 to 25"
+    return None
+
+
+def score_problem(data):
+    """What is wrong with the body's ``min_score`` or ``any_score_up_to``, or None."""
+    return min_score_problem(data) or any_score_up_to_problem(data)
+
+
 @fill_check_api.route("/grid/check-fill", methods=["POST"])
 def check_fill():
     """POST /api/grid/check-fill - whether the grid, as it stands, can still be filled.
 
     Reads ``grid``, ``size``, ``wordlists`` (absent: ``["comprehensive"]``, the default Verify
     Words uses), ``take_back`` (absent: false) and ``min_score`` (absent: every word counts; a whole number
-    from 0 to 100 counts the words of that score or more). 200 carries the command's answer unchanged:
+    from 0 to 100 counts the words of that score or more) and ``any_score_up_to`` (absent or 0: none; a whole
+    number from 0 to 25 makes the entries of that many letters or fewer count every word). 200 carries
+    the command's answer unchanged:
     ``{"success": true, "refuted", "entry", "counts", "tightest"}`` (``counts``: the words left for
     each open entry; ``tightest``: the one with the fewest), and with ``take_back: true`` also ``take_back`` (the
     placed words whose removal alone would free the grid) and ``take_back_timed_out``.
@@ -106,11 +120,17 @@ def check_fill():
         take_back = data.get("take_back", False)
         if not isinstance(take_back, bool):
             return handle_error("INVALID_REQUEST", "'take_back' must be true or false", 400)
-        problem = min_score_problem(data)
+        problem = score_problem(data)
         if problem:
             return handle_error("INVALID_REQUEST", problem, 400)
 
-        answer = cli_adapter.check_fill(_document(data), paths, take_back=take_back, min_score=data.get("min_score"))
+        answer = cli_adapter.check_fill(
+            _document(data),
+            paths,
+            take_back=take_back,
+            min_score=data.get("min_score"),
+            any_score_up_to=data.get("any_score_up_to"),
+        )
         return _reply(answer, names, paths)
 
     except FillCheckOutputError:
@@ -131,7 +151,8 @@ def rank_words():
     ``next`` of the page before) and ``drop_blocking`` (absent: false; true also tries each word and
     leaves out those that would block the grid, which takes about a second longer). ``theme``, the
     theme set, goes to the command too: the set's words that fit come first, marked ``theme``. ``min_score``
-    is read as ``check-fill`` reads it: only the words of that score or more are listed and counted. 200
+    and ``any_score_up_to`` are read as ``check-fill`` reads them: only the words of that score or more are
+    listed and counted, and every word counts in an entry of ``any_score_up_to`` letters or fewer. 200
     carries the command's answer unchanged. Whether an entry runs through the cell is the command's to
     judge, as is the set.
     """
@@ -155,7 +176,7 @@ def rank_words():
         drop_blocking = data.get("drop_blocking", False)
         if not isinstance(drop_blocking, bool):
             return handle_error("INVALID_REQUEST", "'drop_blocking' must be true or false", 400)
-        problem = min_score_problem(data)
+        problem = score_problem(data)
         if problem:
             return handle_error("INVALID_REQUEST", problem, 400)
 
@@ -168,6 +189,7 @@ def rank_words():
             offset=offset,
             drop_blocking=drop_blocking,
             min_score=data.get("min_score"),
+            any_score_up_to=data.get("any_score_up_to"),
         )
         return _reply(answer, names, paths)
 

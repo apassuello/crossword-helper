@@ -151,3 +151,18 @@ def test_a_minimum_score_that_is_not_a_whole_number_from_0_to_100_is_refused(cli
     assert resp.status_code == 400
     assert resp.get_json()["error"]["code"] == "INVALID_REQUEST"
     assert "argv" not in seen
+
+
+def test_a_short_entry_cut_off_reaches_the_command_and_none_when_absent(client):
+    _, with_it = _ask(client, {**BODY, "min_score": 50, "any_score_up_to": 3})
+    _, without = _ask(client, BODY)
+    assert _option(with_it["argv"], "--any-score-up-to") == "3"
+    assert "--any-score-up-to" not in without["argv"]
+
+
+@pytest.mark.parametrize("cut_off", ["3", -1, 26, False, None])
+def test_a_cut_off_that_is_not_a_whole_number_from_0_to_25_is_refused(client, cut_off):
+    resp, seen = _ask(client, {**BODY, "any_score_up_to": cut_off})
+    assert resp.status_code == 400
+    assert resp.get_json()["error"]["code"] == "INVALID_REQUEST"
+    assert "argv" not in seen

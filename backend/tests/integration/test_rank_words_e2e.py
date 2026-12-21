@@ -88,3 +88,10 @@ def test_a_minimum_score_reaches_the_command_and_leaves_out_the_words_under_it(a
     assert ask().get_json()["refuted"] is False
     found = ask(min_score=99).get_json()
     assert (found["refuted"], found["words"]) == (True, [])
+
+
+def test_a_short_entry_cut_off_reaches_the_command_and_brings_back_the_words_under_the_minimum(ask):
+    found = ask(min_score=99, any_score_up_to=3).get_json()
+    assert found["refuted"] is False
+    assert found["words"][0]["word"] == "XYZ"
+    assert found["total"] == ask().get_json()["total"]

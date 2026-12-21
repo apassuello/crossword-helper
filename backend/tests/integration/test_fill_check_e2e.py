@@ -238,3 +238,32 @@ def test_a_minimum_score_reaches_the_command_and_its_dead_end_the_browser(client
     resp = _post(client, {**body, "min_score": 25})
     assert resp.status_code == 200
     assert resp.get_json()["refuted"] is True
+
+
+def test_argv_contract_real_click_parser_accepts_a_short_entry_cut_off(tmp_path):
+    from cli.src.cli import cli
+
+    words = tmp_path / "words.txt"
+    words.write_text(WORDS)
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["argv"] = list(args)
+        seen["result"] = CliRunner().invoke(cli, list(args))
+        return seen["result"].stdout, "", seen["result"].exit_code
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        answer = CLIAdapter().check_fill({"size": 5, "grid": FIX_A}, [str(words)], min_score=25, any_score_up_to=5)
+
+    assert seen["argv"][seen["argv"].index("--any-score-up-to") + 1] == "5"
+    assert seen["result"].exit_code == 0, seen["result"].output
+    assert answer["refuted"] is False
+
+
+def test_a_short_entry_cut_off_reaches_the_command_and_lifts_the_dead_end_for_the_browser(client, own_lists):
+    # FIX-A at 25 runs out in every entry; its entries are all of five letters or fewer.
+    body = {"grid": FIX_A, "size": 5, "wordlists": ["comprehensive"], "min_score": 25}
+    assert _post(client, body).get_json()["refuted"] is True
+    resp = _post(client, {**body, "any_score_up_to": 5})
+    assert resp.status_code == 200
+    assert resp.get_json()["refuted"] is False

@@ -135,3 +135,29 @@ def test_the_tool_on_the_real_command_counts_the_words_of_the_turn_s_minimum(wor
     at_75 = Tools(5, {"entries": []}, {words: "mine"}, BLANK, [words], min_score=75).run("grid_report", look)
     assert (every["failed"], at_75["failed"]) == (False, False)
     assert (every["result"]["entries"][0]["fits"], at_75["result"]["entries"][0]["fits"]) == (3, 2)
+
+
+def test_argv_contract_real_click_parser_accepts_a_short_entry_cut_off(words):
+    from cli.src.cli import cli
+
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["argv"] = list(args)
+        seen["result"] = CliRunner().invoke(cli, list(args))
+        return seen["result"].stdout, "", seen["result"].exit_code
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        found = CLIAdapter().grid_report({"size": 5, "grid": BLANK}, [words], min_score=75, any_score_up_to=5)
+
+    assert seen["argv"][seen["argv"].index("--any-score-up-to") + 1] == "5"
+    assert seen["result"].exit_code == 0, seen["result"].output
+    assert found["entries"][0]["fits"] == 3  # TRIES, at 70, counts in an entry of five letters
+
+
+def test_the_tool_on_the_real_command_counts_every_word_of_a_short_entry(words):
+    look = {"squares": [], "open": []}
+    at_75 = Tools(5, {"entries": []}, {words: "mine"}, BLANK, [words], min_score=75).run("grid_report", look)
+    cut = Tools(5, {"entries": []}, {words: "mine"}, BLANK, [words], min_score=75, any_score_up_to=5).run("grid_report", look)
+    assert (at_75["failed"], cut["failed"]) == (False, False)
+    assert (at_75["result"]["entries"][0]["fits"], cut["result"]["entries"][0]["fits"]) == (2, 3)

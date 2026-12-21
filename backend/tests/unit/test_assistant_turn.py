@@ -422,7 +422,21 @@ def test_the_tools_count_with_the_turns_minimum_score(client, model, monkeypatch
     monkeypatch.setattr("backend.assistant.loop.Tools", Recorded)
     model(lambda body: reply("Hi"))
     _events(client.post(URL, json={**BODY, **sent}))
-    assert built == [{"min_score": given}]
+    assert built == [{"min_score": given, "any_score_up_to": None}]
+
+
+@pytest.mark.parametrize("sent, given", [({}, None), ({"any_score_up_to": 3}, 3), ({"any_score_up_to": 0}, 0)])
+def test_the_tools_count_with_the_turns_short_entry_cut_off(client, model, monkeypatch, sent, given):
+    built = []
+
+    class Recorded:
+        def __init__(self, *given, **named):
+            built.append(named)
+
+    monkeypatch.setattr("backend.assistant.loop.Tools", Recorded)
+    model(lambda body: reply("Hi"))
+    _events(client.post(URL, json={**BODY, **sent}))
+    assert built == [{"min_score": None, "any_score_up_to": given}]
 
 
 def test_each_message_carries_the_state_of_its_own_grid_and_no_clue_reaches_the_model(client, model, monkeypatch):
