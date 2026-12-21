@@ -85,6 +85,19 @@ class Grid:
         # Invalidate cached numbering
         self._numbering = None
 
+    def open_square(self, row: int, col: int) -> None:
+        """
+        Make the black square at position an empty one. Its 180° partner is left as it is.
+
+        Raises:
+            ValueError: If position is out of bounds or the square is not black
+        """
+        self._validate_position(row, col)
+        if not self.is_black(row, col):
+            raise ValueError(f"Cannot open ({row}, {col}): it is not a black square")
+        self.cells[row, col] = EMPTY_CELL
+        self._numbering = None
+
     def set_letter(self, row: int, col: int, letter: str, lock: bool = False):
         """
         Set a letter at position.

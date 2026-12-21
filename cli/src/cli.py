@@ -23,7 +23,7 @@ from .core.fill_check import read_grid as read_fill_check_grid
 from .core.fill_index import saved_index
 from .core.grid import Grid
 from .core.grid_file import NO_THEME, GridFileError, check_theme, read_grid_document, write_grid_document
-from .core.grid_report import add_squares, read_squares
+from .core.grid_report import change_squares, read_squares
 from .core.grid_report import report as report_on_grid
 from .core.grid_report import theme_forms
 from .core.numbering import GridNumbering
@@ -2589,6 +2589,12 @@ def check_fill_command(grid_file: str, wordlists: tuple, index_dir: Optional[str
     help='Black squares to try first, as a JSON list of [row, col] pairs counted from 0, such as "[[0, 4]]".',
 )
 @click.option(
+    "--remove",
+    "opened",
+    default=None,
+    help="Black squares to open first, before those of --add go in, as a JSON list like that of --add.",
+)
+@click.option(
     "--index-dir",
     default=None,
     help="Folder for the saved index of the lists, the one check-fill uses.",
@@ -2599,7 +2605,14 @@ def check_fill_command(grid_file: str, wordlists: tuple, index_dir: Optional[str
     default=False,
     help="Output JSON format (accepted for API compatibility; output is always JSON)",
 )
-def grid_report_command(grid_file: str, wordlists: tuple, squares: Optional[str], index_dir: Optional[str], json_output: bool):
+def grid_report_command(
+    grid_file: str,
+    wordlists: tuple,
+    squares: Optional[str],
+    opened: Optional[str],
+    index_dir: Optional[str],
+    json_output: bool,
+):
     """
     Describe the grid as it stands, entry by entry, and what black squares would make of it. Changes no
     grid and no list.
@@ -2616,8 +2629,14 @@ def grid_report_command(grid_file: str, wordlists: tuple, squares: Optional[str]
     are check-fill's answer: "refuted": false means no dead end was found, not that the grid can be filled.
 
     --add blacks out squares before the report, each with its mirror square, in the report alone. A square is
-    refused, and its mirror with it, when either holds a letter. "added" then lists the squares that turned
-    black and "refused" the others with "why".
+    refused, and its mirror with it, when either holds a letter.
+
+    --remove opens black squares, each with its mirror square, before those of --add go in: the two together
+    try a move. An opened square is empty. A square is refused, and its mirror with it, when either ends a
+    finished entry whose letters are those of an entry of the file's theme set, or when --add names the pair too.
+
+    With either option "removed" lists the squares that were opened, "added" those that turned black, and
+    "refused" the others with "why".
 
     One JSON object is printed, with exit 0, or {"success": false, "code", "error"} with exit 1, the code
     being INVALID_GRID, INVALID_THEME, INVALID_SQUARE, INVALID_WORDLIST or NO_WORDLIST.
@@ -2625,12 +2644,18 @@ def grid_report_command(grid_file: str, wordlists: tuple, squares: Optional[str]
     \b
     Example:
         crossword grid-report puzzle.json -w data/wordlists/comprehensive.txt --add "[[0, 4], [0, 10]]"
+        crossword grid-report puzzle.json -w data/wordlists/comprehensive.txt --remove "[[3, 7]]" --add "[[3, 8]]"
     """
     try:
         document = read_document(grid_file)
         grid = grid_of(document)
         theme = theme_forms(document)
-        tried = {} if squares is None else add_squares(grid, read_squares(squares))
+        if squares is None and opened is None:
+            tried = {}
+        else:
+            add = [] if squares is None else read_squares(squares)
+            remove = [] if opened is None else read_squares(opened, "--remove")
+            tried = change_squares(grid, add, remove, theme)
         answer = {**report_on_grid(grid, _fill_check_index(wordlists, index_dir), theme), **tried}
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
