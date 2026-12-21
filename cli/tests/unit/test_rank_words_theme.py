@@ -10,6 +10,7 @@ Each row runs with ``XYZ`` in no list and in the list at a score below ``GHI``'s
 the set and not from the score.
 """
 
+import itertools
 import json
 
 import pytest
@@ -103,6 +104,23 @@ class TestPages:
         assert page["next"] is None
 
 
+class TestTheBudget:
+    """The set's trials stop when their time is spent, as ``theme fit``'s do; the clock is read once at the start
+    and once before each trial."""
+
+    def test_within_the_budget_every_set_word_is_tried(self, index):
+        # GHI and XYZ each hold with room 1, so the alphabet orders them.
+        answer = row_2(index, theme_words=["XYZ", "GHI"])
+        assert [(word["word"], word.get("theme")) for word in answer["words"]] == [("GHI", True), ("XYZ", True)]
+        assert "theme_timed_out" not in answer
+
+    def test_a_set_word_not_tried_in_time_stays_where_the_lists_put_it(self, index):
+        late = itertools.chain([0.0, 0.0], itertools.repeat(100.0)).__next__
+        answer = row_2(index, theme_words=["XYZ", "GHI"], clock=late)
+        assert [(word["word"], word.get("theme")) for word in answer["words"]] == [("XYZ", True), ("GHI", None)]
+        assert answer["theme_timed_out"] is True
+
+
 class TestTheCommand:
     def run(self, tmp_path, document):
         path = tmp_path / "grid.json"
@@ -123,3 +141,26 @@ class TestTheCommand:
         result = self.run(tmp_path, {"size": 3, "grid": [list(row) for row in TOP]})
         assert result.exit_code == 0, result.output
         assert json.loads(result.stdout)["words"] == [{"word": "GHI", "score": 50, "room": 1}]
+
+    def test_a_set_theme_report_refuses_is_left_out_and_the_answer_says_why(self, tmp_path):
+        theme = {"entries": [{"text": "Xyz", "centre": True}, {"text": "Ghi", "centre": True}]}
+        result = self.run(tmp_path, {"size": 3, "grid": [list(row) for row in TOP], "theme": theme})
+        assert result.exit_code == 0, result.output
+        answer = json.loads(result.stdout)
+        assert answer["words"] == [{"word": "GHI", "score": 50, "room": 1}]
+        assert answer["theme_refused"] == 'Invalid theme: more than one entry is marked "centre"'
+
+    def test_a_theme_that_is_no_object_is_left_out_too(self, tmp_path):
+        result = self.run(tmp_path, {"size": 3, "grid": [list(row) for row in TOP], "theme": None})
+        assert result.exit_code == 0, result.output
+        assert json.loads(result.stdout)["theme_refused"] == 'Invalid grid data: "theme" must be an object'
+
+    def test_a_set_that_is_read_adds_no_refusal(self, tmp_path):
+        result = self.run(tmp_path, {"size": 3, "grid": [list(row) for row in TOP], "theme": {"entries": [{"text": "Xyz"}]}})
+        assert "theme_refused" not in json.loads(result.stdout)
+
+    def test_a_refused_grid_is_still_refused(self, tmp_path):
+        theme = {"entries": [{"text": "Xyz", "centre": True}, {"text": "Ghi", "centre": True}]}
+        result = self.run(tmp_path, {"size": 3, "grid": [["A", "B"], ["C"], []], "theme": theme})
+        assert result.exit_code == 1
+        assert json.loads(result.stdout)["code"] == "INVALID_GRID"

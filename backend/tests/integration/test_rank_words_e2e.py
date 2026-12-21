@@ -71,3 +71,13 @@ def test_a_cell_outside_the_grid_is_the_commands_own_refusal(ask):
     resp = ask(row=7)
     assert resp.status_code == 400
     assert resp.get_json()["error"]["code"] == "INVALID_ENTRY"
+
+
+def test_a_theme_set_the_command_refuses_still_gets_the_list_and_says_why(ask):
+    grid = [list("ABC"), list("DEF"), ["."] * 3]
+    theme = {"entries": [{"text": "Xyz", "centre": True}, {"text": "Ghi", "centre": True}]}
+    resp = ask(grid=grid, row=2, col=0, theme=theme)
+    assert resp.status_code == 200, resp.get_json()
+    answer = resp.get_json()
+    assert answer["words"] == [{"word": "GHI", "score": 50, "room": 1}]
+    assert answer["theme_refused"] == 'Invalid theme: more than one entry is marked "centre"'
