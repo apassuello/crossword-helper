@@ -1,6 +1,6 @@
 """
 The grid's state as the assistant is given it with every message (theme-assistant spec, sections 4.3 and 4.5;
-Decision 51), with the CLI adapter replaced. ``backend/tests/integration/test_assistant_state_e2e.py`` runs it
+Decision 51), with the CLI adapter replaced. ``backend/tests/integration/test_grid_state_e2e.py`` runs it
 on the real command.
 """
 
