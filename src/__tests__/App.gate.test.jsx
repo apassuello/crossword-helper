@@ -499,4 +499,18 @@ describe('App: the black square where a marked theme word ends (#206)', () => {
     expect(blackCount(container)).toBe(black);
     expect(await screen.findByText(ENDS)).toBeInTheDocument();
   });
+
+  it('a move made at the click that would open it changes nothing, and the message says why', async () => {
+    const { user, container } = await boot();
+    for (const [c, ch] of [[0, 'C'], [1, 'A'], [2, 'T']]) await call(captured.grid.onSetLetter, 0, c, ch);
+    await call(captured.grid.onToggleBlack, 0, 3);
+    await call(captured.grid.onToggleThemeWord, 0, 0, 'across');
+    await user.click(screen.getByRole('button', { name: 'Theme' }));
+    const changeSquares = captured.theme.assistantView(false).props.onChangeSquares;
+    const black = blackCount(container);
+
+    await call(changeSquares, [[0, 3], [14, 11]], [[0, 4], [14, 10]]);
+    expect(blackCount(container)).toBe(black);
+    expect(await screen.findByText('Nothing was changed. A marked theme word ends at a square to open.')).toBeInTheDocument();
+  });
 });

@@ -34,15 +34,17 @@ export function writeLetter(grid, row, col, letter) {
 
 /**
  * novice-readiness spec 0.2.7 §3.3 (G7): false when the cell, or with symmetry
- * its mirror partner, is theme-locked, or is a black square where a marked theme
- * word ends (`endsMarkedThemeWord`, #206). Out of range -> false. With symmetry off
- * the partner is never consulted; the centre cell's partner is itself.
+ * its mirror partner, is theme-locked, or, when the toggle opens (the cell is
+ * black), is a black square where a marked theme word ends (`endsMarkedThemeWord`,
+ * #206). Out of range -> false. With symmetry off the partner is never consulted;
+ * the centre cell's partner is itself.
  */
 export function canToggleBlack(grid, row, col, symmetryEnabled) {
   const at = (r, c) => grid[r] && grid[r][c];
+  const opens = Boolean(at(row, col)?.isBlack);
   const refused = (r, c) => {
     const cell = at(r, c);
-    return !cell || cell.isThemeLocked || endsMarkedThemeWord(grid, r, c);
+    return !cell || cell.isThemeLocked || (opens && endsMarkedThemeWord(grid, r, c));
   };
   if (refused(row, col)) return false;
   return !symmetryEnabled || !refused(...mirrorOf(row, col, grid.length));
