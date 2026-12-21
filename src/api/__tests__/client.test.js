@@ -43,6 +43,26 @@ describe('api client', () => {
     expect(out.results).toEqual(results);
   });
 
+  it('reviewGrid posts the grid, size, lists and theme set to /api/grid/review', async () => {
+    const answer = { success: true, open: 0, entries: [], repeats: [] };
+    fetchMock.mockResolvedValue(res(answer));
+    const theme = { entries: [{ text: 'OAK' }] };
+
+    const out = await api.reviewGrid({ grid: [['A']], size: 1, wordlists: ['comprehensive'], theme });
+
+    const [url, opts] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/grid/review');
+    expect(opts.method).toBe('POST');
+    expect(JSON.parse(opts.body)).toEqual({ grid: [['A']], size: 1, wordlists: ['comprehensive'], theme });
+    expect(out).toEqual(answer);
+  });
+
+  it('reviewGrid sends no theme key without a set', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, open: 0, entries: [], repeats: [] }));
+    await api.reviewGrid({ grid: [['A']], size: 1, wordlists: ['comprehensive'] });
+    expect(Object.keys(JSON.parse(fetchMock.mock.calls[0][1].body))).toEqual(['grid', 'size', 'wordlists']);
+  });
+
   it('pauseFill POSTs to /api/fill/pause/<id> with no body', async () => {
     fetchMock.mockResolvedValue(res({ success: true, task_id: 't1' }));
 
