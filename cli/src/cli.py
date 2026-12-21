@@ -32,6 +32,7 @@ from .core.rank_words import PAGE, ranked
 from .core.theme_find import ThemeFindError
 from .core.theme_find import find as find_theme_entries
 from .core.theme_fit import fit as fit_theme_entries
+from .core.theme_fit import listed_entries as listed_theme_entries
 from .core.theme_report import ThemeReportError, build_report
 from .core.validator import GridValidator
 from .domain.letter_bitset import LetterBitsetIndex
@@ -2798,21 +2799,37 @@ def rank_words_command(
     (how many) and "timed_out" (true when the last words listed were not tried for want of time). A word
     that stays is one no dead end was found for, not one that is sure to work.
 
+    The words of the document's theme set come first, marked "theme": true, when the word written in
+    leaves no dead end and every crossing entry a word; "room" is then that trial's figure, and "score"
+    is null for a word no list holds.
+
     A grid that is already a dead end gets no words: "refuted" is true and "dead_entry" is the entry to
     free first. A finished entry gets none either.
 
     One JSON object is printed: {"success": true, "entry", "refuted", "dead_entry", "total", "words",
     "next"} with exit 0, or {"success": false, "code", "error"} with exit 1, the code being INVALID_GRID,
-    INVALID_ENTRY, INVALID_WORDLIST or NO_WORDLIST.
+    INVALID_ENTRY, INVALID_THEME, INVALID_WORDLIST or NO_WORDLIST.
 
     \b
     Example:
         crossword rank-words puzzle.json -w data/wordlists/comprehensive.txt --row 0 --col 0 --direction across
     """
     try:
-        grid = read_fill_check_grid(grid_file)
+        document = read_document(grid_file)
+        grid = grid_of(document)
+        theme_words = [entry["normalized"] for entry in listed_theme_entries(document)] if "theme" in document else []
         index = _fill_check_index(wordlists, index_dir)
-        answer = ranked(grid, index, row, col, direction, limit=limit, offset=offset, drop_blocking=drop_blocking)
+        answer = ranked(
+            grid,
+            index,
+            row,
+            col,
+            direction,
+            limit=limit,
+            offset=offset,
+            drop_blocking=drop_blocking,
+            theme_words=theme_words,
+        )
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)

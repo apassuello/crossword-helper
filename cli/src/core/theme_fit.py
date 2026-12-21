@@ -78,11 +78,6 @@ def fit(
 
     Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses.
     """
-    try:
-        report = build_report({key: document[key] for key in ("size", "theme") if key in document})
-    except ThemeReportError as e:
-        raise FillCheckError(INVALID_THEME_CODE, str(e)) from None
-
     model = SlotModel.from_grid(grid)
     fixed = fixed_from_grid(grid)
     patterns = [pattern(model, slot.id, fixed) for slot in model.slots]
@@ -92,9 +87,7 @@ def fit(
     entries: List[Dict[str, Any]] = []
     covered = set()
     trials: List[Dict[str, Any]] = []
-    for entry in report["entries"]:
-        if entry["status"] not in _LISTED:
-            continue
+    for entry in listed_entries(document):
         named = {key: entry[key] for key in ("index", "text", "normalized", "length")}
         form = entry["normalized"]
         if form in full:
@@ -147,6 +140,20 @@ def fit(
         "entries": entries,
         "timed_out": timed_out,
     }
+
+
+def listed_entries(document: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """
+    The entries of ``document``'s theme set that can go on the grid, as ``theme report`` gives them, in the
+    set's order: one set aside, repeated, under three letters or longer than the grid is left out.
+
+    Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses.
+    """
+    try:
+        report = build_report({key: document[key] for key in ("size", "theme") if key in document})
+    except ThemeReportError as e:
+        raise FillCheckError(INVALID_THEME_CODE, str(e)) from None
+    return [entry for entry in report["entries"] if entry["status"] in _LISTED]
 
 
 def _room(found: Optional[Placement]) -> Optional[int]:
