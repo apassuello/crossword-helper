@@ -16,7 +16,9 @@ export function rankedWordsMessage({ status, entry, deadEntry, words, leftOut, t
     if (!deadEntry) return 'This grid is a dead end.';
     const label = entryLabel(deadEntry, grid);
     const selected = entry && ['row', 'col', 'direction'].every((key) => entry[key] === deadEntry[key]);
-    return selected ? `No word can fit ${label} any more.` : `Free ${label} first.`;
+    return selected
+      ? `This grid can't be filled as it stands: the words run out at ${label}.`
+      : `Free ${label} first.`;
   }
   if (checking) return 'Checking which words would block the grid…';
   if (words.length === 0) return 'Every word that fits would block the grid.';

@@ -38,19 +38,19 @@ describe('fillCheckMessage', () => {
   const grid = numbered();
 
   it('names the entry that became impossible', () => {
-    expect(fillCheckMessage({ status: 'dead', entry: across23 }, grid)).toBe('No word can fit 23 Across any more.');
+    expect(fillCheckMessage({ status: 'dead', entry: across23 }, grid)).toBe("This grid can't be filled as it stands: the words run out at 23 Across.");
   });
 
   it('adds the words to take back: one, two, three', () => {
     const say = (takeBack) => fillCheckMessage({ status: 'dead', entry: across23, takeBack }, grid);
-    expect(say([down14])).toBe('No word can fit 23 Across any more. Taking back 14 Down would free it.');
+    expect(say([down14])).toBe("This grid can't be filled as it stands: the words run out at 23 Across. Taking back 14 Down would free it.");
     expect(say([down14, across20])).toBe(
-      'No word can fit 23 Across any more. Taking back 14 Down or 20 Across would free it.'
+      "This grid can't be filled as it stands: the words run out at 23 Across. Taking back 14 Down or 20 Across would free it."
     );
     expect(say([down14, across20, down3])).toBe(
-      'No word can fit 23 Across any more. Taking back 14 Down, 20 Across or 3 Down would free it.'
+      "This grid can't be filled as it stands: the words run out at 23 Across. Taking back 14 Down, 20 Across or 3 Down would free it."
     );
-    expect(say([])).toBe('No word can fit 23 Across any more.');
+    expect(say([])).toBe("This grid can't be filled as it stands: the words run out at 23 Across.");
   });
 
   it('never says the grid can be filled', () => {
@@ -71,7 +71,7 @@ describe('FillCheckLine', () => {
   it('renders the message in a status line that carries the check\'s state', () => {
     const { container } = render(<FillCheckLine check={{ status: 'dead', entry: across23 }} grid={numbered()} />);
     const p = container.querySelector('p.xw-fill-check');
-    expect(p.textContent).toBe('No word can fit 23 Across any more.');
+    expect(p.textContent).toBe("This grid can't be filled as it stands: the words run out at 23 Across.");
     expect(p.getAttribute('role')).toBe('status');
     expect(p.getAttribute('data-status')).toBe('dead');
   });

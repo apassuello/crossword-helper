@@ -60,8 +60,8 @@ check is off while autofill runs and while VIEW > `Fill check` is off.
 
 | On screen | Meaning |
 |---|---|
-| An entry shaded amber | No word in the lists can fit this entry any more, given the letters around it. One entry is shown at a time; freeing it can reveal another |
-| `No word can fit 23 Across any more.` | The line under the grid names the amber entry |
+| An entry shaded amber | The lists cannot complete the grid as it stands, and this is the first entry the check ran out of words for. Words can still match its own letters; none of them can be part of a finished grid. One entry is shown at a time; freeing it can reveal another |
+| `This grid can't be filled as it stands: the words run out at 23 Across.` | The line under the grid names the amber entry |
 | `… Taking back 14 Down or 20 Across would free it.` | Added a moment later: up to three finished entries, the nearest first, each of which is enough on its own. Taking one back means clearing its letters, except those a crossing finished entry also uses. No entry is named when no single one is enough (for instance when the amber entry's own letters fit no word), or when the search stopped after about two seconds or failed |
 | `No dead end found.` | The check found nothing. This does not mean the grid can be filled |
 | A small number in the first square of an entry, as in `12▸` (Across, bottom right) or `▾7` (Down, bottom left) | The words still possible for that entry, once the letters around it and every crossing entry are taken into account. Only entries with an empty square and fewer than 100 words left show one; `1` is in the accent colour. A word already in the grid is not counted. The number is not a promise: an entry with words left can still have none that leads to a full grid, and the Search tool's list for that entry then says so |
@@ -88,7 +88,7 @@ entry, words of any score. How to use it:
 | `Not every word below was checked.` | The trials ran out of time, or could not be run. The words can be clicked |
 | `Every word that fits would block the grid.` | No word is left |
 | `Show more` | There are further words |
-| `Free 23 Across first.`, or `No word can fit 23 Across any more.` when that is the selected entry | The grid can no longer be filled as it stands |
+| `Free 23 Across first.`, or `This grid can't be filled as it stands: the words run out at 23 Across.` when that is the selected entry | The grid can no longer be filled as it stands |
 | `This entry is full. Clear it to see words.` | Every square of the entry has a letter |
 | `The lists hold no words this short.` | The selected entry has fewer than three squares |
 | `No list:` and a reason | The request failed |

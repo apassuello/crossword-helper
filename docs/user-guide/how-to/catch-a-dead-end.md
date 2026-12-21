@@ -23,10 +23,11 @@ The check uses the lists ticked in the Autofill tool's Word Lists section, the s
 
 About half a second after you stop, the line under the grid reads `No dead end found.` or names an entry:
 
-`No word can fit 23 Across any more.`
+`This grid can't be filled as it stands: the words run out at 23 Across.`
 
-That entry turns amber on the grid. No word in your lists fits it any more, given the letters around it, so the
-grid cannot be completed as it stands.
+That entry turns amber on the grid. The check has proved that your lists cannot complete the grid as it stands,
+and this is the first entry it ran out of words for. Words can still match the entry's own letters, and Pattern
+Search shows them: none of them can be part of a finished grid.
 
 `No dead end found.` is not a promise. The check proves that a grid cannot be filled; it never proves that one
 can.
@@ -35,7 +36,7 @@ can.
 
 A moment after the amber, the line can add up to three finished entries:
 
-`No word can fit 23 Across any more. Taking back 14 Down or 20 Across would free it.`
+`This grid can't be filled as it stands: the words run out at 23 Across. Taking back 14 Down or 20 Across would free it.`
 
 Each of them is enough on its own. Pick one and clear its letters, leaving those that a crossing finished
 entry also uses. The amber goes at once, and the next check tells you whether another entry is stuck: one

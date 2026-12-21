@@ -343,13 +343,13 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         click_cell(page, 13, 6)
         button(page, "Mark as theme word").click()
         blacken(page, RECIPE_ABOVE_THEME)
-        page.get_by_text("any more", exact=False).first.wait_for(timeout=15000)
+        page.get_by_text("the words run out at", exact=False).first.wait_for(timeout=15000)
         wait_hot_toasts_gone(page)
         s.region(
             "recipe-theme-placed",
             page.locator(".xw-toolrail-bottom"),
             page.locator(".xw-grid-wrap"),
-            page.get_by_text("any more", exact=False).first,
+            page.get_by_text("the words run out at", exact=False).first,
         )
 
         # Black squares, then the fill.

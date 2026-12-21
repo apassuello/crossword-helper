@@ -25,7 +25,7 @@ describe('rankedWordsMessage', () => {
     [{ status: 'dead', deadEntry: { row: 1, col: 0, direction: 'across' } }, 'Free 4 Across first.'],
     [
       { status: 'dead', entry: { row: 1, col: 0, direction: 'across' }, deadEntry: { row: 1, col: 0, direction: 'across' } },
-      'No word can fit 4 Across any more.',
+      "This grid can't be filled as it stands: the words run out at 4 Across.",
     ],
     [
       { status: 'dead', entry: { row: 1, col: 0, direction: 'down' }, deadEntry: { row: 1, col: 0, direction: 'across' } },
