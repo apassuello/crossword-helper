@@ -892,10 +892,21 @@ paths:
                     description: |
                       Only with `drop_blocking: true`. True when the last words
                       of the page were not tried for want of time.
+                  theme_timed_out:
+                    type: boolean
+                    enum: [true]
+                    description: |
+                      Present when the theme set's words were not all tried
+                      for want of time: those not tried are not put first.
+                  theme_refused:
+                    type: string
+                    description: |
+                      Present when the CLI refuses the theme set, with its
+                      message. The words are ranked without the set.
         '400':
           description: |
             Bad request. From the CLI, with its message: `INVALID_GRID`,
-            `INVALID_THEME`, `INVALID_WORDLIST` and `INVALID_ENTRY` (no entry of
+            `INVALID_WORDLIST` and `INVALID_ENTRY` (no entry of
             three letters or more runs that way through the cell). From the backend, without
             running the CLI: `NO_WORDLIST`, `UNKNOWN_WORDLIST` with
             `details.unknown_wordlists`, and `INVALID_REQUEST` for a field of the

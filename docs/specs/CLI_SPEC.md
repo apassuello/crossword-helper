@@ -881,15 +881,19 @@ count. With or without `--json-output` it prints the same single JSON object.
   entry are written in one at a time and the proof run, as by `theme fit`. Those it finds no dead end for, and
   that leave every crossing entry a word, come first, the most `room` first, marked `"theme": true`; their `room`
   is that trial's, and their `score` is `null` when no list holds them. The others stay where the lists put
-  them, or are not listed. The pages, `total` and `--drop-blocking` run over the one order.
+  them, or are not listed. The pages, `total` and `--drop-blocking` run over the one order. The trials stop after
+  about two seconds; the set's words not tried then stay where the lists put them, and `"theme_timed_out": true` is
+  added. The trials run on each call, so on a grid slow enough for the budget to run out at different words, two
+  calls can order the list differently.
+- **A set `theme report` refuses** is left out: the words are ranked as with no set, and `theme_refused` gives the
+  refusal's message.
 
 | Outcome | Exit | Output |
 |---|---|---|
-| The entry was read | `0` | `{"success": true, "entry", "refuted", "dead_entry", "total", "words", "next"}`, plus `left_out` and `timed_out` with `--drop-blocking` |
+| The entry was read | `0` | `{"success": true, "entry", "refuted", "dead_entry", "total", "words", "next"}`, plus `left_out` and `timed_out` with `--drop-blocking`, `theme_timed_out` when the set's trials ran out of time, and `theme_refused` when the set was left out |
 | The grid is already a dead end | `0` | The same, with `"refuted": true`, no words, and `dead_entry` the entry `check-fill` names |
 | No entry of three letters or more runs that way through the cell | `1` | `{"success": false, "code": "INVALID_ENTRY", "error": "<message>"}` |
 | The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill`: `INVALID_GRID`, `INVALID_WORDLIST`, `NO_WORDLIST` |
-| The theme set is one `theme report` refuses | `1` | The same, with the code `INVALID_THEME` |
 
 `entry` and `dead_entry` have the form of `check-fill`'s `entry`; each item of `words` is
 `{"word", "score", "room"}`, with `"theme": true` added on the set's words. A finished entry has no words, and its
@@ -1350,7 +1354,7 @@ invocation) was not re-verified for this rewrite — see
 
 - **3.10.0** — Added `theme fit`: the theme set's entries that are not on the grid, each with the open entries it fits and,
   for each, the proof's verdict and what every crossing entry would keep. `rank-words` puts the set's words that fit
-  first, marked `theme`. Neither writes anything.
+  first, marked `theme`, and ranks without a set `theme report` refuses, saying so. Neither writes anything.
 - **3.9.0** — `grid-report` takes `--remove`: black squares to open before those of `--add` go in, so that a move can be
   tried. With either option the answer has `removed`, `added` and `refused`.
 - **3.8.0** — Added `grid-report`: every entry of a grid with its letters and the words that fit it, the counts against

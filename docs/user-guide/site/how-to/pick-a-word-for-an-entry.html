@@ -78,6 +78,9 @@ that no ticked list holds shows no score. A word of the set that fails that test
 not listed when no ticked list holds it; <a href="add-theme-words.html">Add theme words</a>, step 9, lists it with the reason.
 A click writes a theme word like any other, without marking it: press <code>Cmd+L</code> on it to mark it as a theme word, or
 use <code>Place</code> in the Theme tool, which writes and marks it at once.</p>
+<p>A line that starts <code>The theme set was left out:</code> means the set could not be read: the words are ranked as if there
+were none, and the rest of the line says what is wrong with it. <code>Not every theme word was tried in time</code> means that
+some words of the set were not tried, and so are not put first.</p>
 <p>While the line reads <code>Checking which words would block the grid…</code>, the app tries the words in the grid one by
 one. Until that is done they are greyed out and cannot be clicked, about four seconds at most on an open grid. Those
 after which the grid could no longer be filled then leave the list, and the line says how many:</p>

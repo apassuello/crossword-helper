@@ -270,7 +270,8 @@ status codes and bodies are defined by `openapi.yaml`'s `/grid/check-fill` entry
 `POST /grid/rank-words` takes `{grid, size, wordlists, row, col, direction, offset, drop_blocking, theme}`
 (`wordlists`, `offset`, `drop_blocking` and `theme` optional) and relays `crossword rank-words`: the words that fit
 the entry running `direction` through the cell, best first, forty to a page. With `theme`, the set's words that fit
-and leave no dead end come first, marked `theme: true`. The editor asks twice for each page: once for the
+and leave no dead end come first, marked `theme: true`; a set the CLI refuses is left out, and `theme_refused`
+says why. The editor asks twice for each page: once for the
 list, then with `drop_blocking: true` for the same page without the words that would block the grid. The reply
 status codes and bodies are defined by `openapi.yaml`'s `/grid/rank-words` entry.
 
