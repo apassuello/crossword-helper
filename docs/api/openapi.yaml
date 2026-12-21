@@ -1039,6 +1039,142 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /grid/review:
+    post:
+      tags:
+        - Grid Helpers
+      summary: List the grid's finished entries, worst first, and the words it repeats
+      description: |
+        Relays `crossword review`. Every finished entry of three letters or
+        more, with its score in the named lists: entries in no list first,
+        then by score, lowest first, then in reading order; an entry whose
+        letters are those of an entry of `theme` (not set aside) comes after
+        all the others. Words of any score count; with several lists a word
+        takes its score from the first that holds it. `repeats` has each word
+        in more than one entry. Nothing is written. If `wordlists` is omitted,
+        the default wordlist (`comprehensive`) alone is used.
+      operationId: reviewGrid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grid]
+              properties:
+                grid:
+                  type: array
+                  description: Rows of cells, `#` black, `.` empty, else a letter
+                  items:
+                    type: array
+                    items:
+                      type: string
+                size:
+                  type: integer
+                  description: The grid's side; any size the CLI's grid reader accepts
+                wordlists:
+                  type: array
+                  description: List names, as `GET /wordlists` gives them
+                  items:
+                    type: string
+                  default: [comprehensive]
+                theme:
+                  type: object
+                  description: The theme set, as a grid file holds it; absent marks no entry as theme
+      responses:
+        '200':
+          description: The grid was read
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, open, entries, repeats]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  open:
+                    type: integer
+                    description: How many entries are not finished
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      required: [number, direction, row, col, word, score, in_lists, theme]
+                      properties:
+                        number:
+                          type: integer
+                        direction:
+                          type: string
+                          enum: [across, down]
+                        row:
+                          type: integer
+                          description: Row of the first square, zero-based
+                        col:
+                          type: integer
+                          description: Column of the first square, zero-based
+                        word:
+                          type: string
+                        score:
+                          type: integer
+                          nullable: true
+                          description: The word's score in the first list that holds it; null when none does
+                        in_lists:
+                          type: boolean
+                        theme:
+                          type: boolean
+                          description: The entry's letters are those of an entry of the theme set
+                  repeats:
+                    type: array
+                    items:
+                      type: object
+                      required: [word, entries]
+                      properties:
+                        word:
+                          type: string
+                        entries:
+                          type: array
+                          description: The entries that hold the word, in reading order
+                          items:
+                            type: object
+                            required: [number, direction, row, col]
+                            properties:
+                              number:
+                                type: integer
+                              direction:
+                                type: string
+                                enum: [across, down]
+                              row:
+                                type: integer
+                              col:
+                                type: integer
+        '400':
+          description: |
+            Bad request. From the CLI, with its message: `INVALID_GRID`,
+            `INVALID_THEME` and `INVALID_WORDLIST`. From the backend, without
+            running the CLI: `NO_WORDLIST`, `UNKNOWN_WORDLIST` with
+            `details.unknown_wordlists`, and `INVALID_REQUEST` for a field of the
+            wrong kind; plus the content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Timeout. Code `TIMEOUT`, message `Review timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Internal error. Code `INTERNAL_ERROR`. Message
+            `Review returned unreadable output` when the CLI output is not
+            one JSON object, otherwise `Review failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /grid/clean:
     post:
       tags:

@@ -101,7 +101,7 @@
 </thead>
 <tbody>
 <tr>
-<td>Tools: <code>Grid</code>, <code>Search</code>, <code>Autofill</code>, <code>Clues</code>, <code>Theme</code>, <code>Lists</code>, <code>Import</code>, <code>Export</code></td>
+<td>Tools: <code>Grid</code>, <code>Search</code>, <code>Autofill</code>, <code>Clues</code>, <code>Theme</code>, <code>Review</code>, <code>Lists</code>, <code>Import</code>, <code>Export</code></td>
 <td>Switch the right-hand panel</td>
 </tr>
 <tr>
@@ -642,6 +642,40 @@ sends the grid's state in words, the squares you have marked as theme words and 
 <p>A button that is off says why when the pointer rests on it. An answer that hears nothing from Anthropic for two minutes ends
 with a message, and what you typed comes back to the box. If Anthropic has not taken the request yet, the app first sends it
 twice more, so the message can take about six minutes.</p>
+<h2 id="review-tool">Review tool</h2>
+<p>The finished entries of the grid, worst first, and the words it uses more than once. The words are scored by the lists
+ticked in the Autofill tool's Word Lists, as <code>Verify words</code> scores them, and words of any score count. See
+<a href="../how-to/check-and-clean-a-grid.html#4-review-the-finished-entries">Check and clean a grid</a>.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The first line</td>
+<td>How many entries are still open, or <code>Every entry is finished.</code>. After an edit, or a change of the ticked lists or the theme set: <code>The grid has changed since this review.</code>, and the lists below are greyed</td>
+</tr>
+<tr>
+<td><code>Review again</code></td>
+<td>Asks for the review of the grid as it is now. The panel asks once by itself, when it opens; an edit never does</td>
+</tr>
+<tr>
+<td><code>Repeated</code></td>
+<td>Each word that is in more than one entry, with a button for each of its entries. Shown only when there is one</td>
+</tr>
+<tr>
+<td><code>Worst first</code></td>
+<td>Each finished entry of three letters or more: its place, the word, and its score, or <code>in no list</code>. Those in no list come first, then by score, lowest first; an entry of your theme set comes last and is marked <code>theme</code></td>
+</tr>
+<tr>
+<td>An entry or a place</td>
+<td>Selects that entry on the grid, ready for typing</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="lists-tool">Lists tool</h2>
 <div class="g-table"><table>
 <thead>
@@ -791,7 +825,7 @@ twice more, so the message can take about six minutes.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a><ul><li><a href="#assistant">Assistant</a></li></ul></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
+    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a><ul><li><a href="#assistant">Assistant</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

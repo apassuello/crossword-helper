@@ -177,6 +177,11 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
     fill (its Decision 5). Naming the entries that squeeze a dead end is a new answer of the CLI, built with it.
 - [ ] Review list: every entry with its score, worst first; duplicates and shared word parts; obscure entries
       that cross.
+  - Delivered: the `Review` tool of the rail lists the finished entries, those in no ticked list first, then by
+    score, lowest first, theme entries last, and above them each word the grid uses twice; a click selects the
+    entry. It is asked for when the tool opens and on `Review again`, never by an edit, which greys it. The
+    `review` command does the work ([CLI reference](specs/CLI_SPEC.md)).
+  - Open: shared word parts and obscure entries that cross.
 - [ ] Work on the fill algorithms. Extent open.
 
 ### Milestone 4: Ready to submit
