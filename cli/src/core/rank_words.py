@@ -2,9 +2,9 @@
 The ranked word list behind ``crossword rank-words``: which words fit one entry, best first.
 
 Milestone 3 core plan (``docs/superpowers/plans/2026-12-17-milestone-3-core.md``). The words are those
-``check_fill`` leaves for the entry, ordered by ``rank_words`` (``src.domain.ranking``); words of any
-score count, as in ``check-fill``. With ``drop_blocking`` each word shown has been placed on trial, and
-the ones the proof refutes are left out.
+``check_fill`` leaves for the entry, ordered by ``rank_words`` (``src.domain.ranking``); ``min_score``
+counts only the words of that score or more, as in ``check-fill``, 0 being every word. With ``drop_blocking``
+each word shown has been placed on trial, and the ones the proof refutes are left out.
 
 The list is read in pages, by position in the ranked order: ``next`` is where the following page starts,
 whether or not words were left out of this one.
@@ -14,7 +14,9 @@ entry is written in and the proof is run (``placement``), and those it finds no 
 marked ``theme``, most room first. Their room is that proof's, which is right for a word no list holds, as
 the room of the grid as it stands is not. A dead end is not put first, nor a word that would finish a
 crossing entry into letters no list holds (room 0): the theme list shows both and says why, and here they
-stay where the lists rank them, or out of the list when no list holds them.
+stay where the lists rank them, or out of the list when no list holds them. With ``min_score`` the proof and
+the room count the words of that score or more, so a crossing finished as a word under it is room 0 too; a
+set word itself is put first whatever its own score, as a word already in the grid counts whatever its score.
 
 The set's trials have a time budget, as ``theme fit``'s have. A set word not tried in time stays where the lists
 rank it, and the answer says ``theme_timed_out``. The trials run on every request, so a budget spent at a
@@ -24,7 +26,7 @@ than the 15x15 it was sized on, not of a large set.
 """
 
 import time
-from typing import Any, Callable, Dict, List, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from ..domain.fillability import check_fill
 from ..domain.letter_bitset import LetterBitsetIndex
@@ -56,6 +58,7 @@ def ranked(
     theme_words: Sequence[str] = (),
     theme_budget_seconds: float = THEME_BUDGET_SECONDS,
     clock: Callable[[], float] = time.monotonic,
+    min_score: int = 0,
 ) -> Dict[str, Any]:
     """
     The page of words for the entry running ``direction`` through cell (``row``, ``col``), counted from 0,
@@ -85,12 +88,12 @@ def ranked(
         raise FillCheckError("INVALID_ENTRY", f"No entry of three letters or more runs {direction} through ({row}, {col})")
 
     fixed = fixed_from_grid(grid)
-    check = check_fill(model, index, fixed, min_score=0)
+    check = check_fill(model, index, fixed, min_score=min_score)
     words = [] if check.refuted else rank_words(model, index, check.word_masks, slot_id)
     themed, theme_timed_out = (
         ([], False)
         if check.refuted
-        else _set_first(model, index, fixed, slot_id, words, theme_words, theme_budget_seconds, clock)
+        else _set_first(model, index, fixed, slot_id, words, theme_words, theme_budget_seconds, clock, min_score)
     )
     if themed:
         texts = {word.text for word in themed}
@@ -103,7 +106,7 @@ def ranked(
         "total": len(words),
     }
     if drop_blocking:
-        checked = drop_blocking_words(model, index, fixed, slot_id, words[offset:], keep=limit)
+        checked = drop_blocking_words(model, index, fixed, slot_id, words[offset:], keep=limit, min_score=min_score)
         page, end = list(checked.words), offset + checked.tried
         answer["left_out"] = checked.left_out
         answer["timed_out"] = checked.timed_out
@@ -130,6 +133,7 @@ def _set_first(
     theme_words: Sequence[str],
     budget_seconds: float,
     clock: Callable[[], float],
+    min_score: int,
 ) -> Tuple[List[RankedWord], bool]:
     """The set's words that fit slot_id and that the proof finds no dead end for, most room first, and whether
     the budget ran out before every one was tried."""
@@ -149,13 +153,22 @@ def _set_first(
             continue
         if clock() - start >= budget_seconds:
             return _by_room(themed), True
-        found = placement(model, index, fixed, slot_id, form)
+        found = placement(model, index, fixed, slot_id, form, min_score)
         room = None if found.dead_end else min((count for _, count in found.crossings), default=None)
-        # 0 after a proof that holds is a crossing entry the word finishes into letters no list holds.
+        # 0 after a proof that holds is a crossing entry the word finishes into letters no list holds, or as a
+        # word under min_score.
         if found.dead_end or room == 0:
             continue
-        themed.append(RankedWord(form, scores.get(form), room))
+        score = scores[form] if form in scores else _list_score(index, form)
+        themed.append(RankedWord(form, score, room))
     return _by_room(themed), False
+
+
+def _list_score(index: LetterBitsetIndex, form: str) -> Optional[int]:
+    """The score the lists give form, at any score, or ``None`` when no list holds it: a set word under
+    ``min_score`` is not among the ranked words but still has its score."""
+    found = index.words(len(form), index.mask(form, 0))
+    return found[0][1] if found else None
 
 
 def _by_room(themed: List[RankedWord]) -> List[RankedWord]:

@@ -3,8 +3,10 @@ The live fill check behind ``crossword check-fill``: can the grid, as it stands,
 
 Milestone 2 core plan (``docs/superpowers/plans/2026-12-17-milestone-2-core.md``). The answer comes
 from ``check_fill`` (``src.domain.fillability``): a proof that no fill exists, never one that a fill
-does. Words of any score count (``min_score=0``, the floor ``preflight`` uses): a minimum means
-something else in each list.
+does. ``min_score`` counts only the words of that score or more; 0, the default and the floor ``preflight``
+uses, is every word. A word already in the grid counts whatever its score (decision 19). Plan page of
+2026-12-21, part 1: the default stays 0 because a minimum means something else in each list, and the
+constructor turns it on.
 
 Every letter in the grid counts, typed or autofilled, locked or not: the check is about the grid as it
 stands. That differs from ``preflight``, which clears the unlocked letters first because a fill run may
@@ -64,7 +66,7 @@ def grid_of(data: Dict[str, Any]) -> Grid:
         raise FillCheckError("INVALID_GRID", str(e)) from None
 
 
-def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False) -> Dict[str, Any]:
+def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False, min_score: int = 0) -> Dict[str, Any]:
     """
     The check's answer for ``grid`` against ``index``, as the object the command prints.
 
@@ -83,10 +85,12 @@ def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False) ->
     its clock before every placed word was tried, so the list may be short. ``take_back``'s contract
     starts at a refuted grid, and this is where that is kept: when nothing is refuted it is not
     called, and the list is empty.
+
+    ``min_score`` holds for the proof, the counts and the take-back search alike.
     """
     model = SlotModel.from_grid(grid)
     fixed = fixed_from_grid(grid)
-    result = check_fill(model, index, fixed, min_score=0)
+    result = check_fill(model, index, fixed, min_score=min_score)
     entry = None if result.first_emptied is None else entry_json(model, result.first_emptied, fixed)
     counts = [] if result.refuted else entry_counts(model, index, result.word_masks)
     answer: Dict[str, Any] = {
@@ -100,7 +104,7 @@ def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False) ->
         words: List[Dict[str, Any]] = []
         timed_out = False
         if result.first_emptied is not None:
-            found = take_back(model, index, fixed, result.first_emptied, min_score=0)
+            found = take_back(model, index, fixed, result.first_emptied, min_score=min_score)
             words = [entry_json(model, slot_id, fixed) for slot_id in found.slots]
             timed_out = bool(found.timed_out)
         answer["take_back"] = words

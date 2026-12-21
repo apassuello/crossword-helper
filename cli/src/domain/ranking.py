@@ -115,6 +115,7 @@ def drop_blocking(
     words: Sequence[RankedWord],
     *,
     keep: int,
+    min_score: int = 0,
     budget_seconds: float = 4.0,
     clock: Callable[[], float] = time.monotonic,
 ) -> Checked:
@@ -123,7 +124,8 @@ def drop_blocking(
 
     The trials stop at `keep` words kept, at the end of words, or when `budget_seconds` have passed on
     `clock`, which is read before each trial. Out of time, the next untried words fill the list up to
-    `keep`, unchecked, and timed_out says so: an unchecked word is still a word that fits.
+    `keep`, unchecked, and timed_out says so: an unchecked word is still a word that fits. The proof counts
+    the words of min_score or more.
     """
     cells = model.slots[slot_id].cells
     kept: list[RankedWord] = []
@@ -143,7 +145,7 @@ def drop_blocking(
         with_word = list(fixed)
         for cell, letter in zip(cells, word.text):
             with_word[cell] = letter
-        if not propagate(model, index, tuple(with_word), min_score=0).wiped:
+        if not propagate(model, index, tuple(with_word), min_score=min_score).wiped:
             kept.append(word)
         tried += 1
     return Checked(words=tuple(kept), left_out=tried - len(kept), tried=tried, timed_out=False)
