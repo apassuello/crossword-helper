@@ -198,7 +198,8 @@ except `Find placements` and `×`. While `Apply All Best Placements` runs, it is
 
 `Set` and `Assistant` at the top of the panel switch between the controls above and an optional chat. It needs a key and a
 package of its own; without them it says what is missing.
-[Use the theme assistant](../how-to/use-the-theme-assistant.md) has the steps, what is sent and what it costs.
+[Use the theme assistant](../how-to/use-the-theme-assistant.md) has the steps, what is sent and what it costs. Each message
+sends the grid's state in words, the squares you have marked as theme words and the entry you have selected.
 
 | Control | What it does |
 |---|---|
@@ -206,17 +207,19 @@ package of its own; without them it says what is missing.
 | `Expand` | Proposes entries that belong with the word or category you typed |
 | `Repair`, `Check`, `Prune` | Ask about the set: entries with no partner, entries that break the rule, which to keep |
 | `Place theme` | Asks where the entries of your set go in the grid, and why |
-| `Black squares` | Has the assistant look at the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid |
+| `Black squares` | Has the assistant read the state of the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid |
 | `Add to set` | Beside an entry the assistant checked: adds it to your set |
 | `Add these squares` | Under an answer that tried black squares: adds them with their mirror squares, whatever the `Symmetry` switch says. One `Undo` removes them all. A pair with a letter or a theme lock in the way is left out, and a message says so |
 | `Make these changes` | Under an answer that tried opening black squares, with or without new ones: the squares `To open` become empty and those `To black` are added, mirror squares included, in one step that one `Undo` takes back. Beside it: how many squares it opens and blacks. All of it goes in or none: with a letter or a theme lock on a square to black, or on its mirror square, or a marked theme word ending at a square to open, a line says so in place of the button |
 | `With these changes:` | The line beside either button: what the fill check found in the grid the assistant tried. `No dead end found.`, or `a dead end` and the entry for which no word of your lists is left once every crossing is counted, the entry the line under the grid names after the click. Shown only while the click would give that very grid with the word lists ticked when the assistant looked; otherwise a line says that what the check found is not shown |
+| `Sent with it:` | The line under each of your messages: in short, the state of the grid that went with it (theme words on the grid, black squares and words against the usual maximums, whether a dead end was found, the entry selected), or the sentence saying why it could not be read |
+| `This conversation so far: about $…` | Above the conversation, from the first answer: what the answers have cost, as the app adds them up (`under $0.01` for less than half a cent). `New conversation` and another grid clear it |
 | `Stop`, `New conversation` | End the answer being written; clear the chat and start again |
 | `Retry` | Shows in place of the chat when the app's backend cannot be reached: looks for it again |
 
-A button that is off says why when the pointer rests on it. An answer that hears nothing from Anthropic for a minute ends
+A button that is off says why when the pointer rests on it. An answer that hears nothing from Anthropic for two minutes ends
 with a message, and what you typed comes back to the box. If Anthropic has not taken the request yet, the app first sends it
-twice more, so the message can take about three minutes.
+twice more, so the message can take about six minutes.
 
 ## Lists tool
 

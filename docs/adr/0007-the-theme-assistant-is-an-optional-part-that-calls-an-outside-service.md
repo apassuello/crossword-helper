@@ -72,7 +72,7 @@ The Anthropic Python SDK needs Python 3.10 or later from its 1.0 release on. Its
 ## Consequences
 
 - The app has its first outside dependency. When the assistant is used, the conversation and the theme set
-  leave the machine for the Anthropic API, and so does the grid when the assistant looks at it. Clues do not.
+  leave the machine for the Anthropic API, and so does the grid, as a state in words with every message (Decision 51 of the theme-assistant spec; before it, only when the assistant looked at it). Clues do not.
 - Each turn costs tokens on the account whose credentials the backend holds. No figure is given here:
   nothing has been measured.
 - The credentials stay on the backend. The browser never receives them.

@@ -102,22 +102,29 @@ filled.
   - Open: the same for an entry typed by hand.
 - [ ] Know-how for the first steps: where theme entries go, how to start and continue the black squares, what to change when
       nothing fits.
-  - Delivered, in the optional assistant: it looks at the grid, and the buttons `Place theme` and `Black squares` send
-    the usual requests. A black square it proposes has first been tried on a copy of the grid, and one click adds the
-    tried squares with their mirror squares. It can also try opening black squares that are in the grid, so a move is
+  - Delivered, in the optional assistant: every message carries the grid's state in words (counts against the usual
+    maximums, where each theme word stands, the entries with the fewest words left, the rows), with the squares you
+    have marked and the entry you have selected, and the page shows under each message what was sent with it; the
+    buttons `Place theme` and `Black squares` send the usual requests. A black square it proposes has first been
+    tried on a copy of the grid, and one click adds the tried squares with their mirror squares. It can also try opening black squares that are in the grid, so a move is
     tried and made the same way, and the check's own verdict on the try is shown beside the button. The `grid-report`
     command does the work ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md), Decisions 48 to 50).
+    Also delivered with the state: a button's message carries its note, the effort is `high`, the conversation is
+    cached for an hour, and the page shows what the conversation has cost so far (Decisions 51 to 53, same
+    specification).
   - Open: tried with the real model on invented 15x15 grids only, and no grid has been taken from this advice to a
     full fill. Opening and moving squares is tried with a stand-in for the model only. The app looks for no move by
-    itself. Without the assistant the app gives no such help.
+    itself. [?] No run with the real model is recorded for the state in words, the note carried with a button or the
+    cost line. Without the assistant the app gives no such help.
   - Next, in the optional assistant: the
     [design for the assistant while building the grid](superpowers/specs/2026-12-21-assistant-while-building-design.md)
-    sets out slices of one pull request each (its section 5). Six belong here: the grid's state sent with every
-    message; trying a place for an entry, with what it leaves each crossing; the model's thinking shown while it
-    works; the list of theme words not on the grid, as a tool; a line that names the next thing, with the assistant's
+    sets out slices of one pull request each (its section 5). Five belong here, the first, the grid's state sent with
+    every message, delivered above: trying a place for an entry, with what it leaves each crossing; the model's
+    thinking shown while it works; the list of theme words not on the grid, as a tool; a line that names the next thing, with the assistant's
     own place in the rail; black squares rounded off. The owner ruled its Decisions 1 to 5; the slices and their
-    order are Claude's proposal. Not ruled (its section 4): what keeping the conversation costs, the model and its
-    effort, and whether "all the word lists" meant the lists that are not ticked.
+    order are Claude's proposal. Not ruled (its section 4): the model, and whether "all the word lists" meant the lists
+    that are not ticked. What keeping the conversation costs and the effort are ruled since (Decisions 52 and 53 of the
+    theme-assistant specification).
 - [x] A live signal on every edit: a proof that no fill exists, naming the dead slots, and a plain "not
       decided" when it could not tell in time.
   - Delivered: half a second after an edit, the first entry the proof leaves without a word turns amber, and

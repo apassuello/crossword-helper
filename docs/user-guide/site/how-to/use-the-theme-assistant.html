@@ -58,9 +58,14 @@ Everything else in the app works without it.</p>
 <li><strong>It costs money.</strong> Anthropic bills each answer to your own account. In tries on 15×15 puzzles in December 2026,
   <code>Check</code> and <code>Prune</code> cost about 5 US cents an answer, and the other buttons between 7 and 26. Those search the
   word lists or try squares in the grid before they answer. A long conversation costs more, because all of it is sent
-  again with each message.</li>
+  again with each message. Above the conversation the chat shows <code>This conversation so far: about $…</code>, the sum of
+  its answers at the prices the app has in it. It is an estimate, not Anthropic's bill. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>Those tries were made
+  before the assistant was set to think harder and to keep a conversation for an hour; they were not repeated with
+  those settings.</em></li>
 <li><strong>What is sent.</strong> Your messages, your theme set with its title, what the assistant finds in your word lists, and your
-  grid when it looks at it. It goes to Anthropic, under your account. Nothing is sent until you press a button of the chat or <code>Send</code>.</li>
+  grid with every message: a description of it in words (how many black squares and words it has, where each theme word
+  stands, the entries with the fewest words left, its rows), the squares you have marked as theme words and the entry you
+  have selected. It goes to Anthropic, under your account. Nothing is sent until you press a button of the chat or <code>Send</code>.</li>
 <li><strong>It proposes, and you decide.</strong> Nothing goes into your set or your grid until you click. It can be wrong, also
   about what it has just counted, so check what matters to you.</li>
 </ul>
@@ -117,15 +122,26 @@ question that Terminal asks was seen, but could not be answered by the script th
 <p>In the app, click <strong>Theme</strong> in the left rail, then <code>Assistant</code> at the top of the panel. If something is still missing,
 the panel says what.</p>
 <figure class="g-figure is-narrow"><a href="../../images/assistant-ready.png"><img alt="The Assistant view with its six buttons, a message typed in the box" src="../../images/assistant-ready.png" width="450" height="506" loading="lazy"></a><figcaption>The chat before the first message. <code>Expand</code> is on because something is typed. The others are grey until there is a set or a grid
-for them to work on.</figcaption></figure>
+for them to work on. The picture was taken before the sentence at the top was reworded; it now reads <code>Your messages, your
+theme set and your grid, with every message, are sent to Anthropic.</code></figcaption></figure>
 <h2 id="use-it-in-the-order-of-the-work">Use it, in the order of the work</h2>
-<p>A button sends a ready-made question. <code>Expand</code> needs some words in the box; with the others you can add some, such as
-"I need four of them." An answer usually takes less than a minute. Above it, small lines tell you what the assistant did, such as
+<p>A button sends a ready-made question, with the assistant's own notes on that task, which the app sends along unless the
+conversation holds them already. <code>Expand</code> needs some words in the box; with the others you can add some, such as
+"I need four of them." An answer usually takes less than a minute. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>That was seen before the assistant was set to think harder; it may now take longer.</em>
+Above it, small lines tell you what the assistant did, such as
 <code>Checked your set</code>. Click one to see the details.</p>
+<p>Under each of your messages a line starts with <code>Sent with it:</code> and says in short what was sent about your grid: how many
+theme words are on it, the black squares and words against the usual maximums, whether a dead end was found, and the entry
+you had selected. The assistant reads the grid as it stood at each message, so after you change the grid, send a new
+message and it sees the change. If the app could not read the grid, the line says why instead, and the assistant answers
+without it. Above the conversation, <code>This conversation so far</code> gives what the answers have cost. It starts with the first
+answer, and <code>New conversation</code> or another grid sets it back.</p>
 <h3 id="find-entries-expand">Find entries: <code>Expand</code></h3>
 <p>Type the idea, for example "phrases that start with a kind of weather", and press <code>Expand</code>. The assistant searches
 the word lists you have ticked, and a list of phrases that comes with the app. It proposes entries with their lengths and says which ones pair up. <code>Add to set</code> beside an entry puts it in your set.</p>
-<figure class="g-figure is-narrow"><a href="../../images/assistant-expand.png"><img alt="Entries proposed by the assistant, each with its length, its partner and an Add to set button" src="../../images/assistant-expand.png" width="450" height="943" loading="lazy"></a><figcaption>A real answer to the message above. "Not in your set" means that the partner is another of the proposals: add both.</figcaption></figure>
+<figure class="g-figure is-narrow"><a href="../../images/assistant-expand.png"><img alt="Entries proposed by the assistant, each with its length, its partner and an Add to set button" src="../../images/assistant-expand.png" width="450" height="943" loading="lazy"></a><figcaption>A real answer to the message above. "Not in your set" means that the partner is another of the proposals: add both. The picture was taken before a button carried its note and
+before the line under your message: the row <code>Read the note: expand</code> no longer comes after a button, and <code>Sent with it:</code> now
+sits under your message.</figcaption></figure>
 <h3 id="mend-the-lengths-repair">Mend the lengths: <code>Repair</code></h3>
 <p>In a symmetric grid, theme entries sit opposite a partner of the same length. Press <code>Repair</code> when the set shows
 entries without a partner. It names them and offers entries of the missing length, each with <code>Add to set</code>, or
@@ -142,7 +158,7 @@ length, says what speaks against some of them, and gives a few combinations that
 entries: do that yourself under <code>Set</code>, or by typing them in the grid (<a href="add-theme-words.html">Add theme words</a>). Place them
 first. Then, if the answer proposes black squares, click <code>Add these squares</code> under it.</p>
 <h3 id="start-the-black-squares-black-squares">Start the black squares: <code>Black squares</code></h3>
-<p>With your theme entries in the grid, press <code>Black squares</code>. The assistant looks at the grid, tries a few squares in a copy of it, and
+<p>With your theme entries in the grid, press <code>Black squares</code>. The assistant reads the state of the grid that goes with the message, tries a few squares in a copy of it, and
 proposes the ones that help, with the reason. <code>Add these squares</code> adds them with their mirror squares, whatever the <code>Symmetry</code>
 switch says. One <code>Undo</code> takes them all out again. Then press <code>Black squares</code> again for the next few.</p>
 <p>Beside the button a line starts with <code>With these changes:</code> and says what the check found in that copy: <code>No dead end found.</code>,
@@ -151,7 +167,9 @@ the line under the grid names after the click. It comes from the check, not from
 grid or tick other word lists, a line says that what the check found is not shown: ask again for a fresh try.</p>
 <figure class="g-figure"><a href="../../images/assistant-black-squares.png"><img alt="Six black squares added to a grid with three theme entries, beside the answer that proposed them" src="../../images/assistant-black-squares.png" width="1225" height="766" loading="lazy"></a><figcaption>A first step, after <code>Add these squares</code>. The line under the grid still names 1 Down: the grid can't be filled as it
 stands. That is normal this early: the long columns need more black squares. The picture was taken before that line was
-reworded; it now reads <code>This grid can't be filled as it stands: the words run out at 1 Down.</code></figcaption></figure>
+reworded; it now reads <code>This grid can't be filled as it stands: the words run out at 1 Down.</code> It was also taken before a
+button carried its note, so the row <code>Read the note: black-squares</code> no longer comes after a button, and before the line
+<code>Sent with it:</code> and the cost line.</figcaption></figure>
 <p>If nothing fits any more, it says what to change first instead of adding squares.</p>
 <h3 id="move-or-take-out-black-squares">Move or take out black squares</h3>
 <p>The assistant can also try opening black squares that are in your grid, alone or together with new ones, which is a move.
