@@ -173,7 +173,8 @@ function TriedSquares({ turn, grid, lists, onChange, addDisabled }) {
         </>
       ) : (
         <p className="assistant-note">
-          These changes do not fit your grid: a letter or a theme lock is on a square to black, or on its mirror square.
+          These changes do not fit your grid: a letter or a theme lock is on a square to black or on its mirror square,
+          or a marked theme word ends at a square to open.
         </p>
       )}
     </div>

@@ -34,19 +34,18 @@ export function writeLetter(grid, row, col, letter) {
 
 /**
  * novice-readiness spec 0.2.7 §3.3 (G7): false when the cell, or with symmetry
- * its mirror partner, is theme-locked. Out of range -> false. With symmetry off
+ * its mirror partner, is theme-locked, or is a black square where a marked theme
+ * word ends (`endsMarkedThemeWord`, #206). Out of range -> false. With symmetry off
  * the partner is never consulted; the centre cell's partner is itself.
  */
 export function canToggleBlack(grid, row, col, symmetryEnabled) {
   const at = (r, c) => grid[r] && grid[r][c];
-  const cell = at(row, col);
-  if (!cell || cell.isThemeLocked) return false;
-  if (symmetryEnabled) {
-    const [pr, pc] = mirrorOf(row, col, grid.length);
-    const partner = at(pr, pc);
-    if (!partner || partner.isThemeLocked) return false;
-  }
-  return true;
+  const refused = (r, c) => {
+    const cell = at(r, c);
+    return !cell || cell.isThemeLocked || endsMarkedThemeWord(grid, r, c);
+  };
+  if (refused(row, col)) return false;
+  return !symmetryEnabled || !refused(...mirrorOf(row, col, grid.length));
 }
 
 /**
@@ -269,13 +268,20 @@ export function writeOpenSquares(grid, squares) {
 /**
  * The squares of a try of the assistant, in one write: `opened` are opened and `blacked` are blackened as
  * `writeBlackSquares` does it. The two lists share no square (`grid-report` refuses a pair named in both).
- * A try that opens squares goes in whole or not at all: when a square to blacken is left out, `grid` is
+ * A try that opens squares goes in whole or not at all: when a square to blacken is left out, or a square
+ * to open ends a marked theme word (#206; each judged on `grid`, before any square opens), `grid` is
  * returned as it was, since half a move is another pattern than the one tried.
  */
 export function writeTriedSquares(grid, opened, blacked) {
+  if (opensMarkedThemeWordEnd(grid, opened)) return grid;
   const after = writeBlackSquares(writeOpenSquares(grid, opened), blacked);
   const whole = blacked.every(([r, c]) => after[r]?.[c]?.isBlack);
   return opened.length === 0 || whole ? after : grid;
+}
+
+/** Whether any of `squares` is a black square of `grid` where a marked theme word ends (`endsMarkedThemeWord`). */
+export function opensMarkedThemeWordEnd(grid, squares) {
+  return squares.some(([r, c]) => endsMarkedThemeWord(grid, r, c));
 }
 
 /** Flip the theme lock on (row, col). A black cell is not written. */
@@ -303,6 +309,20 @@ export function themeWordAt(grid, row, col, dir) {
   if (allLocked(grid, cells)) return { status: 'marked', word: pattern, cells };
   if (pattern.includes('?')) return { status: 'unfinished', word: '', cells };
   return { status: 'open', word: pattern, cells };
+}
+
+/**
+ * Whether (row, col) is a black square where a `marked` word (`themeWordAt`) stops, on any of its four
+ * sides: opened, it would make that word longer. Theme words are read by their locks, not by the theme
+ * set (owner's ruling on #206, 2026-12-21: the set is the CLI's to read); one lock from a crossing word
+ * does not make a word marked.
+ */
+export function endsMarkedThemeWord(grid, row, col) {
+  if (!grid[row]?.[col]?.isBlack) return false;
+  return [[0, -1, 'across'], [0, 1, 'across'], [-1, 0, 'down'], [1, 0, 'down']].some(([dr, dc, dir]) => {
+    const next = grid[row + dr]?.[col + dc];
+    return Boolean(next) && !next.isBlack && themeWordAt(grid, row + dr, col + dc, dir).status === 'marked';
+  });
 }
 
 /**

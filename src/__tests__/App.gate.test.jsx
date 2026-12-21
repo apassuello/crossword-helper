@@ -481,3 +481,22 @@ describe('App D1 gate: Import Grid button', () => {
     expect(letters(container)).toEqual([]);
   });
 });
+
+describe('App: the black square where a marked theme word ends (#206)', () => {
+  const call = (fn, ...args) => act(async () => { fn(...args); });
+  const ENDS =
+    'This black square, or its mirror square, ends a marked theme word: opened, it would make the word longer. Unmark the word first (Cmd+L or Ctrl+L).';
+
+  it('stays black on Space or a click, and a message says why', async () => {
+    const { container } = await boot();
+    for (const [c, ch] of [[0, 'C'], [1, 'A'], [2, 'T']]) await call(captured.grid.onSetLetter, 0, c, ch);
+    await call(captured.grid.onToggleBlack, 0, 3);
+    await call(captured.grid.onToggleThemeWord, 0, 0, 'across');
+    expect(lockCount(container)).toBe(3);
+    const black = blackCount(container);
+
+    await call(captured.grid.onToggleBlack, 0, 3);
+    expect(blackCount(container)).toBe(black);
+    expect(await screen.findByText(ENDS)).toBeInTheDocument();
+  });
+});

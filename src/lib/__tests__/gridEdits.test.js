@@ -698,6 +698,37 @@ describe('canToggleBlack', () => {
   });
 });
 
+// #206: opening the black square at the end of a marked theme word would make the word longer.
+describe('canToggleBlack on a black square where a marked theme word ends', () => {
+  const marked = (lines, locks) => {
+    const grid = fromCliStrings(lines.map((line) => [...line]));
+    for (const [r, c] of locks) grid[r][c].isThemeLocked = true;
+    return grid;
+  };
+  const CAT_ACROSS = ['CAT#.', '.....', '.....', '.....', '.#...'];
+  const CAT_LOCKS = [[0, 0], [0, 1], [0, 2]];
+
+  it.each([
+    ['after an across word', CAT_ACROSS, CAT_LOCKS, 0, 3, true, false],
+    ['before an across word', ['.#CAT', '.....', '.....', '.....', '...#.'], [[0, 2], [0, 3], [0, 4]], 0, 1, true, false],
+    ['below a down word', ['C....', 'A...#', 'T....', '#....', '.....'], [[0, 0], [1, 0], [2, 0]], 3, 0, true, false],
+    ['above a down word', ['.....', '#....', 'C....', 'A...#', 'T....'], [[2, 0], [3, 0], [4, 0]], 1, 0, true, false],
+    ['the same square, symmetry off', CAT_ACROSS, CAT_LOCKS, 0, 3, false, false],
+    ['whose mirror ends the word, symmetry on', CAT_ACROSS, CAT_LOCKS, 4, 1, true, false],
+    ['whose mirror ends the word, symmetry off', CAT_ACROSS, CAT_LOCKS, 4, 1, false, true],
+    ['after a word marked with an empty square', ['C.T#.', '.....', '.....', '.....', '.#...'], CAT_LOCKS, 0, 3, true, false],
+    ['after a word with one lock, a crossing one', CAT_ACROSS, [[0, 2]], 0, 3, true, true],
+    ['after a word typed and never marked', CAT_ACROSS, [], 0, 3, true, true],
+    ['under a marked word, not at its end', ['CAT..', '.#...', '.....', '...#.', '.....'], CAT_LOCKS, 1, 1, true, true],
+  ])('%s', (_label, lines, locks, r, c, sym, expected) => {
+    expect(canToggleBlack(marked(lines, locks), r, c, sym)).toBe(expected);
+  });
+
+  it('still lets a white square beside a marked word turn black', () => {
+    expect(canToggleBlack(marked(['CAT..', '.....', '.....', '.....', '.....'], CAT_LOCKS), 0, 3, true)).toBe(true);
+  });
+});
+
 // novice-readiness spec 0.2.7 §3.2 (#55): does New grid need a confirm?
 describe('gridHasContent', () => {
   it('is false for a null grid', () => {
@@ -1238,6 +1269,36 @@ describe('the squares of a try', () => {
 
     it('opens squares alone', () => {
       expect(rows(writeTriedSquares(gridOf('.#.', '...', '.#.'), [[0, 1], [2, 1]], []))).toEqual(['...', '...', '...']);
+    });
+
+    // #206: a try made before the word was marked keeps its button; the move must not lengthen the word.
+    describe('a move that opens the square at the end of a marked theme word', () => {
+      const marked = (locks, ...lines) => {
+        const grid = gridOf(...lines);
+        for (const [r, c] of locks) grid[r][c].isThemeLocked = true;
+        return grid;
+      };
+      const CAT = [[0, 0], [0, 1], [0, 2]];
+
+      it('writes nothing', () => {
+        const before = marked(CAT, 'CAT#.', '.....', '.....', '.....', '.#...');
+        expect(writeTriedSquares(before, [[0, 3], [4, 1]], [])).toBe(before);
+        expect(writeTriedSquares(before, [[0, 3], [4, 1]], [[2, 0], [2, 4]])).toBe(before);
+      });
+
+      it('writes nothing when it opens both ends', () => {
+        const before = marked([[0, 1], [0, 2], [0, 3]], '#CAT#', '.....', '.....', '.....', '#...#');
+        expect(writeTriedSquares(before, [[0, 0], [4, 4], [0, 4], [4, 0]], [])).toBe(before);
+      });
+
+      it('still opens a black square under a marked word, which no word ends at', () => {
+        const before = marked(CAT, 'CAT..', '.#...', '.....', '...#.', '.....');
+        expect(rows(writeTriedSquares(before, [[1, 1], [3, 3]], []))).toEqual(['CAT..', '.....', '.....', '.....', '.....']);
+      });
+    });
+
+    it('is not stopped by a square to open that is open already', () => {
+      expect(rows(writeTriedSquares(gridOf('.#.', '...', '.#.'), [[0, 1], [1, 1], [2, 1]], []))).toEqual(['...', '...', '...']);
     });
 
     it('with no square to open, blackens what can go in, as writeBlackSquares does', () => {
