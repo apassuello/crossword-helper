@@ -331,11 +331,11 @@ def test_the_grid_reaches_the_model_only_when_a_tool_reads_it(client, model, mon
     """The view says so: "the grid when the assistant looks at it"."""
 
     class Adapter:
-        def grid_report(self, document, wordlist_paths, squares=None):
+        def grid_report(self, document, wordlist_paths, squares=None, remove=None):
             return {"success": True, "rows": ["".join(row) for row in document["grid"]], "entries": []}
 
     monkeypatch.setattr("backend.assistant.tools.get_adapter", Adapter)
-    replies = [reply("Hi."), reply(tools=[("grid_report", {"squares": []})]), reply("I see it.")]
+    replies = [reply("Hi."), reply(tools=[("grid_report", {"squares": [], "open": []})]), reply("I see it.")]
     stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
     _events(client.post(URL, json={**BODY, "clues": {"1,A": {"text": "A clue of mine", "answer": "X"}}}))
     _events(client.post(URL, json=BODY))

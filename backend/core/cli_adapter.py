@@ -572,10 +572,14 @@ class CLIAdapter:
         return self._ask_about_grid("check-fill", grid_data, wordlist_paths, options)
 
     def grid_report(
-        self, document: Dict[str, Any], wordlist_paths: Iterable[str], squares: Optional[List[List[int]]] = None
+        self,
+        document: Dict[str, Any],
+        wordlist_paths: Iterable[str],
+        squares: Optional[List[List[int]]] = None,
+        remove: Optional[List[List[int]]] = None,
     ) -> Dict[str, Any]:
         """
-        Describe a grid entry by entry, and with black squares tried in it, via ``crossword grid-report``.
+        Describe a grid entry by entry, and with squares tried in it, via ``crossword grid-report``.
 
         The exits and the timeout are as in ``check_fill``, whose saved index this reads.
 
@@ -583,6 +587,7 @@ class CLIAdapter:
             document: The JSON object to read (``size``, ``grid`` and, when there is a set, ``theme``)
             wordlist_paths: The list files whose words may fill the grid
             squares: The black squares to try, as ``[row, col]`` pairs counted from 0; none tries nothing
+            remove: The black squares to open first, in the same form (``--remove``); none opens nothing
 
         Returns:
             The CLI's parsed JSON, or ``{"success": False, "code", "error"}``. A refusal's message can hold
@@ -593,6 +598,8 @@ class CLIAdapter:
             subprocess.TimeoutExpired: If command times out
         """
         options = ["--add", json.dumps(squares)] if squares else []
+        if remove:
+            options += ["--remove", json.dumps(remove)]
         return self._ask_about_grid("grid-report", document, wordlist_paths, options)
 
     def rank_words(
