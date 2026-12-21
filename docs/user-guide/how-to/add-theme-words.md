@@ -196,7 +196,7 @@ letters that are in none of the lists.` Such places stay in the list and can be 
 promise that the grid fills.
 
 Point at a place to see the word on the grid. `Place` writes it and marks it as a theme word, and one `Undo` takes it
-back. Any change of the grid, of the set or of the ticked word lists clears the list, placing a word among them: click
+back. Any change of the grid, of the set's entries or of the ticked word lists clears the list, placing a word among them: click
 `List where they fit` again for the next word. While the app works, the line reads `Looking for places…`.
 
 The same words come first in the Search tool: see [Pick a word for an entry](pick-a-word-for-an-entry.md).
