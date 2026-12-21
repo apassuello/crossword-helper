@@ -1354,6 +1354,8 @@ function App() {
           {currentTool === 'lists' && (
             <div className="xw-inspector">
               <WordListPanel
+                wordlists={autofillWordlists}
+                onWordlistsChange={setAutofillWordlists}
                 onWordlistDeleted={(key) => setAutofillWordlists((prev) => prev.filter((k) => k !== key))}
                 onWordlistImported={(key) =>
                   setAutofillWordlists((prev) => (prev.includes(key) ? prev : [...prev, key]))

@@ -199,6 +199,23 @@
           background: linear-gradient(135deg, #667eea08 0%, #764ba208 100%);
         }
 
+        &.has-tick {
+          position: relative;
+          padding-left: 2.75rem;
+        }
+
+        .wordlist-tick {
+          position: absolute;
+          left: 0.5rem;
+          top: 0.75rem;
+          padding: 0.25rem 0.5rem;
+          cursor: pointer;
+
+          input {
+            cursor: pointer;
+          }
+        }
+
         .wordlist-name {
           font-weight: 600;
           margin-bottom: 0.5rem;
