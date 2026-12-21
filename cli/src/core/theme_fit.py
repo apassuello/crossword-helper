@@ -60,9 +60,10 @@ def fit(
 
     With ``min_score`` above 0, ``dead_end``, ``count`` and ``room`` are about the words of that score or
     more, and each place is tried a second time with words of any score: ``dead_end_any`` and each
-    crossing's ``count_any``. At 0 they repeat ``dead_end`` and ``count``. A proof that refutes gives no
-    figures: ``count`` or ``count_any`` is then ``None``, and ``crossings`` is empty when neither proof
-    gave any.
+    crossing's ``count_any``. At 0 they repeat ``dead_end`` and ``count``. A finished entry that reads a
+    word of the lists under ``min_score`` counts 0 and has ``count_any`` 1, which tells it from letters in
+    no list. A proof that refutes gives no figures: ``count`` or ``count_any`` is then ``None``, and
+    ``crossings`` is empty when neither proof gave any.
 
     Places are ordered: those with no dead end first, the most ``room`` first; then those not tried; the
     dead ends last. Nothing is left out.

@@ -2520,7 +2520,8 @@ def theme_fit(grid_file: str, wordlists: tuple, min_score: int, index_dir: Optio
 
     With --min-score above 0, "dead_end", "count" and "room" are about the words of that score or more,
     and each place is tried again with words of any score: "dead_end_any" and each crossing's
-    "count_any". At 0 those repeat "dead_end" and "count".
+    "count_any". At 0 those repeat "dead_end" and "count". A finished entry that reads a word of the lists
+    under --min-score counts 0 and has "count_any" 1, which tells it from letters in no list.
 
     "refuted" and "dead_entry" are check-fill's answer on the grid as it stands, before any word, at
     --min-score, and "refuted_any" the same at any score: on a grid that is already a dead end nearly every
