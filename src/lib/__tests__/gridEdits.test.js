@@ -720,6 +720,7 @@ describe('canToggleBlack on a black square where a marked theme word ends', () =
     ['after a word with one lock, a crossing one', CAT_ACROSS, [[0, 2]], 0, 3, true, true],
     ['after a word typed and never marked', CAT_ACROSS, [], 0, 3, true, true],
     ['under a marked word, not at its end', ['CAT..', '.#...', '.....', '...#.', '.....'], CAT_LOCKS, 1, 1, true, true],
+    ['a white square whose black mirror ends the word, which turning black leaves black', ['CAT#.', '.....', '.....', '.....', '.....'], CAT_LOCKS, 4, 1, true, true],
   ])('%s', (_label, lines, locks, r, c, sym, expected) => {
     expect(canToggleBlack(marked(lines, locks), r, c, sym)).toBe(expected);
   });
