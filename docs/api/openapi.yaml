@@ -625,9 +625,10 @@ paths:
       summary: Check whether the grid can still be filled
       description: |
         Relays `crossword check-fill`: a proof, on the grid as it stands, that
-        no fill exists from the named lists. Every letter in the grid counts and
-        so does every word of the lists, whatever its score. A finished entry is
-        not judged, in the lists or not. `refuted: false` means no dead end was
+        no fill exists from the named lists. Every letter in the grid counts, and
+        every word of the lists unless `min_score` is given: then only the words
+        of that score or more, for the proof, the counts and `take_back` alike. A
+        finished entry is not judged, in the lists or not, whatever its score. `refuted: false` means no dead end was
         found; it never means the grid can be filled. If `wordlists` is omitted,
         the default wordlist (`comprehensive`) alone is used.
 
@@ -666,6 +667,11 @@ paths:
                   type: boolean
                   default: false
                   description: Also return `take_back` and `take_back_timed_out`
+                min_score:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Count only the words of this score or more; absent counts every word. A word already in the grid counts whatever its score
       responses:
         '200':
           description: The check ran
@@ -768,7 +774,9 @@ paths:
         Relays `crossword rank-words`: the words of the named lists still
         possible for the entry running `direction` through the cell (`row`,
         `col`), in the order of the list's score in steps of ten, then `room`.
-        Words of any score count, and a word already in the grid is not listed.
+        Every word of the lists counts unless `min_score` is given: then only the
+        words of that score or more are listed and counted. A word already in the
+        grid is not listed.
         Forty words a page; `next` is the `offset` of the following one. If
         `wordlists` is omitted, the default wordlist (`comprehensive`) alone is
         used.
@@ -782,7 +790,9 @@ paths:
         With `theme`, the set's words that fit the entry come first, marked
         `theme: true`, when the word written in leaves no dead end and every
         crossing entry a word. Their `room` comes from that trial, and their
-        `score` is null when no list holds them.
+        `score` is null when no list holds them. A set word is put first
+        whatever its own score; with `min_score` its trial counts the words of
+        that score or more.
       operationId: rankWords
       requestBody:
         required: true
@@ -826,6 +836,11 @@ paths:
                   type: boolean
                   default: false
                   description: Also leave out the words that would block the grid
+                min_score:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Count only the words of this score or more; absent counts every word. A word already in the grid counts whatever its score
                 theme:
                   type: object
                   description: The theme set, as a grid file holds it; absent puts no word first
@@ -3209,6 +3224,11 @@ components:
           type: string
           pattern: '^[1-9][0-9]* (Across|Down)$'
           description: The entry selected in the grid, as the app labels it; absent when none
+        min_score:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: The grid tool counts only the words of this score or more; absent counts every word
 
     AssistantEvent:
       type: object
