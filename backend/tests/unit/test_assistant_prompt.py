@@ -97,6 +97,10 @@ def test_the_prompt_says_the_grid_comes_with_every_message_and_no_longer_that_it
     assert "Call it before you say anything about the grid" not in SYSTEM
 
 
+def test_a_fact_the_newest_state_gives_needs_no_tool_to_be_stated():
+    assert "unless a tool result in this conversation, or the grid's state in the newest message, says so" in SYSTEM
+
+
 def test_the_rules_on_trying_squares_are_kept_word_for_word():
     assert "Propose no black square that grid_report has not tried in this answer." in SYSTEM
     assert "Propose to open or to move no square that a try has not opened in this answer" in SYSTEM
