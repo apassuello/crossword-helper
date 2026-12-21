@@ -87,8 +87,8 @@ TOOLS = [
         "length and letters, the counts against the usual limits of the size, the entries under three letters, and "
         "whether a dead end was found. Given squares, it first blacks them out, each with its mirror square, in the "
         "report alone: the constructor's grid does not change. Given squares to open, it first makes those black "
-        "squares empty ones, each with its mirror square, then blacks out the others: the two lists together try "
-        "a move.",
+        "squares empty ones, each with its mirror square, then blacks out the squares given to black: the two lists "
+        "together try a move.",
         {
             "squares": {
                 "type": "array",
