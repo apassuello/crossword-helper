@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
+import { toCliStrings } from '../api/gridCodec';
 import { hasWhatItNeeds } from '../lib/assistantNeeds';
+import { writeTriedSquares } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
+import { NO_DEAD_END, deadEndAt, numberLabel } from './bench/FillCheckLine';
 import './AssistantView.scss';
 
 // Section 4.2 of the theme-assistant spec: what stops the assistant, and what to do about it.
@@ -93,23 +96,78 @@ function Candidates({ report, setLength, inSet, onAdd, addDisabled }) {
   );
 }
 
+const placesOf = (squares) => squares.map(({ row, col }) => `Row ${row}, column ${col}.`).join(' ');
+const countOf = (count) => `${count} square${count === 1 ? '' : 's'}`;
+
 /**
- * The squares that the last look of a turn tried in the grid, mirror squares among them. A look that tried none
- * offers none: the assistant ends on one when it proposes no square after all.
+ * The squares that the last look of a turn tried in the grid, opened ("removed") and blacked ("added"), mirror
+ * squares among them, with one button that makes those changes. A look that tried none offers none: the
+ * assistant ends on one when it proposes no square after all.
+ *
+ * What the check found in the try is the tool's own result, not the model's sentence about it. It is said
+ * only while the click would give the very grid that was tried: the result's numbers and verdict are that grid's.
  */
-function TriedSquares({ turn, grid, onAdd, addDisabled }) {
+function TriedSquares({ turn, grid, onChange, addDisabled }) {
   const looks = turn.parts.filter((part) => part.name === 'grid_report' && !part.failed);
-  const squares = looks[looks.length - 1]?.result.added ?? [];
-  if (squares.length === 0) return null;
+  const result = looks[looks.length - 1]?.result ?? {};
+  const opened = result.removed ?? [];
+  const blacked = result.added ?? [];
+  if (opened.length === 0 && blacked.length === 0) return null;
+
+  const isBlack = ({ row, col }) => Boolean(grid?.[row - 1]?.[col - 1]?.isBlack);
+  const fromZero = (squares) => squares.map(({ row, col }) => [row - 1, col - 1]);
+  const moves = opened.length > 0;
+  const places = moves ? (
+    <>
+      <p>{`To open: ${placesOf(opened)}`}</p>
+      {blacked.length > 0 && <p>{`To black: ${placesOf(blacked)}`}</p>}
+    </>
+  ) : (
+    <p>{placesOf(blacked)}</p>
+  );
+  if (blacked.every(isBlack) && !opened.some(isBlack)) {
+    return (
+      <div className="assistant-squares">
+        {places}
+        <span className="assistant-entry-added">in your grid</span>
+      </div>
+    );
+  }
+
+  const after = grid ? writeTriedSquares(grid, fromZero(opened), fromZero(blacked)) : grid;
+  // Half a move is not written (`writeTriedSquares`), so a move that no longer fits has no button.
+  const fits = !moves || after !== grid;
+  const checked = typeof result.refuted === 'boolean';
+  const asTried = Boolean(after) && toCliStrings(after).every((row, at) => row.join('') === result.rows?.[at]);
+  const dead = result.dead_entry;
   return (
     <div className="assistant-squares">
-      <p>{squares.map(({ row, col }) => `Row ${row}, column ${col}.`).join(' ')}</p>
-      {squares.every(({ row, col }) => grid?.[row - 1]?.[col - 1]?.isBlack) ? (
-        <span className="assistant-entry-added">in your grid</span>
+      {places}
+      {fits ? (
+        <>
+          <button type="button" disabled={addDisabled} onClick={() => onChange(fromZero(opened), fromZero(blacked))}>
+            {moves ? 'Make these changes' : 'Add these squares'}
+          </button>
+          {moves && (
+            <span className="assistant-squares-count">
+              {[`opens ${countOf(opened.length)}`, ...(blacked.length ? [`blacks ${countOf(blacked.length)}`] : []), 'mirror squares included'].join(
+                ' · '
+              )}
+            </span>
+          )}
+          {checked && asTried && (
+            <p className="assistant-squares-check" data-dead={result.refuted}>
+              {`With these changes: ${dead ? deadEndAt(numberLabel(dead.number, dead.direction)) : NO_DEAD_END}`}
+            </p>
+          )}
+          {checked && !asTried && (
+            <p className="assistant-note">Your grid has changed since this try: what the check found in it is not shown.</p>
+          )}
+        </>
       ) : (
-        <button type="button" disabled={addDisabled} onClick={() => onAdd(squares.map(({ row, col }) => [row - 1, col - 1]))}>
-          Add these squares
-        </button>
+        <p className="assistant-note">
+          These changes no longer fit your grid: a letter or a lock is on a square to black. Ask again.
+        </p>
       )}
     </div>
   );
@@ -117,10 +175,10 @@ function TriedSquares({ turn, grid, onAdd, addDisabled }) {
 
 /**
  * The Assistant view of the theme panel (theme-assistant spec, section 5). `chat` is what `useAssistant`
- * returns; `onAdd` takes the text of one entry for the set, and `onAddSquares` [row, col]
- * pairs, counted from 0, to blacken. `grid` is the document's.
+ * returns; `onAdd` takes the text of one entry for the set, and `onChangeSquares` two lists of [row, col]
+ * pairs, counted from 0: the squares to open, then those to blacken. `grid` is the document's.
  */
-export default function AssistantView({ chat, grid, themeSet, onAdd, onAddSquares, addDisabled }) {
+export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSquares, addDisabled }) {
   const { turns, running, draft, setDraft, send, sendCommand, stop, startOver } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
@@ -231,7 +289,7 @@ export default function AssistantView({ chat, grid, themeSet, onAdd, onAddSquare
               </p>
             )}
             {!turn.failure && !(running && index === turns.length - 1) && (
-              <TriedSquares turn={turn} grid={grid} onAdd={onAddSquares} addDisabled={addDisabled} />
+              <TriedSquares turn={turn} grid={grid} onChange={onChangeSquares} addDisabled={addDisabled} />
             )}
             {turn.failure && (
               <p className="assistant-failure" role="alert">

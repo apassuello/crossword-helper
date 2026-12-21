@@ -10,6 +10,8 @@ import {
   writeLetter,
   writeToggleBlack,
   writeBlackSquares,
+  writeOpenSquares,
+  writeTriedSquares,
   writeToggleThemeLock,
   themeWordAt,
   writeToggleThemeWord,
@@ -1194,5 +1196,55 @@ describe('writeBlackSquares', () => {
   it('gives back the grid itself when nothing is written', () => {
     const before = gridOf('#.A', '...', '..#');
     expect(writeBlackSquares(before, [[0, 0], [2, 2], [0, 2], [2, 0], [7, 7]])).toBe(before);
+  });
+});
+
+describe('the squares of a try', () => {
+  const rows = (grid) => toCliStrings(grid).map((row) => row.join(''));
+  const gridOf = (...lines) => fromCliStrings(lines.map((line) => [...line]));
+
+  describe('writeOpenSquares', () => {
+    it('makes every black square it is given an empty one, as a square the user wrote', () => {
+      const before = gridOf('.#.', '...', '.#.');
+      before[0][1].isBlocked = true;
+      const after = writeOpenSquares(before, [[0, 1], [2, 1]]);
+      expect(rows(after)).toEqual(['...', '...', '...']);
+      expect(after[0][1]).toMatchObject({ isBlack: false, letter: '', isBlocked: false, isAutofilled: false });
+      expect(rows(before)).toEqual(['.#.', '...', '.#.']);
+      expect(after[1]).toEqual(before[1]);
+    });
+
+    it('writes no square that is not black, and gives back the grid itself when nothing is written', () => {
+      const before = gridOf('A#.', '...', '...');
+      expect(rows(writeOpenSquares(before, [[0, 0], [0, 1], [0, 2]]))).toEqual(['A..', '...', '...']);
+      expect(writeOpenSquares(before, [[0, 0], [1, 1], [7, 7]])).toBe(before);
+    });
+  });
+
+  describe('writeTriedSquares', () => {
+    it('opens and blackens in one write, which is a move', () => {
+      const before = gridOf('.#.', '...', '.#.');
+      expect(rows(writeTriedSquares(before, [[0, 1], [2, 1]], [[0, 2], [2, 0]]))).toEqual(['..#', '...', '#..']);
+      expect(rows(before)).toEqual(['.#.', '...', '.#.']);
+    });
+
+    it('writes nothing of a move when a square to blacken is left out: half a move is another pattern', () => {
+      const before = gridOf('.#A', '...', '.#.');
+      expect(writeTriedSquares(before, [[0, 1], [2, 1]], [[0, 2], [2, 0]])).toBe(before);
+      const locked = gridOf('.#.', '...', '.#.');
+      locked[2][0].isThemeLocked = true;
+      expect(writeTriedSquares(locked, [[0, 1], [2, 1]], [[0, 2], [2, 0]])).toBe(locked);
+    });
+
+    it('opens squares alone', () => {
+      expect(rows(writeTriedSquares(gridOf('.#.', '...', '.#.'), [[0, 1], [2, 1]], []))).toEqual(['...', '...', '...']);
+    });
+
+    it('with no square to open, blackens what can go in, as writeBlackSquares does', () => {
+      const before = gridOf('A..', '...', '...');
+      const squares = [[0, 0], [2, 2], [0, 1], [2, 1]];
+      expect(rows(writeTriedSquares(before, [], squares))).toEqual(rows(writeBlackSquares(before, squares)));
+      expect(rows(writeTriedSquares(before, [], squares))).toEqual(['A#.', '...', '.#.']);
+    });
   });
 });

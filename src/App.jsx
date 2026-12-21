@@ -24,7 +24,7 @@ import { toSavedGrid, normalizeSavedGrid } from './api/gridCodec';
 import {
   writeLetter,
   writeToggleBlack,
-  writeBlackSquares,
+  writeTriedSquares,
   writeToggleThemeLock,
   themeWordAt,
   writeToggleThemeWord,
@@ -726,19 +726,27 @@ function App() {
     // black-square layout change. No manual renumber/validate here.
   }, [symmetryEnabled, editGrid]);
 
-  // The squares the assistant tried, one Undo step for all. The grid may have changed since the try, so
-  // what can go in is decided against the live one.
-  const addBlackSquares = useCallback((squares) => {
+  // The squares the assistant tried, opened and blacked, one Undo step for all. The grid may have changed
+  // since the try, so what can go in is decided against the live one; a try that opens squares goes in
+  // whole or not at all (`writeTriedSquares`).
+  const changeTriedSquares = useCallback((opened, blacked) => {
     if (editingPausedRef.current || !gridRef.current) return;
-    const count = (grid) => grid.flat().filter((cell) => cell.isBlack).length;
     const before = gridRef.current;
-    const after = writeBlackSquares(before, squares);
-    const added = count(after) - count(before);
-    if (added > 0) editGrid((prev) => writeBlackSquares(prev, squares));
-    const leftOut = squares.filter(([r, c]) => !after[r]?.[c]?.isBlack).length;
-    const said = added > 0 ? `Added ${added} black square${added === 1 ? '' : 's'}.` : 'No black square was added.';
+    const after = writeTriedSquares(before, opened, blacked);
+    if (after !== before) editGrid((prev) => writeTriedSquares(prev, opened, blacked));
+    const was = (grid) => ([r, c]) => Boolean(grid[r]?.[c]?.isBlack);
+    const didOpen = opened.filter((square) => was(before)(square) && !was(after)(square)).length;
+    const added = blacked.filter((square) => !was(before)(square) && was(after)(square)).length;
+    const squares = (count) => `${count} black square${count === 1 ? '' : 's'}`;
+    const leftOut = blacked.filter((square) => !was(after)(square)).length;
     const why = leftOut > 0 ? ` Left out ${leftOut}: a letter or a lock is there or on the mirror square.` : '';
-    pushToast({ kind: 'info', message: said + why });
+    let said = added > 0 ? `Added ${squares(added)}.` : 'No black square was added.';
+    if (didOpen > 0) {
+      said = `Opened ${didOpen} square${didOpen === 1 ? '' : 's'}${added > 0 ? ` and added ${squares(added)}` : ''}.`;
+    } else if (opened.length > 0) {
+      said = 'Nothing was changed.';
+    }
+    pushToast({ kind: 'info', message: said + (opened.length > 0 && didOpen === 0 && leftOut === 0 ? '' : why) });
   }, [editGrid, pushToast]);
 
   const toggleThemeLock = useCallback((row, col) => {
@@ -1391,7 +1399,7 @@ function App() {
               grid={grid}
               themeSet={themeSet}
               onAdd={addThemeEntries}
-              onAddSquares={addBlackSquares}
+              onChangeSquares={changeTriedSquares}
               addDisabled={setControlsDisabled}
             />
           )}

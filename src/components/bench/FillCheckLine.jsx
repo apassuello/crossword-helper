@@ -6,13 +6,18 @@
 
 const DIRECTION = { across: 'Across', down: 'Down' };
 
+// The line's two sentences, also said of a try of the assistant (AssistantView), which has its own numbers.
+export const NO_DEAD_END = 'No dead end found.';
+export const numberLabel = (number, direction) => `${number} ${DIRECTION[direction]}`;
+export const deadEndAt = (label) => `This grid can't be filled as it stands: the words run out at ${label}.`;
+
 /**
  * "23 Across": the number on the entry's first cell and its direction. A cell without a
  * number (numbering not in yet) gives the place of that cell instead, counted from 1.
  */
 export function entryLabel(entry, grid) {
   const number = grid?.[entry.row]?.[entry.col]?.number;
-  if (number) return `${number} ${DIRECTION[entry.direction]}`;
+  if (number) return numberLabel(number, entry.direction);
   return `the ${entry.direction} entry at row ${entry.row + 1}, column ${entry.col + 1}`;
 }
 
@@ -23,10 +28,10 @@ function oneOf(labels) {
 
 /** The line's text for a check as useFillCheck returns it; '' when there is nothing to say. */
 export function fillCheckMessage({ status, entry, takeBack = [] }, grid) {
-  if (status === 'clear') return 'No dead end found.';
+  if (status === 'clear') return NO_DEAD_END;
   if (status === 'unchecked') return 'Not checked.';
   if (status !== 'dead' || !entry) return '';
-  const dead = `This grid can't be filled as it stands: the words run out at ${entryLabel(entry, grid)}.`;
+  const dead = deadEndAt(entryLabel(entry, grid));
   if (takeBack.length === 0) return dead;
   return `${dead} Taking back ${oneOf(takeBack.map((word) => entryLabel(word, grid)))} would free it.`;
 }
