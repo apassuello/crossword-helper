@@ -464,6 +464,165 @@
     }
   }
 
+  // The words not on the grid, each with its places (ThemeFitList)
+  .theme-fit {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid #e0e0e0;
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+    }
+
+    .help-text {
+      font-size: 0.9rem;
+      color: #666;
+      margin: 0 0 12px;
+      line-height: 1.4;
+    }
+
+    .theme-fit-ask {
+      padding: 8px 16px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+
+      &:disabled {
+        background: #e0e0e0;
+        color: #555;
+        opacity: 1; // the global button rule fades a disabled button
+        cursor: not-allowed;
+      }
+    }
+
+    .theme-fit-error,
+    .theme-fit-refuted {
+      margin: 10px 0;
+      padding: 8px 12px;
+      background: #fff3f3;
+      border: 1px solid #ffcdd2;
+      border-radius: 6px;
+      color: #b71c1c;
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    .theme-fit-counts {
+      margin: 0 0 8px;
+      font-weight: 600;
+    }
+
+    .theme-fit-wait,
+    .theme-fit-timed-out,
+    .theme-fit-none {
+      margin: 6px 0;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    .theme-fit-word {
+      margin: 16px 0;
+
+      h4 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+
+        small {
+          font-weight: 400;
+          color: #555;
+        }
+      }
+
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+    }
+
+    .theme-fit-place {
+      margin: 0 0 8px;
+      padding: 8px 10px;
+      border: 1px solid #e0e0e0;
+      border-left: 4px solid #2e7d32;
+      border-radius: 6px;
+      background: #fafafa;
+
+      &:hover {
+        background: #f0f4ff;
+      }
+
+      &[data-verdict='untried'] {
+        border-left-color: #9e9e9e;
+      }
+
+      &[data-verdict='nonword'] {
+        border-left-color: #b26a00;
+      }
+
+      &[data-verdict='dead'] {
+        border-left-color: #c62828;
+        background: #fff8f8;
+      }
+    }
+
+    .theme-fit-place-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+
+      button {
+        padding: 4px 12px;
+        border: 1px solid #667eea;
+        border-radius: 4px;
+        background: white;
+        color: #4a56c9;
+        font-size: 0.85rem;
+        cursor: pointer;
+
+        &:disabled {
+          border-color: #ccc;
+          color: #555;
+          opacity: 1;
+          cursor: not-allowed;
+        }
+      }
+    }
+
+    .theme-fit-where {
+      font-weight: 600;
+    }
+
+    .theme-fit-verdict {
+      margin-top: 4px;
+      font-size: 0.9rem;
+      color: #333;
+    }
+
+    .theme-fit-figures {
+      margin-top: 4px;
+      font-size: 0.82rem;
+      color: #555;
+      line-height: 1.5;
+    }
+
+    .theme-fit-more {
+      padding: 4px 10px;
+      border: none;
+      background: none;
+      color: #4a56c9;
+      font-size: 0.85rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+  }
+
   // Loading Overlay
   .loading-overlay {
     position: absolute;
