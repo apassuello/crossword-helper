@@ -10,6 +10,7 @@ sources: [M1-S1, M1-S2, C-2, C-4, C-6, C-9, C-11, B-C03]
 2. If the set has entries that are not in the grid yet, say that they go in first, and see `placing-theme`. The black squares come after them in every account here.
 3. Say where the grid stands: theme entries just placed, pattern under way, pattern done, or filling under way.
 4. Choose the next two to six squares by the order below. Try them in one call. Keep those that leave no entry under three letters and lower the number of entries with `fits` 0. Try others if not.
+   To move a square, or to take one out, try it too: `open` has the black squares to open, `squares` those to black, in the same call. Read `removed`, `refused` and the dead end of that try before you propose it.
 5. Propose them with the reason for each pair, and say what comes after them. The constructor decides.
 6. A finished entry with `in_lists` false and `theme` false may hold a stray or mistyped letter: name it and ask.
 
@@ -36,7 +37,7 @@ sources: [M1-S1, M1-S2, C-2, C-4, C-6, C-9, C-11, B-C03]
 ## When nothing fits
 `refuted` says so; `dead_entry` is one entry without a word. Early on it only means that the pattern is not finished. Once the pattern is done, or while filling, offer these, the least work first. That order is ours.
 1. Take back the last words placed around the dead entry [B-C03].
-2. Move a few black squares near it [C-2, C-6].
+2. Move a few black squares near it [C-2, C-6]. Try the move with `open` and `squares` in one call before you offer it.
 3. Add a cheater there [C-2].
 4. Let two equally long theme entries trade places [C-2, C-6].
 5. Change the ending of a theme entry, and so its length [C-6]: see `repair`.

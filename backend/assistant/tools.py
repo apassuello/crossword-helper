@@ -42,6 +42,16 @@ def _definition(name: str, description: str, properties: Dict[str, Any]) -> Dict
     }
 
 
+_SQUARE = {
+    "type": "object",
+    "properties": {
+        "row": {"type": "integer", "description": "The row, counted from 1 at the top."},
+        "col": {"type": "integer", "description": "The column, counted from 1 at the left."},
+    },
+    "required": ["row", "col"],
+    "additionalProperties": False,
+}
+
 TOOLS = [
     _definition(
         "theme_report",
@@ -76,21 +86,20 @@ TOOLS = [
         "Look at the constructor's grid as it is now. Returns the grid row by row, every entry with its number, start, "
         "length and letters, the counts against the usual limits of the size, the entries under three letters, and "
         "whether a dead end was found. Given squares, it first blacks them out, each with its mirror square, in the "
-        "report alone: the constructor's grid does not change.",
+        "report alone: the constructor's grid does not change. Given squares to open, it first makes those black "
+        "squares empty ones, each with its mirror square, then blacks out the others: the two lists together try "
+        "a move.",
         {
             "squares": {
                 "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "row": {"type": "integer", "description": "The row, counted from 1 at the top."},
-                        "col": {"type": "integer", "description": "The column, counted from 1 at the left."},
-                    },
-                    "required": ["row", "col"],
-                    "additionalProperties": False,
-                },
-                "description": "Black squares to try, one of each pair. Empty looks at the grid as it is.",
-            }
+                "items": _SQUARE,
+                "description": "Black squares to try, one of each pair. Empty blacks none.",
+            },
+            "open": {
+                "type": "array",
+                "items": _SQUARE,
+                "description": "Black squares of the grid to try open, one of each pair. Empty opens none.",
+            },
         },
     ),
     _definition(
@@ -153,7 +162,7 @@ class Tools:
         elif name == "theme_find":
             result, summary = self._find(**arguments)
         elif name == "grid_report":
-            result, summary = self._look(**arguments)
+            result, summary = self._look(arguments["squares"], arguments["open"])
         else:
             note = NOTES[arguments["name"]]
             result, summary = {"name": arguments["name"], "text": note["text"]}, f"Read the note: {arguments['name']}"
@@ -197,21 +206,32 @@ class Tools:
             found += f", first {len(result['results'])} listed"
         return result, f"Searched for “{word}”{where}: {found}"
 
-    def _look(self, squares: List[Dict[str, int]]):
-        if not all(1 <= square[name] <= self._size for square in squares for name in ("row", "col")):
+    def _look(self, squares: List[Dict[str, int]], opened: List[Dict[str, int]]):
+        if not all(1 <= square[name] <= self._size for square in [*squares, *opened] for name in ("row", "col")):
             raise InputError(f"rows and columns run from 1 to {self._size}")
         document = {"size": self._size, "grid": self._grid, "theme": self._theme}
-        pairs = [[square["row"] - 1, square["col"] - 1] for square in squares]
+        add, remove = ([[square["row"] - 1, square["col"] - 1] for square in asked] for asked in (squares, opened))
         result = _asked(
-            lambda: get_adapter().grid_report(document, self._fill_lists, squares=pairs or None), "The look at the grid"
+            lambda: get_adapter().grid_report(document, self._fill_lists, squares=add or None, remove=remove or None),
+            "The look at the grid",
         )
         if result.get("success") is not True:
             return name_lists(result, self._lists), ""
-        if not squares:
+        if not squares and not opened:
             return _from_one(result), "Looked at the grid"
-        count = len(result["added"])
-        tried = f"Tried {count} black square{'' if count == 1 else 's'} in the grid, mirror squares included"
-        return _from_one(result), tried if count else "Tried black squares in the grid: none could go in"
+        return _from_one(result), _tried(len(result["removed"]), len(result["added"]), bool(opened))
+
+
+def _tried(opened: int, blacked: int, asked_to_open: bool) -> str:
+    """The line of a try: how many squares it opened and blacked, their mirror squares counted."""
+    if not opened and not blacked:
+        none = "squares in the grid: none could be changed" if asked_to_open else "black squares in the grid: none could go in"
+        return f"Tried {none}"
+    if not opened:
+        did = f"{blacked} black square{'' if blacked == 1 else 's'}"
+    else:
+        did = f"opening {opened} black square{'' if opened == 1 else 's'}" + (f" and blacking {blacked}" if blacked else "")
+    return f"Tried {did} in the grid, mirror squares included"
 
 
 def _from_one(value: Any) -> Any:

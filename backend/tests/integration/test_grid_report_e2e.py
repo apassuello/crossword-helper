@@ -46,12 +46,51 @@ def test_argv_contract_real_click_parser_accepts_the_adapters_arguments(words):
     assert "--add" not in seen["argv"]
 
 
+def test_argv_contract_real_click_parser_accepts_squares_to_open(words):
+    from cli.src.cli import cli
+
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["argv"] = list(args)
+        seen["result"] = CliRunner().invoke(cli, list(args))
+        return seen["result"].stdout, "", seen["result"].exit_code
+
+    grid = [list(row) for row in ("#....", ".....", ".....", ".....", "....#")]
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        moved = CLIAdapter().grid_report({"size": 5, "grid": grid}, [words], squares=[[0, 4]], remove=[[0, 0]])
+        assert seen["result"].exit_code == 0, seen["result"].output
+        plain = CLIAdapter().grid_report({"size": 5, "grid": grid}, [words])
+
+    assert moved["removed"] == [{"row": 0, "col": 0}, {"row": 4, "col": 4}]
+    assert moved["added"] == [{"row": 0, "col": 4}, {"row": 4, "col": 0}]
+    assert moved["rows"] == ["....#", ".....", ".....", ".....", "#...."]
+    assert "removed" not in plain
+    assert "--remove" not in seen["argv"]
+
+
+def test_the_tool_on_the_real_command_opens_squares_and_blacks_none(words):
+    """An opening alone: the answer still has "added", which the tool's line reads."""
+    grid = [list(row) for row in ("SEA#.", ".....", "#...#", ".....", ".#...")]
+    tools = Tools(5, {"entries": [{"text": "Sea"}]}, {words: "mine"}, grid, [words])
+
+    run = tools.run("grid_report", {"squares": [], "open": [{"row": 1, "col": 4}, {"row": 3, "col": 1}]})
+
+    assert run["failed"] is False, run
+    result = run["result"]
+    assert result["rows"] == ["SEA#.", ".....", ".....", ".....", ".#..."]
+    assert result["removed"] == [{"row": 3, "col": 1}, {"row": 3, "col": 5}]
+    assert result["added"] == []
+    assert result["refused"] == [{"row": 1, "col": 4, "why": "it ends a theme entry"}]
+    assert run["summary"] == "Tried opening 2 black squares in the grid, mirror squares included"
+
+
 def test_the_tool_on_the_real_command_counts_rows_and_columns_from_one(words):
     grid = [list(row) for row in BLANK]
     grid[2] = list("ARISE")
     tools = Tools(5, {"entries": [{"text": "Arise"}]}, {words: "mine"}, grid, [words])
 
-    run = tools.run("grid_report", {"squares": [{"row": 1, "col": 5}, {"row": 3, "col": 1}]})
+    run = tools.run("grid_report", {"squares": [{"row": 1, "col": 5}, {"row": 3, "col": 1}], "open": []})
 
     assert run["failed"] is False, run
     result = run["result"]
@@ -65,6 +104,8 @@ def test_the_tool_on_the_real_command_counts_rows_and_columns_from_one(words):
 def test_a_refusal_of_the_command_is_a_failed_run_that_names_the_list_not_its_path(tmp_path):
     broken = tmp_path / "broken.txt"
     broken.write_bytes(b"caf\xe9;50\n")
-    run = Tools(5, {"entries": []}, {str(broken): "mine"}, BLANK, [str(broken)]).run("grid_report", {"squares": []})
+    run = Tools(5, {"entries": []}, {str(broken): "mine"}, BLANK, [str(broken)]).run(
+        "grid_report", {"squares": [], "open": []}
+    )
     assert run["failed"] is True
     assert run["summary"] == "mine is not UTF-8 text"

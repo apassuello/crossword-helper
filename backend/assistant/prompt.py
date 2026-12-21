@@ -51,10 +51,19 @@ Propose no black square that grid_report has not tried in this answer. Give it o
 adds the mirror square, half a turn around the centre. Then propose only squares it lists in "added", and \
 read what they did: no entry under three letters ("short"), the grid in one piece ("connected"), the \
 counts within the usual limits. If a try does harm, try others before you answer. Propose a few squares at \
-a time, each with its mirror and its reason, and say by row and column where they go. Under your answer \
-the app shows the "added" squares of your last try, with one button that puts them all in the grid: so let \
-your last try hold exactly the squares you propose. When you tried some and propose none, end with a look \
-that tries none.
+a time, each with its mirror and its reason, and say by row and column where they go.
+
+grid_report can also open black squares that are in the grid: give them in "open", one of each pair. They \
+are opened before the squares of "squares" are blacked, so one call tries a move. "removed" lists the \
+squares that were opened, and an opened square is empty. A square in "refused" stayed as it was, for the \
+reason in its "why": one that ends a theme entry is not opened. Propose to open or to move no square \
+that a try has not opened in this answer, and say of a try only what its own result says: quote "refuted" \
+and "dead_entry" from the result of that try, not from an earlier one.
+
+Under your answer the app shows the squares your last try opened ("removed") and blacked ("added"), with \
+one button that makes exactly those changes in the grid, and beside it what the check found in that \
+try: so let your last try hold exactly the changes you propose. When you tried some and propose none, end \
+with a look that tries none.
 
 When a tool refuses or fails, tell the constructor what its message says, and do not guess the answer.
 

@@ -45,8 +45,8 @@ class Adapter:
     def theme_find(self, word, wordlist_paths, **options):
         return self._answer((word, wordlist_paths, options))
 
-    def grid_report(self, document, wordlist_paths, squares=None):
-        return self._answer((document, wordlist_paths, squares))
+    def grid_report(self, document, wordlist_paths, squares=None, remove=None):
+        return self._answer((document, wordlist_paths, squares, remove))
 
 
 @pytest.fixture
@@ -226,13 +226,13 @@ class TestGridReport:
     def test_the_grid_goes_to_the_command_with_the_set_and_the_lists_a_fill_uses(self, adapter):
         """The phrase list is added to a theme search only: no fill places its entries."""
         adapter.answer = GRID_ANSWER
-        run = _tools().run("grid_report", {"squares": []})
-        assert adapter.asked == [({"size": 15, "grid": GRID, "theme": THEME}, FILL_LISTS, None)]
+        run = _tools().run("grid_report", {"squares": [], "open": []})
+        assert adapter.asked == [({"size": 15, "grid": GRID, "theme": THEME}, FILL_LISTS, None, None)]
         assert (run["summary"], run["failed"]) == ("Looked at the grid", False)
 
     def test_rows_and_columns_count_from_one_for_the_model_and_from_zero_for_the_command(self, adapter):
-        adapter.answer = {**GRID_ANSWER, "added": [{"row": 0, "col": 4}, {"row": 14, "col": 10}], "refused": []}
-        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 5}]})
+        adapter.answer = {**GRID_ANSWER, "removed": [], "added": [{"row": 0, "col": 4}, {"row": 14, "col": 10}], "refused": []}
+        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 5}], "open": []})
         assert adapter.asked[0][2] == [[0, 4]]
         assert run["result"]["added"] == [{"row": 1, "col": 5}, {"row": 15, "col": 11}]
         assert (run["result"]["entries"][0]["row"], run["result"]["entries"][0]["col"]) == (1, 15)
@@ -240,18 +240,67 @@ class TestGridReport:
         assert run["summary"] == "Tried 2 black squares in the grid, mirror squares included"
 
     def test_squares_none_of_which_goes_in_are_said_so(self, adapter):
-        adapter.answer = {**GRID_ANSWER, "added": [], "refused": [{"row": 0, "col": 4, "why": "it holds a letter"}]}
-        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 5}]})
+        adapter.answer = {
+            **GRID_ANSWER,
+            "removed": [],
+            "added": [],
+            "refused": [{"row": 0, "col": 4, "why": "it holds a letter"}],
+        }
+        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 5}], "open": []})
         assert run["summary"] == "Tried black squares in the grid: none could go in"
+
+    def test_squares_to_open_go_to_the_command_apart_from_those_to_black(self, adapter):
+        adapter.answer = {**GRID_ANSWER, "removed": [{"row": 0, "col": 4}, {"row": 14, "col": 10}], "added": [], "refused": []}
+        run = _tools().run("grid_report", {"squares": [], "open": [{"row": 1, "col": 5}]})
+        assert adapter.asked[0][2:] == (None, [[0, 4]])
+        assert run["result"]["removed"] == [{"row": 1, "col": 5}, {"row": 15, "col": 11}]
+        assert run["summary"] == "Tried opening 2 black squares in the grid, mirror squares included"
+
+    def test_a_move_is_one_request_and_one_line(self, adapter):
+        adapter.answer = {
+            **GRID_ANSWER,
+            "removed": [{"row": 0, "col": 4}, {"row": 14, "col": 10}],
+            "added": [{"row": 0, "col": 5}, {"row": 14, "col": 9}],
+            "refused": [],
+        }
+        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 6}], "open": [{"row": 1, "col": 5}]})
+        assert adapter.asked[0][2:] == ([[0, 5]], [[0, 4]])
+        assert run["summary"] == "Tried opening 2 black squares and blacking 2 in the grid, mirror squares included"
+
+    def test_one_square_opened_is_said_in_the_singular(self, adapter):
+        adapter.answer = {**GRID_ANSWER, "removed": [{"row": 7, "col": 7}], "added": [], "refused": []}
+        run = _tools().run("grid_report", {"squares": [], "open": [{"row": 8, "col": 8}]})
+        assert run["summary"] == "Tried opening 1 black square in the grid, mirror squares included"
+
+    def test_a_try_with_squares_to_open_that_changes_nothing_is_said_so(self, adapter):
+        adapter.answer = {
+            **GRID_ANSWER,
+            "removed": [],
+            "added": [],
+            "refused": [{"row": 0, "col": 4, "why": "it is open already"}],
+        }
+        run = _tools().run("grid_report", {"squares": [], "open": [{"row": 1, "col": 5}]})
+        assert run["summary"] == "Tried squares in the grid: none could be changed"
+
+    def test_the_squares_to_open_are_asked_for_in_every_call(self, adapter):
+        with pytest.raises(InputError, match="squares, open"):
+            _tools().run("grid_report", {"squares": []})
+        assert adapter.asked == []
+
+    @pytest.mark.parametrize("square", [{"row": 0, "col": 1}, {"row": 1, "col": 16}, {"row": -3, "col": 1}])
+    def test_a_square_to_open_outside_the_grid_is_told_to_the_model_and_not_run(self, adapter, square):
+        with pytest.raises(InputError, match="from 1 to 15"):
+            _tools().run("grid_report", {"squares": [], "open": [square]})
+        assert adapter.asked == []
 
     @pytest.mark.parametrize("square", [{"row": 0, "col": 1}, {"row": 1, "col": 16}, {"row": -3, "col": 1}])
     def test_a_square_outside_the_grid_is_told_to_the_model_and_not_run(self, adapter, square):
         with pytest.raises(InputError, match="from 1 to 15"):
-            _tools().run("grid_report", {"squares": [square]})
+            _tools().run("grid_report", {"squares": [square], "open": []})
         assert adapter.asked == []
 
     @pytest.mark.parametrize("squares", [[[1, 5]], [{"row": 1}], [{"row": "1", "col": 5}], [{"row": 1, "col": 5, "why": ""}]])
     def test_a_square_not_as_defined_is_not_run(self, adapter, squares):
         with pytest.raises(InputError):
-            _tools().run("grid_report", {"squares": squares})
+            _tools().run("grid_report", {"squares": squares, "open": []})
         assert adapter.asked == []
