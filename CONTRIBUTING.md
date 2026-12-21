@@ -275,7 +275,11 @@ has the same size and the same modification time to the second. A mutant of the 
 original (`!=` to `==`), restored within that second, leaves its compiled file in use: the source is
 right and the next run still executes the mutant. `PYTHONDONTWRITEBYTECODE=1` on the mutant's run
 stops the file being written. This happened on 2026-12-18 in `cli/src/core/fill_check.py`: a test
-failed on restored source until the compiled file was deleted.
+failed on restored source until the compiled file was deleted. The trap kept recurring after it was
+written down here, so the root `conftest.py` now sets it for every pytest run and the processes that
+run starts. Keep the variable in the recipe for a mutant run through anything else (`python -m`, a
+running Flask server), and delete a module's compiled file left by such a run before trusting
+the next result.
 
 **The acceptance criterion is narrow, and three failures in one session did not meet it:** the
 output must be a failure of the target assertion at its *own line* — not an exception raised

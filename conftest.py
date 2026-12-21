@@ -3,9 +3,17 @@
 import atexit
 import os
 import shutil
+import sys
 import tempfile
 
 import pytest
+
+# No compiled files from a test run, here or in its children (CLI subprocesses, xdist workers). Python
+# reuses a module's .pyc when the source has the same size and the same mtime to the second, so a
+# same-length mutation restored within that second leaves the mutant's .pyc in use: the restored
+# source then fails as the mutant did (CONTRIBUTING, "Keep the mutant out of the bytecode cache").
+sys.dont_write_bytecode = True
+os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 
 # Solver states and pause flags go to a directory of this run's own, set before anything imports
 # backend.core.state_paths (which reads these once, at import). The defaults are machine-wide
