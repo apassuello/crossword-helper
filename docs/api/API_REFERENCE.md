@@ -288,6 +288,13 @@ On the task's stream each alternative is a `running` event with `data: {"alterna
 found; `complete` carries the answer of `/grid/fill-area`, and `error` the command's own sentence, without its code.
 `POST /fill/cancel/<task_id>` ends the fill.
 
+**[SPEC]**
+`POST /grid/review` takes `{grid, size, wordlists, theme}` (all but `grid` optional) and relays `crossword review`:
+the grid's finished entries, those in no list first, then by score, lowest first, with the theme set's entries last,
+and the words it repeats. Words of any score count, and nothing is written. The editor asks when its `Review` tool
+opens and on `Review again`, never on an edit. The reply status codes and bodies are defined by `openapi.yaml`'s
+`/grid/review` entry.
+
 ---
 
 ## Grid File Import and Export

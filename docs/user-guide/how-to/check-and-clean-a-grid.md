@@ -51,6 +51,20 @@ A word that crosses a cleared square is left partly filled, not removed. Autofil
 Run `Verify words` once more to refresh the red marks. After a clean, red marks can remain on words that
 crossed a removed word until you verify again.
 
+### 4. Review the finished entries
+
+Click `Review` in the left rail. Its panel lists the grid's finished entries, worst first: those that are in none of
+the lists ticked in Autofill's Word Lists, marked `in no list`, then the others by their score in the list, lowest
+first. An entry of your theme set comes last, marked `theme`, since a theme word is often in no list on purpose. Above
+them, under `Repeated`, is each word the grid uses more than once, with its entries. Click an entry to select it on the
+grid, ready for typing.
+
+Every word counts, whatever minimum score the fill used: a low score is shown, not left out.
+
+The panel asks for the review when it opens and when you click `Review again`. An edit, or a change of the ticked lists
+or of the theme set, does not ask again: the first line reads `The grid has changed since this review.` and the list
+is greyed until you click `Review again`.
+
 ## Final Result
 
 `Verify words` reports `All N words valid!`, or the only flagged entries are ones you have chosen to keep.

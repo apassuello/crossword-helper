@@ -23,7 +23,7 @@ What each control in the web app is called, what it does, and its default. For i
 
 | Control | What it does |
 |---|---|
-| Tools: `Grid`, `Search`, `Autofill`, `Clues`, `Theme`, `Lists`, `Import`, `Export` | Switch the right-hand panel |
+| Tools: `Grid`, `Search`, `Autofill`, `Clues`, `Theme`, `Review`, `Lists`, `Import`, `Export` | Switch the right-hand panel |
 | VIEW > `Symmetry` | On by default. While on, turning a square black also turns black its 180° opposite |
 | VIEW > `Fill check` | On by default; the choice is remembered. While on, the app checks after each edit whether the grid can still be filled: see [Fill check](#fill-check) |
 | GRID block | `Total` squares, `Black`, `Filled` (percentage), `Words` and `3-letter`. On 11×11, 15×15 and 21×21 a count that has a usual maximum for that size is shown beside it, as in `76/78`, and turns amber when it is above; a count with no maximum is shown alone, and on other sizes `Black` shows its percentage. A word is an entry of three letters or more. `Words` shows `–` until the count is in. After a change of black squares `Words` and `3-letter` are greyed until their recount arrives; they stay greyed if it fails |
@@ -220,6 +220,20 @@ sends the grid's state in words, the squares you have marked as theme words and 
 A button that is off says why when the pointer rests on it. An answer that hears nothing from Anthropic for two minutes ends
 with a message, and what you typed comes back to the box. If Anthropic has not taken the request yet, the app first sends it
 twice more, so the message can take about six minutes.
+
+## Review tool
+
+The finished entries of the grid, worst first, and the words it uses more than once. The words are scored by the lists
+ticked in the Autofill tool's Word Lists, as `Verify words` scores them, and words of any score count. See
+[Check and clean a grid](../how-to/check-and-clean-a-grid.md#4-review-the-finished-entries).
+
+| Control | What it does |
+|---|---|
+| The first line | How many entries are still open, or `Every entry is finished.`. After an edit, or a change of the ticked lists or the theme set: `The grid has changed since this review.`, and the lists below are greyed |
+| `Review again` | Asks for the review of the grid as it is now. The panel asks once by itself, when it opens; an edit never does |
+| `Repeated` | Each word that is in more than one entry, with a button for each of its entries. Shown only when there is one |
+| `Worst first` | Each finished entry of three letters or more: its place, the word, and its score, or `in no list`. Those in no list come first, then by score, lowest first; an entry of your theme set comes last and is marked `theme` |
+| An entry or a place | Selects that entry on the grid, ready for typing |
 
 ## Lists tool
 
