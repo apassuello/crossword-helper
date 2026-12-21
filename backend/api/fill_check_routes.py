@@ -261,3 +261,34 @@ def fill_area_with_progress():
     except Exception:
         logger.exception("Area fill could not be started")
         return handle_error("INTERNAL_ERROR", "Area fill could not be started", 500)
+
+
+@fill_check_api.route("/grid/review", methods=["POST"])
+def review():
+    """POST /api/grid/review - the grid's finished entries, worst first, and the words it repeats.
+
+    Fill design, package 4, section 6.3. Reads ``grid``, ``size``, ``theme`` (the theme set, when the
+    document has one: an entry whose letters are those of an entry of the set is a theme entry, listed
+    last) and ``wordlists`` (absent: ``["comprehensive"]``, as for ``check-fill``). 200 carries the
+    command's answer unchanged: ``{"success": true, "open", "entries", "repeats"}``. The grid and the set
+    are the command's to judge; its refusal is a 400 with the command's own code.
+    """
+    try:
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
+
+        names, paths, refusal = _named_lists(data)
+        if refusal:
+            return refusal
+
+        document = {key: data[key] for key in ("size", "grid", "theme") if key in data}
+        return _reply(cli_adapter.review(document, paths), names, paths)
+
+    except FillCheckOutputError:
+        return handle_error("INTERNAL_ERROR", "Review returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Review timed out", 504)
+    except Exception:
+        logger.exception("Review failed")
+        return handle_error("INTERNAL_ERROR", "Review failed", 500)
