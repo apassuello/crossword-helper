@@ -174,8 +174,8 @@
 <h2 id="fill-check">Fill check</h2>
 <p>About half a second after you stop editing (a letter or a black square), the app checks whether the grid, as it
 stands, can still be filled from the word lists ticked in Autofill's Word Lists (the shipped
-<code>Comprehensive Dictionary</code> when none is ticked). Words of any score count: <code>Min Score</code> does not apply. The
-check is off while autofill runs and while VIEW &gt; <code>Fill check</code> is off.</p>
+<code>Comprehensive Dictionary</code> when none is ticked). Words of any score count until the box below the line is ticked.
+The check is off while autofill runs and while VIEW &gt; <code>Fill check</code> is off.</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -201,6 +201,14 @@ check is off while autofill runs and while VIEW &gt; <code>Fill check</code> is 
 <td>The check found nothing. This does not mean the grid can be filled</td>
 </tr>
 <tr>
+<td><code>Count only words of 30 or more</code>, below the line</td>
+<td>Off at first. Ticked, the check, the numbers on the grid, the Search tool's list and the theme assistant's look at the grid count only the words of the Autofill tool's <code>Min Score</code> or more, and the line names it: <code>No dead end found, with words of 50 or more.</code>, <code>This grid can't be filled with words of 50 or more: …</code>. A word already in the grid counts whatever its score. The box and the figure are kept across a reload</td>
+</tr>
+<tr>
+<td><code>except in entries of up to</code> <code>—</code>, <code>3 letters</code>, <code>4 letters</code></td>
+<td>Beside the box, used while it is ticked: the entries of that length or shorter count every word, whatever the minimum. The line then adds <code>(any score in entries of up to 4 letters)</code>. Kept across a reload</td>
+</tr>
+<tr>
 <td>A small number in the first square of an entry, as in <code>12▸</code> (Across, bottom right) or <code>▾7</code> (Down, bottom left)</td>
 <td>The words still possible for that entry, once the letters around it and every crossing entry are taken into account. Only entries with an empty square and fewer than 100 words left show one; <code>1</code> is in the accent colour. A word already in the grid is not counted. The number is not a promise: an entry with words left can still have none that leads to a full grid, and the Search tool's list for that entry then says so</td>
 </tr>
@@ -221,7 +229,7 @@ over the red of <code>Verify words</code> and of an autofill result: red is what
 the grid as it is now.</p>
 <h2 id="search-tool">Search tool</h2>
 <p>The panel has two parts, and both use the same ticked word lists. The first lists the words that fit the selected
-entry, words of any score. How to use it:
+entry, words of any score, or of the minimum while the box below the line under the grid is ticked. How to use it:
 <a href="../how-to/pick-a-word-for-an-entry.html">Pick a word for an entry</a>.</p>
 <div class="g-table"><table>
 <thead>
@@ -268,8 +276,12 @@ entry, words of any score. How to use it:
 <td>There are further words</td>
 </tr>
 <tr>
+<td><code>Words under 50 are not shown.</code></td>
+<td>The box below the line under the grid is ticked at 50, and the entry is longer than the cut-off beside it. <code>Theme words are shown whatever their score.</code> is added when a theme word under 50 is listed</td>
+</tr>
+<tr>
 <td><code>Free 23 Across first.</code>, or <code>This grid can't be filled as it stands: the words run out at 23 Across.</code> when that is the selected entry</td>
-<td>The grid can no longer be filled as it stands</td>
+<td>The grid can no longer be filled as it stands; with the box ticked the sentence names the score, as the line under the grid does</td>
 </tr>
 <tr>
 <td><code>This entry is full. Clear it to see words.</code></td>
@@ -351,7 +363,7 @@ entry, words of any score. How to use it:
 <tr>
 <td><code>Min Score</code></td>
 <td>30</td>
-<td>Slider from 0 to 100 in steps of 10</td>
+<td>Slider from 0 to 100 in steps of 10; kept across a reload, and the figure of the box below the line under the grid</td>
 </tr>
 <tr>
 <td><code>Adaptive mode</code></td>
@@ -619,7 +631,7 @@ sends the grid's state in words, the squares you have marked as theme words and 
 </tr>
 <tr>
 <td><code>With these changes:</code></td>
-<td>The line beside either button: what the fill check found in the grid the assistant tried. <code>No dead end found.</code>, or <code>a dead end</code> and the entry for which no word of your lists is left once every crossing is counted, the entry the line under the grid names after the click. Shown only while the click would give that very grid with the word lists ticked when the assistant looked; otherwise a line says that what the check found is not shown</td>
+<td>The line beside either button: what the fill check found in the grid the assistant tried. <code>No dead end found.</code>, or <code>a dead end</code> and the entry for which no word of your lists is left once every crossing is counted, the entry the line under the grid names after the click; with the box below the line under the grid ticked, <code>no word of 50 or more</code>. Shown only while the click would give that very grid with the word lists, the box, the figure and the cut-off of when the assistant looked; otherwise a line says that what the check found is not shown</td>
 </tr>
 <tr>
 <td><code>Sent with it:</code></td>

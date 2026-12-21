@@ -17,14 +17,34 @@ while you place words by hand, before you have built on a corner that cannot be 
 
 The check uses the lists ticked in the Autofill tool's Word Lists section, the shipped
 `Comprehensive Dictionary` by default. Tick your own list there if your words should count
-([Use your own word lists](use-your-own-word-lists.md)). Words of any score count.
+([Use your own word lists](use-your-own-word-lists.md)). Words of any score count, until you tick the box below.
 
-### 2. Type, and watch the line under the grid
+### 2. Choose the words that count
+
+Below the line under the grid, `Count only words of 30 or more` makes the check count only the words that score at
+least the Autofill tool's `Min Score` (30 at first). Tick it when your list's scores are ones you trust and you fill at
+that minimum: the check then tells you what a fill at your minimum would meet, and the line names the score:
+
+`No dead end found, with words of 50 or more.`
+
+A word you have already typed counts whatever its score. Untick the box to see the answer with every word again.
+
+A list's scores can leave its shortest words under your minimum: in the shipped `Comprehensive Dictionary` no word of
+three or four letters reaches 50. With the box ticked, `except in entries of up to` counts every word in the entries of
+three, or four, letters or fewer, whatever the minimum:
+
+`No dead end found, with words of 50 or more (any score in entries of up to 4 letters).`
+
+The box, the figure and that choice are kept when you change tool or reload. They apply to the check, the counts on the
+grid and the words in the Search tool; the cut-off for short entries does not change how the Autofill tool fills.
+
+### 3. Type, and watch the line under the grid
 
 About half a second after you stop, the line under the grid reads `No dead end found.` or names an entry:
 
 `This grid can't be filled as it stands: the words run out at 23 Across.`
 
+With the box ticked it reads `This grid can't be filled with words of 50 or more: the words run out at 23 Across.`
 That entry turns amber on the grid. The check has proved that your lists cannot complete the grid as it stands,
 and this is the first entry it ran out of words for. Words can still match the entry's own letters, and Pattern
 Search shows them: none of them can be part of a finished grid.
@@ -32,7 +52,7 @@ Search shows them: none of them can be part of a finished grid.
 `No dead end found.` is not a promise. The check proves that a grid cannot be filled; it never proves that one
 can.
 
-### 3. Take a word back
+### 4. Take a word back
 
 A moment after the amber, the line can add up to three finished entries:
 
@@ -46,7 +66,7 @@ If no entry is named, no single finished entry is enough on its own, or the sear
 found any. Often the amber entry is the cause itself: letters typed in it that no word has in those places.
 Change the letters you typed last, or use `Undo`.
 
-### 4. Go on
+### 5. Go on
 
 Change a black square the same way: the check runs after that edit too. While autofill runs, the check is off.
 

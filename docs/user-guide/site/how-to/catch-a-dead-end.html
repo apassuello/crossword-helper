@@ -62,16 +62,29 @@ while you place words by hand, before you have built on a corner that cannot be 
 <h3 id="1-choose-the-word-lists">1. Choose the word lists</h3>
 <p>The check uses the lists ticked in the Autofill tool's Word Lists section, the shipped
 <code>Comprehensive Dictionary</code> by default. Tick your own list there if your words should count
-(<a href="use-your-own-word-lists.html">Use your own word lists</a>). Words of any score count.</p>
-<h3 id="2-type-and-watch-the-line-under-the-grid">2. Type, and watch the line under the grid</h3>
+(<a href="use-your-own-word-lists.html">Use your own word lists</a>). Words of any score count, until you tick the box below.</p>
+<h3 id="2-choose-the-words-that-count">2. Choose the words that count</h3>
+<p>Below the line under the grid, <code>Count only words of 30 or more</code> makes the check count only the words that score at
+least the Autofill tool's <code>Min Score</code> (30 at first). Tick it when your list's scores are ones you trust and you fill at
+that minimum: the check then tells you what a fill at your minimum would meet, and the line names the score:</p>
+<p><code>No dead end found, with words of 50 or more.</code></p>
+<p>A word you have already typed counts whatever its score. Untick the box to see the answer with every word again.</p>
+<p>A list's scores can leave its shortest words under your minimum: in the shipped <code>Comprehensive Dictionary</code> no word of
+three or four letters reaches 50. With the box ticked, <code>except in entries of up to</code> counts every word in the entries of
+three, or four, letters or fewer, whatever the minimum:</p>
+<p><code>No dead end found, with words of 50 or more (any score in entries of up to 4 letters).</code></p>
+<p>The box, the figure and that choice are kept when you change tool or reload. They apply to the check, the counts on the
+grid and the words in the Search tool; the cut-off for short entries does not change how the Autofill tool fills.</p>
+<h3 id="3-type-and-watch-the-line-under-the-grid">3. Type, and watch the line under the grid</h3>
 <p>About half a second after you stop, the line under the grid reads <code>No dead end found.</code> or names an entry:</p>
 <p><code>This grid can't be filled as it stands: the words run out at 23 Across.</code></p>
-<p>That entry turns amber on the grid. The check has proved that your lists cannot complete the grid as it stands,
+<p>With the box ticked it reads <code>This grid can't be filled with words of 50 or more: the words run out at 23 Across.</code>
+That entry turns amber on the grid. The check has proved that your lists cannot complete the grid as it stands,
 and this is the first entry it ran out of words for. Words can still match the entry's own letters, and Pattern
 Search shows them: none of them can be part of a finished grid.</p>
 <p><code>No dead end found.</code> is not a promise. The check proves that a grid cannot be filled; it never proves that one
 can.</p>
-<h3 id="3-take-a-word-back">3. Take a word back</h3>
+<h3 id="4-take-a-word-back">4. Take a word back</h3>
 <p>A moment after the amber, the line can add up to three finished entries:</p>
 <p><code>This grid can't be filled as it stands: the words run out at 23 Across. Taking back 14 Down or 20 Across would free it.</code></p>
 <p>Each of them is enough on its own. Pick one and clear its letters, leaving those that a crossing finished
@@ -80,7 +93,7 @@ entry is shown at a time.</p>
 <p>If no entry is named, no single finished entry is enough on its own, or the search for one stopped before it
 found any. Often the amber entry is the cause itself: letters typed in it that no word has in those places.
 Change the letters you typed last, or use <code>Undo</code>.</p>
-<h3 id="4-go-on">4. Go on</h3>
+<h3 id="5-go-on">5. Go on</h3>
 <p>Change a black square the same way: the check runs after that edit too. While autofill runs, the check is off.</p>
 <h2 id="final-result">Final Result</h2>
 <p>The line under the grid reads <code>No dead end found.</code>, and no entry is amber.</p>
@@ -104,7 +117,7 @@ Change the letters you typed last, or use <code>Undo</code>.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-choose-the-word-lists">1. Choose the word lists</a></li><li><a href="#2-type-and-watch-the-line-under-the-grid">2. Type, and watch the line under the grid</a></li><li><a href="#3-take-a-word-back">3. Take a word back</a></li><li><a href="#4-go-on">4. Go on</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-choose-the-word-lists">1. Choose the word lists</a></li><li><a href="#2-choose-the-words-that-count">2. Choose the words that count</a></li><li><a href="#3-type-and-watch-the-line-under-the-grid">3. Type, and watch the line under the grid</a></li><li><a href="#4-take-a-word-back">4. Take a word back</a></li><li><a href="#5-go-on">5. Go on</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>
