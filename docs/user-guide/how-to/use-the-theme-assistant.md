@@ -170,7 +170,8 @@ and blacks beside it. One click makes the whole move, mirror squares included, a
 is empty.
 
 A move goes in whole or not at all. If a letter or a theme lock is on a square it would black, or on that square's mirror
-square, a line says so in place of the button. A try does not open the black square at the end of a theme entry of your set,
+square, or if a marked theme word ends at a square it would open (a try made before you marked the word), a line says so
+in place of the button. A try does not open the black square at the end of a theme entry of your set,
 since the entry would no longer end there.
 
 ### Ask in your own words
