@@ -244,6 +244,18 @@ bodies are defined by `openapi.yaml`'s `/theme/find` entry.
 
 ---
 
+## Theme Fit
+
+**[SPEC]**
+`POST /theme/fit` takes `{grid, size, theme, wordlists, min_score}` (all but `grid` optional; no `theme` lists nothing) and relays
+`crossword theme fit` over the named lists: each entry of the set that is not on the grid, with every open entry of
+its length whose letters agree, the proof's verdict on the grid with the word written in, and what each crossing entry
+would keep. The CLI judges the grid and the set; nothing is written. The editor asks when `List where they fit` is
+clicked, and a change of the grid, the set or the lists drops the answer. The reply status codes and bodies are
+defined by `openapi.yaml`'s `/theme/fit` entry.
+
+---
+
 ## Fill Check
 
 **[SPEC]**
@@ -255,9 +267,10 @@ filled. The editor asks twice for a dead end: once without `take_back`, to show 
 status codes and bodies are defined by `openapi.yaml`'s `/grid/check-fill` entry.
 
 **[SPEC]**
-`POST /grid/rank-words` takes `{grid, size, wordlists, row, col, direction, offset, drop_blocking}` (`wordlists`,
-`offset` and `drop_blocking` optional) and relays `crossword rank-words`: the words that fit the entry running
-`direction` through the cell, best first, forty to a page. The editor asks twice for each page: once for the
+`POST /grid/rank-words` takes `{grid, size, wordlists, row, col, direction, offset, drop_blocking, theme}`
+(`wordlists`, `offset`, `drop_blocking` and `theme` optional) and relays `crossword rank-words`: the words that fit
+the entry running `direction` through the cell, best first, forty to a page. With `theme`, the set's words that fit
+and leave no dead end come first, marked `theme: true`. The editor asks twice for each page: once for the
 list, then with `drop_blocking: true` for the same page without the words that would block the grid. The reply
 status codes and bodies are defined by `openapi.yaml`'s `/grid/rank-words` entry.
 
