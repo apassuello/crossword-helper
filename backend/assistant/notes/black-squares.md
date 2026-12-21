@@ -6,7 +6,7 @@ sources: [M1-S1, M1-S2, C-2, C-4, C-6, C-9, C-11, B-C03]
 # Black squares
 
 ## Procedure
-1. Call `grid_report` with no squares. Read which theme entries are in, then `symmetric`, `connected`, `short`, the counts, and the entries whose `fits` is 0.
+1. Read the grid's state in the message: which theme words are on the grid, whether it is symmetric and in one piece, the entries under three letters, the counts against their maximums, and what the check found. Then call `grid_report` with no squares for the entries whose `fits` is 0.
 2. If the set has entries that are not in the grid yet, say that they go in first, and see `placing-theme`. The black squares come after them in every account here.
 3. Say where the grid stands: theme entries just placed, pattern under way, pattern done, or filling under way.
 4. Choose the next two to six squares by the order below. Try them in one call. Keep those that leave no entry under three letters and lower the number of entries with `fits` 0. Try others if not.

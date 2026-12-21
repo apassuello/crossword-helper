@@ -7,7 +7,7 @@ sources: [M1-S1, M1-S5, C-4, C-5, C-6, C-9, C-11]
 
 ## Procedure
 1. Call `theme_report` with no candidates for the lengths and pairs. If an entry that is not to go in the centre has no partner, see `repair` first: the pattern is symmetric, so each entry needs one of its length in the mirrored place.
-2. Call `grid_report` with no squares, to see what is in the grid already: `theme` is true on a theme entry. Work around what is there, and say if it stands in the way.
+2. Read the grid's state in the message to see what is in the grid already: the theme words on the grid, and whether each is marked. Work around what is there, and say if it stands in the way. Call `grid_report` only for what the state does not give.
 3. Propose one arrangement, entry by entry: the row, the edge it touches, and why. Offer a second only if the first has a real drawback.
 4. Say what black squares it forces, so that the constructor can weigh it. Then give the steps in the app.
 

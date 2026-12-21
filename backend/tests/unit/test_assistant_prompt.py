@@ -89,3 +89,21 @@ def test_a_note_the_conversation_holds_is_not_given_again(earlier):
 )
 def test_anything_else_in_the_conversation_does_not_count_as_the_note(earlier):
     assert _note("expand") in _texts(user_message("Sun", 15, THEME, "expand", "STATE", earlier=earlier))
+
+
+def test_the_prompt_says_the_grid_comes_with_every_message_and_no_longer_that_it_does_not():
+    assert "the grid's state" in SYSTEM
+    assert "which those messages do not hold" not in SYSTEM
+    assert "Call it before you say anything about the grid" not in SYSTEM
+
+
+def test_the_rules_on_trying_squares_are_kept_word_for_word():
+    assert "Propose no black square that grid_report has not tried in this answer." in SYSTEM
+    assert "Propose to open or to move no square that a try has not opened in this answer" in SYSTEM
+
+
+@pytest.mark.parametrize("name", ["black-squares", "placing-theme"])
+def test_a_note_that_looks_at_the_grid_reads_the_state_first(name):
+    text = NOTES[name]["text"]
+    assert "the grid's state" in text
+    assert text.index("the grid's state") < text.index("grid_report")
