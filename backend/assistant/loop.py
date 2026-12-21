@@ -16,8 +16,8 @@ from backend.assistant.tools import TOOLS, InputError, Tools
 logger = logging.getLogger(__name__)
 
 MODEL = "claude-opus-5-5"
-# How long the cached conversation lives. An hour (Arthur's ruling, 2026-12-21, 5a): a pause of more than five minutes
-# between his messages would otherwise write the whole conversation again.
+# How long the cached conversation lives. An hour, Decision 53 (theme-assistant spec 0.1.17, section 1): a pause of more
+# than five minutes between messages would otherwise write the whole conversation again.
 CACHE_TTL = "1h"
 # Dollars per million tokens of MODEL (Anthropic's pricing page, read 2026-12-21). A cache write is priced for the
 # lifetime the requests ask for.
@@ -25,14 +25,16 @@ PRICE_INPUT = 4.0
 PRICE_OUTPUT = 20.0
 PRICE_CACHE_WRITE = {"5m": 5.0, "1h": 8.0}[CACHE_TTL]
 PRICE_CACHE_READ = 0.20
+# How hard the model thinks: Decision 52 (theme-assistant spec 0.1.17, section 1), with SILENCE_SECONDS below.
 EFFORT = "high"
 MAX_TOKENS = 16000
 MAX_TOOL_ROUNDS = 12
 
 KEEP_ALIVE_SECONDS = 2
 
-# How long a request may go without a byte. The SDK's own limit on a silent stream is 300. After a look-up the API
-# sends nothing until the whole reply is written, at 100 to 115 tokens a second, so this also bounds such a reply.
+# How long a request may go without a byte, Decision 52 (theme-assistant spec 0.1.17, section 1). The SDK's own limit
+# on a silent stream is 300. After a look-up the API sends nothing until the whole reply is written, at 100 to 115
+# tokens a second, so this also bounds such a reply.
 SILENCE_SECONDS = 120
 
 # The stop reasons that end a turn, by section 4.4's word for each; the rest are failures.

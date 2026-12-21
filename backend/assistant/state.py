@@ -1,4 +1,7 @@
-"""The grid's state as the assistant is given it with every message (theme-assistant spec, 4.3 and 4.5; Decision 51)."""
+"""The grid's state as the assistant is given it with every message.
+
+Decision 51 (theme-assistant spec 0.1.17, section 1); the turn reads it first (sections 4.3 and 4.5).
+"""
 
 from typing import Any, Dict, List, NamedTuple, Optional
 
