@@ -41,7 +41,7 @@ SCORE_STEP = 10
 @dataclass(frozen=True)
 class RankedWord:
     text: str
-    score: int
+    score: int | None  # None: a theme entry no list holds (core.rank_words puts the set first)
     room: int | None  # None: every crossing entry is finished, so there is no figure
 
 
