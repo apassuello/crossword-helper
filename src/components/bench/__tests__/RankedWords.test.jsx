@@ -65,3 +65,26 @@ describe('a click on a word whose check is done', () => {
     expect(onSelectWord).toHaveBeenCalledTimes(calls);
   });
 });
+
+describe('a word of the theme set', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('is marked as theme, and shows no score when no list holds it', async () => {
+    vi.spyOn(api, 'rankWords').mockResolvedValue({
+      success: true, refuted: false, dead_entry: null, total: 2, next: null, left_out: 0, timed_out: false,
+      words: [{ word: 'FOG', score: null, room: 4, theme: true }, { word: 'CAT', score: 50, room: 3 }],
+    });
+    render(
+      <RankedWords
+        grid={grid} gridSize={3} wordlists={['comprehensive']} selectedCell={{ row: 0, col: 0, direction: 'across' }}
+        themeSet={{ entries: [{ text: 'Fog' }] }} onSelectWord={vi.fn()}
+      />
+    );
+    const fog = await screen.findByRole('button', { name: /FOG/ });
+    expect(fog.querySelector('.xw-ranked-theme')).toHaveTextContent('theme');
+    expect(fog.querySelector('.xw-ranked-score')).toHaveTextContent('');
+    const cat = screen.getByRole('button', { name: /CAT/ });
+    expect(cat.querySelector('.xw-ranked-theme')).toBeNull();
+    expect(cat.querySelector('.xw-ranked-score')).toHaveTextContent('50');
+  });
+});

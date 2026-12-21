@@ -225,6 +225,14 @@ describe('api client', () => {
     expect(checked).toEqual({ ...question, drop_blocking: true });
   });
 
+  it('rankWords sends the theme set when there is one', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, words: [] }));
+    const theme = { entries: [{ text: 'Fog' }] };
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'], row: 0, col: 0, direction: 'down', offset: 0 };
+    await api.rankWords({ ...question, theme });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ ...question, theme });
+  });
+
   it('import 400 "No valid words found" surfaces skipped count and reasons as details', async () => {
     fetchMock.mockResolvedValue(
       res({ error: 'No valid words found', skipped: 3, reasons: { 'too short': 3 } }, 400)
