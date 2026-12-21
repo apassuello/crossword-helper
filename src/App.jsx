@@ -12,7 +12,7 @@ import { useUndoHistory } from './hooks/useUndoHistory';
 import { useClueReconcile } from './hooks/useClueReconcile';
 import { useAssistant } from './hooks/useAssistant';
 import { useToasts } from './components/bench/Toast';
-import { slotAt } from './hooks/useGridGeometry';
+import { mirrorOf, slotAt } from './hooks/useGridGeometry';
 import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumbering';
 import { useFillCheck } from './hooks/useFillCheck';
 import { useAreaFill } from './hooks/useAreaFill';
@@ -25,6 +25,7 @@ import {
   writeLetter,
   writeToggleBlack,
   writeTriedSquares,
+  opensMarkedThemeWordEnd,
   writeToggleThemeLock,
   themeWordAt,
   writeToggleThemeWord,
@@ -719,12 +720,22 @@ function App() {
     if (!grid) return;
     // novice-readiness spec 0.2.7 §3.3 (G7): refuse before any write, so
     // neither the cell nor its partner changes.
-    if (!canToggleBlack(grid, row, col, symmetryEnabled)) return;
+    if (!canToggleBlack(grid, row, col, symmetryEnabled)) {
+      const ends = [[row, col], ...(symmetryEnabled ? [mirrorOf(row, col, grid.length)] : [])];
+      if (opensMarkedThemeWordEnd(grid, ends)) {
+        pushToast({
+          kind: 'info',
+          message:
+            'This black square, or its mirror square, ends a marked theme word: opened, it would make the word longer. Unmark the word first (Cmd+L or Ctrl+L).',
+        });
+      }
+      return;
+    }
 
     editGrid((prev) => writeToggleBlack(prev, row, col, symmetryEnabled));
     // Structural edit: useNumbering renumbers (server-wins) + revalidates off the
     // black-square layout change. No manual renumber/validate here.
-  }, [symmetryEnabled, editGrid]);
+  }, [symmetryEnabled, editGrid, pushToast]);
 
   // The squares the assistant tried, opened and blacked, one Undo step for all. The grid may have changed
   // since the try, so what can go in is decided against the live one; a try that opens squares goes in
@@ -739,7 +750,11 @@ function App() {
     const added = blacked.filter((square) => !was(before)(square) && was(after)(square)).length;
     const squares = (count) => `${count} black square${count === 1 ? '' : 's'}`;
     const leftOut = blacked.filter((square) => !was(after)(square)).length;
-    const why = leftOut > 0 ? ` Left out ${leftOut}: a letter or a lock is there or on the mirror square.` : '';
+    const why = opensMarkedThemeWordEnd(before, opened)
+      ? ' A marked theme word ends at a square to open.'
+      : leftOut > 0
+        ? ` Left out ${leftOut}: a letter or a lock is there or on the mirror square.`
+        : '';
     let said = opened.length > 0 ? 'Nothing was changed.' : 'No black square was added.';
     if (didOpen > 0) {
       said = `Opened ${didOpen} square${didOpen === 1 ? '' : 's'}${added > 0 ? ` and added ${squares(added)}` : ''}.`;

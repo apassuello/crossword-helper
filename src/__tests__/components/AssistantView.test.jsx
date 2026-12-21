@@ -169,7 +169,17 @@ describe('AssistantView', () => {
         expect(screen.getByText('in your grid')).toBeInTheDocument();
       });
 
-      const UNFIT = 'These changes do not fit your grid: a letter or a theme lock is on a square to black, or on its mirror square.';
+      const UNFIT =
+        'These changes do not fit your grid: a letter or a theme lock is on a square to black or on its mirror square, or a marked theme word ends at a square to open.';
+
+      it('is not offered once a marked theme word ends at a square to open, since the move would lengthen it (#206)', async () => {
+        const cat = grid('CAT#.', '.....', '.....', '.....', '.#...');
+        for (const c of [0, 1, 2]) cat[0][c].isThemeLocked = true;
+        const opensCatEnd = move({ added: [], removed: [{ row: 1, col: 4 }, { row: 5, col: 2 }], rows: ['CAT..', '.....', '.....', '.....', '.....'] });
+        await show(opensCatEnd, { grid: cat });
+        expect(changeButton()).toBeNull();
+        expect(screen.getByText(UNFIT)).toBeInTheDocument();
+      });
 
       it('is not offered once a letter is on a square to black, and says why', async () => {
         await show(move(), { grid: grid('.#A', '...', '.#.') });
