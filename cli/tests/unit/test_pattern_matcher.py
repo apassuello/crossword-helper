@@ -223,18 +223,12 @@ class TestPatternMatcher:
         assert elapsed < 1.0
 
     def test_cache_effectiveness(self, matcher):
-        """Test that a cached lookup does not regress in wall-clock time beyond a small tolerance."""
-        import time
+        """A repeated lookup is served from the cache: the word list is searched once, not twice."""
+        from unittest.mock import patch
 
-        # First call (no cache)
-        start1 = time.time()
-        matcher.find("???")
-        elapsed1 = time.time() - start1
+        with patch.object(matcher.word_list, "get_by_length", wraps=matcher.word_list.get_by_length) as search:
+            first = matcher.find("???")
+            second = matcher.find("???")
 
-        # Second call (with cache)
-        start2 = time.time()
-        matcher.find("???")
-        elapsed2 = time.time() - start2
-
-        # Cached call should be faster (or at least not slower)
-        assert elapsed2 <= elapsed1 * 1.1  # Allow 10% variance
+        assert search.call_count == 1
+        assert second == first
