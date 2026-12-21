@@ -81,9 +81,9 @@ Markdown: no tables, headings, bold, bullets or code marks, since they would be 
 answer in parts is no exception: give a part its title as a plain line, with no ** or # around it."""
 
 
-def user_message(message: str, size: int, theme: Dict[str, Any], command: Optional[str] = None) -> Dict[str, Any]:
+def user_message(message: str, size: int, theme: Dict[str, Any], command: Optional[str], state: str) -> Dict[str, Any]:
     """The command's text if there is one, the constructor's words if there are any, then the current
-    size and set as data (sections 4.5, step 1, and 4.6)."""
+    size and set as data, then ``state``, the grid's state in words (sections 4.5, step 1, and 4.6)."""
     said = [COMMANDS[command]["text"]] if command else []
     if message.strip():
         said.append(message)
@@ -93,5 +93,6 @@ def user_message(message: str, size: int, theme: Dict[str, Any], command: Option
         "content": [
             *({"type": "text", "text": text} for text in said),
             {"type": "text", "text": f"The grid size and the theme set now: {data}"},
+            {"type": "text", "text": state},
         ],
     }

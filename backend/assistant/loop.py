@@ -10,6 +10,7 @@ import threading
 from typing import Any, Dict, Iterator, List, Optional
 
 from backend.assistant.prompt import SYSTEM, user_message
+from backend.assistant.state import read_state
 from backend.assistant.tools import TOOLS, InputError, Tools
 
 logger = logging.getLogger(__name__)
@@ -60,9 +61,9 @@ class Turn:
         locked: Optional[List[List[int]]] = None,
         selected: Optional[str] = None,
     ):
-        self._messages = [*conversation, user_message(message, size, theme, command)]
-        self._locked = locked or []
-        self._selected = selected
+        self._messages = list(conversation)
+        self._said = (message, size, theme, command)
+        self._grid = (size, theme, lists, grid, fill_lists, locked or [], selected)
         self._tools = Tools(size, theme, lists, grid, fill_lists)
         self._events: "queue.Queue[Dict[str, Any]]" = queue.Queue()
         self._stopped = threading.Event()
@@ -111,7 +112,10 @@ class Turn:
         self._events.put(last)
 
     def _answer(self) -> Dict[str, Any]:
-        """Run the turn; its last event."""
+        """Run the turn; its last event. The grid's state is read first, and goes with the message (section 4.5)."""
+        state = read_state(*self._grid)
+        self._events.put({"type": "state", "summary": state.summary, "read": state.read})
+        self._messages.append(user_message(*self._said, state=state.text))
         with open_client() as client:
             rounds = 0
             while True:
