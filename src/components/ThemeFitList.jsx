@@ -68,7 +68,9 @@ export default function ThemeFitList({
 
   // { key, list } | { key, error } | null: shown only while `key` is still the question.
   const [answer, setAnswer] = useState(null);
-  const [loading, setLoading] = useState(false);
+  // The question being asked: a change of the question frees the button, as the old answer would be dropped.
+  const [askedKey, setAskedKey] = useState(null);
+  const loading = askedKey !== null && askedKey === key;
   const [allShown, setAllShown] = useState({}); // entry index -> true once "Show all" was pressed
   const tokenRef = useRef(0);
   const current = answer && answer.key === key ? answer : null;
@@ -77,17 +79,19 @@ export default function ThemeFitList({
   const ask = async () => {
     const asked = key;
     const token = ++tokenRef.current;
-    setLoading(true);
+    setAskedKey(asked);
+    // An answer to a question no longer on screen would replace a list that is.
+    const stale = () => token !== tokenRef.current || keyRef.current !== asked;
     try {
       const found = await api.themeFit(question);
-      if (token !== tokenRef.current) return;
+      if (stale()) return;
       setAllShown({});
       setAnswer({ key: asked, list: found });
     } catch (error) {
-      if (token !== tokenRef.current) return;
+      if (stale()) return;
       setAnswer({ key: asked, error: (error && error.message) || 'The places could not be listed' });
     } finally {
-      if (token === tokenRef.current) setLoading(false);
+      if (token === tokenRef.current) setAskedKey(null);
     }
   };
 
