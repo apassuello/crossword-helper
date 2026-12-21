@@ -46,8 +46,9 @@ class Adapter:
     def theme_find(self, word, wordlist_paths, **options):
         return self._answer((word, wordlist_paths, options))
 
-    def grid_report(self, document, wordlist_paths, squares=None, remove=None, min_score=None):
+    def grid_report(self, document, wordlist_paths, squares=None, remove=None, min_score=None, any_score_up_to=None):
         self.min_score = min_score
+        self.any_score_up_to = any_score_up_to
         return self._answer((document, wordlist_paths, squares, remove))
 
 
@@ -273,6 +274,15 @@ class TestGridReport:
         assert adapter.min_score is None
         Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50).run("grid_report", {"squares": [], "open": []})
         assert adapter.min_score == 50
+
+    def test_the_look_counts_every_word_of_a_short_entry_with_the_turns_cut_off(self, adapter):
+        adapter.answer = GRID_ANSWER
+        _tools().run("grid_report", {"squares": [], "open": []})
+        assert adapter.any_score_up_to is None
+        Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50, any_score_up_to=3).run(
+            "grid_report", {"squares": [], "open": []}
+        )
+        assert (adapter.min_score, adapter.any_score_up_to) == (50, 3)
 
     def test_rows_and_columns_count_from_one_for_the_model_and_from_zero_for_the_command(self, adapter):
         adapter.answer = {**GRID_ANSWER, "removed": [], "added": [{"row": 0, "col": 4}, {"row": 14, "col": 10}], "refused": []}

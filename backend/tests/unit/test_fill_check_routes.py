@@ -246,3 +246,30 @@ def test_a_minimum_score_that_is_not_a_whole_number_from_0_to_100_is_refused(cli
     assert resp.status_code == 400
     assert _error(resp)[0] == "INVALID_REQUEST"
     assert "argv" not in seen
+
+
+@pytest.mark.parametrize("cut_off", [0, 3, 25])
+def test_a_short_entry_cut_off_reaches_the_command(client, cut_off):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "min_score": 50, "any_score_up_to": cut_off})
+    assert resp.status_code == 200
+    assert seen["argv"][seen["argv"].index("--any-score-up-to") + 1] == str(cut_off)
+
+
+def test_without_a_cut_off_the_command_gets_none(client):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "min_score": 50})
+    assert resp.status_code == 200
+    assert "--any-score-up-to" not in seen["argv"]
+
+
+@pytest.mark.parametrize("cut_off", ["3", -1, 26, True, 2.5, None])
+def test_a_cut_off_that_is_not_a_whole_number_from_0_to_25_is_refused(client, cut_off):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "any_score_up_to": cut_off})
+    assert resp.status_code == 400
+    assert _error(resp)[0] == "INVALID_REQUEST"
+    assert "argv" not in seen
