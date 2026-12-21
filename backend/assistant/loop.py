@@ -115,7 +115,7 @@ class Turn:
         """Run the turn; its last event. The grid's state is read first, and goes with the message (section 4.5)."""
         state = read_state(*self._grid)
         self._events.put({"type": "state", "summary": state.summary, "read": state.read})
-        self._messages.append(user_message(*self._said, state=state.text))
+        self._messages.append(user_message(*self._said, state.text, earlier=self._messages))
         with open_client() as client:
             rounds = 0
             while True:

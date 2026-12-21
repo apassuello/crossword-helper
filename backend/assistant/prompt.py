@@ -1,7 +1,7 @@
 """What the model is told (theme-assistant spec, sections 4.1, 4.5 and 4.6)."""
 
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from backend.assistant.commands import COMMANDS
 from backend.assistant.tools import NOTES
@@ -81,12 +81,17 @@ Markdown: no tables, headings, bold, bullets or code marks, since they would be 
 answer in parts is no exception: give a part its title as a plain line, with no ** or # around it."""
 
 
-def user_message(message: str, size: int, theme: Dict[str, Any], command: Optional[str], state: str) -> Dict[str, Any]:
-    """The command's text if there is one, the constructor's words if there are any, then the current
-    size and set as data, then ``state``, the grid's state in words (sections 4.5, step 1, and 4.6)."""
+def user_message(
+    message: str, size: int, theme: Dict[str, Any], command: Optional[str], state: str, *, earlier: List[Dict[str, Any]]
+) -> Dict[str, Any]:
+    """The command's text if there is one, the constructor's words if there are any, the command's note unless
+    ``earlier``, the conversation so far, already holds it, then the current size and set as data, then ``state``, the
+    grid's state in words (sections 4.5, step 1, and 4.6)."""
     said = [COMMANDS[command]["text"]] if command else []
     if message.strip():
         said.append(message)
+    if command and not _holds_note(earlier, command):
+        said.append(_note_block(command))
     data = json.dumps({"size": size, "theme": theme}, ensure_ascii=False)
     return {
         "role": "user",
@@ -96,3 +101,30 @@ def user_message(message: str, size: int, theme: Dict[str, Any], command: Option
             {"type": "text", "text": state},
         ],
     }
+
+
+def _note_block(name: str) -> str:
+    return f"The note {name}:\n{NOTES[name]['text']}"
+
+
+def _holds_note(conversation: List[Any], name: str) -> bool:
+    """Whether the conversation holds the note ``name`` as it reads now: given by a button, or as a ``read_note`` result.
+
+    The conversation comes back from the browser, so a block of another shape is passed over, not trusted.
+    """
+    given, text = _note_block(name), NOTES[name]["text"]
+    for message in conversation:
+        blocks = message.get("content") if isinstance(message, dict) else None
+        for block in blocks if isinstance(blocks, list) else []:
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "text" and block.get("text") == given:
+                return True
+            if block.get("type") == "tool_result" and isinstance(block.get("content"), str):
+                try:
+                    result = json.loads(block["content"])
+                except ValueError:
+                    continue
+                if isinstance(result, dict) and result.get("name") == name and result.get("text") == text:
+                    return True
+    return False
