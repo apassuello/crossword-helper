@@ -1285,6 +1285,7 @@ function App() {
                 gridSize={gridSize}
                 wordlists={validationWordlists(autofillWordlists)}
                 selectedCell={selectedCell}
+                themeSet={themeSet}
                 editingPaused={editingPaused}
                 onSelectWord={handleRankedSelect}
               />

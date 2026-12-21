@@ -54,6 +54,24 @@ describe('useRankedWords', () => {
     expect(spy).toHaveBeenCalledTimes(2);
   });
 
+  it('sends the theme set with both questions, and asks again when the set changes', async () => {
+    const spy = answering(list([word('CAT')]), list([word('CAT')]));
+    const themeSet = { entries: [{ text: 'Fog' }] };
+    const { rerender } = start({ themeSet });
+    await wait(RANK_WAIT_MS);
+    expect(spy.mock.calls.map((c) => c[0].theme)).toEqual([themeSet, themeSet]);
+    rerender(props({ themeSet: { entries: [{ text: 'Fog' }, { text: 'Hail' }] } }));
+    await wait(RANK_WAIT_MS);
+    expect(spy).toHaveBeenCalledTimes(4);
+  });
+
+  it('sends no theme when there is no set', async () => {
+    const spy = answering(list([word('CAT')]), list([word('CAT')]));
+    start();
+    await wait(RANK_WAIT_MS);
+    expect('theme' in spy.mock.calls[0][0]).toBe(false);
+  });
+
   it('shows the list at once and takes the blocking words off when the second answer comes', async () => {
     const second = deferred();
     vi.spyOn(api, 'rankWords').mockImplementation((q) =>

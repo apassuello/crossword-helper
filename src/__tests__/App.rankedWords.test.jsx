@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within, act } from '@testing-library/react';
+import { render, screen, waitFor, within, act, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
@@ -61,6 +61,23 @@ describe('the ranked word list in the App', () => {
     const asked = api.checkFill.mock.calls;
     await waitFor(() => expect(asked[asked.length - 1][0].grid[1].join('')).toBe(WORD), { timeout: 3000 });
     expect(container.querySelector('.xw-grid-focus')).toBeInTheDocument();
+  });
+
+  it('asks with the theme set the App holds', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />, { wrapper: ToastProvider });
+    await waitFor(() => expect(cells(container)).toHaveLength(225));
+    const focus = () => container.querySelector('.xw-grid-focus');
+    fireEvent.click(cells(container)[0]);
+    for (const key of WORD) fireEvent.keyDown(focus(), { key });
+    fireEvent.click(cells(container)[1]);
+    fireEvent.keyDown(focus(), { key: 'l', ctrlKey: true }); // marks the word: with no set, it starts one
+    await user.click(cells(container)[15 + 6]);
+    await user.click(screen.getByRole('button', { name: /^search$/i }));
+    await waitFor(() => {
+      const theme = rankSpy.mock.calls[rankSpy.mock.calls.length - 1][0].theme;
+      expect((theme?.entries || []).map((entry) => entry.text)).toEqual([WORD]);
+    });
   });
 
   it('a word not checked yet cannot be clicked, and the click leaves the focus in the grid', async () => {

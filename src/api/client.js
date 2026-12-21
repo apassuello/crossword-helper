@@ -265,11 +265,11 @@ export const api = {
 
   // The words that fit the entry running `direction` through (row, col), best first, a page at a time
   // from `offset`. `dropBlocking` leaves out the ones no fill could follow; it takes a trial per word,
-  // so it is a question of its own.
-  rankWords({ grid, size, wordlists, row, col, direction, offset, dropBlocking }) {
+  // so it is a question of its own. With `theme`, the set's words that fit come first, marked `theme`.
+  rankWords({ grid, size, wordlists, row, col, direction, offset, dropBlocking, theme }) {
     return post(
       '/api/grid/rank-words',
-      clean({ grid, size, wordlists, row, col, direction, offset, drop_blocking: dropBlocking ? true : undefined })
+      clean({ grid, size, wordlists, row, col, direction, offset, drop_blocking: dropBlocking ? true : undefined, theme })
     );
   },
 

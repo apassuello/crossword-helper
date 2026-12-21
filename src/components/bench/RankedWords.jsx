@@ -29,8 +29,16 @@ export function rankedWordsMessage({ status, entry, deadEntry, words, leftOut, t
   return parts.join(' ');
 }
 
-export default function RankedWords({ grid, gridSize, wordlists, selectedCell, editingPaused = false, onSelectWord }) {
-  const ranked = useRankedWords({ grid, gridSize, wordlists, selectedCell, paused: editingPaused });
+export default function RankedWords({
+  grid,
+  gridSize,
+  wordlists,
+  selectedCell,
+  themeSet = null,
+  editingPaused = false,
+  onSelectWord,
+}) {
+  const ranked = useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet, paused: editingPaused });
   const { status, entry, words } = ranked;
   return (
     <section className="xw-insp-section xw-ranked" aria-label="Words for the selected entry">
@@ -40,7 +48,7 @@ export default function RankedWords({ grid, gridSize, wordlists, selectedCell, e
       </p>
       {words.length > 0 && (
         <ul className="xw-ranked-list">
-          {words.map(({ word, score, room, checked }) => (
+          {words.map(({ word, score, room, theme, checked }) => (
             <li key={word}>
               <button
                 type="button"
@@ -54,7 +62,12 @@ export default function RankedWords({ grid, gridSize, wordlists, selectedCell, e
                 }}
               >
                 <span className="xw-ranked-text">{word}</span>
-                <span className="xw-ranked-score" title="The word's score in its list">{score}</span>
+                {theme && (
+                  <span className="xw-ranked-theme" title="A word of the theme set: it comes first">
+                    theme
+                  </span>
+                )}
+                <span className="xw-ranked-score" title="The word's score in its list">{score ?? ''}</span>
                 <span className="xw-ranked-room" title="The fewest words any crossing entry would still have">
                   {room === null ? '' : `leaves ${room}`}
                 </span>

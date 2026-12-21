@@ -402,6 +402,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-ranked-word[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .xw-ranked-text { flex: 1; letter-spacing: .04em; }
 .xw-ranked-score { font-variant-numeric: tabular-nums; }
+.xw-ranked-theme { font-family: var(--font-mono); font-size: 9px; font-weight: 600; letter-spacing: 0.14em; color: var(--accent); border: 1px solid var(--accent-60); padding: 1px 5px; border-radius: 2px; text-transform: uppercase; }
 .xw-ranked-room { min-width: 84px; text-align: right; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* Grid panel (novice-readiness spec 0.2.7 §3.2) */
