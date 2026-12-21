@@ -44,7 +44,7 @@ function renderHarness() {
 }
 
 describe('ToastProvider / useToasts', () => {
-  it('a toast pushed again with the same key replaces the one shown, which stays its full time from the last push', () => {
+  it('a toast pushed again with the same key replaces the one shown, and goes its full time after the last push', () => {
     renderHarness();
     fireEvent.click(screen.getByText('push-keyed'));
     act(() => {
@@ -57,6 +57,10 @@ describe('ToastProvider / useToasts', () => {
       vi.advanceTimersByTime(5999);
     });
     expect(screen.getAllByText('again')).toHaveLength(1);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(screen.queryByText('again')).toBeNull();
   });
 
   it('pushToast adds a toast with the message text to the document', () => {

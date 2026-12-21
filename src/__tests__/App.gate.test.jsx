@@ -500,6 +500,24 @@ describe('App: the black square where a marked theme word ends (#206)', () => {
     expect(await screen.findByText(ENDS)).toBeInTheDocument();
   });
 
+  it('a locked white square whose black mirror ends the word is refused for its lock, not with that message', async () => {
+    const { user, container } = await boot();
+    for (const [c, ch] of [[0, 'C'], [1, 'A'], [2, 'T']]) await call(captured.grid.onSetLetter, 0, c, ch);
+    await call(captured.grid.onToggleBlack, 0, 3);
+    await call(captured.grid.onToggleThemeWord, 0, 0, 'across');
+    await user.click(screen.getByRole('button', { name: 'Symmetry' }));
+    await call(captured.grid.onToggleBlack, 14, 11);
+    await call(captured.grid.onSetLetter, 14, 11, 'X');
+    await call(captured.grid.onToggleLock, 14, 11);
+    await user.click(screen.getByRole('button', { name: 'Symmetry' }));
+    const black = blackCount(container);
+
+    await call(captured.grid.onToggleBlack, 14, 11);
+    await flush();
+    expect(blackCount(container)).toBe(black);
+    expect(screen.queryByText(ENDS)).toBeNull();
+  });
+
   it('a move made at the click that would open it changes nothing, and the message says why', async () => {
     const { user, container } = await boot();
     for (const [c, ch] of [[0, 'C'], [1, 'A'], [2, 'T']]) await call(captured.grid.onSetLetter, 0, c, ch);
