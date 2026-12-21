@@ -114,8 +114,8 @@ filled.
     specification).
   - Open: tried with the real model on invented 15x15 grids only, and no grid has been taken from this advice to a
     full fill. Opening and moving squares is tried with a stand-in for the model only. The app looks for no move by
-    itself. [?] No run with the real model is recorded for the state in words, the note carried with a button or the
-    cost line. Without the assistant the app gives no such help.
+    itself. The state in words, the note carried with a button and the cost line have had one request with the real
+    model, `Black squares` on an invented 15x15, and no more. Without the assistant the app gives no such help.
   - Next, in the optional assistant: the
     [design for the assistant while building the grid](superpowers/specs/2026-12-21-assistant-while-building-design.md)
     sets out slices of one pull request each (its section 5). Five belong here, the first, the grid's state sent with
