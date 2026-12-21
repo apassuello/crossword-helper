@@ -110,6 +110,24 @@ describe('ReviewList', () => {
     expect(onSelectEntry).toHaveBeenCalledWith(4, 0, 'across');
   });
 
+  it('a word in no list does not claim a score', async () => {
+    show();
+    await screen.findByText('3 entries still open');
+    expect(within(rows()[0]).getByText('in no list')).toHaveAttribute('title', 'No ticked list holds this word');
+    expect(within(rows()[1]).getByText('10')).toHaveAttribute('title', "The word's score in its list");
+  });
+
+  it('asks again when the grid changes, and shows the new answer', async () => {
+    const ask = vi.spyOn(api, 'reviewGrid').mockResolvedValueOnce(ANSWER).mockResolvedValueOnce({ ...ANSWER, open: 0 });
+    const props = { gridSize: 3, wordlists: ['comprehensive'], theme: null, onSelectEntry: vi.fn() };
+    const { rerender } = render(<ReviewList grid={grid} {...props} />);
+    await screen.findByText('3 entries still open');
+    rerender(<ReviewList grid={gridFromRows(['SEA', '###', 'TAR'])} {...props} />);
+    expect(await screen.findByText('Every entry is finished.')).toBeInTheDocument();
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(ask.mock.calls[1][0].grid[2]).toEqual(['T', 'A', 'R']);
+  });
+
   it('says why when the review fails', async () => {
     vi.spyOn(api, 'reviewGrid').mockRejectedValue(new Error('Unknown wordlist(s): x'));
     render(<ReviewList grid={grid} gridSize={3} wordlists={['x']} theme={null} onSelectEntry={vi.fn()} />);

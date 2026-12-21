@@ -57,7 +57,10 @@ export default function ReviewList({ grid, gridSize, wordlists, theme, editingPa
                   <button type="button" className="xw-review-entry" onClick={() => select(e)}>
                     <span className="xw-review-place">{label(e)}</span>
                     <span className="xw-review-word">{e.word}</span>
-                    <span className="xw-review-score" title="The word's score in its list">
+                    <span
+                      className="xw-review-score"
+                      title={e.score === null ? 'No ticked list holds this word' : "The word's score in its list"}
+                    >
                       {e.score === null ? 'in no list' : e.score}
                     </span>
                     {e.theme && <span className="xw-review-theme">theme</span>}
