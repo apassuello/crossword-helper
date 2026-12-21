@@ -5,6 +5,9 @@ black squares put in and black squares opened.
 It answers "what next?" before the fill check can: at the start of a grid the check says no more than that
 it is a dead end, so the report lists every entry whatever the check says. It judges nothing itself. The
 counts, the limits, the symmetry and the dead end are those ``validate`` and ``check-fill`` give.
+
+``state`` is the same report in a compact form, for a reader that is given the grid with every message: it
+is derived from the report, so the two cannot disagree.
 """
 
 import json
@@ -39,20 +42,24 @@ def read_squares(text: str, option: str = "--add") -> List[Cell]:
     return [(row, col) for row, col in squares]
 
 
+def _set_entries(document: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The entries of the document's theme set as ``theme report`` reads them, or ``FillCheckError("INVALID_THEME")``."""
+    if "theme" not in document:
+        return []
+    try:
+        return check_document(document)["entries"]
+    except ThemeReportError as e:
+        raise FillCheckError(INVALID_THEME_CODE, str(e)) from None
+
+
 def theme_forms(document: Dict[str, Any]) -> Set[str]:
     """
     The letters of each entry of the document's theme set, an entry that is set aside not being in it.
 
     Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses.
     """
-    if "theme" not in document:
-        return set()
-    try:
-        entries = check_document(document)["entries"]
-    except ThemeReportError as e:
-        raise FillCheckError(INVALID_THEME_CODE, str(e)) from None
     helper = ConventionHelper()
-    return {helper.normalize(entry["text"])[0] for entry in entries if entry.get("aside") is not True}
+    return {helper.normalize(entry["text"])[0] for entry in _set_entries(document) if entry.get("aside") is not True}
 
 
 def _inside(grid: Grid, squares: List[Cell]) -> None:
@@ -247,4 +254,113 @@ def report(grid: Grid, index: LetterBitsetIndex, theme: Set[str]) -> Dict[str, A
         "refuted": found["refuted"],
         "dead_entry": None if dead is None else {key: dead[key] for key in dead if key not in ("fits", "left")},
         "tightest": same(found["tightest"]),
+    }
+
+
+# How many of the open entries with the fewest words left the state names.
+TIGHTEST_COUNT = 3
+
+# The keys of the report the state carries over, value for value.
+SHARED_KEYS = (
+    "success",
+    "size",
+    "rows",
+    "counts",
+    "usual_limits",
+    "over_limits",
+    "symmetric",
+    "connected",
+    "short",
+    "refuted",
+    "dead_entry",
+)
+
+
+def locked_cells(document: Dict[str, Any]) -> Set[Cell]:
+    """
+    The squares the document's ``"locked"`` key names, none when it has none, as ``Grid.from_dict`` reads them.
+
+    ``grid_of`` leaves the key out, so ``report`` never reads a lock; ``state`` reads it to say whether a theme
+    word is marked. Raises ``FillCheckError("INVALID_GRID")`` for a key ``Grid.from_dict`` refuses, a square
+    outside the grid or one that holds no letter among them.
+    """
+    if "locked" not in document:
+        return set()
+    try:
+        return set(
+            Grid.from_dict(
+                {key: document[key] for key in ("size", "grid", "locked") if key in document}, strict_size=False
+            ).locked_cells
+        )
+    except ValueError as e:
+        raise FillCheckError("INVALID_GRID", str(e)) from None
+
+
+def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    The compact state of a grid: ``found``, the ``report`` on it, boiled down, with ``document``'s theme set and locks.
+
+    It has the keys of the report that say how the grid stands, with the same values: those of ``SHARED_KEYS``. Its own keys:
+
+    - ``tightest``: the open entries with the fewest words left, at most ``TIGHTEST_COUNT``, fewest first and
+      in reading order among equals (the order of ``tightest_of`` in ``fill_check``); empty when the grid is
+      refuted, which leaves no entry a count (``left`` is ``None``). Each has ``number``, ``direction``, ``row``,
+      ``col``, ``length`` and ``left``.
+    - ``theme``: ``on_grid`` has a row for each finished entry whose letters are those of an entry of the set that
+      is not set aside (the match ``theme_forms`` makes), with the entry's ``text`` as the set holds it and
+      ``locked``, whether every square of it is locked; ``off_grid`` the other entries of the set, with
+      ``text`` and ``length`` (its letters); ``aside`` the entries that are set aside, on the grid or not. A
+      second entry of the set with the same letters as an earlier one that is not set aside has no row.
+    - ``off_list``: the finished entries that are in no list and are not a theme word (a word set aside is not
+      one), each with ``number``, ``direction``, ``row``, ``col`` and ``length``.
+
+    Raises ``FillCheckError`` as ``locked_cells`` and ``theme_forms`` do.
+    """
+    helper = ConventionHelper()
+    locked = locked_cells(document)
+
+    def reading_order(entry: Dict[str, Any]) -> Tuple[int, int, bool]:
+        return entry["row"], entry["col"], entry["direction"] != "across"
+
+    def place(entry: Dict[str, Any]) -> Dict[str, Any]:
+        return {key: entry[key] for key in ("number", "direction", "row", "col", "length")}
+
+    def squares(entry: Dict[str, Any]) -> List[Cell]:
+        step_row, step_col = (0, 1) if entry["direction"] == "across" else (1, 0)
+        return [(entry["row"] + step_row * i, entry["col"] + step_col * i) for i in range(entry["length"])]
+
+    entries = sorted(found["entries"], key=reading_order)
+    open_entries = [entry for entry in entries if entry.get("left") is not None]
+    finished = [entry for entry in entries if "left" not in entry]
+    by_letters: Dict[str, List[Dict[str, Any]]] = {}
+    for entry in finished:
+        by_letters.setdefault(entry["pattern"], []).append(entry)
+
+    # ``sorted`` is stable, and ``entries`` are in reading order: equal counts stay in it.
+    tightest = sorted(open_entries, key=lambda entry: entry["left"])[:TIGHTEST_COUNT]
+
+    on_grid: List[Dict[str, Any]] = []
+    off_grid: List[Dict[str, str]] = []
+    aside: List[Dict[str, Any]] = []
+    seen: Set[str] = set()
+    for element in _set_entries(document):
+        letters = helper.normalize(element["text"])[0]
+        named = {"text": element["text"], "length": len(letters)}
+        if element.get("aside") is True:
+            aside.append(named)
+        elif letters not in seen:
+            seen.add(letters)
+            holders = by_letters.get(letters, [])
+            if not holders:
+                off_grid.append(named)
+            for entry in holders:
+                on_grid.append(
+                    {"text": element["text"], **place(entry), "locked": all(square in locked for square in squares(entry))}
+                )
+
+    return {
+        **{key: found[key] for key in SHARED_KEYS},
+        "tightest": [{**place(entry), "left": entry["left"]} for entry in tightest],
+        "theme": {"on_grid": on_grid, "off_grid": off_grid, "aside": aside},
+        "off_list": [place(entry) for entry in finished if not entry["in_lists"] and not entry["theme"]],
     }

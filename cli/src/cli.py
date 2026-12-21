@@ -25,6 +25,7 @@ from .core.grid import Grid
 from .core.grid_file import NO_THEME, GridFileError, check_theme, read_grid_document, write_grid_document
 from .core.grid_report import change_squares, read_squares
 from .core.grid_report import report as report_on_grid
+from .core.grid_report import state as state_of_grid
 from .core.grid_report import theme_forms
 from .core.numbering import GridNumbering
 from .core.profile import limits_summary
@@ -2672,6 +2673,13 @@ def check_fill_command(grid_file: str, wordlists: tuple, index_dir: Optional[str
     help="Black squares to open first, before those of --add go in, as a JSON list like that of --add.",
 )
 @click.option(
+    "--state",
+    "compact",
+    is_flag=True,
+    default=False,
+    help="Print only the compact state of the grid, not every entry.",
+)
+@click.option(
     "--index-dir",
     default=None,
     help="Folder for the saved index of the lists, the one check-fill uses.",
@@ -2687,6 +2695,7 @@ def grid_report_command(
     wordlists: tuple,
     squares: Optional[str],
     opened: Optional[str],
+    compact: bool,
     index_dir: Optional[str],
     json_output: bool,
 ):
@@ -2715,6 +2724,18 @@ def grid_report_command(
     With either option "removed" lists the squares that were opened, "added" those that turned black, and
     "refused" the others with "why".
 
+    --state prints the compact state of the grid, small enough to send with every message, in place of
+    "entries". It keeps "size", "rows", "counts", "usual_limits", "over_limits", "symmetric", "connected",
+    "short", "refuted" and "dead_entry" as above. Its "tightest" is a list, not an entry: the three open
+    entries with the fewest words left, fewest first, each with "number", "direction", "row", "col", "length"
+    and "left"; it is empty when the grid is a dead end. "theme" has "on_grid", each finished entry whose letters are
+    those of an entry of the theme set (not one set aside), with its "text" as the set holds it and "locked",
+    true when every square of it is in the file's "locked" list; "off_grid", the other entries of the set,
+    and "aside", those set aside whether or not they are on the grid, both with "text" and "length". "off_list"
+    is the finished entries that are in no list and are not a theme entry. With --add or --remove it is the
+    state of the grid after the try, with "removed", "added" and "refused" as above. A "locked" list the grid
+    cannot hold, a square outside it or without a letter, is refused as INVALID_GRID.
+
     One JSON object is printed, with exit 0, or {"success": false, "code", "error"} with exit 1, the code
     being INVALID_GRID, INVALID_THEME, INVALID_SQUARE, INVALID_WORDLIST or NO_WORDLIST.
 
@@ -2722,6 +2743,7 @@ def grid_report_command(
     Example:
         crossword grid-report puzzle.json -w data/wordlists/comprehensive.txt --add "[[0, 4], [0, 10]]"
         crossword grid-report puzzle.json -w data/wordlists/comprehensive.txt --remove "[[3, 7]]" --add "[[3, 8]]"
+        crossword grid-report puzzle.json -w data/wordlists/comprehensive.txt --state
     """
     try:
         document = read_document(grid_file)
@@ -2733,7 +2755,8 @@ def grid_report_command(
             add = [] if squares is None else read_squares(squares)
             remove = [] if opened is None else read_squares(opened, "--remove")
             tried = change_squares(grid, add, remove, theme)
-        answer = {**report_on_grid(grid, _fill_check_index(wordlists, index_dir), theme), **tried}
+        found = report_on_grid(grid, _fill_check_index(wordlists, index_dir), theme)
+        answer = {**(state_of_grid(found, document) if compact else found), **tried}
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)
