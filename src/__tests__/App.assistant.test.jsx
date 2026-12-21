@@ -216,6 +216,36 @@ describe('the assistant in the theme panel', () => {
     expect(blacks(bodies[3])).toEqual(['0,4', '14,10']);
   });
 
+  it('says what was added when the squares to open were open already', async () => {
+    const result = {
+      success: true,
+      rows: ['.'],
+      counts: { words: 0, black_squares: 2, three_letter_words: 0 },
+      removed: [{ row: 1, col: 5 }, { row: 15, col: 11 }],
+      added: [{ row: 1, col: 6 }, { row: 15, col: 10 }],
+      refused: [],
+    };
+    const events = [
+      { type: 'tool', name: 'grid_report', summary: 'Tried squares', result, failed: false },
+      { type: 'text', text: 'These.' },
+      { type: 'done', stop: 'end', conversation: [] },
+    ];
+    server.use(
+      http.post('*/api/assistant/turns', () =>
+        new HttpResponse(events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join(''), {
+          headers: { 'Content-Type': 'text/event-stream' },
+        })
+      )
+    );
+    const user = userEvent.setup();
+    await openTheme(user);
+    await user.click(button('Assistant'));
+    await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'Move them?{Enter}');
+    await user.click(await screen.findByRole('button', { name: 'Make these changes' }));
+    expect(await screen.findByText('Added 2 black squares.')).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing was changed/)).toBeNull();
+  });
+
   describe('while the model still writes', () => {
     // A turn that says "half" and then goes on without a word.
     const askWithoutEnd = async (user) => {

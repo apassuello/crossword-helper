@@ -267,6 +267,12 @@ class TestSquaresToOpen:
             assert found["removed"] == [{"row": 0, "col": 0}]
             assert found["symmetric"] is True
 
+    def test_the_centre_square_is_its_own_mirror_and_is_opened_once(self, tmp_path):
+        found = report(tmp_path, rows=with_blacks((7, 7)), remove=[[7, 7]])
+        assert found["removed"] == [{"row": 7, "col": 7}]
+        assert found["refused"] == []
+        assert found["rows"] == BLANK_15
+
     def test_a_square_that_is_open_already_is_refused(self, tmp_path):
         found = report(tmp_path, rows=self.PAIR, remove=[[3, 3], [0, 4]])
         assert found["refused"] == [{"row": 3, "col": 3, "why": "it is open already"}]
