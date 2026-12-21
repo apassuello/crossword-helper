@@ -95,7 +95,7 @@ describe('the live fill check in the App', () => {
 
     await typeQ(user, container);
     await waitFor(() => expect(amber(container)).toHaveLength(15), SLOW);
-    expect(line(container).textContent).toBe('No word can fit 1 Across any more.');
+    expect(line(container).textContent).toBe("This grid can't be filled as it stands: the words run out at 1 Across.");
 
     // One edit, two questions: the check, then the words to take back for the same grid.
     await waitFor(() => expect(checkSpy.mock.calls.length).toBe(before + 2), SLOW);
@@ -105,7 +105,7 @@ describe('the live fill check in the App', () => {
     expect(asked.wordlists).toEqual(['comprehensive']);
     expect('takeBack' in asked).toBe(false);
     expect(again).toEqual({ ...asked, takeBack: true });
-    expect(line(container).textContent).toBe('No word can fit 1 Across any more.');
+    expect(line(container).textContent).toBe("This grid can't be filled as it stands: the words run out at 1 Across.");
   });
 
   it('the line names the words to take back once they are in', async () => {
@@ -115,7 +115,7 @@ describe('the live fill check in the App', () => {
     await waitFor(
       () =>
         expect(line(container).textContent).toBe(
-          'No word can fit 1 Across any more. Taking back 1 Down would free it.'
+          "This grid can't be filled as it stands: the words run out at 1 Across. Taking back 1 Down would free it."
         ),
       SLOW
     );

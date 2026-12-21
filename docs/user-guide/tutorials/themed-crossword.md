@@ -81,11 +81,11 @@ selected switches too. `Undo` takes back what went wrong.
 **The squares above.** The black square at the end of `BRAINSTORM` leaves two white squares above it, and no word has two
 letters. Make them black: row 1 and row 2, column 11. Their opposites follow.
 
-![The three theme entries in the grid, locked, with six black squares, and the line No word can fit 1 Across any more](../images/recipe-theme-placed.png)
+![The three theme entries in the grid, locked, with six black squares, and the line This grid can't be filled as it stands: the words run out at 1 Across](../images/recipe-theme-placed.png)
 
 **You should see:** three locked entries and `Black 6/38` on the left.
 
-The line under the grid may now say that no word can fit an entry. **That is normal here.** The rows are still far too long.
+The line under the grid may now say that the grid can't be filled as it stands. **That is normal here.** The rows are still far too long.
 It matters once the black squares are in.
 
 ## 5. Add the black squares
