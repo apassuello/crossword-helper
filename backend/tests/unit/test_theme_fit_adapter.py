@@ -65,11 +65,11 @@ def test_the_file_is_gone_after_the_call(adapter):
     assert not Path(seen["argv"][2]).exists()
 
 
-def test_the_command_gets_longer_than_its_own_time_for_the_trials(adapter):
+def test_the_command_gets_its_one_budget_for_both_rounds_and_time_to_read_the_lists(adapter):
     from cli.src.core.theme_fit import BUDGET_SECONDS
 
     _, seen = _call(adapter)
-    assert seen["timeout"] >= 2 * BUDGET_SECONDS + 30
+    assert seen["timeout"] >= BUDGET_SECONDS + 30
     assert seen["check_success"] is False
 
 
