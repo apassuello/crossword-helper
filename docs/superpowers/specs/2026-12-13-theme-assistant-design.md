@@ -646,8 +646,11 @@ mirror square does, is left out with its partner, and a message says how many we
 nothing while a fill runs. It does not use `/api/grid/apply-black-squares`, which removes letters and locks.
 
 "Make these changes" (Decision 50) opens and blacks in one step, and writes all of the try or none of it: half a move
-is another pattern than the one tried. When a square to black holds a letter or a lock, or its mirror square does, the
-view shows a line that says so in place of the button. The tool's grid carries no theme locks, so a try can black an
+is another pattern than the one tried. When a square to black holds a letter or a lock, or its mirror square does, or
+a square to open is a black square where a marked word ends (every square of a word of three letters or more locked,
+on any of its four sides), the view shows a line that says so in place of the button: opened, the word would be longer
+(#206). A try made before the word was marked can name such a square. The app reads theme words by their locks here, not
+by the theme set, which is the CLI's to read (owner's ruling, 2026-12-21). The tool's grid carries no theme locks, so a try can black an
 empty square that is locked: a move that does so has no button from the start, while a try that only adds keeps
 `Add these squares`, which leaves the locked square out and says so. An opened square is empty; opening takes no letter
 away.

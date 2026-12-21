@@ -24,7 +24,8 @@ Click `Replace` to continue or `Cancel` to keep your work. The app opens with an
 
 Click a square, then press `Space` or `.`. Press the same key again to turn it white. The `Black square`
 button in the Grid tool does the same for the selected square, and is greyed out when no square is selected
-or the square cannot be changed (a theme-locked square cannot be made black). Turning a square black erases any
+or the square cannot be changed (a theme-locked square cannot be made black, and the black square at either end of
+a marked theme word cannot be made white). Turning a square black erases any
 letter in it and, with Symmetry on, in its mirror square too; `Undo` brings the letters back.
 
 ### 3. Keep the pattern symmetric

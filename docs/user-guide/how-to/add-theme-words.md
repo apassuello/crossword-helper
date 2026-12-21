@@ -157,6 +157,8 @@ on it again turns both back to white). Otherwise the grid fails the 3-letter min
 A placed theme word is theme-locked: its squares show a small coloured corner, you cannot overwrite them by
 typing or clear them with `Backspace`, you cannot make one of them black, `Clean grid` leaves them alone, and
 autofill treats them as fixed. A key that would change a locked square shows a message that says it is locked.
+The black square at either end of a marked word stays black, since opening it would make the word longer: `Space`
+there shows a message that says so. To open it, unmark the word first.
 
 To lock a single square, right-click it. The same action unlocks it.
 
