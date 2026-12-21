@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 from ..core.grid import Grid
 from .pattern_matcher import PatternMatcher
-from .repeats import bad_completion, completed_words, in_word_list, open_crossings
+from .repeats import bad_completion, completed_words, in_word_list, open_crossings, repeated_words
 from .word_list import WordList
 
 
@@ -995,16 +995,6 @@ class IterativeRepair:
             if placed_this_pass == 0:
                 break
 
-    @staticmethod
-    def _repeated_words(grid: Grid, slots: List[Dict]) -> Dict[str, List[Dict]]:
-        """``{word: its slots}`` for each complete word in more than one slot."""
-        slots_by_word: Dict[str, List[Dict]] = {}
-        for slot in slots:
-            pattern = grid.get_pattern_for_slot(slot)
-            if "?" not in pattern:
-                slots_by_word.setdefault(pattern, []).append(slot)
-        return {word: copies for word, copies in slots_by_word.items() if len(copies) > 1}
-
     def _find_conflicts(self, grid: Grid, slots: List[Dict]) -> List[Conflict]:
         """
         Find all crossing conflicts AND invalid words in grid.
@@ -1108,7 +1098,7 @@ class IterativeRepair:
         # that keeps one is not a success. Every copy the solver may change is
         # flagged; a fully locked copy is the user's, so two fully locked copies
         # flag nothing (novice-readiness spec 0.2.4 §2.1 (B1)).
-        for word, copies in self._repeated_words(grid, slots).items():
+        for word, copies in repeated_words(grid, slots).items():
             for slot in copies:
                 if self._slot_fully_locked(slot):
                     continue
@@ -1809,7 +1799,7 @@ class IterativeRepair:
         most locked letters stays, the first one on a tie.
         """
         remove = []
-        for word, copies in self._repeated_words(self.grid, all_slots).items():
+        for word, copies in repeated_words(self.grid, all_slots).items():
             if not self._is_valid_word(word):
                 continue  # cleared as a non-word, or typed
             free = [slot for slot in copies if not self._slot_fully_locked(slot)]
@@ -1830,7 +1820,7 @@ class IterativeRepair:
 
         filled_slots = sum(1 for slot in all_slots if "?" not in self.grid.get_pattern_for_slot(slot))
 
-        repeated = self._repeated_words(self.grid, all_slots)
+        repeated = repeated_words(self.grid, all_slots)
         problematic_slots = []
         for slot in all_slots:
             pattern = self.grid.get_pattern_for_slot(slot)
