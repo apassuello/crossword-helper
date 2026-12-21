@@ -97,6 +97,14 @@ filled.
   - Open: tried with the real model on invented 15x15 grids only, and no grid has been taken from this advice to a
     full fill. Opening and moving squares is tried with a stand-in for the model only. The app looks for no move by
     itself. Without the assistant the app gives no such help.
+  - Next, in the optional assistant: the
+    [design for the assistant while building the grid](superpowers/specs/2026-12-21-assistant-while-building-design.md)
+    sets out slices of one pull request each (its section 5). Six belong here: the grid's state sent with every
+    message; trying a place for an entry, with what it leaves each crossing; the model's thinking shown while it
+    works; the list of theme words not on the grid, as a tool; a line that names the next thing, with the assistant's
+    own place in the rail; black squares rounded off. The owner ruled its Decisions 1 to 5; the slices and their
+    order are Claude's proposal. Not ruled (its section 4): what keeping the conversation costs, the model and its
+    effort, and whether "all the word lists" meant the lists that are not ticked.
 - [x] A live signal on every edit: a proof that no fill exists, naming the dead slots, and a plain "not
       decided" when it could not tell in time.
   - Delivered: half a second after an edit, the first entry the proof leaves without a word turns amber, and
@@ -143,6 +151,9 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
     no algorithm is best everywhere; not tried at 21x21.
 - [ ] Word verdicts that last: reject a word for good, approve one, change a score.
 - [ ] A guided walkback from a dead end that names the slots causing it.
+  - Next: the last slice of the
+    [assistant design](superpowers/specs/2026-12-21-assistant-while-building-design.md) takes the assistant into the
+    fill (its Decision 5). Naming the entries that squeeze a dead end is a new answer of the CLI, built with it.
 - [ ] Review list: every entry with its score, worst first; duplicates and shared word parts; obscure entries
       that cross.
 - [ ] Work on the fill algorithms. Extent open.
