@@ -16,4 +16,13 @@ every edit. The owner ruled "1A", "leave it out, and record why", on 2026-12-19 
 
 **What would change this.** A check that takes the missing black squares into account, or a moment when they are in.
 
-**Came up.** 2026-12-18 (approved), 2026-12-19 (dropped).
+**2026-12-21: lifted for one list.** The list of theme entries not yet on the grid (`crossword theme fit`) runs the
+proof on each place and marks the ones it refutes: the place stays in the list, flagged and sorted last, and no flag is
+not a promise that the grid fills. The owner answered "Yes" at 12:48, in the coordinator's tab, to "Should the list mark
+a place that would leave a dead end?". What had changed is the moment named above: that list is read once the black
+squares are in, and on his own grid that day a short theme word typed beside a theme row left the row next to it
+without a word, which the app said only afterwards. The ruling of 2026-12-19 stands for `Find placements` and
+`Apply All`, which place the theme before the black squares. That it is lifted for this list **only** is the
+coordinator's reading of his "Yes", not his words.
+
+**Came up.** 2026-12-18 (approved), 2026-12-19 (dropped), 2026-12-21 (lifted for the list of entries not yet on the grid).

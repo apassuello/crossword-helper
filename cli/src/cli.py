@@ -2510,9 +2510,9 @@ def theme_fit(grid_file: str, wordlists: tuple, min_score: int, index_dir: Optio
     true when the proof refutes it, false when no dead end was found, which is no promise that the grid
     fills, and null when the place was not tried for want of time ("timed_out" is then true). "crossings"
     has every crossing entry that was open before the word, with "count", the words it would still have, and
-    "room" is the lowest of them. A crossing entry the word finishes counts 1 when its letters are a word of
-    the lists and 0 when they are not: the proof does not judge a finished entry, the 0 says it. Places that
-    hold come first, the most room first, then those not tried, then the dead ends.
+    "room" is the lowest of them. A crossing entry the word finishes has "finished" true and counts 1 when
+    its letters are a word of the lists and 0 when they are not: the proof does not judge a finished entry,
+    the 0 says it. Places that hold come first, the most room first, then those not tried, then the dead ends.
 
     These figures are not rank-words' "room", which stops at the crossing itself: here every consequence
     of the word is followed, so a count can be lower, and a word that no list holds gets a true figure.

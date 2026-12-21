@@ -25,10 +25,11 @@ LISTED = "ABC DEF GHI ADG BEH CFI ADX BEY CFZ XST YUV ZWA SBB BUB BBW TBB BVB BB
 WEAK = ["GDX;20", "HEY;20", "IFZ;20"]
 
 
-def crossings(direction, count, count_any):
+def crossings(direction, count, count_any, finished=False):
+    figures = {"count": count, "count_any": count_any, "finished": finished}
     if direction == "across":
-        return [{"row": 0, "col": col, "direction": "down", "count": count, "count_any": count_any} for col in range(3)]
-    return [{"row": row, "col": 0, "direction": "across", "count": count, "count_any": count_any} for row in range(3)]
+        return [{"row": 0, "col": col, "direction": "down", **figures} for col in range(3)]
+    return [{"row": row, "col": 0, "direction": "across", **figures} for row in range(3)]
 
 
 def live(row, col, direction, count=1, count_any=1):
@@ -149,6 +150,24 @@ class TestTheList:
         places = [(place["row"], place["col"], place["direction"]) for place in found["entries"][0]["places"]]
         assert places == [(1, 0, "across")]
         assert [entry["normalized"] for entry in found["entries"]] == ["XYZ"]
+
+    def test_a_crossing_entry_the_word_finishes_says_so_and_counts_0_when_it_is_no_word(self, files):
+        # Rows 0 and 1 are in. XYQ ends the columns ADX, BEY and CFQ: no dead end, and CFQ is in no list.
+        letters = dict(zip([(row, col) for row in range(2) for col in range(3)], "ABCDEF"))
+        found = answer(run(*files(letters=letters, entries=["XYQ"])))
+        expected = crossings("across", 1, 1, finished=True)
+        expected[2].update(count=0, count_any=0)
+        assert found["entries"][0]["places"] == [
+            {
+                "row": 2,
+                "col": 0,
+                "direction": "across",
+                "dead_end": False,
+                "dead_end_any": False,
+                "room": 0,
+                "crossings": expected,
+            }
+        ]
 
     def test_a_word_longer_or_shorter_than_every_entry_has_no_place(self, files):
         found = answer(run(*files(rows=["....", "....", "....", "...."], words=["ABCD"], entries=["XYZ"])))

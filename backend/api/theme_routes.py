@@ -1,7 +1,8 @@
 """
 Theme word API routes.
 
-Handles placement suggestions, validation, the theme report and the theme search.
+Handles placement suggestions, validation, the theme report, the theme search and the list of the
+entries not yet on the grid.
 """
 
 import logging
@@ -10,8 +11,9 @@ import subprocess
 from flask import Blueprint, jsonify, request
 
 from backend.api.errors import handle_error
+from backend.api.fill_check_routes import _is_int, _named_lists, _reply
 from backend.api.grid_file_routes import _json_body
-from backend.core.cli_adapter import ThemeFindOutputError, ThemeReportOutputError, get_adapter
+from backend.core.cli_adapter import FillCheckOutputError, ThemeFindOutputError, ThemeReportOutputError, get_adapter
 from backend.core.placement_validation import apply_checked_placement, short_entries_left
 from backend.core.theme_placer import ThemePlacer
 from backend.core.wordlist_resolver import name_lists, theme_search_lists
@@ -346,3 +348,40 @@ def theme_find():
         return handle_error("TIMEOUT", "Theme find timed out", 504)
     except Exception:
         return handle_error("INTERNAL_ERROR", "Theme find failed", 500)
+
+
+@theme_api.route("/theme/fit", methods=["POST"])
+def theme_fit():
+    """POST /api/theme/fit - the theme entries that are not on the grid, each with the places it could go.
+
+    Reads ``grid``, ``size`` and ``theme``, ``wordlists`` as ``check-fill`` does (absent:
+    ``["comprehensive"]``) and ``min_score`` (absent: every word counts; a whole number of 0 or more
+    counts and flags with the words of that score or more, the any-score figures beside them). 200
+    carries the answer of ``crossword theme fit`` unchanged. The grid and the set are not checked here:
+    the command judges them, and its refusal is a 400 with the command's own code.
+    """
+    try:
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
+
+        names, paths, refusal = _named_lists(data)
+        if refusal:
+            return refusal
+
+        min_score = None
+        if "min_score" in data:
+            min_score = data["min_score"]
+            if not _is_int(min_score) or min_score < 0:
+                return handle_error("INVALID_REQUEST", "'min_score' must be a whole number of 0 or more", 400)
+
+        document = {key: data[key] for key in ("size", "grid", "theme") if key in data}
+        return _reply(cli_adapter.theme_fit(document, paths, min_score=min_score), names, paths)
+
+    except FillCheckOutputError:
+        return handle_error("INTERNAL_ERROR", "Theme fit returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Theme fit timed out", 504)
+    except Exception:
+        logger.exception("Theme fit failed")
+        return handle_error("INTERNAL_ERROR", "Theme fit failed", 500)
