@@ -265,18 +265,26 @@ export const api = {
   // The live fill check: `refuted: false` means no dead end was found, never "fillable".
   // `takeBack` also asks for the placed words whose removal would free the grid (`take_back`
   // in the answer); it costs one more check per placed word, so it is a question of its own.
-  // `minScore` counts only the words scoring that or more; `null` and `undefined` send nothing.
-  checkFill({ grid, size, wordlists, takeBack, minScore }) {
+  // `minScore` counts only the words scoring that or more; `anyScoreUpTo` makes the entries of that many
+  // letters or fewer count every word. `null` and `undefined` send nothing.
+  checkFill({ grid, size, wordlists, takeBack, minScore, anyScoreUpTo }) {
     return post(
       '/api/grid/check-fill',
-      clean({ grid, size, wordlists, take_back: takeBack ? true : undefined, min_score: minScore ?? undefined })
+      clean({
+        grid,
+        size,
+        wordlists,
+        take_back: takeBack ? true : undefined,
+        min_score: minScore ?? undefined,
+        any_score_up_to: anyScoreUpTo ?? undefined,
+      })
     );
   },
 
   // The words that fit the entry running `direction` through (row, col), best first, a page at a time
   // from `offset`. `dropBlocking` leaves out the ones no fill could follow; it takes a trial per word,
   // so it is a question of its own. With `theme`, the set's words that fit come first, marked `theme`.
-  rankWords({ grid, size, wordlists, row, col, direction, offset, dropBlocking, theme, minScore }) {
+  rankWords({ grid, size, wordlists, row, col, direction, offset, dropBlocking, theme, minScore, anyScoreUpTo }) {
     return post(
       '/api/grid/rank-words',
       clean({
@@ -290,6 +298,7 @@ export const api = {
         drop_blocking: dropBlocking ? true : undefined,
         theme,
         min_score: minScore ?? undefined,
+        any_score_up_to: anyScoreUpTo ?? undefined,
       })
     );
   },

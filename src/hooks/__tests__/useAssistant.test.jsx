@@ -62,7 +62,7 @@ describe('useAssistant', () => {
     expect(result.current.draft).toBe('');
     expect(result.current.running).toBe(true);
     expect(result.current.turns).toEqual([
-      { message: 'What pairs?', setLength: 1, wordlists: ['comprehensive'], minScore: null, parts: [], failure: null, unavailable: false },
+      { message: 'What pairs?', setLength: 1, wordlists: ['comprehensive'], minScore: null, anyScoreUpTo: null, parts: [], failure: null, unavailable: false },
     ]);
     expect('min_score' in sent[0].body).toBe(false);
   });
@@ -84,6 +84,24 @@ describe('useAssistant', () => {
       expect(result.current.turns[0].minScore).toBe(50);
       expect(result.current.minScore).toBe(0);
       expect(result.current.running).toBe(true);
+    });
+
+    it('the short-entry cut-off goes with the turn as any_score_up_to, is recorded on it, and is returned', () => {
+      const { result, rerender } = mount({ minScore: 50, anyScoreUpTo: 4 });
+      ask(result, 'What pairs?');
+      expect(sent[0].body.any_score_up_to).toBe(4);
+      expect('anyScoreUpTo' in sent[0].body).toBe(false);
+      expect(result.current.turns[0].anyScoreUpTo).toBe(4);
+      rerender({ ...PROPS, minScore: 50, anyScoreUpTo: 3 });
+      expect(result.current.turns[0].anyScoreUpTo).toBe(4);
+      expect(result.current.anyScoreUpTo).toBe(3);
+    });
+
+    it('with no cut-off sends none and returns null', () => {
+      const { result } = mount({ minScore: 50 });
+      ask(result, 'What pairs?');
+      expect('any_score_up_to' in sent[0].body).toBe(false);
+      expect(result.current.anyScoreUpTo).toBeNull();
     });
 
     it('with no minimum sends none and returns null', () => {
@@ -302,7 +320,7 @@ describe('useAssistant', () => {
       sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
       await sent[0].end();
       expect(result.current.turns).toEqual([
-        { message: 'Two', setLength: 1, wordlists: ['comprehensive'], minScore: null, parts: [], failure: null, unavailable: false },
+        { message: 'Two', setLength: 1, wordlists: ['comprehensive'], minScore: null, anyScoreUpTo: null, parts: [], failure: null, unavailable: false },
       ]);
       expect(result.current.draft).toBe('');
       expect(result.current.running).toBe(true);
@@ -344,7 +362,7 @@ describe('useAssistant', () => {
       });
       expect(result.current.draft).toBe('');
       expect(result.current.turns).toEqual([
-        { command: 'Expand', message: 'rivers', setLength: 1, wordlists: ['comprehensive'], minScore: null, parts: [], failure: null, unavailable: false },
+        { command: 'Expand', message: 'rivers', setLength: 1, wordlists: ['comprehensive'], minScore: null, anyScoreUpTo: null, parts: [], failure: null, unavailable: false },
       ]);
     });
 

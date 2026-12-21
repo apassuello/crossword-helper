@@ -26,34 +26,74 @@ function oneOf(labels) {
 }
 
 /**
- * The line's text for a check as useFillCheck returns it; '' when there is nothing to say.
- * With a `minScore` the line says which words the check counted.
+ * Which words a check counted, as it is said after "filled" or "found": "with words of 50 or more", and with a
+ * short-entry cut-off "(any score in entries of up to 4 letters)". `anyScoreUpTo` is 0 or null for none.
  */
-export function fillCheckMessage({ status, entry, takeBack = [] }, grid, minScore = null) {
-  if (status === 'clear') return minScore === null ? NO_DEAD_END : `No dead end found, with words of ${minScore} or more.`;
+export function wordsCounted(minScore, anyScoreUpTo = 0) {
+  const cutOff = anyScoreUpTo > 0 ? ` (any score in entries of up to ${anyScoreUpTo} letters)` : '';
+  return `with words of ${minScore} or more${cutOff}`;
+}
+
+/**
+ * The line's text for a check as useFillCheck returns it; '' when there is nothing to say.
+ * With a `minScore` the line says which words the check counted, and with `anyScoreUpTo` which entries
+ * counted every word.
+ */
+export function fillCheckMessage({ status, entry, takeBack = [] }, grid, minScore = null, anyScoreUpTo = 0) {
+  if (status === 'clear') return minScore === null ? NO_DEAD_END : `No dead end found, ${wordsCounted(minScore, anyScoreUpTo)}.`;
   if (status === 'unchecked') return 'Not checked.';
   if (status !== 'dead' || !entry) return '';
-  const cannot = minScore === null ? 'as it stands' : `with words of ${minScore} or more`;
+  const cannot = minScore === null ? 'as it stands' : wordsCounted(minScore, anyScoreUpTo);
   const dead = `This grid can't be filled ${cannot}: the words run out at ${entryLabel(entry, grid)}.`;
   if (takeBack.length === 0) return dead;
   return `${dead} Taking back ${oneOf(takeBack.map((word) => entryLabel(word, grid)))} would free it.`;
 }
 
-export default function FillCheckLine({ check, grid, minScore = 30, atMinScore = false, onAtMinScoreChange }) {
+// The choices of the short-entry cut-off: none, and the lengths the shipped lists leave without a word at a high minimum.
+const CUT_OFFS = [3, 4];
+
+export default function FillCheckLine({
+  check,
+  grid,
+  minScore = 30,
+  atMinScore = false,
+  onAtMinScoreChange,
+  anyScoreUpTo = 0,
+  onAnyScoreUpToChange,
+}) {
   if (check.status === 'off') return null;
+  // A remembered length that is not one of the choices is still shown, not replaced by another.
+  const lengths = CUT_OFFS.includes(anyScoreUpTo) || anyScoreUpTo === 0 ? CUT_OFFS : [...CUT_OFFS, anyScoreUpTo].sort((a, b) => a - b);
   return (
     <>
       <p className="xw-fill-check" role="status" data-status={check.status}>
-        {fillCheckMessage(check, grid, atMinScore ? minScore : null)}
+        {fillCheckMessage(check, grid, atMinScore ? minScore : null, atMinScore ? anyScoreUpTo : 0)}
       </p>
-      <label className="xw-fill-check-min">
-        <input
-          type="checkbox"
-          checked={atMinScore}
-          onChange={(e) => onAtMinScoreChange && onAtMinScoreChange(e.target.checked)}
-        />{' '}
-        Count only words of {minScore} or more
-      </label>
+      <div className="xw-fill-check-min">
+        <label>
+          <input
+            type="checkbox"
+            checked={atMinScore}
+            onChange={(e) => onAtMinScoreChange && onAtMinScoreChange(e.target.checked)}
+          />{' '}
+          Count only words of {minScore} or more
+        </label>{' '}
+        <label>
+          except in entries of up to{' '}
+          <select
+            value={anyScoreUpTo}
+            disabled={!atMinScore}
+            onChange={(e) => onAnyScoreUpToChange && onAnyScoreUpToChange(Number(e.target.value))}
+          >
+            <option value={0}>{'\u2014'}</option>
+            {lengths.map((length) => (
+              <option key={length} value={length}>
+                {length} letters
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
     </>
   );
 }

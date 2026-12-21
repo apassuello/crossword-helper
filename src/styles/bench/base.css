@@ -392,6 +392,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 }
 .xw-fill-check[data-status="dead"] { color: var(--ink); border-bottom: 2px solid var(--warn); display: table; margin-left: auto; margin-right: auto; }
 .xw-fill-check-min { display: block; margin: 4px 0 0; text-align: center; font-family: var(--font-ui); font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+.xw-fill-check-min select { font: inherit; color: inherit; margin-left: 2px; }
 
 /* The ranked words for the selected entry (milestone 3 core plan), above the pattern search */
 .xw-ranked { flex: none; padding-bottom: 14px; border-bottom: 1px solid var(--card-edge); }

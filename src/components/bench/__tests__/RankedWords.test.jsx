@@ -55,6 +55,21 @@ describe('rankedWordsMessage', () => {
   });
 });
 
+describe('rankedWordsMessage with a short-entry cut-off', () => {
+  const across4 = { row: 1, col: 0, direction: 'across' };
+  it('says which entries count every word in the dead-end sentence of the selected entry', () => {
+    expect(rankedWordsMessage({ status: 'dead', entry: across4, deadEntry: across4 }, grid, 50, 4)).toBe(
+      "This grid can't be filled with words of 50 or more (any score in entries of up to 4 letters): the words run out at 4 Across."
+    );
+    expect(rankedWordsMessage({ status: 'dead', entry: across4, deadEntry: across4 }, grid, 50, 0)).toBe(
+      "This grid can't be filled with words of 50 or more: the words run out at 4 Across."
+    );
+    expect(
+      rankedWordsMessage({ status: 'dead', entry: { ...across4, direction: 'down' }, deadEntry: across4 }, grid, 50, 4)
+    ).toBe('Free 4 Across first.');
+  });
+});
+
 describe('a click on a word whose check is done', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
@@ -188,5 +203,46 @@ describe('a minimum score', () => {
     show(50, []);
     await screen.findByText('Every word that fits would block the grid.');
     expect(screen.queryByText(/are not shown/)).toBeNull();
+  });
+});
+
+describe('a short-entry cut-off', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  const cell = { row: 0, col: 0, direction: 'across' }; // an entry of three letters
+  const answer = (words) => ({
+    success: true, refuted: false, dead_entry: null, total: words.length, next: null, left_out: 0, timed_out: false, words,
+  });
+  const show = (anyScoreUpTo) => {
+    const spy = vi.spyOn(api, 'rankWords').mockResolvedValue(answer([{ word: 'CAT', score: 20, room: 3 }]));
+    render(
+      <RankedWords
+        grid={grid} gridSize={3} wordlists={['comprehensive']} selectedCell={cell} minScore={50} anyScoreUpTo={anyScoreUpTo}
+        onSelectWord={vi.fn()}
+      />
+    );
+    return spy;
+  };
+
+  it('is sent to both questions', async () => {
+    const spy = show(4);
+    await screen.findByRole('button', { name: /CAT/ });
+    expect(spy.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(spy.mock.calls.every((c) => c[0].anyScoreUpTo === 4)).toBe(true);
+  });
+
+  it('removes the line about words under the minimum when the entry is as short as the cut-off or shorter', async () => {
+    show(3);
+    await screen.findByRole('button', { name: /CAT/ });
+    expect(screen.queryByText(/are not shown/)).toBeNull();
+  });
+
+  it('keeps the line for an entry longer than the cut-off', async () => {
+    show(2);
+    expect(await screen.findByText('Words under 50 are not shown.')).toBeInTheDocument();
+  });
+
+  it('keeps the line with no cut-off', async () => {
+    show(null);
+    expect(await screen.findByText('Words under 50 are not shown.')).toBeInTheDocument();
   });
 });

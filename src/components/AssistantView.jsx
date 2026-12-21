@@ -108,11 +108,11 @@ const countOf = (count) => `${count} square${count === 1 ? '' : 's'}`;
  * assistant ends on one when it proposes no square after all.
  *
  * What the check found in the try is the tool's own result, not the model's sentence about it. It is said
- * only while the click would give the very grid that was tried, with the word lists and the minimum score the
- * turn was sent with: the result's numbers and verdict are that grid's and those lists' at that score. A dead end is said as what the check
+ * only while the click would give the very grid that was tried, with the word lists, the minimum score and the
+ * short-entry cut-off the turn was sent with: the result's numbers and verdict are that grid's and those lists' at that score. A dead end is said as what the check
  * proves: the entry named is the first one its proof empties, and words may still match that entry's own letters.
  */
-function TriedSquares({ turn, grid, lists, minScore, onChange, addDisabled }) {
+function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, onChange, addDisabled }) {
   const looks = turn.parts.filter((part) => part.name === 'grid_report' && !part.failed);
   const result = looks[looks.length - 1]?.result ?? {};
   const opened = result.removed ?? [];
@@ -144,13 +144,16 @@ function TriedSquares({ turn, grid, lists, minScore, onChange, addDisabled }) {
   const fits = !moves || after !== grid;
   const sameLists = JSON.stringify(turn.wordlists ?? []) === JSON.stringify(lists ?? []);
   const sameMinimum = (turn.minScore ?? null) === (minScore ?? null);
-  const asTried = sameLists && sameMinimum && Boolean(after) && toCliStrings(after).every((row, at) => row.join('') === result.rows?.[at]);
+  const sameCutOff = (turn.anyScoreUpTo ?? null) === (anyScoreUpTo ?? null);
+  const asTried = sameLists && sameMinimum && sameCutOff && Boolean(after) && toCliStrings(after).every((row, at) => row.join('') === result.rows?.[at]);
   const dead = result.dead_entry;
+  // An entry as short as the cut-off counted every word, whatever the minimum.
+  const wholeLists = turn.minScore == null || (turn.anyScoreUpTo > 0 && dead?.length <= turn.anyScoreUpTo);
   const found = dead
     ? `a dead end. Once every crossing is counted, no word of ${
-        turn.minScore == null ? 'your lists' : `${turn.minScore} or more`
+        wholeLists ? 'your lists' : `${turn.minScore} or more`
       } is left for ${numberLabel(dead.number, dead.direction)}.`
-    : fillCheckMessage({ status: 'clear' }, null, turn.minScore ?? null);
+    : fillCheckMessage({ status: 'clear' }, null, turn.minScore ?? null, turn.anyScoreUpTo ?? 0);
   return (
     <div className="assistant-squares">
       {places}
@@ -193,7 +196,7 @@ function TriedSquares({ turn, grid, lists, minScore, onChange, addDisabled }) {
  * pairs, counted from 0: the squares to open, then those to blacken. `grid` is the document's.
  */
 export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSquares, addDisabled }) {
-  const { turns, running, cost, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore } = chat;
+  const { turns, running, cost, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore, anyScoreUpTo } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
   const inputRef = useRef(null);
@@ -310,7 +313,7 @@ export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSqu
               </p>
             )}
             {!turn.failure && !(running && index === turns.length - 1) && (
-              <TriedSquares turn={turn} grid={grid} lists={wordlists} minScore={minScore} onChange={onChangeSquares} addDisabled={addDisabled} />
+              <TriedSquares turn={turn} grid={grid} lists={wordlists} minScore={minScore} anyScoreUpTo={anyScoreUpTo} onChange={onChangeSquares} addDisabled={addDisabled} />
             )}
             {turn.failure && (
               <p className="assistant-failure" role="alert">

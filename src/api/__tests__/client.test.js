@@ -269,6 +269,23 @@ describe('api client', () => {
     expect(without).toEqual(question);
   });
 
+  it('checkFill and rankWords send any_score_up_to when there is a cut-off, and nothing for null or undefined', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, refuted: false, entry: null, words: [] }));
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'] };
+    const ranked = { ...question, row: 0, col: 0, direction: 'down', offset: 0 };
+    await api.checkFill({ ...question, minScore: 50, anyScoreUpTo: 4 });
+    await api.checkFill({ ...question, minScore: 50, anyScoreUpTo: null });
+    await api.checkFill({ ...question, minScore: 50 });
+    await api.rankWords({ ...ranked, minScore: 50, anyScoreUpTo: 3 });
+    await api.rankWords({ ...ranked, minScore: 50, anyScoreUpTo: null });
+    const [cut, none, absent, rankedCut, rankedNone] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(cut).toEqual({ ...question, min_score: 50, any_score_up_to: 4 });
+    expect(none).toEqual({ ...question, min_score: 50 });
+    expect(absent).toEqual({ ...question, min_score: 50 });
+    expect(rankedCut).toEqual({ ...ranked, min_score: 50, any_score_up_to: 3 });
+    expect(rankedNone).toEqual({ ...ranked, min_score: 50 });
+  });
+
   it('rankWords sends the theme set when there is one', async () => {
     fetchMock.mockResolvedValue(res({ success: true, words: [] }));
     const theme = { entries: [{ text: 'Fog' }] };

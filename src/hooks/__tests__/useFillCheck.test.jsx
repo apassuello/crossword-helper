@@ -378,6 +378,33 @@ describe('useFillCheck', () => {
       expect(checkFill.mock.calls.map((c) => c[0].minScore)).toEqual([undefined, 30, 40, undefined]);
     });
 
+    it('the short-entry cut-off is sent only when there is one, and a change of it asks again', async () => {
+      const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValue(CLEAR);
+      const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props({ minScore: 50 }) });
+      await wait(FILL_CHECK_WAIT_MS);
+      expect('anyScoreUpTo' in checkFill.mock.calls[0][0]).toBe(false);
+
+      rerender(props({ minScore: 50, anyScoreUpTo: 4 }));
+      expect(result.current.status).toBe('waiting');
+      await wait(FILL_CHECK_WAIT_MS);
+      rerender(props({ minScore: 50, anyScoreUpTo: 3 }));
+      expect(result.current.status).toBe('waiting');
+      await wait(FILL_CHECK_WAIT_MS);
+      rerender(props({ minScore: 50, anyScoreUpTo: null }));
+      expect(result.current.status).toBe('waiting');
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(checkFill).toHaveBeenCalledTimes(4);
+      expect(checkFill.mock.calls.map((c) => c[0].anyScoreUpTo)).toEqual([undefined, 4, 3, undefined]);
+    });
+
+    it('the take-back question carries the cut-off too', async () => {
+      const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValueOnce(DEAD).mockResolvedValueOnce(DEAD_WITH_WORDS);
+      renderHook((p) => useFillCheck(p), { initialProps: props({ minScore: 50, anyScoreUpTo: 4 }) });
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(checkFill.mock.calls[1][0]).toEqual({ ...checkFill.mock.calls[0][0], takeBack: true });
+      expect(checkFill.mock.calls[1][0].anyScoreUpTo).toBe(4);
+    });
+
     it('a minimum of 0 is a minimum', async () => {
       const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValue(CLEAR);
       renderHook((p) => useFillCheck(p), { initialProps: props({ minScore: 0 }) });
