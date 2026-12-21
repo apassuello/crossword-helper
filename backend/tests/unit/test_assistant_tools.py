@@ -6,6 +6,7 @@ The theme assistant's tools (theme-assistant spec, section 4.6), with the CLI ad
 
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -62,6 +63,41 @@ FILL_LISTS = ["/srv/lists/comprehensive.txt"]
 
 def _tools(theme=THEME):
     return Tools(15, theme, LISTS, GRID, FILL_LISTS)
+
+
+def _stand_in_script():
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[3] / "scripts" / "assistant_stand_in.py"
+    spec = importlib.util.spec_from_file_location("assistant_stand_in_script", path)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    return script
+
+
+LOOKED_AT = {"success": True, "rows": ["..#..", ".....", "A....", ".....", "..#.."]}
+
+
+def _calls_of(script, turn):
+    """The tool calls of a canned turn, one that is made from a look at the grid being given ``LOOKED_AT``."""
+    return [call for _, tools in turn for call in (tools(LOOKED_AT) if callable(tools) else tools)]
+
+
+def test_the_stand_in_scripts_canned_calls_are_as_the_tools_define_them(adapter):
+    """The script is started by hand, so a change of a tool's input would otherwise break it unseen."""
+    script = _stand_in_script()
+    adapter.answer = {"success": True, "entries": [], "results": [], "total": 0, "truncated": False, **GRID_ANSWER}
+    adapter.answer.update(removed=[], added=[], refused=[], lengths=[])
+    calls = [call for turn in script.TURNS.values() for call in _calls_of(script, turn)]
+    assert {name for name, _ in calls} == {tool["name"] for tool in TOOLS}
+    for name, arguments in calls:
+        _tools().run(name, arguments)
+
+
+def test_the_stand_ins_move_opens_the_first_black_square_and_blacks_the_square_after_it():
+    script = _stand_in_script()
+    calls = _calls_of(script, script.TURNS["move"])
+    assert calls[-1] == ("grid_report", {"squares": [{"row": 1, "col": 4}], "open": [{"row": 1, "col": 3}]})
 
 
 def test_the_definitions_are_strict_and_leave_no_field_optional():

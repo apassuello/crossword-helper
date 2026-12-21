@@ -3,7 +3,8 @@
 Start the backend with a stand-in for the Anthropic API, to try the theme assistant without a key or a bill.
 
 The replies are canned, a word at a time; the tools they call are the real ones. A message that holds
-"black squares" has the grid looked at and three squares of its first rows tried, one that holds "note"
+"move" has the grid looked at and its first black square moved one square to the right in a try, one that
+holds "black squares" has the grid looked at and three squares of its first rows tried, one that holds "note"
 has a note opened, one that holds "entries" has the word lists searched and two entries proposed, one that
 holds "slow" gets an answer that falls silent, to be stopped or to be ended by the app, one that holds
 "fail" gets the API's "overloaded", and any other is repeated. The turn of Black squares holds "black
@@ -16,6 +17,7 @@ Usage:
     python scripts/assistant_stand_in.py        # then, in another terminal: npm run dev
 """
 
+import json
 import os
 import re
 import sys
@@ -33,10 +35,30 @@ SECONDS_PER_WORD = 0.25
 SECONDS_BEFORE_A_WHOLE_REPLY = 6
 
 
+def _move(looked):
+    """The try of the turn "move": the first black square of the grid looked at is opened, the square after it blacked."""
+    for row, line in enumerate(looked["rows"], start=1):
+        col = line.find("#") + 1
+        if col:
+            after = [{"row": row, "col": col + 1}] if col < len(line) else []
+            return [("grid_report", {"squares": after, "open": [{"row": row, "col": col}]})]
+    return [("grid_report", {"squares": [], "open": []})]
+
+
+# A turn is the rounds of one answer: the text of each and its tool calls, or a function that makes the calls
+# from the result of the round before.
 TURNS = {
+    "move": [
+        (["Let me look at your grid."], [("grid_report", {"squares": [], "open": []})]),
+        (["Now I move its first black square one square to the right."], _move),
+        (["This is the stand-in, not Claude. The move it tried is below."], []),
+    ],
     "black squares": [
-        (["Let me look at your grid."], [("grid_report", {"squares": []})]),
-        (["Now I try three squares."], [("grid_report", {"squares": [{"row": row, "col": 5} for row in (1, 2, 3)]})]),
+        (["Let me look at your grid."], [("grid_report", {"squares": [], "open": []})]),
+        (
+            ["Now I try three squares."],
+            [("grid_report", {"squares": [{"row": row, "col": 5} for row in (1, 2, 3)], "open": []})],
+        ),
         (["This is the stand-in, not Claude. The squares it tried are below."], []),
     ],
     "note": [
@@ -64,6 +86,8 @@ def answer(body):
     turn = next((turn for word, turn in TURNS.items() if word in asked.lower()), [([echo], [])])
     rounds_before = (len(messages) - 1 - asked_at) // 2
     (text,), tools = turn[rounds_before]
+    if callable(tools):
+        tools = tools(json.loads(messages[-1]["content"][-1]["content"]))
     if rounds_before:
         return reply(text, tools=tools, pause=SECONDS_BEFORE_A_WHOLE_REPLY)
     return reply(*re.findall(r"\S+\s*", text), tools=tools, pause=SECONDS_PER_WORD)
