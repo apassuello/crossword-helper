@@ -1,22 +1,21 @@
 /**
- * useReview — the review of the grid as it stands (fill design, package 4, section 6.3): its finished
- * entries, worst first, and the words it repeats, from POST /api/grid/review.
+ * useReview — the review of the grid (`crossword review`, docs/specs/CLI_SPEC.md): its finished entries,
+ * worst first, and the words it repeats, from POST /api/grid/review.
  *
- * As in useRankedWords, an answer belongs to the question it was asked for: it is stored with the
- * signature of the grid, the ticked lists and the theme set, shown only while that is still the
- * question, and dropped when a newer question has been asked. While an autofill runs (`paused`) the
- * question is held as it was.
+ * The review is asked for when the panel opens and again only when `again` is called. An edit does not
+ * ask: a list worked through entry by entry must not move while the constructor edits, the rule of his
+ * "2. b)" of 2026-12-14 (docs/out-of-scope/theme-suggestions-fetched-while-typing.md). A change of the
+ * grid, the ticked lists or the theme set leaves the last answer in place, `outdated`. An answer to a
+ * question that is no longer the newest one asked is dropped.
  *
- * `status` is one of 'none' (no grid yet), 'waiting' (`answer` is the last answer, about the grid as it
- * was, or null), 'ready' (`answer` holds the command's answer) and 'failed' (`message` says why).
+ * `status` is one of 'none' (no grid yet), 'waiting' (asked; `answer` is the last answer, or null),
+ * 'ready', 'outdated' (`answer` is about the grid as it was) and 'failed' (`message` says why).
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
 import { themeSetOf } from '../lib/gridEdits';
-
-export const REVIEW_WAIT_MS = 250;
 
 function questionOf(grid, gridSize, wordlists, theme) {
   if (!grid) return null;
@@ -27,11 +26,12 @@ function questionOf(grid, gridSize, wordlists, theme) {
 }
 
 /**
- * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], theme: object|null, paused?: boolean}} params
- * @returns {{status: string, answer: object|null, message: string}}
+ * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], theme: object|null}} params
+ * @returns {{status: string, answer: object|null, message: string, again: () => void}}
  */
-export function useReview({ grid, gridSize, wordlists, theme, paused = false }) {
+export function useReview({ grid, gridSize, wordlists, theme }) {
   const [shown, setShown] = useState(null); // { sig, answer } or { sig, message }
+  const [asking, setAsking] = useState(false);
   const tokenRef = useRef(0);
 
   const live = useMemo(
@@ -40,37 +40,39 @@ export function useReview({ grid, gridSize, wordlists, theme, paused = false }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [grid, gridSize, wordlists.join('\n'), theme]
   );
-  const held = useRef(live);
-  if (!paused) held.current = live;
-  const question = held.current;
-  const sig = question ? question.sig : null;
+  const liveRef = useRef(live);
+  liveRef.current = live;
 
-  const questionRef = useRef(question);
-  questionRef.current = question;
-
-  useEffect(() => {
-    tokenRef.current += 1; // outdates every answer still on its way
-    if (sig === null) return undefined;
+  const again = useCallback(() => {
+    const asked = liveRef.current;
+    if (!asked) return;
+    tokenRef.current += 1;
     const token = tokenRef.current;
-    const wait = setTimeout(() => {
-      const asked = questionRef.current;
-      api.reviewGrid(asked.payload).then(
-        (answer) => {
-          if (token === tokenRef.current) setShown({ sig: asked.sig, answer });
-        },
-        (error) => {
-          if (token === tokenRef.current) setShown({ sig: asked.sig, message: error?.message || '' });
-        }
-      );
-    }, REVIEW_WAIT_MS);
-    return () => clearTimeout(wait);
-  }, [sig]);
+    const settle = (next) => {
+      if (token !== tokenRef.current) return;
+      setShown({ sig: asked.sig, ...next });
+      setAsking(false);
+    };
+    setAsking(true);
+    api.reviewGrid(asked.payload).then(
+      (answer) => settle({ answer }),
+      (error) => settle({ message: error?.message || '' })
+    );
+  }, []);
 
-  if (sig === null) return { status: 'none', answer: null, message: '' };
-  // While the next answer is asked for, the last one stays, so that the list does not blank at each edit.
-  if (!shown || shown.sig !== sig) return { status: 'waiting', answer: (shown && shown.answer) || null, message: '' };
-  if (shown.answer) return { status: 'ready', answer: shown.answer, message: '' };
-  return { status: 'failed', answer: null, message: shown.message };
+  const hasGrid = live !== null;
+  useEffect(() => {
+    if (hasGrid) again();
+    return () => {
+      tokenRef.current += 1; // an answer arriving after the panel closed is dropped
+    };
+  }, [hasGrid, again]);
+
+  const answer = (shown && shown.answer) || null;
+  if (!hasGrid) return { status: 'none', answer: null, message: '', again };
+  if (asking || !shown) return { status: 'waiting', answer, message: '', again };
+  if (!shown.answer) return { status: 'failed', answer: null, message: shown.message, again };
+  return { status: shown.sig === live.sig ? 'ready' : 'outdated', answer, message: '', again };
 }
 
 export default useReview;

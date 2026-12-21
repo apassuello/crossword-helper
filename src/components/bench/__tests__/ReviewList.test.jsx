@@ -117,30 +117,42 @@ describe('ReviewList', () => {
     expect(within(rows()[1]).getByText('10')).toHaveAttribute('title', "The word's score in its list");
   });
 
-  it('asks again when the grid changes, and shows the new answer', async () => {
-    const ask = vi.spyOn(api, 'reviewGrid').mockResolvedValueOnce(ANSWER).mockResolvedValueOnce({ ...ANSWER, open: 0 });
+  // His ruling "2. b)" of 2026-12-14 (docs/out-of-scope/theme-suggestions-fetched-while-typing.md): a list
+  // he works through does not move while he edits. A change outdates the review; a button asks again.
+  it('an edit does not ask again: the list stays, marked as out of date', async () => {
+    const ask = vi.spyOn(api, 'reviewGrid').mockResolvedValue(ANSWER);
     const props = { gridSize: 3, wordlists: ['comprehensive'], theme: null, onSelectEntry: vi.fn() };
     const { rerender } = render(<ReviewList grid={grid} {...props} />);
     await screen.findByText('3 entries still open');
     rerender(<ReviewList grid={gridFromRows(['SEA', '###', 'TAR'])} {...props} />);
-    expect(await screen.findByText('Every entry is finished.')).toBeInTheDocument();
-    expect(ask).toHaveBeenCalledTimes(2);
-    expect(ask.mock.calls[1][0].grid[2]).toEqual(['T', 'A', 'R']);
+    expect(await screen.findByText('The grid has changed since this review.')).toBeInTheDocument();
+    expect(rows()).toHaveLength(4);
+    await new Promise((r) => setTimeout(r, 400));
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the last answer on screen while the next one is asked for', async () => {
+  it('Review again asks about the grid as it is now and shows the new answer', async () => {
     let answerNext;
-    vi.spyOn(api, 'reviewGrid')
+    const ask = vi
+      .spyOn(api, 'reviewGrid')
       .mockResolvedValueOnce(ANSWER)
       .mockReturnValueOnce(new Promise((resolve) => { answerNext = resolve; }));
     const props = { gridSize: 3, wordlists: ['comprehensive'], theme: null, onSelectEntry: vi.fn() };
     const { rerender } = render(<ReviewList grid={grid} {...props} />);
     await screen.findByText('3 entries still open');
-    rerender(<ReviewList grid={gridFromRows(['SEA', '###', 'TA.'])} {...props} />);
+    rerender(<ReviewList grid={gridFromRows(['SEA', '###', 'TAR'])} {...props} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Review again' }));
     expect(await screen.findByText('Reviewing the grid…')).toBeInTheDocument();
     expect(rows()).toHaveLength(4);
-    answerNext({ ...ANSWER, open: 1 });
-    expect(await screen.findByText('1 entry still open')).toBeInTheDocument();
+    expect(ask.mock.calls[1][0].grid[2]).toEqual(['T', 'A', 'R']);
+    answerNext({ ...ANSWER, open: 0 });
+    expect(await screen.findByText('Every entry is finished.')).toBeInTheDocument();
+  });
+
+  it('Review again cannot be pressed while an autofill runs', async () => {
+    show(ANSWER, { editingPaused: true });
+    await screen.findByText('3 entries still open');
+    expect(screen.getByRole('button', { name: 'Review again' })).toBeDisabled();
   });
 
   it('says why when the review fails', async () => {
