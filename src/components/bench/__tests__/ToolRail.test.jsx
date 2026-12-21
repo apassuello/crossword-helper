@@ -11,7 +11,7 @@ import { render, fireEvent } from '@testing-library/react';
 import { ToolRail } from '../ToolRail';
 
 // clue-authoring spec 0.1.4 §5.1: the Clues tool sits between Autofill and Theme. The Review tool
-// (fill design, package 4, section 6.3) comes after Theme.
+// (docs/specs/CLI_SPEC.md, `review`) comes after Theme.
 const TOOL_IDS = ['edit', 'search', 'autofill', 'clues', 'theme', 'review', 'lists', 'import', 'export'];
 const TOOL_LABELS = ['Grid', 'Search', 'Autofill', 'Clues', 'Theme', 'Review', 'Lists', 'Import', 'Export'];
 

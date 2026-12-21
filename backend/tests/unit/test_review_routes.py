@@ -1,5 +1,5 @@
 """
-Route tests for POST /api/grid/review (fill design, package 4, section 6.3).
+Route tests for POST /api/grid/review (``docs/specs/CLI_SPEC.md``, ``review``).
 
 The subprocess layer is mocked at class level (CLIAdapter._run_command), so the real adapter's JSON
 handling and the real list resolver run. Every row asserts the status code first.

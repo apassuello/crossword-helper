@@ -1,7 +1,7 @@
 """
 The review behind ``crossword review``: the finished entries of a grid, worst first, and the words it repeats.
 
-Package 4 of the fill design (``crossword review``, section 6.3). It is the last look over a grid: which entries
+Specified in ``docs/specs/CLI_SPEC.md``, ``review``. It is the last look over a grid: which entries
 are weakest and which words come twice. It works on a grid that is not full, listing what is finished and
 counting what is open. A score is the list's own, whatever minimum score the fill used.
 """

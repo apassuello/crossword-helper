@@ -1,5 +1,5 @@
 /**
- * The review list (fill design, package 4, section 6.3): the grid's finished entries, worst first, and
+ * The review list (docs/specs/CLI_SPEC.md, `review`): the grid's finished entries, worst first, and
  * the words it repeats, from POST /api/grid/review. The list in the real App is in
  * src/__tests__/App.review.test.jsx.
  */

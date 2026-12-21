@@ -10,7 +10,7 @@
 //
 // Implements Decision 3 (clue-authoring spec 0.1.4, section 1): the `clues` tool sits between
 // Autofill and Theme and opens the Clues panel (section 5.1). The `review` tool comes after Theme and
-// opens the review list (fill design, package 4, section 6.3).
+// opens the review list (docs/specs/CLI_SPEC.md, `review`).
 //
 // Prop reconciliation vs. the bundle's { tool, onTool, stats, symmetry,
 // onToggleSym, heatmap, onToggleHeatmap } (see plan Task 6 brief):

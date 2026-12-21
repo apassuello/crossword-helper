@@ -1,5 +1,5 @@
 """
-Real-subprocess seam tests for POST /api/grid/review (fill design, package 4, section 6.3).
+Real-subprocess seam tests for POST /api/grid/review (``docs/specs/CLI_SPEC.md``, ``review``).
 
 Flask test client -> real CLIAdapter -> real CLI subprocess. Nothing is mocked, except in the argv contract
 test, which captures the adapter's argv and feeds it to the real click parser in-process while the adapter's
