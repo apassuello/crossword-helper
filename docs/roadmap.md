@@ -79,8 +79,8 @@ filled.
   - Delivered: a placed theme letter is locked, and typing, Backspace, Delete and the black-square toggle
     leave a locked cell as it is and say why. A word typed by hand is marked as a theme word with `Cmd+L` or a
     button under the grid: the whole word is locked and joins the theme set. The same action unmarks it. The
-    black square at either end of a marked word stays black, so the word cannot grow: `Space`, a click and the
-    assistant's `Make these changes` all leave it, and the key says why (#206).
+    black square at either end of a marked word stays black, so the word cannot grow: `Space`, Shift-click and the
+    assistant's `Make these changes` all leave it, and each says why (#206).
   - Open: the partner slot.
   - Ruled out, 2026-12-19: leaving out placements by the proof
     ([why](out-of-scope/theme-placements-left-out-by-the-fill-proof.md)).

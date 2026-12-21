@@ -34,7 +34,7 @@ What each control in the web app is called, what it does, and its default. For i
 
 | Control | What it does |
 |---|---|
-| `Black square` | Toggles the selected square between black and white. Turning a square black erases its letter, and with Symmetry on the mirror square's letter too (`Undo` restores them). Disabled with no selection or when the square cannot be changed (theme-locked) |
+| `Black square` | Toggles the selected square between black and white. Turning a square black erases its letter, and with Symmetry on the mirror square's letter too (`Undo` restores them). Disabled with no selection or when the square cannot be changed (theme-locked, or the black square at either end of a marked theme word, or with Symmetry on that square's black mirror square) |
 | `New grid`: `11×11`, `15×15`, `21×21` | Starts an empty grid of that size. Asks `Replace the current grid? Unsaved changes are lost.` (`Replace`) if the grid has letters, black squares, clues or a theme set (entries, or a title) |
 | `Saved grids` > `Open saved` | Lists your saved grids, each with size, save time, `Open` and `Delete` (`Delete "<name>"?` asks first) |
 
@@ -240,7 +240,7 @@ twice more, so the message can take about three minutes.
 | Click a square | Select it |
 | Letter keys | Write the letter and move on in the selected direction (not on black squares; on a theme-locked one a message says it is locked) |
 | Arrow keys | Move; up and down select the down direction, left and right the across direction |
-| `Space` or `.` | Toggle black (on a theme-locked square a message says it is locked; on the black square at either end of a marked theme word, or with Symmetry on at its mirror square, a message says the word would grow) |
+| `Space` or `.` | Toggle black (on a theme-locked square a message says it is locked; on the black square at either end of a marked theme word, or with Symmetry on at that square's black mirror square, a message says the word would grow) |
 | `Enter` | Switch between across and down |
 | `Tab`, `Shift+Tab` | Next, previous word start |
 | `Backspace`, `Delete` | Clear the letter; `Backspace` on an empty square steps back (on a theme-locked square a message says it is locked) |
