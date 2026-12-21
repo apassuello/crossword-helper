@@ -195,19 +195,21 @@ def add_squares(grid: Grid, squares: List[Cell]) -> Dict[str, Any]:
     return {"added": _listed(added), "refused": refused}
 
 
-def report(grid: Grid, index: LetterBitsetIndex, theme: Set[str]) -> Dict[str, Any]:
+def report(grid: Grid, index: LetterBitsetIndex, theme: Set[str], min_score: int = 0) -> Dict[str, Any]:
     """
     The report on ``grid``, as the object the command prints. Rows and columns are counted from 0.
 
     An open entry has ``fits``, the words its letters allow, and ``left``, those still possible once every
     crossing is taken into account (``entry_counts`` of ``fill_check``, so a word already in the grid is not
     counted), ``None`` when the grid is refuted. A finished entry has ``in_lists`` and ``theme`` instead:
-    whether the word is in the lists, and whether it is an entry of the theme set. Words of any score count.
+    whether the word is in the lists, and whether it is an entry of the theme set. ``fits``, ``left`` and the
+    dead end count the words of ``min_score`` or more, 0 being every word; ``in_lists`` is at any score, since
+    a word already in the grid counts whatever its score.
     """
     model = SlotModel.from_grid(grid)
     fixed = fixed_from_grid(grid)
     numbers = GridNumbering.auto_number(grid)
-    found = check(grid, index)
+    found = check(grid, index, min_score=min_score)
     left = {(count["row"], count["col"], count["direction"]): count["count"] for count in found["counts"]}
 
     entries: List[Dict[str, Any]] = []
@@ -215,7 +217,6 @@ def report(grid: Grid, index: LetterBitsetIndex, theme: Set[str]) -> Dict[str, A
     for slot in model.slots:
         place = model.slot_key(slot.id)
         letters = pattern(model, slot.id, fixed)
-        fits = index.count_matches(letters, min_score=0)
         entry: Dict[str, Any] = {
             "number": numbers[(slot.row, slot.col)],
             "direction": slot.direction,
@@ -225,9 +226,9 @@ def report(grid: Grid, index: LetterBitsetIndex, theme: Set[str]) -> Dict[str, A
             "pattern": letters,
         }
         if "?" in letters:
-            entry.update(fits=fits, left=left.get(place))
+            entry.update(fits=index.count_matches(letters, min_score=min_score), left=left.get(place))
         else:
-            entry.update(in_lists=fits > 0, theme=letters in theme)
+            entry.update(in_lists=index.count_matches(letters, min_score=0) > 0, theme=letters in theme)
         entries.append(entry)
         by_place[place] = entry
 
