@@ -31,6 +31,7 @@ from .core.profile import limits_summary
 from .core.rank_words import PAGE, ranked
 from .core.theme_find import ThemeFindError
 from .core.theme_find import find as find_theme_entries
+from .core.theme_fit import fit as fit_theme_entries
 from .core.theme_report import ThemeReportError, build_report
 from .core.validator import GridValidator
 from .domain.letter_bitset import LetterBitsetIndex
@@ -2467,6 +2468,80 @@ def theme_find(word: str, wordlists: tuple, at: str, lengths: tuple, max_results
         sys.exit(1)
 
     click.echo(json.dumps(found))
+
+
+@theme.command("fit")
+@click.argument("grid_file")
+@click.option(
+    "--wordlists",
+    "-w",
+    multiple=True,
+    help="Word list file whose words may fill the grid (repeat for more; they are read together).",
+)
+@click.option(
+    "--min-score",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Count and flag with the words of this score or more; the any-score figures are given beside them.",
+)
+@click.option(
+    "--index-dir",
+    default=None,
+    help="Folder for the saved index of the lists, the one check-fill uses.",
+)
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def theme_fit(grid_file: str, wordlists: tuple, min_score: int, index_dir: Optional[str], json_output: bool):
+    """
+    List the theme entries that are not on the grid, each with the places it could go. Changes no file.
+
+    An entry counts unless it is set aside, repeated, under three letters or longer than the grid. It is
+    "on_grid" when a whole entry of the grid reads it, and "counts" says how many are ("words"), out of how
+    many that count ("of"), on how many squares. "entries" has the others, each with its "places": every
+    open entry of the grid of the word's length whose letters already there agree with it. No black square
+    is added or moved and nothing is cleared.
+
+    Each place is tried: the word is written in and check-fill's proof is run on that grid. "dead_end" is
+    true when the proof refutes it, false when no dead end was found, which is no promise that the grid
+    fills, and null when the place was not tried for want of time ("timed_out" is then true). "crossings"
+    has every crossing entry that was open before the word, with "count", the words it would still have, and
+    "room" is the lowest of them. A crossing entry the word finishes counts 1 when its letters are a word of
+    the lists and 0 when they are not: the proof does not judge a finished entry, the 0 says it. Places that
+    hold come first, the most room first, then those not tried, then the dead ends.
+
+    These figures are not rank-words' "room", which stops at the crossing itself: here every consequence
+    of the word is followed, so a count can be lower, and a word that no list holds gets a true figure.
+
+    With --min-score above 0, "dead_end", "count" and "room" are about the words of that score or more,
+    and each place is tried again with words of any score: "dead_end_any" and each crossing's
+    "count_any". At 0 those repeat "dead_end" and "count".
+
+    "refuted" and "dead_entry" are check-fill's answer on the grid as it stands, before any word, at
+    --min-score, and "refuted_any" the same at any score: on a grid that is already a dead end nearly every
+    place is flagged for that one reason.
+
+    One JSON object is printed: {"success": true, "refuted", "refuted_any", "dead_entry", "on_grid",
+    "counts", "entries", "timed_out"} with exit 0, or {"success": false, "code", "error"} with exit 1, the
+    code being INVALID_GRID, INVALID_THEME, INVALID_WORDLIST or NO_WORDLIST.
+
+    \b
+    Example:
+        crossword theme fit puzzle.json -w data/wordlists/comprehensive.txt --min-score 50
+    """
+    try:
+        document = read_document(grid_file)
+        grid = grid_of(document)
+        answer = fit_theme_entries(document, grid, _fill_check_index(wordlists, index_dir), min_score=min_score)
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps(answer))
 
 
 def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitsetIndex:
