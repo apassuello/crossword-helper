@@ -145,9 +145,21 @@ first. Then, if the answer proposes black squares, click <code>Add these squares
 <p>With your theme entries in the grid, press <code>Black squares</code>. The assistant looks at the grid, tries a few squares in a copy of it, and
 proposes the ones that help, with the reason. <code>Add these squares</code> adds them with their mirror squares, whatever the <code>Symmetry</code>
 switch says. One <code>Undo</code> takes them all out again. Then press <code>Black squares</code> again for the next few.</p>
+<p>Beside the button a line starts with <code>With these changes:</code> and says what the check found in that copy: <code>No dead end found.</code>
+or the entry that no word fits, the sentence the line under the grid will show after the click. It comes from the check, not
+from the assistant's words. Once you change the grid, the line says that it is no longer shown: ask again for a fresh one.</p>
 <figure class="g-figure"><a href="../../images/assistant-black-squares.png"><img alt="Six black squares added to a grid with three theme entries, beside the answer that proposed them" src="../../images/assistant-black-squares.png" width="1225" height="766" loading="lazy"></a><figcaption>A first step, after <code>Add these squares</code>. The line under the grid still says that no word fits 1 Down. That is normal this
 early: the long columns need more black squares.</figcaption></figure>
 <p>If nothing fits any more, it says what to change first instead of adding squares.</p>
+<h3 id="move-or-take-out-black-squares">Move or take out black squares</h3>
+<p>The assistant can also try opening black squares that are in your grid, alone or together with new ones, which is a move.
+Ask for it in your own words, for example "try moving the black squares near 20 Down". Under the answer you then see
+the squares <code>To open</code> and the squares <code>To black</code>, and the button reads <code>Make these changes</code>, with how many squares it opens
+and blacks beside it. One click makes the whole move, mirror squares included, and one <code>Undo</code> takes it back. An opened square
+is empty.</p>
+<p>A move goes in whole or not at all. If you have typed a letter on a square it would black, the button is replaced by a line
+that says so: ask again. A try does not open the black square at the end of a theme entry of your set, since the entry
+would no longer end there.</p>
 <h3 id="ask-in-your-own-words">Ask in your own words</h3>
 <p>Type a question and press <code>Enter</code> or <code>Send</code>. <code>Shift+Enter</code> starts a new line. The assistant remembers the
 conversation, so "why not row 3?" works. <code>New conversation</code> starts afresh, which also makes the next answers cheaper. The
@@ -223,7 +235,7 @@ there by your own clicks.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#before-you-decide">Before you decide</a></li><li><a href="#set-it-up-once">Set it up, once</a><ul><li><a href="#1-check-the-python-version">1. Check the Python version</a></li><li><a href="#2-install-its-package">2. Install its package</a></li><li><a href="#3-get-a-key-from-anthropic">3. Get a key from Anthropic</a></li><li><a href="#4-start-the-app-with-the-key">4. Start the app with the key</a></li><li><a href="#5-open-the-chat">5. Open the chat</a></li></ul></li><li><a href="#use-it-in-the-order-of-the-work">Use it, in the order of the work</a><ul><li><a href="#find-entries-expand">Find entries: Expand</a></li><li><a href="#mend-the-lengths-repair">Mend the lengths: Repair</a></li><li><a href="#look-for-the-odd-one-out-check">Look for the odd one out: Check</a></li><li><a href="#choose-prune">Choose: Prune</a></li><li><a href="#place-the-entries-place-theme">Place the entries: Place theme</a></li><li><a href="#start-the-black-squares-black-squares">Start the black squares: Black squares</a></li><li><a href="#ask-in-your-own-words">Ask in your own words</a></li></ul></li><li><a href="#its-limits">Its limits</a></li><li><a href="#when-no-answer-comes">When no answer comes</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#before-you-decide">Before you decide</a></li><li><a href="#set-it-up-once">Set it up, once</a><ul><li><a href="#1-check-the-python-version">1. Check the Python version</a></li><li><a href="#2-install-its-package">2. Install its package</a></li><li><a href="#3-get-a-key-from-anthropic">3. Get a key from Anthropic</a></li><li><a href="#4-start-the-app-with-the-key">4. Start the app with the key</a></li><li><a href="#5-open-the-chat">5. Open the chat</a></li></ul></li><li><a href="#use-it-in-the-order-of-the-work">Use it, in the order of the work</a><ul><li><a href="#find-entries-expand">Find entries: Expand</a></li><li><a href="#mend-the-lengths-repair">Mend the lengths: Repair</a></li><li><a href="#look-for-the-odd-one-out-check">Look for the odd one out: Check</a></li><li><a href="#choose-prune">Choose: Prune</a></li><li><a href="#place-the-entries-place-theme">Place the entries: Place theme</a></li><li><a href="#start-the-black-squares-black-squares">Start the black squares: Black squares</a></li><li><a href="#move-or-take-out-black-squares">Move or take out black squares</a></li><li><a href="#ask-in-your-own-words">Ask in your own words</a></li></ul></li><li><a href="#its-limits">Its limits</a></li><li><a href="#when-no-answer-comes">When no answer comes</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

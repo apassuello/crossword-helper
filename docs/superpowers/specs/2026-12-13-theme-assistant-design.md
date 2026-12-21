@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.15** · Claude with Arthur Passuello · 2026-12-19 · status: proposed by Claude, except where the
+**Version 0.1.16** · Claude with Arthur Passuello · 2026-12-21 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -140,6 +140,7 @@ first of four choices put to him together at 19:30, which he answered with three
 |---|---|---|---|
 | 48 | The guidance for placing theme entries and for black squares lives in the chat, which can look at the grid: two notes in our own words, a button for each, and a time limit with a message for a request that goes silent. It widens the scope of Decision 2 and adds two buttons to the four of Decision 22 | "sure let's go" | A static guide beside the grid (`docs/out-of-scope/grid-guidance-as-a-static-guide.md`) |
 | 49 | Black squares the assistant has tried go into the grid with one click on `Add these squares`, mirror squares included, as one Undo step | "Sure, go with A" | Text only, the constructor clicking each square (`docs/out-of-scope/assistant-squares-as-text-only.md`) |
+| 50 | The assistant can try opening black squares that are in the grid, alone or with new ones (a move), and the view shows beside the button what the check found in the try, from the tool's result. The one button makes the tried move: that part is the coordinator's reading of the owner's word, put to him on 2026-12-21 and not yet answered in his own words | "sure", 2026-12-21 12:18, to "Should `worker-session-1` start building part 2 now, so the assistant can try opening and moving squares and the app shows its verdict beside the button?" (as the coordinator session reports it) | A try that only adds, the model's sentence being all the constructor has for a move. A button that only adds while the move is said in words is not recorded as ruled out: see the note in the matter |
 
 **[NOTE]**
 
@@ -399,7 +400,7 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
    tool result, or from `/api/theme/report` for the set strip. The model's own text is shown as ordinary
    text, and the system prompt forbids it from stating such a fact without a tool result behind it.
 2. Tools only read. The set changes only when the constructor presses "Add to set", and the grid only when they
-   press "Add these squares".
+   press "Add these squares" or, for a try that opens squares, "Make these changes" (Decision 50).
 3. The backend chooses the list files. The model never names a path and never sees one: results name lists
    by the names the constructor knows.
 4. The view holds the conversation and sends it with every turn. The backend keeps no conversation. It adds
@@ -533,11 +534,15 @@ own stop reason. The task writer reads the guidance again, since the SDK moves f
 
 A third tool, `read_note`, takes `name`, one of the notes, and returns that note. <!-- docs-check: allow (planned by this spec, not built yet) -->
 
-A fourth, `grid_report`, takes `squares`, the black squares to try as `row` and `col` counted from 1, none to look at the
-grid as it is. It runs `grid-report` on the turn's grid, set and named lists, and returns the command's answer with every
-row and column counted from 1, as the app shows them. The system prompt tells the model to look again when a later message
-turns on the grid, which the constructor edits between messages; to propose no square that the tool has not tried in the
-same answer; and to let its last try hold exactly the squares it proposes, or none, since those are the ones the view offers.
+A fourth, `grid_report`, takes `squares`, the black squares to try as `row` and `col` counted from 1, and `open`, the
+black squares of the grid to try open, in the same form (Decision 50); both empty to look at the grid as it is. It runs
+`grid-report` on the turn's grid, set and named lists, the squares of `open` as `--remove`, and returns the command's
+answer with every row and column counted from 1, as the app shows them. The squares of `open` are opened before those of
+`squares` are blacked, so one call tries a move. The command leaves black the square at the end of a finished entry of
+the theme set, and refuses a pair that both lists name. The system prompt tells the model to look again when a later
+message turns on the grid, which the constructor edits between messages; to propose no square, and no opening, that the
+tool has not tried in the same answer; to say of a try only what its own result says; and to let its last try hold exactly
+the changes it proposes, or none, since those are the ones the view offers.
 
 The tool definitions are strict: no other field is accepted. Before a `theme_find` result goes to the model
 or the view, the backend replaces each list path with the list's name and adds `searched`, the names of
@@ -615,7 +620,10 @@ Top to bottom, the Assistant view shows:
    event, one line (`summary`) that opens to the result; candidate rows as section 4.6 describes them, each
    with the text, the length, the status and what it pairs with. Under an answer that ended well, the squares of its
    last `grid_report`, if it put any in, by row and column, with `Add these squares` (Decision 49), or "in your grid"
-   once all are black.
+   once all are black. When that try opened squares, those are listed apart from the ones it blacked, the button reads
+   `Make these changes` with the count of each beside it, and "in your grid" also needs the opened squares open
+   (Decision 50). Beside either button, "With these changes:" and what the check found in the try, in the words of the
+   line under the grid; the entry it names has the number of the tried grid.
 3. **The command buttons**, from `commands`.
 4. **The input**, with Send. While a turn runs Send is replaced by Stop, which ends the request, and the
    command buttons are disabled. "New conversation" clears the view and starts one; while a turn runs it
@@ -636,6 +644,15 @@ input. After a 503 the view reads the status again.
 "Add these squares" writes to the grid as it is at the click. A square that holds a letter or a lock by then, or whose
 mirror square does, is left out with its partner, and a message says how many went in and how many did not. It writes
 nothing while a fill runs. It does not use `/api/grid/apply-black-squares`, which removes letters and locks.
+
+"Make these changes" (Decision 50) opens and blacks in one step, and writes all of the try or none of it: half a move
+is another pattern than the one tried. When a square to black holds a letter or a lock by then, or its mirror square
+does, the view shows a line that says so in place of the button. An opened square is empty; opening takes no letter away.
+
+The line "With these changes:" is the try's `refuted` and `dead_entry`, not the model's text. The view shows it only
+while writing the try onto the grid as it is would give the rows the tool returned: the verdict and the entry's number
+belong to that grid. Otherwise it says that the grid has changed since the try. A result without `refuted`, as in a
+conversation begun before this decision, has no such line.
 
 **Width.** The panel's left edge can be dragged to widen it, for both views. The width stays between 450px
 and the smaller of 900px and 70% of the window. The chosen width is kept across reloads through
@@ -763,6 +780,9 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-21, Claude: 0.1.16, Decision 50. `grid_report` takes `open`; the view's button makes a tried move and shows
+  the check's verdict on the try (sections 4.1, 4.6 and 5). Whether the button may open squares rests on the
+  coordinator's reading of the owner's "sure" until he says it himself.
 - 2026-12-13, Claude: 0.1.0, first text, from the design draft of the same day and the owner's rulings.
 - 2026-12-13, Claude: 0.1.1, after one review. A turn is remembered only when it ends normally; `theme find`
   has its own reader rules and fuller fixtures; refusals, the stream's end, the width's range and the
