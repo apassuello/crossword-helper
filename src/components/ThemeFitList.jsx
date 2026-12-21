@@ -26,13 +26,12 @@ function figureOf(crossing, grid) {
 
 /**
  * What one place says: `verdict` is 'dead', 'untried', 'nonword' or 'holds', with its sentence, and
- * `figures` has each crossing entry's count, '' when the proof gave none.
+ * `figures` has each crossing entry's count, empty when the proof gave none.
  */
 export function placeText(place, grid) {
   const figures = place.crossings
     .map((crossing) => figureOf(crossing, grid))
-    .filter(Boolean)
-    .join(' · ');
+    .filter(Boolean);
   if (place.dead_end === null) return { kind: 'untried', verdict: 'Not checked.', figures };
   if (place.dead_end) {
     const atAnyScore = place.dead_end_any === false ? ' It holds with words of any score.' : '';
@@ -140,7 +139,16 @@ export default function ThemeFitList({
           </button>
         </div>
         <div className="theme-fit-verdict">{text.verdict}</div>
-        {text.figures && <div className="theme-fit-figures">{text.figures}</div>}
+        {text.figures.length > 0 && (
+          <div className="theme-fit-figures">
+            {text.figures.map((figure, i) => (
+              <React.Fragment key={i}>
+                {i > 0 && ' · '}
+                <span className="theme-fit-figure">{figure}</span>
+              </React.Fragment>
+            ))}
+          </div>
+        )}
       </li>
     );
   };

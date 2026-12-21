@@ -128,6 +128,12 @@ describe('a place', () => {
     expect(row.querySelector('.theme-fit-verdict').textContent).toBe('No dead end found. Tightest crossing: 4 words.');
   });
 
+  it('keeps each crossing entry and its count in one piece, so a narrow panel breaks the line between them', async () => {
+    await shown();
+    const pieces = [...rowOf('6 Across').querySelectorAll('.theme-fit-figure')].map((piece) => piece.textContent);
+    expect(pieces).toEqual(['1 Down 12', '2 Down 7', '3 Down 30', '4 Down 9', '5 Down 4']);
+  });
+
   it('the proof refutes is said to be a dead end, in the words of the line under the grid', async () => {
     await shown();
     expect(rowOf('8 Across').querySelector('.theme-fit-verdict').textContent).toBe(
@@ -144,7 +150,7 @@ describe('a place', () => {
   it('gives the two figures of a crossing where they differ', () => {
     const place = holds(1, [6, 3]);
     place.crossings[0].count_any = 212;
-    expect(placeText(place, GRID).figures).toBe('1 Down 6 (212 at any score) · 2 Down 3');
+    expect(placeText(place, GRID).figures).toEqual(['1 Down 6 (212 at any score)', '2 Down 3']);
   });
 
   it('that finishes a crossing entry into letters no list holds says that, not "no dead end"', () => {
@@ -157,7 +163,7 @@ describe('a place', () => {
     const place = { ...dead(1), dead_end_any: false, crossings: [crossing(0, null, { count_any: 2 })] };
     const text = placeText(place, GRID);
     expect(text.verdict).toBe("Dead end: the grid can't be filled with the word here. It holds with words of any score.");
-    expect(text.figures).toBe('1 Down 2 at any score');
+    expect(text.figures).toEqual(['1 Down 2 at any score']);
   });
 });
 
