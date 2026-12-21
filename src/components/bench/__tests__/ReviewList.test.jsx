@@ -128,6 +128,21 @@ describe('ReviewList', () => {
     expect(ask.mock.calls[1][0].grid[2]).toEqual(['T', 'A', 'R']);
   });
 
+  it('keeps the last answer on screen while the next one is asked for', async () => {
+    let answerNext;
+    vi.spyOn(api, 'reviewGrid')
+      .mockResolvedValueOnce(ANSWER)
+      .mockReturnValueOnce(new Promise((resolve) => { answerNext = resolve; }));
+    const props = { gridSize: 3, wordlists: ['comprehensive'], theme: null, onSelectEntry: vi.fn() };
+    const { rerender } = render(<ReviewList grid={grid} {...props} />);
+    await screen.findByText('3 entries still open');
+    rerender(<ReviewList grid={gridFromRows(['SEA', '###', 'TA.'])} {...props} />);
+    expect(await screen.findByText('Reviewing the grid…')).toBeInTheDocument();
+    expect(rows()).toHaveLength(4);
+    answerNext({ ...ANSWER, open: 1 });
+    expect(await screen.findByText('1 entry still open')).toBeInTheDocument();
+  });
+
   it('says why when the review fails', async () => {
     vi.spyOn(api, 'reviewGrid').mockRejectedValue(new Error('Unknown wordlist(s): x'));
     render(<ReviewList grid={grid} gridSize={3} wordlists={['x']} theme={null} onSelectEntry={vi.fn()} />);

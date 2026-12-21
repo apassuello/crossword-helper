@@ -20,7 +20,7 @@ function statusLine({ status, answer, message }) {
 
 export default function ReviewList({ grid, gridSize, wordlists, theme, editingPaused = false, onSelectEntry }) {
   const review = useReview({ grid, gridSize, wordlists, theme, paused: editingPaused });
-  const answer = review.status === 'ready' ? review.answer : null;
+  const { answer } = review;
   const select = ({ row, col, direction }) => onSelectEntry(row, col, direction);
   return (
     <section className="xw-insp-section xw-review" aria-label="Review">

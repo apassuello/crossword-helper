@@ -7,8 +7,8 @@
  * question, and dropped when a newer question has been asked. While an autofill runs (`paused`) the
  * question is held as it was.
  *
- * `status` is one of 'none' (no grid yet), 'waiting', 'ready' (`answer` holds the command's answer) and
- * 'failed' (`message` says why).
+ * `status` is one of 'none' (no grid yet), 'waiting' (`answer` is the last answer, about the grid as it
+ * was, or null), 'ready' (`answer` holds the command's answer) and 'failed' (`message` says why).
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -67,7 +67,8 @@ export function useReview({ grid, gridSize, wordlists, theme, paused = false }) 
   }, [sig]);
 
   if (sig === null) return { status: 'none', answer: null, message: '' };
-  if (!shown || shown.sig !== sig) return { status: 'waiting', answer: null, message: '' };
+  // While the next answer is asked for, the last one stays, so that the list does not blank at each edit.
+  if (!shown || shown.sig !== sig) return { status: 'waiting', answer: (shown && shown.answer) || null, message: '' };
   if (shown.answer) return { status: 'ready', answer: shown.answer, message: '' };
   return { status: 'failed', answer: null, message: shown.message };
 }
