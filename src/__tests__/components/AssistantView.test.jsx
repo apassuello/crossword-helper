@@ -122,11 +122,95 @@ describe('AssistantView', () => {
     const addButton = () => screen.queryByRole('button', { name: 'Add these squares' });
 
     it('are added with a click, those of the last try only, counted from zero', async () => {
-      const onAddSquares = vi.fn();
-      await showTurn(turnOf('Next?', [tried(OTHER), tried(PAIR), BROKEN, text('Try these.')]), { grid: OPEN, onAddSquares });
+      const onChangeSquares = vi.fn();
+      await showTurn(turnOf('Next?', [tried(OTHER), tried(PAIR), BROKEN, text('Try these.')]), { grid: OPEN, onChangeSquares });
       expect(screen.getByText('Row 1, column 2. Row 3, column 2.')).toBeInTheDocument();
       await userEvent.setup().click(addButton());
-      expect(onAddSquares.mock.calls).toEqual([[[[0, 1], [2, 1]]]]);
+      expect(onChangeSquares.mock.calls).toEqual([[[], [[0, 1], [2, 1]]]]);
+    });
+
+    describe('with squares to open', () => {
+      // The middle column's two black squares go to the corners: the try's grid is `MOVED`.
+      const BEFORE = grid('.#.', '...', '.#.');
+      const MOVED = ['..#', '...', '#..'];
+      const SIDES = [{ row: 1, col: 3 }, { row: 3, col: 1 }];
+      const move = (over = {}) => {
+        const look = tried(SIDES);
+        return { ...look, result: { ...look.result, rows: MOVED, removed: PAIR, refuted: false, dead_entry: null, ...over } };
+      };
+      const changeButton = () => screen.queryByRole('button', { name: 'Make these changes' });
+      const show = (look, props = {}) => showTurn(turnOf('Next?', [look, text('Move them.')]), { grid: BEFORE, ...props });
+
+      it('one button makes the whole move, and says how many squares it opens before the click', async () => {
+        const onChangeSquares = vi.fn();
+        await show(move(), { onChangeSquares });
+        expect(screen.getByText('To open: Row 1, column 2. Row 3, column 2.')).toBeInTheDocument();
+        expect(screen.getByText('To black: Row 1, column 3. Row 3, column 1.')).toBeInTheDocument();
+        expect(screen.getByText('opens 2 squares · blacks 2 squares · mirror squares included')).toBeInTheDocument();
+        expect(addButton()).toBeNull();
+        await userEvent.setup().click(changeButton());
+        expect(onChangeSquares.mock.calls).toEqual([[[[0, 1], [2, 1]], [[0, 2], [2, 0]]]]);
+      });
+
+      it('squares that are only opened have the same button', async () => {
+        await show(move({ added: [], removed: [{ row: 1, col: 2 }], rows: ['...', '...', '.#.'] }));
+        expect(screen.getByText('To open: Row 1, column 2.')).toBeInTheDocument();
+        expect(screen.queryByText(/^To black/)).toBeNull();
+        expect(screen.getByText('opens 1 square · mirror squares included')).toBeInTheDocument();
+        expect(changeButton()).toBeEnabled();
+      });
+
+      it('is said to be in the grid once the opened squares are open and the others black', async () => {
+        const turn = turnOf('Next?', [move(), text('Move them.')]);
+        const view = await showTurn(turn, { grid: grid('.##', '...', '##.') });
+        expect(changeButton()).toBeEnabled();
+        view.rerender(<AssistantView {...SET} grid={grid(...MOVED)} chat={chat({ turns: [turn] })} />);
+        expect(changeButton()).toBeNull();
+        expect(screen.getByText('in your grid')).toBeInTheDocument();
+      });
+
+      it('is not offered once a letter is on a square to black, and says why', async () => {
+        await show(move(), { grid: grid('.#A', '...', '.#.') });
+        expect(changeButton()).toBeNull();
+        expect(
+          screen.getByText('These changes no longer fit your grid: a letter or a lock is on a square to black. Ask again.')
+        ).toBeInTheDocument();
+      });
+    });
+
+    describe('what the check found in the try', () => {
+      const BEFORE = grid('...', '...', '...');
+      const TRIED = ['.#.', '...', '.#.'];
+      const checked = (over = {}) => {
+        const look = tried(PAIR);
+        return { ...look, result: { ...look.result, rows: TRIED, removed: [], refuted: false, dead_entry: null, ...over } };
+      };
+      const DEAD = { number: 3, direction: 'down', row: 1, col: 3, length: 3, pattern: '???' };
+      const show = (look, props = {}) => showTurn(turnOf('Next?', [look, text('Try these.')]), { grid: BEFORE, ...props });
+
+      it('is said beside the button as the line under the grid would say it, for squares that are only added too', async () => {
+        await show(checked());
+        expect(screen.getByText('With these changes: No dead end found.')).toBeInTheDocument();
+        expect(addButton()).toBeEnabled();
+      });
+
+      it('names the dead entry by the number it has in the tried grid', async () => {
+        await show(checked({ refuted: true, dead_entry: DEAD }));
+        expect(screen.getByText("With these changes: This grid can't be filled as it stands: the words run out at 3 Down.")).toBeInTheDocument();
+      });
+
+      it('is not said once the click would no longer give the grid that was tried', async () => {
+        await show(checked(), { grid: grid('..A', '...', '...') });
+        expect(screen.queryByText(/With these changes/)).toBeNull();
+        expect(screen.getByText('Your grid has changed since this try: what the check found in it is not shown.')).toBeInTheDocument();
+        expect(addButton()).toBeEnabled();
+      });
+
+      it('is not said for a result that has none, as one of an older conversation', async () => {
+        await showTurn(turnOf('Next?', [tried(PAIR), text('Try these.')]), { grid: OPEN });
+        expect(screen.queryByText(/With these changes/)).toBeNull();
+        expect(screen.queryByText(/has changed since this try/)).toBeNull();
+      });
     });
 
     it('are said to be in the grid once they are', async () => {

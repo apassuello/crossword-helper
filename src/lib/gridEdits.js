@@ -258,6 +258,26 @@ export function writeBlackSquares(grid, squares) {
   return updates.length ? withCells(grid, updates) : grid;
 }
 
+/** Open `squares` ([row, col] pairs): a black square becomes an empty one. Any other square is not written. */
+export function writeOpenSquares(grid, squares) {
+  const updates = squares
+    .filter(([r, c]) => grid[r]?.[c]?.isBlack)
+    .map(([r, c]) => [r, c, written(grid[r][c], { isBlack: false, letter: '' })]);
+  return updates.length ? withCells(grid, updates) : grid;
+}
+
+/**
+ * The squares of a try of the assistant, in one write: `opened` are opened and `blacked` are blackened as
+ * `writeBlackSquares` does it. The two lists share no square (`grid-report` refuses a pair named in both).
+ * A try that opens squares goes in whole or not at all: when a square to blacken is left out, `grid` is
+ * returned as it was, since half a move is another pattern than the one tried.
+ */
+export function writeTriedSquares(grid, opened, blacked) {
+  const after = writeBlackSquares(writeOpenSquares(grid, opened), blacked);
+  const whole = blacked.every(([r, c]) => after[r]?.[c]?.isBlack);
+  return opened.length === 0 || whole ? after : grid;
+}
+
 /** Flip the theme lock on (row, col). A black cell is not written. */
 export function writeToggleThemeLock(grid, row, col) {
   const cell = grid[row][col];

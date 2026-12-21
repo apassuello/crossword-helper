@@ -145,6 +145,22 @@
   p {
     font-size: 0.85rem;
   }
+
+  .assistant-squares-count {
+    margin-left: 8px;
+    color: var(--ink-3);
+    font-size: 0.8rem;
+  }
+
+  .assistant-squares-check {
+    margin: 6px 0 0;
+
+    // As the line under the grid marks a dead end (`.xw-fill-check` in bench/base.css).
+    &[data-dead='true'] {
+      display: table;
+      border-bottom: 2px solid var(--warn);
+    }
+  }
 }
 
 .assistant-candidates .assistant-entry-text {

@@ -169,6 +169,53 @@ describe('the assistant in the theme panel', () => {
     expect(screen.queryByText('in your grid')).toBeNull();
   });
 
+  it('a tried move goes into the grid with one click, and one Undo takes all of it back', async () => {
+    const counts = { words: 0, black_squares: 2, three_letter_words: 0 };
+    const rowsWith = (...blacks) =>
+      Array.from({ length: 15 }, (_, r) => Array.from({ length: 15 }, (_, c) => (blacks.some(([br, bc]) => br === r && bc === c) ? '#' : '.')).join(''));
+    const first = [{ row: 1, col: 5 }, { row: 15, col: 11 }];
+    const second = [{ row: 1, col: 6 }, { row: 15, col: 10 }];
+    const results = [
+      { success: true, rows: rowsWith([0, 4], [14, 10]), counts, removed: [], added: first, refused: [], refuted: false, dead_entry: null },
+      { success: true, rows: rowsWith([0, 5], [14, 9]), counts, removed: first, added: second, refused: [], refuted: false, dead_entry: null },
+    ];
+    server.use(
+      http.post('*/api/assistant/turns', async ({ request }) => {
+        bodies.push(await request.json());
+        const events = [
+          { type: 'tool', name: 'grid_report', summary: 'Tried squares', result: results[bodies.length - 1] ?? results[1], failed: false },
+          { type: 'text', text: 'These.' },
+          { type: 'done', stop: 'end', conversation: [] },
+        ];
+        return new HttpResponse(events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join(''), {
+          headers: { 'Content-Type': 'text/event-stream' },
+        });
+      })
+    );
+    const blacks = (body) => body.grid.flatMap((row, r) => row.flatMap((cell, c) => (cell === '#' ? [`${r},${c}`] : [])));
+    const user = userEvent.setup();
+    await openTheme(user);
+    await user.click(button('Assistant'));
+    const message = await screen.findByRole('textbox', { name: 'Message' });
+    await user.type(message, 'Next?{Enter}');
+    expect(await screen.findByText('With these changes: No dead end found.')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Add these squares' }));
+
+    await user.type(message, 'Move them?{Enter}');
+    await user.click(await screen.findByRole('button', { name: 'Make these changes' }));
+    expect(await screen.findByText('Opened 2 squares and added 2 black squares.')).toBeInTheDocument();
+    expect(screen.getAllByText('in your grid')).toHaveLength(1);
+
+    await user.type(message, 'And now?{Enter}');
+    await waitFor(() => expect(bodies).toHaveLength(3));
+    expect(blacks(bodies[2])).toEqual(['0,5', '14,9']);
+
+    await user.click(screen.getByRole('button', { name: /^Undo/ }));
+    await user.type(message, 'And after Undo?{Enter}');
+    await waitFor(() => expect(bodies).toHaveLength(4));
+    expect(blacks(bodies[3])).toEqual(['0,4', '14,10']);
+  });
+
   describe('while the model still writes', () => {
     // A turn that says "half" and then goes on without a word.
     const askWithoutEnd = async (user) => {
