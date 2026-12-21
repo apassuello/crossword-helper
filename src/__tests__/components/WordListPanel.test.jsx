@@ -282,3 +282,70 @@ describe('WordListPanel delete notifies the parent', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+// The Lists tab shows the app's one set of ticks (owner, 2026-12-19) and changes it in place.
+describe('WordListPanel ticks', () => {
+  const SHIPPED = { key: 'comprehensive', name: 'Comprehensive Dictionary', category: 'core' };
+  const NEXUS = { key: 'custom/nexus', name: 'nexus', category: 'custom' };
+
+  beforeEach(() => {
+    vi.spyOn(api, 'getWordlists').mockResolvedValue({ wordlists: [SHIPPED, NEXUS], categories: {}, tags: {} });
+    vi.spyOn(api, 'getWordlist').mockResolvedValue({
+      metadata: { name: 'nexus', category: 'custom', description: '' },
+      words: ['AAA'],
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('shows each list ticked or not as the set says', async () => {
+    render(<WordListPanel wordlists={['comprehensive']} onWordlistsChange={vi.fn()} />);
+    expect(await screen.findByRole('checkbox', { name: 'Comprehensive Dictionary' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'nexus' })).not.toBeChecked();
+  });
+
+  it('ticking a list adds it to the set without opening it', async () => {
+    const change = vi.fn();
+    const user = userEvent.setup();
+    render(<WordListPanel wordlists={['comprehensive']} onWordlistsChange={change} />);
+    await user.click(await screen.findByRole('checkbox', { name: 'nexus' }));
+    expect(change).toHaveBeenCalledTimes(1);
+    expect(change).toHaveBeenCalledWith(['comprehensive', 'custom/nexus']);
+    expect(api.getWordlist).not.toHaveBeenCalled();
+  });
+
+  it('unticking a list takes it out of the set without opening it', async () => {
+    const change = vi.fn();
+    const user = userEvent.setup();
+    render(<WordListPanel wordlists={['comprehensive', 'custom/nexus']} onWordlistsChange={change} />);
+    await user.click(await screen.findByRole('checkbox', { name: 'Comprehensive Dictionary' }));
+    expect(change).toHaveBeenCalledWith(['custom/nexus']);
+    expect(api.getWordlist).not.toHaveBeenCalled();
+  });
+
+  it('clicking a row outside its tick still opens the list', async () => {
+    const user = userEvent.setup();
+    render(<WordListPanel wordlists={[]} onWordlistsChange={vi.fn()} />);
+    await screen.findByRole('checkbox', { name: 'nexus' });
+    await user.click(screen.getByText('nexus', { selector: '.wordlist-name' }));
+    await waitFor(() => expect(api.getWordlist).toHaveBeenCalledWith('custom/nexus', expect.anything()));
+  });
+
+  it('a tick changed here clears the "now ticked" message of an upload', async () => {
+    vi.spyOn(api, 'importWordlist')
+      .mockResolvedValueOnce({ words: parsed(2), skipped: [] })
+      .mockResolvedValueOnce({ name: 'custom/nexus' });
+    const change = vi.fn();
+    const user = userEvent.setup();
+    await openUploadAndPick(user, new File(['CAT\nDOG'], 'nexus.dict'), null, {
+      wordlists: ['comprehensive', 'custom/nexus'],
+      onWordlistsChange: change,
+      onWordlistImported: vi.fn(),
+    });
+    await user.click(screen.getByRole('button', { name: /^upload$/i }));
+    await user.click(within(await screen.findByTestId('upload-preview')).getByRole('button', { name: /confirm/i }));
+    expect(await screen.findByText(/is now ticked/)).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'nexus' }));
+    expect(change).toHaveBeenCalledWith(['comprehensive']);
+    expect(screen.queryByText(/is now ticked/)).not.toBeInTheDocument();
+  });
+});

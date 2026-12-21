@@ -4,8 +4,9 @@ import './WordListPanel.scss';
 
 // `onWordlistDeleted(key)` (optional) tells the owner of a list selection that `key` is gone, so
 // it can stop sending it (#102, PR #129 review). `onWordlistImported(key)` (optional) tells it that
-// an upload is stored under `key`, so it can tick it.
-const WordListPanel = ({ onWordlistDeleted, onWordlistImported }) => {
+// an upload is stored under `key`, so it can tick it. `wordlists` / `onWordlistsChange(next)`: the
+// ticks, held by the caller and shared with Search and Autofill; without the handler no ticks show.
+const WordListPanel = ({ onWordlistDeleted, onWordlistImported, wordlists: ticked = [], onWordlistsChange }) => {
   const [wordlists, setWordlists] = useState([]);
   const [categories, setCategories] = useState({});
   const [tags, setTags] = useState({});
@@ -63,6 +64,12 @@ const WordListPanel = ({ onWordlistDeleted, onWordlistImported }) => {
       setError(`Failed to load wordlist "${key}". Please try again.`);
       setLoading(false);
     }
+  };
+
+  // A tick changed here would make an upload's "is now ticked" message false, so it goes.
+  const handleTick = (key, checked) => {
+    onWordlistsChange(checked ? [...ticked, key] : ticked.filter((k) => k !== key));
+    setOperationStatus(null);
   };
 
   const handleCategoryChange = (category) => {
@@ -381,9 +388,20 @@ const WordListPanel = ({ onWordlistDeleted, onWordlistImported }) => {
             {filteredWordlists.map(wl => (
               <div
                 key={wl.key}
-                className={`wordlist-item ${selectedWordlist === wl.key ? 'selected' : ''}`}
+                className={`wordlist-item ${selectedWordlist === wl.key ? 'selected' : ''} ${onWordlistsChange ? 'has-tick' : ''}`}
                 onClick={() => loadWordlist(wl.key)}
               >
+                {onWordlistsChange && (
+                  // The row opens the list on click; a tick must not.
+                  <label className="wordlist-tick" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      aria-label={wl.name}
+                      checked={ticked.includes(wl.key)}
+                      onChange={(e) => handleTick(wl.key, e.target.checked)}
+                    />
+                  </label>
+                )}
                 <div className="wordlist-name">{wl.name}</div>
                 <div className="wordlist-meta">
                   {wl.word_count && <span className="word-count">{wl.word_count} words</span>}

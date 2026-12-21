@@ -1,6 +1,6 @@
 /**
- * One set of word-list ticks for the whole app (owner, 2026-12-19): the Search and Autofill panels
- * show and change the same ticks, and an uploaded list is ticked. Real App and real panels; the list
+ * One set of word-list ticks for the whole app (owner, 2026-12-19): the Search, Autofill and Lists
+ * panels show and change the same ticks, and an uploaded list is ticked. Real App and real panels; the list
  * of lists is spied, the import goes through the shared MSW reply.
  */
 import React from 'react';
@@ -77,6 +77,21 @@ describe('one set of word-list ticks', () => {
 
     await user.click(await box('Comprehensive Dictionary'));
     await openTool(user, 'Search');
+    expect(await box('Comprehensive Dictionary')).not.toBeChecked();
+    expect(await box('Demo Words')).toBeChecked();
+  });
+
+  it('a list ticked in Lists is ticked in Search, and one unticked in Autofill is unticked in Lists', async () => {
+    const user = await boot();
+    await openTool(user, 'Lists');
+    expect(await box('Comprehensive Dictionary')).toBeChecked();
+    await user.click(await box('Demo Words'));
+    await openTool(user, 'Search');
+    expect(await box('Demo Words')).toBeChecked();
+
+    await openTool(user, 'Autofill');
+    await user.click(await box('Comprehensive Dictionary'));
+    await openTool(user, 'Lists');
     expect(await box('Comprehensive Dictionary')).not.toBeChecked();
     expect(await box('Demo Words')).toBeChecked();
   });
