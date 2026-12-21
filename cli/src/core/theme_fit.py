@@ -87,7 +87,7 @@ def fit(
     entries: List[Dict[str, Any]] = []
     covered = set()
     trials: List[Dict[str, Any]] = []
-    for entry in listed_entries(document):
+    for entry in listed_entries(document, grid.size):
         named = {key: entry[key] for key in ("index", "text", "normalized", "length")}
         form = entry["normalized"]
         if form in full:
@@ -142,15 +142,16 @@ def fit(
     }
 
 
-def listed_entries(document: Dict[str, Any]) -> List[Dict[str, Any]]:
+def listed_entries(document: Dict[str, Any], size: int) -> List[Dict[str, Any]]:
     """
-    The entries of ``document``'s theme set that can go on the grid, as ``theme report`` gives them, in the
-    set's order: one set aside, repeated, under three letters or longer than the grid is left out.
+    The entries of ``document``'s theme set that can go on the grid, as ``theme report`` gives them for a grid
+    of side ``size``, in the set's order: one set aside, repeated, under three letters or longer than the grid
+    is left out. ``size`` is the grid reader's, which a file without ``"size"`` still has.
 
     Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses.
     """
     try:
-        report = build_report({key: document[key] for key in ("size", "theme") if key in document})
+        report = build_report({"size": size, **({"theme": document["theme"]} if "theme" in document else {})})
     except ThemeReportError as e:
         raise FillCheckError(INVALID_THEME_CODE, str(e)) from None
     return [entry for entry in report["entries"] if entry["status"] in _LISTED]
