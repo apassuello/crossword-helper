@@ -80,6 +80,23 @@ class TestApplyCheckedPlacement:
             assert [g[2][3 + i]["letter"] for i in range(5)] == list("HELLO")
             assert all(g[2][3 + i]["isThemeLocked"] for i in range(5))
 
+    def test_a_whole_entry_gets_no_black_square(self):
+        # The theme list's Place sends only whole entries of the grid as it stands (2026-12-20 plan page,
+        # Build 3): a black square and the grid's edge close each one, so nothing is added.
+        grid = _empty_grid(11)
+        for r, c in [(2, 5), (8, 5), (5, 2), (5, 8)]:
+            grid[r][c] = {"letter": "", "isBlack": True}
+        before = [[cell["isBlack"] for cell in row] for row in grid]
+        for placement in (
+            {"word": "HELLO", "row": 2, "col": 0, "direction": "across"},
+            {"word": "WORLD", "row": 2, "col": 6, "direction": "across"},
+            {"word": "ISLES", "row": 0, "col": 2, "direction": "down"},
+            {"word": "QUART", "row": 6, "col": 2, "direction": "down"},
+        ):
+            conflicts, added = apply_checked_placement(grid, placement)
+            assert (conflicts, added) == ([], []), placement
+        assert [[cell["isBlack"] for cell in row] for row in grid] == before
+
     def test_conflict_leaves_grid_untouched(self):
         grid = _empty_grid(15)
         grid[7][6] = {"letter": "Z", "isBlack": False}
