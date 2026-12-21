@@ -351,6 +351,12 @@ export const api = {
     return post('/api/theme/report', { size, theme });
   },
 
+  // The theme entries not on the grid, each with the places it could go and what each place leaves
+  // (`crossword theme fit`). `minScore` counts and flags with the words of that score or more.
+  themeFit({ grid, size, theme, wordlists, minScore }) {
+    return post('/api/theme/fit', clean({ grid, size, theme, wordlists, min_score: minScore }));
+  },
+
   // #111: the empty 1-2 cell entries beside `blackSquares` in the grid the panel kept.
   themeShortEntries({ grid, blackSquares }) {
     return post('/api/theme/short-entries', { grid, black_squares: blackSquares });

@@ -1395,6 +1395,7 @@ function App() {
           // Decision 19 and Decision 32 (milestone-1 spec, section 6): the panel takes the set and one
           // function per operation, each applied to the set App holds.
           themeSet={themeSet}
+          wordlists={validationWordlists(autofillWordlists)}
           docEpoch={docEpoch}
           onAddLines={addThemeEntries}
           onRemoveEntry={(index) => setThemeSet((prev) => removeThemeEntry(prev, index))}

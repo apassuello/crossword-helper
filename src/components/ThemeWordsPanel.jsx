@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { api } from '../api/client';
 import toast from 'react-hot-toast';
 import { STATUS_TEXT } from '../lib/themeStatus';
+import ThemeFitList from './ThemeFitList';
 import './ThemeWordsPanel.scss';
 
 // novice-readiness spec 0.2.7 §3.8 (TH2b), plan default PD-6-G13: the spec says
@@ -140,12 +141,14 @@ function summaryOf(report) {
  * (Decision 32: all required; the panel has no list of its own). `docEpoch` changes exactly when App
  * replaces the document. `assistantView` is called with whether the set's controls are disabled, and what
  * it gives is shown in place of all of it under the button Assistant (theme-assistant spec, section 5).
+ * `wordlists` is the ticked lists, for the list of the words not on the grid (`ThemeFitList`).
  */
 function ThemeWordsPanel({
   grid,
   gridSize,
   docId,
   themeSet,
+  wordlists,
   docEpoch,
   onAddLines,
   onRemoveEntry,
@@ -888,6 +891,19 @@ function ThemeWordsPanel({
             ))}
           </div>
         )}
+
+        {/* The words not on the grid, each with its places: read once the black squares are in */}
+        <ThemeFitList
+          grid={grid}
+          gridSize={gridSize}
+          themeSet={themeSet}
+          wordlists={wordlists}
+          docId={docId}
+          onApplyPlacement={onApplyPlacement}
+          onPreviewPlacement={onPreviewPlacement}
+          editingPaused={editingPaused}
+          disabled={applyingAll}
+        />
 
         {/* Loading State */}
         {loading && (
