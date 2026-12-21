@@ -219,6 +219,12 @@ def test_the_lists_are_named_and_counted_and_the_phrase_list_is_not_among_them(a
     assert "/srv" not in state.text
 
 
+def test_two_names_that_lead_to_one_file_are_one_list(adapter):
+    fill_lists = ["/srv/lists/comprehensive.txt", "/srv/lists/comprehensive.txt", "/srv/lists/mine.txt"]
+    state = read_state(5, THEME, LISTS, GRID, fill_lists, [], None)
+    assert _line(state, "Word lists ticked") == "Word lists ticked: 2 (comprehensive, mine)."
+
+
 def test_the_rows_close_the_state_one_to_a_line(adapter):
     assert _lines(_read())[-6:] == ["Rows:", *ROWS]
 

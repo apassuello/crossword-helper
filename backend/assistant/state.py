@@ -42,7 +42,8 @@ def read_state(
         sentence = f"The grid could not be read: {reason}."
         return GridState(sentence, sentence, False)
     state = _from_one(found)
-    names = [lists[path] for path in fill_lists]
+    # Two ticked names can lead to one file: it is one list, under the name `lists` keeps for it.
+    names = list(dict.fromkeys(lists[path] for path in fill_lists))
     return GridState(_text(state, selected, names), _summary(state, selected), True)
 
 
