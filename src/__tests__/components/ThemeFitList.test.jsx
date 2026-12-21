@@ -278,12 +278,17 @@ describe('pointing at a place and placing the word', () => {
     expect(onPreview).toHaveBeenLastCalledWith(null);
   });
 
-  it('a Place clicked with the mouse leaves nothing shown once the pointer is gone', async () => {
+  it('a Place clicked with the mouse leaves nothing shown once the pointer is gone, even when it gets the focus back', async () => {
     const user = userEvent.setup();
     vi.spyOn(api, 'themeApplyPlacement').mockResolvedValue({ grid: [['#']], added_black_squares: [] });
     await shown();
-    await user.click(rowOf('6 Across').querySelector('button'));
+    const button = rowOf('6 Across').querySelector('button');
+    await user.click(button);
     await user.unhover(rowOf('6 Across'));
+    expect(onPreview).toHaveBeenLastCalledWith(null);
+    // As when the window comes back: the focus returns to the button the mouse last pressed.
+    act(() => button.blur());
+    act(() => button.focus());
     expect(onPreview).toHaveBeenLastCalledWith(null);
   });
 
