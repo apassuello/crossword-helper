@@ -256,6 +256,12 @@ export const api = {
     return post('/api/grid/verify-words', clean({ grid, size, wordlists }));
   },
 
+  // The review (fill design, package 4, section 6.3): the finished entries, worst first, and the
+  // repeated words. `theme`, the document's set, marks its entries; it is left out when there is none.
+  reviewGrid({ grid, size, wordlists, theme }) {
+    return post('/api/grid/review', clean({ grid, size, wordlists, theme }));
+  },
+
   // The live fill check: `refuted: false` means no dead end was found, never "fillable".
   // `takeBack` also asks for the placed words whose removal would free the grid (`take_back`
   // in the answer); it costs one more check per placed word, so it is a question of its own.
