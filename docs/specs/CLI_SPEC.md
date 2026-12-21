@@ -745,7 +745,7 @@ python -m cli.src.cli analyze puzzle.json -w data/wordlists/comprehensive.txt --
 
 **[SPEC]**
 ```bash
-crossword check-fill GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--take-back] [--index-dir DIR] [--json-output]
+crossword check-fill GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--any-score-up-to N] [--take-back] [--index-dir DIR] [--json-output]
 ```
 
 Checks whether the grid, as it stands, can still be filled from the word lists, and changes no grid and no
@@ -759,8 +759,9 @@ end was found, and says nothing more.
 - Every letter in the grid counts, typed or autofilled, locked or not. `GRID_FILE` may be of any size the
   grid reader accepts; only `size` and `grid` are read.
 - `--min-score N` (default `0`, every word): only the words of the lists of score `N` or more count, for the proof,
-  the counts and `--take-back` alike. A word already in the grid counts whatever its score. Several `-w` lists are
-  read together.
+  the counts and `--take-back` alike. A word already in the grid counts whatever its score. `--any-score-up-to L`
+  (default `0`, none): the entries of `L` letters or fewer count every word, whatever `--min-score` says. Several `-w`
+  lists are read together.
 - A finished entry (every cell lettered) is never judged, whether it is in the lists or not. A half-typed
   entry can be the dead end.
 
@@ -812,12 +813,12 @@ python -m cli.src.cli check-fill puzzle.json -w words.txt --take-back
 
 **[SPEC]**
 ```bash
-crossword grid-report GRID_FILE -w/--wordlists PATH [...] [--add JSON] [--remove JSON] [--state] [--min-score N] [--index-dir DIR] [--json-output]
+crossword grid-report GRID_FILE -w/--wordlists PATH [...] [--add JSON] [--remove JSON] [--state] [--min-score N] [--any-score-up-to N] [--index-dir DIR] [--json-output]
 ```
 
 Describes the grid as it stands and changes no grid and no list. It is what the web app's optional assistant looks at
-(theme-assistant spec, Decision 48). The grid, the lists, the saved index and `--min-score` are read as by `check-fill`.
-The file's `theme` is read too, as by `theme report`. With or without `--json-output` it prints the same
+(theme-assistant spec, Decision 48). The grid, the lists, the saved index, `--min-score` and `--any-score-up-to` are read
+as by `check-fill`. The file's `theme` is read too, as by `theme report`. With or without `--json-output` it prints the same
 single JSON object.
 
 | Key | Holds |
@@ -884,12 +885,14 @@ mark the constructor's letters have outlived must not cost it. (`fill` still ref
 **[SPEC]**
 ```bash
 crossword rank-words GRID_FILE -w/--wordlists PATH [...] --row N --col N --direction across|down
-                     [--limit N] [--offset N] [--drop-blocking] [--min-score N] [--index-dir DIR] [--json-output]
+                     [--limit N] [--offset N] [--drop-blocking] [--min-score N] [--any-score-up-to N]
+                     [--index-dir DIR] [--json-output]
 ```
 
 Lists the words of the lists that fit one entry, best first, and changes no grid and no list (milestone 3 core
 plan, `docs/superpowers/plans/2026-12-17-milestone-3-core.md`). `--row` and `--col` give any cell of the entry,
-counted from 0. The grid, the lists, the saved index and `--min-score` are read as by `check-fill`: only the words
+counted from 0. The grid, the lists, the saved index, `--min-score` and `--any-score-up-to` are read as by
+`check-fill`: only the words
 of that score or more are listed, counted in `room` and in `total`, and used by `--drop-blocking`'s proof. With or without `--json-output` it prints the same single JSON object.
 
 - **Which words.** Those the proof of `check-fill` leaves for the entry: they fit its letters and, as far as
@@ -1427,7 +1430,8 @@ invocation) was not re-verified for this rewrite — see
   theme entries last, and the words it repeats. It writes nothing.
 - **3.12.0** — `check-fill`, `rank-words` and `grid-report` take `--min-score N`: only the words of that score or more
   count, for the proof, the counts, the ranked words and the take-back search. The default, `0`, is every word, as
-  before. A word already in the grid counts whatever its score.
+  before. A word already in the grid counts whatever its score. `--any-score-up-to L` makes the entries of `L` letters
+  or fewer count every word, whatever the minimum.
 - **3.11.0** — `grid-report` takes `--state`: the compact state of the grid, with the three open entries that have the fewest
   words left, where each theme word stands (and whether its squares are locked), the finished entries of no list, and
   the usual maximums of the size as numbers.

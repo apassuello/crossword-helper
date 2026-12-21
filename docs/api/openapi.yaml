@@ -672,6 +672,11 @@ paths:
                   minimum: 0
                   maximum: 100
                   description: Count only the words of this score or more; absent counts every word. A word already in the grid counts whatever its score
+                any_score_up_to:
+                  type: integer
+                  minimum: 0
+                  maximum: 25
+                  description: With `min_score`, the entries of this many letters or fewer count every word; absent or 0, none
       responses:
         '200':
           description: The check ran
@@ -841,6 +846,11 @@ paths:
                   minimum: 0
                   maximum: 100
                   description: Count only the words of this score or more; absent counts every word. A word already in the grid counts whatever its score
+                any_score_up_to:
+                  type: integer
+                  minimum: 0
+                  maximum: 25
+                  description: With `min_score`, the entries of this many letters or fewer count every word; absent or 0, none
                 theme:
                   type: object
                   description: The theme set, as a grid file holds it; absent puts no word first
@@ -3229,6 +3239,11 @@ components:
           minimum: 0
           maximum: 100
           description: The grid tool counts only the words of this score or more; absent counts every word
+        any_score_up_to:
+          type: integer
+          minimum: 0
+          maximum: 25
+          description: With `min_score`, the grid tool counts every word in the entries of this many letters or fewer
 
     AssistantEvent:
       type: object

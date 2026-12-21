@@ -259,9 +259,10 @@ defined by `openapi.yaml`'s `/theme/fit` entry.
 ## Fill Check
 
 **[SPEC]**
-`POST /grid/check-fill` takes `{grid, size, wordlists, take_back, min_score}` (`wordlists`, `take_back` and
-`min_score` optional) and relays `crossword check-fill` over the named lists; with `min_score`, a whole number from 0
-to 100, only the words of that score or more count. The editor sends it while the box beside the line under the grid
+`POST /grid/check-fill` takes `{grid, size, wordlists, take_back, min_score, any_score_up_to}` (all but `grid`
+optional) and relays `crossword check-fill` over the named lists; with `min_score`, a whole number from 0 to 100, only
+the words of that score or more count, except in the entries of `any_score_up_to` letters or fewer (0 to 25), which
+count every word. The editor sends it while the box beside the line under the grid
 is ticked. The CLI decides; the route resolves the list names and
 keeps list paths out of the reply. `refuted: false` means no dead end was found, never that the grid can be
 filled. The editor asks twice for a dead end: once without `take_back`, to show the entry at once, then with
@@ -269,10 +270,10 @@ filled. The editor asks twice for a dead end: once without `take_back`, to show 
 status codes and bodies are defined by `openapi.yaml`'s `/grid/check-fill` entry.
 
 **[SPEC]**
-`POST /grid/rank-words` takes `{grid, size, wordlists, row, col, direction, offset, drop_blocking, theme, min_score}`
-(`wordlists`, `offset`, `drop_blocking`, `theme` and `min_score` optional) and relays `crossword rank-words`: the
-words that fit the entry running `direction` through the cell, best first, forty to a page; `min_score` is read as
-by `/grid/check-fill`. With `theme`, the set's words that fit
+`POST /grid/rank-words` takes `{grid, size, wordlists, row, col, direction, offset, drop_blocking, theme, min_score,
+any_score_up_to}` (`wordlists`, `offset`, `drop_blocking`, `theme`, `min_score` and `any_score_up_to` optional) and
+relays `crossword rank-words`: the words that fit the entry running `direction` through the cell, best first, forty to
+a page; `min_score` and `any_score_up_to` are read as by `/grid/check-fill`. With `theme`, the set's words that fit
 and leave no dead end come first, marked `theme: true`; a set the CLI refuses is left out, and `theme_refused`
 says why. The editor asks twice for each page: once for the
 list, then with `drop_blocking: true` for the same page without the words that would block the grid. The reply
