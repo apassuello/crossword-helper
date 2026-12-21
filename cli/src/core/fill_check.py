@@ -6,7 +6,8 @@ from ``check_fill`` (``src.domain.fillability``): a proof that no fill exists, n
 does. ``min_score`` counts only the words of that score or more; 0, the default and the floor ``preflight``
 uses, is every word. A word already in the grid counts whatever its score (decision 19). Plan page of
 2026-12-21, part 1: the default stays 0 because a minimum means something else in each list, and the
-constructor turns it on.
+constructor turns it on. ``score_floor`` adds the short-entry cut-off: entries of that many letters or fewer
+count every word whatever the minimum.
 
 Every letter in the grid counts, typed or autofilled, locked or not: the check is about the grid as it
 stands. That differs from ``preflight``, which clears the unlocked letters first because a fill run may
@@ -18,6 +19,7 @@ from typing import Any, Dict, List, Optional
 
 from ..domain.fillability import check_fill, take_back
 from ..domain.letter_bitset import LetterBitsetIndex
+from ..domain.propagator import MinScore
 from ..domain.slot_model import SlotModel, fixed_from_grid, pattern
 from .grid import Grid
 
@@ -66,7 +68,20 @@ def grid_of(data: Dict[str, Any]) -> Grid:
         raise FillCheckError("INVALID_GRID", str(e)) from None
 
 
-def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False, min_score: int = 0) -> Dict[str, Any]:
+def score_floor(min_score: int, any_score_up_to: int = 0) -> MinScore:
+    """
+    The score policy of the live checks: ``min_score`` for every entry, except that an entry of
+    ``any_score_up_to`` letters or fewer counts every word. Either at 0 is the plain ``min_score``, an int.
+
+    Words of three and four letters score low on the big lists, so a flat minimum leaves their entries
+    no word at all (plan page of 2026-12-21, the short-entry cut-off).
+    """
+    if min_score == 0 or any_score_up_to == 0:
+        return min_score
+    return lambda length: 0 if length <= any_score_up_to else min_score
+
+
+def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False, min_score: MinScore = 0) -> Dict[str, Any]:
     """
     The check's answer for ``grid`` against ``index``, as the object the command prints.
 
@@ -86,7 +101,8 @@ def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False, mi
     starts at a refuted grid, and this is where that is kept: when nothing is refuted it is not
     called, and the list is empty.
 
-    ``min_score`` holds for the proof, the counts and the take-back search alike.
+    ``min_score`` holds for the proof, the counts and the take-back search alike; it is a number or, as
+    ``score_floor`` builds it, a function of the entry's length.
     """
     model = SlotModel.from_grid(grid)
     fixed = fixed_from_grid(grid)

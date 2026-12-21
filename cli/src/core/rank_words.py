@@ -30,6 +30,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from ..domain.fillability import check_fill
 from ..domain.letter_bitset import LetterBitsetIndex
+from ..domain.propagator import MinScore
 from ..domain.ranking import RankedWord
 from ..domain.ranking import drop_blocking as drop_blocking_words
 from ..domain.ranking import placement, rank_words
@@ -58,7 +59,7 @@ def ranked(
     theme_words: Sequence[str] = (),
     theme_budget_seconds: float = THEME_BUDGET_SECONDS,
     clock: Callable[[], float] = time.monotonic,
-    min_score: int = 0,
+    min_score: MinScore = 0,
 ) -> Dict[str, Any]:
     """
     The page of words for the entry running ``direction`` through cell (``row``, ``col``), counted from 0,
@@ -133,7 +134,7 @@ def _set_first(
     theme_words: Sequence[str],
     budget_seconds: float,
     clock: Callable[[], float],
-    min_score: int,
+    min_score: MinScore,
 ) -> Tuple[List[RankedWord], bool]:
     """The set's words that fit slot_id and that the proof finds no dead end for, most room first, and whether
     the budget ran out before every one was tried."""

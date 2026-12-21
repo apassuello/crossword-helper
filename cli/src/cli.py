@@ -20,6 +20,7 @@ from .core.fill_check import FillCheckError
 from .core.fill_check import check as check_grid_fill
 from .core.fill_check import grid_of, read_document
 from .core.fill_check import read_grid as read_fill_check_grid
+from .core.fill_check import score_floor
 from .core.fill_index import saved_index
 from .core.grid import Grid
 from .core.grid_file import NO_THEME, GridFileError, check_theme, read_grid_document, write_grid_document
@@ -2602,6 +2603,13 @@ def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitse
     help="Count only the words of this score or more; 0 is every word. A word already in the grid counts whatever its score.",
 )
 @click.option(
+    "--any-score-up-to",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Entries of N letters or fewer count every word, whatever --min-score says; 0 is none.",
+)
+@click.option(
     "--take-back",
     is_flag=True,
     default=False,
@@ -2614,7 +2622,13 @@ def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitse
     help="Output JSON format (accepted for API compatibility; output is always JSON)",
 )
 def check_fill_command(
-    grid_file: str, wordlists: tuple, min_score: int, index_dir: Optional[str], take_back: bool, json_output: bool
+    grid_file: str,
+    wordlists: tuple,
+    min_score: int,
+    any_score_up_to: int,
+    index_dir: Optional[str],
+    take_back: bool,
+    json_output: bool,
 ):
     """
     Check whether the grid, as it stands, can still be filled from the word lists. Changes no grid
@@ -2628,8 +2642,9 @@ def check_fill_command(
     that no fill exists; it never proves that one does. "refuted": true comes with "entry", the first
     entry the proof leaves without a word; "refuted": false means no dead end was found, not that the
     grid can be filled. Every letter in the grid counts. --min-score counts only the words of the lists of
-    that score or more; with 0, the default, every word counts. A finished entry is not judged, in the lists
-    or not, whatever its score. The counts and --take-back are at the same score.
+    that score or more; with 0, the default, every word counts. --any-score-up-to N makes an entry of N letters or
+    fewer count every word whatever the minimum. A finished entry is not judged, in the lists or not, whatever
+    its score. The counts and --take-back are at the same score.
 
     --take-back adds "take_back" and "take_back_timed_out" to the answer. "take_back" lists the
     placed words (finished entries) whose removal alone would leave no dead end, nearest the dead
@@ -2654,7 +2669,12 @@ def check_fill_command(
     """
     try:
         grid = read_fill_check_grid(grid_file)
-        answer = check_grid_fill(grid, _fill_check_index(wordlists, index_dir), with_take_back=take_back, min_score=min_score)
+        answer = check_grid_fill(
+            grid,
+            _fill_check_index(wordlists, index_dir),
+            with_take_back=take_back,
+            min_score=score_floor(min_score, any_score_up_to),
+        )
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)
@@ -2697,6 +2717,13 @@ def check_fill_command(
     help="Count only the words of this score or more; 0 is every word. A word already in the grid counts whatever its score.",
 )
 @click.option(
+    "--any-score-up-to",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Entries of N letters or fewer count every word, whatever --min-score says; 0 is none.",
+)
+@click.option(
     "--index-dir",
     default=None,
     help="Folder for the saved index of the lists, the one check-fill uses.",
@@ -2714,6 +2741,7 @@ def grid_report_command(
     opened: Optional[str],
     compact: bool,
     min_score: int,
+    any_score_up_to: int,
     index_dir: Optional[str],
     json_output: bool,
 ):
@@ -2726,7 +2754,8 @@ def grid_report_command(
     words still possible once every crossing is taken into account (null when the grid is a dead end). A
     finished entry adds "in_lists" and "theme": whether the word is in the lists, and whether its letters are
     those of an entry of the file's theme set, one that is set aside not counting. "fits", "left" and the dead
-    end count the words of --min-score or more (every word at 0, the default); "in_lists" is at any score.
+    end count the words of --min-score or more (every word at 0, the default), except in an entry of
+    --any-score-up-to letters or fewer, where every word counts; "in_lists" is at any score.
 
     "rows" is the grid, a string per row. "counts", "usual_limits" and "over_limits" are the words, black
     squares and three-letter words against the usual maximums of the size; "symmetric" and "connected" are
@@ -2776,7 +2805,8 @@ def grid_report_command(
             add = [] if squares is None else read_squares(squares)
             remove = [] if opened is None else read_squares(opened, "--remove")
             tried = change_squares(grid, add, remove, theme)
-        found = report_on_grid(grid, _fill_check_index(wordlists, index_dir), theme, min_score)
+        floor = score_floor(min_score, any_score_up_to)
+        found = report_on_grid(grid, _fill_check_index(wordlists, index_dir), theme, floor)
         answer = {**(state_of_grid(found, document) if compact else found), **tried}
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
@@ -2817,6 +2847,13 @@ def grid_report_command(
     help="Count only the words of this score or more; 0 is every word. A word already in the grid counts whatever its score.",
 )
 @click.option(
+    "--any-score-up-to",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Entries of N letters or fewer count every word, whatever --min-score says; 0 is none.",
+)
+@click.option(
     "--index-dir",
     default=None,
     help="Folder for the saved index of the lists, the one check-fill uses.",
@@ -2837,6 +2874,7 @@ def rank_words_command(
     offset: int,
     drop_blocking: bool,
     min_score: int,
+    any_score_up_to: int,
     index_dir: Optional[str],
     json_output: bool,
 ):
@@ -2846,7 +2884,8 @@ def rank_words_command(
     Milestone 3 core plan (docs/superpowers/plans/2026-12-17-milestone-3-core.md). The order is the
     list's score in steps of ten, then "room": the fewest words any crossing entry would still have with
     the word in place (null when every crossing entry is finished). Only the words of --min-score or more are
-    listed and counted (every word at 0, the default), and a word already in the grid is not listed.
+    listed and counted (every word at 0, the default; every word too in an entry of --any-score-up-to letters
+    or fewer), and a word already in the grid is not listed.
 
     --drop-blocking leaves out the words that would make the grid impossible to fill, and adds "left_out"
     (how many) and "timed_out" (true when the last words listed were not tried for want of time). A word
@@ -2890,7 +2929,7 @@ def rank_words_command(
             offset=offset,
             drop_blocking=drop_blocking,
             theme_words=theme_words,
-            min_score=min_score,
+            min_score=score_floor(min_score, any_score_up_to),
         )
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
