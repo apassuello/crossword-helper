@@ -218,6 +218,56 @@ describe('what drops the list', () => {
   });
 });
 
+describe('a change while a request runs', () => {
+  const edited = () => {
+    const grid = numbered();
+    grid[2][2] = { ...grid[2][2], letter: 'A' };
+    return grid;
+  };
+  const waitLine = () => screen.queryByText(/Looking for places/);
+
+  it('frees the button at once for the question as it now stands', async () => {
+    const answer = deferred();
+    vi.spyOn(api, 'themeFit').mockReturnValue(answer.promise);
+    const view = render(list());
+    await userEvent.click(askButton());
+    expect(askButton().disabled).toBe(true);
+    view.rerender(list({ grid: edited() }));
+    expect(askButton().disabled).toBe(false);
+    expect(waitLine()).toBeNull();
+    await act(async () => answer.resolve(ANSWER));
+  });
+
+  it('a new request is waited for, and the old one ending neither shows its answer nor ends the wait', async () => {
+    const first = deferred();
+    const second = deferred();
+    vi.spyOn(api, 'themeFit').mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const view = render(list());
+    await userEvent.click(askButton());
+    view.rerender(list({ grid: edited() }));
+    await userEvent.click(askButton());
+    expect(api.themeFit).toHaveBeenCalledTimes(2);
+    await act(async () => first.resolve(ANSWER));
+    expect(waitLine()).not.toBeNull();
+    expect(document.querySelector('.theme-fit-counts')).toBeNull();
+    await act(async () => second.resolve(ANSWER));
+    expect(waitLine()).toBeNull();
+    expect(document.querySelector('.theme-fit-counts')).not.toBeNull();
+  });
+
+  it('an answer to a question left before it arrived does not take the place of the list shown', async () => {
+    const view = await shown();
+    const answer = deferred();
+    api.themeFit.mockReturnValue(answer.promise);
+    view.rerender(list({ grid: edited() }));
+    await userEvent.click(askButton());
+    view.rerender(list());
+    expect(document.querySelector('.theme-fit-counts')).not.toBeNull();
+    await act(async () => answer.resolve({ ...ANSWER, counts: { words: 0, of: 4, squares: 0 } }));
+    expect(document.querySelector('.theme-fit-counts').textContent).toContain('On the grid: 1 of 4');
+  });
+});
+
 describe('pointing at a place and placing the word', () => {
   it('shows the word on the grid while the pointer is on the place', async () => {
     const user = userEvent.setup();
