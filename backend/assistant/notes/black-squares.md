@@ -35,7 +35,7 @@ sources: [M1-S1, M1-S2, C-2, C-4, C-11]
 - A cheater is a square that shortens two entries and adds no word. Berry and Leban leave them out of the first pattern and add one only where the fill fails without it [M1-S1, C-2].
 
 ## When nothing fits
-`refuted` says so; `dead_entry` is one entry without a word. While the pattern is not finished it only means that: with the theme alone in, the long rows leave the columns no word [M1-S1]. The entries whose `fits` is 0 show where a square is needed; go on by the procedure above. Once the pattern is done, see `fill-dead-end`.
+`refuted` says so; `dead_entry` is one entry without a word. Early on it only means that the pattern is not finished. Once the pattern is done, see `fill-dead-end`.
 
 ## What goes wrong
 - Reading `refuted` false as a promise. Salomon: a grid that a program can fill may still not fill well [C-4].
