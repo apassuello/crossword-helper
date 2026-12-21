@@ -1173,6 +1173,24 @@ class CLIAdapter:
         except Exception:
             return False
 
+    def review(self, document: Dict[str, Any], wordlist_paths: Iterable[str]) -> Dict[str, Any]:
+        """
+        The grid's finished entries, worst first, and the words it repeats, via ``crossword review``.
+
+        Fill design, package 4, section 6.3. ``document`` (``size``, ``grid`` and, when the grid has a theme
+        set, ``theme``) is written to a temp file as given. Exit 0 and exit 1 both carry one JSON object, so
+        both are returned parsed; the timeout and the exits are as in ``check_fill``, whose saved index
+        this reads.
+
+        Returns:
+            ``{"success": True, "open", "entries", "repeats"}``, or ``{"success": False, "code", "error"}``.
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object. Its message carries none of the CLI's output.
+            subprocess.TimeoutExpired: If command times out
+        """
+        return self._ask_about_grid("review", document, wordlist_paths, [])
+
 
 # Global adapter instance (initialized on first import)
 _adapter = None
