@@ -740,13 +740,13 @@ function App() {
     const squares = (count) => `${count} black square${count === 1 ? '' : 's'}`;
     const leftOut = blacked.filter((square) => !was(after)(square)).length;
     const why = leftOut > 0 ? ` Left out ${leftOut}: a letter or a lock is there or on the mirror square.` : '';
-    let said = added > 0 ? `Added ${squares(added)}.` : 'No black square was added.';
+    let said = opened.length > 0 ? 'Nothing was changed.' : 'No black square was added.';
     if (didOpen > 0) {
       said = `Opened ${didOpen} square${didOpen === 1 ? '' : 's'}${added > 0 ? ` and added ${squares(added)}` : ''}.`;
-    } else if (opened.length > 0) {
-      said = 'Nothing was changed.';
+    } else if (added > 0) {
+      said = `Added ${squares(added)}.`;
     }
-    pushToast({ kind: 'info', message: said + (opened.length > 0 && didOpen === 0 && leftOut === 0 ? '' : why) });
+    pushToast({ kind: 'info', message: said + why });
   }, [editGrid, pushToast]);
 
   const toggleThemeLock = useCallback((row, col) => {

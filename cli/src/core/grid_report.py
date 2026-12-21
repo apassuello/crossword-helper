@@ -105,7 +105,8 @@ def open_squares(grid: Grid, squares: List[Cell], theme: Set[str]) -> Dict[str, 
         if (row, col) in seen:
             continue
         seen.update(((row, col), mirror))
-        black = [square for square in ((row, col), mirror) if grid.is_black(*square)]
+        # A set: the centre square is its own mirror.
+        black = {square for square in ((row, col), mirror) if grid.is_black(*square)}
         if not black:
             why = "it is open already"
         elif grid.is_black(row, col) and _ends_theme_entry(grid, row, col, theme):
