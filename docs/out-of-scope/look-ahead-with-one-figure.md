@@ -2,7 +2,7 @@
 
 **Proposed.** Two forms. One figure from every word list at any score, the reading closest to the owner's words "using
 ALL the available word lists" (2026-12-21). Or one figure from the ticked lists at the minimum score, the figure the
-checks are to give once they honour the minimum score; today they count words of any score. Claude put both to the owner
+checks give while the box beside the line under the grid is ticked (they count words of any score when it is not). Claude put both to the owner
 on 2026-12-21 beside a card with two figures.
 
 **Why not.** The generous figure can call a place open that is dead at the score the grid is filled with: the owner's
