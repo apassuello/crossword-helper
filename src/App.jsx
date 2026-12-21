@@ -725,6 +725,7 @@ function App() {
       if (opensMarkedThemeWordEnd(grid, ends)) {
         pushToast({
           kind: 'info',
+          key: 'theme-word-end',
           message:
             'This black square, or its mirror square, ends a marked theme word: opened, it would make the word longer. Unmark the word first (Cmd+L or Ctrl+L).',
         });
