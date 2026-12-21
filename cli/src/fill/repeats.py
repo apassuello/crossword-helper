@@ -7,12 +7,25 @@ last letters spell ABC), and the CSP engine skipped a completed slot without
 checking it was a word at all. Each engine calls ``open_crossings`` before a
 placement and ``completed_words`` after it, then rejects the placement when
 ``bad_completion`` says so and otherwise adds the completed words to its used set.
+
+``repeated_words`` finds the words a grid already holds twice. It is the one detector of
+repeats on a grid: the repair solver clears what it finds, and ``crossword review`` lists it.
 """
 
 from typing import Callable, Dict, Iterable, List, Tuple
 
 from ..core.cell_types import WILDCARD
 from ..core.grid import Grid
+
+
+def repeated_words(grid: Grid, slots: Iterable[Dict]) -> Dict[str, List[Dict]]:
+    """``{word: its slots}`` for each complete word in more than one of ``slots``, in the order given."""
+    slots_by_word: Dict[str, List[Dict]] = {}
+    for slot in slots:
+        pattern = grid.get_pattern_for_slot(slot)
+        if WILDCARD not in pattern:
+            slots_by_word.setdefault(pattern, []).append(slot)
+    return {word: copies for word, copies in slots_by_word.items() if len(copies) > 1}
 
 
 def open_crossings(grid: Grid, slot: Dict) -> List[Dict]:
