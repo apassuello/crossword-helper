@@ -1,6 +1,7 @@
 """What the model is told about its tools and notes (theme-assistant spec, sections 4.1 and 4.6)."""
 
 import json
+import re
 
 import pytest
 
@@ -116,3 +117,23 @@ def test_a_note_that_looks_at_the_grid_reads_the_state_first(name):
     text = NOTES[name]["text"]
     assert "the grid's state" in text
     assert text.index("the grid's state") < text.index("grid_report")
+
+
+# Keys that a tool's result holds and that a note names in backticks. They are not tools.
+RESULT_KEYS = {"dead_entry", "in_lists", "too_long", "too_short", "usual_limits"}
+
+
+def test_a_note_names_no_tool_that_does_not_exist():
+    """Every lowercase snake_case word in backticks, in any note, is a tool in ``TOOLS`` or a result key of ``RESULT_KEYS``.
+
+    "Looks like a tool" is any such word, and the rule fails closed: a tool the model has no definition for, such as
+    ``rank_words``, is a hit unless someone adds it to ``RESULT_KEYS`` knowingly. A note name (``fill-dead-end``, with
+    hyphens) or a control (``Tightest``, ``Save grid``) is not snake_case and is not looked at.
+    """
+    tools = {tool["name"] for tool in TOOLS}
+    snake_case = re.compile(r"`([a-z]+(?:_[a-z]+)+)`")
+    named = {(name, word) for name, note in NOTES.items() for word in snake_case.findall(note["text"])}
+    assert named, "no note names a tool in backticks: the pattern no longer matches anything"
+    assert {word for _, word in named} & tools, "no note names a real tool: the pattern is blind to them"
+    unknown = {(name, word) for name, word in named if word not in tools | RESULT_KEYS}
+    assert not unknown, f"notes name a tool or key that does not exist: {sorted(unknown)}"
