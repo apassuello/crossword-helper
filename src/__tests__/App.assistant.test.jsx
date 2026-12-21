@@ -124,6 +124,23 @@ describe('the assistant in the theme panel', () => {
     await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'What pairs?{Enter}');
     expect(await screen.findByText('Answer 1')).toBeInTheDocument();
     expect(bodies[0].min_score).toBe(30);
+    expect(bodies[0]).not.toHaveProperty('any_score_up_to');
+  });
+
+  it('sends the short-entry cut-off beside the minimum score, when the box is ticked and one is chosen', async () => {
+    const user = userEvent.setup();
+    const view = render(<App />, { wrapper: ToastProvider });
+    await waitFor(() => expect(view.container.querySelectorAll('rect[fill="transparent"]')).toHaveLength(225), UNDER_LOAD);
+    await user.click(await screen.findByRole('checkbox', { name: 'Count only words of 30 or more' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: /except in entries of up to/ }), '4');
+    await user.click(button('Theme'));
+    await user.type(screen.getByLabelText('Add entries'), 'Moon River');
+    await user.click(button('Add'));
+    await user.click(button('Assistant'));
+    await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'What pairs?{Enter}');
+    expect(await screen.findByText('Answer 1')).toBeInTheDocument();
+    expect(bodies[0].min_score).toBe(30);
+    expect(bodies[0].any_score_up_to).toBe(4);
   });
 
   it('searches the shipped list when none is ticked in Autofill, as Verify does', async () => {

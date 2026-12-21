@@ -79,6 +79,27 @@ describe('fillCheckMessage', () => {
     });
   });
 
+  describe('with a short-entry cut-off', () => {
+    const CUT = '(any score in entries of up to 4 letters)';
+
+    it('says which entries count every word, in a clear check and a dead end', () => {
+      expect(fillCheckMessage({ status: 'clear', entry: null }, grid, 50, 4)).toBe(
+        `No dead end found, with words of 50 or more ${CUT}.`
+      );
+      expect(fillCheckMessage({ status: 'dead', entry: across23 }, grid, 50, 4)).toBe(
+        `This grid can't be filled with words of 50 or more ${CUT}: the words run out at 23 Across.`
+      );
+      expect(fillCheckMessage({ status: 'dead', entry: across23, takeBack: [down14] }, grid, 50, 3)).toBe(
+        "This grid can't be filled with words of 50 or more (any score in entries of up to 3 letters): the words run out at 23 Across. Taking back 14 Down would free it."
+      );
+    });
+
+    it('says nothing of it for none, and nothing of it without a minimum', () => {
+      expect(fillCheckMessage({ status: 'clear', entry: null }, grid, 50, 0)).toBe('No dead end found, with words of 50 or more.');
+      expect(fillCheckMessage({ status: 'clear', entry: null }, grid, null, 4)).toBe('No dead end found.');
+    });
+  });
+
   it('says nothing while waiting or switched off', () => {
     expect(fillCheckMessage({ status: 'waiting', entry: null }, grid)).toBe('');
     expect(fillCheckMessage({ status: 'off', entry: null }, grid)).toBe('');
@@ -152,5 +173,54 @@ describe('the minimum-score box', () => {
     expect(screen.getByRole('status').textContent).toBe(
       "This grid can't be filled with words of 50 or more: the words run out at 23 Across."
     );
+  });
+});
+
+describe('the cut-off select', () => {
+  const check = { status: 'clear', entry: null };
+  const line = (props = {}) => (
+    <FillCheckLine check={check} grid={numbered()} minScore={50} atMinScore onAtMinScoreChange={() => {}} {...props} />
+  );
+  const select = () => screen.getByRole('combobox', { name: /except in entries of up to/ });
+
+  it('sits after the box, offers none, 3 and 4 letters, and is not part of the status line', () => {
+    const { container } = render(line({ anyScoreUpTo: 0, onAnyScoreUpToChange: () => {} }));
+    expect([...select().options].map((o) => [o.value, o.textContent])).toEqual([
+      ['0', '\u2014'],
+      ['3', '3 letters'],
+      ['4', '4 letters'],
+    ]);
+    expect(select().value).toBe('0');
+    expect(container.querySelector('p.xw-fill-check').contains(select())).toBe(false);
+    const box = screen.getByRole('checkbox');
+    expect(box.compareDocumentPosition(select()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('reports a choice as a number', () => {
+    const onChange = vi.fn();
+    render(line({ anyScoreUpTo: 0, onAnyScoreUpToChange: onChange }));
+    fireEvent.change(select(), { target: { value: '4' } });
+    expect(onChange).toHaveBeenCalledWith(4);
+  });
+
+  it('is enabled only while the box is ticked', () => {
+    const { rerender } = render(line({ anyScoreUpTo: 3 }));
+    expect(select()).toBeEnabled();
+    rerender(line({ anyScoreUpTo: 3, atMinScore: false }));
+    expect(select()).toBeDisabled();
+  });
+
+  it('puts the cut-off in the line while the box is ticked, and not when it is off', () => {
+    const { rerender } = render(line({ anyScoreUpTo: 4 }));
+    expect(screen.getByRole('status').textContent).toBe(
+      'No dead end found, with words of 50 or more (any score in entries of up to 4 letters).'
+    );
+    rerender(line({ anyScoreUpTo: 4, atMinScore: false }));
+    expect(screen.getByRole('status').textContent).toBe('No dead end found.');
+  });
+
+  it('shows a remembered cut-off that is not 3 or 4 rather than another one', () => {
+    render(line({ anyScoreUpTo: 7 }));
+    expect(select().value).toBe('7');
   });
 });

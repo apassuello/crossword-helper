@@ -19,6 +19,7 @@ vi.mock('react-hot-toast', () => ({
 
 const FIGURE = 'crossword_min_score';
 const BOX = 'crossword_checks_at_min_score';
+const CUT_OFF = 'crossword_any_score_up_to';
 const SLOW = { timeout: 3000 };
 const CLEAR = { success: true, refuted: false, entry: null };
 
@@ -43,6 +44,7 @@ const open = () => render(<App />, { wrapper: ToastProvider });
 const statusLine = (container) => container.querySelector('p.xw-fill-check');
 const box = () => screen.findByRole('checkbox', { name: /^Count only words of \d+ or more$/ });
 const lastAsked = () => checkSpy.mock.calls[checkSpy.mock.calls.length - 1][0];
+const cutOff = () => screen.findByRole('combobox', { name: /except in entries of up to/ });
 const slider = () => document.querySelector('input[type="range"]');
 const openAutofill = async (user) => {
   await user.click(screen.getByRole('button', { name: /^autofill$/i }));
@@ -147,5 +149,76 @@ describe('the checks at a minimum score', () => {
     store.set(BOX, 'true');
     open();
     await waitFor(() => expect(lastAsked().minScore).toBe(0), SLOW);
+  });
+});
+
+describe('the short-entry cut-off', () => {
+  it('is off on a fresh start, its select is disabled until the box is ticked, and nothing is sent for it', async () => {
+    const user = userEvent.setup();
+    open();
+    const select = await cutOff();
+    expect(select).toBeDisabled();
+    expect(select.value).toBe('0');
+    await user.click(await box());
+    expect(select).toBeEnabled();
+    await waitFor(() => expect(lastAsked().minScore).toBe(30), SLOW);
+    expect('anyScoreUpTo' in lastAsked()).toBe(false);
+  });
+
+  it('choosing 4 letters asks again with it, and the line says so; choosing none takes it back', async () => {
+    const user = userEvent.setup();
+    const { container } = open();
+    await user.click(await box());
+    await waitFor(() => expect(lastAsked().minScore).toBe(30), SLOW);
+
+    await user.selectOptions(await cutOff(), '4');
+    expect(statusLine(container).textContent).toBe('');
+    await waitFor(
+      () =>
+        expect(statusLine(container).textContent).toBe(
+          'No dead end found, with words of 30 or more (any score in entries of up to 4 letters).'
+        ),
+      SLOW
+    );
+    expect(lastAsked().anyScoreUpTo).toBe(4);
+    expect(store.get(CUT_OFF)).toBe('4');
+
+    await user.selectOptions(await cutOff(), '0');
+    await waitFor(() => expect(statusLine(container).textContent).toBe('No dead end found, with words of 30 or more.'), SLOW);
+    expect('anyScoreUpTo' in lastAsked()).toBe(false);
+  });
+
+  it('is remembered across a reload, and sent only while the box is ticked', async () => {
+    const user = userEvent.setup();
+    const first = open();
+    await user.click(await box());
+    await user.selectOptions(await cutOff(), '3');
+    await waitFor(() => expect(lastAsked().anyScoreUpTo).toBe(3), SLOW);
+    first.unmount();
+    checkSpy.mockClear();
+
+    const second = open();
+    expect((await cutOff()).value).toBe('3');
+    await waitFor(() => expect(lastAsked().anyScoreUpTo).toBe(3), SLOW);
+
+    await user.click(await box());
+    await waitFor(() => expect(statusLine(second.container).textContent).toBe('No dead end found.'), SLOW);
+    expect('anyScoreUpTo' in lastAsked()).toBe(false);
+    expect(store.get(CUT_OFF)).toBe('3');
+  });
+
+  it.each([
+    ['not a number', 'abc'],
+    ['over 25', '26'],
+    ['below 0', '-1'],
+    ['not whole', '3.5'],
+    ['a string', '"4"'],
+  ])('a remembered cut-off that is %s falls back to none', async (_name, stored) => {
+    store.set(CUT_OFF, stored);
+    store.set(BOX, 'true');
+    open();
+    await waitFor(() => expect(lastAsked().minScore).toBe(30), SLOW);
+    expect('anyScoreUpTo' in lastAsked()).toBe(false);
+    expect((await cutOff()).value).toBe('0');
   });
 });

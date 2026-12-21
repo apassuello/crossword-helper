@@ -95,6 +95,11 @@ const parseMinScore = (raw) => {
   const figure = JSON.parse(raw);
   return Number.isInteger(figure) && figure >= 0 && figure <= 100 ? figure : DEFAULT_MIN_SCORE;
 };
+/** The remembered short-entry cut-off: a whole number from 0 to 25 (0 is none), and anything else counts as none. */
+const parseAnyScoreUpTo = (raw) => {
+  const length = JSON.parse(raw);
+  return Number.isInteger(length) && length >= 0 && length <= 25 ? length : 0;
+};
 // Value-stable key of the lists Verify and Clean send (ticks append, so equal selections have
 // equal order); a string, so effects and guards compare by value, never by array identity.
 const listsKey = (selected) => validationWordlists(selected).join('\n');
@@ -174,6 +179,10 @@ function App() {
   const [minScore, setMinScore] = usePersistentState('crossword_min_score', DEFAULT_MIN_SCORE, { parse: parseMinScore });
   const [checksAtMinScore, setChecksAtMinScore] = usePersistentState('crossword_checks_at_min_score', false);
   const checkMinScore = checksAtMinScore ? minScore : null;
+  // Entries of this many letters or fewer count every word whatever the minimum (0: none). Asked with only
+  // while the box is ticked and a length is chosen: `checkAnyScoreUpTo` null sends nothing.
+  const [anyScoreUpTo, setAnyScoreUpTo] = usePersistentState('crossword_any_score_up_to', 0, { parse: parseAnyScoreUpTo });
+  const checkAnyScoreUpTo = checksAtMinScore && anyScoreUpTo > 0 ? anyScoreUpTo : null;
   const [currentTool, setCurrentTool] = useState('edit'); // edit, search, autofill, clues, lists, import, export
   const [showThemePanel, setShowThemePanel] = useState(false);
   // Black-square symmetry toggle, persisted (JSON boolean). usePersistentState
@@ -265,6 +274,7 @@ function App() {
     gridSize,
     wordlists: validationWordlists(autofillWordlists),
     minScore: checkMinScore,
+    anyScoreUpTo: checkAnyScoreUpTo,
     enabled: fillCheckEnabled && !editingPaused,
   });
 
@@ -1106,6 +1116,7 @@ function App() {
     themeSet,
     wordlists: validationWordlists(autofillWordlists),
     minScore: checkMinScore,
+    anyScoreUpTo: checkAnyScoreUpTo,
     docEpoch,
     selectedCell,
   });
@@ -1288,6 +1299,8 @@ function App() {
               minScore={minScore}
               atMinScore={checksAtMinScore}
               onAtMinScoreChange={setChecksAtMinScore}
+              anyScoreUpTo={anyScoreUpTo}
+              onAnyScoreUpToChange={setAnyScoreUpTo}
             />
             <GridHintLine />
             </>
@@ -1323,6 +1336,7 @@ function App() {
                 gridSize={gridSize}
                 wordlists={validationWordlists(autofillWordlists)}
                 minScore={checkMinScore}
+                anyScoreUpTo={checkAnyScoreUpTo}
                 selectedCell={selectedCell}
                 themeSet={themeSet}
                 editingPaused={editingPaused}

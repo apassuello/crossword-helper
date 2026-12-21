@@ -74,6 +74,16 @@ describe('the ranked word list in the App', () => {
     expect(rankSpy.mock.calls[rankSpy.mock.calls.length - 1][0].minScore).toBe(30);
   });
 
+  it('asks with the short-entry cut-off once the box is ticked and one is chosen', async () => {
+    const { user, panel } = await openSearchAt(15 + 6);
+    await within(panel).findByRole('button', { name: new RegExp(WORD) });
+    await user.click(screen.getByRole('checkbox', { name: 'Count only words of 30 or more' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: /except in entries of up to/ }), '4');
+    await waitFor(() => expect(rankSpy.mock.calls[rankSpy.mock.calls.length - 1][0].anyScoreUpTo).toBe(4));
+    expect(rankSpy.mock.calls[rankSpy.mock.calls.length - 1][0].minScore).toBe(30);
+    expect(await within(panel).findByText('Words under 30 are not shown.')).toBeInTheDocument();
+  });
+
   it('asks with the theme set the App holds', async () => {
     const user = userEvent.setup();
     const { container } = render(<App />, { wrapper: ToastProvider });

@@ -334,6 +334,74 @@ describe('AssistantView', () => {
           expect(screen.getByText(NOT_SHOWN)).toBeInTheDocument();
         });
 
+        describe('and a short-entry cut-off', () => {
+          const withCut = (turnCut, nowCut, look = checked(), min = 50) => {
+            statusIs([]);
+            const turn = turnOf('Next?', [look, text('Try these.')], {
+              wordlists: ['comprehensive'],
+              minScore: min,
+              anyScoreUpTo: turnCut,
+            });
+            const at = (anyScoreUpTo) => (
+              <AssistantView
+                {...SET}
+                grid={BEFORE}
+                chat={chat({ turns: [turn], wordlists: ['comprehensive'], minScore: min, anyScoreUpTo })}
+              />
+            );
+            return { view: render(at(nowCut)), at };
+          };
+
+          it('says it in the verdict of a clear check', async () => {
+            withCut(4, 4);
+            await input();
+            expect(
+              screen.getByText(
+                'With these changes: No dead end found, with words of 50 or more (any score in entries of up to 4 letters).'
+              )
+            ).toBeInTheDocument();
+          });
+
+          it('says a dead entry longer than the cut-off ran out of words of the minimum', async () => {
+            withCut(2, 2, checked({ refuted: true, dead_entry: DEAD }));
+            await input();
+            expect(
+              screen.getByText(
+                'With these changes: a dead end. Once every crossing is counted, no word of 50 or more is left for 3 Down.'
+              )
+            ).toBeInTheDocument();
+          });
+
+          it('says a dead entry as short as the cut-off ran out of every word of the lists', async () => {
+            withCut(3, 3, checked({ refuted: true, dead_entry: DEAD }));
+            await input();
+            expect(
+              screen.getByText(
+                'With these changes: a dead end. Once every crossing is counted, no word of your lists is left for 3 Down.'
+              )
+            ).toBeInTheDocument();
+          });
+
+          it('is not said once the cut-off is not what the try was checked with', async () => {
+            const { view, at } = withCut(4, 4);
+            await input();
+            expect(screen.getByText(/With these changes/)).toBeInTheDocument();
+            view.rerender(at(3));
+            expect(screen.queryByText(/With these changes/)).toBeNull();
+            expect(screen.getByText(NOT_SHOWN)).toBeInTheDocument();
+            view.rerender(at(null));
+            expect(screen.queryByText(/With these changes/)).toBeNull();
+          });
+
+          it('a turn without the field counts as none', async () => {
+            const { view, at } = withCut(undefined, undefined);
+            await input();
+            expect(screen.getByText('With these changes: No dead end found, with words of 50 or more.')).toBeInTheDocument();
+            view.rerender(at(4));
+            expect(screen.queryByText(/With these changes/)).toBeNull();
+          });
+        });
+
         it('a try made with no minimum is not said once a minimum is on, and a turn without the field counts as none', async () => {
           const { view, at } = withMin(undefined, undefined);
           await input();
