@@ -138,14 +138,15 @@ it). Decisions 1 to 5 are the recommended options of those questions.
 
 **[?]**
 
-Three matters are not ruled.
+Three matters were not ruled when this was written; two have been ruled since, as Decisions 52 and 53 of the
+theme-assistant specification ("5a 7a", 2026-12-21 19:13): the one-hour cache, and effort `high`.
 
-- **What the conversation costs to keep.** The option he was shown as recommended, the page replacing old looks by one
+- **What the conversation costs to keep.** Ruled since: Decision 53, the one-hour cache. The option he was shown as recommended, the page replacing old looks by one
   line, was withdrawn the same hour for the reason in section 2. Claude's default in its place: the cache that lasts an
   hour. A comparison on the day's tally put it below context editing done by the API, which also needs a beta and
   touches Decision 23 of the theme-assistant specification. What would bring context editing back: long conversations
   seen to make the answers worse.
-- **The model and its effort.** His words: "cost is secondary, performance is more important". Claude's default: more
+- **The model and its effort.** Ruled since: Decision 52, effort `high` on the same model. His words: "cost is secondary, performance is more important". Claude's default: more
   effort on the same model first, which is the order Anthropic's documentation gives, and a larger model only if a
   comparison on one grid shows it ahead. Nothing has measured this assistant at another setting.
 - **Whether "ALL the available word lists" meant the lists that are not ticked too.** Default: no. The second figure of
