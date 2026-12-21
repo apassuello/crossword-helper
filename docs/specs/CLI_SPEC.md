@@ -529,7 +529,8 @@ the same single JSON object.
 - **Order.** Places with no dead end first, the most `room` first; then those not tried; the dead ends last.
 - **`--min-score N`.** Above 0, `dead_end`, `count` and `room` are about the words of score `N` or more, and each place
   is tried again with words of any score: `dead_end_any` and each crossing's `count_any`. At 0 they repeat `dead_end`
-  and `count`.
+  and `count`. A finished entry that reads a word of the lists under `N` counts `0` and has `count_any` `1`, which
+  tells it from letters in no list.
 - **The grid as it stands.** `refuted` and `dead_entry` are `check-fill`'s answer before any word, at `--min-score`,
   and `refuted_any` the same at any score: on a grid that is already a dead end nearly every place is flagged for that
   reason.

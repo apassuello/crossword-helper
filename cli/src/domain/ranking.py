@@ -176,8 +176,9 @@ def placement(
     words left to choose: its figure is 1 when its letters are a word of the lists and 0 when they are not,
     which the proof does not flag. At a dead end the masks say nothing about a fill, and crossings is ().
 
-    Only words of min_score or more count, for the proof and for every figure; 0, as in check-fill, is
-    every word. The word written in is never judged by its own score.
+    Only words of min_score or more count, for the proof and for every figure, so an entry the word finishes
+    as a word of the lists under min_score has the figure 0 too; 0, as in check-fill, is every word. The word
+    written in is never judged by its own score.
 
     Raises:
         ValueError: text is not of the entry's length, or disagrees with a letter already there.

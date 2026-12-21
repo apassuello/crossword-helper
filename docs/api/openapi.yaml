@@ -1577,7 +1577,10 @@ paths:
                                         The words the entry would still have.
                                         For an entry the word finishes: 1 when
                                         its letters are a word of the lists, 0
-                                        when they are not, which is not flagged
+                                        when they are not, which is not flagged.
+                                        With min_score, a word of the lists
+                                        under it counts 0 too; count_any is
+                                        then 1
                                     count_any:
                                       type: integer
                                       nullable: true

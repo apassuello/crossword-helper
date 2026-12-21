@@ -262,6 +262,24 @@ class TestTheMinimumScore:
         ]
         assert [place["dead_end_any"] for place in places] == [True, True, True, False, True, False]
 
+    def test_a_finished_crossing_that_reads_a_word_under_it_counts_0_and_1_at_any_score(self, files):
+        # Rows 0 and 1 are in. XYQ ends column 2 as CFQ, a word of the lists at 20: no word at 50, one at any.
+        letters = dict(zip([(row, col) for row in range(2) for col in range(3)], "ABCDEF"))
+        found = answer(run(*files(words=LISTED + ["CFQ;20"], letters=letters, entries=["XYQ"]), "--min-score", "50"))
+        expected = crossings("across", 1, 1, finished=True)
+        expected[2].update(count=0, count_any=1)
+        assert found["entries"][0]["places"] == [
+            {
+                "row": 2,
+                "col": 0,
+                "direction": "across",
+                "dead_end": False,
+                "dead_end_any": False,
+                "room": 0,
+                "crossings": expected,
+            }
+        ]
+
     def test_a_minimum_below_zero_is_refused(self, files):
         result = run(*files(entries=["XYZ"]), "--min-score", "-1")
         assert result.exit_code == 2
