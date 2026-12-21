@@ -118,8 +118,8 @@ filled.
     model, `Black squares` on an invented 15x15, and no more. Without the assistant the app gives no such help.
   - Next, in the optional assistant: the
     [design for the assistant while building the grid](superpowers/specs/2026-12-21-assistant-while-building-design.md)
-    sets out slices of one pull request each (its section 5). Five belong here, the first, the grid's state sent with
-    every message, delivered above: trying a place for an entry, with what it leaves each crossing; the model's
+    sets out slices of one pull request each (its section 5). Six belong here. The first, the grid's state sent with
+    every message, is delivered above; five remain: trying a place for an entry, with what it leaves each crossing; the model's
     thinking shown while it works; the list of theme words not on the grid, as a tool; a line that names the next thing, with the assistant's
     own place in the rail; black squares rounded off. The owner ruled its Decisions 1 to 5; the slices and their
     order are Claude's proposal. Not ruled (its section 4): the model, and whether "all the word lists" meant the lists

@@ -3098,7 +3098,7 @@ components:
           description: For `state`, false when the grid could not be read; `summary` then says why
         input:
           type: integer
-          description: For `usage`, the tokens sent that were not read from the cache
+          description: For `usage`, the tokens sent that were neither written to the cache nor read from it
         output:
           type: integer
           description: For `usage`, the tokens of the reply
