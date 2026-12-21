@@ -22,6 +22,10 @@
  *              shown were not tried, for want of time or because the second question failed
  *   'failed'   `message` says why
  *
+ * `themeRefused` is the command's message when it left the theme set out, a set it refuses; the words are
+ * then ranked without it. `themeTimedOut` is true when the set's trials ran out of time, so that set words
+ * not tried are not put first. Both are '' and false otherwise.
+ *
  * Each word carries `checked`: false from the first answer until the second one to its page. It turns
  * true when that answer fails or runs out of time too, because no other is coming. `checking` is not
  * the same: it is also true while a next page is asked for, over words that are already checked.
@@ -53,7 +57,8 @@ function questionOf(grid, gridSize, wordlists, selectedCell, themeSet) {
  *   themeSet?: object|null, paused?: boolean}} params
  *   `themeSet` goes with each question: the set's words that fit the entry come first, marked `theme`.
  * @returns {{status: string, entry: object|null, deadEntry: object|null, words: object[], leftOut: number,
- *   timedOut: boolean, checking: boolean, message: string, more: (() => void)|null}}
+ *   timedOut: boolean, checking: boolean, message: string, themeRefused: string, themeTimedOut: boolean,
+ *   more: (() => void)|null}}
  *   `more` asks for the next page; null when there is none, or it cannot be asked for yet.
  */
 export function useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet = null, paused = false }) {
@@ -81,6 +86,8 @@ export function useRankedWords({ grid, gridSize, wordlists, selectedCell, themeS
       next: resp.next ?? null,
       leftOut: resp.left_out || 0,
       timedOut: Boolean(resp.timed_out),
+      themeRefused: resp.theme_refused || '',
+      themeTimedOut: Boolean(resp.theme_timed_out),
     });
 
     if (before.length > 0) show(before, true);
@@ -88,7 +95,7 @@ export function useRankedWords({ grid, gridSize, wordlists, selectedCell, themeS
       (resp) => {
         if (!current()) return;
         if (resp.refuted) {
-          setAnswer({ sig: asked.sig, status: 'dead', deadEntry: resp.dead_entry });
+          setAnswer({ sig: asked.sig, status: 'dead', deadEntry: resp.dead_entry, themeRefused: resp.theme_refused || '' });
           return;
         }
         const first = [...before, page(resp, false)];
@@ -138,6 +145,8 @@ export function useRankedWords({ grid, gridSize, wordlists, selectedCell, themeS
     timedOut: pages.some((p) => p.timedOut),
     checking: Boolean(shown && shown.checking),
     message: (shown && shown.message) || '',
+    themeRefused: (shown && shown.themeRefused) || pages.map((p) => p.themeRefused).find(Boolean) || '',
+    themeTimedOut: pages.some((p) => p.themeTimedOut),
     more: canAskMore ? () => ask(question, next, pages) : null,
   };
 }

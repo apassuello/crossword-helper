@@ -29,6 +29,13 @@ export function rankedWordsMessage({ status, entry, deadEntry, words, leftOut, t
   return parts.join(' ');
 }
 
+/** The line about the theme set, apart from the one above: '' when the set was used in time. */
+export function themeNote({ themeRefused, themeTimedOut }) {
+  if (themeRefused) return `The theme set was left out: ${themeRefused}`;
+  if (themeTimedOut) return 'Not every theme word was tried in time: those not tried are not put first.';
+  return '';
+}
+
 export default function RankedWords({
   grid,
   gridSize,
@@ -40,12 +47,14 @@ export default function RankedWords({
 }) {
   const ranked = useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet, paused: editingPaused });
   const { status, entry, words } = ranked;
+  const note = themeNote(ranked);
   return (
     <section className="xw-insp-section xw-ranked" aria-label="Words for the selected entry">
       <h3>{entry ? `Words for ${entryLabel(entry, grid)}` : 'Words for an entry'}</h3>
       <p className="xw-ranked-line" role="status" data-status={status}>
         {rankedWordsMessage(ranked, grid)}
       </p>
+      {note && <p className="xw-ranked-line xw-ranked-theme-note">{note}</p>}
       {words.length > 0 && (
         <ul className="xw-ranked-list">
           {words.map(({ word, score, room, theme, checked }) => (

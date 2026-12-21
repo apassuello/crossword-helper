@@ -267,4 +267,36 @@ describe('useRankedWords', () => {
     expect(spy.mock.calls[2][0]).toMatchObject({ row: 2, col: 0 });
     expect(spy.mock.calls[2][0].grid[1][0]).toBe('S');
   });
+
+  it('says from the first answer on that the command left the theme set out, and why', async () => {
+    const second = deferred();
+    vi.spyOn(api, 'rankWords').mockImplementation((q) =>
+      q.dropBlocking ? second.p : Promise.resolve(list([word('CAT')], { theme_refused: 'Invalid theme: x' })));
+    const { result } = start({ themeSet: { entries: [] } });
+    await wait(RANK_WAIT_MS);
+    expect(result.current).toMatchObject({ status: 'list', checking: true, themeRefused: 'Invalid theme: x' });
+    await act(async () => second.resolve(list([word('CAT')], { theme_refused: 'Invalid theme: x' })));
+    expect(result.current).toMatchObject({ checking: false, themeRefused: 'Invalid theme: x' });
+  });
+
+  it('says so on a dead end too', async () => {
+    answering(list([], { refuted: true, dead_entry: DEAD_ENTRY, theme_refused: 'Invalid theme: x' }));
+    const { result } = start({ themeSet: { entries: [] } });
+    await wait(RANK_WAIT_MS);
+    expect(result.current).toMatchObject({ status: 'dead', themeRefused: 'Invalid theme: x' });
+  });
+
+  it('says when the set\'s trials ran out of time', async () => {
+    answering(list([word('CAT')], { theme_timed_out: true }), list([word('CAT')], { theme_timed_out: true }));
+    const { result } = start({ themeSet: { entries: [{ text: 'Fog' }] } });
+    await wait(RANK_WAIT_MS);
+    expect(result.current.themeTimedOut).toBe(true);
+  });
+
+  it('says nothing about the set when the command used it in time', async () => {
+    answering(list([word('CAT')]), list([word('CAT')]));
+    const { result } = start({ themeSet: { entries: [{ text: 'Fog' }] } });
+    await wait(RANK_WAIT_MS);
+    expect(result.current).toMatchObject({ themeRefused: '', themeTimedOut: false });
+  });
 });
