@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.16** · Claude with Arthur Passuello · 2026-12-21 · status: proposed by Claude, except where the
+**Version 0.1.17** · Claude with Arthur Passuello · 2026-12-21 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -141,6 +141,16 @@ first of four choices put to him together at 19:30, which he answered with three
 | 48 | The guidance for placing theme entries and for black squares lives in the chat, which can look at the grid: two notes in our own words, a button for each, and a time limit with a message for a request that goes silent. It widens the scope of Decision 2 and adds two buttons to the four of Decision 22 | "sure let's go" | A static guide beside the grid (`docs/out-of-scope/grid-guidance-as-a-static-guide.md`) |
 | 49 | Black squares the assistant has tried go into the grid with one click on `Add these squares`, mirror squares included, as one Undo step | "Sure, go with A" | Text only, the constructor clicking each square (`docs/out-of-scope/assistant-squares-as-text-only.md`) |
 | 50 | The assistant can try opening black squares that are in the grid, alone or with new ones (a move), and the view shows beside the button what the check found in the try, from the tool's result. The one button makes the tried move, opening squares included | "sure", 2026-12-21 12:18, to "Should `worker-session-1` start building part 2 now, so the assistant can try opening and moving squares and the app shows its verdict beside the button?"; then "Default to all", 2026-12-21 13:46, to nine questions that each showed one option as recommended, the first being "May the assistant's button open black squares, not only add them?" with "a: always your click, and the button does exactly what was tried, opening squares and later placing words included" (both as the coordinator session reports them) | A try that only adds, the model's sentence being all the constructor has for a move. A button that only adds while a move is said in words (`docs/out-of-scope/assistant-button-that-only-adds.md`). The assistant changing the grid itself while it answers (`docs/out-of-scope/assistant-changing-the-grid-itself.md`) |
+
+On 2026-12-21 the owner asked, in the argument of his handoff command in the coordinator's tab, for work on the assistant
+while the crossword is being built. Decision 51 is that argument. Decisions 52 and 53 are two of the rows of a table put
+to him in the tab of `worker-session-1`, which he answered with two tokens, "5a 7a", at 19:13.
+
+| # | Matter | The owner's words | What it beat |
+|---|---|---|---|
+| 51 | The grid's state goes with every message the constructor sends, in words, and stays in the conversation as sent | "the state of the grid should always be provided, along with the list of words and their placement", 2026-12-21 12:55, coordinator tab, part of the argument of his handoff command: "We need to have a session working on improving the assistant workflow / interactions WHILE building the crossword. Including suggesting adding theme words, lack squares, etc. Something more intuitive and better integrated (e.g. the state of the grid should always be provided, along with the list of words and their placement)" | The grid seen only when the assistant looks at it with `grid_report` |
+| 52 | The effort is `high`, and a request silent for `SILENCE_SECONDS` (120) ends | "Default to all, for q9 cost is secondary, performance is more important", 2026-12-21 13:46, coordinator tab (as the coordinator session reports them); then "5a 7a", 2026-12-21 19:13, `worker-session-1`'s tab, to a table whose row 7 read "How hard the assistant thinks (effort)", with the options "a. `high`, with the limit at 120 s" and "b. Keep `medium` and 60 s" | Effort `medium` with 60 seconds (the note of section 4.5 as written on 2026-12-13). A more powerful model (Fable 5.2) is not part of it |
+| 53 | The conversation is cached for an hour, and a cache write is priced at that rate | "5a 7a", 2026-12-21 19:13, `worker-session-1`'s tab, to row 5 of the same table, "How long the assistant's prompt cache lasts", with the options "a. One hour" and "b. Keep five minutes" | The five-minute cache; and, before that, replacing the old looks by one line (withdrawn: the documentation names editing earlier messages as a case that breaks the model's thinking) and having the API clear the old looks (dropped 2026-12-21 at 14:12: no saving over the one-hour cache) |
 
 **[NOTE]**
 
@@ -397,7 +407,7 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
 ### 4.1 What the assistant holds to
 
 1. Every length, pairing and "is it in the lists" fact the view shows as a fact comes from the CLI: from a
-   tool result, or from `/api/theme/report` for the set strip. The model's own text is shown as ordinary
+   tool result, from the state of Decision 51 (whose every line is the CLI's, and which says only what the CLI gave), or from `/api/theme/report` for the set strip. The model's own text is shown as ordinary
    text, and the system prompt forbids it from stating such a fact without a tool result behind it.
 2. Tools only read. The set changes only when the constructor presses "Add to set", and the grid only when they
    press "Add these squares" or, for a try that opens squares, "Make these changes" (Decision 50).
@@ -434,8 +444,10 @@ command that installs it. `setup.sh` does not install it. The backend imports it
 `POST /api/assistant/turns` runs one turn and answers with the turn's events as they happen. The body holds <!-- docs-check: allow (planned by this spec, not built yet) -->
 `conversation` (what the last turn that ended with `end` returned; absent to start a conversation),
 `message`, `command` (at least one of the two), `size`, `theme` (the current set, as `/api/theme/report`
-takes it; it may be empty), `grid` (its rows, as the fill check takes them; no lock and no clue) and `wordlists` (the names selected for autofill, read as the fill routes read
-that field, its default included). A command sent without what section 4.6 says it needs is a body that
+takes it; it may be empty), `grid` (its rows, as the fill check takes them; no lock and no clue), `wordlists` (the names selected for autofill, read as the fill routes read
+that field, its default included) and, both optional, `locked` (the squares the constructor has marked, each as `[row, col]`
+counted from 0; a lock on a square without a letter is ignored) and `selected` (the label of the entry the constructor has
+selected, `"<number> Across"` or `"<number> Down"`, as the app shows it). A command sent without what section 4.6 says it needs is a body that
 is not as described.
 
 A refusal is decided before the stream starts and is an ordinary JSON answer, built by `handle_error` in
@@ -448,8 +460,8 @@ in its `details` for a 503. The first row that applies decides.
 | The body is not as described, or the command is not one of `commands` | 400, with the code the body helper gives, or `INVALID_REQUEST` |
 | A list name is unknown | 400 `UNKNOWN_WORDLIST` |
 
-Otherwise the answer is 200 and its body is the stream of section 4.4. From then on a failure is an `error`
-event. The backend checks that `conversation` is a list and nothing more about it: one the API will not
+Otherwise the answer is 200 and its body is the stream of section 4.4. The turn reads the grid's state first (section
+4.5, step 1), so the stream's first event is the `state` event. From then on a failure is an `error` event. The backend checks that `conversation` is a list and nothing more about it: one the API will not
 take ends the turn with an `error` event.
 
 Stop is the browser ending the request. A closed tab or a reload ends it the same way. There is no route for
@@ -475,8 +487,10 @@ function of `src/api/`. Each object has a `type`.
 
 | `type` | Holds | Means |
 |---|---|---|
+| `state` | `summary`, `read` | The first event of every turn: the grid's state as it went with the message (Decision 51). `summary` is a line for the page. `read` is false when the state could not be read, and `summary` is then the sentence that went in its place |
 | `text` | `text` | A piece of the model's reply, in order |
 | `tool` | `name`, `summary`, `result`, `failed` | A tool ran. `summary` is one line built by the backend from the result. Reading a note is a tool like the others |
+| `usage` | `input`, `output`, `cache_write`, `cache_read`, `cost` | After each finished request of the turn: the tokens it used, by the four kinds the API counts, and its cost in dollars. A request that ended in `declined` or `cut` has one; a stopped turn has none for the request it cut off. See section 4.5 |
 | `done` | `stop`, and `conversation` when `stop` is `end` | The turn ended: `end`, `declined`, `cut` (the reply hit its length limit) or `limit` (too many tool rounds) |
 | `error` | `code`, `message` | The turn failed. `message` is plain words for the constructor |
 
@@ -488,10 +502,20 @@ one: the view marks it as stopped itself.
 
 The loop is written by hand on the Messages API, with streaming, and uses no beta loop helper. One turn:
 
-1. The constructor's message is appended to the conversation the request carried, followed by the current
-   size and set as data. A command's text comes first when there is one. The grid is not in the message: the model
-   gets it only as the result of `grid_report`.
-2. The conversation, the tool definitions and the system prompt go to the model. The system prompt, the
+1. The turn first reads the grid's state, with one call of `grid-report --state` on the turn's grid, set, marked squares
+   and lists (`read_state` in `backend/assistant/state.py`), and puts it in words. Its `state` event is the first of the
+   stream. The constructor's message is then appended to the conversation the request carried, in this order: a command's
+   text when there is one, the typed words when there are any, the command's note (below), the current size and set as
+   data, and the state in words. The state stays in the conversation as it was sent (Decision 51): it is the grid at
+   that message, so one in an earlier message may no longer be true, and the newest is the grid as it stands. A grid
+   that cannot be read, because the CLI refuses it, fails or runs out of time, gives one sentence in place of the state,
+   with `read` false in the `state` event, and the turn goes on without it. The model still gets the whole grid, count
+   by count for every open entry, from `grid_report`.
+   A command's message carries the command's note, after the typed words under a line `The note <name>:`, unless the
+   conversation the request carried already holds that note as it reads now, given by a command's message or returned
+   by `read_note`. The command texts end "Follow the note <name>." `read_note` stays for a question typed in words.
+2. The conversation, the tool definitions and the system prompt go to the model, with `cache_control` asking for a
+   cache that lasts `CACHE_TTL` (`backend/assistant/loop.py`, one hour; Decision 53). The system prompt, the
    tool definitions and the notes index are identical from turn to turn.
 3. Text is passed on as `text` events while it arrives.
 4. When the model stops to use tools, each tool input is checked against the tool's definition, then run.
@@ -502,15 +526,22 @@ The loop is written by hand on the Messages API, with streaming, and uses no bet
    is not run and ends the turn with `limit`. A `done` with `end` carries the conversation with this turn
    added.
 
+After each request that finished, whatever its stop, the turn sends a `usage` event. Its `cost` is the tokens times
+`PRICE_INPUT`, `PRICE_OUTPUT`, `PRICE_CACHE_WRITE` and `PRICE_CACHE_READ`, constants beside `MODEL` in
+`backend/assistant/loop.py`, in dollars per million tokens; the cache write is priced at the rate of `CACHE_TTL`. The
+prices were read from Anthropic's pricing page on 2026-12-21 and are not looked up while the app runs: a change of
+price, or of `MODEL`, is a change of those constants. The turn also sets effort `high` (`EFFORT`; Decision 52).
+
 An API failure ends the turn with an `error` event whose message says which kind: credentials rejected, too
 many requests, no connection, the conversation too long (with the advice to start a new one), a request that went
 silent, or another failure with its status.
 
-A request that goes `SILENCE_SECONDS` (`backend/assistant/loop.py`) without a byte ends the turn. The SDK's own limit
-on a silent stream is five times as long. Before Anthropic accepts a request the SDK sends it again by itself, so that
-case takes longer; after it nothing is sent again. The limit is Claude's default, kept after the first real runs (the chat
-plan, "The grid stage on the real model"): after a look-up the API sends nothing until the whole reply is written, so the
-limit also bounds how long that reply can be.
+A request that goes `SILENCE_SECONDS` (`backend/assistant/loop.py`; Decision 52) without a byte ends the turn. The SDK's
+own limit on a silent stream is more than twice as long. Before Anthropic accepts a request the SDK sends it again by itself, so that
+case takes longer; after it nothing is sent again. The limit began as Claude's default of 60 seconds, kept after the first real runs (the chat
+plan, "The grid stage on the real model"), and was doubled with the effort by Decision 52. After a look-up the API sends
+nothing until the whole reply is written, so the limit also bounds how long that reply can be, and a higher effort writes it
+more slowly.
 
 By rule 4 of section 4.1, a turn that ends any other way than `end` returns no conversation, so the one the
 view holds stays as it was before the turn.
@@ -518,7 +549,7 @@ view holds stays as it was before the turn.
 **[NOTE]**
 
 What the Anthropic guidance, read 2026-12-13, fixes for this model: reasoning cannot be turned off and its
-depth is set by an effort setting whose default is medium, so the request sets effort itself; a tool call
+depth is set by an effort setting whose default is medium, so the request sets effort itself, `high` since Decision 52 (it was medium when this note was written); a tool call
 cannot be forced; replies must be stored and replayed with every block unchanged, and removing the end of a
 conversation is allowed where editing its middle is not; a declined request is an ordinary reply with its
 own stop reason. The task writer reads the guidance again, since the SDK moves faster than this document.
@@ -539,8 +570,10 @@ black squares of the grid to try open, in the same form (Decision 50); both empt
 `grid-report` on the turn's grid, set and named lists, the squares of `open` as `--remove`, and returns the command's
 answer with every row and column counted from 1, as the app shows them. The squares of `open` are opened before those of
 `squares` are blacked, so one call tries a move. The command leaves black the square at the end of a finished entry of
-the theme set, and refuses a pair that both lists name. The system prompt tells the model to look again when a later
-message turns on the grid, which the constructor edits between messages; to propose no square, and no opening, that the
+the theme set, and refuses a pair that both lists name. `grid_report` still gives every open entry's counts, where the state names only the fewest, and it is the only way to try
+squares. The system prompt describes the state, and says that the one in the newest message is the grid as it stands and
+one in an earlier message may no longer be true, since the constructor edits the grid between messages; that a report of
+an earlier answer may no longer be true either; to propose no square, and no opening, that the
 tool has not tried in the same answer; to say of a try only what its own result says; and to let its last try hold exactly
 the changes it proposes, or none, since those are the ones the view offers.
 
@@ -580,7 +613,9 @@ copied from a source. The system prompt carries the index: each note's name and 
 | Freshness | Where to look for earlier puzzles | none | |
 
 A command is a preset message kept beside the notes. The view sends its `id`, with the input's text as
-`message` when there is any; the backend puts the command's text, then the message, in the conversation.
+`message` when there is any; the backend puts the command's text, then the message, then the command's note in the
+conversation (section 4.5, step 1), unless the conversation already holds that note as it reads now. A command's text ends "Follow the note <name>." The notes
+Black squares (step 1) and Place theme (step 2) read the state in the message before they call `grid_report`.
 The view disables a command button while what it needs is missing, and the backend refuses a command sent
 without it. An entry that is set aside is not in the set, as the Set view counts it, so a set whose every
 entry is set aside is empty. The Expand command's text sets no limit
@@ -613,7 +648,9 @@ Top to bottom, the Assistant view shows:
    from `/api/theme/report`, read when the view opens and whenever the set changes. It is shown whether or
    not the assistant can run. When the report refuses the
    set, the strip shows the refusal's message in place of the chips. An empty set shows one line saying so.
-2. **The conversation.** The constructor's messages, a command's name above what was typed with it; the
+2. **The conversation.** The constructor's messages, a command's name above what was typed with it; under each, the
+   line `Sent with it: ` and the `summary` of its turn's `state` event (Decision 51), or, for a grid the turn could not
+   read, only the sentence that went in its place; the
    model's text as it arrives, which after a look-up is all at once (the chat plan, "Found by step 4");
    while a turn runs and its last part is not text, a waiting line: "Thinking…" before the first part,
    "Working on the answer. It will arrive in one piece." after a tool row; a tool row per `tool`
@@ -624,13 +661,21 @@ Top to bottom, the Assistant view shows:
    button reads `Make these changes` with the count of each beside it, and "in your grid" also needs the opened squares
    open (Decision 50). Beside either button, "With these changes:" and what the check found in the try; the entry it
    names has the number of the tried grid.
+
+   Above the conversation, once the first `usage` event of the conversation has come, a line `This conversation so far: `
+   and the sum of the `cost` of every `usage` event of the conversation, as `about $` and the sum with two decimals, or
+   `under $0.01` when the sum is under half a cent. It is hidden before the first `usage` event, and `New conversation` and a
+   replaced document reset it with the conversation. It is the app's own sum of the prices of section 4.5, an estimate of what Anthropic bills and
+   not Anthropic's figure.
 3. **The command buttons**, from `commands`.
 4. **The input**, with Send. While a turn runs Send is replaced by Stop, which ends the request, and the
    command buttons are disabled. "New conversation" clears the view and starts one; while a turn runs it
    stops the turn first.
 
-Before the first message the view says, in one sentence, that messages, the theme set and, when the assistant looks at
-it, the grid are sent to Anthropic.
+Before the first message the view says, in one sentence, that the constructor's messages, theme set and grid, with every
+message, are sent to Anthropic: "Your messages, your theme set and your grid, with every message, are sent to Anthropic."
+With each turn the view sends `locked`, every square with a theme lock as `[row, col]` from 0, and `selected`, the label
+of the selected entry, only when it has a number and two squares or more (section 4.3).
 
 When the assistant cannot run, the conversation, the command buttons and the input are replaced by one
 plain sentence for each item of `missing`, saying what to do. When the status call itself fails, the view
@@ -790,6 +835,14 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-21, Claude: 0.1.17, at the build of slice 1 of the assistant's work with the grid. Decisions 51 to 53. Sections
+  4.3 to 4.6: the turn takes `locked` and `selected`, reads the grid's state first and sends it with every message, the
+  stream opens with a `state` event and gives a `usage` event after each finished request, a command's message carries
+  its note unless the conversation holds it, the effort is `high`, a silent request ends at 120 seconds and the
+  conversation is cached for an hour. Section 5: the state's line under each message, the cost line and the sentence
+  before the first message. Claude's and not the owner's: the note carried with a button, the `usage` event and the cost
+  line, the two notes that read the state first, and the order of the parts of a message. The prices are Anthropic's, read
+  on 2026-12-21.
 - 2026-12-21, Claude: 0.1.16, Decision 50. `grid_report` takes `open`; the view's button makes a tried move and shows
   the check's verdict on the try (sections 4.1, 4.6 and 5). That the button may open squares rested on the
   coordinator's reading of the owner's "sure" until 13:46, when he took the recommended option of the question put to him.
