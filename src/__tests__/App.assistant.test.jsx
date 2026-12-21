@@ -13,6 +13,8 @@ import { ToastProvider } from '../components/bench/Toast';
 import storage from '../lib/storage';
 
 const button = (name) => screen.getByRole('button', { name });
+// A full run under load once outlasted the default 1 s wait (2026-12-19); 5 s stays well inside the 15 s testTimeout.
+const UNDER_LOAD = { timeout: 5000 };
 let bodies;
 
 beforeEach(() => {
@@ -44,7 +46,7 @@ afterEach(() => {
 
 async function openTheme(user) {
   const view = render(<App />, { wrapper: ToastProvider });
-  await waitFor(() => expect(view.container.querySelectorAll('rect[fill="transparent"]')).toHaveLength(225));
+  await waitFor(() => expect(view.container.querySelectorAll('rect[fill="transparent"]')).toHaveLength(225), UNDER_LOAD);
   await user.click(button('Theme'));
 }
 
@@ -189,19 +191,19 @@ describe('the assistant in the theme panel', () => {
       );
       await openTheme(user);
       await user.click(button('Assistant'));
-      await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'What pairs?{Enter}');
-      expect(await screen.findByText('half')).toBeInTheDocument();
+      await user.type(await screen.findByRole('textbox', { name: 'Message' }, UNDER_LOAD), 'What pairs?{Enter}');
+      expect(await screen.findByText('half', {}, UNDER_LOAD)).toBeInTheDocument();
     };
 
     it('Stop ends the turn, keeps what came and puts the message back', async () => {
       const user = userEvent.setup();
       await askWithoutEnd(user);
       await user.click(button('Stop'));
-      expect(await screen.findByText(/You stopped this answer/)).toBeInTheDocument();
+      expect(await screen.findByText(/You stopped this answer/, {}, UNDER_LOAD)).toBeInTheDocument();
       expect(screen.getByText('half')).toBeInTheDocument();
       expect(screen.getByRole('textbox', { name: 'Message' })).toHaveValue('What pairs?');
       await user.click(button('Send'));
-      expect(await screen.findByText('Answer 2')).toBeInTheDocument();
+      expect(await screen.findByText('Answer 2', {}, UNDER_LOAD)).toBeInTheDocument();
     });
 
     it('a new grid stops the turn and starts a new conversation', async () => {
