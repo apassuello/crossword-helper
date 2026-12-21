@@ -46,7 +46,8 @@ class Adapter:
     def theme_find(self, word, wordlist_paths, **options):
         return self._answer((word, wordlist_paths, options))
 
-    def grid_report(self, document, wordlist_paths, squares=None, remove=None):
+    def grid_report(self, document, wordlist_paths, squares=None, remove=None, min_score=None):
+        self.min_score = min_score
         return self._answer((document, wordlist_paths, squares, remove))
 
 
@@ -265,6 +266,13 @@ class TestGridReport:
         run = _tools().run("grid_report", {"squares": [], "open": []})
         assert adapter.asked == [({"size": 15, "grid": GRID, "theme": THEME}, FILL_LISTS, None, None)]
         assert (run["summary"], run["failed"]) == ("Looked at the grid", False)
+
+    def test_the_look_counts_with_the_turns_minimum_score(self, adapter):
+        adapter.answer = GRID_ANSWER
+        _tools().run("grid_report", {"squares": [], "open": []})
+        assert adapter.min_score is None
+        Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50).run("grid_report", {"squares": [], "open": []})
+        assert adapter.min_score == 50
 
     def test_rows_and_columns_count_from_one_for_the_model_and_from_zero_for_the_command(self, adapter):
         adapter.answer = {**GRID_ANSWER, "removed": [], "added": [{"row": 0, "col": 4}, {"row": 14, "col": 10}], "refused": []}

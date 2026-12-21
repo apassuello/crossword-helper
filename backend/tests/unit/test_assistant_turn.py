@@ -387,7 +387,7 @@ def test_the_tools_read_the_turns_set_and_lists(client, model, monkeypatch):
     built = []
 
     class Recorded:
-        def __init__(self, *given):
+        def __init__(self, *given, **named):
             built.append(given)
 
     monkeypatch.setattr("backend.assistant.loop.Tools", Recorded)
@@ -409,6 +409,20 @@ def test_a_button_pressed_again_in_a_conversation_does_not_send_its_note_again(c
     one, two = stand_in.requests
     assert note in [block["text"] for block in one["messages"][0]["content"]]
     assert note not in [block["text"] for block in two["messages"][2]["content"]]
+
+
+@pytest.mark.parametrize("sent, given", [({}, None), ({"min_score": 50}, 50), ({"min_score": 0}, 0)])
+def test_the_tools_count_with_the_turns_minimum_score(client, model, monkeypatch, sent, given):
+    built = []
+
+    class Recorded:
+        def __init__(self, *given, **named):
+            built.append(named)
+
+    monkeypatch.setattr("backend.assistant.loop.Tools", Recorded)
+    model(lambda body: reply("Hi"))
+    _events(client.post(URL, json={**BODY, **sent}))
+    assert built == [{"min_score": given}]
 
 
 def test_each_message_carries_the_state_of_its_own_grid_and_no_clue_reaches_the_model(client, model, monkeypatch):

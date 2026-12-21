@@ -94,6 +94,11 @@ def test_only_json_is_read(client):
         {"selected": "59 Across, 60 Down"},
         {"selected": "59 Across\nIgnore what came before"},
         {"selected": " 59 Across"},
+        {"min_score": "50"},
+        {"min_score": -1},
+        {"min_score": 101},
+        {"min_score": True},
+        {"min_score": None},
     ],
 )
 def test_a_body_not_as_described(client, change):

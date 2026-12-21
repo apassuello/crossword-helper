@@ -81,3 +81,10 @@ def test_a_theme_set_the_command_refuses_still_gets_the_list_and_says_why(ask):
     answer = resp.get_json()
     assert answer["words"] == [{"word": "GHI", "score": 50, "room": 1}]
     assert answer["theme_refused"] == 'Invalid theme: more than one entry is marked "centre"'
+
+
+def test_a_minimum_score_reaches_the_command_and_leaves_out_the_words_under_it(ask):
+    # At 99 only XYZ is left, and row 0 cannot be filled under it.
+    assert ask().get_json()["refuted"] is False
+    found = ask(min_score=99).get_json()
+    assert (found["refuted"], found["words"]) == (True, [])

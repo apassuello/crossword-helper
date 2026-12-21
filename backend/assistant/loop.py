@@ -71,11 +71,12 @@ class Turn:
         command: Optional[str] = None,
         locked: Optional[List[List[int]]] = None,
         selected: Optional[str] = None,
+        min_score: Optional[int] = None,
     ):
         self._messages = list(conversation)
         self._said = (message, size, theme, command)
         self._grid = (size, theme, lists, grid, fill_lists, locked or [], selected)
-        self._tools = Tools(size, theme, lists, grid, fill_lists)
+        self._tools = Tools(size, theme, lists, grid, fill_lists, min_score=min_score)
         self._events: "queue.Queue[Dict[str, Any]]" = queue.Queue()
         self._stopped = threading.Event()
         self._model_stream = None
