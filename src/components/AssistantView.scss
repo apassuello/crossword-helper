@@ -36,6 +36,12 @@
   cursor: pointer;
 }
 
+.assistant-cost {
+  margin: 4px 20px 0;
+  color: var(--ink-3);
+  font-size: 0.85rem;
+}
+
 .assistant-conversation {
   flex: 1;
   min-height: 0;
@@ -51,6 +57,12 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
+}
+
+.assistant-turn .assistant-state {
+  margin: -4px 0 8px 40px;
+  color: var(--ink-3);
+  font-size: 0.8rem;
 }
 
 .assistant-message {

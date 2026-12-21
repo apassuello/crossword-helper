@@ -1092,6 +1092,7 @@ function App() {
     themeSet,
     wordlists: validationWordlists(autofillWordlists),
     docEpoch,
+    selectedCell,
   });
   // Decision 20 and Decision 31 (milestone-1 spec, section 6): the lines of typed text or of a file are added to
   // the document's set. The panel passes the `docId` it captured when the file was chosen; a read that

@@ -392,6 +392,149 @@ describe('useAssistant', () => {
     });
   });
 
+  describe('what the grid says with each message', () => {
+    // ROWS, numbered as the app numbers it: 1 starts the across word AB and the down word A. at column 0; 2 the
+    // down word at column 1.
+    const numbered = (...locks) => {
+      const grid = fromCliStrings(ROWS);
+      grid[0][0].number = 1;
+      grid[0][1].number = 2;
+      locks.forEach(([r, c]) => {
+        grid[r][c] = { ...grid[r][c], isThemeLocked: true };
+      });
+      return grid;
+    };
+
+    it('sends the locked squares as [row, col] from 0, in reading order, empty ones too', () => {
+      const { result } = mount({ grid: numbered([1, 1], [0, 0], [0, 1]) });
+      ask(result, 'Hello');
+      expect(sent[0].body.locked).toEqual([[0, 0], [0, 1], [1, 1]]);
+    });
+
+    it.each([
+      [{ row: 1, col: 1, direction: 'down' }, '2 Down'],
+      [{ row: 0, col: 1, direction: 'across' }, '1 Across'],
+      [{ row: 1, col: 0, direction: 'down' }, '1 Down'],
+    ])('sends the label the app shows for the selected entry: %j', (selectedCell, label) => {
+      const { result } = mount({ grid: numbered(), selectedCell });
+      ask(result, 'One');
+      expect(sent[0].body.selected).toBe(label);
+    });
+
+    it('sends neither key when there is no lock and no selection', () => {
+      const { result } = mount({ grid: numbered() });
+      ask(result, 'Hello');
+      expect(sent[0].body.locked).toBeUndefined();
+      expect(sent[0].body.selected).toBeUndefined();
+    });
+
+    it('sends no selection for a black square', () => {
+      const { result } = mount({ grid: numbered(), selectedCell: { row: 0, col: 2, direction: 'across' } });
+      ask(result, 'Hello');
+      expect(sent[0].body.selected).toBeUndefined();
+    });
+
+    it('sends no selection for a square that is alone in its direction, though a word of the other direction numbers it', () => {
+      const grid = fromCliStrings([['.', '#', '.'], ['.', '#', '.'], ['.', '.', '.']]);
+      grid[0][0].number = 1;
+      const { result } = mount({ grid, selectedCell: { row: 0, col: 0, direction: 'across' } });
+      ask(result, 'Hello');
+      expect(sent[0].body.selected).toBeUndefined();
+    });
+
+    it('sends no selection while the grid is not numbered', () => {
+      const { result } = mount({ selectedCell: { row: 0, col: 0, direction: 'across' } });
+      ask(result, 'Hello');
+      expect(sent[0].body.selected).toBeUndefined();
+    });
+
+    it('a command sends them too', () => {
+      const { result } = mount({ grid: numbered([0, 0]), selectedCell: { row: 0, col: 1, direction: 'down' } });
+      act(() => {
+        result.current.sendCommand({ id: 'check', label: 'Check', needs: 'set' });
+      });
+      expect(sent[0].body).toMatchObject({ command: 'check', locked: [[0, 0]], selected: '2 Down' });
+    });
+  });
+
+  describe('the state each message was sent with', () => {
+    const STATE = { type: 'state', summary: '1 across word, 2 down words', read: true };
+
+    it('keeps the state event on the turn it came with, and an earlier turn keeps its own', async () => {
+      const { result } = mount();
+      ask(result, 'One');
+      sent[0].say(STATE);
+      sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
+      await sent[0].end();
+      expect(result.current.turns[0].state).toEqual({ summary: STATE.summary, read: true });
+      ask(result, 'Two');
+      sent[1].say({ type: 'state', summary: 'The grid could not be read: it is broken.', read: false });
+      expect(result.current.turns[1].state).toEqual({ summary: 'The grid could not be read: it is broken.', read: false });
+      expect(result.current.turns[0].state).toEqual({ summary: STATE.summary, read: true });
+    });
+
+    it('has none on a turn that got no state event', async () => {
+      const { result } = mount();
+      ask(result, 'One');
+      sent[0].say({ type: 'text', text: 'Hi' });
+      expect(result.current.turns[0].state).toBeUndefined();
+    });
+  });
+
+  describe('what the conversation has cost', () => {
+    const used = (cost) => ({ type: 'usage', input: 10, output: 5, cache_write: 0, cache_read: 0, cost });
+
+    it('is nothing before the first usage, and adds up every usage of every turn', async () => {
+      const { result } = mount();
+      expect(result.current.cost).toBeNull();
+      ask(result, 'One');
+      expect(result.current.cost).toBeNull();
+      sent[0].say(used(0.1));
+      sent[0].say(used(0.05));
+      expect(result.current.cost).toBeCloseTo(0.15);
+      sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
+      await sent[0].end();
+      ask(result, 'Two');
+      sent[1].say(used(0.27));
+      expect(result.current.cost).toBeCloseTo(0.42);
+    });
+
+    it('counts a turn that ended in an error, a refusal to finish, or a stop, after a usage', async () => {
+      const { result } = mount();
+      ask(result, 'One');
+      sent[0].say(used(0.1));
+      sent[0].say({ type: 'error', code: 'ASSISTANT_FAILED', message: 'It broke.' });
+      await sent[0].end();
+      ask(result, 'Two');
+      sent[1].say(used(0.2));
+      sent[1].say({ type: 'done', stop: 'limit' });
+      await sent[1].end();
+      ask(result, 'Three');
+      sent[2].say(used(0.3));
+      await act(async () => result.current.stop());
+      expect(result.current.cost).toBeCloseTo(0.6);
+    });
+
+    describe.each([
+      ['"New conversation"', ({ result }) => result.current.startOver()],
+      ['a replaced document', ({ rerender }) => rerender({ ...PROPS, docEpoch: 1 })],
+    ])('%s', (_, startOver) => {
+      it('starts the sum again, and a late usage of the old conversation is not in it', async () => {
+        const hook = mount();
+        ask(hook.result, 'One');
+        sent[0].say(used(0.4));
+        expect(hook.result.current.cost).toBeCloseTo(0.4);
+        act(() => startOver(hook));
+        expect(hook.result.current.cost).toBeNull();
+        sent[0].say(used(0.5));
+        expect(hook.result.current.cost).toBeNull();
+        ask(hook.result, 'Two');
+        sent[1].say(used(0.01));
+        expect(hook.result.current.cost).toBeCloseTo(0.01);
+      });
+    });
+  });
+
   it('sends nothing blank, and no second turn while one runs', () => {
     const { result } = mount();
     ask(result, '  \n');

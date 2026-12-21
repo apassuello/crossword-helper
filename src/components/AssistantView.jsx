@@ -96,6 +96,9 @@ function Candidates({ report, setLength, inSet, onAdd, addDisabled }) {
   );
 }
 
+/** `about $0.42`: two decimals, and a sum that is not nothing but rounds to nothing says so. */
+const costOf = (dollars) => (dollars > 0 && dollars < 0.005 ? 'under $0.01' : `about $${dollars.toFixed(2)}`);
+
 const placesOf = (squares) => squares.map(({ row, col }) => `Row ${row}, column ${col}.`).join(' ');
 const countOf = (count) => `${count} square${count === 1 ? '' : 's'}`;
 
@@ -187,7 +190,7 @@ function TriedSquares({ turn, grid, lists, onChange, addDisabled }) {
  * pairs, counted from 0: the squares to open, then those to blacken. `grid` is the document's.
  */
 export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSquares, addDisabled }) {
-  const { turns, running, draft, setDraft, send, sendCommand, stop, startOver, wordlists } = chat;
+  const { turns, running, cost, draft, setDraft, send, sendCommand, stop, startOver, wordlists } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
   const inputRef = useRef(null);
@@ -258,10 +261,13 @@ export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSqu
           New conversation
         </button>
       )}
+      {cost !== null && cost !== undefined && (
+        <p className="assistant-cost">{`This conversation so far: ${costOf(cost)}`}</p>
+      )}
       <div className="assistant-conversation" role="log" aria-label="Conversation">
         {turns.length === 0 && (
           <p className="assistant-note">
-            Your messages, your theme set and, when the assistant looks at it, your grid are sent to Anthropic.
+            Your messages, your theme set and your grid, with every message, are sent to Anthropic.
           </p>
         )}
         {turns.map((turn, index) => (
@@ -270,6 +276,10 @@ export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSqu
               {turn.command && <span className="assistant-command">{turn.command}</span>}
               {turn.message}
             </p>
+            {turn.state && (
+              // The grid's state is what the model was given with this message; a grid it could not read says so alone.
+              <p className="assistant-state">{turn.state.read ? `Sent with it: ${turn.state.summary}` : turn.state.summary}</p>
+            )}
             {turn.parts.map((part, at) =>
               part.type === 'text' ? (
                 <p key={at} className="assistant-reply">
