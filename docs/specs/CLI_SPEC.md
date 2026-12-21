@@ -859,16 +859,17 @@ is the state of the grid after the try, and the answer has `removed`, `added` an
 
 An entry of the set is matched to the grid by its letters, as `theme report` forms them. `locked` is true when every
 square of the entry is in the file's `locked` list, the form `fill` reads (`[[row, col], ...]`). It is the one place this
-command reads that key: no refusal of `--remove` depends on it, and the report does not read it. A `locked` list the
-grid cannot hold, a square outside the grid or one without a letter, is refused as for `fill`, with the code
-`INVALID_GRID`.
+command reads that key: no refusal of `--remove` depends on it, and the report does not read it. A `locked` list of the
+wrong shape, or one that names a square outside the grid, is refused as for `fill`, with the code `INVALID_GRID`. A lock
+on a square that holds no letter, an empty one or a black one, is ignored: the state is sent with every message, and a
+mark the constructor's letters have outlived must not cost it. (`fill` still refuses such a list.)
 
 | Outcome | Exit | Output |
 |---|---|---|
 | The grid was read | `0` | `{"success": true, ...}`, plus `removed`, `added` and `refused` with `--add` or `--remove` |
 | `--add` or `--remove` is not such a list, is empty, or names a square outside the grid | `1` | `{"success": false, "code": "INVALID_SQUARE", "error": "<message>"}` |
 | The theme set is one `theme report` refuses | `1` | The same, with the code `INVALID_THEME` |
-| With `--state`, the file's `locked` list names a square outside the grid or one without a letter | `1` | The same, with the code `INVALID_GRID` |
+| With `--state`, the file's `locked` list is of the wrong shape or names a square outside the grid | `1` | The same, with the code `INVALID_GRID` |
 | The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill` |
 
 ---
