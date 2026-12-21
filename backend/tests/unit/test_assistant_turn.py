@@ -126,7 +126,7 @@ def test_what_the_model_is_sent(client, model):
 
     (sent,) = stand_in.requests
     assert sent["model"] == "claude-opus-5-5"
-    assert sent["output_config"] == {"effort": "medium"}
+    assert sent["output_config"] == {"effort": "high"}
     assert sent["max_tokens"] == 16000
     assert sent["cache_control"] == {"type": "ephemeral"}
     assert "Markdown" in sent["system"]
@@ -504,7 +504,7 @@ def test_a_reply_cut_off_by_the_network_is_not_an_end(client, model):
 
 
 def test_the_limit_on_a_silence():
-    assert loop.SILENCE_SECONDS == 60
+    assert loop.SILENCE_SECONDS == 120
 
 
 @pytest.mark.parametrize("steps", [reply("half a rep")[:6] + [HOLD], [threading.Event()]], ids=["in a reply", "before it"])

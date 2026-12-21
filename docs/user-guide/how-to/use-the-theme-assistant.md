@@ -193,7 +193,7 @@ failed and keeps the conversation before it.
 
 | Message | What to do |
 |---|---|
-| `Nothing came from Anthropic for 60 seconds, so the wait was ended.` | Send it again, or try later. The message comes after about a minute, or about three if Anthropic never took the request, because the app then tries twice more by itself. `Stop` ends the wait sooner |
+| `Nothing came from Anthropic for 120 seconds, so the wait was ended.` | Send it again, or try later. The message comes after about two minutes, or about six if Anthropic never took the request, because the app then tries twice more by itself. `Stop` ends the wait sooner |
 | `There is no connection to Anthropic, or it was lost.` | Check your internet connection, then send again |
 | `Anthropic rejected the API key.` | Start the app again with the right key |
 | `Anthropic reports a problem with your account's billing.` | Look at the Billing page of the Claude Console |
