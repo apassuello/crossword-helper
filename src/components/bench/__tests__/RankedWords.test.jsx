@@ -6,7 +6,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import RankedWords, { rankedWordsMessage } from '../RankedWords';
+import RankedWords, { rankedWordsMessage, themeNote } from '../RankedWords';
 import { api } from '../../../api/client';
 import { gridFromRows } from '../../../hooks/__tests__/gridFixtures';
 
@@ -86,5 +86,40 @@ describe('a word of the theme set', () => {
     const cat = screen.getByRole('button', { name: /CAT/ });
     expect(cat.querySelector('.xw-ranked-theme')).toBeNull();
     expect(cat.querySelector('.xw-ranked-score')).toHaveTextContent('50');
+  });
+});
+
+describe('themeNote', () => {
+  it.each([
+    [{ themeRefused: '', themeTimedOut: false }, ''],
+    [
+      { themeRefused: 'Invalid theme: more than one entry is marked "centre"', themeTimedOut: false },
+      'The theme set was left out: Invalid theme: more than one entry is marked "centre"',
+    ],
+    [{ themeRefused: '', themeTimedOut: true }, 'Not every theme word was tried in time: those not tried are not put first.'],
+  ])('%j', (state, text) => {
+    expect(themeNote(state)).toBe(text);
+  });
+});
+
+describe('a theme set the command left out', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('is said on its own line, beside the line that says the words are being checked', async () => {
+    vi.spyOn(api, 'rankWords').mockImplementation((q) =>
+      q.dropBlocking
+        ? new Promise(() => {})
+        : Promise.resolve({
+          success: true, refuted: false, dead_entry: null, total: 1, next: null,
+          words: [{ word: 'CAT', score: 50, room: 3 }], theme_refused: 'Invalid theme: x',
+        }));
+    render(
+      <RankedWords
+        grid={grid} gridSize={3} wordlists={['comprehensive']} selectedCell={{ row: 0, col: 0, direction: 'across' }}
+        themeSet={{ entries: [] }} onSelectWord={vi.fn()}
+      />
+    );
+    expect(await screen.findByText('The theme set was left out: Invalid theme: x')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Checking which words would block the grid…');
   });
 });
