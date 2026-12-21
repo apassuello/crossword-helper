@@ -50,9 +50,9 @@ def _named_lists(data):
     return names, paths, None
 
 
-def _document(data):
+def _document(data, keys=("size", "grid")):
     """The part of the body the command reads as its grid file."""
-    return {key: data[key] for key in ("size", "grid") if key in data}
+    return {key: data[key] for key in keys if key in data}
 
 
 def _reply(answer, names, paths):
@@ -117,8 +117,10 @@ def rank_words():
     Reads ``grid``, ``size`` and ``wordlists`` as ``check-fill`` does, ``row`` and ``col`` (any cell of
     the entry, counted from 0), ``direction`` (``"across"`` or ``"down"``), ``offset`` (absent: 0; the
     ``next`` of the page before) and ``drop_blocking`` (absent: false; true also tries each word and
-    leaves out those that would block the grid, which takes about a second longer). 200 carries the
-    command's answer unchanged. Whether an entry runs through the cell is the command's to judge.
+    leaves out those that would block the grid, which takes about a second longer). ``theme``, the
+    theme set, goes to the command too: the set's words that fit come first, marked ``theme``. 200
+    carries the command's answer unchanged. Whether an entry runs through the cell is the command's to
+    judge, as is the set.
     """
     try:
         data = _json_body()
@@ -142,7 +144,7 @@ def rank_words():
             return handle_error("INVALID_REQUEST", "'drop_blocking' must be true or false", 400)
 
         answer = cli_adapter.rank_words(
-            _document(data), paths, row, col, direction, offset=offset, drop_blocking=drop_blocking
+            _document(data, ("size", "grid", "theme")), paths, row, col, direction, offset=offset, drop_blocking=drop_blocking
         )
         return _reply(answer, names, paths)
 

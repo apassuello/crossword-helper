@@ -73,6 +73,13 @@ def test_the_command_gets_the_grid_the_cell_and_the_lists_and_its_answer_comes_b
     assert "--drop-blocking" not in argv
 
 
+def test_the_theme_set_goes_to_the_command_so_its_words_come_first(client):
+    theme = {"entries": [{"text": "Ace"}]}
+    resp, seen = _ask(client, {**BODY, "theme": theme})
+    assert resp.status_code == 200
+    assert seen["document"] == {"size": 3, "grid": GRID, "theme": theme}
+
+
 def test_a_later_page_and_the_trial_are_asked_for_when_wanted(client):
     resp, seen = _ask(client, {**BODY, "offset": 40, "drop_blocking": True})
     assert resp.status_code == 200

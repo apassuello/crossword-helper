@@ -56,6 +56,17 @@ def test_the_list_then_the_list_without_the_words_that_block_the_grid(ask):
     assert rest["words"] == plain["words"][2:]
 
 
+def test_a_word_of_the_theme_set_comes_back_marked(ask):
+    # Under ABC and DEF row 2 takes GHI, from the list; named in the set, it is marked as theme.
+    grid = [list("ABC"), list("DEF"), ["."] * 3]
+    plain = ask(grid=grid, row=2, col=0).get_json()
+    assert plain["words"] == [{"word": "GHI", "score": 50, "room": 1}]
+
+    themed = ask(grid=grid, row=2, col=0, theme={"entries": [{"text": "Ghi"}]})
+    assert themed.status_code == 200, themed.get_json()
+    assert themed.get_json()["words"] == [{"word": "GHI", "score": 50, "room": 1, "theme": True}]
+
+
 def test_a_cell_outside_the_grid_is_the_commands_own_refusal(ask):
     resp = ask(row=7)
     assert resp.status_code == 400

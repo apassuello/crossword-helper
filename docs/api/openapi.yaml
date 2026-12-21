@@ -778,6 +778,11 @@ paths:
         so the editor asks for it in a second request, after the list is shown.
         A word that stays is one no dead end was found for, never one that is
         sure to work.
+
+        With `theme`, the set's words that fit the entry come first, marked
+        `theme: true`, when the word written in leaves no dead end and every
+        crossing entry a word. Their `room` comes from that trial, and their
+        `score` is null when no list holds them.
       operationId: rankWords
       requestBody:
         required: true
@@ -821,6 +826,9 @@ paths:
                   type: boolean
                   default: false
                   description: Also leave out the words that would block the grid
+                theme:
+                  type: object
+                  description: The theme set, as a grid file holds it; absent puts no word first
       responses:
         '200':
           description: The entry was read
@@ -858,6 +866,12 @@ paths:
                           type: string
                         score:
                           type: integer
+                          nullable: true
+                          description: The word's score in its list; null for a theme word no list holds
+                        theme:
+                          type: boolean
+                          enum: [true]
+                          description: Present on the theme set's words, which come first
                         room:
                           type: integer
                           nullable: true
@@ -881,8 +895,8 @@ paths:
         '400':
           description: |
             Bad request. From the CLI, with its message: `INVALID_GRID`,
-            `INVALID_WORDLIST` and `INVALID_ENTRY` (no entry of three letters or
-            more runs that way through the cell). From the backend, without
+            `INVALID_THEME`, `INVALID_WORDLIST` and `INVALID_ENTRY` (no entry of
+            three letters or more runs that way through the cell). From the backend, without
             running the CLI: `NO_WORDLIST`, `UNKNOWN_WORDLIST` with
             `details.unknown_wordlists`, and `INVALID_REQUEST` for a field of the
             wrong kind; plus the content-type, JSON and empty-body codes.
