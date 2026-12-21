@@ -63,8 +63,8 @@ class TestTheSetFirst:
         with_set = ranked(grid(EMPTY), index, 0, 0, "across", theme_words=["XYZ"])
         assert with_set == plain
 
-    def test_a_word_of_another_length_or_already_on_the_grid_is_not_offered(self, index):
-        assert row_2(index, theme_words=["XY", "ABC"]) == row_2(index)
+    def test_a_word_of_another_length_is_not_offered(self, index):
+        assert row_2(index, theme_words=["XY"]) == row_2(index)
 
     def test_a_word_a_whole_entry_already_reads_is_not_offered_again(self):
         # The proof does not refuse a repeat: ABC in row 2 under ABC holds, each column keeping one word.
