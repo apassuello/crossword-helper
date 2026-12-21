@@ -9,7 +9,8 @@
 // stays open.
 //
 // Implements Decision 3 (clue-authoring spec 0.1.4, section 1): the `clues` tool sits between
-// Autofill and Theme and opens the Clues panel (section 5.1).
+// Autofill and Theme and opens the Clues panel (section 5.1). The `review` tool comes after Theme and
+// opens the review list (fill design, package 4, section 6.3).
 //
 // Prop reconciliation vs. the bundle's { tool, onTool, stats, symmetry,
 // onToggleSym, heatmap, onToggleHeatmap } (see plan Task 6 brief):
@@ -38,6 +39,7 @@ const TOOLS = [
   { id: 'autofill', label: 'Autofill' },
   { id: 'clues', label: 'Clues' },
   { id: 'theme', label: 'Theme' },
+  { id: 'review', label: 'Review' },
   { id: 'lists', label: 'Lists' },
   { id: 'import', label: 'Import' },
   { id: 'export', label: 'Export' },
@@ -74,6 +76,14 @@ const ICONS = {
     <g>
       <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />
       <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+    </g>
+  ),
+  review: (
+    <g>
+      <path d="M2 4 L3.5 5.5 L6 2.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <line x1="8" y1="4" x2="14" y2="4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M2 10.5 L3.5 12 L6 9" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <line x1="8" y1="10.5" x2="14" y2="10.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
     </g>
   ),
   lists: (
