@@ -151,8 +151,8 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
     score in steps of ten and then by the room each word leaves its crossing entries; a click puts the word
     in. The words that would block the grid then leave the list, and a line says how many; when time runs
     out, it says that not every word was checked. The theme set's words that fit come first, marked `theme`,
-    when the app finds no dead end with the word written in. The `rank-words` command does the work
-    ([plan](superpowers/plans/2026-12-17-milestone-3-core.md)).
+    when the app finds no dead end with the word written in; a set it cannot read is left out, and a line says so.
+    The `rank-words` command does the work ([plan](superpowers/plans/2026-12-17-milestone-3-core.md)).
   - Open: the letters every candidate shares; what a choice would force elsewhere; at 21x21 the search for
     the words that would block can run out of time, and the list then holds words nobody checked. Words of any
     score count as a fit, here and in the live signal, so an entry with only junk words left raises nothing.
