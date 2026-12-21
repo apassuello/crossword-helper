@@ -167,8 +167,11 @@ switch says. One `Undo` takes them all out again. Then press `Black squares` aga
 
 Beside the button a line starts with `With these changes:` and says what the check found in that copy: `No dead end found.`,
 or `a dead end`, with the entry for which no word of your lists is left once every crossing is counted. That is the entry
-the line under the grid names after the click. It comes from the check, not from the assistant's words. Once you change the
-grid or tick other word lists, a line says that what the check found is not shown: ask again for a fresh try.
+the line under the grid names after the click. It comes from the check, not from the assistant's words. With
+`Count only words of 50 or more` ticked under the grid, the assistant looks at the grid with the words of that score or more,
+and the line says so (`no word of 50 or more is left for 23 Across`). Once you change the grid, tick other word lists, or
+change the box, the figure or the cut-off beside it, a line says that what the check found is not shown: ask again for a
+fresh try.
 
 ![Six black squares added to a grid with three theme entries, beside the answer that proposed them](../images/assistant-black-squares.png)
 

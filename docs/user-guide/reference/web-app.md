@@ -55,8 +55,8 @@ The button is greyed out with no selection, on a black square, and while autofil
 
 About half a second after you stop editing (a letter or a black square), the app checks whether the grid, as it
 stands, can still be filled from the word lists ticked in Autofill's Word Lists (the shipped
-`Comprehensive Dictionary` when none is ticked). Words of any score count: `Min Score` does not apply. The
-check is off while autofill runs and while VIEW > `Fill check` is off.
+`Comprehensive Dictionary` when none is ticked). Words of any score count until the box below the line is ticked.
+The check is off while autofill runs and while VIEW > `Fill check` is off.
 
 | On screen | Meaning |
 |---|---|
@@ -64,6 +64,8 @@ check is off while autofill runs and while VIEW > `Fill check` is off.
 | `This grid can't be filled as it stands: the words run out at 23 Across.` | The line under the grid names the amber entry |
 | `… Taking back 14 Down or 20 Across would free it.` | Added a moment later: up to three finished entries, the nearest first, each of which is enough on its own. Taking one back means clearing its letters, except those a crossing finished entry also uses. No entry is named when no single one is enough (for instance when the amber entry's own letters fit no word), or when the search stopped after about two seconds or failed |
 | `No dead end found.` | The check found nothing. This does not mean the grid can be filled |
+| `Count only words of 30 or more`, below the line | Off at first. Ticked, the check, the numbers on the grid, the Search tool's list and the theme assistant's look at the grid count only the words of the Autofill tool's `Min Score` or more, and the line names it: `No dead end found, with words of 50 or more.`, `This grid can't be filled with words of 50 or more: …`. A word already in the grid counts whatever its score. The box and the figure are kept across a reload |
+| `except in entries of up to` `—`, `3 letters`, `4 letters` | Beside the box, used while it is ticked: the entries of that length or shorter count every word, whatever the minimum. The line then adds `(any score in entries of up to 4 letters)`. Kept across a reload |
 | A small number in the first square of an entry, as in `12▸` (Across, bottom right) or `▾7` (Down, bottom left) | The words still possible for that entry, once the letters around it and every crossing entry are taken into account. Only entries with an empty square and fewer than 100 words left show one; `1` is in the accent colour. A word already in the grid is not counted. The number is not a promise: an entry with words left can still have none that leads to a full grid, and the Search tool's list for that entry then says so |
 | `Not checked.` | The check failed or took more than five seconds. The first check with a large list is slower, because the list is prepared and saved for the next ones |
 | An empty line | A check is on its way |
@@ -77,7 +79,7 @@ the grid as it is now.
 ## Search tool
 
 The panel has two parts, and both use the same ticked word lists. The first lists the words that fit the selected
-entry, words of any score. How to use it:
+entry, words of any score, or of the minimum while the box below the line under the grid is ticked. How to use it:
 [Pick a word for an entry](../how-to/pick-a-word-for-an-entry.md).
 
 | What it shows | When |
@@ -91,7 +93,8 @@ entry, words of any score. How to use it:
 | `Not every word below was checked.` | The trials ran out of time, or could not be run. The words can be clicked |
 | `Every word that fits would block the grid.` | No word is left |
 | `Show more` | There are further words |
-| `Free 23 Across first.`, or `This grid can't be filled as it stands: the words run out at 23 Across.` when that is the selected entry | The grid can no longer be filled as it stands |
+| `Words under 50 are not shown.` | The box below the line under the grid is ticked at 50, and the entry is longer than the cut-off beside it. `Theme words are shown whatever their score.` is added when a theme word under 50 is listed |
+| `Free 23 Across first.`, or `This grid can't be filled as it stands: the words run out at 23 Across.` when that is the selected entry | The grid can no longer be filled as it stands; with the box ticked the sentence names the score, as the line under the grid does |
 | `This entry is full. Clear it to see words.` | Every square of the entry has a letter |
 | `The lists hold no words this short.` | The selected entry has fewer than three squares |
 | `No list:` and a reason | The request failed |
@@ -115,7 +118,7 @@ The second part, `Pattern Search`, searches by a pattern you type:
 |---|---|---|
 | `Algorithm` | `Repair (Recommended)` | `Repair (Recommended)`, `Hybrid (Beam + Repair)`, `Beam Search`, `Classic CSP` |
 | `Timeout` | 5 min | 1 min, 2 min, 5 min, 10 min, 30 min |
-| `Min Score` | 30 | Slider from 0 to 100 in steps of 10 |
+| `Min Score` | 30 | Slider from 0 to 100 in steps of 10; kept across a reload, and the figure of the box below the line under the grid |
 | `Adaptive mode` | off | Adds a `Max adaptations` slider (1 to 5, default 3) |
 | `Partial fill` | off | |
 | `Cleanup invalid words` | off | |
@@ -211,7 +214,7 @@ sends the grid's state in words, the squares you have marked as theme words and 
 | `Add to set` | Beside an entry the assistant checked: adds it to your set |
 | `Add these squares` | Under an answer that tried black squares: adds them with their mirror squares, whatever the `Symmetry` switch says. One `Undo` removes them all. A pair with a letter or a theme lock in the way is left out, and a message says so |
 | `Make these changes` | Under an answer that tried opening black squares, with or without new ones: the squares `To open` become empty and those `To black` are added, mirror squares included, in one step that one `Undo` takes back. Beside it: how many squares it opens and blacks. All of it goes in or none: with a letter or a theme lock on a square to black, or on its mirror square, or a marked theme word ending at a square to open, a line says so in place of the button |
-| `With these changes:` | The line beside either button: what the fill check found in the grid the assistant tried. `No dead end found.`, or `a dead end` and the entry for which no word of your lists is left once every crossing is counted, the entry the line under the grid names after the click. Shown only while the click would give that very grid with the word lists ticked when the assistant looked; otherwise a line says that what the check found is not shown |
+| `With these changes:` | The line beside either button: what the fill check found in the grid the assistant tried. `No dead end found.`, or `a dead end` and the entry for which no word of your lists is left once every crossing is counted, the entry the line under the grid names after the click; with the box below the line under the grid ticked, `no word of 50 or more`. Shown only while the click would give that very grid with the word lists, the box, the figure and the cut-off of when the assistant looked; otherwise a line says that what the check found is not shown |
 | `Sent with it:` | The line under each of your messages: in short, the state of the grid that went with it (theme words on the grid, black squares and words against the usual maximums, whether a dead end was found, the entry selected), or the sentence saying why it could not be read |
 | `This conversation so far: about $…` | Above the conversation, from the first answer: what the answers have cost, as the app adds them up (`under $0.01` for less than half a cent). `New conversation` and another grid clear it |
 | `Stop`, `New conversation` | End the answer being written; clear the chat and start again |
