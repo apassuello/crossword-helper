@@ -13,3 +13,5 @@
 .xw-review-word { flex: 1; letter-spacing: .04em; }
 .xw-review-score { font-variant-numeric: tabular-nums; }
 .xw-review-theme { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.xw-review-outdated .xw-review-repeats,
+.xw-review-outdated .xw-review-entries { opacity: .55; }

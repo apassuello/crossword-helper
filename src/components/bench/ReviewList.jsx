@@ -1,6 +1,7 @@
-// The review list (fill design, package 4, section 6.3): the `Review` tool's panel. The grid's
-// finished entries, worst first (in no list, then the lowest score; a theme entry last), and the
-// words it repeats. A click on an entry selects it on the grid. It changes nothing itself.
+// The `Review` tool's panel (`crossword review`, docs/specs/CLI_SPEC.md): the grid's finished entries,
+// worst first (in no list, then the lowest score; a theme entry last), and the words it repeats. A click
+// on an entry selects it on the grid. It changes nothing itself. It is asked for when it opens and on
+// "Review again", never by an edit: an edit leaves the list where it is, marked as out of date (useReview).
 import React from 'react';
 import { useReview } from '../../hooks/useReview';
 import './ReviewList.scss';
@@ -15,19 +16,28 @@ function openLine(open) {
 function statusLine({ status, answer, message }) {
   if (status === 'none' || status === 'waiting') return 'Reviewing the grid…';
   if (status === 'failed') return message ? `The review failed: ${message}` : 'The review failed.';
+  if (status === 'outdated') return 'The grid has changed since this review.';
   return openLine(answer.open);
 }
 
 export default function ReviewList({ grid, gridSize, wordlists, theme, editingPaused = false, onSelectEntry }) {
-  const review = useReview({ grid, gridSize, wordlists, theme, paused: editingPaused });
-  const { answer } = review;
+  const review = useReview({ grid, gridSize, wordlists, theme });
+  const { answer, status } = review;
   const select = ({ row, col, direction }) => onSelectEntry(row, col, direction);
   return (
-    <section className="xw-insp-section xw-review" aria-label="Review">
+    <section className={`xw-insp-section xw-review${status === 'outdated' ? ' xw-review-outdated' : ''}`} aria-label="Review">
       <h3>Review</h3>
-      <p className="xw-review-line" role="status" data-status={review.status}>
+      <p className="xw-review-line" role="status" data-status={status}>
         {statusLine(review)}
       </p>
+      <button
+        type="button"
+        className="xw-ghost-btn"
+        disabled={editingPaused || status === 'none' || status === 'waiting'}
+        onClick={review.again}
+      >
+        Review again
+      </button>
       {answer && answer.repeats.length > 0 && (
         <>
           <h4 id="xw-review-repeated">Repeated</h4>
