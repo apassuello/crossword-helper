@@ -275,7 +275,7 @@ describe('AssistantView', () => {
       });
 
       const NOT_SHOWN =
-        'What the check found in this try is not shown: the click would not give the grid that was tried, with the word lists it was tried with.';
+        'What the check found in this try is not shown: the click would not give the grid that was tried, with the word lists and minimum score it was tried with.';
 
       it('is not said once the click would no longer give the grid that was tried', async () => {
         await show(checked(), { grid: grid('..A', '...', '...') });
@@ -294,6 +294,54 @@ describe('AssistantView', () => {
         view.rerender(lists(['comprehensive', 'crossword_nexus']));
         expect(screen.queryByText(/With these changes/)).toBeNull();
         expect(screen.getByText(NOT_SHOWN)).toBeInTheDocument();
+      });
+
+      describe('with a minimum score', () => {
+        const withMin = (turnMin, nowMin, look = checked()) => {
+          statusIs([]);
+          const turn = turnOf('Next?', [look, text('Try these.')], { wordlists: ['comprehensive'], minScore: turnMin });
+          const at = (minScore) => (
+            <AssistantView {...SET} grid={BEFORE} chat={chat({ turns: [turn], wordlists: ['comprehensive'], minScore })} />
+          );
+          return { view: render(at(nowMin)), at };
+        };
+
+        it('names it in the verdict of a clear check', async () => {
+          withMin(50, 50);
+          await input();
+          expect(screen.getByText('With these changes: No dead end found, with words of 50 or more.')).toBeInTheDocument();
+        });
+
+        it('names it in the verdict of a dead end', async () => {
+          withMin(50, 50, checked({ refuted: true, dead_entry: DEAD }));
+          await input();
+          expect(
+            screen.getByText(
+              'With these changes: a dead end. Once every crossing is counted, no word of 50 or more is left for 3 Down.'
+            )
+          ).toBeInTheDocument();
+        });
+
+        it('is not said once the figure or the box is not what the try was checked with', async () => {
+          const { view, at } = withMin(50, 50);
+          await input();
+          expect(screen.getByText(/With these changes/)).toBeInTheDocument();
+          view.rerender(at(60));
+          expect(screen.queryByText(/With these changes/)).toBeNull();
+          expect(screen.getByText(NOT_SHOWN)).toBeInTheDocument();
+          view.rerender(at(null));
+          expect(screen.queryByText(/With these changes/)).toBeNull();
+          expect(screen.getByText(NOT_SHOWN)).toBeInTheDocument();
+        });
+
+        it('a try made with no minimum is not said once a minimum is on, and a turn without the field counts as none', async () => {
+          const { view, at } = withMin(undefined, undefined);
+          await input();
+          expect(screen.getByText('With these changes: No dead end found.')).toBeInTheDocument();
+          view.rerender(at(50));
+          expect(screen.queryByText(/With these changes/)).toBeNull();
+          expect(screen.getByText(NOT_SHOWN)).toBeInTheDocument();
+        });
       });
     });
 

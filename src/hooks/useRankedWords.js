@@ -40,7 +40,7 @@ import { themeForCommands } from '../lib/gridEdits';
 export const RANK_WAIT_MS = 250;
 const MIN_ENTRY = 3;
 
-function questionOf(grid, gridSize, wordlists, selectedCell, themeSet) {
+function questionOf(grid, gridSize, wordlists, selectedCell, themeSet, minScore) {
   if (!grid || !selectedCell) return { status: 'none', entry: null };
   const direction = selectedCell.direction || 'across';
   const slot = slotAt(grid, selectedCell.row, selectedCell.col, direction);
@@ -49,30 +49,46 @@ function questionOf(grid, gridSize, wordlists, selectedCell, themeSet) {
   const entry = { row, col, direction };
   if (slot.length < MIN_ENTRY) return { status: 'short', entry };
   if (!slot.pattern.includes('?')) return { status: 'full', entry };
-  const payload = { grid: toCliStrings(grid), size: gridSize, wordlists, ...entry, ...(themeSet ? { theme: themeSet } : {}) };
+  const payload = {
+    grid: toCliStrings(grid),
+    size: gridSize,
+    wordlists,
+    ...entry,
+    ...(themeSet ? { theme: themeSet } : {}),
+    ...(minScore !== null ? { minScore } : {}),
+  };
   return { status: 'ask', entry, payload, sig: JSON.stringify(payload) };
 }
 
 /**
  * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], selectedCell: object|null,
- *   themeSet?: object|null, paused?: boolean}} params
+ *   themeSet?: object|null, minScore?: number|null, paused?: boolean}} params
  *   `themeSet` goes with each question: the set's words that fit the entry come first, marked `theme`.
+ *   `minScore` goes with it when it is not null: only words scoring that or more are listed.
  * @returns {{status: string, entry: object|null, deadEntry: object|null, words: object[], leftOut: number,
  *   timedOut: boolean, checking: boolean, message: string, themeRefused: string, themeTimedOut: boolean,
  *   more: (() => void)|null}}
  *   `more` asks for the next page; null when there is none, or it cannot be asked for yet.
  */
-export function useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet: wholeSet = null, paused = false }) {
+export function useRankedWords({
+  grid,
+  gridSize,
+  wordlists,
+  selectedCell,
+  themeSet: wholeSet = null,
+  minScore = null,
+  paused = false,
+}) {
   const themeSet = themeForCommands(wholeSet);
   const [answer, setAnswer] = useState(null); // { sig, status, pages, checking, deadEntry, message }
   const tokenRef = useRef(0);
 
   const themeSig = JSON.stringify(themeSet ?? null);
   const live = useMemo(
-    () => questionOf(grid, gridSize, wordlists, selectedCell, themeSet),
+    () => questionOf(grid, gridSize, wordlists, selectedCell, themeSet, minScore),
     // `wordlists` and `themeSet` are compared by value, never by identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grid, gridSize, wordlists.join('\n'), selectedCell?.row, selectedCell?.col, selectedCell?.direction, themeSig]
+    [grid, gridSize, wordlists.join('\n'), selectedCell?.row, selectedCell?.col, selectedCell?.direction, themeSig, minScore]
   );
   const held = useRef(live);
   if (!paused) held.current = live;

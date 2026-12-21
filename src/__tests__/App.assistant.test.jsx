@@ -76,6 +76,7 @@ describe('the assistant in the theme panel', () => {
     expect(bodies[0].theme.entries).toEqual([{ text: 'Moon River' }]);
     expect(bodies[0].grid).toEqual(Array.from({ length: 15 }, () => Array(15).fill('.')));
     expect(bodies[0]).not.toHaveProperty('clues');
+    expect(bodies[0]).not.toHaveProperty('min_score');
 
     await user.click(button('×'));
     expect(screen.queryByText('Answer 1')).toBeNull();
@@ -109,6 +110,20 @@ describe('the assistant in the theme panel', () => {
     expect(await screen.findByText('Answer 2')).toBeInTheDocument();
     expect(bodies[1].locked).toEqual([[3, 4]]);
     expect(bodies[1].selected).toBe('3 Down');
+  });
+
+  it('sends the minimum score of the box under the grid, when it is ticked', async () => {
+    const user = userEvent.setup();
+    const view = render(<App />, { wrapper: ToastProvider });
+    await waitFor(() => expect(view.container.querySelectorAll('rect[fill="transparent"]')).toHaveLength(225), UNDER_LOAD);
+    await user.click(await screen.findByRole('checkbox', { name: 'Count only words of 30 or more' }));
+    await user.click(button('Theme'));
+    await user.type(screen.getByLabelText('Add entries'), 'Moon River');
+    await user.click(button('Add'));
+    await user.click(button('Assistant'));
+    await user.type(await screen.findByRole('textbox', { name: 'Message' }), 'What pairs?{Enter}');
+    expect(await screen.findByText('Answer 1')).toBeInTheDocument();
+    expect(bodies[0].min_score).toBe(30);
   });
 
   it('searches the shipped list when none is ticked in Autofill, as Verify does', async () => {

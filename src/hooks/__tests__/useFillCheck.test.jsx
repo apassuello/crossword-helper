@@ -341,6 +341,51 @@ describe('useFillCheck', () => {
     expect(checkFill.mock.calls[3][0].wordlists).toEqual(['core/crosswordese']);
   });
 
+  describe('the minimum score', () => {
+    it('is sent with the question only when there is one, and the take-back question carries it too', async () => {
+      const checkFill = vi
+        .spyOn(api, 'checkFill')
+        .mockResolvedValueOnce(CLEAR)
+        .mockResolvedValueOnce(DEAD)
+        .mockResolvedValueOnce(DEAD_WITH_WORDS);
+      const { rerender } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+      await wait(FILL_CHECK_WAIT_MS);
+      expect('minScore' in checkFill.mock.calls[0][0]).toBe(false);
+
+      rerender(props({ minScore: 50 }));
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(checkFill).toHaveBeenCalledTimes(3);
+      expect(checkFill.mock.calls[1][0].minScore).toBe(50);
+      expect(checkFill.mock.calls[2][0]).toEqual({ ...checkFill.mock.calls[1][0], takeBack: true });
+    });
+
+    it('a change of the figure, or of the box, asks again and drops the old answer at once', async () => {
+      const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValue(CLEAR);
+      const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.status).toBe('clear');
+
+      rerender(props({ minScore: 30 }));
+      expect(result.current.status).toBe('waiting');
+      await wait(FILL_CHECK_WAIT_MS);
+      rerender(props({ minScore: 40 }));
+      expect(result.current.status).toBe('waiting');
+      await wait(FILL_CHECK_WAIT_MS);
+      rerender(props({ minScore: null }));
+      expect(result.current.status).toBe('waiting');
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(checkFill).toHaveBeenCalledTimes(4);
+      expect(checkFill.mock.calls.map((c) => c[0].minScore)).toEqual([undefined, 30, 40, undefined]);
+    });
+
+    it('a minimum of 0 is a minimum', async () => {
+      const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValue(CLEAR);
+      renderHook((p) => useFillCheck(p), { initialProps: props({ minScore: 0 }) });
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(checkFill.mock.calls[0][0].minScore).toBe(0);
+    });
+  });
+
   it('a new grid object with the same letters and black squares does not ask again or drop the answer', async () => {
     // Renumbering, a red mark or a lock rewrites the grid without changing what the check reads.
     const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValue(DEAD);

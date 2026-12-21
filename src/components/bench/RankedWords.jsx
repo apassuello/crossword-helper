@@ -6,7 +6,11 @@ import { useRankedWords } from '../../hooks/useRankedWords';
 import { entryLabel } from './FillCheckLine';
 
 /** The line above the list; '' when the list speaks for itself. */
-export function rankedWordsMessage({ status, entry, deadEntry, words, leftOut, timedOut, checking, message }, grid) {
+export function rankedWordsMessage(
+  { status, entry, deadEntry, words, leftOut, timedOut, checking, message },
+  grid,
+  minScore = null
+) {
   if (status === 'none') return 'Select an entry to see the words that fit it.';
   if (status === 'short') return 'The lists hold no words this short.';
   if (status === 'full') return 'This entry is full. Clear it to see words.';
@@ -17,7 +21,7 @@ export function rankedWordsMessage({ status, entry, deadEntry, words, leftOut, t
     const label = entryLabel(deadEntry, grid);
     const selected = entry && ['row', 'col', 'direction'].every((key) => entry[key] === deadEntry[key]);
     return selected
-      ? `This grid can't be filled as it stands: the words run out at ${label}.`
+      ? `This grid can't be filled ${minScore === null ? 'as it stands' : `with words of ${minScore} or more`}: the words run out at ${label}.`
       : `Free ${label} first.`;
   }
   if (checking) return 'Checking which words would block the grid…';
@@ -36,23 +40,35 @@ export function themeNote({ themeRefused, themeTimedOut }) {
   return '';
 }
 
+/**
+ * The last line under a list that counted only words of `minScore` or more; '' with no minimum or
+ * no words. Theme words are listed whatever their score, and it says so when one of them shows.
+ */
+export function minScoreNote({ words }, minScore) {
+  if (minScore === null || words.length === 0) return '';
+  const themeBelow = words.some((w) => w.theme && (w.score == null || w.score < minScore));
+  return `Words under ${minScore} are not shown.${themeBelow ? ' Theme words are shown whatever their score.' : ''}`;
+}
+
 export default function RankedWords({
   grid,
   gridSize,
   wordlists,
   selectedCell,
   themeSet = null,
+  minScore = null,
   editingPaused = false,
   onSelectWord,
 }) {
-  const ranked = useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet, paused: editingPaused });
+  const ranked = useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet, minScore, paused: editingPaused });
   const { status, entry, words } = ranked;
   const note = themeNote(ranked);
+  const floorNote = minScoreNote(ranked, minScore);
   return (
     <section className="xw-insp-section xw-ranked" aria-label="Words for the selected entry">
       <h3>{entry ? `Words for ${entryLabel(entry, grid)}` : 'Words for an entry'}</h3>
       <p className="xw-ranked-line" role="status" data-status={status}>
-        {rankedWordsMessage(ranked, grid)}
+        {rankedWordsMessage(ranked, grid, minScore)}
       </p>
       {note && <p className="xw-ranked-line xw-ranked-theme-note">{note}</p>}
       {words.length > 0 && (
@@ -85,6 +101,7 @@ export default function RankedWords({
           ))}
         </ul>
       )}
+      {floorNote && <p className="xw-ranked-line xw-ranked-floor-note">{floorNote}</p>}
       {ranked.more && (
         <button type="button" className="xw-ghost-btn" onClick={ranked.more}>
           Show more

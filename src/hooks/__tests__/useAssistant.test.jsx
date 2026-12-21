@@ -62,8 +62,36 @@ describe('useAssistant', () => {
     expect(result.current.draft).toBe('');
     expect(result.current.running).toBe(true);
     expect(result.current.turns).toEqual([
-      { message: 'What pairs?', setLength: 1, wordlists: ['comprehensive'], parts: [], failure: null, unavailable: false },
+      { message: 'What pairs?', setLength: 1, wordlists: ['comprehensive'], minScore: null, parts: [], failure: null, unavailable: false },
     ]);
+    expect('min_score' in sent[0].body).toBe(false);
+  });
+
+  describe('the minimum score', () => {
+    it('goes with the turn as min_score, is recorded on the turn, and is returned beside the lists', () => {
+      const { result } = mount({ minScore: 50 });
+      ask(result, 'What pairs?');
+      expect(sent[0].body.min_score).toBe(50);
+      expect('minScore' in sent[0].body).toBe(false);
+      expect(result.current.turns[0].minScore).toBe(50);
+      expect(result.current.minScore).toBe(50);
+    });
+
+    it('a turn keeps the minimum it was sent with when the figure changes, and a minimum of 0 is sent', () => {
+      const { result, rerender } = mount({ minScore: 50 });
+      ask(result, 'One');
+      rerender({ ...PROPS, minScore: 0 });
+      expect(result.current.turns[0].minScore).toBe(50);
+      expect(result.current.minScore).toBe(0);
+      expect(result.current.running).toBe(true);
+    });
+
+    it('with no minimum sends none and returns null', () => {
+      const { result } = mount();
+      ask(result, 'What pairs?');
+      expect('min_score' in sent[0].body).toBe(false);
+      expect(result.current.minScore).toBeNull();
+    });
   });
 
   it('sends an empty set when the document has none', () => {
@@ -274,7 +302,7 @@ describe('useAssistant', () => {
       sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
       await sent[0].end();
       expect(result.current.turns).toEqual([
-        { message: 'Two', setLength: 1, wordlists: ['comprehensive'], parts: [], failure: null, unavailable: false },
+        { message: 'Two', setLength: 1, wordlists: ['comprehensive'], minScore: null, parts: [], failure: null, unavailable: false },
       ]);
       expect(result.current.draft).toBe('');
       expect(result.current.running).toBe(true);
@@ -316,7 +344,7 @@ describe('useAssistant', () => {
       });
       expect(result.current.draft).toBe('');
       expect(result.current.turns).toEqual([
-        { command: 'Expand', message: 'rivers', setLength: 1, wordlists: ['comprehensive'], parts: [], failure: null, unavailable: false },
+        { command: 'Expand', message: 'rivers', setLength: 1, wordlists: ['comprehensive'], minScore: null, parts: [], failure: null, unavailable: false },
       ]);
     });
 

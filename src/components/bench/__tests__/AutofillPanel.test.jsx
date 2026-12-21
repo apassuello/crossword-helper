@@ -674,6 +674,38 @@ describe('AutofillPanel word-list selection owned by the parent (#102)', () => {
     expect(onWordlistsChange).toHaveBeenCalledWith(['comprehensive', 'custom/my_theme']);
   });
 
+  it('with the minimum score held by the parent, the slider shows it and reports a move, and Start uses it', async () => {
+    const machine = baseMachine();
+    const onMinScoreChange = vi.fn();
+    const { getByRole, getByText, container, rerender } = render(
+      <AutofillPanel machine={machine} grid={themedGrid()} minScore={50} onMinScoreChange={onMinScoreChange} />
+    );
+    await flush();
+
+    expect(getByText(/Min Score/).textContent).toBe('Min Score: 50');
+    const slider = container.querySelector('input[type="range"]');
+    expect(slider.value).toBe('50');
+    fireEvent.change(slider, { target: { value: '70' } });
+    expect(onMinScoreChange).toHaveBeenCalledWith(70);
+    expect(slider.value).toBe('50');
+
+    fireEvent.click(getByRole('button', { name: /start autofill/i }));
+    expect(machine.start.mock.calls[0][0].minScore).toBe(50);
+
+    rerender(<AutofillPanel machine={machine} grid={themedGrid()} minScore={70} onMinScoreChange={onMinScoreChange} />);
+    expect(getByText(/Min Score/).textContent).toBe('Min Score: 70');
+  });
+
+  it('without a minimum score from the parent, the slider keeps its own, as before', async () => {
+    const machine = baseMachine();
+    const { getByRole, getByText, container } = render(<AutofillPanel machine={machine} grid={themedGrid()} />);
+    await flush();
+    fireEvent.change(container.querySelector('input[type="range"]'), { target: { value: '70' } });
+    expect(getByText(/Min Score/).textContent).toBe('Min Score: 70');
+    fireEvent.click(getByRole('button', { name: /start autofill/i }));
+    expect(machine.start.mock.calls[0][0].minScore).toBe(70);
+  });
+
   it('with the selection held by the parent, deselecting the designated wordlist still clears themeList', async () => {
     const machine = baseMachine();
     function Parent() {
@@ -785,6 +817,13 @@ describe('AutofillPanel: Fill an area', () => {
 
     expect(fill.start).toHaveBeenCalledTimes(1);
     expect(fill.start).toHaveBeenCalledWith({ cells: LEFT_10, wordlists: ['comprehensive'], minScore: 30, algorithm: 'beam' });
+  });
+
+  it('fills the area with the minimum score the parent holds', async () => {
+    const fill = areaFill();
+    const { area } = await mount({ areaFill: fill, minScore: 60, onMinScoreChange: vi.fn() });
+    fireEvent.click(button(area, 'Fill this area'));
+    expect(fill.start.mock.calls[0][0].minScore).toBe(60);
   });
 
   it('starts with choosing the area, and the choice can be given up or made again', async () => {
