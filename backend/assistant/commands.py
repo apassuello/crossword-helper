@@ -3,7 +3,8 @@
 A command is a message kept here, beside the notes: the view sends its id, and the turn puts its text
 before the constructor's own words. ``needs`` is what must be there for it to be sent: ``text`` in
 the message, a theme ``set`` that is not empty, an entry that is set aside not being in it, or a ``grid``
-with a letter or a black square in it. Each text sends the model to the note of its name.
+with a letter or a black square in it. Each text sends the model to the note of its name, which the turn
+puts in the message unless the conversation already holds it.
 Decision 35: the text of Expand sets no limit on what the model may propose.
 """
 
@@ -15,7 +16,7 @@ COMMANDS: Dict[str, Dict[str, str]] = {
         "needs": "text",
         "text": (
             "Expand the theme from the word or the category in the next lines: propose entries that belong "
-            "with it. Read the note expand first."
+            "with it. Follow the note expand."
         ),
     },
     "repair": {
@@ -23,7 +24,7 @@ COMMANDS: Dict[str, Dict[str, str]] = {
         "needs": "set",
         "text": (
             "Repair the lengths of the theme set: say which entries need another entry of their length, and "
-            "what would give them one. Read the note repair first."
+            "what would give them one. Follow the note repair."
         ),
     },
     "check": {
@@ -31,20 +32,20 @@ COMMANDS: Dict[str, Dict[str, str]] = {
         "needs": "set",
         "text": (
             "Check the theme set for consistency: say which entries break the rule the others follow, and "
-            "how. Read the note check first."
+            "how. Follow the note check."
         ),
     },
     "prune": {
         "label": "Prune",
         "needs": "set",
-        "text": "Help me choose which entries of the theme set to keep. Read the note prune first.",
+        "text": "Help me choose which entries of the theme set to keep. Follow the note prune.",
     },
     "placing-theme": {
         "label": "Place theme",
         "needs": "set",
         "text": (
             "Say where the entries of the theme set go in the grid and why, entry by entry, and how to put them "
-            "there in the app. Read the note placing-theme first."
+            "there in the app. Follow the note placing-theme."
         ),
     },
     "black-squares": {
@@ -52,7 +53,7 @@ COMMANDS: Dict[str, Dict[str, str]] = {
         "needs": "grid",
         "text": (
             "Look at the grid as it is now and propose the next few black squares, with the reason for each. If "
-            "nothing fits any more, say what to change first. Read the note black-squares first."
+            "nothing fits any more, say what to change first. Follow the note black-squares."
         ),
     },
 }

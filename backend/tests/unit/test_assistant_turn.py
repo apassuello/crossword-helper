@@ -190,15 +190,16 @@ def _asked(stand_in):
 
 @pytest.mark.parametrize("command", COMMAND_IDS)
 def test_a_command_puts_its_text_before_the_message(client, model, command):
-    """Section 4.6: the backend holds the command's text, and each sends the model to the note of its name."""
+    """Section 4.6: the backend holds the command's text, and each sends the model to the note of its name, which
+    goes with it after the typed words."""
     stand_in = model(lambda body: reply("Hi"))
     done = _events(client.post(URL, json={**BODY, "command": command, "message": "rivers"}))[-1]
 
-    text, message = _asked(stand_in)
+    text, message, note = _asked(stand_in)
     assert message == "rivers"
-    assert command in NOTES
     assert f"note {command}" in text
-    assert [block["text"] for block in done["conversation"][0]["content"][:2]] == [text, "rivers"]
+    assert note == f"The note {command}:\n{NOTES[command]['text']}"
+    assert [block["text"] for block in done["conversation"][0]["content"][:3]] == [text, "rivers", note]
 
 
 def test_the_commands_do_not_share_a_text(client, model):
@@ -216,8 +217,9 @@ def test_a_command_that_needs_only_the_set_goes_without_a_message(client, model,
     body = {name: value for name, value in BODY.items() if name != "message"}
     _events(client.post(URL, json={**body, "command": "check", **message}))
 
-    (text,) = _asked(stand_in)
+    text, note = _asked(stand_in)
     assert "note check" in text
+    assert note.startswith("The note check:\n")
 
 
 @pytest.mark.parametrize("cell", ["#", "A"])
@@ -390,6 +392,18 @@ def test_the_tools_read_the_turns_set_and_lists(client, model, monkeypatch):
     assert (size, theme, grid) == (15, THEME, GRID)
     assert list(lists.values())[0] == "comprehensive"
     assert fill_lists == [path for path, name in lists.items() if name == "comprehensive"]
+
+
+def test_a_button_pressed_again_in_a_conversation_does_not_send_its_note_again(client, model):
+    stand_in = model(lambda body: reply("Hi"))
+    body = {**BODY, "message": "Moon", "command": "expand"}
+    first = _events(client.post(URL, json=body))[-1]["conversation"]
+    _events(client.post(URL, json={**body, "message": "Sun", "conversation": first}))
+
+    note = f"The note expand:\n{NOTES['expand']['text']}"
+    one, two = stand_in.requests
+    assert note in [block["text"] for block in one["messages"][0]["content"]]
+    assert note not in [block["text"] for block in two["messages"][2]["content"]]
 
 
 def test_each_message_carries_the_state_of_its_own_grid_and_no_clue_reaches_the_model(client, model, monkeypatch):
