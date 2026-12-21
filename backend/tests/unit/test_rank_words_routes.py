@@ -136,3 +136,18 @@ def test_unreadable_output_is_a_500_that_does_not_quote_it(client):
 def test_a_timeout_is_a_504(client):
     resp, _ = _ask(client, BODY, raises=subprocess.TimeoutExpired("rank-words", 60))
     assert resp.status_code == 504
+
+
+def test_a_minimum_score_reaches_the_command_and_none_when_absent(client):
+    _, with_it = _ask(client, {**BODY, "min_score": 50})
+    _, without = _ask(client, BODY)
+    assert _option(with_it["argv"], "--min-score") == "50"
+    assert "--min-score" not in without["argv"]
+
+
+@pytest.mark.parametrize("min_score", ["50", -1, 101, False])
+def test_a_minimum_score_that_is_not_a_whole_number_from_0_to_100_is_refused(client, min_score):
+    resp, seen = _ask(client, {**BODY, "min_score": min_score})
+    assert resp.status_code == 400
+    assert resp.get_json()["error"]["code"] == "INVALID_REQUEST"
+    assert "argv" not in seen

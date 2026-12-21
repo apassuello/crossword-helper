@@ -5,6 +5,7 @@ import re
 from flask import Blueprint, Response, jsonify
 
 from backend.api.errors import handle_error
+from backend.api.fill_check_routes import min_score_problem
 from backend.api.grid_file_routes import _json_body
 from backend.assistant.availability import missing_items
 from backend.assistant.commands import COMMANDS
@@ -66,6 +67,7 @@ def assistant_turn():
         data.get("command"),
         locked=data.get("locked", []),
         selected=data.get("selected"),
+        min_score=data.get("min_score"),
     )
     return Response(
         turn.stream(),
@@ -114,7 +116,7 @@ def _problem(data):
     names = data.get("wordlists", [])
     if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
         return "'wordlists' must be an array of list names"
-    return None
+    return min_score_problem(data)
 
 
 def _are_squares(value):

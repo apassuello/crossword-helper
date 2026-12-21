@@ -4,7 +4,7 @@
 import logging
 import subprocess
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from backend.core.cli_adapter import get_adapter
 from backend.core.wordlist_resolver import name_lists
@@ -137,11 +137,21 @@ class Tools:
     The tools of one turn: they read the grid, the theme set and the lists it was sent with.
 
     ``lists`` are those a theme search reads, each path with its name; ``fill_lists`` the paths among them
-    whose words a fill may use, which leaves out the phrase list added to every search.
+    whose words a fill may use, which leaves out the phrase list added to every search. ``min_score`` is the
+    turn's: the look at the grid counts the words of that score or more (``None``: every word).
     """
 
-    def __init__(self, size: int, theme: Dict[str, Any], lists: Dict[str, str], grid: List[Any], fill_lists: List[str]):
+    def __init__(
+        self,
+        size: int,
+        theme: Dict[str, Any],
+        lists: Dict[str, str],
+        grid: List[Any],
+        fill_lists: List[str],
+        min_score: Optional[int] = None,
+    ):
         self._size = size
+        self._min_score = min_score
         self._theme = theme
         self._lists = lists
         self._grid = grid
@@ -212,7 +222,9 @@ class Tools:
         document = {"size": self._size, "grid": self._grid, "theme": self._theme}
         add, remove = ([[square["row"] - 1, square["col"] - 1] for square in asked] for asked in (squares, opened))
         result = _asked(
-            lambda: get_adapter().grid_report(document, self._fill_lists, squares=add or None, remove=remove or None),
+            lambda: get_adapter().grid_report(
+                document, self._fill_lists, squares=add or None, remove=remove or None, min_score=self._min_score
+            ),
             "The look at the grid",
         )
         if result.get("success") is not True:

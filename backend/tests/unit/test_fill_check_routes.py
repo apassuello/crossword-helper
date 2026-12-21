@@ -219,3 +219,30 @@ def test_a_body_that_is_not_a_json_object_is_refused(client, data, content_type,
     resp = client.post(URL, data=data, content_type=content_type)
     assert resp.status_code == 400
     assert _error(resp)[0] == code
+
+
+@pytest.mark.parametrize("min_score", [0, 50, 100])
+def test_a_minimum_score_reaches_the_command(client, min_score):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "min_score": min_score})
+    assert resp.status_code == 200
+    assert seen["argv"][seen["argv"].index("--min-score") + 1] == str(min_score)
+
+
+def test_without_a_minimum_score_the_command_gets_none(client):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3})
+    assert resp.status_code == 200
+    assert "--min-score" not in seen["argv"]
+
+
+@pytest.mark.parametrize("min_score", ["50", -1, 101, True, 2.5, None])
+def test_a_minimum_score_that_is_not_a_whole_number_from_0_to_100_is_refused(client, min_score):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "min_score": min_score})
+    assert resp.status_code == 400
+    assert _error(resp)[0] == "INVALID_REQUEST"
+    assert "argv" not in seen

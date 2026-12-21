@@ -109,3 +109,29 @@ def test_a_refusal_of_the_command_is_a_failed_run_that_names_the_list_not_its_pa
     )
     assert run["failed"] is True
     assert run["summary"] == "mine is not UTF-8 text"
+
+
+def test_argv_contract_real_click_parser_accepts_a_minimum_score(words):
+    from cli.src.cli import cli
+
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["argv"] = list(args)
+        seen["result"] = CliRunner().invoke(cli, list(args))
+        return seen["result"].stdout, "", seen["result"].exit_code
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        found = CLIAdapter().grid_report({"size": 5, "grid": BLANK}, [words], min_score=75)
+
+    assert seen["argv"][seen["argv"].index("--min-score") + 1] == "75"
+    assert seen["result"].exit_code == 0, seen["result"].output
+    assert found["entries"][0]["fits"] == 2  # ARISE and EVERY; TRIES is at 70
+
+
+def test_the_tool_on_the_real_command_counts_the_words_of_the_turn_s_minimum(words):
+    look = {"squares": [], "open": []}
+    every = Tools(5, {"entries": []}, {words: "mine"}, BLANK, [words]).run("grid_report", look)
+    at_75 = Tools(5, {"entries": []}, {words: "mine"}, BLANK, [words], min_score=75).run("grid_report", look)
+    assert (every["failed"], at_75["failed"]) == (False, False)
+    assert (every["result"]["entries"][0]["fits"], at_75["result"]["entries"][0]["fits"]) == (3, 2)
