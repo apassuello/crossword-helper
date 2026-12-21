@@ -19,10 +19,11 @@ HOLD = object()
 _call_numbers = itertools.count(1)
 
 
-def reply(*pieces, tools=(), stop=None, pause=0):
+def reply(*pieces, tools=(), stop=None, pause=0, usage=None):
     """
     The steps of one reply: its text in ``pieces``, ``pause`` seconds before each, then one call for
     each ``(name, input)`` of ``tools``. ``stop`` is "tool_use" with tools and "end_turn" without.
+    ``usage`` is added to the usage the reply starts with (10 tokens in); 20 tokens go out.
     """
     blocks = [
         (
@@ -54,7 +55,7 @@ def reply(*pieces, tools=(), stop=None, pause=0):
                 "content": [],
                 "stop_reason": None,
                 "stop_sequence": None,
-                "usage": {"input_tokens": 10, "output_tokens": 1},
+                "usage": {"input_tokens": 10, "output_tokens": 1, **(usage or {})},
             },
         }
     ]

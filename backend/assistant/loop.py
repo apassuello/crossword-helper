@@ -16,6 +16,12 @@ from backend.assistant.tools import TOOLS, InputError, Tools
 logger = logging.getLogger(__name__)
 
 MODEL = "claude-opus-5-5"
+# Dollars per million tokens of MODEL (Anthropic's pricing page, read 2026-12-21). A cache write is priced for the
+# lifetime the requests ask for, five minutes.
+PRICE_INPUT = 4.0
+PRICE_OUTPUT = 20.0
+PRICE_CACHE_WRITE = 5.0
+PRICE_CACHE_READ = 0.20
 EFFORT = "medium"
 MAX_TOKENS = 16000
 MAX_TOOL_ROUNDS = 12
@@ -122,6 +128,7 @@ class Turn:
                 reply = self._ask(client)
                 if reply is None:
                     return _failed()
+                self._events.put(_usage(reply))
                 self._messages.append({"role": "assistant", "content": reply["content"]})
                 if reply["stop_reason"] == "end_turn":
                     return {"type": "done", "stop": "end", "conversation": self._messages}
@@ -187,6 +194,24 @@ class Turn:
                 }
             )
         return results
+
+
+def _usage(reply: Dict[str, Any]) -> Dict[str, Any]:
+    """What one finished request used, from the usage the API returned, and its cost in dollars (spec, section 4.4)."""
+    used = reply.get("usage") or {}
+    counts = {
+        "input": used.get("input_tokens") or 0,
+        "output": used.get("output_tokens") or 0,
+        "cache_write": used.get("cache_creation_input_tokens") or 0,
+        "cache_read": used.get("cache_read_input_tokens") or 0,
+    }
+    cost = (
+        counts["input"] * PRICE_INPUT
+        + counts["output"] * PRICE_OUTPUT
+        + counts["cache_write"] * PRICE_CACHE_WRITE
+        + counts["cache_read"] * PRICE_CACHE_READ
+    ) / 1_000_000
+    return {"type": "usage", **counts, "cost": cost}
 
 
 def _failed(message: str = "The assistant could not finish its answer.") -> Dict[str, Any]:

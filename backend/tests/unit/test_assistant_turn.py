@@ -34,6 +34,8 @@ STATE = GridState("The grid as it stands with this message (stand-in).", "black 
 # Every answer's stream opens with the line under the constructor's message.
 STATE_EVENT = {"type": "state", "summary": STATE.summary, "read": True}
 STATE_CHUNK = f"data: {json.dumps(STATE_EVENT)}\n\n".encode()
+# What a stand-in reply used, 10 tokens in and 20 out, at $4 and $20 a million.
+USAGE_EVENT = {"type": "usage", "input": 10, "output": 20, "cache_write": 0, "cache_read": 0, "cost": 0.00044}
 
 
 @pytest.fixture(autouse=True)
@@ -94,6 +96,7 @@ def test_the_reply_comes_in_pieces_and_ends_with_the_conversation(client, model)
         {"type": "text", "text": "Moon "},
         {"type": "text", "text": "River "},
         {"type": "text", "text": "does."},
+        USAGE_EVENT,
     ]
     done = events[-1]
     assert (done["type"], done["stop"]) == ("done", "end")
@@ -321,8 +324,10 @@ def test_a_tool_is_run_and_its_result_goes_to_the_view_and_to_the_model(client, 
     assert events[:-1] == [
         STATE_EVENT,
         {"type": "text", "text": "Let me check."},
+        USAGE_EVENT,
         {"type": "tool", "name": "theme_report", "summary": "Checked Moon Rocks", "result": result, "failed": False},
         {"type": "text", "text": "They pair."},
+        USAGE_EVENT,
     ]
     one, two = stand_in.requests
     assert two["messages"][:1] == one["messages"]
@@ -540,12 +545,12 @@ def test_a_stop_the_stream_has_no_word_for_is_an_error(client, model, stop):
 def test_a_declined_or_cut_reply_ends_the_turn_without_a_conversation(client, model, stop, said):
     model(lambda body: reply("Hi", stop=stop))
     events = _events(client.post(URL, json=BODY))
-    assert events == [STATE_EVENT, {"type": "text", "text": "Hi"}, {"type": "done", "stop": said}]
+    assert events == [STATE_EVENT, {"type": "text", "text": "Hi"}, USAGE_EVENT, {"type": "done", "stop": said}]
 
 
 def test_a_reply_cut_while_it_asks_for_a_tool_runs_nothing(client, model, tool_runs):
     stand_in = model(lambda body: reply(tools=[REPORT_CALL], stop="max_tokens"))
-    assert _events(client.post(URL, json=BODY)) == [STATE_EVENT, {"type": "done", "stop": "cut"}]
+    assert _events(client.post(URL, json=BODY)) == [STATE_EVENT, USAGE_EVENT, {"type": "done", "stop": "cut"}]
     assert tool_runs == []
     assert len(stand_in.requests) == 1
 
@@ -659,3 +664,31 @@ def test_the_key_goes_to_anthropic_whatever_the_environment_says(monkeypatch):
     with REAL_OPEN_CLIENT() as opened:
         assert opened.api_key == KEY
         assert opened.base_url.host == "api.anthropic.com"
+
+
+def test_each_finished_request_says_what_it_used_and_cost(client, model, tool_runs):
+    replies = [
+        reply("Let me check.", tools=[REPORT_CALL]),
+        reply("Done.", usage={"cache_creation_input_tokens": 3000, "cache_read_input_tokens": 50000}),
+    ]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    usages = [event for event in _events(client.post(URL, json=BODY)) if event["type"] == "usage"]
+
+    assert usages[0] == USAGE_EVENT
+    second = usages[1]
+    assert {key: second[key] for key in ("input", "output", "cache_write", "cache_read")} == {
+        "input": 10,
+        "output": 20,
+        "cache_write": 3000,
+        "cache_read": 50000,
+    }
+    # 10 x $4 + 20 x $20 + 3000 x $5 (a five-minute write) + 50000 x $0.20, a million tokens each.
+    assert second["cost"] == pytest.approx(0.02544)
+    assert len(usages) == 2
+
+
+def test_the_usage_comes_after_the_requests_text_and_before_its_tools_run(client, model, tool_runs):
+    replies = [reply("Let me check.", tools=[REPORT_CALL]), reply("They pair.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    kinds = [event["type"] for event in _events(client.post(URL, json=BODY))]
+    assert kinds == ["state", "text", "usage", "tool", "text", "usage", "done"]
