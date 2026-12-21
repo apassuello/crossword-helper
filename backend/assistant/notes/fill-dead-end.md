@@ -11,7 +11,7 @@ sources: [M1-S1, M1-S2, B-C03, C-2, C-9, C-43, C-45]
 3. Start with what every source shares: take back the constructor's own latest words first, newest first, around the dead entry, and keep the theme entries for last. In the app that is `Undo`.
 4. If that does not free it, or the trouble is weak words and no dead end, offer the ways below. No source gives one order for all of them, so claim none. Say whose each way is and where the authors differ; the constructor chooses.
 5. A way that changes black squares: try it with `grid_report` as `black-squares` has it, and quote `refuted` and `dead_entry` from that try. A way that changes theme entries: see `repair` for a length.
-6. Where a word must be chosen, send the constructor to the app's list: see the section on the app below. Name no word.
+6. Where a word must be chosen, send the constructor to the app's list: see the section on the app below. While the grid is a dead end the list shows no words, so take words back first. Name no word.
 
 ## What the sources share, and where they differ
 - Shared. Except for theme entries, do not grow attached to any entry: it may be replaced [M1-S1]. CrossFire's manual: the rest of the puzzle may be reworked several times while the theme entries stay relatively undisturbed [C-43].
@@ -33,9 +33,9 @@ sources: [M1-S1, M1-S2, B-C03, C-2, C-9, C-43, C-45]
 
 ## In the app
 - The line under the grid says "the words run out at 23 Across" and may add finished entries whose taking back would free it. It names the first entry the proof emptied, not necessarily the one at fault, and names no entry to take back when no single one is enough.
-- Select the entry and open Search: "Words for 23 Across" lists the words that fit, best first, with the score and what the crossings keep ("leaves N"). Click one to write it. When every word would block the grid, the list says so.
+- Select the entry and open Search: the list headed "Words for" and the entry's number and direction shows the words that fit, best first, with the score and what the crossings keep ("leaves N"). Click one to write it. While the grid is a dead end it shows no words: it says "Free" the dead entry "first", or that the grid can't be filled as it stands. Take words back with `Undo` until the line under the grid reads "No dead end found.", then use the list. When every word would block the grid, the list says so.
 - `Undo` takes back the last edit. `Save grid`, under another name, keeps a state to come back to before a try.
-- `Choose an area` in the Autofill panel fills a part of the grid up to three ways, at the `Min Score` of that panel, to `Accept` or `Discard`.
+- `Choose an area` in the Autofill panel fills a part of the grid several ways, at the `Min Score` of that panel, to `Accept` or `Discard`.
 
 ## What goes wrong
 - Giving one order as the answer, or Berry's early-or-late rule as a law.
