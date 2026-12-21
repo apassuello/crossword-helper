@@ -1,0 +1,15 @@
+// The review list (fill design, package 4, section 6.3), styled as the ranked word list beside it.
+.xw-review-line { margin: 0 0 10px; color: var(--ink); font-family: var(--font-ui); font-size: 13px; }
+.xw-review h4 { margin: 12px 0 6px; font-family: var(--font-ui); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.xw-review-empty { margin: 0; font-family: var(--font-ui); font-size: 13px; }
+.xw-review-repeats,
+.xw-review-entries { list-style: none; margin: 0 0 10px; padding: 0; border-top: 1px solid var(--card-edge); }
+.xw-review-entries { max-height: 420px; overflow-y: auto; }
+.xw-review-repeats li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--card-edge); font-family: var(--font-ui); font-size: 13px; }
+.xw-review-repeats button { padding: 0; background: transparent; border: 0; color: var(--ink); font: inherit; text-decoration: underline; cursor: pointer; }
+.xw-review-entry { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 6px 16px 6px 8px; background: transparent; border: 0; border-bottom: 1px solid var(--card-edge); color: var(--ink); font-family: var(--font-ui); font-size: 13px; text-align: left; cursor: pointer; }
+.xw-review-entry:hover { background: var(--card); }
+.xw-review-entry .xw-review-place { min-width: 72px; }
+.xw-review-word { flex: 1; letter-spacing: .04em; }
+.xw-review-score { font-variant-numeric: tabular-nums; }
+.xw-review-theme { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }

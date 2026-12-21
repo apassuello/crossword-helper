@@ -52,6 +52,7 @@ import {
 import { TopBar } from './components/bench/TopBar';
 import SaveNamePrompt from './components/bench/SaveNamePrompt';
 import { ToolRail } from './components/bench/ToolRail';
+import ReviewList from './components/bench/ReviewList';
 import CrosswordGrid from './components/bench/CrosswordGrid';
 import RestoreBanner from './components/bench/RestoreBanner';
 import InlineConfirm from './components/bench/InlineConfirm';
@@ -1348,6 +1349,23 @@ function App() {
                 onKeep={keepClue}
                 onDelete={deleteClue}
                 onSelect={(row, col, direction) => setSelectedCell({ row, col, direction })}
+              />
+            </div>
+          )}
+
+          {currentTool === 'review' && (
+            <div className="xw-inspector">
+              {/* Fill design, package 4, section 6.3: a click selects the entry and gives the grid the keyboard. */}
+              <ReviewList
+                grid={grid}
+                gridSize={gridSize}
+                wordlists={validationWordlists(autofillWordlists)}
+                theme={themeSet}
+                editingPaused={editingPaused}
+                onSelectEntry={(row, col, direction) => {
+                  setSelectedCell({ row, col, direction });
+                  document.querySelector('.xw-grid-focus')?.focus();
+                }}
               />
             </div>
           )}
