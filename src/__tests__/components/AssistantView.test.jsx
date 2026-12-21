@@ -169,12 +169,20 @@ describe('AssistantView', () => {
         expect(screen.getByText('in your grid')).toBeInTheDocument();
       });
 
+      const UNFIT = 'These changes do not fit your grid: a letter or a theme lock is on a square to black, or on its mirror square.';
+
       it('is not offered once a letter is on a square to black, and says why', async () => {
         await show(move(), { grid: grid('.#A', '...', '.#.') });
         expect(changeButton()).toBeNull();
-        expect(
-          screen.getByText('These changes no longer fit your grid: a letter or a lock is on a square to black. Ask again.')
-        ).toBeInTheDocument();
+        expect(screen.getByText(UNFIT)).toBeInTheDocument();
+      });
+
+      it('is not offered when a theme lock on an empty square stands where it would black, which the try could not see', async () => {
+        const locked = grid('.#.', '...', '.#.');
+        locked[0][2].isThemeLocked = true;
+        await show(move(), { grid: locked });
+        expect(changeButton()).toBeNull();
+        expect(screen.getByText(UNFIT)).toBeInTheDocument();
       });
     });
 
@@ -188,28 +196,39 @@ describe('AssistantView', () => {
       const DEAD = { number: 3, direction: 'down', row: 1, col: 3, length: 3, pattern: '???' };
       const show = (look, props = {}) => showTurn(turnOf('Next?', [look, text('Try these.')]), { grid: BEFORE, ...props });
 
-      it('is said beside the button as the line under the grid would say it, for squares that are only added too', async () => {
+      it('is said beside the button, for squares that are only added too', async () => {
         await show(checked());
         expect(screen.getByText('With these changes: No dead end found.')).toBeInTheDocument();
         expect(addButton()).toBeEnabled();
       });
 
-      it('names the dead entry by the number it has in the tried grid', async () => {
+      it('says of a dead end what the check proves, and names the entry by the number it has in the tried grid', async () => {
         await show(checked({ refuted: true, dead_entry: DEAD }));
-        expect(screen.getByText("With these changes: This grid can't be filled as it stands: the words run out at 3 Down.")).toBeInTheDocument();
+        expect(
+          screen.getByText('With these changes: a dead end. Once every crossing is counted, no word of your lists is left for 3 Down.')
+        ).toBeInTheDocument();
       });
+
+      const NOT_SHOWN =
+        'What the check found in this try is not shown: the click would not give the grid that was tried, with the word lists it was tried with.';
 
       it('is not said once the click would no longer give the grid that was tried', async () => {
         await show(checked(), { grid: grid('..A', '...', '...') });
         expect(screen.queryByText(/With these changes/)).toBeNull();
-        expect(screen.getByText('Your grid has changed since this try: what the check found in it is not shown.')).toBeInTheDocument();
+        expect(screen.getByText(NOT_SHOWN)).toBeInTheDocument();
         expect(addButton()).toBeEnabled();
       });
 
-      it('is not said for a result that has none, as one of an older conversation', async () => {
-        await showTurn(turnOf('Next?', [tried(PAIR), text('Try these.')]), { grid: OPEN });
+      it('is not said once the ticked word lists are not those the try was checked with', async () => {
+        statusIs([]);
+        const turn = turnOf('Next?', [checked(), text('Try these.')], { wordlists: ['comprehensive'] });
+        const lists = (wordlists) => <AssistantView {...SET} grid={BEFORE} chat={chat({ turns: [turn], wordlists })} />;
+        const view = render(lists(['comprehensive']));
+        await input();
+        expect(screen.getByText('With these changes: No dead end found.')).toBeInTheDocument();
+        view.rerender(lists(['comprehensive', 'crossword_nexus']));
         expect(screen.queryByText(/With these changes/)).toBeNull();
-        expect(screen.queryByText(/has changed since this try/)).toBeNull();
+        expect(screen.getByText(NOT_SHOWN)).toBeInTheDocument();
       });
     });
 

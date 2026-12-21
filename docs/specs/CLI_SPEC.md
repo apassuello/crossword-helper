@@ -793,7 +793,7 @@ refused in both.
 
 With either option the answer has three more keys, whichever option was given: `removed`, the squares that were opened,
 and `added`, those that turned black, both in reading order; and `refused`, the squares that stayed as they were, each
-with `why`, those of `--remove` first.
+with `why`: the squares of a pair that both options name first, then the others of `--remove`, then the others of `--add`.
 
 | Outcome | Exit | Output |
 |---|---|---|

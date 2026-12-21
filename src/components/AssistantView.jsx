@@ -4,7 +4,7 @@ import { toCliStrings } from '../api/gridCodec';
 import { hasWhatItNeeds } from '../lib/assistantNeeds';
 import { writeTriedSquares } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
-import { NO_DEAD_END, deadEndAt, numberLabel } from './bench/FillCheckLine';
+import { NO_DEAD_END, numberLabel } from './bench/FillCheckLine';
 import './AssistantView.scss';
 
 // Section 4.2 of the theme-assistant spec: what stops the assistant, and what to do about it.
@@ -105,9 +105,11 @@ const countOf = (count) => `${count} square${count === 1 ? '' : 's'}`;
  * assistant ends on one when it proposes no square after all.
  *
  * What the check found in the try is the tool's own result, not the model's sentence about it. It is said
- * only while the click would give the very grid that was tried: the result's numbers and verdict are that grid's.
+ * only while the click would give the very grid that was tried, with the word lists the turn was sent with:
+ * the result's numbers and verdict are that grid's and those lists'. A dead end is said as what the check
+ * proves: the entry named is the first one its proof empties, and words may still match that entry's own letters.
  */
-function TriedSquares({ turn, grid, onChange, addDisabled }) {
+function TriedSquares({ turn, grid, lists, onChange, addDisabled }) {
   const looks = turn.parts.filter((part) => part.name === 'grid_report' && !part.failed);
   const result = looks[looks.length - 1]?.result ?? {};
   const opened = result.removed ?? [];
@@ -137,9 +139,12 @@ function TriedSquares({ turn, grid, onChange, addDisabled }) {
   const after = grid ? writeTriedSquares(grid, fromZero(opened), fromZero(blacked)) : grid;
   // Half a move is not written (`writeTriedSquares`), so a move that no longer fits has no button.
   const fits = !moves || after !== grid;
-  const checked = typeof result.refuted === 'boolean';
-  const asTried = Boolean(after) && toCliStrings(after).every((row, at) => row.join('') === result.rows?.[at]);
+  const sameLists = JSON.stringify(turn.wordlists ?? []) === JSON.stringify(lists ?? []);
+  const asTried = sameLists && Boolean(after) && toCliStrings(after).every((row, at) => row.join('') === result.rows?.[at]);
   const dead = result.dead_entry;
+  const found = dead
+    ? `a dead end. Once every crossing is counted, no word of your lists is left for ${numberLabel(dead.number, dead.direction)}.`
+    : NO_DEAD_END;
   return (
     <div className="assistant-squares">
       {places}
@@ -155,18 +160,20 @@ function TriedSquares({ turn, grid, onChange, addDisabled }) {
               )}
             </span>
           )}
-          {checked && asTried && (
-            <p className="assistant-squares-check" data-dead={result.refuted}>
-              {`With these changes: ${dead ? deadEndAt(numberLabel(dead.number, dead.direction)) : NO_DEAD_END}`}
+          {asTried ? (
+            <p className="assistant-squares-check" data-dead={Boolean(dead)}>
+              {`With these changes: ${found}`}
             </p>
-          )}
-          {checked && !asTried && (
-            <p className="assistant-note">Your grid has changed since this try: what the check found in it is not shown.</p>
+          ) : (
+            <p className="assistant-note">
+              What the check found in this try is not shown: the click would not give the grid that was tried, with the
+              word lists it was tried with.
+            </p>
           )}
         </>
       ) : (
         <p className="assistant-note">
-          These changes no longer fit your grid: a letter or a lock is on a square to black. Ask again.
+          These changes do not fit your grid: a letter or a theme lock is on a square to black, or on its mirror square.
         </p>
       )}
     </div>
@@ -179,7 +186,7 @@ function TriedSquares({ turn, grid, onChange, addDisabled }) {
  * pairs, counted from 0: the squares to open, then those to blacken. `grid` is the document's.
  */
 export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSquares, addDisabled }) {
-  const { turns, running, draft, setDraft, send, sendCommand, stop, startOver } = chat;
+  const { turns, running, draft, setDraft, send, sendCommand, stop, startOver, wordlists } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
   const inputRef = useRef(null);
@@ -289,7 +296,7 @@ export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSqu
               </p>
             )}
             {!turn.failure && !(running && index === turns.length - 1) && (
-              <TriedSquares turn={turn} grid={grid} onChange={onChangeSquares} addDisabled={addDisabled} />
+              <TriedSquares turn={turn} grid={grid} lists={wordlists} onChange={onChangeSquares} addDisabled={addDisabled} />
             )}
             {turn.failure && (
               <p className="assistant-failure" role="alert">

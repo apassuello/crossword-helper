@@ -6,10 +6,9 @@
 
 const DIRECTION = { across: 'Across', down: 'Down' };
 
-// The line's two sentences, also said of a try of the assistant (AssistantView), which has its own numbers.
+// Shared with what the assistant's view says of a try (AssistantView), which has its own numbers.
 export const NO_DEAD_END = 'No dead end found.';
 export const numberLabel = (number, direction) => `${number} ${DIRECTION[direction]}`;
-export const deadEndAt = (label) => `This grid can't be filled as it stands: the words run out at ${label}.`;
 
 /**
  * "23 Across": the number on the entry's first cell and its direction. A cell without a
@@ -31,7 +30,7 @@ export function fillCheckMessage({ status, entry, takeBack = [] }, grid) {
   if (status === 'clear') return NO_DEAD_END;
   if (status === 'unchecked') return 'Not checked.';
   if (status !== 'dead' || !entry) return '';
-  const dead = deadEndAt(entryLabel(entry, grid));
+  const dead = `This grid can't be filled as it stands: the words run out at ${entryLabel(entry, grid)}.`;
   if (takeBack.length === 0) return dead;
   return `${dead} Taking back ${oneOf(takeBack.map((word) => entryLabel(word, grid)))} would free it.`;
 }
