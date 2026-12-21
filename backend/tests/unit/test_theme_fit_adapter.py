@@ -65,7 +65,7 @@ def test_the_file_is_gone_after_the_call(adapter):
     assert not Path(seen["argv"][2]).exists()
 
 
-def test_the_command_gets_its_one_budget_for_both_rounds_and_time_to_read_the_lists(adapter):
+def test_the_command_gets_at_least_its_budget_and_time_to_read_the_lists(adapter):
     from cli.src.core.theme_fit import BUDGET_SECONDS
 
     _, seen = _call(adapter)
