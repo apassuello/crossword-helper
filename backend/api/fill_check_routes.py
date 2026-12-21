@@ -282,8 +282,7 @@ def review():
         if refusal:
             return refusal
 
-        document = {key: data[key] for key in ("size", "grid", "theme") if key in data}
-        return _reply(cli_adapter.review(document, paths), names, paths)
+        return _reply(cli_adapter.review(_document(data, ("size", "grid", "theme")), paths), names, paths)
 
     except FillCheckOutputError:
         return handle_error("INTERNAL_ERROR", "Review returned unreadable output", 500)
