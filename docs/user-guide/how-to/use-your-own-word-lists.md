@@ -51,8 +51,9 @@ for this page.*
 
 ### 3. Use it
 
-Your list is ticked as soon as it is stored. The app has one set of ticks, which you can change in two places: in
-**Search**, and in **Autofill** under Word Lists, where yours is under **Custom**. Both always show the same.
+Your list is ticked as soon as it is stored. The app has one set of ticks, which you can change in three places: in
+**Lists**, beside each list's name; in **Search**; and in **Autofill** under Word Lists, where yours is under
+**Custom**. All three always show the same.
 
 - **To use only your list:** untick `Comprehensive Dictionary`.
 - **To make a fill prefer it:** in Autofill, a ticked custom list shows a `Priority theme list` choice; select it

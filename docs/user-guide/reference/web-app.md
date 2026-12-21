@@ -119,7 +119,7 @@ The second part, `Pattern Search`, searches by a pattern you type:
 | `Adaptive mode` | off | Adds a `Max adaptations` slider (1 to 5, default 3) |
 | `Partial fill` | off | |
 | `Cleanup invalid words` | off | |
-| Word Lists | `Comprehensive Dictionary` ticked on a first visit; after that the ticks are remembered across a reload. The same ticks as in Search | **Built-in** lists, and **Custom** lists, each of which can be made the `Priority theme list` when ticked |
+| Word Lists | `Comprehensive Dictionary` ticked on a first visit; after that the ticks are remembered across a reload. The same ticks as in Search and Lists | **Built-in** lists, and **Custom** lists, each of which can be made the `Priority theme list` when ticked |
 
 Buttons: `Start Autofill` (disabled with no list ticked or nothing to fill; shown only while no result is open, so
 click `Reset` after a result), `Pause` (during a run; greyed out for an adaptive-mode run and while a cancel is
@@ -224,6 +224,7 @@ twice more, so the message can take about three minutes.
 |---|---|
 | `Upload Wordlist` (`Cancel Upload`) | Opens the upload form: `Wordlist Name:`, `Select File:`, `Upload` (shows a `Preview`), then `Confirm` or `Cancel`. A confirmed list is ticked, and a line says so |
 | `Categories`, list names | Browse the shipped and custom lists |
+| Tick beside a list name | One set of ticks for the whole app, the same as in Search and Autofill. Ticking a list does not open it |
 | `Show Stats`, `Add Words`, delete | For a custom list: statistics; `Add Words` opens a box (`Enter words (one per line)`) that you submit with `Add Words to List`; delete asks with a browser dialog (`Delete wordlist "custom/<name>"? This cannot be undone.`). Shipped lists are read-only |
 
 ## Import tool
