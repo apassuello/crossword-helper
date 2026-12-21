@@ -59,9 +59,9 @@ class FillCheckOutputError(RuntimeError):
 # at least for one fill, and a minute to read the lists before the first.
 AREA_FILL_TIMEOUT = 6 * 30 + 60
 
-# ``theme fit`` tries every place within 8 seconds (``BUDGET_SECONDS``, ``cli/src/core/theme_fit.py``), twice over
-# with a minimum score, after reading or building the index of the lists.
-THEME_FIT_TIMEOUT = 2 * 8 + 44
+# ``theme fit`` tries the places within 8 seconds in all (``BUDGET_SECONDS``, ``cli/src/core/theme_fit.py``), the second
+# round at any score included, after reading or building the index of the lists.
+THEME_FIT_TIMEOUT = 60
 
 
 class CLIAdapter:
@@ -612,8 +612,8 @@ class CLIAdapter:
         """
         List the theme entries that are not on the grid, each with its places, via ``crossword theme fit``.
 
-        The exits are as in ``check_fill``, whose saved index this reads. The command tries every place
-        within its own time, twice over with a minimum score, so it gets ``THEME_FIT_TIMEOUT`` seconds.
+        The exits are as in ``check_fill``, whose saved index this reads. The command's trials stop at its
+        own budget, both rounds of a minimum score included; it gets ``THEME_FIT_TIMEOUT`` seconds.
 
         Args:
             document: The JSON object to read (``size``, ``grid`` and, when there is a set, ``theme``)

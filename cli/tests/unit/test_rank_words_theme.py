@@ -159,6 +159,14 @@ class TestTheCommand:
         result = self.run(tmp_path, {"size": 3, "grid": [list(row) for row in TOP], "theme": {"entries": [{"text": "Xyz"}]}})
         assert "theme_refused" not in json.loads(result.stdout)
 
+    def test_a_file_without_size_keeps_the_set(self, tmp_path):
+        # The grid reader takes the side from the rows, so the set is read against it too.
+        result = self.run(tmp_path, {"grid": [list(row) for row in TOP], "theme": {"entries": [{"text": "Xyz"}]}})
+        assert result.exit_code == 0, result.output
+        answer = json.loads(result.stdout)
+        assert "theme_refused" not in answer
+        assert [(word["word"], word.get("theme")) for word in answer["words"]] == [("XYZ", True), ("GHI", None)]
+
     def test_a_refused_grid_is_still_refused(self, tmp_path):
         theme = {"entries": [{"text": "Xyz", "centre": True}, {"text": "Ghi", "centre": True}]}
         result = self.run(tmp_path, {"size": 3, "grid": [["A", "B"], ["C"], []], "theme": theme})

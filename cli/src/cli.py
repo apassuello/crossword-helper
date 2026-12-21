@@ -2822,7 +2822,7 @@ def rank_words_command(
         theme_words, theme_refused = [], None
         if "theme" in document:
             try:
-                theme_words = [entry["normalized"] for entry in listed_theme_entries(document)]
+                theme_words = [entry["normalized"] for entry in listed_theme_entries(document, grid.size)]
             except FillCheckError as e:
                 theme_refused = str(e)
         index = _fill_check_index(wordlists, index_dir)

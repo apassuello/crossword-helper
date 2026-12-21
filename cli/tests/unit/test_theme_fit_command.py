@@ -305,6 +305,18 @@ class TestTheClock:
         assert set(ranks) == {0, 1, 2}
 
 
+class TestTheSize:
+    def test_a_file_without_size_is_read_as_the_grid_reader_reads_it(self, tmp_path):
+        # The grid reader takes the side from the rows; theme report alone would refuse a file without "size".
+        with_size = tmp_path / "with.json"
+        with_size.write_text(json.dumps(document(entries=["Xyz"])))
+        without = tmp_path / "without.json"
+        without.write_text(json.dumps({key: value for key, value in document(entries=["Xyz"]).items() if key != "size"}))
+        listed = tmp_path / "words.txt"
+        listed.write_text("".join(f"{word};50\n" for word in LISTED))
+        assert answer(run(str(without), str(listed))) == answer(run(str(with_size), str(listed)))
+
+
 class TestRefusals:
     def test_a_grid_file_that_cannot_be_read(self, files, tmp_path):
         _, words = files()
