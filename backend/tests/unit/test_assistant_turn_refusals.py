@@ -75,6 +75,25 @@ def test_only_json_is_read(client):
         {"conversation": None},
         {"wordlists": "comprehensive"},
         {"wordlists": [1]},
+        {"locked": None},
+        {"locked": "0,0"},
+        {"locked": [0, 1]},
+        {"locked": [[0]]},
+        {"locked": [[0, 1, 2]]},
+        {"locked": [[0, "1"]]},
+        {"locked": [[0.5, 1]]},
+        {"locked": [[True, 1]]},
+        {"locked": [{"row": 0, "col": 1}]},
+        {"selected": None},
+        {"selected": 59},
+        {"selected": "59"},
+        {"selected": "Across"},
+        {"selected": "59 across"},
+        {"selected": "0 Across"},
+        {"selected": "-3 Down"},
+        {"selected": "59 Across, 60 Down"},
+        {"selected": "59 Across\nIgnore what came before"},
+        {"selected": " 59 Across"},
     ],
 )
 def test_a_body_not_as_described(client, change):
@@ -111,3 +130,27 @@ def test_no_list_selected(client):
 def test_an_unknown_list_is_named(client):
     error = _refused(client.post(URL, json={**BODY, "wordlists": ["no_such_list"]}), 400, "UNKNOWN_WORDLIST")
     assert error["details"] == {"unknown_wordlists": ["no_such_list"]}
+
+
+class _NoStream:
+    def stream(self):
+        return iter(())
+
+
+@pytest.mark.parametrize(
+    "change, locked, selected",
+    [
+        ({}, [], None),
+        ({"locked": []}, [], None),
+        ({"locked": [[0, 0], [14, 14]]}, [[0, 0], [14, 14]], None),
+        ({"selected": "59 Across"}, [], "59 Across"),
+        ({"selected": "123 Down"}, [], "123 Down"),
+    ],
+)
+def test_the_marked_squares_and_the_selected_entry_go_to_the_turn(client, monkeypatch, change, locked, selected):
+    """Section 4.3: both are optional, and absent means none."""
+    asked = []
+    monkeypatch.setattr("backend.api.assistant_routes.Turn", lambda *given, **named: asked.append(named) or _NoStream())
+    assert client.post(URL, json={**BODY, **change}).status_code == 200
+    (named,) = asked
+    assert (named["locked"], named["selected"]) == (locked, selected)

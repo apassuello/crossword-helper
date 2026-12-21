@@ -1,5 +1,7 @@
 """Theme assistant API routes (theme-assistant spec, sections 4.2 to 4.4)."""
 
+import re
+
 from flask import Blueprint, Response, jsonify
 
 from backend.api.errors import handle_error
@@ -62,12 +64,18 @@ def assistant_turn():
         data["grid"],
         fill_lists,
         data.get("command"),
+        locked=data.get("locked", []),
+        selected=data.get("selected"),
     )
     return Response(
         turn.stream(),
         mimetype="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+# The label of an entry as the app shows it: its number and its direction (section 4.3).
+_ENTRY_LABEL = re.compile(r"[1-9][0-9]* (Across|Down)")
 
 
 def _problem(data):
@@ -97,9 +105,22 @@ def _problem(data):
         entries = data["theme"].get("entries")
         if not isinstance(entries, list) or all(isinstance(entry, dict) and entry.get("aside") is True for entry in entries):
             return f"{command['label']} needs a theme set that is not empty"
+    if "locked" in data and not _are_squares(data["locked"]):
+        return "'locked' must be an array of [row, col] pairs of whole numbers"
+    if "selected" in data and not (isinstance(data["selected"], str) and _ENTRY_LABEL.fullmatch(data["selected"])):
+        return "'selected' must be an entry's number and direction, such as '59 Across'"
     if not isinstance(data.get("conversation", []), list):
         return "'conversation' must be an array"
     names = data.get("wordlists", [])
     if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
         return "'wordlists' must be an array of list names"
     return None
+
+
+def _are_squares(value):
+    return isinstance(value, list) and all(
+        isinstance(pair, list)
+        and len(pair) == 2
+        and all(isinstance(number, int) and not isinstance(number, bool) for number in pair)
+        for pair in value
+    )

@@ -57,8 +57,12 @@ class Turn:
         grid: List[Any],
         fill_lists: List[str],
         command: Optional[str] = None,
+        locked: Optional[List[List[int]]] = None,
+        selected: Optional[str] = None,
     ):
         self._messages = [*conversation, user_message(message, size, theme, command)]
+        self._locked = locked or []
+        self._selected = selected
         self._tools = Tools(size, theme, lists, grid, fill_lists)
         self._events: "queue.Queue[Dict[str, Any]]" = queue.Queue()
         self._stopped = threading.Event()
