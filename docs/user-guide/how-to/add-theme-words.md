@@ -193,7 +193,7 @@ the word would complete a crossing entry as letters that no ticked list holds sa
 letters that are in none of the lists.` Such places stay in the list and can be placed. `No dead end found` is not a
 promise that the grid fills.
 
-Point at a place to see the word on the grid. `Place` writes it and marks it as a theme word, and one `Undo` takes it
+Point at a place, or reach its `Place` with the Tab key, to see the word on the grid. `Place` writes it and marks it as a theme word, and one `Undo` takes it
 back. Any change of the grid, of the set's entries or of the ticked word lists clears the list, placing a word among them: click
 `List where they fit` again for the next word. While the app works, the line reads `Looking for places…`.
 

@@ -17,6 +17,7 @@ const SHOWN_AT_FIRST = 5;
 const DEAD_END = "Dead end: the grid can't be filled with the word here.";
 
 const words = (n) => `${n} word${n === 1 ? '' : 's'}`;
+const samePlace = (a, b) => a.word === b.word && a.row === b.row && a.col === b.col && a.direction === b.direction;
 
 function figureOf(crossing, grid) {
   const label = entryLabel(crossing, grid);
@@ -139,7 +140,16 @@ export default function ThemeFitList({
       >
         <div className="theme-fit-place-head">
           <span className="theme-fit-where">{entryLabel(found, grid)}</span>
-          <button type="button" disabled={editingPaused || disabled} onClick={() => place(placement)}>
+          <button
+            type="button"
+            disabled={editingPaused || disabled}
+            onClick={() => place(placement)}
+            // Not onFocus: a clicked button keeps the focus after the pointer has left its place,
+            // and gets it again when the window does.
+            onKeyUp={(e) => e.key === 'Tab' && setPointed(placement)}
+            // The pointer may be on another place by now; `placement` is a new object each render.
+            onBlur={() => setPointed((p) => (p && samePlace(p, placement) ? null : p))}
+          >
             Place
           </button>
         </div>
@@ -212,7 +222,7 @@ export default function ThemeFitList({
           )}
           {list.entries.length > 0 && (
             <p className="help-text">
-              Point at a place to see the word on the grid. Place writes it and marks it as a theme word; one Undo takes
+              Point at a place, or reach its Place with the Tab key, to see the word on the grid. Place writes it and marks it as a theme word; one Undo takes
               it back. "No dead end found" is not a promise that the grid fills.
             </p>
           )}

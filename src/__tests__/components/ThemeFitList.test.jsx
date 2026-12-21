@@ -278,6 +278,15 @@ describe('pointing at a place and placing the word', () => {
     expect(onPreview).toHaveBeenLastCalledWith(null);
   });
 
+  it('a Place clicked with the mouse leaves nothing shown once the pointer is gone', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(api, 'themeApplyPlacement').mockResolvedValue({ grid: [['#']], added_black_squares: [] });
+    await shown();
+    await user.click(rowOf('6 Across').querySelector('button'));
+    await user.unhover(rowOf('6 Across'));
+    expect(onPreview).toHaveBeenLastCalledWith(null);
+  });
+
   it('Place writes the word through the apply route and hands App its grid', async () => {
     const applied = { grid: [['#']], added_black_squares: [] };
     vi.spyOn(api, 'themeApplyPlacement').mockResolvedValue(applied);
@@ -299,5 +308,34 @@ describe('pointing at a place and placing the word', () => {
   it('no word is placed while editing is paused', async () => {
     await shown(ANSWER, { editingPaused: true });
     expect(rowOf('6 Across').querySelector('button').disabled).toBe(true);
+  });
+});
+
+describe('reaching a place from the keyboard', () => {
+  const at = (row) => ({ word: 'CLOUD', row, col: 0, direction: 'across', added_black_squares: [] });
+  const placeButton = (label) => rowOf(label).querySelector('button');
+
+  it('shows the place whose Place has the focus, and none when the focus moves on', async () => {
+    const user = userEvent.setup();
+    await shown();
+    await user.tab();
+    expect(placeButton('6 Across')).toHaveFocus();
+    expect(onPreview).toHaveBeenLastCalledWith(at(1));
+    await user.tab();
+    expect(placeButton('7 Across')).toHaveFocus();
+    expect(onPreview).toHaveBeenLastCalledWith(at(2));
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    expect(placeButton('6 Across')).not.toHaveFocus();
+    expect(onPreview).toHaveBeenLastCalledWith(null);
+  });
+
+  it('leaves the place under the pointer showing when the focus leaves another one', async () => {
+    const user = userEvent.setup();
+    await shown();
+    await user.tab();
+    await user.hover(rowOf('8 Across'));
+    act(() => placeButton('6 Across').blur());
+    expect(onPreview).toHaveBeenLastCalledWith(at(3));
   });
 });
