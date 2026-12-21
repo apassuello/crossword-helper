@@ -648,7 +648,8 @@ nothing while a fill runs. It does not use `/api/grid/apply-black-squares`, whic
 "Make these changes" (Decision 50) opens and blacks in one step, and writes all of the try or none of it: half a move
 is another pattern than the one tried. When a square to black holds a letter or a lock, or its mirror square does, the
 view shows a line that says so in place of the button. The tool's grid carries no theme locks, so a try can black an
-empty square that is locked: that try has no button from the start. An opened square is empty; opening takes no letter
+empty square that is locked: a move that does so has no button from the start, while a try that only adds keeps
+`Add these squares`, which leaves the locked square out and says so. An opened square is empty; opening takes no letter
 away.
 
 The line "With these changes:" is the try's `refuted` and `dead_entry`, not the model's text: "No dead end found.", or
