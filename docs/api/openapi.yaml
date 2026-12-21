@@ -1363,6 +1363,233 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /theme/fit:
+    post:
+      tags:
+        - Theme Management
+      summary: List the theme entries not on the grid, each with the places it could go
+      description: |
+        Relays `crossword theme fit`. An entry of the set counts unless it is
+        set aside, repeated, under three letters or longer than the grid. It is
+        in `on_grid` when a whole entry of the grid reads it; the others are in
+        `entries`, each with its `places`: every open entry of the grid of the
+        word's length whose letters already there agree with it. No black
+        square is added or moved and nothing is cleared.
+
+        Each place is tried: the word is written in and the fill check's proof
+        is run on that grid. A place the proof refutes has `dead_end: true` and
+        is listed last. `dead_end: false` means no dead end was found, never
+        that the grid can be filled. `crossings` gives, for every crossing
+        entry that was open before the word, the words it would still have.
+        These figures follow every consequence of the word, so they can be
+        lower than `room` of `POST /grid/rank-words`, and they hold for a word
+        that no list has.
+
+        With `min_score`, `dead_end`, `count` and `room` are about the words of
+        that score or more, and `dead_end_any` and `count_any` about words of
+        any score. Without it the two repeat each other. If `wordlists` is
+        omitted, the default wordlist (`comprehensive`) alone is used.
+      operationId: themeFit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grid]
+              properties:
+                grid:
+                  type: array
+                  description: Rows of cells, `#` black, `.` empty, else a letter
+                  items:
+                    type: array
+                    items:
+                      type: string
+                size:
+                  type: integer
+                  description: The grid's side; any size the CLI's grid reader accepts
+                theme:
+                  type: object
+                  description: The theme set, as a grid file holds it; absent lists nothing
+                wordlists:
+                  type: array
+                  description: List names, as `GET /wordlists` gives them
+                  items:
+                    type: string
+                  default: [comprehensive]
+                min_score:
+                  type: integer
+                  minimum: 0
+                  description: Count and flag with the words of this score or more; absent counts every word
+      responses:
+        '200':
+          description: The grid and the set were read
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, refuted, refuted_any, dead_entry, on_grid, counts, entries, timed_out]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  refuted:
+                    type: boolean
+                    description: |
+                      True when the grid as it stands, before any word, is
+                      already a dead end with the words of `min_score` or more.
+                      Nearly every place is then flagged for that one reason.
+                  refuted_any:
+                    type: boolean
+                    description: The same with words of any score
+                  dead_entry:
+                    nullable: true
+                    description: The entry to free, as `check-fill` names it; null when `refuted` is false
+                    allOf:
+                      - $ref: '#/components/schemas/FillCheckEntry'
+                  on_grid:
+                    type: array
+                    description: The entries a whole entry of the grid reads, marked as theme or not
+                    items:
+                      type: object
+                      required: [index, text, normalized, length, row, col, direction]
+                      properties:
+                        index:
+                          type: integer
+                          description: The entry's place in the set, zero-based
+                        text:
+                          type: string
+                        normalized:
+                          type: string
+                        length:
+                          type: integer
+                        row:
+                          type: integer
+                        col:
+                          type: integer
+                        direction:
+                          type: string
+                          enum: [across, down]
+                  counts:
+                    type: object
+                    required: [words, of, squares]
+                    properties:
+                      words:
+                        type: integer
+                        description: How many entries are on the grid
+                      of:
+                        type: integer
+                        description: How many entries count
+                      squares:
+                        type: integer
+                        description: The squares the entries on the grid cover, a shared one once
+                  entries:
+                    type: array
+                    description: The entries not on the grid, in the set's order
+                    items:
+                      type: object
+                      required: [index, text, normalized, length, places]
+                      properties:
+                        index:
+                          type: integer
+                        text:
+                          type: string
+                        normalized:
+                          type: string
+                        length:
+                          type: integer
+                        places:
+                          type: array
+                          description: |
+                            Places with no dead end first, the most `room`
+                            first; then those not tried; the dead ends last
+                          items:
+                            type: object
+                            required: [row, col, direction, dead_end, dead_end_any, room, crossings]
+                            properties:
+                              row:
+                                type: integer
+                              col:
+                                type: integer
+                              direction:
+                                type: string
+                                enum: [across, down]
+                              dead_end:
+                                type: boolean
+                                nullable: true
+                                description: Null when the place was not tried for want of time
+                              dead_end_any:
+                                type: boolean
+                                nullable: true
+                                description: The same with words of any score
+                              room:
+                                type: integer
+                                nullable: true
+                                description: |
+                                  The lowest `count` of `crossings`; null at a
+                                  dead end, for a place not tried, and when no
+                                  crossing entry was open
+                              crossings:
+                                type: array
+                                description: |
+                                  Every crossing entry that was open before
+                                  the word; empty when neither proof gave figures
+                                items:
+                                  type: object
+                                  required: [row, col, direction, count, count_any, finished]
+                                  properties:
+                                    row:
+                                      type: integer
+                                    col:
+                                      type: integer
+                                    direction:
+                                      type: string
+                                      enum: [across, down]
+                                    count:
+                                      type: integer
+                                      nullable: true
+                                      description: |
+                                        The words the entry would still have.
+                                        For an entry the word finishes: 1 when
+                                        its letters are a word of the lists, 0
+                                        when they are not, which is not flagged
+                                    count_any:
+                                      type: integer
+                                      nullable: true
+                                      description: The same with words of any score
+                                    finished:
+                                      type: boolean
+                                      description: True when the word fills the entry's last open squares
+                  timed_out:
+                    type: boolean
+                    description: True when some place was not tried for want of time
+        '400':
+          description: |
+            Bad request. From the CLI, with its message: `INVALID_GRID`,
+            `INVALID_THEME` and `INVALID_WORDLIST`. From the backend, without
+            running the CLI: `NO_WORDLIST`, `UNKNOWN_WORDLIST` with
+            `details.unknown_wordlists`, and `INVALID_REQUEST` for a field of the
+            wrong kind; plus the content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Timeout. Code `TIMEOUT`, message `Theme fit timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Internal error. Code `INTERNAL_ERROR`. Message
+            `Theme fit returned unreadable output` when the CLI output is not
+            one JSON object, otherwise `Theme fit failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   # ============================================================================
   # Theme assistant
   # ============================================================================

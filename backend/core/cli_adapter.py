@@ -59,6 +59,10 @@ class FillCheckOutputError(RuntimeError):
 # at least for one fill, and a minute to read the lists before the first.
 AREA_FILL_TIMEOUT = 6 * 30 + 60
 
+# ``theme fit`` tries every place within 8 seconds (``BUDGET_SECONDS``, ``cli/src/core/theme_fit.py``), twice over
+# with a minimum score, after reading or building the index of the lists.
+THEME_FIT_TIMEOUT = 2 * 8 + 44
+
 
 class CLIAdapter:
     """
@@ -602,6 +606,31 @@ class CLIAdapter:
             options += ["--remove", json.dumps(remove)]
         return self._ask_about_grid("grid-report", document, wordlist_paths, options)
 
+    def theme_fit(
+        self, document: Dict[str, Any], wordlist_paths: Iterable[str], min_score: Optional[int] = None
+    ) -> Dict[str, Any]:
+        """
+        List the theme entries that are not on the grid, each with its places, via ``crossword theme fit``.
+
+        The exits are as in ``check_fill``, whose saved index this reads. The command tries every place
+        within its own time, twice over with a minimum score, so it gets ``THEME_FIT_TIMEOUT`` seconds.
+
+        Args:
+            document: The JSON object to read (``size``, ``grid`` and, when there is a set, ``theme``)
+            wordlist_paths: The list files whose words may fill the grid
+            min_score: Count and flag with the words of this score or more (``None``: the command's default)
+
+        Returns:
+            The CLI's parsed JSON, or ``{"success": False, "code", "error"}``. A refusal's message can hold
+            a list path.
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object.
+            subprocess.TimeoutExpired: If command times out
+        """
+        options = [] if min_score is None else ["--min-score", str(min_score)]
+        return self._ask_about_grid("theme fit", document, wordlist_paths, options, timeout=THEME_FIT_TIMEOUT)
+
     def rank_words(
         self,
         grid_data: Dict[str, Any],
@@ -697,7 +726,7 @@ class CLIAdapter:
 
     @staticmethod
     def _grid_argv(command: str, grid_path: str, wordlist_paths: Iterable[str], options: List[str]) -> List[str]:
-        args = [command, grid_path, "--json-output"]
+        args = [*command.split(), grid_path, "--json-output"]
         for path in wordlist_paths:
             args.extend(["-w", path])
         args.extend(options)

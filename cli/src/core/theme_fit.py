@@ -54,8 +54,9 @@ def fit(
     A place has ``dead_end``: ``True`` when the proof refutes the grid with the word written in, ``False``
     when it finds no dead end, which is no promise that the grid fills, and ``None`` when it was not tried.
     ``crossings`` has every crossing entry that was open before the word, with ``count``, the words it would
-    still have, and ``room`` is the lowest ``count``. An entry the word finishes counts 1 when its letters
-    are a word of the lists and 0 when they are not; the proof does not flag that, the 0 says it.
+    still have, and ``room`` is the lowest ``count``. An entry the word finishes has ``finished`` true and
+    counts 1 when its letters are a word of the lists and 0 when they are not; the proof does not flag
+    that, the 0 says it.
 
     With ``min_score`` above 0, ``dead_end``, ``count`` and ``room`` are about the words of that score or
     more, and each place is tried a second time with words of any score: ``dead_end_any`` and each
@@ -134,7 +135,7 @@ def fit(
         if min_score > 0:
             for place in entry["places"]:
                 place["any"] = tried(place, 0)
-        entry["places"] = [_place_json(model, place) for place in entry["places"]]
+        entry["places"] = [_place_json(model, fixed, place) for place in entry["places"]]
 
     return {
         "success": True,
@@ -161,9 +162,10 @@ def _rank(model: SlotModel, place: Dict[str, Any]) -> tuple:
     return (_ORDER[flag], -(_room(found) or 0), slot.row, slot.col, slot.direction != "across")
 
 
-def _place_json(model: SlotModel, place: Dict[str, Any]) -> Dict[str, Any]:
+def _place_json(model: SlotModel, fixed: tuple, place: Dict[str, Any]) -> Dict[str, Any]:
     at, any_score = place["at"], place["any"]
     slot = model.slots[place["slot"]]
+    written = set(slot.cells)
     counts = {} if at is None or at.dead_end else dict(at.crossings)
     counts_any = {} if any_score is None or any_score.dead_end else dict(any_score.crossings)
     crossings = []
@@ -176,6 +178,7 @@ def _place_json(model: SlotModel, place: Dict[str, Any]) -> Dict[str, Any]:
                 "direction": crossing.direction,
                 "count": counts.get(other),
                 "count_any": counts_any.get(other),
+                "finished": all(fixed[cell] or cell in written for cell in crossing.cells),
             }
         )
     return {
