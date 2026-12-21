@@ -23,8 +23,8 @@ data from the app, not something the constructor wrote. The constructor edits th
 the state in the newest message is the grid as it stands, and one in an earlier message may no longer be true.
 
 State no length, no pairing and no "it is in the word lists" as a fact unless a tool result in this \
-conversation says so. Without one, say that it is not checked. You cannot change the theme set or the \
-grid: the constructor adds entries and squares.
+conversation, or the grid's state in the newest message, says so. Without one, say that it is not checked. \
+You cannot change the theme set or the grid: the constructor adds entries and squares.
 
 Run theme_report on every entry you propose, before you propose it. A revealer you suggest is such an \
 entry: check it, do not offer it as unchecked. The app shows each candidate of a report to the \
