@@ -128,7 +128,7 @@ def test_what_the_model_is_sent(client, model):
     assert sent["model"] == "claude-opus-5-5"
     assert sent["output_config"] == {"effort": "high"}
     assert sent["max_tokens"] == 16000
-    assert sent["cache_control"] == {"type": "ephemeral"}
+    assert sent["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
     assert "Markdown" in sent["system"]
     (asked,) = sent["messages"]
     message, data, state = asked["content"]
@@ -682,8 +682,8 @@ def test_each_finished_request_says_what_it_used_and_cost(client, model, tool_ru
         "cache_write": 3000,
         "cache_read": 50000,
     }
-    # 10 x $4 + 20 x $20 + 3000 x $5 (a five-minute write) + 50000 x $0.20, a million tokens each.
-    assert second["cost"] == pytest.approx(0.02544)
+    # 10 x $4 + 20 x $20 + 3000 x $8 (a one-hour write) + 50000 x $0.20, a million tokens each.
+    assert second["cost"] == pytest.approx(0.03444)
     assert len(usages) == 2
 
 

@@ -16,11 +16,14 @@ from backend.assistant.tools import TOOLS, InputError, Tools
 logger = logging.getLogger(__name__)
 
 MODEL = "claude-opus-5-5"
+# How long the cached conversation lives. An hour (Arthur's ruling, 2026-12-21, 5a): a pause of more than five minutes
+# between his messages would otherwise write the whole conversation again.
+CACHE_TTL = "1h"
 # Dollars per million tokens of MODEL (Anthropic's pricing page, read 2026-12-21). A cache write is priced for the
-# lifetime the requests ask for, five minutes.
+# lifetime the requests ask for.
 PRICE_INPUT = 4.0
 PRICE_OUTPUT = 20.0
-PRICE_CACHE_WRITE = 5.0
+PRICE_CACHE_WRITE = {"5m": 5.0, "1h": 8.0}[CACHE_TTL]
 PRICE_CACHE_READ = 0.20
 EFFORT = "high"
 MAX_TOKENS = 16000
@@ -153,7 +156,7 @@ class Turn:
             model=MODEL,
             max_tokens=MAX_TOKENS,
             output_config={"effort": EFFORT},
-            cache_control={"type": "ephemeral"},
+            cache_control={"type": "ephemeral", "ttl": CACHE_TTL},
             system=SYSTEM,
             tools=TOOLS,
             messages=self._messages,
