@@ -61,7 +61,8 @@ read -rs ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY && python3 run.py
 
 Without them the rest of the app works as before. To look at the chat without a key or a bill, start the app with
 `python3 scripts/assistant_stand_in.py` in place of `run.py`: canned sentences answer in place of Claude. Ask it for
-"entries" or for a "note" to see a search, a check or a note.
+"entries" or for a "note" to see a search, a check or a note, or to "move" a square to see a black square of your
+grid opened and another put in, in a try.
 
 ## Using the app
 
