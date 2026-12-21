@@ -69,6 +69,7 @@ class TestItIsTheReportsOwnAnswer:
             "rows": FIX_A,
             "counts": {"words": 10, "black_squares": 4, "three_letter_words": 5},
             "usual_limits": None,
+            "limits": None,
             "over_limits": [],
             "symmetric": False,
             "connected": False,
@@ -119,6 +120,29 @@ class TestItIsTheReportsOwnAnswer:
         assert "entries" in full_of(tmp_path)
         assert "theme" not in full_of(tmp_path)
         assert {"entries", "pattern"}.isdisjoint(state_of(tmp_path))
+
+
+class TestTheUsualMaximums:
+    """``limits`` gives the maximums of ``usual_limits`` as numbers, under the keys of ``counts``: a reader compares
+    them without parsing the sentence."""
+
+    @pytest.mark.parametrize(
+        "size, limits",
+        [
+            (15, {"words": 78, "black_squares": 38, "three_letter_words": 20}),
+            (11, {"words": None, "black_squares": 20, "three_letter_words": None}),
+            (5, None),
+        ],
+        ids=["a size with all three", "a size with one", "a size with none"],
+    )
+    def test_the_maximums_of_the_size_as_numbers(self, tmp_path, size, limits):
+        found = state_of(tmp_path, rows=["." * size] * size, words=[("ABC", 50)])
+        assert found["limits"] == limits
+
+    def test_they_are_the_report_sentences_numbers(self, tmp_path):
+        found = state_of(tmp_path, rows=BLANK_15, words=[("ABC", 50)])
+        assert found["usual_limits"] == "Usual maximums for 15x15: 78 words, 38 black squares, 20 three-letter words"
+        assert found["limits"].keys() == found["counts"].keys()
 
 
 class TestTheTightestEntries:

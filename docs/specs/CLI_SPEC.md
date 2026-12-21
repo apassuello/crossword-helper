@@ -848,11 +848,12 @@ with `why`: the squares of a pair that both options name first, then the others 
 **`--state`.** Prints the compact state of the grid in place of the report: one object, small enough to send with every
 message of a conversation, and derived from the report, so the two cannot disagree. It has the keys of the report that
 say how the grid stands, with the same values (`success`, `size`, `rows`, `counts`, `usual_limits`, `over_limits`,
-`symmetric`, `connected`, `short`, `refuted`, `dead_entry`), not `entries`, and three of its own. With `--add` or `--remove` it
+`symmetric`, `connected`, `short`, `refuted`, `dead_entry`), not `entries`, and four of its own. With `--add` or `--remove` it
 is the state of the grid after the try, and the answer has `removed`, `added` and `refused` as above.
 
 | Key | Holds |
 |---|---|
+| `limits` | The maximums `usual_limits` names, as numbers, under the keys of `counts` (`words`, `black_squares`, `three_letter_words`); a limit the size does not have is `null`, and the whole key is `null` for a size with none. A reader compares a count with its maximum without reading the sentence |
 | `tightest` | A list of the open entries with the fewest words left, three at most, fewest first and in reading order among equals: `number`, `direction`, `row`, `col`, `length` and `left`. Empty when the grid is a dead end or has no open entry. In the report `tightest` is one object of `entries`; here it is this list |
 | `theme` | `on_grid`: a row for each finished entry whose letters are those of an entry of the theme set that is not set aside, with that entry's `text` as the set holds it, `number`, `direction`, `row`, `col`, `length` and `locked`. `off_grid`: the other entries of the set, each `text` and `length` (its letters). `aside`: the entries set aside, whether or not their letters are on the grid, each `text` and `length`. An entry of the set whose letters an earlier entry that is not set aside has is left out. All three are empty when the file has no theme |
 | `off_list` | The finished entries that are in no list and are not a theme entry (a word set aside is not one): `number`, `direction`, `row`, `col`, `length` |
@@ -1374,7 +1375,8 @@ invocation) was not re-verified for this rewrite — see
 ## Changelog
 
 - **3.11.0** — `grid-report` takes `--state`: the compact state of the grid, with the three open entries that have the fewest
-  words left, where each theme word stands (and whether its squares are locked), and the finished entries of no list.
+  words left, where each theme word stands (and whether its squares are locked), the finished entries of no list, and
+  the usual maximums of the size as numbers.
 - **3.10.0** — Added `theme fit`: the theme set's entries that are not on the grid, each with the open entries it fits and,
   for each, the proof's verdict and what every crossing entry would keep. `rank-words` puts the set's words that fit
   first, marked `theme`, and ranks without a set `theme report` refuses, saying so. Neither writes anything.

@@ -2726,7 +2726,8 @@ def grid_report_command(
 
     --state prints the compact state of the grid, small enough to send with every message, in place of
     "entries". It keeps "size", "rows", "counts", "usual_limits", "over_limits", "symmetric", "connected",
-    "short", "refuted" and "dead_entry" as above. Its "tightest" is a list, not an entry: the three open
+    "short", "refuted" and "dead_entry" as above. "limits" is the maximums of "usual_limits" as numbers, under
+    the keys of "counts", null where the size has none. Its "tightest" is a list, not an entry: the three open
     entries with the fewest words left, fewest first, each with "number", "direction", "row", "col", "length"
     and "left"; it is empty when the grid is a dead end. "theme" has "on_grid", each finished entry whose letters are
     those of an entry of the theme set (not one set aside), with its "text" as the set holds it and "locked",
