@@ -27,6 +27,7 @@ STATE = {
     "rows": ROWS,
     "counts": {"words": 6, "black_squares": 3, "three_letter_words": 4},
     "usual_limits": "Usual maximums for 5x5: 8 words, 5 black squares, 6 three-letter words",
+    "limits": {"words": 8, "black_squares": 5, "three_letter_words": 6},
     "over_limits": [],
     "symmetric": False,
     "connected": True,
@@ -232,8 +233,18 @@ def test_the_page_line_counts_the_theme_words_on_the_grid_and_gives_the_counts_t
 
 
 def test_the_page_line_without_a_set_a_selection_or_maximums(adapter):
-    adapter.answer = {**STATE, "usual_limits": None, "theme": {"on_grid": [], "off_grid": [], "aside": []}}
+    adapter.answer = {**STATE, "usual_limits": None, "limits": None, "theme": {"on_grid": [], "off_grid": [], "aside": []}}
     assert _read().summary == "black squares 3 · words 6 · no dead end found"
+
+
+def test_the_page_line_takes_the_maximums_from_the_numbers_not_from_the_sentence(adapter):
+    adapter.answer = {**STATE, "usual_limits": "Some other wording of the maximums"}
+    assert "black squares 3 of 5 · words 6 of 8" in _read().summary
+
+
+def test_a_count_whose_size_has_no_maximum_has_no_of(adapter):
+    adapter.answer = {**STATE, "limits": {"words": None, "black_squares": 5, "three_letter_words": None}}
+    assert "black squares 3 of 5 · words 6 ·" in _read().summary
 
 
 def test_the_page_line_of_a_dead_end(adapter):
