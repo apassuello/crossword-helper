@@ -92,8 +92,8 @@ filled.
     place shows the word on the grid, and `Place` writes and marks it with no black square added. In the Search
     panel the set's words that fit the selected entry come first, marked `theme`. The `theme fit` and
     `rank-words` commands do the work.
-  - Open: the panel shows one figure per crossing entry, at any score, until the app has a minimum score to
-    send (the command already takes `--min-score`). A word is placed one click at a time; the area fill does not
+  - Open: the panel shows one figure per crossing entry, at any score, even with the box beside the line under
+    the grid ticked (the command already takes `--min-score`). A word is placed one click at a time; the area fill does not
     try the set's words first ([why](out-of-scope/area-fill-trying-the-theme-set-first.md)).
 - [ ] Forced blocks: the blocks that the ends of theme entries force, with their partners.
   - Delivered: applying a suggested placement writes the black squares at the entry's ends and their
@@ -130,7 +130,9 @@ filled.
   - Delivered: half a second after an edit, the first entry the proof leaves without a word turns amber, and
     a line under the grid names it and up to three placed words whose removal would free it. One dead entry
     is shown at a time: freeing it can reveal another. When the proof finds nothing the line reads "No dead
-    end found.", and after an error or five seconds "Not checked." The `check-fill` command does the work
+    end found.", and after an error or five seconds "Not checked." A box beside the line, off at first, makes it
+    count only the words of the Autofill tool's `Min Score` or more, and the line then names the score. The
+    `check-fill` command does the work
     ([plan](superpowers/plans/2026-12-17-milestone-2-core.md)). The earlier ruling that kept the proof out
     of the app is lifted for this check; see the design's "Not yet specified".
 - [x] Option counts drawn on the grid, and a jump to the most constrained slot.
@@ -138,7 +140,8 @@ filled.
     count in its first cell, a count of 1 in the accent colour. The rail's "Tightest" line names the open
     entry with the fewest words left, and a click selects it. The counts come in the `check-fill` command's
     answer, with the proof ([plan](superpowers/plans/2026-12-18-counts-area-fill-placement.md)). While the
-    grid has a dead end no count is shown. A count is not a promise that the entry can be filled.
+    grid has a dead end no count is shown. With the box beside the line under the grid ticked, the counts are of
+    the words of the Autofill tool's `Min Score` or more. A count is not a promise that the entry can be filled.
 - [x] Live counts against the venue profile.
   - Delivered: the rail beside the grid shows the words, the black squares and the three-letter words as
     the grid changes, each against the usual maximum for the grid's size where the size has one, and in the
@@ -160,9 +163,10 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
     out, it says that not every word was checked. The theme set's words that fit come first, marked `theme`,
     when the app finds no dead end with the word written in; a set it cannot read is left out, and a line says so.
     The `rank-words` command does the work ([plan](superpowers/plans/2026-12-17-milestone-3-core.md)).
+    With the box beside the line under the grid ticked, the list and its `leaves N` count only the words of the
+    Autofill tool's `Min Score` or more, and the theme set's words come first whatever their own score.
   - Open: the letters every candidate shares; what a choice would force elsewhere; at 21x21 the search for
-    the words that would block can run out of time, and the list then holds words nobody checked. Words of any
-    score count as a fit, here and in the live signal, so an entry with only junk words left raises nothing.
+    the words that would block can run out of time, and the list then holds words nobody checked.
 - [ ] Autofill in small leaps: one region on request, several alternatives, accept or reject
       ([ADR-0004](adr/0004-autofill-is-a-helper-inside-stages.md)).
   - Delivered: in the Autofill tool, `Choose an area` and a drag mark a rectangle, and up to three fills of it
