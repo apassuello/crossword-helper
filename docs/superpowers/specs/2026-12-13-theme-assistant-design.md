@@ -619,11 +619,11 @@ Top to bottom, the Assistant view shows:
    "Working on the answer. It will arrive in one piece." after a tool row; a tool row per `tool`
    event, one line (`summary`) that opens to the result; candidate rows as section 4.6 describes them, each
    with the text, the length, the status and what it pairs with. Under an answer that ended well, the squares of its
-   last `grid_report`, if it put any in, by row and column, with `Add these squares` (Decision 49), or "in your grid"
-   once all are black. When that try opened squares, those are listed apart from the ones it blacked, the button reads
-   `Make these changes` with the count of each beside it, and "in your grid" also needs the opened squares open
-   (Decision 50). Beside either button, "With these changes:" and what the check found in the try, in the words of the
-   line under the grid; the entry it names has the number of the tried grid.
+   last `grid_report`, if it blacked or opened any, by row and column, with `Add these squares` (Decision 49), or "in
+   your grid" once all are black. When that try opened squares, those are listed apart from the ones it blacked, the
+   button reads `Make these changes` with the count of each beside it, and "in your grid" also needs the opened squares
+   open (Decision 50). Beside either button, "With these changes:" and what the check found in the try; the entry it
+   names has the number of the tried grid.
 3. **The command buttons**, from `commands`.
 4. **The input**, with Send. While a turn runs Send is replaced by Stop, which ends the request, and the
    command buttons are disabled. "New conversation" clears the view and starts one; while a turn runs it
@@ -646,13 +646,18 @@ mirror square does, is left out with its partner, and a message says how many we
 nothing while a fill runs. It does not use `/api/grid/apply-black-squares`, which removes letters and locks.
 
 "Make these changes" (Decision 50) opens and blacks in one step, and writes all of the try or none of it: half a move
-is another pattern than the one tried. When a square to black holds a letter or a lock by then, or its mirror square
-does, the view shows a line that says so in place of the button. An opened square is empty; opening takes no letter away.
+is another pattern than the one tried. When a square to black holds a letter or a lock, or its mirror square does, the
+view shows a line that says so in place of the button. The tool's grid carries no theme locks, so a try can black an
+empty square that is locked: that try has no button from the start. An opened square is empty; opening takes no letter
+away.
 
-The line "With these changes:" is the try's `refuted` and `dead_entry`, not the model's text. The view shows it only
-while writing the try onto the grid as it is would give the rows the tool returned: the verdict and the entry's number
-belong to that grid. Otherwise it says that the grid has changed since the try. A result without `refuted`, as in a
-conversation begun before this decision, has no such line.
+The line "With these changes:" is the try's `refuted` and `dead_entry`, not the model's text: "No dead end found.", or
+"a dead end. Once every crossing is counted, no word of your lists is left for" the entry. It says what the check
+proves: the entry is the first one the proof empties, and words may still match that entry's own letters, which the
+sentence of the line under the grid ("No word can fit ...") does not make plain. The view shows the line only while
+writing the try onto the grid as it is would give the rows the tool returned, and the lists ticked are those the turn
+was sent with: the verdict and the entry's number belong to that grid and those lists. Otherwise a line says that what
+the check found is not shown.
 
 **Width.** The panel's left edge can be dragged to widen it, for both views. The width stays between 450px
 and the smaller of 900px and 70% of the window. The chosen width is kept across reloads through

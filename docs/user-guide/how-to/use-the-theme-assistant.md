@@ -148,9 +148,10 @@ With your theme entries in the grid, press `Black squares`. The assistant looks 
 proposes the ones that help, with the reason. `Add these squares` adds them with their mirror squares, whatever the `Symmetry`
 switch says. One `Undo` takes them all out again. Then press `Black squares` again for the next few.
 
-Beside the button a line starts with `With these changes:` and says what the check found in that copy: `No dead end found.`
-or the entry that no word fits, the sentence the line under the grid will show after the click. It comes from the check, not
-from the assistant's words. Once you change the grid, the line says that it is no longer shown: ask again for a fresh one.
+Beside the button a line starts with `With these changes:` and says what the check found in that copy: `No dead end found.`,
+or `a dead end`, with the entry for which no word of your lists is left once every crossing is counted. That is the entry
+the line under the grid names after the click. It comes from the check, not from the assistant's words. Once you change the
+grid or tick other word lists, a line says that what the check found is not shown: ask again for a fresh try.
 
 ![Six black squares added to a grid with three theme entries, beside the answer that proposed them](../images/assistant-black-squares.png)
 
@@ -167,9 +168,9 @@ the squares `To open` and the squares `To black`, and the button reads `Make the
 and blacks beside it. One click makes the whole move, mirror squares included, and one `Undo` takes it back. An opened square
 is empty.
 
-A move goes in whole or not at all. If you have typed a letter on a square it would black, the button is replaced by a line
-that says so: ask again. A try does not open the black square at the end of a theme entry of your set, since the entry
-would no longer end there.
+A move goes in whole or not at all. If a letter or a theme lock is on a square it would black, or on that square's mirror
+square, a line says so in place of the button. A try does not open the black square at the end of a theme entry of your set,
+since the entry would no longer end there.
 
 ### Ask in your own words
 

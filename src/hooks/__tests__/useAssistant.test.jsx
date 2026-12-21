@@ -62,7 +62,7 @@ describe('useAssistant', () => {
     expect(result.current.draft).toBe('');
     expect(result.current.running).toBe(true);
     expect(result.current.turns).toEqual([
-      { message: 'What pairs?', setLength: 1, parts: [], failure: null, unavailable: false },
+      { message: 'What pairs?', setLength: 1, wordlists: ['comprehensive'], parts: [], failure: null, unavailable: false },
     ]);
   });
 
@@ -274,7 +274,7 @@ describe('useAssistant', () => {
       sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
       await sent[0].end();
       expect(result.current.turns).toEqual([
-        { message: 'Two', setLength: 1, parts: [], failure: null, unavailable: false },
+        { message: 'Two', setLength: 1, wordlists: ['comprehensive'], parts: [], failure: null, unavailable: false },
       ]);
       expect(result.current.draft).toBe('');
       expect(result.current.running).toBe(true);
@@ -316,7 +316,7 @@ describe('useAssistant', () => {
       });
       expect(result.current.draft).toBe('');
       expect(result.current.turns).toEqual([
-        { command: 'Expand', message: 'rivers', setLength: 1, parts: [], failure: null, unavailable: false },
+        { command: 'Expand', message: 'rivers', setLength: 1, wordlists: ['comprehensive'], parts: [], failure: null, unavailable: false },
       ]);
     });
 

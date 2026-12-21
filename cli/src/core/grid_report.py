@@ -126,9 +126,10 @@ def change_squares(grid: Grid, add: List[Cell], remove: List[Cell], theme: Set[s
     """
     One try in ``grid``: open the squares of ``remove``, then black out those of ``add``, so that a move is one try.
 
-    The answer has ``removed``, ``added`` and ``refused`` whichever list is empty, the refusals of the opening
-    first. A pair that both lists name, by either of its squares, is refused in both and left as it was: opened
-    and blacked again it would count as two changes and be none.
+    The answer has ``removed``, ``added`` and ``refused`` whichever list is empty. A pair that both lists name,
+    by either of its squares, is refused in both and left as it was: opened and blacked again it would count as
+    two changes and be none. ``refused`` has the squares of such pairs first, then the other refusals of the
+    opening, then those of the blacking.
 
     Raises ``FillCheckError("INVALID_SQUARE")`` for a square outside the grid; nothing is changed then.
     """
