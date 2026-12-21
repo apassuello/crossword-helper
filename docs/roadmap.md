@@ -91,10 +91,12 @@ filled.
       nothing fits.
   - Delivered, in the optional assistant: it looks at the grid, and the buttons `Place theme` and `Black squares` send
     the usual requests. A black square it proposes has first been tried on a copy of the grid, and one click adds the
-    tried squares with their mirror squares. The `grid-report` command does the work
-    ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md), Decisions 48 and 49).
+    tried squares with their mirror squares. It can also try opening black squares that are in the grid, so a move is
+    tried and made the same way, and the check's own verdict on the try is shown beside the button. The `grid-report`
+    command does the work ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md), Decisions 48 to 50).
   - Open: tried with the real model on invented 15x15 grids only, and no grid has been taken from this advice to a
-    full fill. Without the assistant the app gives no such help.
+    full fill. Opening and moving squares is tried with a stand-in for the model only. The app looks for no move by
+    itself. Without the assistant the app gives no such help.
 - [x] A live signal on every edit: a proof that no fill exists, naming the dead slots, and a plain "not
       decided" when it could not tell in time.
   - Delivered: half a second after an edit, the first entry the proof leaves without a word turns amber, and

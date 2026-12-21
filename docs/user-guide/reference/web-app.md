@@ -199,6 +199,8 @@ package of its own; without them it says what is missing.
 | `Black squares` | Has the assistant look at the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid |
 | `Add to set` | Beside an entry the assistant checked: adds it to your set |
 | `Add these squares` | Under an answer that tried black squares: adds them with their mirror squares, whatever the `Symmetry` switch says. One `Undo` removes them all. A pair with a letter or a theme lock in the way is left out, and a message says so |
+| `Make these changes` | Under an answer that tried opening black squares, with or without new ones: the squares `To open` become empty and those `To black` are added, mirror squares included, in one step that one `Undo` takes back. Beside it: how many squares it opens and blacks. All of it goes in or none: with a letter or a theme lock on a square to black, a line says so in place of the button |
+| `With these changes:` | The line beside either button: what the fill check found in the grid the assistant tried, `No dead end found.` or `No word can fit` an entry, in the words of the line under the grid. Shown only while the click would give that very grid; after a change to the grid a line says that it is not shown |
 | `Stop`, `New conversation` | End the answer being written; clear the chat and start again |
 | `Retry` | Shows in place of the chat when the app's backend cannot be reached: looks for it again |
 

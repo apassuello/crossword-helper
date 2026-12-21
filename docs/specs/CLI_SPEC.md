@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.8.0**
+**Version 3.9.0**
 
 ---
 
@@ -86,7 +86,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `import-grid` | Check a web-app grid file for import and print it normalized |
 | `analyze` | Show per-cell constraint / word-placement impact data |
 | `check-fill` | Check whether the grid, as it stands, can still be filled; name the entry that cannot |
-| `grid-report` | Describe the grid entry by entry, and what black squares tried in it would make of it |
+| `grid-report` | Describe the grid entry by entry, and what squares blacked or opened in it would make of it |
 | `rank-words` | List the words that fit one entry, best first; leave out those that would block the grid |
 | `fill-area` | Fill one area of the grid a few ways, to choose from; write nothing |
 | `build-cache` | Pre-build a binary wordlist cache (`.pkl`) |
@@ -759,7 +759,7 @@ python -m cli.src.cli check-fill puzzle.json -w words.txt --take-back
 
 **[SPEC]**
 ```bash
-crossword grid-report GRID_FILE -w/--wordlists PATH [...] [--add JSON] [--index-dir DIR] [--json-output]
+crossword grid-report GRID_FILE -w/--wordlists PATH [...] [--add JSON] [--remove JSON] [--index-dir DIR] [--json-output]
 ```
 
 Describes the grid as it stands and changes no grid and no list. It is what the web app's optional assistant looks at
@@ -782,13 +782,23 @@ possible once every crossing is taken into account, `null` when the grid is a de
 and `theme`, whether its letters are those of an entry of the theme set that is not set aside.
 
 **`--add`.** A JSON list of `[row, col]` pairs, from 0. Each square is blacked out with its mirror square (half a turn)
-before the report, in the report alone. `added` then lists the squares that turned black, in reading order, and `refused`
-the others with `why`. A pair goes in whole or not at all, and never over a letter.
+before the report, in the report alone. A pair goes in whole or not at all, and never over a letter.
+
+**`--remove`.** A list of the same form: black squares to open, each with its mirror square, in the report alone. They
+are opened before the squares of `--add` go in, so the two options together try a move. An opened square is empty. A pair
+is opened whole or not at all, and stays black when either square ends a finished entry whose letters are those of an
+entry of the theme set that is not set aside: open, it would make that entry longer. The theme set is all the command
+knows of theme words; a lock on a letter is not read. A pair that both options name, by either of its squares, is
+refused in both.
+
+With either option the answer has three more keys, whichever option was given: `removed`, the squares that were opened,
+and `added`, those that turned black, both in reading order; and `refused`, the squares that stayed as they were, each
+with `why`, those of `--remove` first.
 
 | Outcome | Exit | Output |
 |---|---|---|
-| The grid was read | `0` | `{"success": true, ...}`, plus `added` and `refused` with `--add` |
-| `--add` is not such a list, is empty, or names a square outside the grid | `1` | `{"success": false, "code": "INVALID_SQUARE", "error": "<message>"}` |
+| The grid was read | `0` | `{"success": true, ...}`, plus `removed`, `added` and `refused` with `--add` or `--remove` |
+| `--add` or `--remove` is not such a list, is empty, or names a square outside the grid | `1` | `{"success": false, "code": "INVALID_SQUARE", "error": "<message>"}` |
 | The theme set is one `theme report` refuses | `1` | The same, with the code `INVALID_THEME` |
 | The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill` |
 
@@ -1282,6 +1292,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.9.0** — `grid-report` takes `--remove`: black squares to open before those of `--add` go in, so that a move can be
+  tried. With either option the answer has `removed`, `added` and `refused`.
 - **3.8.0** — Added `grid-report`: every entry of a grid with its letters and the words that fit it, the counts against
   the usual maximums, and the same for the grid that black squares tried in it would make. It writes nothing.
 - **3.7.0** — Added `fill-area`: up to three fills of one area of the grid, each from another of the best-ranked words of the area's entry and kept only where a whole-grid fill followed with every letter held. It writes nothing.

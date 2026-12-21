@@ -148,12 +148,28 @@ With your theme entries in the grid, press `Black squares`. The assistant looks 
 proposes the ones that help, with the reason. `Add these squares` adds them with their mirror squares, whatever the `Symmetry`
 switch says. One `Undo` takes them all out again. Then press `Black squares` again for the next few.
 
+Beside the button a line starts with `With these changes:` and says what the check found in that copy: `No dead end found.`
+or the entry that no word fits, the sentence the line under the grid will show after the click. It comes from the check, not
+from the assistant's words. Once you change the grid, the line says that it is no longer shown: ask again for a fresh one.
+
 ![Six black squares added to a grid with three theme entries, beside the answer that proposed them](../images/assistant-black-squares.png)
 
 *A first step, after `Add these squares`. The line under the grid still says that no word fits 1 Down. That is normal this
 early: the long columns need more black squares.*
 
 If nothing fits any more, it says what to change first instead of adding squares.
+
+### Move or take out black squares
+
+The assistant can also try opening black squares that are in your grid, alone or together with new ones, which is a move.
+Ask for it in your own words, for example "try moving the black squares near 20 Down". Under the answer you then see
+the squares `To open` and the squares `To black`, and the button reads `Make these changes`, with how many squares it opens
+and blacks beside it. One click makes the whole move, mirror squares included, and one `Undo` takes it back. An opened square
+is empty.
+
+A move goes in whole or not at all. If you have typed a letter on a square it would black, the button is replaced by a line
+that says so: ask again. A try does not open the black square at the end of a theme entry of your set, since the entry
+would no longer end there.
 
 ### Ask in your own words
 
