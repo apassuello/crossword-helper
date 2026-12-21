@@ -3721,7 +3721,13 @@ def import_nyt(nyt_file: str, output: Optional[str], filled: bool, verify: bool,
     default=None,
     help="Folder for the saved index of the lists, the one check-fill uses.",
 )
-def review_command(grid_file: str, wordlists: tuple, index_dir: Optional[str]):
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def review_command(grid_file: str, wordlists: tuple, index_dir: Optional[str], json_output: bool):
     """
     Review the grid's finished entries, worst first, and the words it repeats. Changes no grid and no list.
 
