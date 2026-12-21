@@ -15,9 +15,16 @@ marked ``theme``, most room first. Their room is that proof's, which is right fo
 the room of the grid as it stands is not. A dead end is not put first, nor a word that would finish a
 crossing entry into letters no list holds (room 0): the theme list shows both and says why, and here they
 stay where the lists rank them, or out of the list when no list holds them.
+
+The set's trials have a time budget, as ``theme fit``'s have. A set word not tried in time stays where the lists
+rank it, and the answer says ``theme_timed_out``. The trials run on every request, so a budget spent at a
+different word on two requests gives them two orders, and a page boundary between them can repeat or skip a
+word. The budget is far above what a set needs for one entry, so that is the price of a grid that is far slower
+than the 15x15 it was sized on, not of a large set.
 """
 
-from typing import Any, Dict, List, Sequence
+import time
+from typing import Any, Callable, Dict, List, Sequence, Tuple
 
 from ..domain.fillability import check_fill
 from ..domain.letter_bitset import LetterBitsetIndex
@@ -29,6 +36,11 @@ from .fill_check import FillCheckError, entry_json
 from .grid import Grid
 
 PAGE = 40
+
+# ``theme fit``'s figure of about 45 ms a trial on a 15x15 with real lists (``BUDGET_SECONDS``,
+# ``theme_fit.py``) gives some 40 trials, against one per set word that fits the one entry. Each of a page's
+# two requests runs them, before ``drop_blocking``'s four seconds.
+THEME_BUDGET_SECONDS = 2.0
 
 
 def ranked(
@@ -42,6 +54,8 @@ def ranked(
     offset: int = 0,
     drop_blocking: bool = False,
     theme_words: Sequence[str] = (),
+    theme_budget_seconds: float = THEME_BUDGET_SECONDS,
+    clock: Callable[[], float] = time.monotonic,
 ) -> Dict[str, Any]:
     """
     The page of words for the entry running ``direction`` through cell (``row``, ``col``), counted from 0,
@@ -58,6 +72,9 @@ def ranked(
     ``theme_words`` are the set's entries in their normalized form. Those put first carry ``"theme": true``,
     and ``score`` is ``None`` for one no list holds. With none the answer is as it was.
 
+    ``clock`` is read once before the set's trials and once before each; when ``theme_budget_seconds`` have
+    passed the trials stop, the words not tried are not put first, and ``theme_timed_out`` is added, true.
+
     Raises ``FillCheckError("INVALID_ENTRY")`` when no entry runs that way through the cell.
     """
     model = SlotModel.from_grid(grid)
@@ -70,7 +87,11 @@ def ranked(
     fixed = fixed_from_grid(grid)
     check = check_fill(model, index, fixed, min_score=0)
     words = [] if check.refuted else rank_words(model, index, check.word_masks, slot_id)
-    themed = [] if check.refuted else _set_first(model, index, fixed, slot_id, words, theme_words)
+    themed, theme_timed_out = (
+        ([], False)
+        if check.refuted
+        else _set_first(model, index, fixed, slot_id, words, theme_words, theme_budget_seconds, clock)
+    )
     if themed:
         texts = {word.text for word in themed}
         words = themed + [word for word in words if word.text not in texts]
@@ -90,6 +111,8 @@ def ranked(
         page, end = words[offset : offset + limit], offset + limit
     answer["words"] = [_word_json(word, word in themed) for word in page]
     answer["next"] = end if end < len(words) else None
+    if theme_timed_out:
+        answer["theme_timed_out"] = True
     return answer
 
 
@@ -105,26 +128,35 @@ def _set_first(
     slot_id: int,
     words: List[RankedWord],
     theme_words: Sequence[str],
-) -> List[RankedWord]:
-    """The set's words that fit slot_id and that the proof finds no dead end for, most room first."""
+    budget_seconds: float,
+    clock: Callable[[], float],
+) -> Tuple[List[RankedWord], bool]:
+    """The set's words that fit slot_id and that the proof finds no dead end for, most room first, and whether
+    the budget ran out before every one was tried."""
     slot = model.slots[slot_id]
     letters = pattern(model, slot_id, fixed)
     if "?" not in letters:
-        return []
+        return [], False
     # A word a whole entry already reads is on the grid, as the theme list counts it.
     on_grid = {pattern(model, other.id, fixed) for other in model.slots}
     scores = {word.text: word.score for word in words}
     themed = []
+    start = clock()
     for form in dict.fromkeys(theme_words):
         if len(form) != slot.length or form in on_grid:
             continue
         if not all(have in ("?", want) for have, want in zip(letters, form)):
             continue
+        if clock() - start >= budget_seconds:
+            return _by_room(themed), True
         found = placement(model, index, fixed, slot_id, form)
         room = None if found.dead_end else min((count for _, count in found.crossings), default=None)
         # 0 after a proof that holds is a crossing entry the word finishes into letters no list holds.
         if found.dead_end or room == 0:
             continue
         themed.append(RankedWord(form, scores.get(form), room))
-    themed.sort(key=lambda word: (-(word.room or 0), word.text))
-    return themed
+    return _by_room(themed), False
+
+
+def _by_room(themed: List[RankedWord]) -> List[RankedWord]:
+    return sorted(themed, key=lambda word: (-(word.room or 0), word.text))

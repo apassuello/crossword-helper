@@ -2801,14 +2801,16 @@ def rank_words_command(
 
     The words of the document's theme set come first, marked "theme": true, when the word written in
     leaves no dead end and every crossing entry a word; "room" is then that trial's figure, and "score"
-    is null for a word no list holds.
+    is null for a word no list holds. Those not tried within about two seconds are not put first, and
+    "theme_timed_out": true is added. A set "theme report" refuses is left out, and "theme_refused" gives
+    its message.
 
     A grid that is already a dead end gets no words: "refuted" is true and "dead_entry" is the entry to
     free first. A finished entry gets none either.
 
     One JSON object is printed: {"success": true, "entry", "refuted", "dead_entry", "total", "words",
     "next"} with exit 0, or {"success": false, "code", "error"} with exit 1, the code being INVALID_GRID,
-    INVALID_ENTRY, INVALID_THEME, INVALID_WORDLIST or NO_WORDLIST.
+    INVALID_ENTRY, INVALID_WORDLIST or NO_WORDLIST.
 
     \b
     Example:
@@ -2817,7 +2819,12 @@ def rank_words_command(
     try:
         document = read_document(grid_file)
         grid = grid_of(document)
-        theme_words = [entry["normalized"] for entry in listed_theme_entries(document)] if "theme" in document else []
+        theme_words, theme_refused = [], None
+        if "theme" in document:
+            try:
+                theme_words = [entry["normalized"] for entry in listed_theme_entries(document)]
+            except FillCheckError as e:
+                theme_refused = str(e)
         index = _fill_check_index(wordlists, index_dir)
         answer = ranked(
             grid,
@@ -2834,6 +2841,8 @@ def rank_words_command(
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)
 
+    if theme_refused is not None:
+        answer["theme_refused"] = theme_refused
     click.echo(json.dumps(answer))
 
 
