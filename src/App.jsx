@@ -697,6 +697,14 @@ function App() {
     setGrid(write);
   }, [recordStep]);
 
+  // An edit that writes letters: the fill check is told, so that it can name the one that made a dead end.
+  const { noteLetters } = fillCheck;
+  const editLetters = useCallback((write) => {
+    const before = gridRef.current;
+    editGrid(write);
+    noteLetters(before, gridRef.current);
+  }, [editGrid, noteLetters]);
+
   // Decision 5 (clue-authoring spec 0.1.4, section 1), sections 3.3 and 4.4: a clue write records
   // `(gridRef.current, cluesRef.current)` as its "before", then advances `cluesRef`. Each re-checks
   // `editingPausedRef` at write time (D1). The pattern is the live grid's. `epoch` is the document
@@ -846,9 +854,9 @@ function App() {
     const grid = gridRef.current;
     if (!grid || grid[row][col].isBlack) return;
 
-    editGrid((prev) => writeLetter(prev, row, col, letter));
+    editLetters((prev) => writeLetter(prev, row, col, letter));
     // Letter edit — never renumbers/revalidates (plan Global Constraint 3).
-  }, [editGrid]);
+  }, [editLetters]);
 
   // Controlled-grid focus/direction handlers (CrosswordGrid, Task 5).
   // selectedCell {row,col,direction} maps to focus {row,col} + selectedDir=direction.
@@ -875,16 +883,16 @@ function App() {
     if (editingPausedRef.current) return;
     if (!selectedCell || !gridRef.current) return;
 
-    editGrid((prev) => writePatternWord(prev, selectedCell, word));
+    editLetters((prev) => writePatternWord(prev, selectedCell, word));
     // Letter fill — no renumber/validate (structural signature unchanged).
-  }, [selectedCell, editGrid]);
+  }, [selectedCell, editLetters]);
 
   // A word of the ranked list goes in from the first cell of the entry the list is for, wherever in
   // it the selection stands (milestone 3 core plan).
   const handleRankedSelect = useCallback((word, entry) => {
     if (editingPausedRef.current || !gridRef.current) return;
-    editGrid((prev) => writePatternWord(prev, entry, word));
-  }, [editGrid]);
+    editLetters((prev) => writePatternWord(prev, entry, word));
+  }, [editLetters]);
 
   // Accept is one edit. It changes the grid, which is what makes `useAreaFill` drop the fills and
   // end a search still running.
@@ -1031,6 +1039,8 @@ function App() {
     // One step for Apply This Placement; inside an Apply All batch the history folds the call
     // into the batch's single step, so the call is the same either way (§3.9).
     recordStep(gridRef.current, cluesRef.current);
+    const merged = writeAppliedTheme(gridRef.current, updatedGrid, sentGrid);
+    noteLetters(gridRef.current, merged);
     setGrid((prev) => writeAppliedTheme(prev, updatedGrid, sentGrid));
 
     const addedText = added > 0 ? ` (added ${added} black square${added === 1 ? '' : 's'})` : '';
@@ -1038,8 +1048,8 @@ function App() {
     // #111: the merged grid, as this call computes it from the live grid, so the panel judges the
     // short entries the reply reports against what App keeps (a square the user blacked out in
     // flight is no longer one to report).
-    return { applied: true, addedBlackSquares: added, grid: writeAppliedTheme(gridRef.current, updatedGrid, sentGrid) };
-  }, [pushToast, recordStep]);
+    return { applied: true, addedBlackSquares: added, grid: merged };
+  }, [pushToast, recordStep, noteLetters]);
 
   const handleGridImport = useCallback((importedData) => {
     // Clue-authoring spec section 3.5 (ruled 2026-11-01) and novice-readiness spec 0.2.10 section
@@ -1278,6 +1288,7 @@ function App() {
               onToggleThemeWord={toggleThemeWord}
               editingPaused={editingPaused}
               deadCells={fillCheck.deadCells}
+              redSquare={fillCheck.redSquare}
               entryCounts={fillCheck.counts}
               previewLetters={areaFill.preview}
               placementPreview={placementPreview}

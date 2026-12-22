@@ -363,12 +363,32 @@ describe('CrosswordGrid amber (deadCells) rendering', () => {
     expect(container.querySelectorAll('[data-dead-end="true"]')).toHaveLength(0);
   });
 
-  it('amber and red can sit on the same cell: they answer different questions', () => {
+  it('amber and the red of a blocked cell can sit on the same cell, the red on top', () => {
     const grid = createEmptyGrid(5);
     grid[1][1] = { ...grid[1][1], isBlocked: true };
     const { container } = render(<CrosswordGrid {...baseProps({ grid, deadCells: new Set(['1-1']) })} />);
-    expect(container.querySelectorAll('[data-blocked="true"]')).toHaveLength(1);
-    expect(container.querySelectorAll('[data-dead-end="true"]')).toHaveLength(1);
+    const [red] = container.querySelectorAll('[data-blocked="true"]');
+    const [amber] = container.querySelectorAll('[data-dead-end="true"]');
+    expect(amber.compareDocumentPosition(red) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+// The square whose letter made the dead end (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md, section 4).
+describe('CrosswordGrid red square (redSquare) rendering', () => {
+  it('draws the one square red, in place of the amber its entry has', () => {
+    const deadCells = new Set(['1-0', '1-1', '1-2']);
+    const { container } = render(<CrosswordGrid {...baseProps({ deadCells, redSquare: { row: 1, col: 1 } })} />);
+    const red = container.querySelectorAll('[data-went-dead="true"]');
+    expect(red).toHaveLength(1);
+    expect(red[0].getAttribute('fill')).toBe('var(--danger)');
+    expect(red[0].getAttribute('pointer-events')).toBe('none');
+    expect(red[0].parentElement.querySelector('[data-dead-end="true"]')).toBeNull();
+    expect(container.querySelectorAll('[data-dead-end="true"]')).toHaveLength(2);
+  });
+
+  it('draws none without the prop', () => {
+    const { container } = render(<CrosswordGrid {...baseProps()} />);
+    expect(container.querySelectorAll('[data-went-dead="true"]')).toHaveLength(0);
   });
 });
 

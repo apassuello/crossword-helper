@@ -63,6 +63,7 @@ Search tool, the Theme panel's `List where they fit` and the theme assistant go 
 |---|---|
 | An entry shaded amber | The lists cannot complete the grid as it stands, and this is the first entry the check ran out of words for. Words can still match its own letters; none of them can be part of a finished grid. One entry is shown at a time; freeing it can reveal another |
 | `This grid can't be filled as it stands: the words run out at 23 Across.` | The line under the grid names the amber entry |
+| One square in red | Added a moment after the amber, when letters you wrote made the dead end: the letter after which the grid could no longer be filled. In a word typed fast or written with one click, it is one letter of the word. It stays while the next letters are checked, and then moves or goes. No square is red when the dead end was there before the letters, after an undo, a redo, a change of black squares, an import, an autofill or an area fill, or when the search stopped after about two seconds. It is not kept across a reload |
 | `… Taking back 14 Down or 20 Across would free it.` | Added a moment later: up to three finished entries, the nearest first, each of which is enough on its own. Taking one back means clearing its letters, except those a crossing finished entry also uses. No entry is named when no single one is enough (for instance when the amber entry's own letters fit no word), or when the search stopped after about two seconds or failed |
 | `No dead end found.` | The check found nothing. This does not mean the grid can be filled |
 | `Count only words of 30 or more`, below the line | Off at first. Ticked, the check, the numbers on the grid, the Search tool's list, the Theme panel's `List where they fit` and the theme assistant (what is sent with each message, and its looks at the grid) count only the words of the Autofill tool's `Min Score` or more, and the line names it: `No dead end found, with words of 50 or more.`, `This grid can't be filled with words of 50 or more: …`. A word already in the grid counts whatever its score. The box and the figure are kept across a reload |
@@ -71,11 +72,12 @@ Search tool, the Theme panel's `List where they fit` and the theme assistant go 
 | `Not checked.` | The check failed or took more than five seconds. The first check with a large list is slower, because the list is prepared and saved for the next ones |
 | An empty line | A check is on its way |
 
-An edit removes the amber, the line and the numbers at once; they come back with the next answer. While an
+An edit removes the amber, the line and the numbers at once; they come back with the next answer. An edit that is not a
+letter removes the red square at once too. While an
 entry is amber no number is shown. A finished entry is never
-shaded, even when it is not in the lists (a name, a word of your own); a half-typed one can be. Amber can lie
-over the red of `Verify words` and of an autofill result: red is what that check or that run found, amber is
-the grid as it is now.
+shaded amber, even when it is not in the lists (a name, a word of your own); a half-typed one can be. `Verify words` and
+an autofill result have reds of their own, which can share a square with the amber: they are what that check or that run
+found, and the amber is the grid as it is now.
 
 ## Search tool
 

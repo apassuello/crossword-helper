@@ -97,14 +97,14 @@ describe('the live fill check in the App', () => {
     await waitFor(() => expect(amber(container)).toHaveLength(15), SLOW);
     expect(line(container).textContent).toBe("This grid can't be filled as it stands: the words run out at 1 Across.");
 
-    // One edit, two questions: the check, then the words to take back for the same grid.
+    // One edit, two questions: the check, then the words to take back and the square written, for the same grid.
     await waitFor(() => expect(checkSpy.mock.calls.length).toBe(before + 2), SLOW);
     const [asked, again] = checkSpy.mock.calls.slice(before).map((call) => call[0]);
     expect(asked.grid[0][0]).toBe('Q');
     expect(asked.size).toBe(15);
     expect(asked.wordlists).toEqual(['comprehensive']);
     expect('takeBack' in asked).toBe(false);
-    expect(again).toEqual({ ...asked, takeBack: true });
+    expect(again).toEqual({ ...asked, takeBack: true, written: [[0, 0, '']] });
     expect(line(container).textContent).toBe("This grid can't be filled as it stands: the words run out at 1 Across.");
   });
 

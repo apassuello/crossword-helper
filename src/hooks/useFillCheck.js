@@ -24,6 +24,13 @@
  * question keeps the first one's token, so its answer is dropped by the same rule. If it fails,
  * or never comes, the dead end stays as it is, with no word named.
  *
+ * That second question also carries the squares written since the grid last had no dead end, and its
+ * answer names the one whose letter made it: the red square
+ * (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md, section 4). The page tells each
+ * write of letters through `noteLetters`; every other edit breaks the chain by itself (lib/writtenSquares).
+ * Unlike the rest of an answer, the red square stays on screen while the next letters wait for theirs,
+ * which moves it or takes it off. An edit that is not a letter takes it off at once.
+ *
  * `status` is one of:
  *   'off'        not asked: switched off, an autofill is running, or there is no grid
  *   'waiting'    the grid changed and no answer for it is in yet
@@ -42,9 +49,10 @@
  * for the grid on screen.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
+import { NOTHING_WRITTEN, afterLetters, noDeadEndAt, writtenFor } from '../lib/writtenSquares';
 
 export const FILL_CHECK_WAIT_MS = 500;
 export const FILL_CHECK_LIMIT_MS = 5000;
@@ -57,13 +65,20 @@ const NO_COUNTS = [];
  * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], minScore?: number|null,
  *   anyScoreUpTo?: number|null, enabled?: boolean}} params
  * @returns {{status: string, entry: object|null, deadCells: Set<string>, takeBack: object[],
- *   counts: {row: number, col: number, direction: string, count: number}[], tightest: object|null}}
+ *   counts: {row: number, col: number, direction: string, count: number}[], tightest: object|null,
+ *   redSquare: {row: number, col: number}|null, noteLetters: (before: object[][], after: object[][]) => void}}
  *   `deadCells` holds "row-col" keys, the form CrosswordGrid uses; `takeBack` holds entries of
- *   the same form as `entry`; `tightest` is one item of `counts`.
+ *   the same form as `entry`; `tightest` is one item of `counts`. `noteLetters` takes the grid before
+ *   and after a write of letters, and is stable.
  */
 export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anyScoreUpTo = null, enabled = true }) {
   const [answer, setAnswer] = useState(null); // { sig, status, entry, takeBack? } | null
+  const [redSquare, setRedSquare] = useState(null);
   const tokenRef = useRef(0);
+  const chainRef = useRef(NOTHING_WRITTEN);
+  const noteLetters = useCallback((before, after) => {
+    chainRef.current = afterLetters(chainRef.current, toCliStrings(before), toCliStrings(after));
+  }, []);
 
   const question = useMemo(() => {
     if (!enabled || !grid) return null;
@@ -105,15 +120,24 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
           } else if (resp.refuted) {
             const dead = { sig, status: 'dead', entry: resp.entry || null };
             setAnswer(dead);
-            api.checkFill({ ...payload, takeBack: true }).then(
+            const written = writtenFor(chainRef.current, payload.grid);
+            const second = { ...payload, takeBack: true };
+            if (written?.length) second.written = written;
+            api.checkFill(second).then(
               (again) => {
                 if (token !== tokenRef.current) return;
+                setRedSquare(again?.went_dead_at || null);
                 if (again?.refuted !== true || !Array.isArray(again.take_back)) return;
                 setAnswer({ ...dead, takeBack: again.take_back });
               },
-              () => {} // the dead end stays as shown, with no word named
+              () => {
+                // The dead end stays as shown, with no word named and no square red.
+                if (token === tokenRef.current) setRedSquare(null);
+              }
             );
           } else {
+            chainRef.current = noDeadEndAt(payload.grid);
+            setRedSquare(null);
             setAnswer({
               sig,
               status: 'clear',
@@ -146,6 +170,10 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
 
   let status = 'off';
   if (sig !== null) status = current ? current.status : 'waiting';
+  const redStands =
+    redSquare !== null &&
+    (status === 'waiting' || status === 'dead') &&
+    writtenFor(chainRef.current, question.payload.grid) !== null;
   return {
     status,
     entry,
@@ -153,6 +181,8 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
     takeBack: (current && current.takeBack) || NO_WORDS,
     counts: (current && current.counts) || NO_COUNTS,
     tightest: (current && current.tightest) || null,
+    redSquare: redStands ? redSquare : null,
+    noteLetters,
   };
 }
 
