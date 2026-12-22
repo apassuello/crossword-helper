@@ -109,7 +109,7 @@ TOOLS = [
         'most three fills, each with the word and score of every entry it finishes, and "outcome", which says how the '
         "search ended and what that proves. No fill holds a word outside the lists, a word twice, or a dead end the fill "
         "check can see. It stops after ten seconds. The constructor's grid does not change: the app shows each fill of "
-        "your last search as a card, with a button that writes it.",
+        "your last search that found any as a card, with a button that writes it.",
         {
             "top_left": {**_SQUARE, "description": "The rectangle's top left square."},
             "bottom_right": {**_SQUARE, "description": "Its bottom right square. Both are part of it."},
@@ -331,23 +331,33 @@ def _outcome(result: Dict[str, Any], counted: str, keep: List[str], without: Lis
     count = len(result["fills"])
     fills = f"{count or 'no'} fill{'' if count == 1 else 's'} found"
     if ended == "found":
-        return fills
+        return f"{fills}, the most one search gives. There may be others"
     if ended == "timed_out":
         proves = "There may be others" if count else "That proves nothing: there may be one"
         return f"{fills if count else 'no fill found'} before the time ran out. {proves}"
-    if count:
-        differ = result["differ_in"]
-        said = f"{fills}, and {f'none with another word at {_label(differ)}' if differ else 'no other'}"
-        left_out = f"{dropped} more {'was' if dropped == 1 else 'were'} left out"
-    else:
-        steered = [f"{what} {' and '.join(words)}" for what, words in (("keeping", keep), ("leaving out", without)) if words]
+    steered = [f"{what} {' and '.join(words)}" for what, words in (("keeping", keep), ("leaving out", without)) if words]
+    differ = result["differ_in"]
+    if not count:
         steps = [f"counting {counted}", *steered]
         said = f"no fill exists, {', '.join(steps[:-1]) + ' and ' + steps[-1] if len(steps) > 1 else steps[0]}"
-        left_out = f"{dropped} {'was' if dropped == 1 else 'were'} left out"
+    elif differ is None:
+        said = f"{fills}, and no other"
+    elif count == 1:
+        # The search looks for another word there and nowhere else, so it is no proof that the fill is the only one.
+        said = ", ".join([f"{fills}. {_label(differ)} can only be {_word_at(result['fills'][0], differ)}", *steered])
+    else:
+        said = ", ".join([f"{fills}, one for each word {_label(differ)} can be", *steered])
     said += ": every word was tried"
+    if count and differ:
+        said += f". Other fills can differ from {'it' if count == 1 else 'them'} elsewhere"
     if dropped:
-        said += f". {left_out}, because the fill check found a dead end after {'it' if dropped == 1 else 'each'}"
+        said += f". {dropped}{' more' if count else ''} {'was' if dropped == 1 else 'were'} left out, because the fill check "
+        said += f"found a dead end after {'it' if dropped == 1 else 'each'}"
     return said
+
+
+def _word_at(fill: Dict[str, Any], entry: Dict[str, Any]) -> str:
+    return next(word["word"] for word in fill["words"] if _label(word) == _label(entry))
 
 
 def _label(entry: Dict[str, Any]) -> str:

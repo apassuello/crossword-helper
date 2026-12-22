@@ -457,11 +457,12 @@ class TestSearchArea:
     @pytest.mark.parametrize(
         "answer, said",
         [
-            ({"ended": "found", "fills": [FILL] * 3}, "3 fills found"),
-            ({}, "1 fill found, and none with another word at 1 Across: every word was tried"),
+            ({"ended": "found", "fills": [FILL] * 3}, "3 fills found, the most one search gives. There may be others"),
+            ({}, "1 fill found. 1 Across can only be ABC: every word was tried. Other fills can differ from it elsewhere"),
             (
                 {"fills": [FILL] * 2, "dropped": 1},
-                "2 fills found, and none with another word at 1 Across: every word was tried. "
+                "2 fills found, one for each word 1 Across can be: every word was tried. "
+                "Other fills can differ from them elsewhere. "
                 "1 more was left out, because the fill check found a dead end after it",
             ),
             ({"differ_in": None}, "1 fill found, and no other: every word was tried"),
@@ -505,6 +506,8 @@ class TestSearchArea:
         ):
             run = self._run(adapter, {"fills": []}, **asked)
             assert run["result"]["outcome"] == f"{said}{more}: every word was tried"
+        run = self._run(adapter, keep=[kept])
+        assert run["result"]["outcome"].startswith("1 fill found. 1 Across can only be ABC, keeping SKEWERS: every word was")
 
     def test_the_minimum_is_named_where_it_decides(self, adapter):
         tools = Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50)

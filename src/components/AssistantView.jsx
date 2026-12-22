@@ -245,13 +245,13 @@ function isAsSent(turn, { grid, lists, minScore, anyScoreUpTo }) {
 }
 
 /**
- * The fills the last search of a turn found, a card each: every word it would finish, with its score, and one
+ * The fills of a turn's last search that found any, a card each: every word it would finish, with its score, and one
  * button that writes its letters. Pointing at a card, or reaching its button, hands its letters to `onPreview`,
  * which draws them on the grid. Both only while the grid, the lists and the minimum are those the fills were found
  * with: the check ran on that grid, and a letter typed since may cross them.
  */
 function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWrite, addDisabled }) {
-  const searches = turn.parts.filter((part) => part.name === 'search_area' && !part.failed);
+  const searches = turn.parts.filter((part) => part.name === 'search_area' && !part.failed && part.result.fills.length > 0);
   const fills = searches[searches.length - 1]?.result.fills ?? [];
   // A card taken away under the pointer is never left, so the preview ends with it.
   useEffect(() => () => onPreview?.(null), [onPreview]);
