@@ -337,7 +337,7 @@ function waysOf({ ways_out: ways }) {
       return { text: `A black square at row ${row}, column ${col}`, blacked: fromZero(squares), fill };
     }),
     ...ways.minimum.found.map(({ min_score: score, any_score_up_to: length, fill }) => ({
-      text: score ? `It fills at ${score}` : `It fills with any word in entries of up to ${length} letters`,
+      text: length ? `It fills with any word in entries of up to ${length} letters` : `It fills at ${score}`,
       fill,
     })),
     ...(ways.take_back_theme?.found ?? []).map(takenBack(true)),
@@ -348,7 +348,7 @@ function waysOf({ ways_out: ways }) {
  * The ways out of an area with no fill, a card each, for a turn's last search that found any. Pointing at a card draws
  * its fill, as it does on `FoundFills`, with the squares the way empties or blackens. A word to take back and a black
  * square have a button that makes that change and writes no letter. A lower minimum has none, the minimum being a
- * setting, nor has a theme word, which stays protected until it is unmarked: a square with a theme lock is not emptied.
+ * setting, nor has a theme word, which stays protected until it is unmarked: a square with a theme lock is not changed.
  */
 function WaysOut({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onTakeBack, onChangeSquares, addDisabled }) {
   const searches = turn.parts.filter((part) => part.name === 'search_area' && !part.failed).map((part) => waysOf(part.result));
@@ -358,7 +358,8 @@ function WaysOut({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onTakeB
   if (ways.length === 0) return null;
 
   const hide = () => onPreview?.(null);
-  const button = (label, name, act, locked = false) => (
+  const hasLock = (squares) => Boolean(grid) && holdsThemeLock(grid, squares);
+  const button = (label, name, act, locked) => (
     <button
       type="button"
       aria-label={name}
@@ -386,8 +387,8 @@ function WaysOut({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onTakeB
             <li key={at} aria-label={text} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
               <span className="assistant-fill-name">{text}</span>
               {isTheme && <span className="assistant-way-theme">theme word</span>}
-              {emptied && !isTheme && button('Take back', text, () => onTakeBack(emptied), Boolean(grid) && holdsThemeLock(grid, emptied))}
-              {blacked && button('Add', `Add a black square at row ${blacked[0][0] + 1}, column ${blacked[0][1] + 1}`, () => onChangeSquares([], blacked))}
+              {emptied && !isTheme && button('Take back', text, () => onTakeBack(emptied), hasLock(emptied))}
+              {blacked && button('Add', `Add a black square at row ${blacked[0][0] + 1}, column ${blacked[0][1] + 1}`, () => onChangeSquares([], blacked), hasLock(blacked))}
             </li>
           );
         })}
@@ -535,10 +536,14 @@ export default function AssistantView({
                 </React.Fragment>
               )
             )}
-            {running && index === turns.length - 1 && !turn.failure && turn.parts[turn.parts.length - 1]?.type !== 'text' && (
+            {running && index === turns.length - 1 && !turn.failure && (turn.searching || turn.parts[turn.parts.length - 1]?.type !== 'text') && (
               // After a look-up the reply comes whole, not as it is written, and more look-ups may come before it.
               <p className="assistant-note">
-                {turn.parts.length > 0 ? 'Working on the answer. It will arrive in one piece.' : 'Thinking…'}
+                {turn.searching
+                  ? 'Searching, up to a minute…'
+                  : turn.parts.length > 0
+                    ? 'Working on the answer. It will arrive in one piece.'
+                    : 'Thinking…'}
               </p>
             )}
             {!turn.failure && !(running && index === turns.length - 1) && (

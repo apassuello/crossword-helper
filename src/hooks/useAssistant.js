@@ -110,7 +110,8 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
         (event) => {
           if (turn.signal.aborted) return;
           if (event.type === 'text') changeLast(({ parts }) => ({ parts: withText(parts, event.text) }));
-          else if (event.type === 'tool') changeLast(({ parts }) => ({ parts: [...parts, event] }));
+          else if (event.type === 'searching') changeLast(() => ({ searching: true }));
+          else if (event.type === 'tool') changeLast(({ parts }) => ({ parts: [...parts, event], searching: false }));
           else if (event.type === 'state') changeLast(() => ({ state: { summary: event.summary, read: event.read } }));
           else if (event.type === 'usage') setCost((sum) => (sum ?? 0) + event.cost);
           else if (event.type === 'error') failure = notRemembered(event.message);
