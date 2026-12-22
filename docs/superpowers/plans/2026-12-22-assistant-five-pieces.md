@@ -66,6 +66,21 @@ For A to C: a subagent writes the tests from this page alone, seen to fail; the 
 7. `Ask` sends the message `The app names this next step: "Next: ...". What should I do? Follow the note <note>.` with that note, as a command does, and whatever the set or the grid holds. Row 1 has no `Ask`: the idea of a theme is his.
    `Ask` is off while an answer or a fill runs. Without a key the line shows and `Ask` does not.
 
+Settled before the page half's tests (Claude's defaults, 2026-12-22):
+
+8. `Assistant` stands between `Theme` and `Review` in the rail. Its panel lies over the tool column as the Theme panel does, with the heading `Assistant` and a `×`.
+   The rail marks the tool that is shown. Any other tool in the rail closes it; `×` shows what was there before. The buttons `Set` and `Assistant` at the top of the Theme panel go.
+9. Opened from the Theme panel, it covers that panel and does not close it: text typed there and a running `Apply All` go on, and `Theme` in the rail or the `×` shows it again.
+   While `Apply All` or a fill runs, the assistant's buttons that write are off, as today.
+10. `POST /api/assistant/next-step` takes `grid`, `size`, `wordlists`, `min_score` and `any_score_up_to` as `/api/grid/check-fill` does, and `theme`, the set, which may be absent. It answers
+    `{"step", "text", "note"}`: the CLI's `next`, and the name of the table's note, `null` for `theme`. It refuses and fails as `/api/grid/check-fill` does, and works when the assistant cannot run.
+11. A turn may carry `next`, `{"step", "text"}`, in place of `command`. The model is given the sentence of point 7, then the typed words if there are any, then the note unless the conversation already holds it.
+    400 `INVALID_REQUEST`: `next` beside `command`; `next` that is not an object with a `step` that has a note and a `text` that is not empty; a `message` that is there and not a text.
+12. `Ask` sends the typed words along and empties the box, as a command button does; a failure puts them back. In the conversation the line stands where a command's name does.
+13. The line is read when the panel opens, and again half a second after the last change of the letters, the black squares, the set, the ticked lists, the minimum score or the short entries.
+    Until the new line is in, the old one stays and `Ask` is off. Only the answer to the newest question counts. While a fill runs nothing is asked. With the panel closed nothing is asked either.
+14. The line shows above whatever the panel says, the reasons the assistant cannot run included; `Ask` shows only when it can run.
+
 **Touches:** `grid_report.py`, a new route with its `openapi.yaml` entry, `backend/assistant/commands.py`, `ToolRail.jsx`, `ThemeWordsPanel.jsx`, `App.jsx`, a new component.
 
 ## B. The wait, and black squares
