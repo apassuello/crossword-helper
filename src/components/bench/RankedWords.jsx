@@ -94,6 +94,7 @@ export default function RankedWords({
         <AreaWords
           key={areaWords.sig}
           found={areaWords}
+          themeSet={themeSet}
           paused={editingPaused}
           onPreview={onPreviewFill}
           onSelectWord={(word) => onSelectWord(word, entry)}
