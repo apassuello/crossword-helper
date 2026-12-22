@@ -229,6 +229,8 @@ function CrosswordGrid({
   entryCounts = null,
   previewLetters = null,
   placementPreview = null,
+  // The squares ("row-col") that face the theme word just placed; null for none.
+  partnerSquares = null,
   area = null,
   onAreaChosen = null,
 }) {
@@ -506,6 +508,17 @@ function CrosswordGrid({
                       height={CELL_PX - 1}
                       fill="var(--danger)"
                       fillOpacity="0.45"
+                      pointerEvents="none"
+                    />
+                  )}
+                  {partnerSquares?.has(key) && (
+                    <rect
+                      data-partner-slot="true"
+                      x={x + 1.5}
+                      y={y + 1.5}
+                      width={CELL_PX - 3}
+                      height={CELL_PX - 3}
+                      className="xw-partner-square"
                       pointerEvents="none"
                     />
                   )}

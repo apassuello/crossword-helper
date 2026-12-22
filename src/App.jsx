@@ -17,8 +17,10 @@ import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumb
 import { useFillCheck } from './hooks/useFillCheck';
 import { useSquareLetters } from './hooks/useSquareLetters';
 import { useAreaFill } from './hooks/useAreaFill';
+import { usePartnerSlot } from './hooks/usePartnerSlot';
 import { writeAreaLetters } from './lib/areaFill';
 import { placementPreviewOf } from './lib/placementPreview';
+import { conflictText } from './lib/conflictText';
 import { mintDocId } from './lib/docId';
 import storage from './lib/storage';
 import { toSavedGrid, normalizeSavedGrid } from './api/gridCodec';
@@ -29,6 +31,9 @@ import {
   opensMarkedThemeWordEnd,
   writeToggleThemeLock,
   themeWordAt,
+  letterRunAt,
+  endsMissMirror,
+  squaresSigOf,
   writeToggleThemeWord,
   writePatternWord,
   writeAppliedTheme,
@@ -61,6 +66,7 @@ import RankedWords from './components/bench/RankedWords';
 import GridHintLine from './components/bench/GridHintLine';
 import FillCheckLine from './components/bench/FillCheckLine';
 import ThemeWordButton from './components/bench/ThemeWordButton';
+import PartnerSlotLine from './components/bench/PartnerSlotLine';
 import GridPanel from './components/bench/GridPanel';
 import { flipRefusal, swapRefusal } from './components/bench/RepairMoves';
 import { IMPORT_MIN_SIZE, IMPORT_MAX_SIZE } from './lib/gridSizes';
@@ -333,6 +339,10 @@ function App() {
   } = useUndoHistory({ grid, gridSize, clues, setGrid, setClues, editingPausedRef });
   const batchOpenRef = useRef(batchOpen);
   batchOpenRef.current = batchOpen;
+
+  // The place that faces the theme word just put on the grid. Apply All has placed the pairs itself.
+  const partnerSlot = usePartnerSlot({ grid, gridSize, themeSet, docEpoch, enabled: !editingPaused && !batchOpen });
+  const { wordIn: themeWordIn } = partnerSlot;
   // Decision 6 (clue-authoring spec 0.1.4, section 1), section 5.6: the CLI's statuses, when current.
   const displayStatuses = useClueReconcile({
     grid,
@@ -827,35 +837,89 @@ function App() {
 
   // A marked word joins the theme set unless an entry with its grid form is there. The forms come from
   // the theme report, so the CLI's rule is the only one; with no report the word is added as it is.
-  const addMarkedWord = useCallback((word) => {
+  const addMarkedWord = useCallback((word, place) => {
     const theme = themeSetRef.current;
-    if (!theme || !(theme.entries || []).length) {
-      setThemeSet((prev) => withMarkedThemeWord(prev, word, []));
-      return;
-    }
     const epoch = docEpochRef.current;
     const land = (forms) => {
       if (epoch !== docEpochRef.current) return; // the document was replaced
       setThemeSet((prev) => withMarkedThemeWord(prev, word, forms));
+      const { row, col, direction } = place;
+      if (themeWordAt(gridRef.current, row, col, direction).status === 'marked') themeWordIn(place);
     };
+    if (!theme || !(theme.entries || []).length) {
+      land([]);
+      return;
+    }
     api.themeReport({ size: gridSizeRef.current, theme }).then(
       (answer) => land(answer && Array.isArray(answer.entries) ? answer.entries : []),
       () => land([])
     );
-  }, []);
+  }, [themeWordIn]);
+
+  const markWord = useCallback((row, col, dir) => {
+    const { word, cells } = themeWordAt(gridRef.current, row, col, dir);
+    editGrid((prev) => writeToggleThemeWord(prev, row, col, dir));
+    addMarkedWord(word, { row: cells[0][0], col: cells[0][1], direction: dir });
+  }, [editGrid, addMarkedWord]);
+
+  // Marks a word together with the black squares it needs, which `crossword theme place` works out. Nothing
+  // is written once the grid or the document has changed. `whole`: the entry has both its ends and
+  // asks only for their mirror squares, so a refusal does not keep it from being marked.
+  const markWithBlackSquares = useCallback(async (placement, { whole }) => {
+    const sentGrid = gridRef.current;
+    const asked = JSON.stringify([docEpochRef.current, squaresSigOf(sentGrid)]);
+    const stale = () =>
+      editingPausedRef.current ||
+      batchOpenRef.current ||
+      asked !== JSON.stringify([docEpochRef.current, squaresSigOf(gridRef.current)]);
+    try {
+      const data = await api.themeApplyPlacement({ grid: sentGrid, placement, mirrorEnds: whole });
+      if (stale()) return;
+      const added = countAppliedThemeCells(gridRef.current, data.grid, sentGrid, data.added_black_squares || []);
+      editGrid((prev) => writeAppliedTheme(prev, data.grid, sentGrid));
+      const addedText = added > 0 ? ` (added ${added} black square${added === 1 ? '' : 's'})` : '';
+      pushToast({ kind: 'info', message: `Marked ${placement.word} as a theme word${addedText}.` });
+      addMarkedWord(placement.word, placement);
+    } catch (error) {
+      if (stale()) return;
+      const reason = conflictText(error.details) || error.message || 'Failed to mark the word';
+      if (!whole) {
+        pushToast({ kind: 'error', message: reason });
+        return;
+      }
+      markWord(placement.row, placement.col, placement.direction);
+      pushToast({
+        kind: 'info',
+        message: `Marked ${placement.word} as a theme word. No black square added: ${reason}`,
+      });
+    }
+  }, [editGrid, addMarkedWord, markWord, pushToast]);
 
   // Cmd/Ctrl+L and the button under the grid. Off while Apply All runs, as the set's own controls are
   // (docs/out-of-scope/theme-set-edited-during-apply-all.md).
   const toggleThemeWord = useCallback((row, col, dir) => {
     if (editingPausedRef.current || batchOpenRef.current || !gridRef.current) return;
-    const { status, word } = themeWordAt(gridRef.current, row, col, dir);
+    const { status, word, cells } = themeWordAt(gridRef.current, row, col, dir);
     if (status === 'none') return;
-    if (status === 'short') {
+    const run = status === 'unfinished' ? letterRunAt(gridRef.current, row, col, dir) : null;
+    if (status === 'short' || (run && run.cells.length < 3)) {
       pushToast({ kind: 'info', message: 'A theme word needs three letters or more.' });
       return;
     }
-    if (status === 'unfinished') {
+    if (run && !run.marked) {
+      markWithBlackSquares(run.placement, { whole: false });
+      return;
+    }
+    if (status === 'unfinished' && !run) {
       pushToast({ kind: 'info', message: 'Finish the word first, then mark it as a theme word.' });
+      return;
+    }
+    if (status === 'open') {
+      if (symmetryEnabled && endsMissMirror(gridRef.current, cells, dir)) {
+        markWithBlackSquares({ word, row: cells[0][0], col: cells[0][1], direction: dir }, { whole: true });
+      } else {
+        markWord(row, col, dir);
+      }
       return;
     }
     if (writeToggleThemeWord(gridRef.current, row, col, dir) === gridRef.current) {
@@ -866,8 +930,7 @@ function App() {
       return;
     }
     editGrid((prev) => writeToggleThemeWord(prev, row, col, dir));
-    if (status === 'open') addMarkedWord(word);
-  }, [editGrid, addMarkedWord, pushToast]);
+  }, [symmetryEnabled, editGrid, markWord, markWithBlackSquares, pushToast]);
 
   // The repair moves (docs/superpowers/plans/2026-12-22-swap-and-flip.md, points 10 and 11). `edit` records the step with
   // the clues as they were; the moved clues follow in the same tick, so one Undo brings both back.
@@ -1105,6 +1168,7 @@ function App() {
     const merged = writeAppliedTheme(gridRef.current, updatedGrid, sentGrid);
     noteLetters(gridRef.current, merged);
     setGrid((prev) => writeAppliedTheme(prev, updatedGrid, sentGrid));
+    if (!batchOpenRef.current) themeWordIn(placement);
 
     const addedText = added > 0 ? ` (added ${added} black square${added === 1 ? '' : 's'})` : '';
     pushToast({ kind: 'info', message: `Applied "${placement.word}" to grid!${addedText}` });
@@ -1112,7 +1176,29 @@ function App() {
     // short entries the reply reports against what App keeps (a square the user blacked out in
     // flight is no longer one to report).
     return { applied: true, addedBlackSquares: added, grid: merged };
-  }, [pushToast, recordStep, noteLetters]);
+  }, [pushToast, recordStep, noteLetters, themeWordIn]);
+
+  const placingPartnerRef = useRef(false);
+  const placePartner = useCallback(async ({ word, row, col, direction }) => {
+    if (placingPartnerRef.current) return;
+    placingPartnerRef.current = true;
+    const placement = { word, row, col, direction };
+    const sentGrid = gridRef.current;
+    const requestDocId = docIdRef.current;
+    try {
+      const data = await api.themeApplyPlacement({ grid: sentGrid, placement });
+      handleThemeWordApplied(data.grid, placement, {
+        sentGrid,
+        docId: requestDocId,
+        addedBlackSquares: data.added_black_squares || [],
+      });
+      document.querySelector('.xw-grid-focus')?.focus();
+    } catch (error) {
+      pushToast({ kind: 'error', message: conflictText(error.details) || error.message || 'Failed to place the word' });
+    } finally {
+      placingPartnerRef.current = false;
+    }
+  }, [handleThemeWordApplied, pushToast]);
 
   const handleGridImport = useCallback((importedData) => {
     // Clue-authoring spec section 3.5 (ruled 2026-11-01) and novice-readiness spec 0.2.10 section
@@ -1356,6 +1442,7 @@ function App() {
               entryCounts={fillCheck.counts}
               previewLetters={fillPreview ?? areaFill.preview}
               placementPreview={placementPreview}
+              partnerSquares={partnerSlot.squares}
               area={area}
               onAreaChosen={areaOffered && choosingArea ? handleAreaChosen : null}
             />
@@ -1367,6 +1454,12 @@ function App() {
                 toggleThemeWord(row, col, direction);
                 document.querySelector('.xw-grid-focus')?.focus();
               }}
+            />
+            <PartnerSlotLine
+              slot={partnerSlot.slot}
+              onPlace={placePartner}
+              onPreview={setPreviewedPlacement}
+              onHide={partnerSlot.hide}
             />
             <FillCheckLine
               check={fillCheck}

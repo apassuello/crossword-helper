@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
 import toast from 'react-hot-toast';
+import { conflictText } from '../lib/conflictText';
 import { themeForCommands } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
 import ThemeFitList from './ThemeFitList';
@@ -14,12 +15,6 @@ export const SUGGESTION_REFETCH_DEBOUNCE_MS = 400;
 // apply-placement's 400 body carries the conflict reasons in `details` (client.js
 // rule 5); `details` is polymorphic across endpoints, so guard the shape before
 // reading it as a conflicts array. First detail, plus a count of the rest.
-function conflictText(details) {
-  if (!Array.isArray(details) || details.length === 0) return null;
-  const [first, ...rest] = details;
-  return rest.length > 0 ? `${first} (+${rest.length} more)` : first;
-}
-
 // novice-readiness spec 0.2.7 §3.8 (TH3, PD-6-G17): the reason Apply All gives for
 // one word whose apply request failed. "skipped due to conflicts" only for a real
 // conflicts array; status 0 (no response arrived) is "could not reach the server"; anything else is the

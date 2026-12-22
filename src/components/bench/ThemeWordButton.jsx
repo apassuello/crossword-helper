@@ -1,10 +1,11 @@
 import React from 'react';
-import { themeWordAt } from '../../lib/gridEdits';
+import { letterRunAt, themeWordAt } from '../../lib/gridEdits';
 
 /** The button under the grid that marks or unmarks the selected word; its text says which it will do. */
 export default function ThemeWordButton({ grid, selectedCell, paused = false, onToggle }) {
   const { row, col, direction } = selectedCell || {};
   const status = selectedCell ? themeWordAt(grid, row, col, direction).status : 'none';
+  const marked = status === 'marked' || (status === 'unfinished' && letterRunAt(grid, row, col, direction)?.marked);
   const off = paused || status === 'none';
   return (
     <div className="xw-mark-word">
@@ -19,7 +20,7 @@ export default function ThemeWordButton({ grid, selectedCell, paused = false, on
           if (!off) onToggle(row, col, direction);
         }}
       >
-        {status === 'marked' ? 'Unmark theme word' : 'Mark as theme word'}
+        {marked ? 'Unmark theme word' : 'Mark as theme word'}
       </button>
     </div>
   );

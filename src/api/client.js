@@ -367,13 +367,19 @@ export const api = {
     return post('/api/theme/suggest-placements', { grid, size, theme, max_suggestions: maxSuggestions });
   },
 
-  themeApplyPlacement({ grid, placement }) {
-    return post('/api/theme/apply-placement', { grid, placement });
+  // `mirrorEnds`: the black squares that stand at the word's ends already get their mirror squares too.
+  themeApplyPlacement({ grid, placement, mirrorEnds = false }) {
+    return post('/api/theme/apply-placement', { grid, placement, ...(mirrorEnds && { mirror_ends: true }) });
   },
 
   // Decision 25 (milestone-1 spec, section 6): the report on `theme` for a document of `size`.
   themeReport({ size, theme }) {
     return post('/api/theme/report', { size, theme });
+  },
+
+  // The place that faces the word at (row, col), and the entries of the set that fit there (`crossword theme partner`).
+  themePartner({ grid, size, theme, row, col, direction }) {
+    return post('/api/theme/partner', { grid, size, theme, row, col, direction });
   },
 
   // The theme entries not on the grid, each with the places it could go and what each place leaves

@@ -321,6 +321,43 @@ export function themeWordAt(grid, row, col, dir) {
 }
 
 /**
+ * The run of letters through (row, col) in `dir`, up to an empty square, a black one or the edge on either
+ * side; null where the square has no letter. `marked`: long enough for a theme word and every square locked,
+ * as a marked word is once a square at its end has been opened.
+ */
+export function letterRunAt(grid, row, col, dir) {
+  const { cells, pattern } = slotAt(grid, row, col, dir);
+  const at = cells.findIndex(([r, c]) => r === row && c === col);
+  if (at < 0 || pattern[at] === '?') return null;
+  const start = pattern.lastIndexOf('?', at) + 1;
+  const end = `${pattern}?`.indexOf('?', at);
+  const run = cells.slice(start, end);
+  return {
+    placement: { word: pattern.slice(start, end), row: run[0][0], col: run[0][1], direction: dir },
+    cells: run,
+    marked: run.length >= THEME_WORD_MIN && allLocked(grid, run),
+  };
+}
+
+/** Whether a black square at either end of the entry over `cells` has a mirror square that is not black. */
+export function endsMissMirror(grid, cells, dir) {
+  const [dr, dc] = dir === 'down' ? [1, 0] : [0, 1];
+  const [first, last] = [cells[0], cells[cells.length - 1]];
+  return [[first[0] - dr, first[1] - dc], [last[0] + dr, last[1] + dc]].some(([r, c]) => {
+    if (!grid[r]?.[c]?.isBlack) return false;
+    const [mr, mc] = mirrorOf(r, c, grid.length);
+    return !grid[mr][mc].isBlack;
+  });
+}
+
+/** What the user can see of `grid`'s squares, as text: numbers and the solver's marks are no part of it. */
+export function squaresSigOf(grid) {
+  return JSON.stringify(
+    (grid || []).map((row) => row.map((c) => `${c.isBlack ? '#' : c.letter || '.'}${c.isThemeLocked ? '!' : ''}`))
+  );
+}
+
+/**
  * Whether (row, col) is a black square where a `marked` word (`themeWordAt`) stops, on any of its four
  * sides: opened, it would make that word longer. Theme words are read by their locks, not by the theme
  * set (owner's ruling on #206, 2026-12-21: the set is the CLI's to read); one lock from a crossing word
@@ -339,9 +376,11 @@ export function endsMarkedThemeWord(grid, row, col) {
  * belong to which theme word, so a square stays locked when the word crossing it is marked too.
  */
 export function writeToggleThemeWord(grid, row, col, dir) {
-  const { status, cells } = themeWordAt(grid, row, col, dir);
-  if (status !== 'open' && status !== 'marked') return grid;
+  const { status, cells: entry } = themeWordAt(grid, row, col, dir);
+  const run = status === 'unfinished' ? letterRunAt(grid, row, col, dir) : null;
+  if (status !== 'open' && status !== 'marked' && !run?.marked) return grid;
   const lock = status === 'open';
+  const cells = run ? run.cells : entry;
   const crossing = dir === 'across' ? 'down' : 'across';
   const changed = cells.filter(([r, c]) =>
     lock ? !grid[r][c].isThemeLocked : themeWordAt(grid, r, c, crossing).status !== 'marked'
