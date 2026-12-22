@@ -72,6 +72,12 @@ class TestTheCommand:
             "differ_in": entry,
             "tightest": {"number": 1, "row": 0, "col": 0, "direction": "across", "count": 12},
             "tried": 3,
+            "differ_in_words": [
+                {"word": word, "score": score, "fill": fill}
+                for fill, (word, score) in enumerate((("ABC", 90), ("JKL", 80), ("ADG", 70)))
+            ],
+            "differ_in_complete": False,
+            "shared_letters": [],
         }
 
     def test_count_is_the_most_fills_looked_for(self, files):
