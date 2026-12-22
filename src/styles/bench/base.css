@@ -97,6 +97,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-cell-count-one { fill: var(--accent); font-weight: 700; }
 .xw-cell-preview { fill: var(--ink-4); }
 .xw-placement-word { fill: #667eea; fill-opacity: 0.28; }
+.xw-partner-square { fill: #667eea; fill-opacity: 0.12; stroke: #667eea; stroke-width: 1.5; stroke-dasharray: 4 3; }
 .xw-placement-black { fill: var(--ink-3); fill-opacity: 0.6; }
 .xw-area-outline { fill: var(--accent-06); stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 3; }
 .xw-cell-letter { font-family: var(--font-display); font-weight: 500; font-size: calc(var(--cell-px) * 0.52); font-variation-settings: "opsz" 144; }
@@ -383,6 +384,8 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-mark-word { margin: 10px 0 0; text-align: center; }
 .xw-mark-word .xw-ghost-btn { padding: 6px 14px; }
 .xw-mark-word .xw-ghost-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.xw-partner-slot-line { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-family: var(--font-ui); font-size: 13px; color: var(--ink-2); }
+.xw-partner-slot-line .xw-ghost-btn { padding: 4px 10px; }
 
 /* The live fill check's line under the grid (milestone 2 core plan). It keeps its height
    when empty, so the grid does not move as answers come and go. */
