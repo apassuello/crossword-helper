@@ -206,6 +206,27 @@ describe('the proposed squares drawn on the grid', () => {
   });
 
   it.each([
+    ['a look that tried none', turnOf([look([]), { type: 'text', text: 'None fits.' }])],
+    ['a look that says nothing of squares', turnOf([look([], { added: undefined, removed: undefined })])],
+    ['text alone', turnOf([{ type: 'text', text: 'Nothing to try.' }])],
+  ])('are not touched by an answer with no proposal, here %s, when the grid changes', async (_what, turn) => {
+    const equal = grid('...', '...', '...');
+    const other = grid('..A', '...', '...');
+    const control = vi.fn();
+    const proposal = answer(added());
+    const offered = await show({ turn: proposal, onPreviewFill: control });
+    offered.rerender(viewOf({ turn: proposal, on: other, onPreviewFill: control }));
+    expect(control).toHaveBeenLastCalledWith(null);
+    offered.unmount();
+
+    const onPreviewFill = vi.fn();
+    const view = await show({ turn, onPreviewFill });
+    view.rerender(viewOf({ turn, on: equal, onPreviewFill }));
+    view.rerender(viewOf({ turn, on: other, onPreviewFill }));
+    expect(onPreviewFill).not.toHaveBeenCalled();
+  });
+
+  it.each([
     ['they are in the grid already', { on: grid('.#.', '...', '.#.') }],
     ['a letter is on a square the move would black', { turn: answer(moved()), on: grid('.#A', '...', '.#.') }],
     ['the answer is still running', { state: { running: true } }],
@@ -291,6 +312,16 @@ describe('what else the check found, beside its verdict', () => {
     expect(lines()).toEqual([TWO, PIECES]);
     view.rerender(viewOf({ turn, state: { ...sent, ...change } }));
     expect(lines()).toEqual([]);
+  });
+
+  it('marks the verdict of a dead end, and neither of the two lines', async () => {
+    const dead = { number: 3, direction: 'down', row: 1, col: 3, length: 3, pattern: '???' };
+    const view = await show({ turn: answer(added(BAD)) });
+    expect(screen.getByText(VERDICT)).not.toHaveAttribute('data-dead', 'true');
+    view.rerender(viewOf({ turn: answer(added({ ...BAD, refuted: true, dead_entry: dead })) }));
+    expect(screen.getByText(/^With these changes: a dead end\./)).toHaveAttribute('data-dead', 'true');
+    expect(screen.getByText(TWO)).not.toHaveAttribute('data-dead', 'true');
+    expect(screen.getByText(PIECES)).not.toHaveAttribute('data-dead', 'true');
   });
 
   it('says both under a dead end too', async () => {
