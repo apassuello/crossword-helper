@@ -1194,7 +1194,7 @@ paths:
     post:
       tags:
         - Grid Helpers
-      summary: List the grid's finished entries, worst first, and the words it repeats
+      summary: List the grid's finished entries, worst first, its repeated words and its obscure crossings
       description: |
         Relays `crossword review`. Every finished entry of three letters or
         more, with its score in the named lists: entries in no list first,
@@ -1205,8 +1205,10 @@ paths:
         carries a score of its own for it, else from the letter formula
         (`CLI_SPEC.md`, the score a word takes from several lists).
         `scored_by` says which. `repeats` has each word in more than one
-        entry. Nothing is written. If `wordlists` is omitted, the default
-        wordlist (`comprehensive`) alone is used.
+        entry. `obscure_crossings` has each square where an obscure Across
+        entry and an obscure Down entry cross. Nothing is written. If
+        `wordlists` is omitted, the default wordlist (`comprehensive`) alone
+        is used.
       operationId: reviewGrid
       requestBody:
         required: true
@@ -1242,7 +1244,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [success, open, entries, repeats]
+                required: [success, open, entries, repeats, obscure_crossings]
                 properties:
                   success:
                     type: boolean
@@ -1253,41 +1255,7 @@ paths:
                   entries:
                     type: array
                     items:
-                      type: object
-                      required: [number, direction, row, col, word, score, scored_by, in_lists, theme]
-                      properties:
-                        number:
-                          type: integer
-                        direction:
-                          type: string
-                          enum: [across, down]
-                        row:
-                          type: integer
-                          description: Row of the first square, zero-based
-                        col:
-                          type: integer
-                          description: Column of the first square, zero-based
-                        word:
-                          type: string
-                        score:
-                          type: integer
-                          nullable: true
-                          description: >-
-                            The score in the first list, in the order of `wordlists`, that carries
-                            one of its own for the word, else the letter formula's; null when no
-                            list holds the word
-                        scored_by:
-                          type: string
-                          nullable: true
-                          enum: [list, letters, null]
-                          description: >-
-                            `list` when the score is a list's own, `letters` when it is the letter
-                            formula's; null when no list holds the word
-                        in_lists:
-                          type: boolean
-                        theme:
-                          type: boolean
-                          description: The entry's letters are those of an entry of the theme set
+                      $ref: '#/components/schemas/ReviewEntry'
                   repeats:
                     type: array
                     items:
@@ -1312,6 +1280,27 @@ paths:
                                 type: integer
                               col:
                                 type: integer
+                  obscure_crossings:
+                    type: array
+                    description: >-
+                      Each square where an obscure Across entry and an obscure Down entry cross, in
+                      reading order of the squares
+                    items:
+                      type: object
+                      required: [row, col, letter, across, down]
+                      properties:
+                        row:
+                          type: integer
+                          description: Row of the shared square, zero-based
+                        col:
+                          type: integer
+                          description: Column of the shared square, zero-based
+                        letter:
+                          type: string
+                        across:
+                          $ref: '#/components/schemas/ReviewEntry'
+                        down:
+                          $ref: '#/components/schemas/ReviewEntry'
         '400':
           description: |
             Bad request. From the CLI, with its message: `INVALID_GRID`,
@@ -4627,6 +4616,48 @@ components:
           description: Error message
         validation:
           $ref: '#/components/schemas/ValidationResult'
+
+    ReviewEntry:
+      type: object
+      required: [number, direction, row, col, word, score, scored_by, in_lists, theme, obscure]
+      properties:
+        number:
+          type: integer
+        direction:
+          type: string
+          enum: [across, down]
+        row:
+          type: integer
+          description: Row of the first square, zero-based
+        col:
+          type: integer
+          description: Column of the first square, zero-based
+        word:
+          type: string
+        score:
+          type: integer
+          nullable: true
+          description: >-
+            The score in the first list, in the order of `wordlists`, that carries
+            one of its own for the word, else the letter formula's; null when no
+            list holds the word
+        scored_by:
+          type: string
+          nullable: true
+          enum: [list, letters, null]
+          description: >-
+            `list` when the score is a list's own, `letters` when it is the letter
+            formula's; null when no list holds the word
+        in_lists:
+          type: boolean
+        theme:
+          type: boolean
+          description: The entry's letters are those of an entry of the theme set
+        obscure:
+          type: boolean
+          description: >-
+            Not a theme entry, and either no list holds the word or its score is a list's own and
+            under 40; a score by the letters only never makes a word obscure
 
   responses:
     BadRequest:

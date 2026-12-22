@@ -4240,26 +4240,38 @@ def import_nyt(nyt_file: str, output: Optional[str], filled: bool, verify: bool,
     help="Folder for the saved index of the lists, the one check-fill uses.",
 )
 @click.option(
+    "--obscure-under",
+    type=int,
+    default=40,
+    show_default=True,
+    help="A word whose score is a list's own and under this is obscure.",
+)
+@click.option(
     "--json-output",
     is_flag=True,
     default=False,
     help="Output JSON format (accepted for API compatibility; output is always JSON)",
 )
-def review_command(grid_file: str, wordlists: tuple, index_dir: Optional[str], json_output: bool):
+def review_command(grid_file: str, wordlists: tuple, index_dir: Optional[str], obscure_under: int, json_output: bool):
     """
-    Review the grid's finished entries, worst first, and the words it repeats. Changes no grid and no list.
+    Review the grid's finished entries, worst first, the words it repeats and the squares where two obscure
+    entries cross. Changes no grid and no list.
 
     "entries" has each finished entry of three letters or more: its "number", "direction", "row" and "col"
     counted from 0, "word", "score" (that of the first list given that carries one of its own for the word,
     else the letter formula's; null when no list holds the word), "scored_by" ("list" or "letters", by where the
-    score comes from; null when no list holds the word), "in_lists" and
+    score comes from; null when no list holds the word), "in_lists",
     "theme" (whether its letters are those of an entry of the file's theme set, one that is set aside not
-    counting). Entries in no list come first, then by score, lowest first, then in reading order; a theme
+    counting) and "obscure". An entry is obscure when it is not a theme entry and either no list holds its word
+    or its score is a list's own and under --obscure-under; a score by the letters only never makes a word
+    obscure. Entries in no list come first, then by score, lowest first, then in reading order; a theme
     entry comes after all the others, since a theme word is often in no list on purpose. Words of any score
     count. "open" is how many entries are not finished. "repeats" has each word in more than one entry, with
-    those entries in reading order.
+    those entries in reading order. "obscure_crossings" has each square where an obscure Across entry and an
+    obscure Down entry cross, in reading order of the squares: its "row" and "col" counted from 0, its
+    "letter", and the two entries, "across" and "down", as "entries" has them.
 
-    One JSON object is printed: {"success": true, "open", "entries", "repeats"} with exit 0, or
+    One JSON object is printed: {"success": true, "open", "entries", "repeats", "obscure_crossings"} with exit 0, or
     {"success": false, "code", "error"} with exit 1, the code being INVALID_GRID, INVALID_THEME,
     INVALID_WORDLIST or NO_WORDLIST.
 
@@ -4273,7 +4285,7 @@ def review_command(grid_file: str, wordlists: tuple, index_dir: Optional[str], j
         document = read_document(grid_file)
         grid = grid_of(document)
         theme = theme_forms(document)
-        answer = review(grid, _fill_check_index(wordlists, index_dir), theme)
+        answer = review(grid, _fill_check_index(wordlists, index_dir), theme, obscure_under)
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)
