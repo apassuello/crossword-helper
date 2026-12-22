@@ -2085,7 +2085,7 @@ paths:
                       type: string
                 size:
                   type: integer
-                  description: The grid's side; any size the CLI's grid reader accepts
+                  description: The grid's side; any size the CLI's grid reader accepts. Needed with `theme`
                 theme:
                   type: object
                   description: The current theme set, as `/theme/report` takes it; absent when there is none
