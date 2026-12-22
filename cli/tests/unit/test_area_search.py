@@ -159,6 +159,29 @@ class TestHowItEnds:
         assert found["ended"] == "exhausted"
         assert places([found["differ_in"]]) == [(0, 0, "across", "???")]
 
+    # WXYZ is the one word for row 0, and column 0 can be WAB or WCD.
+    LONG_AND_SHORT = ["....", ".###", ".###", "####"]
+    ONE_LONG_WORD = [("WXYZ", 50), ("WAB", 50), ("WCD", 40)]
+
+    def test_when_the_longest_entry_has_no_other_word_the_fills_that_differ_elsewhere_come_too(self):
+        found = search(self.LONG_AND_SHORT, self.ONE_LONG_WORD, [(0, 0)], count=3)
+        assert [words_of(fill)[0, 0, "down"] for fill in found["fills"]] == ["WAB", "WCD"]
+        assert places([found["differ_in"]]) == [(0, 0, "across", "????")]
+        assert found["ended"] == "exhausted"
+
+    def test_they_stop_at_the_count_like_the_others(self):
+        found = search(self.LONG_AND_SHORT, self.ONE_LONG_WORD, [(0, 0)], count=2)
+        assert (len(found["fills"]), found["ended"]) == (2, "found")
+
+    def test_they_come_after_the_fills_with_another_word_in_the_longest_entry_and_none_comes_twice(self):
+        # Row 0 and column 0 share their first letter, so any two of the three words cross there: six fills.
+        words = [("ABC", 50), ("ADG", 50), ("AHI", 50)]
+        found = search(["...", ".##", ".##"], words, [(0, 0)], count=9)
+        pairs = [(words_of(fill)[0, 0, "across"], words_of(fill)[0, 0, "down"]) for fill in found["fills"]]
+        assert [across for across, _ in pairs[:3]] == ["ABC", "ADG", "AHI"]
+        assert sorted(pairs) == [(a, b) for a in ("ABC", "ADG", "AHI") for b in ("ABC", "ADG", "AHI") if a != b]
+        assert found["ended"] == "exhausted"
+
     def test_the_longest_entry_is_the_one_the_fills_differ_in(self):
         found = search(FIX_A, FIX_A_WORDS, [(2, 0)])
         assert places([found["differ_in"]]) == [(2, 0, "across", "?????")]
@@ -187,6 +210,7 @@ class TestHowItEnds:
         ends = [ended(seconds) for seconds in range(1, 100)]
         assert ends[0] == (0, "timed_out")
         assert (1, "timed_out") in ends
+        assert (4, "timed_out") in ends, "all four are found, and nothing proves yet that there is no fifth"
         assert ends[-1] == (4, "exhausted")
 
     def test_a_grid_that_is_a_dead_end_elsewhere_is_not_searched(self):
@@ -208,6 +232,16 @@ class TestTheCheck:
         words = RING_WORDS + [("AOOOB", 90), ("COOOD", 80)]
         found = search(RING, words, [(0, 1)])
         assert (found["fills"], found["dropped"], found["ended"]) == ([], 2, "exhausted")
+
+    def test_a_fill_left_out_is_counted_once(self):
+        # AOOOD needs PZZZS in row 2 and COOOB needs QZZZR, so row 4 cannot have it. The word comes before the ones that
+        # do for AOOOD, and the search goes through them again for the fills that differ in row 4 only.
+        words = RING_WORDS + [("AOOOD", 30), ("COOOB", 20), ("KLMNO", 10)]
+        found = search([*RING[:4], "....."], words, [(0, 1), (4, 0)], count=9)
+        pairs = [(words_of(fill)[0, 0, "across"], words_of(fill)[4, 0, "across"]) for fill in found["fills"]]
+        assert pairs[:2] == [("AOOOD", "QZZZR"), ("COOOB", "PZZZS")]
+        assert sorted(pairs[2:]) == [("AOOOD", "COOOB"), ("AOOOD", "KLMNO"), ("COOOB", "AOOOD"), ("COOOB", "KLMNO")]
+        assert (found["dropped"], found["ended"]) == (2, "exhausted")
 
     def test_the_check_counts_only_words_of_the_minimum(self):
         # PXXXR lets AOOOB through at any score, and not at 30.
@@ -319,7 +353,7 @@ class TestReadingTheOptions:
 
 
 class TestAgainstBruteForce:
-    """The search finds a fill exactly when plain enumeration does, and only fills enumeration finds."""
+    """The search finds the fills that plain enumeration finds, all of them, each once."""
 
     @staticmethod
     def enumerated(grid, index, cells):
@@ -371,13 +405,12 @@ class TestAgainstBruteForce:
         expected = self.enumerated(grid, index, cells)
         found = search_area(grid, index, cells, count=1000, seconds=120)
         fills = [letters_of(fill) for fill in found["fills"]]
-        assert all(fill in expected for fill in fills)
-        differ = found["differ_in"]
-        if differ is not None:
-            along = [tuple(cell) for cell in differ["cells"]]
-            assert sorted({"".join(fill[cell] for cell in along) for fill in expected}) == sorted(
-                "".join(fill[cell] for cell in along) for fill in fills
-            )
-        else:
-            assert expected == []
+        assert sorted(map(sorted, map(dict.items, fills))) == sorted(map(sorted, map(dict.items, expected)))
         assert found["ended"] in ("exhausted", "no_word", "dead_end")
+        differ = found["differ_in"]
+        if differ is None:
+            assert expected == []
+            return
+        along = [tuple(cell) for cell in differ["cells"]]
+        ways = len({"".join(fill[cell] for cell in along) for fill in expected})
+        assert len({"".join(fill[cell] for cell in along) for fill in fills[:ways]}) == ways

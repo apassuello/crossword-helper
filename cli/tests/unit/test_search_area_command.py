@@ -161,12 +161,15 @@ class TestThreeRealCorners:
     def starts(entries):
         return [(entry["row"], entry["col"], entry["direction"]) for entry in entries]
 
-    def test_the_top_left_has_fills_and_all_of_them_share_one_word(self, corner):
-        found = corner(TOP_LEFT, "--min-score", "30")
+    def test_the_top_left_has_fills_and_they_differ_in_one_short_word_only(self, corner):
+        found = corner(TOP_LEFT, "--min-score", "30", "--count", "9")
         assert len(found["entries"]) == 12
         assert found["ended"] == "exhausted"
         assert self.starts([found["differ_in"]]) == [(5, 0, "across")]
-        assert [words_of(fill).count("ONSTAGE") for fill in found["fills"]] == [1]
+        fills = [set(words_of(fill)) for fill in found["fills"]]
+        assert "ONSTAGE" in set.intersection(*fills)
+        others = sorted(word for fill in fills for word in fill - set.intersection(*fills))
+        assert others == ["EARL", "EARN", "EARP", "EARS", "EIRE", "EURO"]
 
     def test_the_top_right_has_no_fill_and_the_check_sees_no_dead_end(self, corner):
         found = corner(TOP_RIGHT, "--min-score", "30")
@@ -189,7 +192,7 @@ class TestThreeRealCorners:
     def test_at_50_the_entries_without_a_word_are_named_unless_short_ones_are_let_off(self, corner):
         found = corner(TOP_LEFT, "--min-score", "50")
         assert self.starts(found["no_word"]) == [(0, 0, "across"), (5, 6, "down")]
-        assert len(corner(TOP_LEFT, "--min-score", "50", "--any-score-up-to", "4")["fills"]) == 1
+        assert corner(TOP_LEFT, "--min-score", "50", "--any-score-up-to", "4")["fills"]
 
     def test_every_entry_a_fill_finishes_is_in_the_list_and_none_comes_twice(self, corner):
         listed = {line.split(";")[0].strip().upper() for line in REAL_LIST.read_text(encoding="utf-8").splitlines()}

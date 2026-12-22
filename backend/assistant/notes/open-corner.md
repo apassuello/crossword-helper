@@ -10,7 +10,7 @@ sources: [M1-S1, M1-S2]
 2. Say how big it is. No tool returns the size of a white area: name the entries of the report that make it up, with their starts and lengths as the report gives them, and judge it from them by the sizes below. Give no size as a measurement.
 3. If it is past easy, offer first to make it smaller, by the ways below. Propose a black square only as `black-squares` has it, tried with `grid_report` in this answer. If the constructor keeps it, go on.
 4. Give the layer method below, one layer at a time: which entry is next, and why. Read the counts of the crossing entries from `grid_report` after each layer and say which words they count, as `counted` names them.
-5. For each choice, send the constructor to the app's list: see the section on the app below. Name no word: you cannot list the words that fit an entry.
+5. For each choice, send the constructor to the app's list: see the section on the app below. You cannot list the words that fit one entry, so name none of your own. When the constructor asks you to fill the corner rather than how, see `fill-area`.
 6. Name the authors' differences where there are some. The constructor decides.
 
 ## How big is too big

@@ -107,8 +107,10 @@ TOOLS = [
         "Search the constructor's word lists for fills of one rectangle of the grid as it is now. Every entry through an "
         "empty square of the rectangle gets a whole word, to its end, so a fill can write letters outside it. Returns at "
         'most three fills, each with the word and score of every entry it finishes, and "outcome", which says how the '
-        "search ended and what that proves. No fill holds a word outside the lists, a word twice, or a dead end the fill "
-        "check can see. It stops after ten seconds. The constructor's grid does not change: the app shows each fill of "
+        'search ended and what that proves. The fills differ in the longest open entry, "differ_in", as long as it has '
+        "another word that works, and then in any other: two can be one short word apart. No fill holds a word outside "
+        "the lists, a word twice, or a dead end the fill check can see. It stops after ten "
+        "seconds. The constructor's grid does not change: the app shows each fill of "
         "your last search that found any as a card, with a button that writes it.",
         {
             "top_left": {**_SQUARE, "description": "The rectangle's top left square."},
@@ -319,8 +321,8 @@ def _outcome(result: Dict[str, Any], counted: str, keep: List[str], without: Lis
     """
     How a search of an area ended and what that proves, the same words for the model and the page.
 
-    Only a search that tried every word proves that there is no fill, for these words and with those kept or
-    left out; one that ran out of time proves nothing.
+    Only a search that tried every word proves that there is no fill, or no other, for these words and with
+    those kept or left out; one that ran out of time proves nothing.
     """
     ended, dropped = result["ended"], result["dropped"]
     if ended == "no_word":
@@ -336,28 +338,13 @@ def _outcome(result: Dict[str, Any], counted: str, keep: List[str], without: Lis
         proves = "There may be others" if count else "That proves nothing: there may be one"
         return f"{fills if count else 'no fill found'} before the time ran out. {proves}"
     steered = [f"{what} {' and '.join(words)}" for what, words in (("keeping", keep), ("leaving out", without)) if words]
-    differ = result["differ_in"]
-    if not count:
-        steps = [f"counting {counted}", *steered]
-        said = f"no fill exists, {', '.join(steps[:-1]) + ' and ' + steps[-1] if len(steps) > 1 else steps[0]}"
-    elif differ is None:
-        said = f"{fills}, and no other"
-    elif count == 1:
-        # The search looks for another word there and nowhere else, so it is no proof that the fill is the only one.
-        said = ", ".join([f"{fills}. {_label(differ)} can only be {_word_at(result['fills'][0], differ)}", *steered])
-    else:
-        said = ", ".join([f"{fills}, one for each word {_label(differ)} can be", *steered])
-    said += ": every word was tried"
-    if count and differ:
-        said += f". Other fills can differ from {'it' if count == 1 else 'them'} elsewhere"
+    steps = [f"counting {counted}", *steered]
+    said = f"{fills}, and no other exists" if count else "no fill exists"
+    said += f", {', '.join(steps[:-1]) + ' and ' + steps[-1] if len(steps) > 1 else steps[0]}: every word was tried"
     if dropped:
         said += f". {dropped}{' more' if count else ''} {'was' if dropped == 1 else 'were'} left out, because the fill check "
         said += f"found a dead end after {'it' if dropped == 1 else 'each'}"
     return said
-
-
-def _word_at(fill: Dict[str, Any], entry: Dict[str, Any]) -> str:
-    return next(word["word"] for word in fill["words"] if _label(word) == _label(entry))
 
 
 def _label(entry: Dict[str, Any]) -> str:

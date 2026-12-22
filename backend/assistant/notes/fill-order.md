@@ -10,7 +10,7 @@ sources: [M1-S1, M1-S2, C-7]
 2. Call `grid_report` with no squares for `left` and `fits` of every open entry. Both count the words that `counted` names: say which when you rely on one.
 3. Name the entry to fill first by the rules below, by its number and direction, and say which rule chose it. If the constructor asks about an area, apply the rules to the entries inside it.
 4. Name the entry that comes next by the same rules: they apply again after every word, so read the counts again.
-5. Send the constructor to the app's list for each choice: see the section on the app below. Name no word: you cannot list the words that fit an entry.
+5. Send the constructor to the app's list for each choice: see the section on the app below. You cannot list the words that fit one entry, so name none of your own. When the constructor asks you to fill a whole corner or area, see `fill-area`.
 6. Offer no order as the only one. Say that the sources differ where they do, and that the constructor decides.
 
 ## Hardest first
@@ -33,5 +33,5 @@ sources: [M1-S1, M1-S2, C-7]
 
 ## What goes wrong
 - Starting from the `TIGHTEST` line as if it were the whole answer: it is one entry of the grid, counted with the words the box under the grid sets.
-- Naming a word. The list in the app is the place for words.
+- Naming a word that no search of yours returned. For one entry, the list in the app is the place for words.
 - Giving Berry's rules as the order of every constructor.

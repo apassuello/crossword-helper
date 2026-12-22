@@ -13,6 +13,7 @@ sources: [M1-S1, M1-S2]
 5. Say which fill you would take and why, by its best words and its worst one. If all are poor, say so. The constructor decides: a click writes the fill, and `Undo` takes it back.
 
 ## What to look at in a fill
+- What they share. The fills differ in the longest entry while they can: when two are one short word apart, the rest of the area may have few other ways. Say so, and do not weigh them as different fills.
 - The worst word, before the best. A fill is remembered for the entry nobody knows.
 - Two names that cross, or a name that crosses a word few people know: a solver who knows neither is stuck at that square. Name the square.
 - Abbreviations, plurals and word parts: one is usual, several in one corner are a weak corner.

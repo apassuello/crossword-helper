@@ -1036,9 +1036,10 @@ further out. `fill-area` runs a fill of the whole grid for each alternative and 
   and counted in `dropped`, and the search goes on.
 - **Order.** The entry with the fewest words left first, sooner when it has been left without a word before; its words by
   score in steps of ten, then by the alphabet. No cap is put on the words tried.
-- **Different fills.** Two fills have different words in `differ_in`: the longest entry still open, of several the one with
-  the most cells of the area, then the first in reading order, Across before Down. Fills that differ elsewhere only are not
-  listed.
+- **Different fills.** The fills have different words in `differ_in`: the longest entry still open, of several the one with
+  the most cells of the area, then the first in reading order, Across before Down. When it has no other word that leads to
+  a fill and `--count` is not reached, the fills that differ elsewhere only follow, and two of them can be one short word
+  apart.
 - **Steering.** `--keep` is a JSON list of `[row, col, direction, word]`, the place being where the entry starts, counted
   from 0. The word is held as if it were in the grid: whatever its score, in a list or not. `--without` is a JSON list of
   words that no entry may get. Both are read in their grid form (`ice cream` is `ICECREAM`).
@@ -1048,7 +1049,7 @@ further out. `fill-area` runs a fill of the whole grid for each alternative and 
 | `ended` | Means |
 |---|---|
 | `found` | `--count` fills (3) were found. There may be others |
-| `exhausted` | Every word was tried. With no fill, none exists: the grid cannot be filled at this minimum, with the words kept and without those left out. With one or more, no other word of `differ_in` leads to a fill |
+| `exhausted` | Every word was tried. With no fill, none exists: the grid cannot be filled at this minimum, with the words kept and without those left out. With one or more, there is no other |
 | `timed_out` | `--seconds` (10) passed, the lists already read. Nothing is proved |
 | `no_word` | Nothing was searched: the entries of `no_word` have no word to begin with |
 | `dead_end` | Nothing was searched: `check-fill` finds the grid a dead end as it stands, at `dead_entry` |

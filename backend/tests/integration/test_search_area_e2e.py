@@ -76,8 +76,8 @@ def test_the_assistants_tool_on_the_real_command(words):
     run = tools.run("search_area", {**corner, "keep": [], "without": []})
     assert run["failed"] is False, run
     assert run["summary"] == (
-        "Searched rows 1 to 3, columns 1 to 3: 2 fills found, one for each word 1 Across can be: every word was tried. "
-        "Other fills can differ from them elsewhere"
+        "Searched rows 1 to 3, columns 1 to 3: 2 fills found, and no other exists, "
+        "counting words of 60 or more: every word was tried"
     )
     assert run["result"]["fills"][0]["words"][1] == {
         "number": 4,

@@ -458,14 +458,12 @@ class TestSearchArea:
         "answer, said",
         [
             ({"ended": "found", "fills": [FILL] * 3}, "3 fills found, the most one search gives. There may be others"),
-            ({}, "1 fill found. 1 Across can only be ABC: every word was tried. Other fills can differ from it elsewhere"),
+            ({}, "1 fill found, and no other exists, counting words of any score: every word was tried"),
             (
                 {"fills": [FILL] * 2, "dropped": 1},
-                "2 fills found, one for each word 1 Across can be: every word was tried. "
-                "Other fills can differ from them elsewhere. "
+                "2 fills found, and no other exists, counting words of any score: every word was tried. "
                 "1 more was left out, because the fill check found a dead end after it",
             ),
-            ({"differ_in": None}, "1 fill found, and no other: every word was tried"),
             ({"fills": []}, "no fill exists, counting words of any score: every word was tried"),
             (
                 {"fills": [], "dropped": 2},
@@ -498,16 +496,14 @@ class TestSearchArea:
 
     def test_a_proof_with_words_kept_or_left_out_says_so(self, adapter):
         kept = {"row": 1, "col": 1, "direction": "down", "word": "SKEWERS"}
-        said = "no fill exists, counting words of any score"
         for asked, more in (
             ({"keep": [kept]}, " and keeping SKEWERS"),
             ({"without": ["ARONI", "SELES"]}, " and leaving out ARONI and SELES"),
             ({"keep": [kept], "without": ["ARONI"]}, ", keeping SKEWERS and leaving out ARONI"),
         ):
-            run = self._run(adapter, {"fills": []}, **asked)
-            assert run["result"]["outcome"] == f"{said}{more}: every word was tried"
-        run = self._run(adapter, keep=[kept])
-        assert run["result"]["outcome"].startswith("1 fill found. 1 Across can only be ABC, keeping SKEWERS: every word was")
+            for answer, said in (({"fills": []}, "no fill exists"), ({}, "1 fill found, and no other exists")):
+                run = self._run(adapter, answer, **asked)
+                assert run["result"]["outcome"] == f"{said}, counting words of any score{more}: every word was tried"
 
     def test_the_minimum_is_named_where_it_decides(self, adapter):
         tools = Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50)
