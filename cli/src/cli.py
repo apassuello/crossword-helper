@@ -38,6 +38,7 @@ from .core.theme_find import ThemeFindError
 from .core.theme_find import find as find_theme_entries
 from .core.theme_fit import fit as fit_theme_entries
 from .core.theme_fit import listed_entries as listed_theme_entries
+from .core.theme_partner import partner as partner_of_theme_word
 from .core.theme_place import PlacementConflict
 from .core.theme_place import place as place_theme_word
 from .core.theme_place import short_entries_left
@@ -2643,6 +2644,44 @@ def theme_place(grid_file: str, word: str, row: int, col: int, direction: str, j
     except PlacementConflict as e:
         refusal = {"success": False, "code": "PLACEMENT_CONFLICT", "error": str(e), "conflicts": e.conflicts}
         click.echo(json.dumps(refusal))
+        sys.exit(1)
+
+    click.echo(json.dumps({"success": True, **found}))
+
+
+@theme.command("partner")
+@click.argument("grid_file")
+@click.option("--row", type=int, required=True, help="Row of the word's first letter, counted from 0.")
+@click.option("--col", type=int, required=True, help="Column of the word's first letter, counted from 0.")
+@click.option("--direction", type=click.Choice(["across", "down"]), required=True, help="Which way the word runs.")
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def theme_partner(grid_file: str, row: int, col: int, direction: str, json_output: bool):
+    """
+    Say which place faces a word of the grid, and which theme entries fit there. Changes no file.
+
+    The word is the whole entry that starts at --row and --col, three letters or more. "place" is where a half
+    turn of the grid (180 degrees) puts it: "row", "col", "direction" and "length", or null for a word that
+    faces itself. "entries" has the entries of the set, in its order, that have the word's length, are not on
+    the grid, are not the centre entry, and that theme place accepts there, each as "word", its grid form, and
+    "black_squares", the squares theme place would make black.
+
+    One JSON object is printed: {"success": true, "word", "place", "entries"} with exit 0, or {"success": false,
+    "code", "error"} with exit 1, the code being INVALID_GRID, INVALID_THEME or NO_WORD.
+
+    \b
+    Example:
+        crossword theme partner puzzle.json --row 3 --col 0 --direction across
+    """
+    try:
+        document = read_document(grid_file)
+        found = partner_of_theme_word(document, grid_of(document), row, col, direction)
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)
 
     click.echo(json.dumps({"success": True, **found}))

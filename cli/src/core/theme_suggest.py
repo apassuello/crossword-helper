@@ -52,7 +52,7 @@ def suggest(document: Dict[str, Any], grid: Grid, max_suggestions: int = 3) -> L
     return ThemePlacer(grid.size).suggest_placements(words, grid.to_dict()["grid"], max_suggestions, centre=centre)
 
 
-def _facing_place(size: int, placement: Dict) -> Tuple[int, int, str]:
+def facing_place(size: int, placement: Dict) -> Tuple[int, int, str]:
     """The place, (row, col, direction), that a half turn of the grid puts ``placement`` on."""
     down, last = placement["direction"] == "down", len(placement["word"]) - 1
     row, col = mirror_square(size, placement["row"] + last * down, placement["col"] + last * (not down))
@@ -174,7 +174,7 @@ class ThemePlacer:
                 _, cost, p["added_black_squares"] = tried
                 p["short_entries"] = cost[1]
                 p["on_grid"] = self._count_intersections(p, word) == len(word)
-                p["at_centre"] = word == centre and _facing_place(self.grid_size, p) == _place(p)
+                p["at_centre"] = word == centre and facing_place(self.grid_size, p) == _place(p)
                 scored.append((cost, (p, self._score_placement_with_diversity(p, word, idx))))
             # stable: ties keep scan order
             scored.sort(key=lambda x: (not x[1][0]["at_centre"], x[0], -x[1][1]))
@@ -230,7 +230,7 @@ class ThemePlacer:
         if word == centre:
             return {}
         return {
-            _facing_place(self.grid_size, other): other["word"]
+            facing_place(self.grid_size, other): other["word"]
             for other in others
             if other["word"] not in (centre, word) and len(other["word"]) == len(word)
         }
