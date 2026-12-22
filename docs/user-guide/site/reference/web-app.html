@@ -101,8 +101,8 @@
 </thead>
 <tbody>
 <tr>
-<td>Tools: <code>Grid</code>, <code>Search</code>, <code>Autofill</code>, <code>Clues</code>, <code>Theme</code>, <code>Review</code>, <code>Lists</code>, <code>Import</code>, <code>Export</code></td>
-<td>Switch the right-hand panel</td>
+<td>Tools: <code>Grid</code>, <code>Search</code>, <code>Autofill</code>, <code>Clues</code>, <code>Theme</code>, <code>Assistant</code>, <code>Review</code>, <code>Lists</code>, <code>Import</code>, <code>Export</code></td>
+<td>Switch the right-hand panel. <code>Assistant</code> lays <a href="#assistant">its own panel</a> over it</td>
 </tr>
 <tr>
 <td>VIEW &gt; <code>Symmetry</code></td>
@@ -696,12 +696,74 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 <p>The title, the entries and their marks are saved with the grid. While autofill runs, every control above is disabled
 except <code>Find placements</code> and <code>×</code>. While <code>Apply All Best Placements</code> runs, it is disabled itself, and so are the title, the
 <code>Add</code> box and button, <code>From file</code> and the buttons of every row.</p>
-<h3 id="assistant">Assistant</h3>
-<p><code>Set</code> and <code>Assistant</code> at the top of the panel switch between the controls above and an optional chat. It needs a key and a
-package of its own; without them it says what is missing.
+<h2 id="assistant">Assistant</h2>
+<p><code>Assistant</code> in the left rail opens a panel headed <code>Assistant</code> over the tool on the right: a line that names the next step
+of the construction, and an optional chat. The chat needs a key and a package of its own; without them the panel says what
+is missing, under the line.
 <a href="../how-to/use-the-theme-assistant.html">Use the theme assistant</a> has the steps, what is sent and what it costs. Each message
 sends the grid's state in words, the squares you have marked as theme words, the entry you have selected and the area you
 have chosen.</p>
+<p>Any other tool in the rail closes the panel, and <code>×</code> shows what was there before. The conversation, the typed message and
+an answer being written are kept. Opened while the Theme panel is shown, it covers that panel without closing it: text
+typed there stays and a running <code>Apply All Best Placements</code> goes on.</p>
+<h3 id="the-next-step-line">The next-step line</h3>
+<p>The line at the top of the panel. It is worked out on your computer: it needs no key and sends nothing to Anthropic. It
+shows the first of these that applies.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Line, by example</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Next: a theme. Add its entries under Theme, or start on the black squares.</code></td>
+<td>The set has no theme word, and the grid holds no letter and no black square</td>
+</tr>
+<tr>
+<td><code>Next: a partner for SECONDWIND, 10 letters.</code></td>
+<td>The pattern is not in, and a long theme word reads <code>no partner</code></td>
+</tr>
+<tr>
+<td><code>Next: place the theme. 1 of 3 on the grid.</code></td>
+<td>The pattern is not in, and a long theme word is off the grid. Only the long ones are counted</td>
+</tr>
+<tr>
+<td><code>Next: black squares. 12 in, 38 is the usual maximum.</code></td>
+<td>The pattern is not in. A size with no usual maximum reads <code>Next: black squares. 12 in.</code></td>
+</tr>
+<tr>
+<td><code>Next: mend the pattern. 2 entries under three letters.</code> or <code>Next: mend the pattern. The grid is not in one piece.</code></td>
+<td>The pattern has entries of one or two letters, or else is cut in pieces</td>
+</tr>
+<tr>
+<td><code>Next: a way out of the dead end at 17 Across.</code></td>
+<td>The fill check finds a dead end</td>
+</tr>
+<tr>
+<td><code>Next: 2 theme words still to place: HAIL, FOG.</code></td>
+<td>A theme word is off the grid. Three are named at most, then <code>and 2 more</code></td>
+</tr>
+<tr>
+<td><code>Next: fill. The tightest entry is 35 Down, 44 words left.</code></td>
+<td>An entry is open</td>
+</tr>
+<tr>
+<td><code>Next: review the full grid.</code></td>
+<td>None of the above. <code>1 word is in none of your lists.</code> follows when there is one; theme words are not counted</td>
+</tr>
+</tbody>
+</table></div>
+<p>A theme word is an entry of the set that is not set aside, repeated, shorter than 3 or longer than the grid. A long one has
+8 letters or more; when the set has none, every theme word is long. It is on the grid when a whole entry reads it, marked
+or not. The pattern is in when no open entry runs from edge to edge, or when the black squares are at the usual maximum of
+the size or above it. The words are those of the ticked lists. The dead end and the figure of words left go by the box
+below the line under the grid, its minimum score and its short entries.</p>
+<p>The line is read when the panel opens, and again half a second after the last change of the letters, the black squares,
+the set, the ticked lists, the minimum score or the short entries. Until the new line is in, the old one stays and <code>Ask</code>
+is off. While autofill runs the line is not read. When the state cannot be read there is no line.</p>
+<h3 id="the-chat">The chat</h3>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -710,6 +772,14 @@ have chosen.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>×</code></td>
+<td>Closes the panel</td>
+</tr>
+<tr>
+<td><code>Ask</code></td>
+<td>Beside the next-step line: sends a ready-made question holding the line, with the assistant's note for that step unless the conversation holds it, and with what is typed in the box. In the conversation the line stands where a button's name does. Off while an answer is being written, while autofill runs and while the line is being read again. Not shown when the assistant cannot run, nor on the line about a theme</td>
+</tr>
 <tr>
 <td>Message box, <code>Send</code></td>
 <td>Sends what you typed. <code>Enter</code> sends, <code>Shift+Enter</code> starts a new line</td>
@@ -780,6 +850,8 @@ have chosen.</p>
 </tr>
 </tbody>
 </table></div>
+<p>While autofill or <code>Apply All Best Placements</code> runs, the buttons of an answer that write are off: <code>Add to set</code>,
+<code>Add these squares</code>, <code>Make these changes</code>, <code>Apply</code>, <code>Take back</code> and <code>Add</code>.</p>
 <p>A button above the message box that is off for want of something says why when the pointer rests on it. An answer that hears nothing from Anthropic for two minutes ends
 with a message, and what you typed comes back to the box. If Anthropic has not taken the request yet, the app first sends it
 twice more, so the message can take about six minutes.</p>
@@ -971,7 +1043,7 @@ ticked in the Autofill tool's Word Lists, the same lists <code>Verify words</cod
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a><ul><li><a href="#assistant">Assistant</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
+    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#assistant">Assistant</a><ul><li><a href="#the-next-step-line">The next-step line</a></li><li><a href="#the-chat">The chat</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

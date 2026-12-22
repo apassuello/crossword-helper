@@ -52,8 +52,9 @@
 <h2 id="goal">Goal</h2>
 <p>Get help with a puzzle from a chat with Claude, Anthropic's AI model: finding theme entries, choosing between them,
 deciding where they go in the grid, placing the black squares, and then the fill: where to start, what to do when
-nothing fits, whole fills for a corner you point at, and what to look at once the grid is full. The assistant is optional.
-Everything else in the app works without it.</p>
+nothing fits, whole fills for a corner you point at, and what to look at once the grid is full. The assistant has its
+own place in the tool rail. The line at the top of its panel names the next step of the construction, and shows without a
+key. The chat is optional. Everything else in the app works without it.</p>
 <h2 id="before-you-decide">Before you decide</h2>
 <ul>
 <li><strong>It costs money.</strong> Anthropic bills each answer to your own account. In tries on 15×15 puzzles in December 2026,
@@ -66,7 +67,8 @@ Everything else in the app works without it.</p>
 <li><strong>What is sent.</strong> Your messages, your theme set with its title, what the assistant finds in your word lists, and your
   grid with every message: a description of it in words (how many black squares and words it has, where each theme word
   stands, the entries with the fewest words left, its rows), the squares you have marked as theme words, the entry you
-  have selected and the area you have chosen. It goes to Anthropic, under your account. Nothing is sent until you press a button of the chat or <code>Send</code>.</li>
+  have selected and the area you have chosen. It goes to Anthropic, under your account. Nothing is sent until you press a
+  button of the chat or <code>Send</code>. The line that names the next step is worked out on your computer and sends nothing.</li>
 <li><strong>It proposes, and you decide.</strong> Nothing goes into your set or your grid until you click. It can be wrong, also
   about what it has just counted, so check what matters to you.</li>
 </ul>
@@ -120,11 +122,15 @@ ANTHROPIC_API_KEY=&quot;$(security find-generic-password -s crossword-helper-ant
 <p>To replace the key later, run the first command with <code>-U</code> before <code>-w</code>. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>Storing and reading a key were checked; the
 question that Terminal asks was seen, but could not be answered by the script that checked this page.</em></p>
 <h3 id="5-open-the-chat">5. Open the chat</h3>
-<p>In the app, click <strong>Theme</strong> in the left rail, then <code>Assistant</code> at the top of the panel. If something is still missing,
-the panel says what.</p>
-<figure class="g-figure is-narrow"><a href="../../images/assistant-ready.png"><img alt="The Assistant view with its six buttons, a message typed in the box" src="../../images/assistant-ready.png" width="450" height="506" loading="lazy"></a><figcaption>The chat before the first message. <code>Expand</code> is on because something is typed. The others are grey until there is a set or a grid
-for them to work on. The picture was taken before <code>Choose an area</code> and <code>Fill this area</code> were added, and before the sentence at the top was reworded; it now reads <code>Your messages, your
-theme set and your grid, with every message, are sent to Anthropic.</code></figcaption></figure>
+<p>In the app, click <strong>Assistant</strong> in the left rail, between <code>Theme</code> and <code>Review</code>. A panel headed <code>Assistant</code> opens, with
+<code>×</code> to close it. If something is still missing, the panel says what, under the line that names the next step.</p>
+<p>The panel lies over the tool on the right. Any other tool in the rail closes it, and <code>×</code> shows what was there before. Your
+conversation, what you have typed in its box and an answer being written are all kept. Opened while the Theme panel is
+shown, it covers that panel and does not close it: what you typed there stays, a running <code>Apply All Best Placements</code> goes
+on, and <code>×</code> or <code>Theme</code> shows the panel again. Any other tool closes the Theme panel too, as it always does.</p>
+<figure class="g-figure is-narrow"><a href="../../images/assistant-ready.png"><img alt="The Assistant panel: the line naming the next step at the top, the command buttons, and a message typed in the box" src="../../images/assistant-ready.png" width="450" height="506" loading="lazy"></a><figcaption>The chat before the first message, with no theme set and an empty grid. The line at the top reads <code>Next: a theme. Add its
+entries under Theme, or start on the black squares.</code>, and has no <code>Ask</code>. <code>Expand</code> is on because something is typed. The
+others are grey until there is a set, a grid or a chosen area for them to work on.</figcaption></figure>
 <h2 id="use-it-in-the-order-of-the-work">Use it, in the order of the work</h2>
 <p>A button sends a ready-made question, with the assistant's own notes on that task, which the app sends along unless the
 conversation holds them already. <code>Expand</code> needs some words in the box; with the others you can add some, such as
@@ -137,12 +143,71 @@ of 50 or more</code> while the box under the grid is ticked), and the entry you 
 message and it sees the change. If the app could not read the grid, the line says why instead, and the assistant answers
 without it. Above the conversation, <code>This conversation so far</code> gives what the answers have cost. It starts with the first
 answer, and <code>New conversation</code> or another grid sets it back.</p>
+<h3 id="see-what-comes-next-the-line-at-the-top">See what comes next: the line at the top</h3>
+<p>At the top of the panel a line starts with <code>Next:</code> and names the next step of the construction, from your grid, your theme
+set and your ticked word lists. The app works it out itself, not Claude: it shows without a key and sends nothing to
+Anthropic. It is read when you open the panel, and again half a second after you stop changing the grid, the set, the
+ticked lists, the minimum score or the short entries the box under the grid counts by. The first of these that applies is
+shown:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>The line, by example</th>
+<th>What it asks of you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Next: a theme. Add its entries under Theme, or start on the black squares.</code></td>
+<td>Your set has no theme word and the grid is blank. This line has no <code>Ask</code>: the idea is yours</td>
+</tr>
+<tr>
+<td><code>Next: a partner for SECONDWIND, 10 letters.</code></td>
+<td>A long theme word has no partner, and the black squares are not done: find an entry of that length</td>
+</tr>
+<tr>
+<td><code>Next: place the theme. 1 of 3 on the grid.</code></td>
+<td>Write the long theme words into the grid before the black squares</td>
+</tr>
+<tr>
+<td><code>Next: black squares. 12 in, 38 is the usual maximum.</code></td>
+<td>Go on with the black squares</td>
+</tr>
+<tr>
+<td><code>Next: mend the pattern. 2 entries under three letters.</code> or <code>Next: mend the pattern. The grid is not in one piece.</code></td>
+<td>Change the black squares</td>
+</tr>
+<tr>
+<td><code>Next: a way out of the dead end at 17 Across.</code></td>
+<td>The grid cannot be filled as it stands: change a word or a black square</td>
+</tr>
+<tr>
+<td><code>Next: 2 theme words still to place: HAIL, FOG.</code></td>
+<td>Write these into the grid, short ones included</td>
+</tr>
+<tr>
+<td><code>Next: fill. The tightest entry is 35 Down, 44 words left.</code></td>
+<td>Fill. The entry it names is the open one with the fewest words left</td>
+</tr>
+<tr>
+<td><code>Next: review the full grid.</code></td>
+<td>Read it through. <code>1 word is in none of your lists.</code> may follow; the <code>Review</code> tool lists it</td>
+</tr>
+</tbody>
+</table></div>
+<p>A theme word is long from 8 letters; when your set has none that long, all of them count as long. The black squares are
+done once no open entry runs from one edge of the grid to the other, or once you are at the usual maximum of black squares.
+So a long entry you mean to leave open from edge to edge keeps the line at the black squares until you fill it or reach
+that maximum.</p>
+<p><code>Ask</code>, beside the line, asks Claude what to do about it. The app sends a ready-made question with the line in it, and the
+assistant's notes on that step, along with whatever you have typed in the box. It is billed like any other message. <code>Ask</code>
+is off while an answer is being written and while the line is being read again after a change. While autofill runs the line
+is not read: one already there stays, with <code>Ask</code> off. There is no <code>Ask</code> when the assistant cannot run. When the app cannot
+read the grid, there is no line.</p>
 <h3 id="find-entries-expand">Find entries: <code>Expand</code></h3>
 <p>Type the idea, for example "phrases that start with a kind of weather", and press <code>Expand</code>. The assistant searches
 the word lists you have ticked, and a list of phrases that comes with the app. It proposes entries with their lengths and says which ones pair up. <code>Add to set</code> beside an entry puts it in your set.</p>
-<figure class="g-figure is-narrow"><a href="../../images/assistant-expand.png"><img alt="Entries proposed by the assistant, each with its length, its partner and an Add to set button" src="../../images/assistant-expand.png" width="450" height="943" loading="lazy"></a><figcaption>A real answer to the message above. "Not in your set" means that the partner is another of the proposals: add both. The picture was taken before a button carried its note and
-before the line under your message: the row <code>Read the note: expand</code> no longer comes after a button, and <code>Sent with it:</code> now
-sits under your message.</figcaption></figure>
+<figure class="g-figure is-narrow"><a href="../../images/assistant-expand.png"><img alt="Entries proposed by the assistant, each with its length, its partner and an Add to set button" src="../../images/assistant-expand.png" width="450" height="943" loading="lazy"></a><figcaption>A real answer to the message above. "Not in your set" means that the partner is another of the proposals: add both.</figcaption></figure>
 <h3 id="mend-the-lengths-repair">Mend the lengths: <code>Repair</code></h3>
 <p>In a symmetric grid, theme entries sit opposite a partner of the same length. Press <code>Repair</code> when the set shows
 entries without a partner. It names them and offers entries of the missing length, each with <code>Add to set</code>, or
@@ -156,8 +221,8 @@ and ask again.</p>
 length, says what speaks against some of them, and gives a few combinations that work, with the one it prefers.</p>
 <h3 id="place-the-entries-place-theme">Place the entries: <code>Place theme</code></h3>
 <p>It gives a row and columns for each entry, with the reason, and the black squares this forces. It does not place the
-entries: do that yourself under <code>Set</code>, or by typing them in the grid (<a href="add-theme-words.html">Add theme words</a>). Place them
-first. Then, if the answer proposes black squares, click <code>Add these squares</code> under it.</p>
+entries: do that yourself in the Theme panel (<code>Theme</code> in the left rail), or by typing them in the grid
+(<a href="add-theme-words.html">Add theme words</a>). Place them first. Then, if the answer proposes black squares, click <code>Add these squares</code> under it.</p>
 <h3 id="start-the-black-squares-black-squares">Start the black squares: <code>Black squares</code></h3>
 <p>With your theme entries in the grid, press <code>Black squares</code>. The assistant reads the state of the grid that goes with the message, tries a few squares in a copy of it, and
 proposes the ones that help, with the reason. <code>Add these squares</code> adds them with their mirror squares, whatever the <code>Symmetry</code>
@@ -169,11 +234,9 @@ the line under the grid names after the click. It comes from the check, not from
 with the words of that score or more, and the line says so (<code>no word of 50 or more is left for 23 Across</code>). Once you change the grid, tick other word lists, or
 change the box, the figure or the cut-off beside it, a line says that what the check found is not shown: ask again for a
 fresh try.</p>
-<figure class="g-figure"><a href="../../images/assistant-black-squares.png"><img alt="Six black squares added to a grid with three theme entries, beside the answer that proposed them" src="../../images/assistant-black-squares.png" width="1225" height="766" loading="lazy"></a><figcaption>A first step, after <code>Add these squares</code>. The line under the grid still names 1 Down: the grid can't be filled as it
-stands. That is normal this early: the long columns need more black squares. The picture was taken before that line was
-reworded; it now reads <code>This grid can't be filled as it stands: the words run out at 1 Down.</code> It was also taken before a
-button carried its note, so the row <code>Read the note: black-squares</code> no longer comes after a button, and before the line
-<code>Sent with it:</code> and the cost line.</figcaption></figure>
+<figure class="g-figure"><a href="../../images/assistant-black-squares.png"><img alt="Six black squares added to a grid with three theme entries, beside the answer that proposed them" src="../../images/assistant-black-squares.png" width="1225" height="766" loading="lazy"></a><figcaption>A first step, after <code>Add these squares</code>. The line at the top of the panel reads <code>Next: black squares. 6 in, 38 is the
+usual maximum.</code>, and the line under the grid still reads <code>This grid can't be filled as it stands: the words run out at
+1 Down.</code> That is normal this early: the long columns need more black squares.</figcaption></figure>
 <p>If nothing fits any more, it says what to change first instead of adding squares.</p>
 <h3 id="move-or-take-out-black-squares">Move or take out black squares</h3>
 <p>The assistant can also try opening black squares that are in your grid, alone or together with new ones, which is a move.
@@ -414,7 +477,7 @@ there by your own clicks.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#before-you-decide">Before you decide</a></li><li><a href="#set-it-up-once">Set it up, once</a><ul><li><a href="#1-check-the-python-version">1. Check the Python version</a></li><li><a href="#2-install-its-package">2. Install its package</a></li><li><a href="#3-get-a-key-from-anthropic">3. Get a key from Anthropic</a></li><li><a href="#4-start-the-app-with-the-key">4. Start the app with the key</a></li><li><a href="#5-open-the-chat">5. Open the chat</a></li></ul></li><li><a href="#use-it-in-the-order-of-the-work">Use it, in the order of the work</a><ul><li><a href="#find-entries-expand">Find entries: Expand</a></li><li><a href="#mend-the-lengths-repair">Mend the lengths: Repair</a></li><li><a href="#look-for-the-odd-one-out-check">Look for the odd one out: Check</a></li><li><a href="#choose-prune">Choose: Prune</a></li><li><a href="#place-the-entries-place-theme">Place the entries: Place theme</a></li><li><a href="#start-the-black-squares-black-squares">Start the black squares: Black squares</a></li><li><a href="#move-or-take-out-black-squares">Move or take out black squares</a></li><li><a href="#fill-a-corner-fill-this-area">Fill a corner: Fill this area</a></li><li><a href="#ask-in-your-own-words">Ask in your own words</a></li></ul></li><li><a href="#its-limits">Its limits</a></li><li><a href="#when-no-answer-comes">When no answer comes</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#before-you-decide">Before you decide</a></li><li><a href="#set-it-up-once">Set it up, once</a><ul><li><a href="#1-check-the-python-version">1. Check the Python version</a></li><li><a href="#2-install-its-package">2. Install its package</a></li><li><a href="#3-get-a-key-from-anthropic">3. Get a key from Anthropic</a></li><li><a href="#4-start-the-app-with-the-key">4. Start the app with the key</a></li><li><a href="#5-open-the-chat">5. Open the chat</a></li></ul></li><li><a href="#use-it-in-the-order-of-the-work">Use it, in the order of the work</a><ul><li><a href="#see-what-comes-next-the-line-at-the-top">See what comes next: the line at the top</a></li><li><a href="#find-entries-expand">Find entries: Expand</a></li><li><a href="#mend-the-lengths-repair">Mend the lengths: Repair</a></li><li><a href="#look-for-the-odd-one-out-check">Look for the odd one out: Check</a></li><li><a href="#choose-prune">Choose: Prune</a></li><li><a href="#place-the-entries-place-theme">Place the entries: Place theme</a></li><li><a href="#start-the-black-squares-black-squares">Start the black squares: Black squares</a></li><li><a href="#move-or-take-out-black-squares">Move or take out black squares</a></li><li><a href="#fill-a-corner-fill-this-area">Fill a corner: Fill this area</a></li><li><a href="#ask-in-your-own-words">Ask in your own words</a></li></ul></li><li><a href="#its-limits">Its limits</a></li><li><a href="#when-no-answer-comes">When no answer comes</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

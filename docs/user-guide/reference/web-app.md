@@ -23,7 +23,7 @@ What each control in the web app is called, what it does, and its default. For i
 
 | Control | What it does |
 |---|---|
-| Tools: `Grid`, `Search`, `Autofill`, `Clues`, `Theme`, `Review`, `Lists`, `Import`, `Export` | Switch the right-hand panel |
+| Tools: `Grid`, `Search`, `Autofill`, `Clues`, `Theme`, `Assistant`, `Review`, `Lists`, `Import`, `Export` | Switch the right-hand panel. `Assistant` lays [its own panel](#assistant) over it |
 | VIEW > `Symmetry` | On by default. While on, turning a square black also turns black its 180° opposite |
 | VIEW > `Fill check` | On by default; the choice is remembered. While on, the app checks after each edit whether the grid can still be filled: see [Fill check](#fill-check) |
 | GRID block | `Total` squares, `Black`, `Filled` (percentage), `Words` and `3-letter`. On 11×11, 15×15 and 21×21 a count that has a usual maximum for that size is shown beside it, as in `76/78`, and turns amber when it is above; a count with no maximum is shown alone, and on other sizes `Black` shows its percentage. A word is an entry of three letters or more. `Words` shows `–` until the count is in. After a change of black squares `Words` and `3-letter` are greyed until their recount arrives; they stay greyed if it fails |
@@ -243,16 +243,52 @@ The title, the entries and their marks are saved with the grid. While autofill r
 except `Find placements` and `×`. While `Apply All Best Placements` runs, it is disabled itself, and so are the title, the
 `Add` box and button, `From file` and the buttons of every row.
 
-### Assistant
+## Assistant
 
-`Set` and `Assistant` at the top of the panel switch between the controls above and an optional chat. It needs a key and a
-package of its own; without them it says what is missing.
+`Assistant` in the left rail opens a panel headed `Assistant` over the tool on the right: a line that names the next step
+of the construction, and an optional chat. The chat needs a key and a package of its own; without them the panel says what
+is missing, under the line.
 [Use the theme assistant](../how-to/use-the-theme-assistant.md) has the steps, what is sent and what it costs. Each message
 sends the grid's state in words, the squares you have marked as theme words, the entry you have selected and the area you
 have chosen.
 
+Any other tool in the rail closes the panel, and `×` shows what was there before. The conversation, the typed message and
+an answer being written are kept. Opened while the Theme panel is shown, it covers that panel without closing it: text
+typed there stays and a running `Apply All Best Placements` goes on.
+
+### The next-step line
+
+The line at the top of the panel. It is worked out on your computer: it needs no key and sends nothing to Anthropic. It
+shows the first of these that applies.
+
+| Line, by example | When |
+|---|---|
+| `Next: a theme. Add its entries under Theme, or start on the black squares.` | The set has no theme word, and the grid holds no letter and no black square |
+| `Next: a partner for SECONDWIND, 10 letters.` | The pattern is not in, and a long theme word reads `no partner` |
+| `Next: place the theme. 1 of 3 on the grid.` | The pattern is not in, and a long theme word is off the grid. Only the long ones are counted |
+| `Next: black squares. 12 in, 38 is the usual maximum.` | The pattern is not in. A size with no usual maximum reads `Next: black squares. 12 in.` |
+| `Next: mend the pattern. 2 entries under three letters.` or `Next: mend the pattern. The grid is not in one piece.` | The pattern has entries of one or two letters, or else is cut in pieces |
+| `Next: a way out of the dead end at 17 Across.` | The fill check finds a dead end |
+| `Next: 2 theme words still to place: HAIL, FOG.` | A theme word is off the grid. Three are named at most, then `and 2 more` |
+| `Next: fill. The tightest entry is 35 Down, 44 words left.` | An entry is open |
+| `Next: review the full grid.` | None of the above. ` 1 word is in none of your lists.` follows when there is one; theme words are not counted |
+
+A theme word is an entry of the set that is not set aside, repeated, shorter than 3 or longer than the grid. A long one has
+8 letters or more; when the set has none, every theme word is long. It is on the grid when a whole entry reads it, marked
+or not. The pattern is in when no open entry runs from edge to edge, or when the black squares are at the usual maximum of
+the size or above it. The words are those of the ticked lists. The dead end and the figure of words left go by the box
+below the line under the grid, its minimum score and its short entries.
+
+The line is read when the panel opens, and again half a second after the last change of the letters, the black squares,
+the set, the ticked lists, the minimum score or the short entries. Until the new line is in, the old one stays and `Ask`
+is off. While autofill runs the line is not read. When the state cannot be read there is no line.
+
+### The chat
+
 | Control | What it does |
 |---|---|
+| `×` | Closes the panel |
+| `Ask` | Beside the next-step line: sends a ready-made question holding the line, with the assistant's note for that step unless the conversation holds it, and with what is typed in the box. In the conversation the line stands where a button's name does. Off while an answer is being written, while autofill runs and while the line is being read again. Not shown when the assistant cannot run, nor on the line about a theme |
 | Message box, `Send` | Sends what you typed. `Enter` sends, `Shift+Enter` starts a new line |
 | `Expand` | Proposes entries that belong with the word or category you typed |
 | `Repair`, `Check`, `Prune` | Ask about the set: entries with no partner, entries that break the rule, which to keep |
@@ -270,6 +306,9 @@ have chosen.
 | `This conversation so far: about $…` | Above the conversation, from the first answer: what the answers have cost, as the app adds them up (`under $0.01` for less than half a cent). `New conversation` and another grid clear it |
 | `Stop`, `New conversation` | End the answer being written; clear the chat and start again |
 | `Retry` | Shows in place of the chat when the app's backend cannot be reached: looks for it again |
+
+While autofill or `Apply All Best Placements` runs, the buttons of an answer that write are off: `Add to set`,
+`Add these squares`, `Make these changes`, `Apply`, `Take back` and `Add`.
 
 A button above the message box that is off for want of something says why when the pointer rests on it. An answer that hears nothing from Anthropic for two minutes ends
 with a message, and what you typed comes back to the box. If Anthropic has not taken the request yet, the app first sends it

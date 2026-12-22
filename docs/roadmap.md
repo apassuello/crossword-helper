@@ -52,12 +52,12 @@ force for the grid's size.
       against the guidelines.
   - Delivered: `theme find` searches the word lists for entries that hold a word, at the start, at the end or
     anywhere, and `--length` keeps the entries of a needed length; fixed-length patterns stay with the
-    `pattern` command. The optional theme assistant is a chat beside the set: a proposal the model has run
+    `pattern` command. The optional theme assistant is a chat in the app: a proposal the model has run
     through the CLI's theme report shows as a row with its length and its partners, and a click adds it to
     the set. The buttons Check, Expand, Repair and Prune send the usual requests, and the assistant has
     notes on a theme's size and on its freshness, each seen at work with the real model on 2026-12-22
     ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md),
-    [plan of the chat](superpowers/plans/2026-12-17-theme-assistant-chat-plan.md)). The Set view counts the
+    [plan of the chat](superpowers/plans/2026-12-17-theme-assistant-chat-plan.md)). The Theme panel counts the
     theme's letters and shows what published guides ask for at the grid's width, 15 and 21 among them, with no
     verdict, since the guides differ (Decision 34 of the
     [milestone-1 specification](superpowers/specs/2026-12-11-milestone-1-theme-set-design.md)).
@@ -125,13 +125,17 @@ filled.
   - Open: tried with the real model on invented 15x15 grids only, and no grid has been taken from this advice to a
     full fill. Opening and moving squares is tried with a stand-in for the model only. The app looks for no move by
     itself. The state in words, the note carried with a button and the cost line have had one request with the real
-    model, `Black squares` on an invented 15x15, and no more. Without the assistant the app gives no such help.
+    model, `Black squares` on an invented 15x15, and no more. Without the assistant the app gives, of this, only the line
+    that names the next step.
   - Next, in the optional assistant: the
     [design for the assistant while building the grid](superpowers/specs/2026-12-21-assistant-while-building-design.md)
     sets out slices of one pull request each (its section 5). Six belong here. The first, the grid's state sent with
-    every message, is delivered above; five remain: trying a place for an entry, with what it leaves each crossing; the model's
-    thinking shown while it works; the list of theme words not on the grid, as a tool; a line that names the next thing, with the assistant's
-    own place in the rail; black squares rounded off. The owner ruled its Decisions 1 to 5; the slices and their
+    every message, is delivered above. So is the line that names the next step, at the top of the assistant's panel, which
+    has its own place in the rail: the line needs no key, and `Ask` asks the assistant about it
+    ([plan](superpowers/plans/2026-12-22-assistant-five-pieces.md), section A; Decision 58 of the theme-assistant
+    specification). Four remain: trying a place for an entry, with what it leaves each crossing; the model's
+    thinking shown while it works; the list of theme words not on the grid, as a tool; black squares rounded off. The owner
+    ruled the design's Decisions 1 to 5; the slices and their
     order are Claude's proposal. Not ruled (its section 4): the model, and whether "all the word lists" meant the lists
     that are not ticked. What keeping the conversation costs and the effort are ruled since (Decisions 52 and 53 of the
     theme-assistant specification).
