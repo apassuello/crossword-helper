@@ -1367,25 +1367,26 @@ paths:
     post:
       tags:
         - Theme Management
-      summary: Suggest theme word placements
+      summary: Suggest places for the entries of a theme set
       description: |
-        Generate placement suggestions for theme words. Each word's suggestions
-        are its best placements on the grid as it is. They are ranked first by
+        Relays `crossword theme suggest`. The entries are those `POST /theme/fit`
+        counts: one that is set aside, repeated, under three letters or longer than
+        the grid is left out. Each entry's suggestions
+        are its best places on the grid as it is. They are ranked first by
         what they cost the grid (a parallel entry on the next line, entries left
         under three letters, running down, parallel entries within three lines),
         then by symmetry, position and intersections with letters already on the
-        grid. `reasoning` says how many entries under three letters a placement
-        leaves, when it leaves any. The first suggestion of a word in the joint plan
-        is the plan's, which can rank below the word's others. The plan places as many
-        words as its bounded search finds room for, then costs the grid least; a word
+        grid. `reasoning` says how many entries under three letters a place
+        leaves, when it leaves any. The first suggestion of an entry in the joint plan
+        is the plan's, which can rank below its others. The plan places as many
+        entries as its bounded search finds room for, then costs the grid least; an entry
         already on the grid keeps its place.
-        The words are listed with the joint plan's members first, in plan
-        order, then the rest, so applying each word's first suggestion from
-        top to bottom applies the plan before any word it leaves out.
-        A list that fails validation, one of more than 50 words for instance, is refused with
-        400. `error` is `Invalid theme words: ` followed by the first reason; for 51 words it is
-        `Invalid theme words: Too many theme words: 51 (maximum 50)`. `validation.errors` holds
-        every reason.
+        The entries are listed with the joint plan's members first, in plan
+        order, then the rest, so applying each one's first suggestion from
+        top to bottom applies the plan before any entry it leaves out.
+        A set of more than 50 such entries is refused with 400 and the code
+        `INVALID_THEME`; for 51 the message is
+        `Invalid theme words: Too many theme words: 51 (maximum 50)`.
       operationId: suggestThemePlacements
       requestBody:
         required: true
@@ -1405,51 +1406,16 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /theme/validate:
-    post:
-      tags:
-        - Theme Management
-      summary: Validate theme words
-      description: |
-        Validate theme words (length, alphabetic characters, at most 50 words)
-        without generating placement suggestions.
-      operationId: validateThemeWords
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - theme_words
-              properties:
-                theme_words:
-                  type: array
-                  items:
-                    type: string
-                grid_size:
-                  type: integer
-                  default: 15
-      responses:
-        '200':
-          description: Validation result
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ValidationResult'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '500':
-          $ref: '#/components/responses/InternalError'
-
   /theme/apply-placement:
     post:
       tags:
         - Theme Management
       summary: Apply theme word to grid
       description: |
-        Apply a theme word placement to the grid and mark cells as theme-locked.
-        Theme-locked cells cannot be modified by autofill.
+        Relays `crossword theme place` and writes its answer into the grid: the word's
+        letters, marked as theme-locked, and the black squares it adds. Theme-locked
+        cells cannot be modified by autofill. A placement that conflicts with the grid is
+        a 400 with `applied: false` and every reason in `conflicts`.
       operationId: applyThemePlacement
       requestBody:
         required: true
@@ -1499,7 +1465,8 @@ paths:
         - Theme Management
       summary: Empty 1-2 cell entries beside given black squares
       description: |
-        The empty entries shorter than 3 letters beside `black_squares` in `grid` (#111).
+        Relays `crossword theme short-entries`: the empty entries shorter than 3 letters
+        beside `black_squares` in `grid` (#111).
         The theme panel calls it after an apply, or once after Apply All, with the grid
         it kept and the black squares the apply added, so its warning describes the
         grid the user has. A listed square that is no longer black is ignored.
@@ -1518,6 +1485,7 @@ paths:
                   $ref: '#/components/schemas/Grid'
                 black_squares:
                   type: array
+                  minItems: 1
                   items:
                     type: array
                     items:
@@ -3980,25 +3948,31 @@ components:
 
     ThemePlacementRequest:
       type: object
-      required:
-        - theme_words
+      required: [grid]
       properties:
-        theme_words:
+        grid:
           type: array
+          description: Rows of cells, `#` black, `.` empty, else a letter
           items:
-            type: string
-        grid_size:
+            type: array
+            items:
+              type: string
+        size:
           type: integer
-          default: 15
-        existing_grid:
-          $ref: '#/components/schemas/Grid'
+          description: The grid's side; any size the CLI's grid reader accepts
+        theme:
+          type: object
+          description: The theme set, as in a grid file; without one there are no suggestions
         max_suggestions:
           type: integer
+          minimum: 1
           default: 3
 
     ThemePlacementResponse:
       type: object
       properties:
+        success:
+          type: boolean
         suggestions:
           type: array
           items:
@@ -4036,8 +4010,6 @@ components:
                         type: array
                         items:
                           type: integer
-        grid_size:
-          type: integer
 
     ThemePlacement:
       type: object

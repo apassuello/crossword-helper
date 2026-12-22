@@ -115,13 +115,20 @@ export const suggestionsFor = (words) =>
     suggestions: [{ word, row: 0, col: 0, direction: 'across', score: 90, reasoning: `Fits ${word}` }],
   }));
 
+/** The grid forms of the entries a placement request asks about, in order: not those set aside or longer than the grid. */
+export const askedWords = (body) =>
+  ((body.theme && body.theme.entries) || [])
+    .filter((e) => e.aside !== true)
+    .map((e) => gridForm(e.text))
+    .filter((word) => word.length <= body.size);
+
 /**
  * Route `/api/theme/suggest-placements`. Each request's body is recorded, in order, as
  * `{ body, at }`; `respond(body, n)` answers like `routeReport`'s, by default with
- * `suggestionsFor(theme_words)`.
+ * `suggestionsFor(askedWords(body))`.
  */
 export function routePlacements(
-  respond = (body) => ({ suggestions: suggestionsFor(body.theme_words) }),
+  respond = (body) => ({ suggestions: suggestionsFor(askedWords(body)) }),
   log = null
 ) {
   const calls = [];
@@ -136,13 +143,10 @@ export function routePlacements(
   return calls;
 }
 
-/** What the placement route answers for a list of more than 50 words (backend/api/theme_routes.py). */
+/** What the placement route answers for a set of more than 50 entries (`crossword theme suggest`). */
 export const refusedPlacement = () =>
   HttpResponse.json(
-    {
-      error: 'Invalid theme words: Too many theme words: 51 (maximum 50)',
-      validation: { valid: false, errors: ['Too many theme words: 51 (maximum 50)'], warnings: [] },
-    },
+    { error: { code: 'INVALID_THEME', message: 'Invalid theme words: Too many theme words: 51 (maximum 50)' } },
     { status: 400 }
   );
 

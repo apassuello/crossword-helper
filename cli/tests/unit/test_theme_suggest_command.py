@@ -1,0 +1,101 @@
+"""
+Tests for ``crossword theme suggest``: which entries of the theme set get places, and what the command
+prints and refuses. How places are ranked is test_theme_suggest.py's subject.
+"""
+
+import json
+import string
+
+import pytest
+from click.testing import CliRunner
+
+from cli.src.cli import cli
+
+
+@pytest.fixture
+def suggest(tmp_path):
+    def run(entries, *options, size=11, rows=None, **keys):
+        rows = rows or ["." * size] * size
+        document = {"size": len(rows), "grid": [list(row) for row in rows], **keys}
+        if entries is not None:
+            document["theme"] = {"entries": [e if isinstance(e, dict) else {"text": e} for e in entries]}
+        path = tmp_path / "puzzle.json"
+        path.write_text(json.dumps(document))
+        result = CliRunner().invoke(cli, ["theme", "suggest", str(path), *options])
+        return result.exit_code, json.loads(result.stdout)
+
+    return run
+
+
+def words(answer):
+    return [found["word"] for found in answer["suggestions"]]
+
+
+def test_each_entry_gets_places_by_its_grid_form(suggest):
+    code, answer = suggest(["Make a wish", "Tina Fey"])
+    assert (code, answer["success"]) == (0, True)
+    assert sorted(words(answer)) == ["MAKEAWISH", "TINAFEY"]
+    first = answer["suggestions"][0]
+    assert first["length"] == len(first["word"])
+    assert len(first["suggestions"]) == 3
+    assert set(first["suggestions"][0]) == {
+        "word",
+        "row",
+        "col",
+        "direction",
+        "score",
+        "reasoning",
+        "added_black_squares",
+    }
+
+
+def test_an_entry_that_cannot_go_on_the_grid_is_left_out(suggest):
+    _, answer = suggest(["OK", "TINAFEY", "tina fey", {"text": "LIZLEMON", "aside": True}, "A WORD LONGER THAN ELEVEN"])
+    assert words(answer) == ["TINAFEY"]
+
+
+@pytest.mark.parametrize("entries", [None, []])
+def test_a_file_with_no_entry_gets_an_empty_list(suggest, entries):
+    assert suggest(entries) == (0, {"success": True, "suggestions": []})
+
+
+def test_max_suggestions_limits_the_places_of_each_word(suggest):
+    _, answer = suggest(["TINAFEY", "LIZLEMON"], "--max-suggestions", "1")
+    assert [len(found["suggestions"]) for found in answer["suggestions"]] == [1, 1]
+
+
+def test_the_grid_is_read_as_it_is(suggest):
+    rows = ["#####", "#####", "...##", "#####", "#####"]
+    _, answer = suggest(["CAT", "ZEBRA"], rows=rows)
+    places = {
+        found["word"]: [(s["row"], s["col"], s["direction"]) for s in found["suggestions"]] for found in answer["suggestions"]
+    }
+    assert places == {"CAT": [(2, 0, "across")], "ZEBRA": []}
+
+
+FIFTY = [a + b + "X" for a in string.ascii_uppercase for b in "AB"][:50]
+
+
+def test_fifty_entries_are_taken_and_fifty_one_refused(suggest):
+    code, answer = suggest(FIFTY, "--max-suggestions", "1", size=7)
+    assert (code, len(answer["suggestions"])) == (0, 50)
+    assert suggest([*FIFTY, "ZZZ"], size=7) == (
+        1,
+        {
+            "success": False,
+            "code": "INVALID_THEME",
+            "error": "Invalid theme words: Too many theme words: 51 (maximum 50)",
+        },
+    )
+
+
+def test_only_the_entries_that_can_go_in_count_towards_the_fifty(suggest):
+    code, _ = suggest([*FIFTY, "OK", {"text": "ZZZ", "aside": True}], "--max-suggestions", "1", size=7)
+    assert code == 0
+
+
+def test_a_malformed_set_and_a_malformed_grid_are_refused_with_their_code(suggest):
+    code, answer = suggest([{"text": "TINAFEY", "centre": "yes"}])
+    assert (code, answer["code"]) == (1, "INVALID_THEME")
+    code, answer = suggest(["TINAFEY"], rows=["...", "..", "..."])
+    assert (code, answer["code"]) == (1, "INVALID_GRID")

@@ -5,16 +5,15 @@ The one conflict check of theme placement: cell and crossing conflicts, a letter
 against either end of the word (the entry would run on), black squares whose
 180-degree twin falls on a letter, and new black squares that leave a letter
 (an existing one or the word's own) in an entry of one or two squares. The
-suggester (``theme_suggest``) and the apply-placement route both call it, so a
+suggester (``theme_suggest``) and ``place`` both call it, so a
 suggested place is never one the apply step refuses (issue #15).
 
-`check_placement` and `validate_placement` are read-only. The one write step —
-letters with `isThemeLocked`, then the boundary and twin black squares — is
-`apply_checked_placement`, shared by that route and the suggester's joint-plan
-search (TH4).
+A grid here is a list of rows of text cells, as ``Grid.to_dict`` gives them: ``#`` is a black square, ``.`` (or
+``""``) an open one. `check_placement` and `validate_placement` are read-only; `apply_checked_placement` is the
+one write step, the suggester's joint-plan search included (TH4).
 """
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .fill_check import FillCheckError
 from .grid import Grid, mirror_square
@@ -55,21 +54,14 @@ def place(grid: Grid, word: str, row: int, col: int, direction: str) -> Dict[str
     }
 
 
-def _cell_state(grid: List[List], r: int, c: int) -> Tuple[str, str]:
+def _cell_state(grid: List[List[str]], r: int, c: int) -> Tuple[str, Optional[str]]:
     """Return ('black'|'letter'|'empty', letter) for a cell. Read-only."""
     cell = grid[r][c]
-    if isinstance(cell, dict):
-        if cell.get("isBlack", False):
-            return "black", None
-        letter_value = (cell.get("letter") or "").strip()
-        if letter_value and letter_value != ".":
-            return "letter", letter_value.upper()
-        return "empty", None
     if cell == "#":
         return "black", None
-    if not cell or cell in (".", ""):
+    if cell in (".", ""):
         return "empty", None
-    return "letter", str(cell).strip().upper()
+    return "letter", cell.upper()
 
 
 def check_placement(grid: List[List], placement: Dict) -> Tuple[List[str], List[Cell], List[Cell]]:
@@ -112,8 +104,6 @@ def check_placement(grid: List[List], placement: Dict) -> Tuple[List[str], List[
             out_of_bounds = True
             continue
 
-        # _cell_state reads both cell formats, and a dict cell whose letter is
-        # None (the frontend's empty cell) as empty (audit S4-4).
         state, existing_letter = _cell_state(grid, target_row, target_col)
 
         if state == "black":
@@ -216,8 +206,7 @@ def validate_placement(grid: List[List], placement: Dict) -> List[str]:
     Check a placement against a grid for conflicts.
 
     Returns a list of human-readable conflict messages; an empty list means
-    the placement is valid. This is the single gate both the apply-placement
-    route and ThemePlacer's suggestion filtering call — see module docstring.
+    the placement is valid.
 
     Read-only — does not mutate grid.
     """
@@ -250,54 +239,25 @@ def closeness_to_parallel_entries(grid: List[List], placement: Dict) -> Tuple[in
     return touching, nearness
 
 
-def _set_black(grid: List[List], r: int, c: int) -> None:
-    """Turn a cell into a black square, preserving cell format."""
-    if isinstance(grid[r][c], dict):
-        grid[r][c] = {"letter": "", "isBlack": True}
-    else:
-        grid[r][c] = "#"
-
-
-def apply_checked_placement(grid: List[List], placement: Dict) -> Tuple[List[str], List[List[int]]]:
+def apply_checked_placement(grid: List[List[str]], placement: Dict) -> Tuple[List[str], List[List[int]]]:
     """
     Check a placement and, if it has no conflicts, write it into `grid`.
 
     Returns (conflicts, added_blacks). On conflicts the grid is untouched and
-    added_blacks is []. Otherwise the word's letters are written as
-    theme-locked dict cells and the boundary and twin black squares are set
-    (conflicts were already checked, so neither can clobber a letter).
-
-    Mutates only the row lists of `grid`: every cell is replaced, never edited
-    in place, so a caller can search on `[row[:] for row in grid]` without a
-    deep copy. Works on both cell formats check_placement reads.
+    added_blacks is []. Otherwise the word's letters and the boundary and twin
+    black squares are written (conflicts were already checked, so neither can
+    clobber a letter).
     """
     conflicts, boundary_blacks, twin_blacks = check_placement(grid, placement)
     if conflicts:
         return conflicts, []
 
-    word = placement["word"].upper()
-    row = placement["row"]
-    col = placement["col"]
-    direction = placement["direction"]
-
-    for i, letter in enumerate(word):
-        if direction == "across":
-            target_row, target_col = row, col + i
-        else:
-            target_row, target_col = row + i, col
-        cell = grid[target_row][target_col]
-        if isinstance(cell, dict):
-            new_cell = dict(cell)
-            new_cell["letter"] = letter
-            new_cell["isThemeLocked"] = True
-        else:
-            new_cell = {"letter": letter, "isBlack": False, "isThemeLocked": True}
-        grid[target_row][target_col] = new_cell
-
-    added_blacks: List[List[int]] = []
-    for br, bc in boundary_blacks + twin_blacks:
-        _set_black(grid, br, bc)
-        added_blacks.append([br, bc])
+    row, col, down = placement["row"], placement["col"], placement["direction"] == "down"
+    for i, letter in enumerate(placement["word"].upper()):
+        grid[row + i * down][col + i * (not down)] = letter
+    added_blacks = [[r, c] for r, c in boundary_blacks + twin_blacks]
+    for r, c in added_blacks:
+        grid[r][c] = "#"
     return conflicts, added_blacks
 
 

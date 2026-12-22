@@ -42,6 +42,7 @@ from .core.theme_place import PlacementConflict
 from .core.theme_place import place as place_theme_word
 from .core.theme_place import short_entries_left
 from .core.theme_report import ThemeReportError, build_report
+from .core.theme_suggest import suggest as suggest_theme_places
 from .core.validator import GridValidator
 from .domain.letter_bitset import LetterBitsetIndex
 from .export.html_exporter import DEFAULT_TITLE, HTMLExporter, clue_warnings
@@ -2575,6 +2576,49 @@ def theme_fit(
         sys.exit(1)
 
     click.echo(json.dumps(answer))
+
+
+@theme.command("suggest")
+@click.argument("grid_file")
+@click.option(
+    "--max-suggestions", type=click.IntRange(min=1), default=3, show_default=True, help="Most places to give each entry."
+)
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def theme_suggest(grid_file: str, max_suggestions: int, json_output: bool):
+    """
+    Suggest places for the entries of a grid file's theme set. Changes no file.
+
+    The entries are those theme fit lists: one that is set aside, repeated, under three letters or longer than
+    the grid is left out. "suggestions" has one object per entry, with "word", its grid form, "length" and its
+    own "suggestions", the best places first: "row" and "col" counted from 0, "direction", "score" from 0 to
+    100, "reasoning", and "added_black_squares", the squares theme place would then make black.
+
+    Places are ranked by what they cost the grid, worst first: a parallel entry on the very next line, entries
+    left under three letters, running down, parallel entries within three lines; then by score. The first
+    places are chosen together, so that as many entries go in as a bounded search finds room for when they are
+    placed in the order of the list. An entry that is on the grid already keeps its place.
+
+    One JSON object is printed: {"success": true, "suggestions"} with exit 0, or {"success": false, "code",
+    "error"} with exit 1, the code being INVALID_GRID or INVALID_THEME, which a set of more than fifty entries
+    is too.
+
+    \b
+    Example:
+        crossword theme suggest puzzle.json --max-suggestions 5
+    """
+    try:
+        document = read_document(grid_file)
+        found = suggest_theme_places(document, grid_of(document), max_suggestions)
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps({"success": True, "suggestions": found}))
 
 
 @theme.command("place")

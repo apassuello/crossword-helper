@@ -680,6 +680,23 @@ class CLIAdapter:
         options = _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
         return self._ask_about_grid("theme fit", document, wordlist_paths, options, timeout=THEME_FIT_TIMEOUT)
 
+    def theme_suggest(self, document: Dict[str, Any], max_suggestions: int) -> Dict[str, Any]:
+        """
+        Places for the entries of a theme set, via ``crossword theme suggest``.
+
+        Args:
+            document: The JSON object to read (``size``, ``grid`` and, when there is a set, ``theme``)
+            max_suggestions: The most places to give each entry, from 1
+
+        Returns:
+            The CLI's parsed JSON: ``{"success": True, "suggestions"}`` or ``{"success": False, "code", "error"}``
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object.
+            subprocess.TimeoutExpired: If command times out
+        """
+        return self._ask_about_grid("theme suggest", document, (), ["--max-suggestions", str(max_suggestions)])
+
     def theme_place(self, document: Dict[str, Any], word: str, row: int, col: int, direction: str) -> Dict[str, Any]:
         """
         What writing ``word`` at a place of the grid changes, via ``crossword theme place``.

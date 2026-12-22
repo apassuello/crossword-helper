@@ -1,8 +1,8 @@
 """
 Theme word API routes.
 
-Handles placement suggestions, validation, the theme report, the theme search and the list of the
-entries not yet on the grid.
+Placement suggestions, applying one, the theme report, the theme search and the list of the entries not
+yet on the grid: each asks a command of the CLI.
 """
 
 import logging
@@ -16,7 +16,6 @@ from backend.api.grid_file_routes import _json_body
 from backend.api.validators import normalize_grid_to_cli
 from backend.core.cli_adapter import FillCheckOutputError, ThemeFindOutputError, ThemeReportOutputError, get_adapter
 from backend.core.wordlist_resolver import name_lists, theme_search_lists
-from cli.src.core.theme_suggest import ThemePlacer
 
 logger = logging.getLogger(__name__)
 
@@ -27,123 +26,31 @@ cli_adapter = get_adapter()
 
 @theme_api.route("/theme/suggest-placements", methods=["POST"])
 def suggest_placements():
-    """
-    POST /api/theme/suggest-placements
+    """POST /api/theme/suggest-placements - places for the entries of a theme set.
 
-    Suggest optimal placements for theme words.
-
-    Request:
-    {
-        "theme_words": ["WORD1", "WORD2", "WORD3"],
-        "grid_size": 15,
-        "existing_grid": [[...], ...],  // Optional
-        "max_suggestions": 3
-    }
-
-    Response:
-    {
-        "suggestions": [
-            {
-                "word": "WORD1",
-                "length": 5,
-                "suggestions": [
-                    {
-                        "row": 7,
-                        "col": 5,
-                        "direction": "across",
-                        "score": 95,
-                        "reasoning": "Centered placement (symmetric), Good horizontal position"
-                    },
-                    ...
-                ]
-            },
-            ...
-        ]
-    }
+    Reads ``grid``, ``size`` and ``theme`` as ``theme/fit`` does, and ``max_suggestions``, the most places to
+    give each entry (absent: 3). 200 carries the answer of ``crossword theme suggest`` unchanged. The grid and
+    the set are not checked here: the command judges them, and its refusal is a 400 with its own code.
     """
     try:
-        data = request.get_json()
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
 
-        if not data or "theme_words" not in data:
-            return jsonify({"error": "Missing theme_words"}), 400
+        most = data.get("max_suggestions", 3)
+        if not isinstance(most, int) or isinstance(most, bool) or most < 1:
+            return handle_error("INVALID_REQUEST", "'max_suggestions' must be a whole number from 1", 400)
 
-        theme_words = data["theme_words"]
-        grid_size = data.get("grid_size", 15)
-        existing_grid = data.get("existing_grid")
-        max_suggestions = data.get("max_suggestions", 3)
+        document = {key: data[key] for key in ("size", "grid", "theme") if key in data}
+        return _reply(cli_adapter.theme_suggest(document, most), (), ())
 
-        # Validate input
-        if not isinstance(theme_words, list):
-            return jsonify({"error": "theme_words must be a list"}), 400
-
-        if not theme_words:
-            return jsonify({"error": "theme_words cannot be empty"}), 400
-
-        # Create placer and generate suggestions
-        placer = ThemePlacer(grid_size)
-
-        # Validate words first
-        validation = placer.validate_theme_words(theme_words)
-        if not validation["valid"]:
-            # The message ends with the first reason found (milestone-1 spec, section 6.2).
-            reason = validation["errors"][0]
-            return (
-                jsonify({"error": f"Invalid theme words: {reason}", "validation": validation}),
-                400,
-            )
-
-        # Generate suggestions
-        suggestions = placer.suggest_placements(
-            theme_words,
-            existing_grid=existing_grid,
-            max_suggestions_per_word=max_suggestions,
-        )
-
-        return jsonify({"suggestions": suggestions, "grid_size": grid_size}), 200
-
-    except Exception as e:
-        logger.error(f"Error suggesting placements: {e}", exc_info=True)
-        return handle_error("INTERNAL_ERROR", str(e), 500)
-
-
-@theme_api.route("/theme/validate", methods=["POST"])
-def validate_theme_words():
-    """
-    POST /api/theme/validate
-
-    Validate theme words without generating placements.
-
-    Request:
-    {
-        "theme_words": ["WORD1", "WORD2"],
-        "grid_size": 15
-    }
-
-    Response:
-    {
-        "valid": true,
-        "errors": [],
-        "warnings": ["WORD1: Very long (11 letters), may be hard to place"]
-    }
-    """
-    try:
-        data = request.get_json()
-
-        if not data or "theme_words" not in data:
-            return jsonify({"error": "Missing theme_words"}), 400
-
-        theme_words = data["theme_words"]
-        grid_size = data.get("grid_size", 15)
-
-        # Validate
-        placer = ThemePlacer(grid_size)
-        validation = placer.validate_theme_words(theme_words)
-
-        return jsonify(validation), 200
-
-    except Exception as e:
-        logger.error(f"Error validating theme words: {e}", exc_info=True)
-        return handle_error("INTERNAL_ERROR", str(e), 500)
+    except FillCheckOutputError:
+        return handle_error("INTERNAL_ERROR", "Theme suggest returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Finding placements timed out", 504)
+    except Exception:
+        logger.exception("Theme suggest failed")
+        return handle_error("INTERNAL_ERROR", "Finding placements failed", 500)
 
 
 @theme_api.route("/theme/apply-placement", methods=["POST"])

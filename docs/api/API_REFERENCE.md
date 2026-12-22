@@ -344,7 +344,7 @@ curl -X POST http://localhost:5000/api/fill \
 ```bash
 curl -X POST http://localhost:5000/api/theme/suggest-placements \
   -H "Content-Type: application/json" \
-  -d '{"theme_words": ["PARTNERNAME", "ANNIVERSARY"], "grid_size": 15}'
+  -d '{"grid": [...], "size": 15, "theme": {"entries": [{"text": "Partner name"}, {"text": "Anniversary"}]}}'
 
 curl -X POST http://localhost:5000/api/theme/apply-placement \
   -H "Content-Type: application/json" \

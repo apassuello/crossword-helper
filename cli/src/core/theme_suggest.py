@@ -1,18 +1,21 @@
 """
-Theme word placement suggester.
+Where the words of a theme could go: ``crossword theme suggest``.
 
-Analyzes theme words and suggests optimal placements in the grid
-with symmetry, balance, and intersection considerations.
+Each word's places are ranked on the grid as it is, and one place per word is chosen so that they go in together.
 """
 
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
+from .fill_check import FillCheckError
+from .grid import Grid
+from .theme_fit import listed_entries
 from .theme_place import (
     _cell_state,
     apply_checked_placement,
     closeness_to_parallel_entries,
     short_entries_left,
 )
+from .theme_report import INVALID_THEME_CODE
 
 # Joint plan (spec 0.2.16 section 4 item 4): each word contributes its best K
 # candidates, and after each word only the best _PLAN_WIDTH partial plans are
@@ -25,6 +28,23 @@ _PLAN_WIDTH = 100
 # The plan search and the ranking both grow with every word: a list of this many
 # long words on a 21x21 grid already takes seconds.
 MAX_THEME_WORDS = 50
+
+
+def suggest(document: Dict[str, Any], grid: Grid, max_suggestions: int = 3) -> List[Dict[str, Any]]:
+    """
+    Places for each entry of ``document``'s theme set that can go on ``grid``, at most ``max_suggestions`` each.
+
+    The entries are those ``theme fit`` lists: one set aside, repeated, under three letters or longer than the grid
+    is left out. An entry that is on the grid already is in the list too, its own place first.
+
+    Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses, and for more than
+    ``MAX_THEME_WORDS`` entries.
+    """
+    words = [entry["normalized"] for entry in listed_entries(document, grid.size)]
+    if len(words) > MAX_THEME_WORDS:
+        message = f"Invalid theme words: Too many theme words: {len(words)} (maximum {MAX_THEME_WORDS})"
+        raise FillCheckError(INVALID_THEME_CODE, message)
+    return ThemePlacer(grid.size).suggest_placements(words, grid.to_dict()["grid"], max_suggestions)
 
 
 class ThemePlacementSuggestion:
@@ -474,35 +494,3 @@ class ThemePlacer:
 
         # Track placed word
         self.placed_words.append(placement)
-
-    def validate_theme_words(self, theme_words: List[str]) -> Dict:
-        """
-        Validate theme words before placement.
-
-        Returns:
-            Dict with 'valid', 'errors', 'warnings'
-        """
-        errors = []
-        warnings = []
-
-        if len(theme_words) > MAX_THEME_WORDS:
-            errors.append(f"Too many theme words: {len(theme_words)} (maximum {MAX_THEME_WORDS})")
-
-        for word in theme_words:
-            word_clean = word.strip().upper()
-
-            # Check length
-            if len(word_clean) > self.grid_size:
-                errors.append(f"{word}: Too long for {self.grid_size}×{self.grid_size} grid")
-            elif len(word_clean) < 3:
-                errors.append(f"{word}: Too short (minimum 3 letters)")
-
-            # Check characters
-            if not word_clean.isalpha():
-                errors.append(f"{word}: Contains non-alphabetic characters")
-
-            # Warnings for very long words
-            if len(word_clean) > self.grid_size * 0.8:
-                warnings.append(f"{word}: Very long ({len(word_clean)} letters), may be hard to place")
-
-        return {"valid": len(errors) == 0, "errors": errors, "warnings": warnings}

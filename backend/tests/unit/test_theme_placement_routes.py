@@ -1,8 +1,8 @@
 """
-POST /api/theme/apply-placement and /api/theme/short-entries: what the routes hand to the adapter, and what
-they make of its answer.
+POST /api/theme/suggest-placements, /apply-placement and /short-entries: what the routes hand to the adapter,
+and what they make of its answer.
 
-The adapter's two methods are patched here. The same routes over the real commands are
+The adapter's three methods are patched here. The same routes over the real commands are
 backend/tests/integration/test_theme_placement_conflicts.py.
 """
 
@@ -36,7 +36,7 @@ def client():
 
 @pytest.fixture
 def adapter(monkeypatch):
-    """Answers both methods with ``adapter.answer``, or raises it; ``adapter.calls`` has the arguments."""
+    """Answers each method with ``adapter.answer``, or raises it; ``adapter.calls`` has the arguments."""
 
     class Stub:
         answer = EDIT
@@ -48,7 +48,7 @@ def adapter(monkeypatch):
                 raise self.answer
             return self.answer
 
-        theme_place = theme_short_entries = _reply
+        theme_suggest = theme_place = theme_short_entries = _reply
 
     stub = Stub()
     stub.calls = []
@@ -59,6 +59,14 @@ def adapter(monkeypatch):
 def _apply(client, grid=None, **change):
     body = {"grid": _cells() if grid is None else grid, "placement": {**PLACEMENT, **change}}
     return client.post("/api/theme/apply-placement", json=body)
+
+
+SET = {"entries": [{"text": "Make a wish"}, {"text": "CAT", "centre": True}]}
+
+
+def _suggest(client, **change):
+    body = {"size": 3, "grid": [["."] * 3 for _ in range(3)], "theme": SET, **change}
+    return client.post("/api/theme/suggest-placements", json=body)
 
 
 def _short(client, grid=None, squares=None):
@@ -95,7 +103,7 @@ def test_a_conflict_is_a_400_with_every_reason(client, adapter):
     assert resp.get_json() == {"error": "Placement conflicts detected", "conflicts": ["one", "two"], "applied": False}
 
 
-@pytest.mark.parametrize("ask", [_apply, _short])
+@pytest.mark.parametrize("ask", [_suggest, _apply, _short])
 def test_another_refusal_is_a_400_with_the_commands_code(client, adapter, ask):
     adapter.answer = {"success": False, "code": "INVALID_GRID", "error": "Grid must be 4×4, got 3 rows"}
     resp = ask(client)
@@ -110,7 +118,7 @@ def test_a_grid_that_cannot_be_read_is_a_400_and_nothing_is_asked(client, adapte
     assert adapter.calls == []
 
 
-@pytest.mark.parametrize("ask", [_apply, _short])
+@pytest.mark.parametrize("ask", [_suggest, _apply, _short])
 @pytest.mark.parametrize(
     "failure, status, code",
     [
@@ -133,3 +141,22 @@ def test_short_entries_relays_the_commands_list(client, adapter):
     document, squares = adapter.calls[0]
     assert document["grid"][2] == [".", ".", "#", "."]
     assert squares == [[2, 2], [1, 1]]
+
+
+def test_suggest_hands_over_the_grid_the_size_and_the_set_and_relays_the_answer(client, adapter):
+    adapter.answer = {"success": True, "suggestions": [{"word": "CAT", "length": 3, "suggestions": []}]}
+    resp = _suggest(client, max_suggestions=5, wordlists=["comprehensive"])
+    assert (resp.status_code, resp.get_json()) == (200, adapter.answer)
+    assert adapter.calls == [({"size": 3, "grid": [["."] * 3 for _ in range(3)], "theme": SET}, 5)]
+
+
+def test_suggest_asks_for_three_places_when_the_body_says_nothing(client, adapter):
+    _suggest(client)
+    assert adapter.calls[0][1] == 3
+
+
+@pytest.mark.parametrize("value", [0, -1, 2.5, "3", True, None])
+def test_suggest_refuses_a_number_of_places_that_is_not_a_whole_number_from_1(client, adapter, value):
+    resp = _suggest(client, max_suggestions=value)
+    assert (resp.status_code, resp.get_json()["error"]["code"]) == (400, "INVALID_REQUEST")
+    assert adapter.calls == []

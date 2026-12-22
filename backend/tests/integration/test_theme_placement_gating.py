@@ -29,7 +29,11 @@ def app_client():
 def _suggest(app_client, words, grid_size=15):
     response = app_client.post(
         "/api/theme/suggest-placements",
-        json={"theme_words": words, "grid_size": grid_size},
+        json={
+            "size": grid_size,
+            "grid": [["."] * grid_size for _ in range(grid_size)],
+            "theme": {"entries": [{"text": word} for word in words]},
+        },
     )
     assert response.status_code == 200, response.get_json()
     return response.get_json()["suggestions"]
