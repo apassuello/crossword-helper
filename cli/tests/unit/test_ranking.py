@@ -168,15 +168,16 @@ class TestDropBlocking:
         assert checked.tried == checked.left_out + 1 < len(listed)
         assert checked.timed_out is False
 
-    def test_out_of_time_the_untried_words_stay_and_it_says_so(self):
+    def test_out_of_time_no_untried_word_is_listed_and_it_says_so(self):
+        """Plan 2, points 1 and 2: XYZ, a dead end, is the one word there is time to try."""
         index = _blocking_case()
         fixed = EMPTY[:9]
         listed = ranked(OPEN_3, index, fixed, 0)
         ticks = iter([0.0, 0.5, 2.0])  # the start, then one reading before each trial
         checked = drop_blocking(OPEN_3, index, fixed, 0, listed, keep=3, budget_seconds=1.0, clock=lambda: next(ticks))
-        assert (checked.left_out, checked.timed_out) == (1, True)  # XYZ, the one word tried
-        assert list(checked.words) == listed[1:4]
-        assert checked.tried == 4  # the position the next page starts from
+        assert (checked.left_out, checked.timed_out) == (1, True)
+        assert checked.words == ()
+        assert checked.tried == 1  # the position the next page starts from
 
     def test_letters_already_in_the_grid_are_part_of_the_trial(self):
         # JKL opens the square JKL/MNO/PQR, whose last letter is R. With I there, only ABC/DEF/GHI is left.

@@ -31,7 +31,7 @@ beforeEach(() => {
   vi.spyOn(api, 'numberGrid').mockResolvedValue({ numbering: { '(0,0)': 1, '(1,0)': 16 } });
   vi.spyOn(api, 'checkFill').mockResolvedValue({ success: true, refuted: false, entry: null });
   rankSpy = vi.spyOn(api, 'rankWords').mockResolvedValue({
-    success: true, refuted: false, dead_entry: null, total: 1, next: null, left_out: 0, timed_out: false,
+    success: true, refuted: false, dead_entry: null, total: 1, next: null, left_out: 0, timed_out: false, not_tried: 0,
     words: [{ word: WORD, score: 90, room: 12 }],
   });
 });
@@ -101,40 +101,39 @@ describe('the ranked word list in the App', () => {
     });
   });
 
-  it('a word not checked yet cannot be clicked, and the click leaves the focus in the grid', async () => {
+  it('no word shows before it was tried; the wait leaves the focus in the grid, and then a click writes it', async () => {
     const answer = {
-      success: true, refuted: false, dead_entry: null, total: 1, next: null, left_out: 0, timed_out: false,
+      success: true, refuted: false, dead_entry: null, total: 1, next: null, left_out: 0, timed_out: false, not_tried: 0,
       words: [{ word: WORD, score: 90, room: 12 }],
     };
-    let finishCheck;
+    const trials = []; // one per trying question, with what finishes it
     rankSpy.mockImplementation((q) =>
-      q.dropBlocking ? new Promise((resolve) => { finishCheck = () => resolve(answer); }) : Promise.resolve(answer));
+      q.dropBlocking ? new Promise((resolve) => { trials.push({ q, finish: () => resolve(answer) }); }) : Promise.resolve(answer));
     const { user, panel, container } = await openSearchAt(15 + 6);
     await user.click(cells(container)[15 + 6]);
     const gridFocus = document.activeElement;
     expect(container.querySelector('.xw-grid-focus')).toContainElement(gridFocus);
 
-    const row = await within(panel).findByRole('button', { name: new RegExp(WORD) });
-    await waitFor(() => expect(panel).toHaveTextContent('Checking which words would block the grid…'));
-    expect(row).toHaveAttribute('aria-disabled', 'true');
-    expect(row).not.toBeDisabled(); // a click on a disabled button would move the focus out of the grid
-    await user.click(row);
-    expect(panel).not.toHaveTextContent('This entry is full.');
-    expect(document.activeElement).toBe(gridFocus);
+    // The second click on the cell turned the selection to the down entry: wait for its trials.
+    await waitFor(() => expect(trials[trials.length - 1]?.q.direction).toBe('down'));
+    expect(panel).toHaveTextContent('Trying the words…');
+    expect(within(panel).queryByRole('button', { name: new RegExp(WORD) })).toBeNull();
 
-    await act(async () => finishCheck());
-    const checked = within(panel).getByRole('button', { name: new RegExp(WORD) });
-    expect(checked).not.toHaveAttribute('aria-disabled');
-    await user.click(checked);
+    await act(async () => trials[trials.length - 1].finish());
+    expect(document.activeElement).toBe(gridFocus);
+    const row = within(panel).getByRole('button', { name: new RegExp(WORD) });
+    expect(row).not.toHaveAttribute('aria-disabled');
+    await user.click(row);
     await waitFor(() => expect(panel).toHaveTextContent('This entry is full. Clear it to see words.'));
   });
 
   it('asks nothing while another tool is open', async () => {
-    const { user } = await openSearchAt(0);
-    await waitFor(() => expect(rankSpy).toHaveBeenCalledTimes(2));
+    const { user, panel } = await openSearchAt(0);
+    await within(panel).findByRole('button', { name: new RegExp(WORD) });
+    const asked = rankSpy.mock.calls.length;
     await user.click(screen.getByRole('button', { name: /^clues$/i }));
     await user.click(cells(document)[40]);
     await new Promise((r) => setTimeout(r, 400));
-    expect(rankSpy).toHaveBeenCalledTimes(2);
+    expect(rankSpy).toHaveBeenCalledTimes(asked);
   });
 });

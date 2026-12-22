@@ -1,6 +1,6 @@
 /**
  * Tests for useRankedWords (milestone 3 core plan, docs/superpowers/plans/2026-12-17-milestone-3-core.md):
- * the list for the selected entry, asked for in two steps, and which answers count.
+ * the list for the selected entry, of words that were tried (plan 2 of milestone 3), and which answers count.
  *
  * Conventions as in useFillCheck.test.jsx: fake timers, `vi.spyOn(api, ...)`, deferred promises for the
  * out-of-order cases.
@@ -15,7 +15,8 @@ import { gridFromRows } from './gridFixtures';
 const ROWS = ['...#.', '...#.', '.....', '#....', '.#...'];
 const word = (w, score = 50, room = 3) => ({ word: w, score, room });
 const list = (words, extra = {}) => ({
-  success: true, refuted: false, dead_entry: null, total: 9, words, next: null, ...extra,
+  success: true, refuted: false, dead_entry: null, total: 9, words, next: null, left_out: 0, timed_out: false,
+  not_tried: 0, ...extra,
 });
 const DEAD_ENTRY = { row: 2, col: 0, direction: 'across' };
 
@@ -31,9 +32,10 @@ const props = (overrides = {}) => ({
 const wait = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
 const start = (overrides) => renderHook((p) => useRankedWords(p), { initialProps: props(overrides) });
 const shown = (result) => result.current.words.map((w) => w.word);
-const checkedOf = (result) => result.current.words.map((w) => [w.word, w.checked]);
+/** The questions whose words are tried. The hook may or may not ask the plain one too. */
+const trying = (spy) => spy.mock.calls.map((c) => c[0]).filter((q) => q.dropBlocking);
 
-/** rankWords answering `plain`, and `checked` for the second step. */
+/** rankWords answering `plain`, and `checked` when the words are to be tried. */
 const answering = (plain, checked) =>
   vi.spyOn(api, 'rankWords').mockImplementation(async (q) => (q.dropBlocking ? checked : plain));
 
@@ -41,28 +43,28 @@ describe('useRankedWords', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
-  it('asks about the entry from its first cell, then again without the blocking words', async () => {
+  it('asks about the entry from its first cell, for the words that were tried', async () => {
     const spy = answering(list([word('CAT')]), list([word('CAT')]));
     start({ selectedCell: at(0, 2) });
     await wait(RANK_WAIT_MS - 1);
     expect(spy).not.toHaveBeenCalled();
     await wait(1);
-    const [first, second] = spy.mock.calls.map((c) => c[0]);
-    expect(first).toMatchObject({ row: 0, col: 0, direction: 'across', size: 5, wordlists: ['comprehensive'], offset: 0 });
-    expect(first.grid[0]).toEqual(['.', '.', '.', '#', '.']);
-    expect(second).toEqual({ ...first, dropBlocking: true });
-    expect(spy).toHaveBeenCalledTimes(2);
+    expect(trying(spy)).toHaveLength(1);
+    const [asked] = trying(spy);
+    expect(asked).toMatchObject({ row: 0, col: 0, direction: 'across', size: 5, wordlists: ['comprehensive'], offset: 0 });
+    expect(asked.grid[0]).toEqual(['.', '.', '.', '#', '.']);
   });
 
-  it('sends the theme set with both questions, and asks again when the set changes', async () => {
+  it('sends the theme set with every question, and asks again when the set changes', async () => {
     const spy = answering(list([word('CAT')]), list([word('CAT')]));
     const themeSet = { entries: [{ text: 'Fog' }] };
     const { rerender } = start({ themeSet });
     await wait(RANK_WAIT_MS);
-    expect(spy.mock.calls.map((c) => c[0].theme)).toEqual([themeSet, themeSet]);
+    expect(trying(spy)).toHaveLength(1);
+    expect(spy.mock.calls.every((c) => JSON.stringify(c[0].theme) === JSON.stringify(themeSet))).toBe(true);
     rerender(props({ themeSet: { entries: [{ text: 'Fog' }, { text: 'Hail' }] } }));
     await wait(RANK_WAIT_MS);
-    expect(spy).toHaveBeenCalledTimes(4);
+    expect(trying(spy)).toHaveLength(2);
   });
 
   it('a change of the title alone asks nothing again, and the title is not sent', async () => {
@@ -70,46 +72,31 @@ describe('useRankedWords', () => {
     const entries = [{ text: 'Fog' }];
     const { rerender } = start({ themeSet: { title: 'Weather', entries } });
     await wait(RANK_WAIT_MS);
-    expect(spy.mock.calls.map((c) => c[0].theme)).toEqual([{ entries }, { entries }]);
+    expect(spy.mock.calls.map((c) => c[0].theme)).toEqual(spy.mock.calls.map(() => ({ entries })));
+    const asked = spy.mock.calls.length;
     rerender(props({ themeSet: { title: 'Weathers', entries } }));
     await wait(RANK_WAIT_MS);
-    expect(spy).toHaveBeenCalledTimes(2);
+    expect(spy).toHaveBeenCalledTimes(asked);
+    expect(trying(spy)).toHaveLength(1);
   });
 
-  it('sends the minimum score with both questions only when there is one, and asks again when it changes', async () => {
+  it.each([
+    ['the minimum score', 'minScore', {}, [50, 60]],
+    ['the short-entry cut-off', 'anyScoreUpTo', { minScore: 50 }, [4, 3]],
+  ])('sends %s with every question only when there is one, and asks again when it changes', async (_name, key, base, figures) => {
     const spy = answering(list([word('CAT')]), list([word('CAT')]));
-    const { rerender } = start();
+    const { rerender } = start(base);
     await wait(RANK_WAIT_MS);
-    expect(spy.mock.calls.some((c) => 'minScore' in c[0])).toBe(false);
-    rerender(props({ minScore: 50 }));
-    await wait(RANK_WAIT_MS);
-    expect(spy).toHaveBeenCalledTimes(4);
-    expect(spy.mock.calls.slice(2).map((c) => c[0].minScore)).toEqual([50, 50]);
-    rerender(props({ minScore: 60 }));
-    await wait(RANK_WAIT_MS);
-    expect(spy).toHaveBeenCalledTimes(6);
-    rerender(props({ minScore: null }));
-    await wait(RANK_WAIT_MS);
-    expect(spy).toHaveBeenCalledTimes(8);
-    expect('minScore' in spy.mock.calls[6][0]).toBe(false);
-  });
-
-  it('sends the short-entry cut-off with both questions only when there is one, and asks again when it changes', async () => {
-    const spy = answering(list([word('CAT')]), list([word('CAT')]));
-    const { rerender } = start({ minScore: 50 });
-    await wait(RANK_WAIT_MS);
-    expect(spy.mock.calls.some((c) => 'anyScoreUpTo' in c[0])).toBe(false);
-    rerender(props({ minScore: 50, anyScoreUpTo: 4 }));
-    await wait(RANK_WAIT_MS);
-    expect(spy).toHaveBeenCalledTimes(4);
-    expect(spy.mock.calls.slice(2).map((c) => c[0].anyScoreUpTo)).toEqual([4, 4]);
-    rerender(props({ minScore: 50, anyScoreUpTo: 3 }));
-    await wait(RANK_WAIT_MS);
-    expect(spy).toHaveBeenCalledTimes(6);
-    rerender(props({ minScore: 50, anyScoreUpTo: null }));
-    await wait(RANK_WAIT_MS);
-    expect(spy).toHaveBeenCalledTimes(8);
-    expect('anyScoreUpTo' in spy.mock.calls[6][0]).toBe(false);
+    expect(spy.mock.calls.some((c) => key in c[0])).toBe(false);
+    for (const figure of [...figures, null]) {
+      const asked = spy.mock.calls.length;
+      const tries = trying(spy).length;
+      rerender(props({ ...base, [key]: figure }));
+      await wait(RANK_WAIT_MS);
+      expect(trying(spy)).toHaveLength(tries + 1);
+      const sent = spy.mock.calls.slice(asked).map((c) => (key in c[0] ? c[0][key] : null));
+      expect(sent).toEqual(sent.map(() => figure));
+    }
   });
 
   it('says how long the selected entry is, so the screen can tell whether the cut-off covers it', async () => {
@@ -129,75 +116,49 @@ describe('useRankedWords', () => {
     expect('theme' in spy.mock.calls[0][0]).toBe(false);
   });
 
-  it('shows the list at once and takes the blocking words off when the second answer comes', async () => {
+  it('shows no word until the answer with the tried words is in', async () => {
     const second = deferred();
     vi.spyOn(api, 'rankWords').mockImplementation((q) =>
-      q.dropBlocking ? second.p : Promise.resolve(list([word('BAD'), word('CAT')], { next: 2 })));
+      q.dropBlocking ? second.p : Promise.resolve(list([word('BAD'), word('CAT')], { next: 2, not_tried: 7 })));
     const { result } = start();
     expect(result.current.status).toBe('waiting');
     await wait(RANK_WAIT_MS);
-    expect(shown(result)).toEqual(['BAD', 'CAT']);
-    expect(result.current).toMatchObject({ status: 'list', checking: true, more: null });
+    expect(result.current).toMatchObject({ status: 'waiting', words: [], more: null });
 
-    await act(async () => second.resolve(list([word('CAT'), word('COT')], { left_out: 1, timed_out: false, next: 3 })));
+    await act(async () =>
+      second.resolve(list([word('CAT'), word('COT')], { left_out: 1, next: 3, not_tried: 6 })));
     expect(shown(result)).toEqual(['CAT', 'COT']);
-    expect(result.current).toMatchObject({ checking: false, leftOut: 1 });
+    expect(result.current).toMatchObject({ status: 'list', leftOut: 1 });
     expect(result.current.more).toBeTypeOf('function');
   });
 
-  it('the list stays when the second question fails, and is marked as not checked', async () => {
+  it('when the words cannot be tried, none is shown', async () => {
     vi.spyOn(api, 'rankWords').mockImplementation(async (q) => {
       if (q.dropBlocking) throw new Error('boom');
-      return list([word('CAT')]);
+      return list([word('BAD')]);
     });
     const { result } = start();
     await wait(RANK_WAIT_MS);
-    expect(result.current).toMatchObject({ status: 'list', checking: false, leftOut: 0, timedOut: true });
-    expect(shown(result)).toEqual(['CAT']);
+    expect(result.current.words).toEqual([]);
   });
 
-  it('a word counts as checked only once the second answer is in', async () => {
-    const second = deferred();
-    vi.spyOn(api, 'rankWords').mockImplementation((q) =>
-      q.dropBlocking ? second.p : Promise.resolve(list([word('BAD'), word('CAT')])));
-    const { result } = start();
-    await wait(RANK_WAIT_MS);
-    expect(checkedOf(result)).toEqual([['BAD', false], ['CAT', false]]);
-    await act(async () => second.resolve(list([word('CAT')], { left_out: 1 })));
-    expect(checkedOf(result)).toEqual([['CAT', true]]);
-  });
-
-  it.each([
-    ['fails', () => Promise.reject(new Error('boom'))],
-    ['runs out of time', () => Promise.resolve(list([word('CAT')], { timed_out: true }))],
-  ])('when the check %s its words are free to click: nothing more is coming', async (_name, second) => {
-    vi.spyOn(api, 'rankWords').mockImplementation((q) =>
-      q.dropBlocking ? second() : Promise.resolve(list([word('CAT')])));
-    const { result } = start();
-    await wait(RANK_WAIT_MS);
-    expect(checkedOf(result)).toEqual([['CAT', true]]);
-    expect(result.current.timedOut).toBe(true);
-  });
-
-  it('words already checked stay so while the next page is asked for and checked', async () => {
-    const plain = deferred();
+  it('the words shown stay while the next ones are tried, and no untried one joins them', async () => {
     const second = deferred();
     vi.spyOn(api, 'rankWords').mockImplementation((q) => {
-      if (q.offset === 0) return Promise.resolve(list([word('ONE')], { next: 1 }));
-      return q.dropBlocking ? second.p : plain.p;
+      if (q.offset === 0) return Promise.resolve(list([word('ONE')], { next: 1, not_tried: 8 }));
+      return q.dropBlocking ? second.p : Promise.resolve(list([word('BAD')]));
     });
     const { result } = start();
     await wait(RANK_WAIT_MS);
-    act(() => result.current.more());
-    expect(checkedOf(result)).toEqual([['ONE', true]]);
-    await act(async () => plain.resolve(list([word('TWO')])));
-    expect(checkedOf(result)).toEqual([['ONE', true], ['TWO', false]]);
+    await act(async () => result.current.more());
+    expect(shown(result)).toEqual(['ONE']);
     await act(async () => second.resolve(list([word('TWO')])));
-    expect(checkedOf(result)).toEqual([['ONE', true], ['TWO', true]]);
+    expect(shown(result)).toEqual(['ONE', 'TWO']);
   });
 
   it('a dead end gives the entry to free, and is not asked about twice', async () => {
-    const spy = answering(list([], { refuted: true, dead_entry: DEAD_ENTRY }));
+    const dead = list([], { refuted: true, dead_entry: DEAD_ENTRY });
+    const spy = answering(dead, dead);
     const { result } = start();
     await wait(RANK_WAIT_MS);
     expect(result.current).toMatchObject({ status: 'dead', deadEntry: DEAD_ENTRY, words: [] });
@@ -228,15 +189,16 @@ describe('useRankedWords', () => {
     const spy = answering(list([word('CAT')]), list([word('CAT')]));
     const { result, rerender } = start();
     await wait(RANK_WAIT_MS);
+    const asked = spy.mock.calls.length;
     rerender(props({ selectedCell: at(0, 2) }));
     await wait(RANK_WAIT_MS);
-    expect(spy).toHaveBeenCalledTimes(2);
+    expect(spy).toHaveBeenCalledTimes(asked);
     expect(shown(result)).toEqual(['CAT']);
 
     rerender(props({ selectedCell: at(0, 2, 'down') }));
     expect(result.current).toMatchObject({ status: 'waiting', words: [] });
     await wait(RANK_WAIT_MS);
-    expect(spy.mock.calls[2][0]).toMatchObject({ row: 0, col: 2, direction: 'down' });
+    expect(trying(spy)[1]).toMatchObject({ row: 0, col: 2, direction: 'down' });
   });
 
   it.each([
@@ -283,23 +245,25 @@ describe('useRankedWords', () => {
     expect(shown(result)).toEqual(['NEW']);
   });
 
-  it('Show more asks from where the checked page ended and adds to the list and the count', async () => {
+  it('asking for more starts from where the trials stopped and adds to the list and the count', async () => {
     const spy = vi.spyOn(api, 'rankWords').mockImplementation(async (q) => {
-      if (q.offset === 0) return q.dropBlocking ? list([word('ONE')], { left_out: 1, next: 2 }) : list([word('BAD')], { next: 1 });
+      if (q.offset === 0) {
+        return q.dropBlocking ? list([word('ONE')], { left_out: 1, next: 2, not_tried: 7 }) : list([word('BAD')], { next: 1 });
+      }
       return q.dropBlocking ? list([word('TWO')], { left_out: 2, next: null }) : list([word('BAT')], { next: null });
     });
     const { result } = start();
     await wait(RANK_WAIT_MS);
     await act(async () => result.current.more());
-    expect(spy.mock.calls.map((c) => c[0].offset)).toEqual([0, 0, 2, 2]);
+    expect(trying(spy).map((q) => q.offset)).toEqual([0, 2]);
     expect(shown(result)).toEqual(['ONE', 'TWO']);
-    expect(result.current).toMatchObject({ leftOut: 3, more: null, checking: false });
+    expect(result.current).toMatchObject({ leftOut: 3, more: null });
   });
 
   it('a next page that fails leaves the list and can be asked for again', async () => {
     vi.spyOn(api, 'rankWords').mockImplementation(async (q) => {
       if (q.offset > 0) throw new Error('boom');
-      return list([word('ONE')], { next: 1 });
+      return list([word('ONE')], { next: 1, not_tried: 8 });
     });
     const { result } = start();
     await wait(RANK_WAIT_MS);
@@ -309,35 +273,35 @@ describe('useRankedWords', () => {
   });
 
   it('while an autofill runs the list stays and nothing is asked; after it the new grid is', async () => {
-    const spy = answering(list([word('CAT')], { next: 1 }), list([word('CAT')], { next: 1 }));
+    const partial = list([word('CAT')], { next: 1, not_tried: 8 });
+    const spy = answering(partial, partial);
     const { result, rerender } = start();
     await wait(RANK_WAIT_MS);
+    const asked = spy.mock.calls.length;
     const during = gridFromRows(['...#.', 'S..#.', ...ROWS.slice(2)]);
     rerender(props({ paused: true, grid: during, selectedCell: at(2, 0) }));
     await wait(RANK_WAIT_MS * 2);
     expect(shown(result)).toEqual(['CAT']);
     expect(result.current).toMatchObject({ entry: { row: 0, col: 0, direction: 'across' }, more: null });
-    expect(spy).toHaveBeenCalledTimes(2);
+    expect(spy).toHaveBeenCalledTimes(asked);
 
     rerender(props({ paused: false, grid: during, selectedCell: at(2, 0) }));
     await wait(RANK_WAIT_MS);
-    expect(spy.mock.calls[2][0]).toMatchObject({ row: 2, col: 0 });
-    expect(spy.mock.calls[2][0].grid[1][0]).toBe('S');
+    expect(trying(spy)[1]).toMatchObject({ row: 2, col: 0 });
+    expect(trying(spy)[1].grid[1][0]).toBe('S');
   });
 
-  it('says from the first answer on that the command left the theme set out, and why', async () => {
-    const second = deferred();
-    vi.spyOn(api, 'rankWords').mockImplementation((q) =>
-      q.dropBlocking ? second.p : Promise.resolve(list([word('CAT')], { theme_refused: 'Invalid theme: x' })));
+  it('says that the command left the theme set out, and why', async () => {
+    const refused = list([word('CAT')], { theme_refused: 'Invalid theme: x' });
+    answering(refused, refused);
     const { result } = start({ themeSet: { entries: [] } });
     await wait(RANK_WAIT_MS);
-    expect(result.current).toMatchObject({ status: 'list', checking: true, themeRefused: 'Invalid theme: x' });
-    await act(async () => second.resolve(list([word('CAT')], { theme_refused: 'Invalid theme: x' })));
-    expect(result.current).toMatchObject({ checking: false, themeRefused: 'Invalid theme: x' });
+    expect(result.current).toMatchObject({ status: 'list', themeRefused: 'Invalid theme: x' });
   });
 
   it('says so on a dead end too', async () => {
-    answering(list([], { refuted: true, dead_entry: DEAD_ENTRY, theme_refused: 'Invalid theme: x' }));
+    const dead = list([], { refuted: true, dead_entry: DEAD_ENTRY, theme_refused: 'Invalid theme: x' });
+    answering(dead, dead);
     const { result } = start({ themeSet: { entries: [] } });
     await wait(RANK_WAIT_MS);
     expect(result.current).toMatchObject({ status: 'dead', themeRefused: 'Invalid theme: x' });
