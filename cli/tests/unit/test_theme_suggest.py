@@ -636,3 +636,68 @@ def test_the_plan_counts_the_short_entries_each_word_leaves_beside_the_ones_befo
     for r in _suggest(["AHCBBE", "EFGHDC", "CGDAAA"], grid):
         grid = _applied(grid, r["word"], r["suggestions"][0])
     assert _short_runs(grid) == 0
+
+
+# ---------------------------------------------------------------------------
+# The set's centre entry and its pairs (Arthur, 2026-12-22 16:59, "1a"). A half
+# turn of the grid puts each entry's slot on another of the same length, and the
+# slot in the very middle on itself.
+# ---------------------------------------------------------------------------
+
+ELEVENS = ["MIRRORIMAGE", "PERFORMANCE", "OBSERVATION", "MASTERPIECE"]
+
+
+def _empty(size):
+    return [["."] * size for _ in range(size)]
+
+
+def _firsts(results):
+    return {
+        r["word"]: (r["suggestions"][0]["row"], r["suggestions"][0]["col"], r["suggestions"][0]["direction"])
+        for r in results
+        if r["suggestions"]
+    }
+
+
+class TestTheCentreEntry:
+    def test_it_gets_the_centre_place_first_though_that_leaves_a_square_at_each_edge(self):
+        results = _suggest([*ELEVENS, "CENTREPIECE"], _empty(15), centre="CENTREPIECE")
+        assert _firsts(results)["CENTREPIECE"] == (7, 2, "across")
+        assert [ok for _, ok in _apply_firsts_in_order(_empty(15), results)] == [True] * 5
+
+    def test_the_middle_row_is_kept_for_it_from_longer_words(self):
+        # Without the mark ENTERTAINMENT takes the middle row.
+        words = ["ENTERTAINMENT", "CONSIDERATION", "BLACKBOARD", "WATERFALLS", "RAINBOW"]
+        assert _firsts(_suggest(words, _empty(15)))["RAINBOW"] != (7, 4, "across")
+        results = _suggest(words, _empty(15), centre="RAINBOW")
+        assert _firsts(results)["RAINBOW"] == (7, 4, "across")
+        assert [ok for _, ok in _apply_firsts_in_order(_empty(15), results)] == [True] * 5
+
+    def test_it_goes_down_the_middle_column_when_the_middle_row_is_shut(self):
+        grid = _empty(7)
+        grid[3] = list("#.....#")
+        grid[3][1] = grid[3][5] = "#"
+        assert _firsts(_suggest(["RAINBOW"], grid, centre="RAINBOW"))["RAINBOW"] == (0, 3, "down")
+
+    def test_a_centre_place_that_is_shut_leaves_it_ranked_like_any_other(self):
+        grid = _empty(15)
+        grid[7][7] = "#"
+        marked = _suggest(["RAINBOW", "KITCHENSINK"], grid, centre="RAINBOW")
+        assert _firsts(marked) == _firsts(_suggest(["RAINBOW", "KITCHENSINK"], grid))
+
+    def test_one_of_even_length_has_no_centre_place_and_still_goes_in(self):
+        results = _suggest(["ELEPHANT", "KITCHENSINK"], _empty(15), centre="ELEPHANT")
+        assert _firsts(results) == _firsts(_suggest(["ELEPHANT", "KITCHENSINK"], _empty(15)))
+
+    def test_one_that_is_on_the_grid_elsewhere_keeps_its_place(self):
+        grid = _empty(15)
+        grid[2][:7] = list("RAINBOW")
+        assert _firsts(_suggest(["RAINBOW"], grid, centre="RAINBOW"))["RAINBOW"] == (2, 0, "across")
+
+    def test_its_reason_says_so_there_and_nowhere_else(self):
+        suggestions = _suggest(["RAINBOW"], _empty(15), centre="RAINBOW")[0]["suggestions"]
+        assert ["Centre entry" in s["reasoning"] for s in suggestions] == [
+            (s["row"], s["col"]) in ((7, 4), (4, 7)) for s in suggestions
+        ]
+        assert "Centre entry" in suggestions[0]["reasoning"]
+        assert "Centre entry" not in _suggest(["RAINBOW"], _empty(15))[0]["suggestions"][0]["reasoning"]
