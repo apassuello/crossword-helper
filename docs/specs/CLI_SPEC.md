@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.15.0**
+**Version 3.16.0**
 
 ---
 
@@ -1518,7 +1518,7 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
-- **Next** — Added `search-area`: whole fills of the entries through one area, each passed by the fill check, or a proof
+- **3.16.0** — Added `search-area`: whole fills of the entries through one area, each passed by the fill check, or a proof
   that there are none. `--keep` holds words, `--without` leaves words out. It writes nothing.
 - **3.15.0** — `check-fill` takes `--free-squares`, the squares of the dead entry that would free the grid if they were black
   (`free_squares`, `free_squares_timed_out`), and `--letters-at`, the letters an empty square can hold (`letters`,
