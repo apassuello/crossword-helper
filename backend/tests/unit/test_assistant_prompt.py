@@ -26,6 +26,12 @@ def test_the_prompt_speaks_of_every_tool_and_of_the_phrase_list():
     assert "broda" in SYSTEM
 
 
+def test_the_prompt_and_the_note_on_placing_name_the_tools_for_places():
+    assert "try_places" in SYSTEM
+    assert "theme_places" in SYSTEM
+    assert "try_places" in NOTES["placing-theme"]["text"]
+
+
 def test_each_command_sends_the_model_to_the_note_of_its_name_and_the_note_is_there():
     for name, command in COMMANDS.items():
         assert f"Follow the note {name}." in command["text"]

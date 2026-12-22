@@ -33,6 +33,7 @@ def crossings(direction, count, count_any, finished=False):
 
 
 def live(row, col, direction, count=1, count_any=1):
+    # In the open 3x3 each of the three crossing entries runs from edge to edge until it is finished.
     return {
         "row": row,
         "col": col,
@@ -41,6 +42,7 @@ def live(row, col, direction, count=1, count_any=1):
         "dead_end_any": False,
         "room": count,
         "crossings": crossings(direction, count, count_any),
+        "edge_to_edge": 3,
     }
 
 
@@ -53,6 +55,7 @@ def dead(row, col, direction):
         "dead_end_any": True,
         "room": None,
         "crossings": [],
+        "edge_to_edge": 3,
     }
 
 
@@ -166,6 +169,7 @@ class TestTheList:
                 "dead_end_any": False,
                 "room": 0,
                 "crossings": expected,
+                "edge_to_edge": 0,
             }
         ]
 
@@ -246,6 +250,7 @@ class TestTheMinimumScore:
             "dead_end_any": False,
             "room": None,
             "crossings": crossings("across", None, 2),
+            "edge_to_edge": 3,
         }
 
     def test_the_order_is_by_the_figures_at_that_score_not_by_those_at_any(self, files):
@@ -277,6 +282,7 @@ class TestTheMinimumScore:
                 "dead_end_any": False,
                 "room": 0,
                 "crossings": expected,
+                "edge_to_edge": 0,
             }
         ]
 
@@ -340,6 +346,7 @@ class TestTheClock:
         assert len(untried) == 3
         assert all(place["room"] is None and place["crossings"] == [] for place in untried)
         assert all(place["dead_end_any"] is None for place in untried)
+        assert all(place["edge_to_edge"] == 3 for place in untried)
 
     def test_the_trials_at_the_minimum_come_first_and_those_at_any_score_take_what_time_is_left(self):
         found = self.found([0.0] * 9 + [1.0] * 4, min_score=50)  # six at 50, two at any score, then no time
@@ -354,6 +361,42 @@ class TestTheClock:
         ranks = [order[place["dead_end"]] for place in places]
         assert ranks == sorted(ranks)
         assert set(ranks) == {0, 1, 2}
+
+
+class TestEdgeToEdge:
+    """``edge_to_edge``: the crossing entries still open and as long as the grid's side, the word written."""
+
+    # Column 0 is five squares long, columns 1 and 2 three.
+    MIXED_LENGTHS = ["...##", "...##", "...##", ".####", ".####"]
+
+    def edges(self, found, entry=0):
+        return {(p["row"], p["col"], p["direction"]): p["edge_to_edge"] for p in found["entries"][entry]["places"]}
+
+    def test_only_the_crossing_entries_of_the_full_side_count(self, files):
+        found = answer(run(*files(rows=self.MIXED_LENGTHS, entries=["XYZ"])))
+        assert self.edges(found) == {
+            (0, 0, "across"): 1,
+            (1, 0, "across"): 1,
+            (2, 0, "across"): 1,
+            (0, 1, "down"): 0,
+            (0, 2, "down"): 0,
+        }
+
+    def test_an_entry_the_word_finishes_is_not_counted(self, files):
+        # Row 0 reads AB?: a word down column 2 finishes it, and rows 1 and 2 stay open.
+        found = answer(run(*files(letters={(0, 0): "A", (0, 1): "B"}, entries=["XYZ"])))
+        assert self.edges(found)[(0, 2, "down")] == 2
+
+    def test_the_word_s_own_length_does_not_count(self, files):
+        rows = [".....", ".....", ".....", "#####", "#####"]
+        found = answer(run(*files(rows=rows, words=["ABCDE"], entries=["ABCDE"])))
+        assert self.edges(found) == {(0, 0, "across"): 0, (1, 0, "across"): 0, (2, 0, "across"): 0}
+
+    def test_a_block_in_a_black_frame_has_none(self, files):
+        rows = ["...##", "...##", "...##", "#####", "#####"]
+        found = answer(run(*files(rows=rows, entries=["XYZ"])))
+        assert set(self.edges(found).values()) == {0}
+        assert len(self.edges(found)) == 6
 
 
 class TestTheSize:
