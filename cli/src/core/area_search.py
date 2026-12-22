@@ -60,8 +60,8 @@ Trial = Tuple[Dict[str, Any], Grid, MinScore]
 _HELPER = ConventionHelper()
 
 
-def read_keep(text: str) -> List[Kept]:
-    """The words ``--keep`` names, in their grid form, or ``FillCheckError("INVALID_KEEP")``."""
+def read_words_at(text: str) -> List[Kept]:
+    """The words a JSON list of ``[row, col, direction, word]`` names, in their grid form; none when it is no such list."""
     found = []
     for item in _json_list(text):
         if not (
@@ -72,9 +72,14 @@ def read_keep(text: str) -> List[Kept]:
             and isinstance(item[3], str)
             and _HELPER.normalize(item[3])[0]
         ):
-            found = []
-            break
+            return []
         found.append((item[0], item[1], item[2], _HELPER.normalize(item[3])[0]))
+    return found
+
+
+def read_keep(text: str) -> List[Kept]:
+    """The words ``--keep`` names, in their grid form, or ``FillCheckError("INVALID_KEEP")``."""
+    found = read_words_at(text)
     if not found:
         raise FillCheckError(
             "INVALID_KEEP",

@@ -203,19 +203,38 @@ def placement(
     if result.wiped:
         return Placement(dead_end=True, crossings=())
 
-    crossings = []
-    for crossing in model.crossings:
-        if crossing.across_id == slot_id:
-            other = crossing.down_id
-        elif crossing.down_id == slot_id:
-            other = crossing.across_id
-        else:
-            continue
-        if "?" not in pattern(model, other, fixed):
-            continue  # finished before the word: nothing about it changes
-        mask = result.state.word_masks[other]
-        if mask is None:  # the word finished it
-            floor = min_score(model.slots[other].length) if callable(min_score) else min_score
-            mask = index.mask(pattern(model, other, after), floor)
-        crossings.append((other, int(index.count(mask))))
-    return Placement(dead_end=False, crossings=tuple(crossings))
+    return Placement(
+        dead_end=False,
+        crossings=tuple(
+            (other, words_left(model, index, after, result.state.word_masks, other, min_score))
+            for other in crossing_ids(model, slot_id)
+            if "?" in pattern(model, other, fixed)  # one finished before the word: nothing about it changes
+        ),
+    )
+
+
+def crossing_ids(model: SlotModel, slot_id: int) -> list[int]:
+    """The ids of the entries that cross slot_id, in model.crossings order."""
+    pairs = ((crossing.across_id, crossing.down_id) for crossing in model.crossings)
+    return [down if across == slot_id else across for across, down in pairs if slot_id in (across, down)]
+
+
+def words_left(
+    model: SlotModel,
+    index: LetterBitsetIndex,
+    fixed: tuple[str, ...],
+    word_masks: Sequence[np.ndarray | None],
+    slot_id: int,
+    min_score: MinScore = 0,
+) -> int:
+    """
+    The words slot_id still has at the fixed point word_masks is, on the grid fixed is, under min_score.
+
+    A finished entry has no mask, and no words left to choose: 1 when its letters are a word of the lists of
+    min_score or more, 0 when they are not.
+    """
+    mask = word_masks[slot_id]
+    if mask is None:
+        floor = min_score(model.slots[slot_id].length) if callable(min_score) else min_score
+        mask = index.mask(pattern(model, slot_id, fixed), floor)
+    return int(index.count(mask))

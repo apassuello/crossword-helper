@@ -340,6 +340,18 @@ def _wants_partner(words: List[Dict[str, Any]], long_words: List[Dict[str, Any]]
     return orphans[0] if orphans else None
 
 
+def pattern_in(found: Dict[str, Any]) -> bool:
+    """
+    Whether the black squares of the grid ``found`` is the ``report`` on are in.
+
+    They are when no open entry runs from edge to edge, or when they are at the usual maximum of the size or above it.
+    """
+    maximum = (usual_maximums(found["size"]) or {}).get("black_squares")
+    if maximum is not None and found["counts"]["black_squares"] >= maximum:
+        return True
+    return not any("left" in entry and entry["length"] == found["size"] for entry in found["entries"])
+
+
 def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]:
     """
     The next step of the construction, read off ``found``, the ``report`` on the grid, and ``document``'s theme set.
@@ -359,8 +371,6 @@ def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]
 
     black = found["counts"]["black_squares"]
     maximum = (usual_maximums(found["size"]) or {}).get("black_squares")
-    edge_to_edge = any("left" in entry and entry["length"] == found["size"] for entry in found["entries"])
-    pattern_in = not edge_to_edge or (maximum is not None and black >= maximum)
 
     def step(name: str, text: str) -> Dict[str, str]:
         return {"step": name, "text": f"Next: {text}"}
@@ -368,7 +378,7 @@ def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]
     if not words and set("".join(found["rows"])) == {"."}:
         return step("theme", "a theme. Add its entries under Theme, or start on the black squares.")
 
-    if not pattern_in:
+    if not pattern_in(found):
         partner_for = _wants_partner(words, long_words, found["size"])
         if partner_for is not None:
             return step("partner", f"a partner for {partner_for['normalized']}, {partner_for['length']} letters.")
@@ -424,6 +434,7 @@ def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
     - ``off_list``: the finished entries that are in no list and are not a theme word (a word set aside is not
       one), each with ``number``, ``direction``, ``row``, ``col`` and ``length``.
     - ``next``: the next step of the construction (``next_step``).
+    - ``pattern_in``: whether the black squares are in (``pattern_in``).
 
     Raises ``FillCheckError`` as ``locked_cells`` and ``theme_forms`` do.
     """
@@ -476,4 +487,5 @@ def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
         "theme": {"on_grid": on_grid, "off_grid": off_grid, "aside": aside},
         "off_list": [place(entry) for entry in finished if not entry["in_lists"] and not entry["theme"]],
         "next": next_step(found, document),
+        "pattern_in": pattern_in(found),
     }
