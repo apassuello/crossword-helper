@@ -1,9 +1,10 @@
 # Fill with help: the design of what milestone 3 still lacks
 
-**Version 0.1.4** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
+**Version 0.1.5** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
 2026-12-22 ("scope is good, go on now", 14:37) and ruled on decisions 1, 4, 5 and 7 of section 9 and on the order of
 section 8 (15:25, 15:26), and at 17:07 brought the review's check on obscure crossings back in as a sixth piece (section 8).
-The other decisions are Claude's defaults, which he has not ruled on.
+At 17:45 he approved the one-page plans of the six pieces and ruled on decisions 3, 7 (its order of trying) and 9.
+Decisions 2, 6 and 8 are Claude's defaults, which he has not ruled on.
 
 ---
 
@@ -197,10 +198,12 @@ first, and nothing when it kept none. A line above them says how many were tried
 are not tried yet, and `Check more` goes on from where it stopped. `rank-words` stops filling the page with untried
 words.
 
-The words are tried by score, in the steps of ten the list already has, and in a shuffled order inside a step, so that
-two entries of the same shape, or the same entry on another day, do not always try the same words first. Today the
-order inside a step is the room a word leaves, which is the same every time. The shuffle is fixed while an entry stays
-selected, so that `Check more` goes on and does not start again. The words kept are still shown by score, then room.
+The words are tried in today's order: by score, in the steps of ten the list already has, and inside a step the word
+that leaves the most room first. Versions 0.1.1 to 0.1.4 had a shuffled order inside a step, on his "randomly" above.
+Measured for the plan on 2026-12-22 (the empty invented pattern, Min Score 50, three shuffles): over the five entries
+whose four seconds run out, the shuffled order kept 15 to 19 words where today's order kept 31, and none or one where
+it kept eight on a nine-letter entry. Put to him with those figures, he chose "Most room first" (17:45). Other words
+come with `Check more`, and as the grid fills.
 
 **(b) In a marked area, the words with a fill behind them.** When the selected entry runs through the rectangle he has
 drawn, the list opens with a block from the area search: the words of that entry for which a fill of the area exists,
@@ -245,9 +248,13 @@ A theme word is never obscure, and neither is a word scored by its letters only,
 a solver knows from one he does not (section 2, line 1). Run by the coordinating session on `main` the same day: with
 ESNE and ANOA crossing and `comprehensive` alone, `review` lists both one by one and says nothing of the square.
 
-**[?]** Not ruled: under which score of a list's own a word is obscure (proposed: under 40, where Crossword Nexus has
-ESNE at 35 and ANOA at 30, and ERNE and OLIO at 40), and whether an entry that no ticked list holds is obscure
-(proposed: yes, unless it is a marked theme word).
+A word is obscure when its score is a list's own and under 40 ("Under 40", 17:45: Crossword Nexus has ESNE at 35 and
+ANOA at 30, and ERNE and OLIO at 40), or when no ticked list holds it and it is not a marked theme word ("Yes, except
+theme words", 17:45). He confirmed the 17:07 answer in this lane's session at 17:45 ("Confirm both").
+
+**The roadmap's "Candidates for a slot"** is ticked when pieces 2 and 4 are built, with an Open line for what is set
+aside: the shared letters outside a marked area, and the letters a word forces in every fill ("Tick, keep Open line",
+17:45).
 
 Left out, each with its record:
 
@@ -271,8 +278,10 @@ wins" with the order shown and
    movable in the Lists tab, which leaves a fresh tick of `comprehensive` ahead of any list uploaded later; and the
    highest score winning, under which 16,536 of the 44,351 shared words take the formula's figure over Nexus's.
 2. **One function gives a word its score, for every command.** It beat changing the five places one by one.
-3. **The walkback is the search's own next step** and names ways out that were tried. It beat a new answer of the check
-   that names the entries that squeeze, since the check does not see this dead end.
+3. **The walkback is the search's own next step** and names ways out that were tried. Ruled, 17:45: "By itself", on
+   the wait it costs, up to about 45 s where the answer comes at about 11 s today. It beat a new answer of the check
+   that names the entries that squeeze, since the check does not see this dead end; and a button that starts the ways
+   out in a second request.
 4. **A marked theme word is offered for taking back last, and only when nothing else frees the area.** Ruled, 15:25:
    "disagree. It can be offered but not systematically and not as a first recommendation", against Claude's proposal
    that it never be offered. It also beat offering every word that frees the area in one list, as the check does today.
@@ -282,13 +291,17 @@ wins" with the order shown and
    read through a new option of each command.
 6. **Approve and change a score stay a line typed into that list.** It beat controls for them beside each word, left
    for when rejecting alone has been used.
-7. **The list shows only words that were tried, says how many are not, and tries them in an order that varies.** Ruled,
-   15:25, in his words of section 7 (a). It beat filling the page with untried words, as today, and showing them greyed.
+7. **The list shows only words that were tried, says how many are not, and tries them in today's order.** Ruled,
+   15:25, in his words of section 7 (a), and 17:45 for the order: "Most room first". It beat filling the page with
+   untried words, as today, and showing them greyed; and trying them in a shuffled order, which his 15:25 words asked
+   for and the measurement of section 7 (a) put at about half the words kept.
 8. **In a marked area the list's first block comes from the search.** It beat running the proof longer: with no time
    limit it keeps 164 words where the search finds four (section 2, lines 6 and 7).
 9. **The review flags a crossing of two obscure entries, and only a list's own score can call a word obscure.** Ruled
    in, 17:07 (section 8). It beat leaving the check for a puzzle sent to an editor, which was this document's choice
-   until then; and reading "obscure" from every score, under which the letter formula would flag PRETTY (32).
+   until then; and reading "obscure" from every score, under which the letter formula would flag PRETTY (32). The line
+   of 40 beat 50, which flags many short crossings once short entries are let off the minimum, and a line that follows
+   the checks' minimum, under which the review's answer changes with a setting of the fill.
 
 ## 10. Not verified
 
@@ -317,3 +330,7 @@ wins" with the order shown and
 - 2026-12-22, Claude: 0.1.4, his answer of 17:07, relayed by the coordinating session. The review's check on obscure
   entries that cross is a sixth piece, built after the score rule (section 8, Decision 9); shared word parts and the
   fill algorithms move to the roadmap's Future Considerations.
+- 2026-12-22, Claude: 0.1.5, his answers of 17:45, given with his approval of the six plans. The words are tried in
+  today's order, not shuffled (section 7 (a), Decision 7). The ways out are tried in the same request (Decision 3).
+  Obscure is a list's own score under 40, or no ticked list (section 8, Decision 9). "Candidates for a slot" is ticked
+  with pieces 2 and 4, an Open line kept (section 8).
