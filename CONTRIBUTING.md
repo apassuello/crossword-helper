@@ -1,6 +1,6 @@
 # Contributing
 
-**Version 1.2.0** · 2026-08-17
+**Version 1.3.0** · 2026-12-22
 
 ---
 
@@ -77,6 +77,30 @@ npm run build                            # must stay clean
 ```
 
 Markers registered in `pytest.ini`: `slow`, `integration`, `unit`.
+
+**[SPEC] Who writes what: four roles, separate contexts (owner, 2026-12-22)**
+
+The owner's words: "It should always be separate agents/contexts that do tests, implementation, review and
+documentation." "One session is ok iff the main agent uses subagents for at least one of the two." "ideally the tests
+are written by specialized subagents, provided only with specs and plans" "and requirements" "and the implementer uses
+the same source doc, iterating until the tests all pass".
+
+| Role | Who | Gets | Does |
+|---|---|---|---|
+| 1. Tests | a subagent, always | the spec, the plan and the requirements, nothing on how it will be built | writes the tests, runs them, reports each failure and why it is the right one |
+| 2. Implementation | another context: the session itself, or a second subagent | the same source documents, and the tests | writes the code and iterates until every test passes; does not edit the tests |
+| 3. Review | a third context | the diff and the same source documents | one review at the end; also breaks the code where it matters and sees a named test fail (the mutation recipe below) |
+| 4. Documentation | a fourth context | the merged behaviour, run, and the documents to change | guide, CLI reference, API file |
+
+The table and the points below are how the sessions apply his words; they are not his wording.
+
+- It holds for every change of behaviour, fixes from a review included. The tests come first, written from the source
+  text, and are committed apart from the code, so that git shows the order.
+- Whoever writes the code does not edit those tests. A test that looks wrong goes back to its writer with the sentence
+  of the source it breaks.
+- So the plan or spec must say what must be true in plain sentences with examples, and name the commands, arguments
+  and answers the tests will call. A plan that only says how to build is completed before the tests are asked for.
+- Not needed for documents, wording, a roadmap tick, or a move that existing tests already cover.
 
 **Read the `[BUG]` blocks below before diagnosing a test that fails only in CI.** Each was written
 from an incident, and each has since recurred because someone reasoned from first principles
@@ -492,6 +516,7 @@ thing under test.
 
 ## 6. Changelog
 
+- 1.3.0 (2026-12-22) — §3 gains the owner's rule on who writes the tests, the code, the review and the documents.
 - 1.2.0 (2026-08-17) — §2 records that CI now runs the guard over the whole tree, and what
   full-tree mode refuses to treat as a pass.
 - 1.1.0 (2026-08-17) — distilled the bench↔main merge session. §2 gains the staged-file guard rule,
