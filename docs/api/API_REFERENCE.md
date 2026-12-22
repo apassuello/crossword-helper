@@ -218,8 +218,9 @@ fields, trace `cli_adapter.py::analyze_constraints` into the CLI, or inspect a l
 
 **[SPEC]**
 `POST /clues/check` takes `{size, grid, clues}` and relays `crossword clues check` (the CLI is the
-only clue validator). `clues` is not inspected by the backend. The reply status codes and bodies
-are defined by `openapi.yaml`'s `/clues/check` entry.
+only clue validator). `clues` is not inspected by the backend. A successful reply gives each clue's status, the
+entries with no clue, the clues that contain their answer and the clues whose entry has an empty square. The reply
+status codes and bodies are defined by `openapi.yaml`'s `/clues/check` entry.
 
 Content-type, JSON and empty-body failures reply as for `/number`. Errors use the nested
 `handle_error()` shape.
@@ -337,7 +338,8 @@ the assistant can run. Bodies, the turn's stream and status codes are defined by
 `POST /grid/export` takes `{size, grid, clues, theme}` (`clues` and `theme` optional) and relays
 `crossword export --format json -o -`, replying `{content}`, the file's text (#114). With `format`
 `"html"` it relays `export --format html` instead and replies `{content, warnings}`: the puzzle page, or
-the solution page when `solution` is `true`, and the CLI's sentences on missing or outdated clues. The CLI owns
+the solution page when `solution` is `true`, and the CLI's sentences on entries with no clue,
+clues written for other letters, clues that contain their answer and clues whose entry is gone. The CLI owns
 both formats; the reply status codes and bodies are defined by `openapi.yaml`'s
 `/grid/import` and `/grid/export` entries.
 

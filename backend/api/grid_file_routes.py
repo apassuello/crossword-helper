@@ -89,8 +89,8 @@ def export_grid():
     (``null`` and ``[]`` included): the CLI is the validator (Decision 5, milestone-1
     spec, section 3). 200 carries ``{"content": "<file text>"}``, which the browser
     downloads as it is, and for html ``"warnings"``, the CLI's sentences on entries whose
-    clue is missing or outdated. A grid, clue map or theme the CLI refuses is a 400
-    ``INVALID_GRID`` with the CLI's message.
+    clue is missing, outdated or contains its answer and on clues whose entry is gone. A
+    grid, clue map or theme the CLI refuses is a 400 ``INVALID_GRID`` with the CLI's message.
     """
     try:
         data = _json_body()

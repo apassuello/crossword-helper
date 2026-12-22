@@ -277,7 +277,8 @@ Standard crossword entry normalization:
   grid with its letters
 - Sized in millimetres for A4 and Letter; only the black squares need a background to print, and
   `print-color-adjust` keeps it
-- `clue_warnings` names the entries whose clue is missing or outdated
+- `clue_warnings` names the entries with no clue, those whose clue is outdated or contains its answer, and the
+  clues whose entry is gone
 - HTML here; `crossword export --format json` writes the grid JSON file instead (`grid_file.py`)
 
 ---

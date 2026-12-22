@@ -63,8 +63,10 @@ Dependencies come from the repo-root `requirements.txt`; it is the only requirem
   as locked cells and continues from the saved position.
 - Export: **HTML only.** PDF, `.puz` and JSON export do not exist.
 - Clues: a grid file may carry a `clues` map, which `fill` and `resume` keep and the pause state carries.
-  `python -m cli.src.cli clues check GRID_FILE` validates it and prints each clue's status (`ok`, `stale` or
-  `orphaned`) as JSON (`core/clues.py`; rules in `docs/superpowers/specs/2026-10-31-clue-authoring-design.md`).
+  `python -m cli.src.cli clues check GRID_FILE` validates it and prints, as JSON, each clue's status (`ok`, `stale`
+  or `orphaned`), the entries with no clue, the clues that contain their answer and the clues whose entry has an
+  empty square (`core/clues.py`; rules in `docs/specs/CLI_SPEC.md` and
+  `docs/superpowers/specs/2026-10-31-clue-authoring-design.md`).
 - Theme: a grid file may carry a `theme` set. `python -m cli.src.cli theme report GRID_FILE` reports each entry's
   grid form, length and status, the lengths and the entries without a partner, as JSON, and writes nothing
   (`core/theme_report.py`; rules in `docs/superpowers/specs/2026-12-11-milestone-1-theme-set-design.md`).

@@ -222,7 +222,8 @@ You do not need to fix them to finish this tutorial. The how-to guide
 
 ![The Clues panel with a clue for JAZZ, RAMONE and SPIRIT](../images/tutorial-clues.png)
 
-**You should see:** your three clues in their rows. When you click a field, its entry is highlighted in the grid.
+**You should see:** your three clues in their rows. When you click a field, its entry is highlighted in the grid. The line
+under the counts says how many entries have no clue yet.
 
 A finished puzzle has a clue for every entry. Three are enough to see how they print.
 

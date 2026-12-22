@@ -1946,8 +1946,9 @@ def export(grid_file: str, format: str, output: str, title: Optional[str], solut
     Export a crossword grid to various formats.
 
     html writes the puzzle page: the empty numbered grid and the file's clues. With
-    --solution, the same grid with its letters and no clues. Entries with no clue, or
-    with a clue written for other letters, are named on stderr; the page is written anyway.
+    --solution, the same grid with its letters and no clues. Entries with no clue, with
+    a clue written for other letters or with a clue that contains its answer are named on
+    stderr, and so are clues whose entry is gone; the page is written anyway.
 
     json writes the web app's grid file: size, grid, numbering, the input's clues
     ({} when it has none) and, last, its theme when it has one (an object, else the

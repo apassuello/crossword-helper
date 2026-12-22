@@ -353,7 +353,8 @@ function App() {
   // The place that faces the theme word just put on the grid. Apply All has placed the pairs itself.
   const partnerSlot = usePartnerSlot({ grid, gridSize, themeSet, docEpoch, enabled: !editingPaused && !batchOpen });
   const { wordIn: themeWordIn } = partnerSlot;
-  // Decision 6 (clue-authoring spec 0.1.4, section 1), section 5.6: the CLI's statuses, when current.
+  // Decision 6 (clue-authoring spec 0.1.4, section 1), section 5.6: the CLI's statuses, when current,
+  // and its clue checks (plan 2026-12-22-clue-checks).
   const { statuses: displayStatuses, checks: clueChecks } = useClueReconcile({
     grid,
     gridSize,

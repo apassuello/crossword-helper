@@ -235,7 +235,13 @@ Stages: clues; checks and test-solving; submission.
 
 Afterwards you can run one final report, test-solve in the app, and export the venue's format.
 
-- [ ] Clue checks: every entry clued, no clue contains its answer.
+- [x] Clue checks: every entry clued, no clue contains its answer.
+  - Delivered: the `Clues` panel says how many entries have no clue, how many clues contain their answer and how
+    many wait for letters, with a button to the next of the first two, and marks each flagged row; the printable
+    puzzle's export names the flagged clues. Nothing is refused. `clues check` does the work
+    ([CLI reference](specs/CLI_SPEC.md#clues-check), [plan](superpowers/plans/2026-12-22-clue-checks.md)).
+  - Not in this line: clue length. A clue that uses another entry's answer is
+    [set aside](out-of-scope/clue-using-another-entrys-answer.md).
 - [ ] A fact-check list: the clues that hold something to verify.
 - [ ] One pre-submission report: every automatic check and the grid's statistics against the venue profile.
 - [ ] Test-solving: a solve mode in the app, a file or page for a test-solver, or both. Which: open.

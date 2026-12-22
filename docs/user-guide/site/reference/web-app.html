@@ -575,6 +575,14 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 <td><code>Clues</code>, then <code>N across · N down</code> (the number of entries), with <code>· N stale</code> and <code>· N orphaned</code> added when those counts are not zero</td>
 </tr>
 <tr>
+<td>Check line</td>
+<td>Under the heading line, what is still to do, joined by <code>·</code>: <code>N entries have no clue</code> and <code>N clues contain their answer</code>, each a button that selects the next such entry after the selected one, in the panel's order and round to the top, and <code>N clues wait for letters</code> (entries with an empty square). A part that counts nothing is left out; with none left it reads <code>Every entry has a clue, and none contains its answer.</code>, and after a check that failed <code>Clues not checked.</code> The heading and this line stay in view while the rows scroll. No line while autofill runs, before the first answer, or with no entry in the grid</td>
+</tr>
+<tr>
+<td><code>Contains its answer: …</code></td>
+<td>Under a clue that contains its answer, another form of it or a part of it: the words of the clue that do (<a href="../how-to/write-clues.html#check-what-is-still-missing">what counts</a>). The clue is kept as typed, and nothing is refused</td>
+</tr>
+<tr>
 <td><code>Across · N</code>, <code>Down · N</code></td>
 <td>One row per entry of two or more squares, in reading order of its first square. An empty group says <code>No across words yet.</code> or <code>No down words yet.</code></td>
 </tr>
@@ -981,7 +989,7 @@ letters. The 40 cannot be changed on the screen.</p>
 </tr>
 <tr>
 <td><code>Export</code></td>
-<td>Downloads <code>crossword.json</code>, <code>crossword-puzzle.html</code>, <code>crossword-solution.html</code> or <code>crossword.txt</code>. After a puzzle page, a yellow box names the entries with a missing or outdated clue</td>
+<td>Downloads <code>crossword.json</code>, <code>crossword-puzzle.html</code>, <code>crossword-solution.html</code> or <code>crossword.txt</code>. After a puzzle page, a yellow box names the entries with no clue, a clue written for other letters or a clue that contains its answer, and the clues whose entry is gone</td>
 </tr>
 </tbody>
 </table></div>

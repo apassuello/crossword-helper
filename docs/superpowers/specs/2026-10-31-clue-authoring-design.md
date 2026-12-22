@@ -1,8 +1,9 @@
 # Clue Authoring — Design
-**Version 0.1.4** · Claude with Arthur Passuello · 2026-10-31 · status: approved. The owner accepted the 0.1.3 and
+**Version 0.1.5** · Claude with Arthur Passuello · 2026-10-31 · status: approved. The owner accepted the 0.1.3 and
 0.1.4 amendments (§3.5, §6.1) on 2026-10-31. Every section was approved by the owner in chat on 2026-10-31, the layering after
 the CLI-first ruling; 0.1.1 applies the first review (§10). The owner approved the written spec on 2026-10-31.
 §9's defaults apply if unruled by 2026-11-14.
+0.1.5 (2026-12-22) corrects sections to the plan of the clue checks, which the owner approved (§10).
 
 ---
 
@@ -220,10 +221,12 @@ orphaned.
 **[SPEC]**
 - `crossword clues check <grid.json> [--allow-nonstandard] --json-output` <!-- docs-check: allow (forward reference: command introduced by this spec) -->
   - valid → exit 0, `{"success": true, "statuses": {"<key>": "ok" | "stale" | "orphaned", ...}}` with one
-    entry per clue;
+    entry per clue, and beside it `unclued`, `contains_answer` and `not_compared`, the clue checks of their
+    [plan](../plans/2026-12-22-clue-checks.md) (point 4);
   - a §3.4 failure → exit 1, `{"success": false, "code": "INVALID_CLUES", "error": "<the §3.4 message>"}`;
   - a grid the CLI cannot load → exit 1, the existing `{"success": false, "error": ...}` with no `code`;
-  - a grid file with no `clues` key → `{"success": true, "statuses": {}}`.
+  - a grid file with no `clues` key → `statuses` is `{}`, every entry is in `unclued` and the other two keys are
+    empty.
 - **Adapter:** a method on `CLIAdapter` that writes the request to a temporary file, as `number` does, and runs
   the command with `check_success=False`, so a rejection's stdout is read rather than raised as
   `CalledProcessError`.
@@ -253,6 +256,7 @@ give byte-identical strings.
 | Consumer | Site | Reads |
 |---|---|---|
 | Dirty state (`contentSig`, `isDirty`) | `App.jsx` | document |
+| Clue reconcile: when to ask, and whether a reply counts (§5.6) | `useClueReconcile.js` | document |
 | Clean point (`savedSig`) after a save, open, restore, New grid, import | `App.jsx` (`onSaved`, `adoptSavedEntry`, `initializeGrid`, `handleGridImport`) | document |
 | The save machine's `contentSig` (re-arms autosave after `forget()`) | `useSaveMachine.js` | document |
 | Undo snapshot and step decision | `lib/history.js` `snapshotContent`, `useUndoHistory.js` | document |
@@ -318,7 +322,9 @@ closes the Theme panel by the existing path (novice spec §3.6).
 **[SPEC]** Styles are the existing `.xw-clue*` and `.xw-clues*` classes in `src/styles/bench/base.css`.
 - **Header:** title `Clues`. Sub-line `<A> across · <D> down`, followed by ` · <S> stale` and ` · <O> orphaned`
   when those counts are not zero. `<A>` and `<D>` count the entries, the same counts as the group headings; `<S>`
-  and `<O>` count clues by displayed status (owner, 2026-11-01).
+  and `<O>` count clues by displayed status (owner, 2026-11-01). Under the sub-line is the line of the clue
+  checks, and the header stays in view while the rows scroll; a flagged row reads `Contains its answer: …`
+  ([plan](../plans/2026-12-22-clue-checks.md), points 6 and 7).
 - **Groups:** `Across`, then `Down`, each headed `<Across|Down> · <count>`. The rows are the entries of
   `allSlots`, in reading order of their start cell (row, then column), which is number order. An empty group
   shows `No across words yet.` or `No down words yet.`
@@ -362,15 +368,19 @@ panel pattern (an `editingPaused` prop). Number buttons still select: selecting 
 ### 5.6 Status display and reconciliation
 
 **[SPEC]**
-- The **status signature** is the grid signature plus the clue keys and answers (not the text): exactly what a
-  status depends on.
+- A status depends only on the grid and the clue keys and answers, but the clue checks also read the text, so the
+  requests follow the **document signature** (§4.1).
 - The browser computes each clue's status by the §3.2 rule, for display (R4).
 - While the panel is open and no autofill run is live, it sends `POST /api/clues/check` when it opens and 300 ms
-  after the status signature last changed. Each request carries the status signature it was built from.
-- A reply is applied only if its status signature equals the current one. Then each clue's **displayed status**
-  is the server's; a clue missing from the reply shows the browser's.
-- When the status signature has moved on since the last applied reply, when a request fails, or while a run is
-  live, every displayed status is the browser's. A failure shows nothing.
+  after the document signature last changed, a clue's committed text included.
+- A reply or a failure counts only if it is that of the newest request and its document signature equals the current
+  one.
+- While a reply that counts matches the current document, each clue's **displayed status** is the server's; a clue
+  missing from the reply shows the browser's.
+- When the document signature has moved on since the last applied reply, when a request fails, or while a run is
+  live, every displayed status is the browser's. A failure puts `Clues not checked.` in place of the checks' line
+  until the next answer. What the line and the row marks show between answers is in the
+  [plan](../plans/2026-12-22-clue-checks.md), points 9 to 11.
 - Keep and Delete follow the displayed status (§3.3). Keep writes the browser's current pattern.
 
 ---
@@ -404,7 +414,7 @@ panel pattern (an `editingPaused` prop). Number buttons still select: selecting 
 **[SPEC]**
 - **Pure functions:** the browser status rule against the shared fixture; the document signature matches the
   §4.1 example, changes on a clue edit and on a grid edit, and is identical for another insertion order; the
-  grid signature is unaffected by clues; the status signature ignores clue text; a history snapshot holds clues
+  grid signature is unaffected by clues; a history snapshot holds clues
   and restore writes them; the replacement predicate is true for a white grid with one clue and false with
   none; `isAdoptableEntry` accepts absent `clues` and rejects a non-object.
 - **Commit:** unchanged text is a no-op and a stale clue stays stale; a whitespace-only draft on an entry with no
@@ -427,8 +437,8 @@ panel pattern (an `editingPaused` prop). Number buttons still select: selecting 
   between its row and the Orphaned section as its entry goes and returns; Enter moves on, passes from Across to
   Down, and stays on the last row; Escape restores; a tool switch commits a draft; a number click selects the
   entry; a grid selection highlights its row.
-- **Reconciliation:** no request during a run; one request 300 ms after the last status change, none for a
-  text-only change; a reply for an older status signature is not applied; a key missing from a reply shows the
+- **Reconciliation:** no request during a run; one request 300 ms after the last change, a text-only change
+  included; a reply for an older document signature is not applied; a key missing from a reply shows the
   browser's status; a failure shows the browser's statuses.
 - **Rail:** the existing assertions that Clues and the Heatmap toggle are absent are split; Heatmap stays absent,
   Clues is present.
@@ -446,7 +456,7 @@ fail at its own line (CONTRIBUTING §3).
 | `isDirty` reads the grid signature | a commit makes the document dirty |
 | `fill`'s result write drops `clues` | `fill grid.json` keeps `clues` in place |
 | The CLI status uses `get_word_slots()` at its default | the 2-letter `RO` row is `ok` |
-| The reconcile applies a reply without comparing signatures | a reply for an older status signature is not applied |
+| The reconcile applies a reply without comparing signatures | a reply for an older document signature is not applied |
 
 ### 6.4 Acceptance (driven in the browser)
 
@@ -555,7 +565,7 @@ form in a test, because it is the first code to read that `pattern`.
 |---|---|---|---|
 | CA-1 | §3.1 | Maximum clue length | 200 characters |
 | CA-2 | §3.5 | Carry `clues` through the pause state so resume keeps them | Yes, as `metadata["clues"]` |
-| CA-3 | §5.6 | Reconcile delay after the last status change | 300 ms |
+| CA-3 | §5.6 | Reconcile delay after the last change | 300 ms |
 | CA-4 | §8 | When the tech-debt issue is filed | When this feature is built |
 | CA-5 | §0 | A feature issue for clue authoring (#53 was closed by hiding the tool) | None is filed; this spec is the record until the feature is scheduled |
 
@@ -608,3 +618,7 @@ form in a test, because it is the first code to read that `pattern`.
   open, and its commit wrote a one-square pattern as `answer`, which the CLI rejects, so `clues check` and
   re-import of an exported file failed. What it beat: saving the draft's text with the clue's previous
   `answer` (keeps the typing, but writes text no entry carries, and changes §3.3 and §5.4).
+- 0.1.5 (2026-12-22): the owner approved the [plan of the clue checks](../plans/2026-12-22-clue-checks.md), whose
+  Ruling holds his answers. §3.6, §4.1, §5.2, §5.6, §6.2, §6.3 and CA-3 are corrected to follow it: `clues check`
+  answers the clue checks beside `statuses`, the panel shows them, the request follows the document signature (a
+  text-only change now asks, since the check reads the text), and a failed check says so where it showed nothing.

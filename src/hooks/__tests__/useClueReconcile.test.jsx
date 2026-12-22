@@ -263,7 +263,7 @@ describe('a reply is applied only on an exact signature match (spec 5.6)', () =>
   });
 });
 
-describe('a failed request (spec 5.6: "A failure shows nothing")', () => {
+describe('a failed request (spec 5.6: every displayed status is the browser\'s)', () => {
   it('shows the browser statuses and nothing else', async () => {
     const view = mount();
     await fail(0);

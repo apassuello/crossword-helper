@@ -2,7 +2,7 @@
 Clue-check route (clue-authoring spec 0.1.4, section 3.6).
 
 Decision 6 (clue-authoring spec 0.1.4, section 1): the CLI is the only clue
-validator; this module only relays its verdict over HTTP.
+validator and checker; this module only relays its answer over HTTP.
 """
 
 import subprocess
@@ -20,8 +20,10 @@ cli_adapter = get_adapter()
 
 @clue_api.route("/clues/check", methods=["POST"])
 def check_clues():
-    """POST /api/clues/check - per-clue status via the CLI.
+    """POST /api/clues/check - per-clue status and the clue checks, via the CLI.
 
+    200 carries the command's answer unchanged: ``success``, ``statuses``, ``unclued``,
+    ``contains_answer`` and ``not_compared`` (``docs/specs/CLI_SPEC.md``, ``clues check``).
     Decision 6 (clue-authoring spec 0.1.4, section 1); spec section 3.6.
     ``clues`` is not inspected here: the CLI validates it.
     """
