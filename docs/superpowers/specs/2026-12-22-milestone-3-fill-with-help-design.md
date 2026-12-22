@@ -225,7 +225,8 @@ that word allows and is worded so.
 **As built (b and c).** The Search tool has its own `Choose an area`, since without it no rectangle could be drawn
 there with no key. The block shows when the entry has an empty square inside the rectangle. It holds forty words at
 most, and its search has the ten seconds of the area search. It counts the ticked lists, the minimum score and the
-cut-off, and does not add the theme set's words, which the list under it does. When the search stopped before every
+cut-off, and does not add the theme set's words, which the list under it does; with a theme set, its two sentences about
+every word say `theme words aside`. When the search stopped before every
 word was tried, the block reads `There may be others.` and shows no shared letter.
 
 **[?]**

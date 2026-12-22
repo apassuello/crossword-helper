@@ -145,9 +145,9 @@ headed `With a fill of the marked area behind them`.
 |---|---|
 | `Searching the area…` | The app is looking. It asks again after a change of the entry, the grid, the empty squares of the rectangle, the ticked lists, the box below the line under the grid or its figure, or the cut-off beside it |
 | Words, each with its score | Each has a fill of every entry through the area, with no dead end found after it. Forty at most, best score first, then by the alphabet. A click writes the word, and nothing else, as one `Undo` step. Pointing at it, or reaching it with `Tab`, shows that fill in grey, and the line `One fill this word allows.` |
-| `These are all of them.` | Every word the entry can take was tried |
+| `These are all of them.` | Every word the entry can take was tried. With a theme set: `These are all of them, theme words aside.` |
 | `There may be others.` | The search stopped first: after ten seconds, or at forty fills. It does not say that there are more |
-| `No word of this entry has a fill of the marked area behind it.` | Every word was tried and none has a fill |
+| `No word of this entry has a fill of the marked area behind it.` | Every word was tried and none has a fill. With a theme set: `No word of this entry, theme words aside, has a fill of the marked area behind it.` |
 | `No word found in ten seconds. There may be some.` | The time ran out before a word was found |
 | `The area could not be searched.` | The request failed |
 | No block | No rectangle, no empty square of the entry inside it, or nothing to search because the grid is a dead end already |
