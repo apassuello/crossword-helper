@@ -528,6 +528,52 @@ class TestFreeSquares:
         assert (found["free_squares"], found["free_squares_timed_out"]) == ([{"row": 0, "col": 0}], True)
 
 
+class TestTheLettersOfASquare:
+    """``--letters-at`` (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md, section 6): the letters
+    an empty square can hold (``square_letters`` in ``cli.src.domain.fillability``; its own tests are in
+    test_fillability.py)."""
+
+    # Rows 0 and 2 across and columns 0 and 2 down, round one black square. test_fillability.py derives the letters.
+    RING = ["...", ".#.", "..."]
+    WORDS = [("OAT", 50), ("RAT", 50), ("TAO", 50), ("TAU", 50), ("TAR", 10)]
+
+    def ask(self, tmp_path, square, *options, rows=None, letters=None):
+        grid = write_grid(tmp_path, letters, rows=rows or self.RING)
+        return run(grid, "-w", write_list(tmp_path, "words.txt", self.WORDS), "--letters-at", square, *options)
+
+    def test_the_letters_stand_beside_the_answer(self, tmp_path):
+        found = answer(self.ask(tmp_path, "[0, 2]"))
+        assert (found["refuted"], len(found["counts"])) == (False, 4)
+        assert (found["letters"], found["letters_timed_out"]) == ("ORT", False)
+
+    def test_they_count_the_words_of_the_minimum_score(self, tmp_path):
+        assert answer(self.ask(tmp_path, "[0, 2]", "--min-score", "20"))["letters"] == "T"
+        assert answer(self.ask(tmp_path, "[0, 0]", "--min-score", "20"))["letters"] == ""
+
+    def test_a_grid_with_a_dead_end_has_none(self, tmp_path):
+        found = answer(self.ask(tmp_path, "[0, 2]", letters={(0, 0): "X"}))
+        assert (found["refuted"], found["letters"], found["letters_timed_out"]) == (True, None, False)
+
+    def test_a_square_of_no_entry_has_none(self, tmp_path):
+        assert answer(self.ask(tmp_path, "[2, 1]", rows=["...", "###", "#.#"]))["letters"] is None
+
+    def test_a_search_the_clock_stopped_says_so(self, tmp_path, monkeypatch):
+        from cli.src.domain.fillability import SquareLetters
+
+        stopped = SquareLetters(letters="O", timed_out=True)
+        monkeypatch.setattr("cli.src.core.fill_check.square_letters", lambda *a, **k: stopped)
+        found = answer(self.ask(tmp_path, "[0, 2]"))
+        assert (found["letters"], found["letters_timed_out"]) == ("O", True)
+
+    @pytest.mark.parametrize("square", ["[3, 0]", "[0, -1]", "[1, 1]", "[0, 0]"], ids=["below", "left", "black", "full"])
+    def test_a_square_that_is_not_an_empty_one_of_the_grid_is_refused(self, tmp_path, square):
+        refusal(self.ask(tmp_path, square, letters={(0, 0): "T"}), "INVALID_SQUARE")
+
+    @pytest.mark.parametrize("square", ["", "x", "3", "[]", "[1]", "[1, 2, 3]", "[true, 1]", '["0", 1]', "[[0, 1]]", "{}"])
+    def test_a_value_of_another_form_is_refused(self, tmp_path, square):
+        refusal(self.ask(tmp_path, square), "INVALID_SQUARE")
+
+
 class TestTheSavedIndex:
     """The command's side of ``cli.src.core.fill_index`` (its own tests are in test_fill_index.py)."""
 

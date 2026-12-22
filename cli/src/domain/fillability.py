@@ -60,8 +60,9 @@ trials: how long a trial takes depends on the list.
 
 went_dead_at (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md,
 section 4) names the square whose letter turned the grid dead, and
-free_squares (section 5) the squares that, black, leave no dead end; both on
-the same clock rule.
+free_squares (section 5) the squares that, black, leave no dead end, both on
+the same clock rule. square_letters (section 6) is for a grid with no dead end:
+the letters an empty square can hold.
 """
 
 from __future__ import annotations
@@ -413,6 +414,54 @@ def free_squares(
             if len(found) == limit:
                 break
     return FreeSquares(cells=tuple(found), timed_out=False)
+
+
+@dataclass(frozen=True)  # a string and a bool only: no array, so decision 16 does not apply
+class SquareLetters:
+    letters: str | None  # in the alphabet's order; "": no letter fits; None: the square is in no entry
+    timed_out: bool  # True: the clock stopped the search before every letter was tried
+
+
+def square_letters(
+    model: SlotModel,
+    index: LetterBitsetIndex,
+    fixed: tuple[str, ...],
+    word_masks: Sequence[np.ndarray | None],
+    cell: int,
+    min_score: MinScore = 0,
+    *,
+    budget_seconds: float = 4.0,
+    clock: Callable[[], float] = time.monotonic,
+) -> SquareLetters:
+    """
+    The letters the empty square ``cell`` can hold, for a grid check_fill did not refute; ``word_masks`` are that
+    answer's.
+
+    The letters tried are those of the words still possible for its entries. That matters at the last empty square of
+    an entry: any letter finishes the entry, a finished entry is not judged, and all 26 would pass.
+    Each is then put in the square and the whole grid checked again, because one the crossings allow can still be a
+    dead end. So no letter given makes one, and none is a promise of a fill.
+
+    The clock is read before each trial, as in take_back; the budget is longer because an open 15x15 needs about two
+    seconds for its 26 trials.
+    """
+    # Either entry will do: at the fixed point the two that cross in a square allow the same letters there.
+    slot_id = max(model.cell_across[cell], model.cell_down[cell])
+    if slot_id == -1:
+        return SquareLetters(letters=None, timed_out=False)
+    slot = model.slots[slot_id]
+    allowed = index.letters_at(slot.length, slot.cells.index(cell), word_masks[slot_id])
+
+    found = ""
+    start = clock()
+    for bit, letter in enumerate(index.alphabet):
+        if not allowed & (1 << bit):
+            continue
+        if clock() - start >= budget_seconds:
+            return SquareLetters(letters=found, timed_out=True)
+        if not propagate(model, index, (*fixed[:cell], letter, *fixed[cell + 1 :]), min_score=min_score).wiped:
+            found += letter
+    return SquareLetters(letters=found, timed_out=False)
 
 
 def _without_slots(model: SlotModel, dropped: Collection[int]) -> SlotModel:

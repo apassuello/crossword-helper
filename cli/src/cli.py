@@ -18,7 +18,7 @@ from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, va
 from .core.fill_area import ALTERNATIVES, TRIES, area_fills, read_cells
 from .core.fill_check import FillCheckError
 from .core.fill_check import check as check_grid_fill
-from .core.fill_check import grid_of, read_document
+from .core.fill_check import grid_of, read_document, read_empty_square
 from .core.fill_check import read_grid as read_fill_check_grid
 from .core.fill_check import read_written, score_floor
 from .core.fill_index import saved_index
@@ -2650,6 +2650,11 @@ def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitse
     help="Also name the squares of the dead entry that, if black, would free the grid (three at most, about two seconds).",
 )
 @click.option(
+    "--letters-at",
+    default=None,
+    help="Also give the letters this empty square can hold, as JSON [row, col]; none while there is a dead end.",
+)
+@click.option(
     "--json-output",
     is_flag=True,
     default=False,
@@ -2664,6 +2669,7 @@ def check_fill_command(
     take_back: bool,
     written: Optional[str],
     with_free_squares: bool,
+    letters_at: Optional[str],
     json_output: bool,
 ):
     """
@@ -2680,7 +2686,7 @@ def check_fill_command(
     grid can be filled. Every letter in the grid counts. --min-score counts only the words of the lists of
     that score or more; with 0, the default, every word counts. --any-score-up-to N makes an entry of N letters or
     fewer count every word whatever the minimum. A finished entry is not judged, in the lists or not, whatever
-    its score. The counts, --take-back, --written and --free-squares are at the same score.
+    its score. The counts and every option below are at the same score.
 
     --take-back adds "take_back" and "take_back_timed_out" to the answer. "take_back" lists the
     placed words (finished entries) whose removal alone would leave no dead end, nearest the dead
@@ -2703,6 +2709,12 @@ def check_fill_command(
     entry frees the grid, which says nothing about the other entries or about two black squares.
     "free_squares_timed_out": true means the search stopped after about two seconds with squares still untried.
 
+    --letters-at takes an empty square as JSON [row, col], counted from 0. It adds "letters", a string of the letters
+    that square can hold, and "letters_timed_out". Each letter that a word still possible for its entries has there is
+    tried, and left out when it would make a dead end. "letters" is "" when no letter fits, and null when the grid is
+    refuted or the square is in no entry. "letters_timed_out": true means the search stopped after about four seconds,
+    so letters can be missing.
+
     "counts" has, for each open entry, where it starts ("row", "col"), its "direction" and "count":
     the words still possible for it once every crossing is taken into account. A word already in the
     grid is not counted, and a finished entry has no count. "tightest" is the entry of "counts" with
@@ -2722,6 +2734,7 @@ def check_fill_command(
     try:
         grid = read_fill_check_grid(grid_file)
         squares = None if written is None else read_written(written, grid)
+        square = None if letters_at is None else read_empty_square(letters_at, grid)
         answer = check_grid_fill(
             grid,
             _fill_check_index(wordlists, index_dir),
@@ -2729,6 +2742,7 @@ def check_fill_command(
             min_score=score_floor(min_score, any_score_up_to),
             written=squares,
             with_free_squares=with_free_squares,
+            letters_at=square,
         )
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
