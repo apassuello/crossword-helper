@@ -240,6 +240,43 @@ def test_the_three_hints_at_a_dead_end_reach_the_browser_in_one_answer(client, o
     }
 
 
+# As in test_check_fill_command.py, whose top right square holds an O, an R or a T.
+RING = [list(row) for row in ["...", ".#.", "..."]]
+RING_WORDS = "OAT;50\nRAT;50\nTAO;50\nTAU;50\nTAR;10\n"
+
+
+def test_argv_contract_real_click_parser_accepts_the_square_whose_letters_are_wanted(tmp_path):
+    from cli.src.cli import cli
+
+    words = tmp_path / "words.txt"
+    words.write_text(RING_WORDS)
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["argv"] = list(args)
+        seen["result"] = CliRunner().invoke(cli, list(args))
+        return seen["result"].stdout, "", seen["result"].exit_code
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        answer = CLIAdapter().check_fill({"size": 3, "grid": RING}, [str(words)], letters_at=[0, 2])
+
+    assert "--letters-at" in seen["argv"]
+    assert seen["result"].exit_code == 0, seen["result"].output
+    assert answer["letters"] == "ORT"
+
+
+def test_the_letters_of_a_square_reach_the_browser_and_a_full_square_is_a_400(client, own_lists):
+    (own_lists / "comprehensive.txt").write_text(RING_WORDS)
+    body = {"grid": RING, "size": 3, "wordlists": ["comprehensive"], "letters_at": [0, 2]}
+    resp = _post(client, body)
+    assert resp.status_code == 200
+    assert (resp.get_json()["letters"], resp.get_json()["letters_timed_out"]) == ("ORT", False)
+
+    resp = _post(client, {**body, "letters_at": [1, 1]})
+    assert resp.status_code == 400
+    assert resp.get_json()["error"]["code"] == "INVALID_SQUARE"
+
+
 def test_without_take_back_the_same_grid_names_the_entry_alone(client, own_lists):
     resp = _post(client, {"grid": _with(ARISE_PLACED), "size": 5, "wordlists": ["comprehensive"]})
     assert resp.status_code == 200

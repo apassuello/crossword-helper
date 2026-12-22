@@ -77,6 +77,15 @@ def test_the_squares_that_would_free_the_grid_are_asked_for_only_when_wanted(ada
     assert seen["argv"].count("--free-squares") == 1
 
 
+def test_the_square_whose_letters_are_wanted_is_sent_only_when_given(adapter):
+    _, seen = _call(adapter)
+    assert "--letters-at" not in seen["argv"]
+    _, seen = _call(adapter, letters_at=[0, 1])
+    argv = seen["argv"]
+    assert argv.count("--letters-at") == 1
+    assert json.loads(argv[argv.index("--letters-at") + 1]) == [0, 1]
+
+
 def test_the_squares_written_are_sent_only_when_given_an_empty_list_too(adapter):
     _, seen = _call(adapter)
     assert "--written" not in seen["argv"]

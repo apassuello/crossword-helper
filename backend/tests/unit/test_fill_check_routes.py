@@ -143,6 +143,27 @@ def test_free_squares_that_is_not_a_boolean_is_refused(client, free_squares):
     assert "argv" not in seen
 
 
+def test_letters_at_reaches_the_command_and_its_letters_the_browser(client):
+    with_letters = {**REFUTED, "letters": None, "letters_timed_out": False}
+    patched, seen = _answering(with_letters)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "letters_at": [0, 1]})
+    assert resp.status_code == 200
+    assert resp.get_json() == with_letters
+    assert json.loads(seen["argv"][seen["argv"].index("--letters-at") + 1]) == [0, 1]
+    assert seen["document"] == {"size": 3, "grid": GRID}
+
+
+@pytest.mark.parametrize("square", [None, "0,1", {}, [], [1], [0, 1, 2], [0, "1"], [True, 1], [0, 1.0], [[0, 1]]])
+def test_letters_at_of_another_form_is_refused(client, square):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "letters_at": square})
+    assert resp.status_code == 400
+    assert _error(resp)[0] == "INVALID_REQUEST"
+    assert "argv" not in seen
+
+
 def test_written_reaches_the_command_and_its_square_the_browser(client):
     with_square = {**REFUTED, "went_dead_at": {"row": 0, "col": 1}, "went_dead_timed_out": False}
     patched, seen = _answering(with_square)
