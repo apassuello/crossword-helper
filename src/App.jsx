@@ -17,6 +17,7 @@ import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumb
 import { useFillCheck } from './hooks/useFillCheck';
 import { useSquareLetters } from './hooks/useSquareLetters';
 import { useAreaFill } from './hooks/useAreaFill';
+import { useAreaWords } from './hooks/useAreaWords';
 import { usePartnerSlot } from './hooks/usePartnerSlot';
 import { writeAreaLetters } from './lib/areaFill';
 import { placementPreviewOf } from './lib/placementPreview';
@@ -65,6 +66,7 @@ import CrosswordGrid from './components/bench/CrosswordGrid';
 import RestoreBanner from './components/bench/RestoreBanner';
 import InlineConfirm from './components/bench/InlineConfirm';
 import RankedWords from './components/bench/RankedWords';
+import ChosenArea from './components/ChosenArea';
 import GridHintLine from './components/bench/GridHintLine';
 import FillCheckLine from './components/bench/FillCheckLine';
 import ThemeWordButton from './components/bench/ThemeWordButton';
@@ -303,12 +305,13 @@ function App() {
   const placementPreview = useMemo(() => placementPreviewOf(previewedPlacement), [previewedPlacement]);
 
   // The rectangle belongs to the document it was drawn on: a replaced one has another epoch. It is
-  // drawn, and can be dragged, only beside the Autofill panel's own block or while the assistant is
-  // shown, whose messages it goes with.
+  // drawn, and can be dragged, only beside the Autofill panel's own block, on the Search tool or while the
+  // assistant is shown, whose messages it goes with.
   const [chosenArea, setChosenArea] = useState(null); // { rect, epoch } | null
   const [choosingArea, setChoosingArea] = useState(false);
   const [assistantShown, setAssistantShown] = useState(false);
-  const areaOffered = assistantShown || (currentTool === 'autofill' && autofill.state === 'idle');
+  const searching = currentTool === 'search';
+  const areaOffered = assistantShown || searching || (currentTool === 'autofill' && autofill.state === 'idle');
   const area = areaOffered && chosenArea && chosenArea.epoch === docEpoch ? chosenArea.rect : null;
   const handleAreaChosen = (rect) => {
     setChosenArea({ rect, epoch: docEpoch });
@@ -332,6 +335,20 @@ function App() {
       }
     );
   }, []);
+
+  // The words with a fill of the rectangle behind them. Asked here, since the grid draws the letters they share: in
+  // grey, when nothing pointed at and no fill of the Autofill panel is drawn already.
+  const areaWords = useAreaWords({
+    grid,
+    gridSize,
+    wordlists: validationWordlists(autofillWordlists),
+    selectedCell,
+    area: searching ? area : null,
+    minScore: checkMinScore,
+    anyScoreUpTo: checkAnyScoreUpTo,
+    paused: editingPaused,
+  });
+  const sharedLetters = searching && !editingPaused && !placementPreview ? areaWords?.shared : null;
 
   // Undo and redo (novice-readiness spec 0.2.18 §3.9 (U1)). One step per user action, recorded
   // at the handlers below, not inside `setGrid`: autofill merges, numbering and Verify write
@@ -1461,7 +1478,7 @@ function App() {
               deadCells={fillCheck.deadCells}
               redSquare={fillCheck.redSquare}
               entryCounts={fillCheck.counts}
-              previewLetters={previewedFill?.letters ?? areaFill.preview}
+              previewLetters={previewedFill?.letters ?? (areaFill.shown ? areaFill.preview : sharedLetters)}
               previewEmptied={previewedFill?.emptied}
               placementPreview={placementPreview ?? previewedFill?.placement}
               partnerSquares={partnerSlot.squares}
@@ -1526,6 +1543,16 @@ function App() {
 
           {currentTool === 'search' && (
             <div className="xw-inspector">
+              <section className="xw-insp-section xw-marked-area" aria-label="Marked area">
+                <ChosenArea
+                  area={area}
+                  choosing={choosingArea}
+                  onChoosing={setChoosingArea}
+                  onClear={() => setChosenArea(null)}
+                  clearLabel="Clear the area"
+                  buttonClass="xw-ghost-btn"
+                />
+              </section>
               <RankedWords
                 grid={grid}
                 gridSize={gridSize}
@@ -1535,6 +1562,8 @@ function App() {
                 selectedCell={selectedCell}
                 themeSet={themeSet}
                 editingPaused={editingPaused}
+                areaWords={areaWords}
+                onPreviewFill={previewFill}
                 onSelectWord={handleRankedSelect}
               />
               <PatternMatcher
