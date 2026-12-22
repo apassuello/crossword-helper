@@ -92,6 +92,7 @@ class TestItIsTheReportsOwnAnswer:
                 "aside": [{"text": "Spy", "length": 3}],
             },
             "off_list": [],
+            "next": {"step": "partner", "text": "Next: a partner for SEA, 3 letters."},
         }
 
     def test_each_shared_key_is_the_full_reports_value(self, tmp_path):
