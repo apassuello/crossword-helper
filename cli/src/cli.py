@@ -2643,6 +2643,13 @@ def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitse
     help="Also name the square whose letter made the dead end, of those given as a JSON list of [row, col, letter before].",
 )
 @click.option(
+    "--free-squares",
+    "with_free_squares",
+    is_flag=True,
+    default=False,
+    help="Also name the squares of the dead entry that, if black, would free the grid (three at most, about two seconds).",
+)
+@click.option(
     "--json-output",
     is_flag=True,
     default=False,
@@ -2656,6 +2663,7 @@ def check_fill_command(
     index_dir: Optional[str],
     take_back: bool,
     written: Optional[str],
+    with_free_squares: bool,
     json_output: bool,
 ):
     """
@@ -2672,7 +2680,7 @@ def check_fill_command(
     grid can be filled. Every letter in the grid counts. --min-score counts only the words of the lists of
     that score or more; with 0, the default, every word counts. --any-score-up-to N makes an entry of N letters or
     fewer count every word whatever the minimum. A finished entry is not judged, in the lists or not, whatever
-    its score. The counts, --take-back and --written are at the same score.
+    its score. The counts, --take-back, --written and --free-squares are at the same score.
 
     --take-back adds "take_back" and "take_back_timed_out" to the answer. "take_back" lists the
     placed words (finished entries) whose removal alone would leave no dead end, nearest the dead
@@ -2687,6 +2695,13 @@ def check_fill_command(
     entry finished in the grid is not judged on the way. "went_dead_at" is null when nothing is refuted, when the
     dead end was there before those letters, and when the walk stopped after about two seconds, which
     "went_dead_timed_out": true says.
+
+    --free-squares adds "free_squares" and "free_squares_timed_out". "free_squares" lists the squares ("row", "col")
+    of "entry" that would leave no dead end if each were black with its mirror square: three at most, those nearest
+    the middle of the entry first tried. A square is not tried when it or its mirror holds a letter, or when it
+    would leave an entry of one or two squares or cut the grid in two. The list is empty when no square of that
+    entry frees the grid, which says nothing about the other entries or about two black squares.
+    "free_squares_timed_out": true means the search stopped after about two seconds with squares still untried.
 
     "counts" has, for each open entry, where it starts ("row", "col"), its "direction" and "count":
     the words still possible for it once every crossing is taken into account. A word already in the
@@ -2713,6 +2728,7 @@ def check_fill_command(
             with_take_back=take_back,
             min_score=score_floor(min_score, any_score_up_to),
             written=squares,
+            with_free_squares=with_free_squares,
         )
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))

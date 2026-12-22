@@ -15,13 +15,15 @@ replace them.
 """
 
 import json
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from ..domain.fillability import check_fill, take_back, went_dead_at
+from ..domain.fillability import check_fill, free_squares, take_back, went_dead_at
 from ..domain.letter_bitset import LetterBitsetIndex
 from ..domain.propagator import MinScore
 from ..domain.slot_model import SlotModel, fixed_from_grid, pattern
 from .grid import Grid
+from .stranding import Cell, short_runs
+from .validator import GridValidator
 
 
 class FillCheckError(Exception):
@@ -109,12 +111,39 @@ def read_written(text: str, grid: Grid) -> Written:
     return [(row, col, before.upper()) for row, col, before in written]
 
 
+def squares_to_try(grid: Grid, entry: Sequence[Cell]) -> List[Tuple[int, int]]:
+    """
+    The squares of ``entry`` a constructor could turn black, each with its mirror (180 degrees), as cell numbers.
+
+    A square is left out when it or its mirror holds a letter, as in ``add_squares`` of ``grid_report``; when an
+    entry of one or two squares would appear beside a new black square; and when the white squares would not be in
+    one piece. Those nearest the middle of the entry come first, because the search names three at most and one
+    at the end of the entry only shortens it.
+    """
+    last = grid.size - 1
+    middle_first = sorted(range(len(entry)), key=lambda i: (abs(2 * i - (len(entry) - 1)), i))
+    trials: List[Tuple[int, int]] = []
+    for row, col in (entry[i] for i in middle_first):
+        mirror = (last - row, last - col)
+        if grid.has_letter(row, col) or grid.has_letter(*mirror):
+            continue
+        new_blacks = [square for square in ((row, col), mirror) if not grid.is_black(*square)]
+        if short_runs(grid.size, new_blacks, grid.is_black):
+            continue
+        blacked = grid.clone()
+        blacked.set_black_square(row, col)
+        if GridValidator._check_connectivity(blacked):
+            trials.append((row * grid.size + col, mirror[0] * grid.size + mirror[1]))
+    return trials
+
+
 def check(
     grid: Grid,
     index: LetterBitsetIndex,
     with_take_back: bool = False,
     min_score: MinScore = 0,
     written: Optional[Written] = None,
+    with_free_squares: bool = False,
 ) -> Dict[str, Any]:
     """
     The check's answer for ``grid`` against ``index``, as the object the command prints.
@@ -140,7 +169,13 @@ def check(
     back through the squares given. It is ``None`` when nothing is refuted or the dead end was there
     before them. ``went_dead_timed_out`` is true when that walk stopped on its clock.
 
-    ``min_score`` holds for the proof, the counts, the take-back search and the walk alike; it is a number or, as
+    ``with_free_squares`` adds two keys. ``free_squares`` lists the squares of ``entry``, three at most and in the
+    entry's order, that leave no dead end once black with their mirror: ``squares_to_try`` says which are tried
+    and ``free_squares`` in ``src.domain.fillability`` tries them. Only ``entry`` is searched, so an empty list
+    says nothing about another entry or about two black squares. ``free_squares_timed_out`` is true when the
+    search stopped on its clock.
+
+    ``min_score`` holds for the proof, the counts, the searches and the walk alike; it is a number or, as
     ``score_floor`` builds it, a function of the entry's length.
     """
     model = SlotModel.from_grid(grid)
@@ -174,6 +209,15 @@ def check(
             stopped = walk.timed_out
         answer["went_dead_at"] = square
         answer["went_dead_timed_out"] = stopped
+    if with_free_squares:
+        squares: List[Dict[str, int]] = []
+        stopped = False
+        if entry is not None:
+            freed = free_squares(model, index, fixed, squares_to_try(grid, entry["cells"]), min_score=min_score)
+            squares = [{"row": cell // model.size, "col": cell % model.size} for cell in sorted(freed.cells)]
+            stopped = freed.timed_out
+        answer["free_squares"] = squares
+        answer["free_squares_timed_out"] = stopped
     return answer
 
 

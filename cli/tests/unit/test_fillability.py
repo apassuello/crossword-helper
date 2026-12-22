@@ -36,10 +36,12 @@ import pytest
 from src.domain.fillability import (
     FillabilityReport,
     FillCheck,
+    FreeSquares,
     TakeBack,
     WentDead,
     assess,
     check_fill,
+    free_squares,
     take_back,
     went_dead_at,
 )
@@ -709,3 +711,67 @@ class TestWentDeadAt:
         # At 50 no word starts with S. A trial at 0 would let SPA in and stop at the T, written last.
         assert check_fill(fix_g_model, index, fixed, min_score=50).refuted
         assert went_dead_at(fix_g_model, index, fixed, [(0, ""), (10, "")], min_score=50).cell == 0
+
+
+def _joined_rows() -> SlotModel:
+    """A 7x7 with three entries of seven: rows 0 and 6 across, and column 3 down, which joins them."""
+    model = SlotModel.from_blacks(7, [cell for cell in range(49) if cell // 7 not in (0, 6) and cell % 7 != 3])
+    assert [(slot.direction, slot.length) for slot in model.slots] == [("across", 7), ("across", 7), ("down", 7)]
+    return model
+
+
+def _row_of_nine() -> SlotModel:
+    """A 9x9 whose one entry is row 0. The mirror of each of its squares is black already."""
+    model = SlotModel.from_blacks(9, range(9, 81))
+    assert [(slot.direction, slot.length) for slot in model.slots] == [("across", 9)]
+    return model
+
+
+def _trials(*cells: int) -> list:
+    """Each square of a 9x9 with its mirror."""
+    return [(cell, 80 - cell) for cell in cells]
+
+
+class TestFreeSquares:
+    """free_squares (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md, section 5): of the black
+    squares tried, each with its mirror, those that leave no dead end. Which squares are tried, and in which
+    order, is the caller's (``squares_to_try`` in src.core.fill_check)."""
+
+    # A Z under the fifth square of row 0. Black at its first square (and the last of row 6) leaves CRAZED and
+    # BADGER, on either end of ANGLING. Black at its last square leaves six letters with a Z in the fifth: none.
+    JOINED = [("ANGLING", 50), ("CRAZED", 10), ("BADGER", 50)]
+    # Row 0 of nine, a Z in the second square: no word of nine, and a word on each side of every square tried.
+    NINE = ("AZA", "AZAA", "AZAAA", "AAA", "AAAA", "AAAAA", "ZAAAAAAA", "AZAAAAAA")
+
+    def test_the_square_that_frees_is_named_and_not_the_one_that_does_not(self):
+        model = _joined_rows()
+        index = LetterBitsetIndex.from_word_list(WordList(self.JOINED))
+        fixed = _lettered(7, {0: "....Z.."})
+        assert check_fill(model, index, fixed).first_emptied == 0
+        assert free_squares(model, index, fixed, [(6, 42), (0, 48)]) == FreeSquares(cells=(0,), timed_out=False)
+
+    def test_min_score_is_the_floor_of_every_trial(self):
+        model = _joined_rows()
+        index = LetterBitsetIndex.from_word_list(WordList(self.JOINED))
+        fixed = _lettered(7, {0: "....Z.."})
+        # CRAZED is under 20, so the entry the black square leaves has no word either.
+        assert free_squares(model, index, fixed, [(0, 48)], min_score=20).cells == ()
+
+    def test_the_search_stops_at_three_in_the_order_given(self):
+        model, index, fixed = _row_of_nine(), _index(*self.NINE), _lettered(9, {0: ".Z......."})
+        assert check_fill(model, index, fixed).refuted
+        assert free_squares(model, index, fixed, _trials(4, 3, 5, 0, 8)) == FreeSquares(cells=(4, 3, 5), timed_out=False)
+        assert free_squares(model, index, fixed, _trials(8, 0)).cells == (8, 0)
+
+    def test_when_the_time_is_up_it_names_those_found_and_says_it_stopped(self):
+        model, index, fixed = _row_of_nine(), _index(*self.NINE), _lettered(9, {0: ".Z......."})
+        late = iter([0.0, 0.5, 1.9, 2.0])  # the start, then one reading before each trial
+        found = free_squares(model, index, fixed, _trials(4, 3, 5), clock=lambda: next(late))
+        assert found == FreeSquares(cells=(4, 3), timed_out=True)
+
+    def test_letters_the_black_square_closes_off_are_a_finished_entry_and_not_judged(self):
+        # XQJ is in no list, like a theme word typed at the start of a longer entry: the check accepts it.
+        model, index = _row_of_nine(), _index("AAA", "AAAAA", "AABAA")
+        fixed = _lettered(9, {0: "XQJ......"})
+        assert check_fill(model, index, fixed).refuted
+        assert free_squares(model, index, fixed, _trials(3)).cells == (3,)

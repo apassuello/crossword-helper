@@ -59,8 +59,9 @@ it stops at a number found or at a time on the clock, never at a count of
 trials: how long a trial takes depends on the list.
 
 went_dead_at (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md,
-section 4) names the square whose letter turned the grid dead, on the same
-clock rule.
+section 4) names the square whose letter turned the grid dead, and
+free_squares (section 5) the squares that, black, leave no dead end; both on
+the same clock rule.
 """
 
 from __future__ import annotations
@@ -370,6 +371,48 @@ def went_dead_at(
         if not propagate(_without_slots(model, broken), index, now, min_score=min_score).wiped:
             return WentDead(cell=cell, timed_out=False)
     return WentDead(cell=None, timed_out=False)
+
+
+@dataclass(frozen=True)  # ints and a bool only: no array, so decision 16 does not apply
+class FreeSquares:
+    cells: tuple[int, ...]  # squares that, black with their mirror, leave no dead end, in the order tried
+    timed_out: bool  # True: the clock stopped the search before every square was tried
+
+
+def free_squares(
+    model: SlotModel,
+    index: LetterBitsetIndex,
+    fixed: tuple[str, ...],
+    trials: Sequence[tuple[int, int]],
+    min_score: MinScore = 0,
+    *,
+    limit: int = 3,
+    budget_seconds: float = 2.0,
+    clock: Callable[[], float] = time.monotonic,
+) -> FreeSquares:
+    """
+    The squares that, turned black, leave no dead end, for a grid check_fill refuted.
+
+    ``trials`` holds the squares to try, each with its mirror, in the order to try them; both are empty in
+    ``fixed``. The caller leaves out a square the pattern cannot take. This function cannot: ``SlotModel`` has no
+    entry under three squares, so a black square that leaves one of two is not judged there, and would be named.
+
+    A named square leaves "no dead end found", which is no promise of a fill. Letters it closes off are a
+    finished entry, in the lists or not, and are not judged, as everywhere in the check.
+
+    The search stops at ``limit`` found, and on the clock as in take_back.
+    """
+    found: list[int] = []
+    start = clock()
+    for cell, mirror in trials:
+        if clock() - start >= budget_seconds:
+            return FreeSquares(cells=tuple(found), timed_out=True)
+        blacked = SlotModel.from_blacks(model.size, {*model.blacks, cell, mirror})
+        if not propagate(blacked, index, fixed, min_score=min_score).wiped:
+            found.append(cell)
+            if len(found) == limit:
+                break
+    return FreeSquares(cells=tuple(found), timed_out=False)
 
 
 def _without_slots(model: SlotModel, dropped: Collection[int]) -> SlotModel:
