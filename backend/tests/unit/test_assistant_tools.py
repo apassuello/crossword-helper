@@ -446,6 +446,7 @@ def _black(*squares):
 
 
 AT_45 = {"min_score": 45, "fill": WAY_FILL}
+AT_0 = {"min_score": 0, "fill": WAY_FILL}
 UP_TO_4 = {"any_score_up_to": 4, "fill": WAY_FILL}
 
 
@@ -587,8 +588,8 @@ class TestSearchArea:
                     black_squares=_part(tried=3),
                     minimum=_part([AT_45, UP_TO_4], tried=3),
                 ),
-                "Taking back STORAGE frees it. No black square frees it. It fills at 45. "
-                "It fills with any word in entries of up to 4 letters.",
+                "Taking back STORAGE frees it. No black square inside the area frees it without erasing a letter. "
+                "It fills at 45. It fills with any word in entries of up to 4 letters.",
                 id="the answer of the page",
             ),
             pytest.param(
@@ -606,8 +607,9 @@ class TestSearchArea:
                     minimum=_part(tried=11),
                     take_back_theme=_part(tried=1),
                 ),
-                "No word taken back frees it. No black square frees it. No lower minimum frees it. "
-                "No theme word taken back frees it.",
+                "No word crossing the area, theme words aside, frees it when taken back. "
+                "No black square inside the area frees it without erasing a letter. No lower minimum frees it. "
+                "No theme word crossing the area frees it when taken back.",
                 id="every way tried to its end",
             ),
             pytest.param(
@@ -642,6 +644,11 @@ class TestSearchArea:
                 _ways(minimum=_part([AT_45], tried=1), take_back_theme=_part([_taken("ONCEINABLUEMOON")], tried=1)),
                 "It fills at 45. Taking back the theme word ONCEINABLUEMOON frees it.",
                 id="a theme word, and parts with nothing to try",
+            ),
+            pytest.param(
+                _ways(minimum=_part([AT_0, UP_TO_4], tried=12)),
+                "It fills at 0. It fills with any word in entries of up to 4 letters.",
+                id="a fill found at 0",
             ),
         ],
     )

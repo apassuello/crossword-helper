@@ -40,6 +40,7 @@ const STORAGE = takenBack(
 const CAT = takenBack(5, 1, 'CAT', [[5, 2], [5, 3]], fill(word(5, 1, 'across', 'CUB')));
 const BLACK = { squares: [[1, 12], [15, 4]], fill: fill(word(7, 1, 'across', 'DOG')) };
 const AT_45 = { min_score: 45, fill: fill(word(11, 1, 'across', 'PEA')) };
+const AT_0 = { min_score: 0, fill: fill(word(11, 1, 'across', 'PEA')) };
 const UP_TO_4 = { any_score_up_to: 4, fill: fill(word(13, 1, 'across', 'ELM')) };
 const THEME_WORD = takenBack(9, 1, 'TIE', [[9, 1], [9, 2], [9, 3]], fill(word(9, 1, 'across', 'TOE')));
 
@@ -94,13 +95,17 @@ const STORAGE_OUT = without(TYPED, '0,1', '0,2', '0,3', '0,4', '0,5', '0,6');
 
 let answers;
 
-// An answer is its tool runs, or those and a promise that the reply waits for.
+// An answer is its tool runs, or those and a promise that the reply waits for. A promise among the runs holds the
+// stream where it stands.
 function answerStream({ runs, held }, at) {
   const encoder = new TextEncoder();
   const send = (controller, event) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
   return new ReadableStream({
     async start(controller) {
-      runs.forEach((run) => send(controller, run));
+      for (const run of runs) {
+        if (run instanceof Promise) await run;
+        else send(controller, run);
+      }
       await held;
       send(controller, { type: 'text', text: `Answer ${at}` });
       send(controller, { type: 'done', stop: 'end', conversation: [] });
@@ -229,6 +234,15 @@ describe('the cards of the ways out', () => {
     expect(drawn(container)).toEqual({ '8,0': '(T)', '8,1': '(O)', '8,2': '(E)' });
   });
 
+  it('say of a fill found only at 0 that it fills at 0, and give that card no button', async () => {
+    const { cards } = await answered(ways({ minimum: [AT_0, UP_TO_4] }));
+    expect(cards()).toHaveLength(2);
+    expect(cards()[0]).toHaveAccessibleName('It fills at 0');
+    expect(cards()[0]).toHaveTextContent('It fills at 0');
+    expect(within(cards()[0]).queryByRole('button')).toBeNull();
+    expect(cards()[1]).toHaveAccessibleName(NAMES.upTo4);
+  });
+
   it('are those of the last search of a finished answer that found a way out', async () => {
     const nothing = [searched(ways()), searched(null, { ended: 'timed_out' })];
     let release;
@@ -340,6 +354,25 @@ describe('the cards of the ways out', () => {
     expect(within(list).getByRole('button', { name: ADD })).toBeEnabled();
   });
 
+  it.each([
+    ['the square', 0, 11],
+    ['the mirror', 14, 3],
+  ])('never black a square with a theme lock, be it %s', async (_which, row, col) => {
+    const { container, list } = await answered(EVERY_KIND);
+    const add = () => within(list).getByRole('button', { name: ADD });
+    const square = () => squaresOf(container)[row * 15 + col];
+    const lockMark = () => square().parentElement.querySelector('path[fill="var(--accent)"]');
+    expect(add()).toBeEnabled();
+
+    fireEvent.contextMenu(square());
+    expect(lockMark()).not.toBeNull();
+    expect(add()).toBeDisabled();
+    expect(within(list).getByRole('button', { name: NAMES.cat })).toBeEnabled();
+
+    fireEvent.contextMenu(square());
+    expect(add()).toBeEnabled();
+  });
+
   it('have their buttons off while Apply All runs, as the theme set does', async () => {
     const placed = { word: 'MOONRIVER', row: 12, col: 0, direction: 'across', score: 90, reasoning: 'ok' };
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({
@@ -362,5 +395,49 @@ describe('the cards of the ways out', () => {
     const now = within(list).getAllByRole('button');
     expect(now).toHaveLength(3);
     now.forEach((each) => expect(each).toBeDisabled());
+  });
+});
+
+describe('the line of an answer while the assistant searches', () => {
+  const SEARCHING = 'Searching, up to a minute…';
+  const WHOLE = 'Working on the answer. It will arrive in one piece.';
+  const NOTE = { type: 'tool', name: 'read_note', summary: 'Read the note: expand', failed: false, result: { text: 'x' } };
+  const lines = () => [SEARCHING, WHOLE, 'Thinking…'].filter((line) => screen.queryByText(line));
+
+  const gate = () => {
+    let open;
+    const passed = new Promise((resolve) => {
+      open = resolve;
+    });
+    return { passed, open: () => act(async () => open()) };
+  };
+
+  it.each([
+    ['with nothing in the answer yet', [], 'Thinking…', ['Thinking…']],
+    ['after a sentence written before the search', [{ type: 'text', text: 'Let me search.' }], 'Let me search.', []],
+    ['after an earlier look-up', [NOTE], NOTE.summary, [WHOLE]],
+  ])('says that it searches, %s, until the search has its result', async (_when, before, last, until) => {
+    const searching = gate();
+    const result = gate();
+    const reply = gate();
+    answers = [
+      { runs: [...before, searching.passed, { type: 'searching' }, result.passed, searched(null)], held: reply.passed },
+    ];
+    const { user } = await opened();
+    await user.type(await screen.findByRole('textbox', { name: 'Message' }, UNDER_LOAD), 'Fill it{Enter}');
+    await screen.findByText(last, {}, UNDER_LOAD);
+    expect(lines()).toEqual(until);
+
+    await searching.open();
+    await screen.findByText(SEARCHING, {}, UNDER_LOAD);
+    expect(lines()).toEqual([SEARCHING]);
+
+    await result.open();
+    await screen.findByText('Searched it: no fill exists', {}, UNDER_LOAD);
+    expect(lines()).toEqual([WHOLE]);
+
+    await reply.open();
+    await screen.findByText('Answer 1', {}, UNDER_LOAD);
+    expect(lines()).toEqual([]);
   });
 });
