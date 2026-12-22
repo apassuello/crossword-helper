@@ -126,6 +126,11 @@ conversation holds them already. `Expand` needs some words in the box; with the 
 Above it, small lines tell you what the assistant did, such as
 `Checked your set`. Click one to see the details.
 
+While you wait, grey text under `Thinking, not checked:` shows Claude's own summary of its thinking as it arrives. It may
+hold wrong turns, and nothing in it has been checked. It folds away when a small line or the answer's text follows. Once
+the answer has ended, also after `Stop` or a failure, click `What it considered` to read all of it. You can scroll up to
+an earlier answer while it thinks: the thinking does not pull you back down.
+
 Under each of your messages a line starts with `Sent with it:` and says in short what was sent about your grid: how many
 theme words are on it, the black squares and words against the usual maximums, whether a dead end was found (`with words
 of 50 or more` while the box under the grid is ticked), and the entry you had selected. The assistant reads the grid as it stood at each message, so after you change the grid, send a new
@@ -199,8 +204,10 @@ entries: do that yourself in the Theme panel (`Theme` in the left rail), or by t
 ### Start the black squares: `Black squares`
 
 With your theme entries in the grid, press `Black squares`. The assistant reads the state of the grid that goes with the message, tries a few squares in a copy of it, and
-proposes the ones that help, with the reason. `Add these squares` adds them with their mirror squares, whatever the `Symmetry`
-switch says. One `Undo` takes them all out again. Then press `Black squares` again for the next few.
+proposes the ones that help, with the reason. Point at the squares under the answer or at the button, or reach the button
+with `Tab`, to see them in grey on the grid. Nothing is written by pointing. `Add these squares` adds them with their mirror
+squares, whatever the `Symmetry` switch says. One `Undo` takes them all out again. Then press `Black squares` again for the
+next few.
 
 Beside the button a line starts with `With these changes:` and says what the check found in that copy: `No dead end found.`,
 or `a dead end`, with the entry for which no word of your lists is left once every crossing is counted. That is the entry
@@ -209,6 +216,9 @@ the line under the grid names after the click. It comes from the check, not from
 with the words of that score or more, and the line says so (`no word of 50 or more is left for 23 Across`). Once you change the grid, tick other word lists, or
 change the box, the figure or the cut-off beside it, a line says that what the check found is not shown: ask again for a
 fresh try.
+
+Two more lines that start with `With these changes:` may follow, each only when it is true of the tried grid:
+`2 entries under three letters.` (with their number) and `the grid is not in one piece.`
 
 ![Six black squares added to a grid with three theme entries, beside the answer that proposed them](../images/assistant-black-squares.png)
 
@@ -223,8 +233,8 @@ If nothing fits any more, it says what to change first instead of adding squares
 The assistant can also try opening black squares that are in your grid, alone or together with new ones, which is a move.
 Ask for it in your own words, for example "try moving the black squares near 20 Down". Under the answer you then see
 the squares `To open` and the squares `To black`, and the button reads `Make these changes`, with how many squares it opens
-and blacks beside it. One click makes the whole move, mirror squares included, and one `Undo` takes it back. An opened square
-is empty.
+and blacks beside it. Pointing at it draws the move on the grid, as for added squares: a square to open shows as an empty
+one. One click makes the whole move, mirror squares included, and one `Undo` takes it back. An opened square is empty.
 
 A move goes in whole or not at all. If a letter or a theme lock is on a square it would black, or on that square's mirror
 square, or if a marked theme word ends at a square it would open (a try made before you marked the word), a line says so

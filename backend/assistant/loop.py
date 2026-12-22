@@ -27,7 +27,8 @@ PRICE_CACHE_WRITE = {"5m": 5.0, "1h": 8.0}[CACHE_TTL]
 PRICE_CACHE_READ = 0.20
 # How hard the model thinks: Decision 52 (theme-assistant spec 0.1.17, section 1), with SILENCE_SECONDS below.
 EFFORT = "high"
-# "adaptive" is what the model does unasked; "summarized" has its thinking come back in words, at the same price.
+# Decision 59 (theme-assistant spec 0.1.24, section 1): "summarized" has the thinking come back in words, at the same
+# price; "adaptive" is what the model does unasked.
 THINKING = {"type": "adaptive", "display": "summarized"}
 MAX_TOKENS = 16000
 MAX_TOOL_ROUNDS = 12

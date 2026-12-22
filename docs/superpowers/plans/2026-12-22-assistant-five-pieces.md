@@ -96,7 +96,7 @@ Settled before the page half's tests (Claude's defaults, 2026-12-22):
 3. Stop or a failure folds it the same way, before any text too. The turn is not remembered, as today.
 4. While a stretch has no text yet, today's waiting line shows. `Searching, up to a minute…` still shows while a search runs.
 5. The thinking goes back to the model exactly as received, and never counts as the answer's text.
-6. Pointing at the proposed squares, or reaching their button by Tab, draws them: squares to black in dark grey, squares to open as empty. Leaving clears it, and so does any edit. Nothing is written, and nothing is drawn when there is no button.
+6. Pointing at the proposed squares, or reaching their button by Tab, draws them: squares to black in the grey of a theme placement, squares to open as empty. Leaving clears it, and so does any edit. Nothing is written, and nothing is drawn when there is no button.
 7. Beside the check's verdict, only when true: `With these changes: 2 entries under three letters.` and `With these changes: the grid is not in one piece.` They speak of the whole tried grid, whatever was there before.
    Both follow the verdict's rule: shown only while a click would give the grid that was tried.
 
@@ -109,7 +109,7 @@ Settled before the tests (Claude's defaults, 2026-12-22):
     With a stretch on screen the waiting line is gone, except `Searching, up to a minute…`, which stands under it. A stretch of blanks only is no stretch: the waiting line shows.
     `Working on the answer. It will arrive in one piece.` still means that a look-up or a text has come; thinking alone leaves `Thinking…`.
 11. **Once it has ended**, well, stopped or failed, `What it considered` stands closed above the turn's look-ups and text, and opens to `Thinking, not checked:` and a paragraph for each stretch. A turn without thinking has no such line. Earlier turns keep theirs.
-12. **A piece of thinking scrolls the conversation** (`.assistant-conversation`) to its end only when the end was in sight, within 40 pixels, so that an earlier answer can be read during the wait. The rest scrolls as today.
+12. **A piece of thinking scrolls the conversation** (`.assistant-conversation`) to its end only when the end was in sight, within 40 pixels, so that an earlier answer can be read during the wait. So does the waiting line of a search under it. The rest scrolls as today.
     A screen reader is not read each piece: the stretch is `aria-live="off"`.
 13. **Drawing** uses the view's `onPreviewFill(letters, { emptied, blacked })`, as the ways out do: no letters, the squares to open as `emptied`, those to black as `blacked`, as `[row, col]` from 0. `onPreviewFill(null)` clears.
     Only squares the click would change are drawn. The whole block of the proposal answers to the pointer. When its button is there but off, the block takes the focus in its place, with one Tab stop. The click clears the drawing too.
