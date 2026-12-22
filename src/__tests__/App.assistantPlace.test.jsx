@@ -240,6 +240,55 @@ async function applyAll(user, words) {
 }
 
 describe('the assistant over the Theme panel', () => {
+  it('shows none of that panel\'s controls, nor lets one be reached, until Theme in the rail', async () => {
+    const { user } = await start();
+    await user.click(rail('Theme'));
+    const field = screen.getByRole('textbox', { name: 'Add entries' });
+    await user.type(field, 'Moon River');
+    let panel = field;
+    while (!within(panel).queryByRole('heading', { name: 'Theme' })) panel = panel.parentElement;
+    const buttons = within(panel).getAllByRole('button');
+    expect(buttons.map((each) => each.textContent)).toEqual(expect.arrayContaining(['×', 'Add']));
+    [field, ...buttons].forEach((each) => expect(each).toBeVisible());
+    const controls = Array.from(panel.querySelectorAll('button, input, textarea, select, a[href], [tabindex]'));
+    /** What Tab lands on, over more presses than the page has places to stop. */
+    const tabbed = async () => {
+      const stops = new Set();
+      const presses = document.querySelectorAll('button, input, textarea, select, a[href], [tabindex]').length + 2;
+      for (let press = 0; press < presses; press += 1) {
+        await user.tab();
+        stops.add(document.activeElement);
+      }
+      return stops;
+    };
+    expect((await tabbed()).has(field)).toBe(true);
+
+    await openAssistant(user);
+    expect(messageBox()).toBeVisible();
+    expect(panel).toBeInTheDocument();
+    const reachable = ['textbox', 'button', 'checkbox', 'radio', 'combobox', 'spinbutton', 'link'].flatMap((role) =>
+      screen.queryAllByRole(role)
+    );
+    controls.forEach((each) => {
+      expect(each).not.toBeVisible();
+      expect(reachable.includes(each)).toBe(false);
+    });
+    expect(screen.queryByRole('textbox', { name: 'Add entries' })).toBeNull();
+    const stops = await tabbed();
+    expect(stops.has(messageBox())).toBe(true);
+    expect(controls.filter((each) => stops.has(each))).toHaveLength(0);
+
+    await user.click(rail('Theme'));
+    expect(screen.getByRole('textbox', { name: 'Add entries' })).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Add entries' })).toHaveValue('Moon River');
+    const back = screen.getAllByRole('button');
+    buttons.forEach((each) => {
+      expect(back.includes(each)).toBe(true);
+      expect(each).toBeVisible();
+    });
+    expect(heading('Assistant')).toBeNull();
+  });
+
   it('lets a running Apply All send and write every word', async () => {
     const first = deferred();
     const written = ['X', 'Y', 'Z'];
