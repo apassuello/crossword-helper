@@ -22,9 +22,10 @@ sources: [M1-S1, M1-S2]
 
 ## When there is no fill to show
 Say which of these it is, in the words of `outcome`.
-- No word fits an entry. Name the entry. Offer a lower Min Score, any score for short entries (`except in entries of up to`, under the grid) when the entry is short, or a black square near it.
+- No word fits an entry, with nothing kept and nothing left out. Name the entry. Offer a lower Min Score, any score for short entries (`except in entries of up to`, under the grid) when the entry is short, or a black square near it.
 - No fill exists: every word was tried. That is a proof for these lists, this minimum and the words you kept. Name the entry in `tightest`. Offer a lower Min Score, taking back a word at the edge of the area, another list, or a black square, which `black-squares` says how to try.
-- The time ran out with nothing found. Nothing is proved. Search again with one good word in `keep`, in `differ_in`, the longest open entry: such a search ends much sooner, often with a proof for that word. Or take a smaller rectangle.
+- The time ran out with nothing found. Nothing is proved. Take a smaller rectangle. Or ask the constructor for a word they would like in `differ_in`, the longest open entry, and search again with it in `keep`: such a search ends much sooner, often with a proof for that word.
+- A word you kept or left out stands in the way: `outcome` names it with the entry it leaves without a word, or with the dead end it leaves. That says nothing against the grid. Search again without that demand.
 - The grid is a dead end already. No fill of the area can help until that is mended: name the entry, and see `black-squares`.
 
 ## What goes wrong

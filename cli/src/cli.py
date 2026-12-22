@@ -3265,13 +3265,14 @@ def search_area_command(
     so "fills" holds every fill there is at this minimum, and with none the grid cannot be filled.
     "timed_out": --seconds passed, which proves nothing. "no_word": nothing was searched, because the entries
     in "no_word" have no word to begin with. "dead_end": nothing was searched, because check-fill finds the
-    grid a dead end as it stands, at "dead_entry".
+    grid a dead end as it stands, at "dead_entry". "kept_dead_end": the same, but only with the words of
+    --keep in the grid.
 
     "entries" are the entries through the area, "cells" its empty cells, "tightest" the entry of the area with
     the fewest words before the search and "tried" the number of words written in.
 
     --keep holds a word as if it were in the grid, whatever its score and in a list or not. --without leaves
-    words out of every entry the search fills. What "exhausted" proves is then with those words held or left out.
+    words out of every entry a fill finishes. What "exhausted" proves is then with those words held or left out.
 
     One JSON object is printed: {"success": true, "cells", "entries", "fills", "dropped", "ended", "no_word",
     "dead_entry", "differ_in", "tightest", "tried"} with exit 0, or {"success": false, "code", "error"} with

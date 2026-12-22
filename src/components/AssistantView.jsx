@@ -255,9 +255,13 @@ function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWr
   const fills = searches[searches.length - 1]?.result.fills ?? [];
   // A card taken away under the pointer is never left, so the preview ends with it.
   useEffect(() => () => onPreview?.(null), [onPreview]);
+  const asFound = isAsSent(turn, { grid, lists, minScore, anyScoreUpTo });
+  // Nor is one left when a letter is typed with the pointer still on it.
+  useEffect(() => {
+    if (!asFound) onPreview?.(null);
+  }, [asFound, onPreview]);
   if (fills.length === 0) return null;
 
-  const asFound = isAsSent(turn, { grid, lists, minScore, anyScoreUpTo });
   const under = (score) => score !== null && score < (turn.minScore ?? 0);
   const letterings = fills.map(({ words }) => lettersToWrite(grid, words));
   const applied = letterings.findIndex((letters) => letters?.length === 0);

@@ -476,6 +476,11 @@ class TestSearchArea:
                 "no fill found before the time ran out. That proves nothing: there may be one",
             ),
             (
+                {"ended": "timed_out", "fills": [], "dropped": 3},
+                "no fill found that the fill check passes before the time ran out. That proves nothing: there may be one. "
+                "3 fills were left out, because the fill check found a dead end after each",
+            ),
+            (
                 {"ended": "no_word", "fills": [], "no_word": [SHORT]},
                 "not searched, because no word fits 4 Down, counting words of any score",
             ),
@@ -504,6 +509,17 @@ class TestSearchArea:
             for answer, said in (({"fills": []}, "no fill exists"), ({}, "1 fill found, and no other exists")):
                 run = self._run(adapter, answer, **asked)
                 assert run["result"]["outcome"] == f"{said}, counting words of any score{more}: every word was tried"
+            run = self._run(adapter, {"ended": "no_word", "fills": [], "no_word": [self.SHORT]}, **asked)
+            assert run["result"]["outcome"] == (
+                f"not searched, because no word fits 4 Down, counting words of any score{more}"
+            )
+
+    def test_a_dead_end_that_a_kept_word_makes_is_not_put_on_the_grid(self, adapter):
+        kept = {"row": 1, "col": 1, "direction": "down", "word": "SKEWERS"}
+        run = self._run(adapter, {"ended": "kept_dead_end", "fills": [], "dead_entry": self.SHORT}, keep=[kept])
+        assert run["result"]["outcome"] == (
+            "not searched, because keeping SKEWERS leaves a dead end, at 4 Down. The grid itself is not one"
+        )
 
     def test_the_minimum_is_named_where_it_decides(self, adapter):
         tools = Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50)

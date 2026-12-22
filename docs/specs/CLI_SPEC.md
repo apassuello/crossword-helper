@@ -1042,7 +1042,7 @@ further out. `fill-area` runs a fill of the whole grid for each alternative and 
   apart.
 - **Steering.** `--keep` is a JSON list of `[row, col, direction, word]`, the place being where the entry starts, counted
   from 0. The word is held as if it were in the grid: whatever its score, in a list or not. `--without` is a JSON list of
-  words that no entry may get. Both are read in their grid form (`ice cream` is `ICECREAM`).
+  words that no entry a fill finishes may get; an entry it leaves open may still need one. Both are read in their grid form (`ice cream` is `ICECREAM`).
 
 `ended` says why the search is over, and only one of its values is a proof:
 
@@ -1053,6 +1053,7 @@ further out. `fill-area` runs a fill of the whole grid for each alternative and 
 | `timed_out` | `--seconds` (10) passed, the lists already read. Nothing is proved |
 | `no_word` | Nothing was searched: the entries of `no_word` have no word to begin with |
 | `dead_end` | Nothing was searched: `check-fill` finds the grid a dead end as it stands, at `dead_entry` |
+| `kept_dead_end` | The same, but only with the words of `--keep` in the grid |
 
 | Outcome | Exit | Output |
 |---|---|---|

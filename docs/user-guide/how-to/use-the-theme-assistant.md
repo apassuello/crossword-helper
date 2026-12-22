@@ -214,15 +214,16 @@ The small line above the answer says how the search ended:
 | It says | It means |
 |---|---|
 | `3 fills found, the most one search gives. There may be others` | Ask for other fills, or name a word to keep or to leave out |
-| `… and no other exists …: every word was tried` | You see every fill there is with these word lists and this minimum score |
-| `no fill exists …: every word was tried` | The corner cannot be filled as it stands, with these lists and this minimum. Lower `Min Score`, tick another list, take back a word at its edge or add a black square |
+| `… and no other exists …: every word was tried` | You see every fill there is with these word lists, this minimum score and the words kept or left out |
+| `no fill exists …: every word was tried` | The corner cannot be filled as it stands, with these lists, this minimum and the words the line says were kept or left out. Without such words: lower `Min Score`, tick another list, take back a word at its edge or add a black square |
 | `… before the time ran out` | Nothing is proved. Choose a smaller area, or name a word to keep |
+| `not searched, because keeping … leaves a dead end` | The kept word is what stands in the way, not the grid |
 | `not searched, because …` | An entry has no word to begin with, or the grid is a dead end already. The line names the entry |
 
 You can also ask in your own words, for example "fill it again without LENAS". `Clear` forgets the area. Once you change
 the grid, the ticked lists or the minimum score, the cards can no longer be applied: ask again.
 
-The Autofill tool has a button of the same name, which needs no key and gives no advice:
+The Autofill tool has a button of the same name for the same area, which needs no key and gives no advice:
 [Fill an area](fill-an-area.md).
 
 ### Ask in your own words

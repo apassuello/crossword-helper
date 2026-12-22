@@ -109,7 +109,7 @@ TOOLS = [
         'most three fills, each with the word and score of every entry it finishes, and "outcome", which says how the '
         'search ended and what that proves. The fills differ in the longest open entry, "differ_in", as long as it has '
         "another word that works, and then in any other: two can be one short word apart. No fill holds a word outside "
-        "the lists, a word twice, or a dead end the fill check can see. It stops after ten "
+        "the lists but one you keep, a word twice, or a dead end the fill check can see. It stops after ten "
         "seconds. The constructor's grid does not change: the app shows each fill of "
         "your last search that found any as a card, with a button that writes it.",
         {
@@ -128,7 +128,8 @@ TOOLS = [
                     "required": ["row", "col", "direction", "word"],
                     "additionalProperties": False,
                 },
-                "description": "Words every fill must have, each in an entry through the rectangle. Empty keeps none.",
+                "description": "Words every fill must have, each in an entry through the rectangle: words of an earlier "
+                "result or the constructor's own, which may be in no list. Empty keeps none.",
             },
             "without": {
                 "type": "array",
@@ -324,23 +325,28 @@ def _outcome(result: Dict[str, Any], counted: str, keep: List[str], without: Lis
     Only a search that tried every word proves that there is no fill, or no other, for these words and with
     those kept or left out; one that ran out of time proves nothing.
     """
-    ended, dropped = result["ended"], result["dropped"]
+    ended, dropped, count = result["ended"], result["dropped"], len(result["fills"])
+    steered = [f"{what} {' and '.join(words)}" for what, words in (("keeping", keep), ("leaving out", without)) if words]
+    steps = [f"counting {counted}", *steered]
+    under = ", ".join(steps[:-1]) + " and " + steps[-1] if len(steps) > 1 else steps[0]
     if ended == "no_word":
         entries = " or ".join(_label(entry) for entry in result["no_word"])
-        return f"not searched, because no word fits {entries}, counting {counted}"
+        return f"not searched, because no word fits {entries}, {under}"
     if ended == "dead_end":
         return f"not searched, because the grid is a dead end already, at {_label(result['dead_entry'])}"
-    count = len(result["fills"])
+    if ended == "kept_dead_end":
+        entry = _label(result["dead_entry"])
+        return f"not searched, because {steered[0]} leaves a dead end, at {entry}. The grid itself is not one"
     fills = f"{count or 'no'} fill{'' if count == 1 else 's'} found"
     if ended == "found":
         return f"{fills}, the most one search gives. There may be others"
     if ended == "timed_out":
         proves = "There may be others" if count else "That proves nothing: there may be one"
-        return f"{fills if count else 'no fill found'} before the time ran out. {proves}"
-    steered = [f"{what} {' and '.join(words)}" for what, words in (("keeping", keep), ("leaving out", without)) if words]
-    steps = [f"counting {counted}", *steered]
-    said = f"{fills}, and no other exists" if count else "no fill exists"
-    said += f", {', '.join(steps[:-1]) + ' and ' + steps[-1] if len(steps) > 1 else steps[0]}: every word was tried"
+        passed = " that the fill check passes" if dropped and not count else ""
+        said = f"{fills if count else 'no fill found'}{passed} before the time ran out. {proves}"
+    else:
+        said = f"{fills}, and no other exists" if count else "no fill exists"
+        said += f", {under}: every word was tried"
     if dropped:
         left_out = f"{dropped}{' more' if count else ''} fill{'' if dropped == 1 else 's'} {'was' if dropped == 1 else 'were'}"
         said += f". {left_out} left out, because the fill check found a dead end after {'it' if dropped == 1 else 'each'}"

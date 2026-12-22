@@ -117,6 +117,7 @@ def search_area(
     - ``timed_out``: ``seconds`` passed. There may be other fills.
     - ``no_word``: nothing was searched, because the entries of ``no_word`` have no word to begin with.
     - ``dead_end``: nothing was searched, because the check refutes the grid already, at ``dead_entry``.
+    - ``kept_dead_end``: the same, but only once the kept words are in it.
 
     ``tightest`` is the entry of the area with the fewest words before the search, and ``tried`` the words
     written in.
@@ -159,7 +160,11 @@ def search_area(
         return answer
     check = check_fill(model, index, fixed, min_score=min_score)
     if check.first_emptied is not None:
-        answer["ended"], answer["dead_entry"] = "dead_end", named(check.first_emptied, fixed)
+        alone = check_fill(model, index, before, min_score=min_score) if kept else check
+        if alone.first_emptied is not None:
+            answer["ended"], answer["dead_entry"] = "dead_end", named(alone.first_emptied, before)
+        else:
+            answer["ended"], answer["dead_entry"] = "kept_dead_end", named(check.first_emptied, fixed)
         return answer
 
     starts = {(slot.row, slot.col, slot.direction) for slot in entries}
@@ -331,8 +336,12 @@ class _Search:
         left_out: Dict[int, int] = {}
         for word in without:
             left_out[len(word)] = left_out.get(len(word), 0) | _as_int(index.mask(word, 0))
+        # A word left out is one no fill has: a crossing entry the fill does not finish may still need it.
+        written = {cell for slot in entries for cell in slot.cells}
+        finished = {s for s in self._length if all(fixed[cell] or cell in written for cell in model.slots[s].cells)}
         self._start = {
-            slot_id: _as_int(word_masks[slot_id]) & ~left_out.get(length, 0) for slot_id, length in self._length.items()
+            slot_id: _as_int(word_masks[slot_id]) & ~(left_out.get(length, 0) if slot_id in finished else 0)
+            for slot_id, length in self._length.items()
         }
 
         # For each entry, the open cells it shares with another: (cell, own position, the other, its position).
