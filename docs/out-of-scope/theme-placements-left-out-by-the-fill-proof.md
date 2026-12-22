@@ -25,4 +25,10 @@ without a word, which the app said only afterwards. The ruling of 2026-12-19 sta
 `Apply All`, which place the theme before the black squares. That it is lifted for this list **only** is the
 coordinator's reading of his "Yes", not his words.
 
-**Came up.** 2026-12-18 (approved), 2026-12-19 (dropped), 2026-12-21 (lifted for the list of entries not yet on the grid).
+**2026-12-21, 21:35: raised again.** The owner named the theme placement suggestions among the places the letters a square can
+hold should reach. The ruling stands
+([red-square design](../superpowers/specs/2026-12-22-red-square-and-letters-design.md), Decision 3; approved 2026-12-22): the
+list of the paragraph above is the checked one. The "17 of the 20" above was not reproduced that day.
+
+**Came up.** 2026-12-18 (approved), 2026-12-19 (dropped), 2026-12-21 (lifted for the list of entries not yet on the grid;
+raised again for the others), 2026-12-22 (stands).
