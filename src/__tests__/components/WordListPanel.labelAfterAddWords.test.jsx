@@ -28,10 +28,14 @@ async function addScoredWord(user) {
 
 describe("WordListPanel's list row after Add Words", () => {
   let added;
+  let rereadSinceAdd;
 
   beforeEach(() => {
     added = false;
+    rereadSinceAdd = false;
     // A new object on every call: the panel only sees new values by asking again.
+    // As in the backend: add_words empties the cache, and list_all counts only a cached
+    // list, so word_count is null until the one list has been read again.
     vi.spyOn(api, 'getWordlists').mockImplementation(async () => ({
       wordlists: [
         {
@@ -39,16 +43,19 @@ describe("WordListPanel's list row after Add Words", () => {
           name: 'plain',
           category: 'custom',
           scored: added ? 1 : 0,
-          word_count: added ? 3 : 2,
+          word_count: !added ? 2 : rereadSinceAdd ? 3 : null,
         },
       ],
       categories: {},
       tags: {},
     }));
-    vi.spyOn(api, 'getWordlist').mockImplementation(async () => ({
-      metadata: { name: 'plain', category: 'custom', description: '' },
-      words: added ? ['CAT', 'EMU', 'DOG'] : ['CAT', 'EMU'],
-    }));
+    vi.spyOn(api, 'getWordlist').mockImplementation(async () => {
+      if (added) rereadSinceAdd = true;
+      return {
+        metadata: { name: 'plain', category: 'custom', description: '' },
+        words: added ? ['CAT', 'EMU', 'DOG'] : ['CAT', 'EMU'],
+      };
+    });
     vi.spyOn(api, 'updateWordlist').mockImplementation(async () => {
       added = true;
       return { message: 'Wordlist "custom/plain" updated successfully' };
