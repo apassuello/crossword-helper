@@ -171,7 +171,7 @@ on it again turns both back to white). Otherwise the grid fails the 3-letter min
 
 ![The grid after Apply All Best Placements, with the result messages](../images/theme-applied.png)
 
-*After Apply All Best Placements: all four words placed across and locked (red corners), with ten black squares added. ORBIT and MOONBEAM, the top and bottom entries, are well clear of the two in the middle.*
+*After Apply All Best Placements: all four words placed across and locked (red corners), with eight black squares added. ORBIT and COMET, the two entries of five letters, face each other: turn the grid upside down and each stands where the other was.*
 
 ### 7. Know what a lock does
 

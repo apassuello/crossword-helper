@@ -70,7 +70,7 @@ class ThemePlacementSuggestion:
         row: int,
         col: int,
         direction: str,
-        score: int,
+        score: float,
         reasoning: str,
         added_black_squares: List[List[int]],
     ):
@@ -105,8 +105,9 @@ class ThemePlacer:
        (symmetry, intersections with letters already on the grid, position,
        diversity across the grid)
     3. Choose a joint plan, one placement per word, that places the most words
-       when applied in turn, then costs the grid least, then scores highest
-       (_plan_placements)
+       when applied in turn, then has the centre entry in its place, then
+       costs the grid least, two entries of one length that face each other
+       counting for it, then scores highest (_plan_placements)
     """
 
     def __init__(self, grid_size: int):
