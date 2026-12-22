@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { canToggleBlack, documentHasContent } from '../../lib/gridEdits';
 import storage from '../../lib/storage';
 import InlineConfirm from './InlineConfirm';
+import RepairMoves from './RepairMoves';
 import SavedGridsList from './SavedGridsList';
 
 const REPLACE_MESSAGE = 'Replace the current grid? Unsaved changes are lost.';
@@ -18,7 +19,10 @@ export default function GridPanel({
   selectedCell,
   symmetryEnabled,
   editingPaused,
+  repairPaused = editingPaused,
   onToggleBlack,
+  onSwapThemeWords,
+  onFlipGrid,
   onNewGrid,
   onOpenBegin,
   onOpenSaved,
@@ -69,6 +73,15 @@ export default function GridPanel({
           Black square
         </button>
       </div>
+      {grid && (
+        <RepairMoves
+          grid={grid}
+          selectedCell={selectedCell}
+          paused={repairPaused}
+          onSwap={onSwapThemeWords}
+          onFlip={onFlipGrid}
+        />
+      )}
       <h4 className="xw-grid-panel-sub">New grid</h4>
       <div className="xw-grid-panel-actions">
         {NEW_GRID_SIZES.map((size) => (

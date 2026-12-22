@@ -13,12 +13,12 @@ import { normalizeCell } from '../api/gridCodec';
 import { mirrorOf, slotAt } from '../hooks/useGridGeometry';
 
 /** A user-written copy of `cell`: `changes` applied, autofill and red cleared. */
-function written(cell, changes) {
+export function written(cell, changes) {
   return { ...cell, ...changes, isAutofilled: false, isBlocked: false };
 }
 
 /** Copy of `grid` with the cells at `updates` ([row, col, newCell]) replaced. */
-function withCells(grid, updates) {
+export function withCells(grid, updates) {
   const next = grid.map((row) => [...row]);
   for (const [r, c, cell] of updates) next[r][c] = cell;
   return next;
