@@ -14,11 +14,45 @@ letters with `isThemeLocked`, then the boundary and twin black squares — is
 search (TH4).
 """
 
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
+from .fill_check import FillCheckError
+from .grid import Grid, mirror_square
 from .stranding import empty_short_entries, stranded_runs
 
 Cell = Tuple[int, int]
+
+
+class PlacementConflict(ValueError):
+    """A word that cannot go where it was asked to; ``conflicts`` has every reason, for the user to read."""
+
+    def __init__(self, conflicts: List[str]):
+        super().__init__("Placement conflicts detected")
+        self.conflicts = conflicts
+
+
+def place(grid: Grid, word: str, row: int, col: int, direction: str) -> Dict[str, Any]:
+    """
+    What writing ``word`` at (row, col) changes in ``grid``, which is left as it is.
+
+    ``letters`` has every letter of the word as ``[row, col, letter]``, one that is there already included;
+    ``black_squares`` has the squares that become black, as ``[row, col]``: those at the word's open ends, then
+    their mirror squares. A word that is already there whole gets the black squares its ends still miss.
+
+    Raises ``FillCheckError("INVALID_WORD")`` for a word that is not letters A to Z, and ``PlacementConflict``.
+    """
+    if not (word.isascii() and word.isalpha()):
+        raise FillCheckError("INVALID_WORD", f"A word to place is letters A to Z only, got {word!r}")
+    word = word.upper()
+    placement = {"word": word, "row": row, "col": col, "direction": direction}
+    conflicts, boundary, twins = check_placement(grid.to_dict()["grid"], placement)
+    if conflicts:
+        raise PlacementConflict(conflicts)
+    down = direction == "down"
+    return {
+        "letters": [[row + i * down, col + i * (not down), letter] for i, letter in enumerate(word)],
+        "black_squares": [[r, c] for r, c in boundary + twins],
+    }
 
 
 def _cell_state(grid: List[List], r: int, c: int) -> Tuple[str, str]:
@@ -136,7 +170,7 @@ def check_placement(grid: List[List], placement: Dict) -> Tuple[List[str], List[
     # placed).
     twin_blacks: List[Cell] = []
     for br, bc in boundary_blacks:
-        tr, tc = grid_size - 1 - br, grid_size - 1 - bc
+        tr, tc = mirror_square(grid_size, br, bc)
         if (tr, tc) == (br, bc) or (tr, tc) in boundary_blacks:
             continue  # Twin is itself / another boundary square
         if (tr, tc) in word_cells:

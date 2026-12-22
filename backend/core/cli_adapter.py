@@ -680,6 +680,45 @@ class CLIAdapter:
         options = _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
         return self._ask_about_grid("theme fit", document, wordlist_paths, options, timeout=THEME_FIT_TIMEOUT)
 
+    def theme_place(self, document: Dict[str, Any], word: str, row: int, col: int, direction: str) -> Dict[str, Any]:
+        """
+        What writing ``word`` at a place of the grid changes, via ``crossword theme place``.
+
+        Args:
+            document: The JSON object to read; only its ``grid``, in text cells, matters
+            word: The word to write
+            row, col: Where its first letter goes, counted from 0; outside the grid is one of the conflicts
+            direction: ``across`` or ``down``
+
+        Returns:
+            The CLI's parsed JSON: ``{"success": True, "letters", "black_squares"}``, or ``{"success": False,
+            "code", "error"}``, with ``conflicts`` when the code is ``PLACEMENT_CONFLICT``
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object.
+            subprocess.TimeoutExpired: If command times out
+        """
+        # One argument each: a value of its own that starts with a hyphen could be read as an option.
+        options = [f"--word={word}", f"--row={row}", f"--col={col}", f"--direction={direction}"]
+        return self._ask_about_grid("theme place", document, (), options)
+
+    def theme_short_entries(self, document: Dict[str, Any], squares: List[List[int]]) -> Dict[str, Any]:
+        """
+        The empty entries of one or two squares beside ``squares``, via ``crossword theme short-entries``.
+
+        Args:
+            document: The JSON object to read; only its ``grid``, in text cells, matters
+            squares: The black squares to look beside, as ``[row, col]`` pairs counted from 0
+
+        Returns:
+            The CLI's parsed JSON: ``{"success": True, "short_entries"}`` or ``{"success": False, "code", "error"}``
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object.
+            subprocess.TimeoutExpired: If command times out
+        """
+        return self._ask_about_grid("theme short-entries", document, (), ["--squares", json.dumps(squares)])
+
     def grid_state(
         self,
         document: Dict[str, Any],

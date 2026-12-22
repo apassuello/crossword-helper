@@ -38,6 +38,9 @@ from .core.theme_find import ThemeFindError
 from .core.theme_find import find as find_theme_entries
 from .core.theme_fit import fit as fit_theme_entries
 from .core.theme_fit import listed_entries as listed_theme_entries
+from .core.theme_place import PlacementConflict
+from .core.theme_place import place as place_theme_word
+from .core.theme_place import short_entries_left
 from .core.theme_report import ThemeReportError, build_report
 from .core.validator import GridValidator
 from .domain.letter_bitset import LetterBitsetIndex
@@ -2572,6 +2575,90 @@ def theme_fit(
         sys.exit(1)
 
     click.echo(json.dumps(answer))
+
+
+@theme.command("place")
+@click.argument("grid_file")
+@click.option("--word", required=True, help="The word to write, letters A to Z.")
+@click.option("--row", type=int, required=True, help="Row of its first letter, counted from 0.")
+@click.option("--col", type=int, required=True, help="Column of its first letter, counted from 0.")
+@click.option("--direction", type=click.Choice(["across", "down"]), required=True, help="Which way the word runs.")
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def theme_place(grid_file: str, word: str, row: int, col: int, direction: str, json_output: bool):
+    """
+    Say what writing a theme word into the grid changes: its letters and the black squares it brings. Changes
+    no file.
+
+    "letters" has each letter of the word as [row, col, letter]. "black_squares" has the squares that become
+    black, as [row, col] counted from 0: the open square before the word and the one after it, then the mirror
+    square (180 degrees) of each. For a word that is in the grid already they are the ones its ends still miss.
+
+    The word is refused, with every reason in "conflicts", when a square of it is black, outside the grid or
+    holds another letter; when a letter stands against one of its ends, so that the entry would run on; when a
+    mirror square holds a letter; or when a new black square would leave a letter in an entry of one or two
+    squares. An empty entry that short is allowed: short-entries lists them.
+
+    One JSON object is printed: {"success": true, "letters", "black_squares"} with exit 0, or {"success":
+    false, "code", "error"} with exit 1, the code being INVALID_GRID, INVALID_WORD or PLACEMENT_CONFLICT, the
+    last with "conflicts".
+
+    \b
+    Example:
+        crossword theme place puzzle.json --word COMET --row 2 --col 0 --direction across
+    """
+    try:
+        found = place_theme_word(grid_of(read_document(grid_file)), word, row, col, direction)
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+    except PlacementConflict as e:
+        refusal = {"success": False, "code": "PLACEMENT_CONFLICT", "error": str(e), "conflicts": e.conflicts}
+        click.echo(json.dumps(refusal))
+        sys.exit(1)
+
+    click.echo(json.dumps({"success": True, **found}))
+
+
+@theme.command("short-entries")
+@click.argument("grid_file")
+@click.option(
+    "--squares",
+    required=True,
+    help='The black squares to look beside, as a JSON list of [row, col] pairs counted from 0, such as "[[0, 4]]".',
+)
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def theme_short_entries(grid_file: str, squares: str, json_output: bool):
+    """
+    List the empty entries of one or two squares beside given black squares. Changes no file.
+
+    Placing a theme word may leave them, and validate then rejects the grid: they are there to be blacked out.
+    A square of --squares that is not black in the grid, or not in it, is ignored.
+
+    One JSON object is printed: {"success": true, "short_entries"} with exit 0, each entry as its [row, col]
+    squares, or {"success": false, "code", "error"} with exit 1, the code being INVALID_GRID or INVALID_SQUARE.
+
+    \b
+    Example:
+        crossword theme short-entries puzzle.json --squares "[[6, 3], [8, 11]]"
+    """
+    try:
+        grid = grid_of(read_document(grid_file))
+        found = short_entries_left(grid.to_dict()["grid"], read_squares(squares, "--squares"))
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps({"success": True, "short_entries": found}))
 
 
 def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitsetIndex:

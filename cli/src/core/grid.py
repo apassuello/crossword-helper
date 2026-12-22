@@ -24,6 +24,11 @@ BLACK_SQUARE = -1  # Internal encoding for black squares
 EMPTY_CELL = 0  # Internal encoding for empty cells
 
 
+def mirror_square(size: int, row: int, col: int) -> Tuple[int, int]:
+    """The square that a half turn (180 degrees) of a grid of side ``size`` puts at (row, col)."""
+    return size - 1 - row, size - 1 - col
+
+
 class Grid:
     """Crossword grid with NumPy backing and constraint enforcement."""
 
@@ -70,17 +75,14 @@ class Grid:
         if (row, col) in self.locked_cells:
             raise ValueError(f"Cannot place a black square on locked cell ({row}, {col})")
         if enforce_symmetry:
-            partner = (self.size - 1 - row, self.size - 1 - col)
+            partner = mirror_square(self.size, row, col)
             if partner in self.locked_cells:
                 raise ValueError(f"Cannot place a black square at ({row}, {col}): its symmetric partner {partner} is locked")
 
         self.cells[row, col] = BLACK_SQUARE
 
         if enforce_symmetry:
-            # 180° rotation: (row, col) → (size-1-row, size-1-col)
-            sym_row = self.size - 1 - row
-            sym_col = self.size - 1 - col
-            self.cells[sym_row, sym_col] = BLACK_SQUARE
+            self.cells[mirror_square(self.size, row, col)] = BLACK_SQUARE
 
         # Invalidate cached numbering
         self._numbering = None
@@ -208,11 +210,7 @@ class Grid:
         """
         for row in range(self.size):
             for col in range(self.size):
-                sym_row = self.size - 1 - row
-                sym_col = self.size - 1 - col
-
-                # Check if black squares match
-                if self.is_black(row, col) != self.is_black(sym_row, sym_col):
+                if self.is_black(row, col) != self.is_black(*mirror_square(self.size, row, col)):
                     return False
 
         return True
