@@ -591,6 +591,34 @@ describe('CrosswordGrid preview letters (previewLetters)', () => {
   });
 });
 
+describe('CrosswordGrid squares a preview would open (previewEmptied)', () => {
+  // Cells are 38 wide behind a pad of 12.
+  const blacks = (c) =>
+    [...c.querySelectorAll('rect[fill="var(--ink)"]')].map((m) => [
+      Math.floor((Number(m.getAttribute('y')) - 12) / 38),
+      Math.floor((Number(m.getAttribute('x')) - 12) / 38),
+    ]);
+  const twoBlacks = () => {
+    const grid = createEmptyGrid(5);
+    grid[1][2] = { ...grid[1][2], isBlack: true };
+    grid[3][2] = { ...grid[3][2], isBlack: true };
+    return grid;
+  };
+
+  it('draws a black square named in it as an open one until it is named no more, and leaves the cell as it is', () => {
+    const grid = twoBlacks();
+    const { container, rerender } = render(<CrosswordGrid {...baseProps({ grid })} />);
+    expect(blacks(container)).toEqual([[1, 2], [3, 2]]);
+
+    rerender(<CrosswordGrid {...baseProps({ grid, previewEmptied: new Set(['1-2']) })} />);
+    expect(blacks(container)).toEqual([[3, 2]]);
+    expect(grid[1][2].isBlack).toBe(true);
+
+    rerender(<CrosswordGrid {...baseProps({ grid })} />);
+    expect(blacks(container)).toEqual([[1, 2], [3, 2]]);
+  });
+});
+
 describe('CrosswordGrid placement preview (placementPreview)', () => {
   const squares = (c, kind) =>
     [...c.querySelectorAll(`[data-placement="${kind}"]`)].map((m) => [
