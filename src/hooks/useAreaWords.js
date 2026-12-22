@@ -4,8 +4,8 @@
  *
  * There is a question only while the entry has an empty square inside the rectangle. An answer belongs to one
  * question by useRankedWords' rules: it is stored with the question's signature and shown only while that is still
- * the question, an answer whose token is no longer the newest is dropped, and while an autofill runs (`paused`) the
- * question is held as it was.
+ * the question, and while an autofill runs (`paused`) the question is held as it was. A search can take ten seconds and
+ * the browser has few connections, so the request of a question that has changed is dropped.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client';
@@ -46,7 +46,6 @@ function signatureOf(grid, gridSize, wordlists, selectedCell, area, minScore, an
  */
 export function useAreaWords({ grid, gridSize, wordlists, selectedCell, area, minScore = null, anyScoreUpTo = null, paused = false }) {
   const [answer, setAnswer] = useState(null); // { sig, resp } | { sig, failed: true } | null
-  const tokenRef = useRef(0);
 
   const live = useMemo(
     () => signatureOf(grid, gridSize, wordlists, selectedCell, area, minScore, anyScoreUpTo),
@@ -59,16 +58,20 @@ export function useAreaWords({ grid, gridSize, wordlists, selectedCell, area, mi
   const sig = held.current;
 
   useEffect(() => {
-    const token = ++tokenRef.current;
     setAnswer(null);
     if (sig === null) return undefined;
+    const request = new AbortController();
+    const { signal } = request;
     const wait = setTimeout(() => {
-      api.searchArea(JSON.parse(sig)).then(
-        (resp) => token === tokenRef.current && setAnswer({ sig, resp }),
-        () => token === tokenRef.current && setAnswer({ sig, failed: true })
+      api.searchArea(JSON.parse(sig), { signal }).then(
+        (resp) => signal.aborted || setAnswer({ sig, resp }),
+        () => signal.aborted || setAnswer({ sig, failed: true })
       );
     }, RANK_WAIT_MS);
-    return () => clearTimeout(wait);
+    return () => {
+      clearTimeout(wait);
+      request.abort();
+    };
   }, [sig]);
 
   return useMemo(() => {

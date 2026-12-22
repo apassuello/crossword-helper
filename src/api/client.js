@@ -80,8 +80,8 @@ export function normalizeError(status, data) {
 }
 
 /** Core request. `body === undefined` -> no body, no Content-Type header. */
-async function request(method, path, body) {
-  const opts = { method };
+async function request(method, path, body, { signal } = {}) {
+  const opts = { method, ...(signal ? { signal } : {}) };
   if (body !== undefined) {
     opts.headers = { 'Content-Type': 'application/json' };
     opts.body = JSON.stringify(body);
@@ -105,7 +105,7 @@ async function request(method, path, body) {
 }
 
 const get = (path) => request('GET', path);
-const post = (path, body) => request('POST', path, body);
+const post = (path, body, options) => request('POST', path, body, options);
 const put = (path, body) => request('PUT', path, body);
 const del = (path) => request('DELETE', path);
 
@@ -312,8 +312,8 @@ export const api = {
 
   // The words of one entry that have a fill of a marked area behind them (`differ_in_words`), with the fills.
   // `cells` is the area's empty squares as [row, col] pairs; `differIn` the entry, as the row, the column and the
-  // direction it starts with. The search takes up to ten seconds.
-  searchArea({ grid, size, wordlists, cells, differIn, minScore, anyScoreUpTo }) {
+  // direction it starts with. The search takes up to ten seconds; aborting `signal` drops the request.
+  searchArea({ grid, size, wordlists, cells, differIn, minScore, anyScoreUpTo }, { signal } = {}) {
     return post(
       '/api/fill/search-area',
       clean({
@@ -324,7 +324,8 @@ export const api = {
         differ_in: differIn,
         min_score: minScore ?? undefined,
         any_score_up_to: anyScoreUpTo ?? undefined,
-      })
+      }),
+      { signal }
     );
   },
 
