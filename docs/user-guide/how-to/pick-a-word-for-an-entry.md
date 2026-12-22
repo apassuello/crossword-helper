@@ -119,8 +119,11 @@ after them. That is not a promise that the whole grid can be finished.
 | `The area could not be searched.` | The request failed. Select another entry, then this one again |
 
 The block counts the ticked word lists, the `Count only words of 50 or more` box and the cut-off beside it, as the
-list does. It does not add the theme set's words: a theme word that no ticked list holds, or that scores under the
-minimum, is not in the block, although the list under it may show it.
+list does. It does not know the theme set. A theme word that no ticked list holds, or that scores under the minimum, is
+not in the block, although the list under it may show it. So with a theme set the two sentences that speak of every word
+read `These are all of them, theme words aside.` and
+`No word of this entry, theme words aside, has a fill of the marked area behind it.` The grey letters below do not count
+such a theme word either.
 
 The list under the block leaves out the words the block shows. A word in the block has no `THEME` mark and no
 `leaves` figure. The line above the list and `Check more` are about the list only, so the line can count more words

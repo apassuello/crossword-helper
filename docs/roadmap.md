@@ -198,8 +198,9 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
     entry in it opens with the words that have a fill of the area behind them, and says when they are all of them.
     Pointing at one shows one fill it allows. When they are all of them, the letters they share show in grey.
     `search-area --differ-in` does the work ([CLI reference](specs/CLI_SPEC.md)).
-  - Open: the letters every candidate shares, outside a marked area; the letters a word forces in every fill
-    (set aside by the owner on 2026-12-22,
+  - Open: the theme set's words in a marked area, which the block leaves aside and says so; the letters every candidate
+    shares, outside a marked area; the letters a word forces in every fill
+    (the last two set aside by the owner on 2026-12-22,
     [milestone-3 design](superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md), section 8).
 - [x] Autofill in small leaps: one region on request, several alternatives, accept or reject
       ([ADR-0004](adr/0004-autofill-is-a-helper-inside-stages.md)).
