@@ -96,6 +96,8 @@ const WordListPanel = ({ onWordlistDeleted, onWordlistImported, wordlists: ticke
         add_words: wordsToAdd
       });
       await loadWordlist(selectedWordlist);
+      // After the read above: the backend counts a list's words only once it was read again.
+      await loadWordlists();
       setNewWords('');
       setEditMode(false);
       setOperationStatus(`Successfully added ${wordsToAdd.length} word(s)!`);
