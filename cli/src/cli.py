@@ -3070,7 +3070,7 @@ def grid_report_command(
     "--drop-blocking",
     is_flag=True,
     default=False,
-    help="Try each word in the grid and leave out those no fill could follow (about a second for 40 words).",
+    help="Try each word in the grid and leave out those no fill could follow (up to four seconds a page).",
 )
 @click.option(
     "--min-score",
