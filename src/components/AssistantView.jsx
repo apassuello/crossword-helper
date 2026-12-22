@@ -143,14 +143,14 @@ const countOf = (count) => `${count} square${count === 1 ? '' : 's'}`;
  * button off the block takes the focus itself.
  */
 function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onChange, addDisabled }) {
-  // An edit ends the drawing, and so does the block going away under the pointer.
-  useEffect(() => () => onPreview?.(null), [grid, onPreview]);
-
   const looks = turn.parts.filter((part) => part.name === 'grid_report' && !part.failed);
   const result = looks[looks.length - 1]?.result ?? {};
   const opened = result.removed ?? [];
   const blacked = result.added ?? [];
-  if (opened.length === 0 && blacked.length === 0) return null;
+  const hasSquares = opened.length > 0 || blacked.length > 0;
+  // An edit ends the drawing, and so does the block going away under the pointer.
+  useEffect(() => (hasSquares ? () => onPreview?.(null) : undefined), [hasSquares, grid, onPreview]);
+  if (!hasSquares) return null;
 
   const isBlack = ({ row, col }) => Boolean(grid?.[row - 1]?.[col - 1]?.isBlack);
   const fromZero = (squares) => squares.map(({ row, col }) => [row - 1, col - 1]);
@@ -295,13 +295,14 @@ function isAsSent(turn, { grid, lists, minScore, anyScoreUpTo }) {
 
 /**
  * Ends what a card draws on the grid when the card goes, since one taken away under the pointer is never left, and
- * when the grid is no more the one searched (`asFound`), as after a letter typed with the pointer still on the card.
+ * when the grid is no more the one searched (`asFound`), as after a letter typed with the pointer still on the card. A turn without cards ends nothing: another's
+ * may be drawn.
  */
-function usePreviewWhile(asFound, onPreview) {
-  useEffect(() => () => onPreview?.(null), [onPreview]);
+function usePreviewWhile(hasCards, asFound, onPreview) {
+  useEffect(() => (hasCards ? () => onPreview?.(null) : undefined), [hasCards, onPreview]);
   useEffect(() => {
-    if (!asFound) onPreview?.(null);
-  }, [asFound, onPreview]);
+    if (hasCards && !asFound) onPreview?.(null);
+  }, [hasCards, asFound, onPreview]);
 }
 
 /**
@@ -314,7 +315,7 @@ function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWr
   const searches = turn.parts.filter((part) => part.name === 'search_area' && !part.failed && part.result.fills.length > 0);
   const fills = searches[searches.length - 1]?.result.fills ?? [];
   const asFound = isAsSent(turn, { grid, lists, minScore, anyScoreUpTo });
-  usePreviewWhile(asFound, onPreview);
+  usePreviewWhile(fills.length > 0, asFound, onPreview);
   if (fills.length === 0) return null;
 
   const under = (score) => score !== null && score < (turn.minScore ?? 0);
@@ -404,7 +405,7 @@ function WaysOut({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onTakeB
   const searches = turn.parts.filter((part) => part.name === 'search_area' && !part.failed).map((part) => waysOf(part.result));
   const ways = searches.filter((found) => found.length > 0).pop() ?? [];
   const asFound = isAsSent(turn, { grid, lists, minScore, anyScoreUpTo });
-  usePreviewWhile(asFound, onPreview);
+  usePreviewWhile(ways.length > 0, asFound, onPreview);
   if (ways.length === 0) return null;
 
   const hide = () => onPreview?.(null);
@@ -502,7 +503,7 @@ export default function AssistantView({
   const { turns, running, cost, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore, anyScoreUpTo } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
-  // Whether the conversation's end was in sight when it was last scrolled.
+  // Whether the conversation's end was in sight when it was last scrolled, or a line of it opened: that fires no scroll.
   const atEndRef = useRef(true);
   const inputRef = useRef(null);
   const { line, current } = useNextStep({ grid, themeSet, wordlists, minScore, anyScoreUpTo, enabled: !editingPaused });
@@ -535,7 +536,11 @@ export default function AssistantView({
     endRef.current?.scrollIntoView({ block: 'end' });
     atEndRef.current = true;
   }, [turns, status]);
-  const onScroll = ({ currentTarget: box }) => {
+  // `What it considered` and the proposals come in as the answer ends.
+  useLayoutEffect(() => {
+    if (!running && atEndRef.current) endRef.current?.scrollIntoView({ block: 'end' });
+  }, [running]);
+  const noteWhereTheEndIs = ({ currentTarget: box }) => {
     atEndRef.current = box.scrollHeight - box.scrollTop - box.clientHeight <= 40;
   };
 
@@ -602,7 +607,7 @@ export default function AssistantView({
       {cost !== null && cost !== undefined && (
         <p className="assistant-cost">{`This conversation so far: ${costOf(cost)}`}</p>
       )}
-      <div className="assistant-conversation" role="log" aria-label="Conversation" onScroll={onScroll}>
+      <div className="assistant-conversation" role="log" aria-label="Conversation" onScroll={noteWhereTheEndIs} onToggleCapture={noteWhereTheEndIs}>
         {turns.length === 0 && (
           <p className="assistant-note">
             Your messages, your theme set and your grid, with every message, are sent to Anthropic.

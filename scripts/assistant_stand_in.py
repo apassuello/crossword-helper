@@ -10,7 +10,7 @@ one that holds "note" has a note opened, one that holds "entries" has the word l
 proposed, one that holds "slow" gets an answer that falls silent, to be stopped or to be ended by the app, one
 that holds "fail" gets the API's "overloaded", and any other is repeated. The turn of Black squares holds "black
 squares", that of Fill this area "area" and that of any other command button "note". A reply that follows a
-look-up comes as the API's did (chat plan, "Found by step 4"): a silence, then its whole text at once. When the
+look-up comes as the API's did (chat plan, "Found by step 4"): its thinking, a silence, then its whole text at once. When the
 app ends a reply early, the time is printed. Needs requirements-assistant.txt. PORT overrides 5000, for this
 script and for the dev server alike.
 
@@ -34,6 +34,8 @@ from backend.tests.assistant_stand_in import HOLD, StandIn, reply  # noqa: E402
 
 SECONDS_PER_WORD = 0.25
 SECONDS_BEFORE_A_WHOLE_REPLY = 6
+# One block, shown until the text's first word: six seconds after a look-up.
+THINKING = [["This is the stand-in's thinking, ", "and it is as canned as the answer."]]
 
 
 def _move(looked):
@@ -106,8 +108,8 @@ def answer(body):
         given = messages[-1]["content"][-1]
         tools = tools(json.loads(given["content"]) if rounds_before else given["text"])
     if rounds_before:
-        return reply(text, tools=tools, pause=SECONDS_BEFORE_A_WHOLE_REPLY)
-    return reply(*re.findall(r"\S+\s*", text), tools=tools, pause=SECONDS_PER_WORD)
+        return reply(text, tools=tools, pause=SECONDS_BEFORE_A_WHOLE_REPLY, thinking=THINKING)
+    return reply(*re.findall(r"\S+\s*", text), tools=tools, pause=SECONDS_PER_WORD, thinking=THINKING)
 
 
 def say_when_a_reply_is_ended(stand_in):
