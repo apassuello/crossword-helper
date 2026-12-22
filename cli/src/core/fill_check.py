@@ -17,7 +17,7 @@ replace them.
 import json
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from ..domain.fillability import check_fill, free_squares, take_back, went_dead_at
+from ..domain.fillability import check_fill, free_squares, square_letters, take_back, went_dead_at
 from ..domain.letter_bitset import LetterBitsetIndex
 from ..domain.propagator import MinScore
 from ..domain.slot_model import SlotModel, fixed_from_grid, pattern
@@ -111,6 +111,23 @@ def read_written(text: str, grid: Grid) -> Written:
     return [(row, col, before.upper()) for row, col, before in written]
 
 
+def read_empty_square(text: str, grid: Grid) -> Cell:
+    """The square ``--letters-at`` names, or ``FillCheckError("INVALID_SQUARE")``: a JSON ``[row, col]`` that is an
+    empty square of ``grid``."""
+    try:
+        square = json.loads(text)
+    except (ValueError, RecursionError):
+        square = None
+    if not isinstance(square, list) or [type(value) for value in square] != [int, int]:
+        raise FillCheckError("INVALID_SQUARE", '--letters-at must be a JSON [row, col], such as "[2, 11]"')
+    row, col = square
+    if not (0 <= row < grid.size and 0 <= col < grid.size):
+        raise FillCheckError("INVALID_SQUARE", f"Square ({row}, {col}) is outside the {grid.size}x{grid.size} grid")
+    if not grid.is_empty(row, col):
+        raise FillCheckError("INVALID_SQUARE", f"Square ({row}, {col}) is black or holds a letter")
+    return row, col
+
+
 def squares_to_try(grid: Grid, entry: Sequence[Cell]) -> List[Tuple[int, int]]:
     """
     The squares of ``entry`` a constructor could turn black, each with its mirror (180 degrees), as cell numbers.
@@ -144,6 +161,7 @@ def check(
     min_score: MinScore = 0,
     written: Optional[Written] = None,
     with_free_squares: bool = False,
+    letters_at: Optional[Cell] = None,
 ) -> Dict[str, Any]:
     """
     The check's answer for ``grid`` against ``index``, as the object the command prints.
@@ -174,6 +192,11 @@ def check(
     and ``free_squares`` in ``src.domain.fillability`` tries them. Only ``entry`` is searched, so an empty list
     says nothing about another entry or about two black squares. ``free_squares_timed_out`` is true when the
     search stopped on its clock.
+
+    ``letters_at`` (``read_empty_square``) adds two keys. ``letters`` is a string of the letters that square can
+    hold, each tried (``square_letters`` in ``src.domain.fillability``): ``""`` when none fits, ``None`` when the
+    grid is refuted, which says nothing about its other squares, or when the square is in no entry.
+    ``letters_timed_out`` is true when the search stopped on its clock, so that letters can be missing.
 
     ``min_score`` holds for the proof, the counts, the searches and the walk alike; it is a number or, as
     ``score_floor`` builds it, a function of the entry's length.
@@ -218,6 +241,15 @@ def check(
             stopped = freed.timed_out
         answer["free_squares"] = squares
         answer["free_squares_timed_out"] = stopped
+    if letters_at is not None:
+        letters = None
+        stopped = False
+        if not result.refuted:
+            cell = letters_at[0] * model.size + letters_at[1]
+            held = square_letters(model, index, fixed, result.word_masks, cell, min_score=min_score)
+            letters, stopped = held.letters, held.timed_out
+        answer["letters"] = letters
+        answer["letters_timed_out"] = stopped
     return answer
 
 

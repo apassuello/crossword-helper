@@ -37,11 +37,13 @@ from src.domain.fillability import (
     FillabilityReport,
     FillCheck,
     FreeSquares,
+    SquareLetters,
     TakeBack,
     WentDead,
     assess,
     check_fill,
     free_squares,
+    square_letters,
     take_back,
     went_dead_at,
 )
@@ -775,3 +777,59 @@ class TestFreeSquares:
         fixed = _lettered(9, {0: "XQJ......"})
         assert check_fill(model, index, fixed).refuted
         assert free_squares(model, index, fixed, _trials(3)).cells == (3,)
+
+
+RING = SlotModel.from_blacks(3, [4])  # rows 0 and 2 across, columns 0 and 2 down, round one black square
+RING_WORDS = ("OAT", "RAT", "TAO", "TAU")
+
+
+class TestSquareLetters:
+    """square_letters (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md, section 6): the letters
+    an empty square can hold, each of them tried, so that none makes a dead end once typed."""
+
+    @staticmethod
+    def ask(model, index, fixed, cell, min_score=0, **clock):
+        found = check_fill(model, index, fixed, min_score=min_score)
+        assert not found.refuted
+        return square_letters(model, index, fixed, found.word_masks, cell, min_score=min_score, **clock)
+
+    def test_a_letter_the_crossings_allow_and_the_proof_refutes_is_left_out(self):
+        index, empty = _index(*RING_WORDS), _lettered(3, {})
+        # The top right square ends row 0 and starts column 2: O (TAO, OAT) or T. With the O, row 2 ends in T and
+        # is RAT, OAT being used, and column 0 would run from T to R.
+        masks = check_fill(RING, index, empty).word_masks
+        ends, starts = index.letters_at(3, 2, masks[0]), index.letters_at(3, 0, masks[3])
+        assert [ch for bit, ch in enumerate(index.alphabet) if ends & starts & (1 << bit)] == ["O", "T"]
+        assert self.ask(RING, index, empty, 2) == SquareLetters(letters="T", timed_out=False)
+
+    def test_no_letter_at_all_is_an_empty_answer_and_not_a_missing_one(self):
+        # The top left square starts row 0 and column 0, and each letter leaves one word for the two of them.
+        assert self.ask(RING, _index(*RING_WORDS), _lettered(3, {}), 0) == SquareLetters(letters="", timed_out=False)
+
+    def test_the_last_square_of_an_entry_holds_the_letters_that_finish_a_word_of_the_lists(self, fix_g_model):
+        index, fixed = _index("TON", "TOP", "SPA"), _lettered(5, {0: "TO..."})
+        # Any letter finishes the entry, which the check then does not judge: TOX is no dead end, and no word.
+        assert not check_fill(fix_g_model, index, _lettered(5, {0: "TOX.."})).refuted
+        assert self.ask(fix_g_model, index, fixed, 2).letters == "NP"
+
+    def test_a_letter_must_make_a_word_in_both_entries_of_the_square(self):
+        # N starts NAT down, and would leave TAN across: finished, in no list and not judged.
+        index, fixed = _index("TAO", "TAR", "OAT", "RAT", "NAT"), _lettered(3, {0: "TA."})
+        assert not check_fill(RING, index, _lettered(3, {0: "TAN"})).refuted
+        assert self.ask(RING, index, fixed, 2).letters == "OR"
+
+    def test_min_score_is_the_floor_of_every_trial(self):
+        # TAR gives column 0 its word for the O, and row 0 an R (TAR, RAT, OAT, TAO). It is under 20.
+        words = [(word, 50) for word in RING_WORDS] + [("TAR", 10)]
+        index, empty = LetterBitsetIndex.from_word_list(WordList(words)), _lettered(3, {})
+        assert self.ask(RING, index, empty, 2).letters == "ORT"
+        assert self.ask(RING, index, empty, 2, min_score=20).letters == "T"
+
+    def test_a_square_of_no_entry_has_no_answer(self, model, bitset_index):
+        assert model.unslotted == (20,)
+        assert self.ask(model, bitset_index, EMPTY_FIXED, 20) == SquareLetters(letters=None, timed_out=False)
+
+    def test_when_the_time_is_up_it_gives_those_found_and_says_it_stopped(self, fix_g_model):
+        index, fixed = _index("TON", "TOP", "SPA"), _lettered(5, {0: "TO..."})
+        late = iter([0.0, 0.5, 4.0])  # the start, then one reading before each trial
+        assert self.ask(fix_g_model, index, fixed, 2, clock=lambda: next(late)) == SquareLetters(letters="N", timed_out=True)
