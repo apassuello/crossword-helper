@@ -9,6 +9,7 @@ A refusal is a ``ThemeFindError``. Its ``code`` is ``INVALID_WORD``, ``INVALID_O
 
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from ..fill.word_list import is_never, merge_lists
 from .conventions import ConventionHelper
 
 INVALID_WORD = "INVALID_WORD"
@@ -70,6 +71,9 @@ def parse_line(line: str) -> Optional[Tuple[str, Optional[int]]]:
     Decision 28 (theme-assistant spec, section 3): the reader of one list line, which is not
     ``WordList.parse_line``. Returns ``(text, score)``, or None when the line is skipped by
     rules 1 to 3 of section 3.1. Rule 7 (the length of the grid form) is applied by the caller.
+
+    A score of digits after a minus sign is returned below 0, not skipped: ``find`` reads it as
+    "never" (Decision 5 (milestone-3 design)) and shows no row of it.
     """
     line = line.strip()
     if not line or line.startswith("#"):
@@ -78,12 +82,15 @@ def parse_line(line: str) -> Optional[Tuple[str, Optional[int]]]:
     score: Optional[int] = None
     if cut >= 0:
         tail = line[cut + 1 :].strip()
-        if not _ascii_digits(tail):
+        number = tail.removeprefix("-")
+        if not _ascii_digits(number):
             return None
-        digits = tail.lstrip("0")
+        digits = number.lstrip("0")
         if len(digits) > 4000:
             return None
         score = int(digits) if digits else 0
+        if number != tail:
+            score = -score
         line = line[:cut].strip()
     if len(line) >= 2 and line[0] == '"' and line[-1] == '"':
         line = line[1:-1].replace('""', '"').strip()
@@ -188,6 +195,9 @@ def find(
     holds no count per label. ``at``, ``lengths`` and ``max_results`` arrive as the text the user typed
     and are checked here.
 
+    Decision 5 (milestone-3 design): a "never" word is in no row and not in ``total``. Its score is the
+    one ``merge_lists`` gives, each list's being that of its first line for the grid form.
+
     Raises:
         ThemeFindError: ``INVALID_WORD``, ``INVALID_OPTION`` or ``INVALID_WORDLIST``.
     """
@@ -200,6 +210,9 @@ def find(
     folded: Dict[str, Dict[str, Any]] = {}
     for list_index, entries in enumerate(contents):
         for text, form, score in entries:
+            # A line under 0 gives no row; it still counts for "never" below.
+            if score is not None and score < 0:
+                continue
             if at == "start":
                 matches = form.startswith(word_form)
             elif at == "end":
@@ -218,6 +231,12 @@ def find(
             if key < slot["key"]:
                 slot["key"] = key
                 slot["row"] = (text, form, score, list_index, label)
+
+    # Of a form written twice in one list the first line holds, so the later ones are read first.
+    scores = merge_lists({form: score for _, form, score in reversed(entries) if form in folded} for entries in contents)
+    for form, score in scores:
+        if is_never(score):
+            del folded[form]
 
     ordered = sorted(folded.values(), key=lambda slot: slot["key"])
     results = []

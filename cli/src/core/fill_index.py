@@ -15,6 +15,8 @@ of them changes.
 - **Key:** each list's real path, size and modification time, and ``INDEX_VERSION``. The file name
   is ``<lists>-<state>.npz``: ``<lists>`` from the paths alone, ``<state>`` from all of it, so a
   changed list finds no file under its new name, is built again, and its old file is removed.
+  A short first list is not among these lists: the command applies it to the saved index of the
+  others in memory (``LetterBitsetIndex.with_first_list``).
 - **Never half-written:** the index is written to a temp file in the same folder and renamed over
   the final name, which the file system does in one step. Two first uses at once each write a whole
   file and the last rename wins.
@@ -37,8 +39,8 @@ from ..domain.letter_bitset import LetterBitsetIndex
 
 # Part of every key. Raise it when what a build returns changes for unchanged list files: the line
 # reader (``WordList.parse_line``, ``WordList``'s own validation and scoring), the rule across lists
-# (``merge_lists``) or the index layout.
-INDEX_VERSION = 2
+# (``merge_lists``, ``is_never``) or the index layout.
+INDEX_VERSION = 3
 
 DEFAULT_INDEX_DIR = Path("/tmp/crossword_fill_index")
 

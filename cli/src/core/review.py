@@ -8,37 +8,19 @@ grid that is not full, listing what is finished and counting what is open. A sco
 (``merge_lists``), whatever minimum score the fill used.
 """
 
-from typing import Any, Dict, List, Optional, Set, Tuple
-
-import numpy as np
+from typing import Any, Dict, List, Set, Tuple
 
 from ..domain.letter_bitset import LetterBitsetIndex
 from ..fill.repeats import repeated_words
+from ..fill.word_list import is_never
 from .cell_types import WILDCARD
 from .grid import Grid
 from .numbering import GridNumbering
-
-# Scores are stored as int32 in the index.
-LOWEST_SCORE = int(np.iinfo(np.int32).min)
 
 
 def _reading_order(slot: Dict[str, Any]):
     """Row, then column, of the first square, Across before Down (as ``tightest_of`` in ``fill_check``)."""
     return (slot["row"], slot["col"], slot["direction"] != "across")
-
-
-def _score(index: LetterBitsetIndex, word: str) -> Optional[int]:
-    """The score the lists give ``word``, or ``None`` when none holds it.
-
-    Decision 1 (milestone-3 design): the score of the first list given that carries one of its own for
-    the word, else the letter formula's figure.
-
-    A list line can carry a negative score, so the floor is the lowest score the index can store, not 0.
-    """
-    for found, score in index.find(word, min_score=LOWEST_SCORE):
-        if found == word:
-            return score
-    return None
 
 
 def _obscure(entry: Dict[str, Any], obscure_under: int) -> bool:
@@ -92,7 +74,8 @@ def review(grid: Grid, index: LetterBitsetIndex, theme: Set[str], obscure_under:
     is one built with ``own_scored``. Its ``obscure`` is ``_obscure``'s answer, a list's own score counting
     when it is under ``obscure_under``. ``obscure_crossings`` has each square where an obscure Across entry and
     an obscure Down entry cross, in reading order of the squares: its "row", "col" and "letter" and the two
-    entries, "across" and "down", as ``entries`` has them.
+    entries, "across" and "down", as ``entries`` has them. An entry's ``rejected`` is true when its word is
+    "never" (``is_never``), a theme entry's too: it stays in the grid and is listed where its score puts it.
     """
     slots = sorted(grid.get_word_slots(), key=_reading_order)
     numbers = GridNumbering.auto_number(grid)
@@ -113,7 +96,7 @@ def review(grid: Grid, index: LetterBitsetIndex, theme: Set[str], obscure_under:
         if WILDCARD in word:
             open_count += 1
             continue
-        score = _score(index, word)
+        score = index.score_of(word)
         scored_by = None
         if score is not None:
             scored_by = "list" if index.has_own_score(word) else "letters"
@@ -124,6 +107,7 @@ def review(grid: Grid, index: LetterBitsetIndex, theme: Set[str], obscure_under:
             "scored_by": scored_by,
             "in_lists": score is not None,
             "theme": word in theme,
+            "rejected": is_never(score),
         }
         entry["obscure"] = _obscure(entry, obscure_under)
         entries.append(entry)

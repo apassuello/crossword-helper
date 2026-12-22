@@ -1,5 +1,8 @@
 """
 CLI Adapter — subprocess interface for calling the crossword CLI from Flask routes.
+
+Every command line with word lists gets ``My verdicts`` as its first list (``with_verdicts``), and what a
+command prints reaches the caller with that file's path read as ``my_verdicts``.
 """
 
 import json
@@ -12,6 +15,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 # (DD5) so routes, the pause route, and this adapter all agree. Re-exported here so the
 # resume argv and its tests import one canonical source.
 from backend.core.state_paths import PAUSE_FLAG_DIR, STATE_DIR
+from backend.core.verdicts import hide_verdicts_path, with_verdicts
 
 # The CLI's --timeout bounds SOLVER time only; wall time additionally
 # includes interpreter startup, loading the default wordlist, building the
@@ -117,7 +121,7 @@ class CLIAdapter:
             check_success: Raise error if return code is non-zero
 
         Returns:
-            Tuple of (stdout, stderr, return_code)
+            Tuple of (stdout, stderr, return_code), the verdicts file's path read as its name in both
 
         Raises:
             subprocess.TimeoutExpired: If command times out
@@ -140,7 +144,7 @@ class CLIAdapter:
             if check_success and result.returncode != 0:
                 raise subprocess.CalledProcessError(result.returncode, cmd, result.stdout, result.stderr)
 
-            return result.stdout, result.stderr, result.returncode
+            return hide_verdicts_path(result.stdout), hide_verdicts_path(result.stderr), result.returncode
 
         except subprocess.TimeoutExpired as e:
             raise subprocess.TimeoutExpired(
@@ -187,9 +191,8 @@ class CLIAdapter:
             algorithm,
         ]
 
-        if wordlist_paths:
-            for wordlist_path in wordlist_paths:
-                args.extend(["--wordlists", wordlist_path])
+        for wordlist_path in with_verdicts(wordlist_paths or ()):
+            args.extend(["--wordlists", wordlist_path])
 
         # Run command. The CLI validates patterns itself and exits 1 with a
         # JSON error object for invalid input — surface that as ValueError so
@@ -547,7 +550,7 @@ class CLIAdapter:
 
         Returns:
             The CLI's parsed JSON, for exit 0 and exit 1 alike. Its ``list`` and ``lists``
-            values, and a refusal's message, hold paths: see
+            values, and a refusal's message, hold paths (``my_verdicts`` for the verdicts file): see
             ``wordlist_resolver.name_lists``
 
         Raises:
@@ -556,7 +559,7 @@ class CLIAdapter:
             subprocess.TimeoutExpired: If command times out
         """
         args = ["theme", "find", "--json-output", "--at", str(at)]
-        for path in wordlist_paths:
+        for path in with_verdicts(wordlist_paths):
             args.extend(["-w", path])
         for length in lengths:
             args.extend(["--length", str(length)])
@@ -972,7 +975,7 @@ class CLIAdapter:
     @staticmethod
     def _grid_argv(command: str, grid_path: str, wordlist_paths: Iterable[str], options: List[str]) -> List[str]:
         args = [*command.split(), grid_path, "--json-output"]
-        for path in wordlist_paths:
+        for path in with_verdicts(wordlist_paths):
             args.extend(["-w", path])
         args.extend(options)
         return args
@@ -1033,7 +1036,7 @@ class CLIAdapter:
 
         try:
             args = ["analyze", temp_path, "--json-output"]
-            for wl in wordlist_paths:
+            for wl in with_verdicts(wordlist_paths):
                 args.extend(["-w", wl])
 
             return self._analyze_result(*self._run_command(args, timeout=30, check_success=False), args)
@@ -1081,7 +1084,7 @@ class CLIAdapter:
                 "--slot",
                 slot_str,
             ]
-            for wl in wordlist_paths:
+            for wl in with_verdicts(wordlist_paths):
                 args.extend(["-w", wl])
 
             return self._analyze_result(*self._run_command(args, timeout=30, check_success=False), args)
@@ -1214,7 +1217,7 @@ class CLIAdapter:
             if partial_fill:
                 args.append("--partial-fill")
 
-            for wordlist_path in wordlist_paths:
+            for wordlist_path in with_verdicts(wordlist_paths):
                 args.extend(["--wordlists", wordlist_path])
 
             # Run command (with extended timeout)
@@ -1326,7 +1329,7 @@ class CLIAdapter:
                 "--json-output",
             ]
 
-            for wordlist_path in wordlist_paths:
+            for wordlist_path in with_verdicts(wordlist_paths):
                 args.extend(["--wordlists", wordlist_path])
 
             # Run command (with extended timeout). check_success=False because a

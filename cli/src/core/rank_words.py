@@ -28,7 +28,7 @@ than the 15x15 it was sized on, not of a large set.
 """
 
 import time
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Sequence, Tuple
 
 from ..domain.fillability import check_fill
 from ..domain.letter_bitset import LetterBitsetIndex
@@ -174,16 +174,9 @@ def _set_first(
         # word under min_score.
         if found.dead_end or room == 0:
             continue
-        score = scores[form] if form in scores else _list_score(index, form)
+        score = scores[form] if form in scores else index.score_of(form)
         themed.append(RankedWord(form, score, room))
     return _by_room(themed), False
-
-
-def _list_score(index: LetterBitsetIndex, form: str) -> Optional[int]:
-    """The score the lists give form, at any score, or ``None`` when no list holds it: a set word under
-    ``min_score`` is not among the ranked words but still has its score."""
-    found = index.words(len(form), index.mask(form, 0))
-    return found[0][1] if found else None
 
 
 def _by_room(themed: List[RankedWord]) -> List[RankedWord]:

@@ -231,7 +231,7 @@ def report(grid: Grid, index: LetterBitsetIndex, theme: Set[str], min_score: Min
             floor = min_score(slot.length) if callable(min_score) else min_score
             entry.update(fits=index.count_matches(letters, min_score=floor), left=left.get(place))
         else:
-            entry.update(in_lists=index.count_matches(letters, min_score=0) > 0, theme=letters in theme)
+            entry.update(in_lists=index.score_of(letters) is not None, theme=letters in theme)
         entries.append(entry)
         by_place[place] = entry
 
