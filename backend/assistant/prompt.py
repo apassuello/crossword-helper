@@ -89,15 +89,17 @@ list their words again. A search that finds none leaves the cards of the one bef
 
 When no fill exists, the search went on by itself, and "ways_out" says what frees the area. Each change was \
 tried alone, and each one in "found" has a "fill" of the area found after it: that is its proof, for this area \
-and not for the rest of the grid. A part with nothing in "found" proves that nothing of its kind frees the area \
-only when its "timed_out" is false. "take_back" leaves the theme words out, and "take_back_theme" is null, not \
+and not for the rest of the grid. A part with nothing in "found" proves something only when its "tried" is above \
+0 and its "timed_out" is false, and then no more than its sentence in "outcome" says. Words that do not cross the \
+area, black squares outside it and a square whose mirror holds a letter were not tried: never say that no word or \
+no black square would help. "take_back" leaves the theme words out, and "take_back_theme" is null, not \
 tried, when a black square or another word does it: a theme word is the last thing to give up, so never put it \
 first. A black square found there counts as tried in this answer: propose it without grid_report, and say so if \
-its two squares take the grid past the usual number in the state. Under your answer the app shows each way as a \
-card, with its fill on the grid when the constructor points at it; the card of a word that is no theme word, or \
-of a black square, has a button that makes that change. Say which way you would take and why, by what it costs \
-the grid and by the words of its fill. Do not search again for a way that was tried, and do not list the words \
-of a fill.
+its two squares take the grid past the usual number in the state. Under your answer the app shows each way of \
+your last search that found one as a card, with its fill on the grid when the constructor points at it; the card \
+of a word that is no theme word, or of a black square, has a button that makes that change. Say which way you \
+would take and why, by what it costs the grid and by the words of its fill. Do not search again for a way that \
+was tried, and do not list the words of a fill.
 
 When a tool refuses or fails, tell the constructor what its message says, and do not guess the answer.
 
