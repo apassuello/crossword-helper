@@ -1,6 +1,8 @@
 // The assistant in the app: its two view buttons, and a chat that outlives the panel
 // (theme-assistant spec, section 5).
 import { transferableAbortController } from 'node:util';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -16,6 +18,12 @@ const button = (name) => screen.getByRole('button', { name });
 // A full run under load once outlasted the default 1 s wait (2026-12-19); 5 s stays well inside the 15 s testTimeout.
 const UNDER_LOAD = { timeout: 5000 };
 let bodies;
+// The requests of turns that a test stops. Node's Request passes its caller's abort on through a WeakRef,
+// so a request nothing holds can be collected and the abort never reaches the mocked answer.
+let held;
+
+setFlagsFromString('--expose-gc');
+const collectGarbage = runInNewContext('gc');
 
 beforeEach(() => {
   // jsdom puts its own AbortController in place of Node's, and Node's fetch refuses the signal of that one.
@@ -25,6 +33,7 @@ beforeEach(() => {
   global.localStorage.getItem.mockReturnValue(null);
   vi.spyOn(storage, 'list').mockResolvedValue([]);
   bodies = [];
+  held = [];
   server.use(
     http.get('*/api/assistant/status', () => HttpResponse.json({ available: true, missing: [], commands: [] })),
     http.post('*/api/assistant/turns', async ({ request }) => {
@@ -310,6 +319,7 @@ describe('the assistant in the theme panel', () => {
           '*/api/assistant/turns',
           async ({ request }) => {
             bodies.push(await request.json());
+            held.push(request);
             const body = new ReadableStream({
               start(controller) {
                 controller.enqueue(new TextEncoder().encode('data: {"type":"text","text":"half"}\n\n'));
@@ -326,6 +336,9 @@ describe('the assistant in the theme panel', () => {
       await user.click(button('Assistant'));
       await user.type(await screen.findByRole('textbox', { name: 'Message' }, UNDER_LOAD), 'What pairs?{Enter}');
       expect(await screen.findByText('half', {}, UNDER_LOAD)).toBeInTheDocument();
+      // What a loaded run does now and then by chance (CI, 2026-12-19 to 12-22): without `held`, Stop then hangs.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      collectGarbage();
     };
 
     it('Stop ends the turn, keeps what came and puts the message back', async () => {
