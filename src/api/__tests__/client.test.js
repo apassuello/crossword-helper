@@ -234,6 +234,16 @@ describe('api client', () => {
     expect(withWords).toEqual({ ...question, take_back: true });
   });
 
+  it('checkFill sends free_squares only when the squares that would free the grid are asked for', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, refuted: false, entry: null }));
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'] };
+    await api.checkFill({ ...question, freeSquares: true });
+    await api.checkFill({ ...question, freeSquares: false });
+    const [asked, plain] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(asked).toEqual({ ...question, free_squares: true });
+    expect(plain).toEqual(question);
+  });
+
   it('checkFill sends the squares written only when there are some to send', async () => {
     fetchMock.mockResolvedValue(res({ success: true, refuted: false, entry: null }));
     const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'] };

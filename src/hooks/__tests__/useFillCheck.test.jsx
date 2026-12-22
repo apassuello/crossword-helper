@@ -174,6 +174,41 @@ describe('useFillCheck', () => {
     expect(result.current.status).toBe('clear');
   });
 
+  describe('the squares that would free the grid', () => {
+    const SQUARES = [{ row: 2, col: 0 }, { row: 2, col: 4 }];
+    const WITH_SQUARES = { ...DEAD_WITH_WORDS, free_squares: SQUARES, free_squares_timed_out: false };
+
+    it('come in the same second answer as the words to take back', async () => {
+      const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValueOnce(DEAD).mockResolvedValueOnce(WITH_SQUARES);
+      const { result } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(checkFill).toHaveBeenCalledTimes(2);
+      expect('freeSquares' in checkFill.mock.calls[0][0]).toBe(false);
+      expect(result.current.freeSquares).toEqual(SQUARES);
+      expect(result.current.takeBack).toEqual([WORD]);
+    });
+
+    it('are none when the answer has none, and leave with the grid they were asked for', async () => {
+      vi.spyOn(api, 'checkFill')
+        .mockResolvedValueOnce(DEAD)
+        .mockResolvedValueOnce(DEAD_WITH_WORDS)
+        .mockResolvedValueOnce(DEAD)
+        .mockResolvedValueOnce(WITH_SQUARES)
+        .mockResolvedValue(CLEAR);
+      const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props() });
+      expect(result.current.freeSquares).toEqual([]);
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.takeBack).toEqual([WORD]);
+      expect(result.current.freeSquares).toEqual([]);
+
+      rerender(props({ grid: gridFromRows(withLetter(ROWS, 4, 4, 'Y')) }));
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.freeSquares).toEqual(SQUARES);
+      rerender(props({ grid: gridFromRows(withLetter(ROWS, 4, 4, 'Z')) }));
+      expect(result.current.freeSquares).toEqual([]);
+    });
+  });
+
   describe('the words to take back', () => {
     it('after a dead end it asks once more, about the same grid, and gives the words', async () => {
       const checkFill = vi
@@ -186,7 +221,7 @@ describe('useFillCheck', () => {
       expect(checkFill).toHaveBeenCalledTimes(2);
       const [first, second] = checkFill.mock.calls.map((call) => call[0]);
       expect('takeBack' in first).toBe(false);
-      expect(second).toEqual({ ...first, takeBack: true });
+      expect(second).toEqual({ ...first, takeBack: true, freeSquares: true });
       expect(result.current.status).toBe('dead');
       expect(result.current.entry).toEqual(ENTRY);
       expect(result.current.takeBack).toEqual([WORD]);
@@ -517,7 +552,7 @@ describe('useFillCheck', () => {
       await wait(FILL_CHECK_WAIT_MS);
       expect(checkFill).toHaveBeenCalledTimes(3);
       expect(checkFill.mock.calls[1][0].minScore).toBe(50);
-      expect(checkFill.mock.calls[2][0]).toEqual({ ...checkFill.mock.calls[1][0], takeBack: true });
+      expect(checkFill.mock.calls[2][0]).toEqual({ ...checkFill.mock.calls[1][0], takeBack: true, freeSquares: true });
     });
 
     it('a change of the figure, or of the box, asks again and drops the old answer at once', async () => {
@@ -562,7 +597,7 @@ describe('useFillCheck', () => {
       const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValueOnce(DEAD).mockResolvedValueOnce(DEAD_WITH_WORDS);
       renderHook((p) => useFillCheck(p), { initialProps: props({ minScore: 50, anyScoreUpTo: 4 }) });
       await wait(FILL_CHECK_WAIT_MS);
-      expect(checkFill.mock.calls[1][0]).toEqual({ ...checkFill.mock.calls[0][0], takeBack: true });
+      expect(checkFill.mock.calls[1][0]).toEqual({ ...checkFill.mock.calls[0][0], takeBack: true, freeSquares: true });
       expect(checkFill.mock.calls[1][0].anyScoreUpTo).toBe(4);
     });
 

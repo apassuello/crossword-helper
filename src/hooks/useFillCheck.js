@@ -24,6 +24,9 @@
  * question keeps the first one's token, so its answer is dropped by the same rule. If it fails,
  * or never comes, the dead end stays as it is, with no word named.
  *
+ * With them it asks for the squares of the dead entry that would free the grid if they were black, each with
+ * its mirror (`freeSquares`, three at most; section 5 of the red-square design, below).
+ *
  * That second question also carries the squares written since the grid last had no dead end, and its
  * answer names the one whose letter made it: the red square
  * (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md, section 4). The page tells each
@@ -42,7 +45,7 @@
  *                in the same answer and leave the screen with it. In every other status
  *                `counts` is empty and `tightest` is null.
  *   'dead'       no fill exists; `entry` is the entry to show, `deadCells` its cells and
- *                `takeBack` the words to take back, empty until they are in
+ *                `takeBack` the words to take back and `freeSquares` the squares, empty until they are in
  *   'unchecked'  an error, or no answer within five seconds
  *
  * The backend lets the command run far longer than five seconds (the first check of a set of
@@ -61,11 +64,13 @@ export const FILL_CHECK_LIMIT_MS = 5000;
 const NO_CELLS = new Set();
 const NO_WORDS = [];
 const NO_COUNTS = [];
+const NO_SQUARES = [];
 
 /**
  * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], minScore?: number|null,
  *   anyScoreUpTo?: number|null, enabled?: boolean}} params
  * @returns {{status: string, entry: object|null, deadCells: Set<string>, takeBack: object[],
+ *   freeSquares: {row: number, col: number}[],
  *   counts: {row: number, col: number, direction: string, count: number}[], tightest: object|null,
  *   redSquare: {row: number, col: number}|null, noteLetters: (before: object[][], after: object[][]) => void}}
  *   `deadCells` holds "row-col" keys, the form CrosswordGrid uses; `takeBack` holds entries of
@@ -73,7 +78,7 @@ const NO_COUNTS = [];
  *   and after a write of letters, and is stable.
  */
 export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anyScoreUpTo = null, enabled = true }) {
-  const [answer, setAnswer] = useState(null); // { sig, status, entry, takeBack? } | null
+  const [answer, setAnswer] = useState(null); // { sig, status, entry, takeBack?, freeSquares? } | null
   const [redSquare, setRedSquare] = useState(null);
   const tokenRef = useRef(0);
   const chainRef = useRef(NOTHING_WRITTEN);
@@ -130,14 +135,14 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
             const dead = { sig, status: 'dead', entry: resp.entry || null };
             setAnswer(dead);
             const written = writtenFor(chainRef.current, payload.grid);
-            const second = { ...payload, takeBack: true };
+            const second = { ...payload, takeBack: true, freeSquares: true };
             if (written?.length) second.written = written;
             api.checkFill(second).then(
               (again) => {
                 if (token !== tokenRef.current) return;
                 setRedSquare(again?.went_dead_at || null);
                 if (again?.refuted !== true || !Array.isArray(again.take_back)) return;
-                setAnswer({ ...dead, takeBack: again.take_back });
+                setAnswer({ ...dead, takeBack: again.take_back, freeSquares: again.free_squares });
               },
               () => {
                 // The dead end stays as shown, with no word named and no square red.
@@ -184,6 +189,7 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
     entry,
     deadCells,
     takeBack: (current && current.takeBack) || NO_WORDS,
+    freeSquares: (current && current.freeSquares) || NO_SQUARES,
     counts: (current && current.counts) || NO_COUNTS,
     tightest: (current && current.tightest) || null,
     redSquare: status === 'waiting' || status === 'dead' ? redSquare : null,

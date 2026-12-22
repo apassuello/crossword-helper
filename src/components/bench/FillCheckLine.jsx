@@ -26,6 +26,15 @@ function oneOf(labels) {
 }
 
 /**
+ * "row 3, column 1, 4 or 5": squares of one entry, counted from 1. The number they share comes first.
+ */
+function placesIn(entry, squares) {
+  const row = `row ${oneOf([...new Set(squares.map((square) => square.row + 1))])}`;
+  const column = `column ${oneOf([...new Set(squares.map((square) => square.col + 1))])}`;
+  return entry.direction === 'across' ? `${row}, ${column}` : `${column}, ${row}`;
+}
+
+/**
  * Which words a check counted, as it is said after "filled" or "found": "with words of 50 or more", and with a
  * short-entry cut-off "(any score in entries of up to 4 letters)". `anyScoreUpTo` is 0 or null for none.
  */
@@ -39,14 +48,17 @@ export function wordsCounted(minScore, anyScoreUpTo = 0) {
  * With a `minScore` the line says which words the check counted, and with `anyScoreUpTo` which entries
  * counted every word.
  */
-export function fillCheckMessage({ status, entry, takeBack = [] }, grid, minScore = null, anyScoreUpTo = 0) {
+export function fillCheckMessage({ status, entry, takeBack = [], freeSquares = [] }, grid, minScore = null, anyScoreUpTo = 0) {
   if (status === 'clear') return minScore === null ? NO_DEAD_END : `No dead end found, ${wordsCounted(minScore, anyScoreUpTo)}.`;
   if (status === 'unchecked') return 'Not checked.';
   if (status !== 'dead' || !entry) return '';
   const cannot = minScore === null ? 'as it stands' : wordsCounted(minScore, anyScoreUpTo);
   const dead = `This grid can't be filled ${cannot}: the words run out at ${entryLabel(entry, grid)}.`;
-  if (takeBack.length === 0) return dead;
-  return `${dead} Taking back ${oneOf(takeBack.map((word) => entryLabel(word, grid)))} would free it.`;
+  const words = takeBack.length ? ` Taking back ${oneOf(takeBack.map((word) => entryLabel(word, grid)))} would free it.` : '';
+  if (freeSquares.length === 0) return dead + words;
+  const places = placesIn(entry, freeSquares);
+  if (words) return `${dead}${words} So would a black square at ${places}, with its mirror.`;
+  return `${dead} A black square at ${places}, with its mirror, would free it.`;
 }
 
 // The choices of the short-entry cut-off: none, and the lengths the shipped lists leave without a word at a high minimum.

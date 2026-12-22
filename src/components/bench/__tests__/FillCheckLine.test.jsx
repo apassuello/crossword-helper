@@ -53,6 +53,36 @@ describe('fillCheckMessage', () => {
     expect(say([])).toBe("This grid can't be filled as it stands: the words run out at 23 Across.");
   });
 
+  describe('the squares that would free the grid', () => {
+    const DEAD_23 = "This grid can't be filled as it stands: the words run out at 23 Across.";
+    const say = (check) => fillCheckMessage({ status: 'dead', entry: across23, ...check }, grid);
+    const at = (...squares) => squares.map(([row, col]) => ({ row, col }));
+
+    it('are named by row and column counted from 1, with the mirror each needs', () => {
+      expect(say({ freeSquares: at([2, 0]) })).toBe(`${DEAD_23} A black square at row 3, column 1, with its mirror, would free it.`);
+      expect(say({ freeSquares: at([2, 0], [2, 3], [2, 4]) })).toBe(
+        `${DEAD_23} A black square at row 3, column 1, 4 or 5, with its mirror, would free it.`
+      );
+    });
+
+    it('of a down entry share a column', () => {
+      const text = fillCheckMessage({ status: 'dead', entry: down14, freeSquares: at([0, 4], [4, 4]) }, grid);
+      expect(text).toBe(
+        "This grid can't be filled as it stands: the words run out at 14 Down. A black square at column 5, row 1 or 5, with its mirror, would free it."
+      );
+    });
+
+    it('come after the words to take back', () => {
+      expect(say({ takeBack: [down14], freeSquares: at([2, 0]) })).toBe(
+        `${DEAD_23} Taking back 14 Down would free it. So would a black square at row 3, column 1, with its mirror.`
+      );
+    });
+
+    it('are not spoken of when there are none', () => {
+      expect(say({ freeSquares: [] })).toBe(DEAD_23);
+    });
+  });
+
   it('never says the grid can be filled', () => {
     expect(fillCheckMessage({ status: 'clear', entry: null }, grid)).toBe('No dead end found.');
   });
