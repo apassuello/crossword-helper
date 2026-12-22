@@ -46,7 +46,7 @@ For A to C: a subagent writes the tests from this page alone, seen to fail; the 
 | | `step` | When | `text` | Note |
 |---|---|---|---|---|
 | 1 | `theme` | No theme word, and no letter and no black square in the grid | `Next: a theme. Add its entries under Theme, or start on the black squares.` | none |
-| 2 | `partner` | Pattern not in; a long theme word is an `orphan` | `Next: a partner for SECONDWIND, 10 letters.` | `repair` |
+| 2 | `partner` | Pattern not in; a long theme word is an `orphan` and not the middle one | `Next: a partner for SECONDWIND, 10 letters.` | `repair` |
 | 3 | `place` | Pattern not in; a long theme word is off the grid | `Next: place the theme. 1 of 3 on the grid.` | `placing-theme` |
 | 4 | `squares` | Pattern not in | `Next: black squares. 12 in, 38 is the usual maximum.` For a size with no maximum: `Next: black squares. 12 in.` | `black-squares` |
 | 5 | `mend` | Entries under three letters, else a grid not in one piece | `Next: mend the pattern. 2 entries under three letters.` or `Next: mend the pattern. The grid is not in one piece.` | `black-squares` |
@@ -58,9 +58,12 @@ For A to C: a subagent writes the tests from this page alone, seen to fail; the 
 3. The words of the table:
    - **Theme word:** an entry `theme report` calls `orphan`, `paired` or `centre`, as `theme fit` counts them. One set aside, repeated, too short or too long is none.
    - **Long:** 8 letters or more. When the set has no such word, every theme word is long. Row 3 counts the long ones only.
+   - **The middle one:** the long `orphan` of odd length, when it is the only such orphan, the grid's side is odd, the set has another long theme word
+     and no theme word is marked `Centre`. It needs no partner. Of two such orphans neither is the middle one. A set's only long word is asked for a partner:
+     one entry is no theme.
    - **Pattern in:** no open entry runs from edge to edge, or the black squares are at the usual maximum of the size or above it.
    - **On the grid:** a finished entry reads the word, marked or not.
-4. Rows 2 and 7 name words in the set's order, by their letters on the grid; row 7 names three at most, then `and 2 more`: `Next: 5 theme words still to place: HAIL, FOG, SNOW and 2 more.` One of anything is said in the singular: `1 entry under three letters`, `1 theme word still to place: HAIL.`, `1 word left`. Of several, row 9 says ` 2 words are in none of your lists.`
+4. Row 2 names the first word it applies to. Rows 2 and 7 name words in the set's order, by their letters on the grid; row 7 names three at most, then `and 2 more`: `Next: 5 theme words still to place: HAIL, FOG, SNOW and 2 more.` One of anything is said in the singular: `1 entry under three letters`, `1 theme word still to place: HAIL.`, `1 word left`. Of several, row 9 says ` 2 words are in none of your lists.`
 5. Rows 6 and 8 count words as the box under the grid does (minimum score, short entries). Row 9 counts the finished entries in no ticked list whose letters are no entry of the set, set aside or not.
 6. The line follows an edit within about a second and sends nothing to Anthropic. When the state cannot be read there is no line and no error.
 7. `Ask` sends the message `The app names this next step: "Next: ...". What should I do? Follow the note <note>.` with that note, as a command does, and whatever the set or the grid holds. Row 1 has no `Ask`: the idea of a theme is his.
@@ -71,6 +74,7 @@ Settled before the page half's tests (Claude's defaults, 2026-12-22):
 8. `Assistant` stands between `Theme` and `Review` in the rail. Its panel lies over the tool column as the Theme panel does, with the heading `Assistant` and a `×`.
    The rail marks the tool that is shown. Any other tool in the rail closes it; `×` shows what was there before. The buttons `Set` and `Assistant` at the top of the Theme panel go.
 9. Opened from the Theme panel, it covers that panel and does not close it: text typed there and a running `Apply All` go on, and `Theme` in the rail or the `×` shows it again.
+   While it is covered, none of its controls is shown or can be reached with the keyboard.
    While `Apply All` or a fill runs, the assistant's buttons that write are off, as today.
 10. `POST /api/assistant/next-step` takes `grid`, `size`, `wordlists`, `min_score` and `any_score_up_to` as `/api/grid/check-fill` does, and `theme`, the set, which may be absent. It answers
     `{"step", "text", "note"}`: the CLI's `next`, and the name of the table's note, `null` for `theme`. It refuses and fails as `/api/grid/check-fill` does, and works when the assistant cannot run.
@@ -142,3 +146,11 @@ One agent, on commit `4b5aa29d`, 2026-12-22. Its claims were checked against the
 - **The step for a finished word in no list is gone from the middle of the table.** One such word kept on purpose would have hidden every later step. The last line counts them instead, so there are nine steps, not ten.
 - **Several places tried together have one button, `Place all`,** not one each: the figures hold for all of them together, and a button does exactly what was tried (Decision 1).
 - **A set with short words only** is placed before the black squares, and **a full count of black squares** ends the pattern step.
+
+## Changed by the review of the branch
+
+One agent, on `74c0bf41`, 2026-12-22. Claude's defaults, not ruled on:
+
+- **The middle one** (section A, point 3). A pair and an unmarked entry of 15 letters gave `Next: a partner for` the 15 letters, while the app's own note `repair`
+  says that one entry of odd length may stay unpaired, in the centre. The review asked for the same for a set of one word; that is left as it was.
+- **A covered Theme panel** shows nothing and takes no keyboard (point 9): it was built so, and no test held it.
