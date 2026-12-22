@@ -860,7 +860,7 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 - 2026-12-21, Claude: 0.1.18, Decision 54. Section 4.6: the notes `fill-order`, `open-corner`, `fill-dead-end` and
   `full-grid`, a row each in the table of notes; `black-squares` keeps the early dead end only and sends the later one to
   `fill-dead-end`. The system prompt's first sentence now names the fill, and one sentence says that the assistant cannot
-  list the words that fit an entry and that every count it is given is of words of any score. Claude's and not the owner's:
+  list the words that fit an entry; the notes read which words a count goes by from `counted` (Decision 55). Claude's and not the owner's:
   the four notes' contents and headers, the two prompt sentences, no command button on the first day, and that his lean of
   17:33 is the ruling.
 - 2026-12-21, Claude: 0.1.17, at the build of slice 1 of the assistant's work with the grid. Decisions 51 to 53. Sections
