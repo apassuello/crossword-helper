@@ -5,11 +5,14 @@ The argv contract test feeds the adapter's arguments to the real click parser in
 still exists; the others run the real command as a subprocess. Unmarked: they run in the default suite.
 """
 
+import json
 from unittest.mock import patch
 
 import pytest
 from click.testing import CliRunner
 
+import backend.api.fill_check_routes as fill_check_routes
+import backend.core.wordlist_resolver as resolver
 from backend.assistant.tools import Tools
 from backend.core.cli_adapter import CLIAdapter
 
@@ -63,6 +66,63 @@ def test_the_real_command_finds_the_fills(words):
     assert (found["success"], found["ended"], found["dropped"]) == (True, "exhausted", 0)
     assert first_rows(found) == ["ABC", "ADG"]
     assert found["fills"][0]["letters"][0] == {"row": 0, "col": 0, "letter": "A"}
+
+
+def test_argv_contract_differ_in_and_count(words):
+    from cli.src.cli import cli
+
+    asked = []
+
+    def fake(args, timeout=None, check_success=True):
+        result = CliRunner().invoke(cli, list(args))
+        asked.append((list(args), timeout, result))
+        return result.stdout, "", result.exit_code
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        steered = CLIAdapter().search_area(GRID, [words], ALL_9, differ_in=[1, 0, "across"], count=40)
+        plain = CLIAdapter().search_area(GRID, [words], ALL_9)
+
+    (argv, timeout, result), (plain_argv, _, plain_result) = asked
+    assert result.exit_code == 0, result.output
+    assert plain_result.exit_code == 0, plain_result.output
+    options = dict(zip(argv, argv[1:]))
+    assert (json.loads(options["--differ-in"]), options["--count"], timeout) == ([1, 0, "across"], "40", 60)
+    assert (steered["differ_in"]["row"], len(steered["fills"])) == (1, 4)
+    assert (plain["differ_in"]["row"], len(plain["fills"])) == (0, 3)
+    assert not {"--differ-in", "--count"} & set(plain_argv)
+
+
+def test_the_real_command_answers_with_the_words_of_the_named_entry(words):
+    found = CLIAdapter().search_area(GRID, [words], ALL_9, min_score=90, differ_in=[1, 0, "across"], count=40)
+    assert found["success"] is True, found
+    rows_1 = [fill["words"][1]["word"] for fill in found["fills"]]
+    assert found["differ_in_words"] == [{"word": word, "score": 90, "fill": rows_1.index(word)} for word in ("BEH", "DEF")]
+    assert found["differ_in_complete"] is True
+    assert found["shared_letters"] == [[1, 1, "E"]]
+
+
+def test_the_route_reaches_the_real_command(words, tmp_path, monkeypatch):
+    # Nothing on the way is mocked; only the folder the list names resolve in is the test's own.
+    from backend.app import create_app
+
+    (tmp_path / "comprehensive.txt").write_text("\n".join(WORDS) + "\n")
+    monkeypatch.setattr(
+        fill_check_routes,
+        "resolve_wordlist_paths_strict",
+        lambda names: resolver.resolve_wordlist_paths_strict(names, data_dir=tmp_path),
+    )
+    body = {**GRID, "wordlists": ["comprehensive"], "cells": ALL_9, "differ_in": [1, 0, "across"], "min_score": 90}
+    with create_app(testing=True).test_client() as client:
+        resp = client.post("/api/fill/search-area", json=body)
+        refused = client.post("/api/fill/search-area", json={**body, "differ_in": [1, 1, "across"]})
+
+    assert resp.status_code == 200, resp.get_data(as_text=True)
+    found = resp.get_json()
+    assert (found["differ_in"]["row"], found["ended"]) == (1, "exhausted")
+    assert [item["word"] for item in found["differ_in_words"]] == ["BEH", "DEF"]
+    assert (found["differ_in_complete"], found["shared_letters"]) == (True, [[1, 1, "E"]])
+    assert refused.status_code == 400, refused.get_data(as_text=True)
+    assert refused.get_json()["error"]["code"] == "INVALID_DIFFER_IN"
 
 
 def test_argv_contract_ways_out_goes_without_a_clock_and_with_90_seconds(words):

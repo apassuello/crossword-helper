@@ -324,6 +324,39 @@ describe('api client', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ ...question, theme });
   });
 
+  it('searchArea posts the area and the entry to /api/fill/search-area and returns the answer as it is', async () => {
+    const answer = { success: true, fills: [], differ_in_words: [], differ_in_complete: true, shared_letters: [] };
+    fetchMock.mockResolvedValue(res(answer));
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'], cells: [[0, 0]] };
+
+    const out = await api.searchArea({ ...question, differIn: [0, 0, 'across'], minScore: 50, anyScoreUpTo: 4 });
+
+    const [url, opts] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/fill/search-area');
+    expect(opts.method).toBe('POST');
+    expect(opts.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(opts.body)).toEqual({
+      ...question, differ_in: [0, 0, 'across'], min_score: 50, any_score_up_to: 4,
+    });
+    expect(out).toEqual(answer);
+  });
+
+  it('searchArea sends min_score and any_score_up_to for a number, 0 too, and nothing for null or undefined', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, fills: [] }));
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'], cells: [[0, 0]] };
+    const sent = { ...question, differ_in: [0, 0, 'down'] };
+    const asked = { ...question, differIn: [0, 0, 'down'] };
+
+    await api.searchArea({ ...asked, minScore: 0, anyScoreUpTo: 0 });
+    await api.searchArea({ ...asked, minScore: null, anyScoreUpTo: null });
+    await api.searchArea(asked);
+
+    const [zero, none, absent] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(zero).toEqual({ ...sent, min_score: 0, any_score_up_to: 0 });
+    expect(none).toEqual(sent);
+    expect(absent).toEqual(sent);
+  });
+
   it('import 400 "No valid words found" surfaces skipped count and reasons as details', async () => {
     fetchMock.mockResolvedValue(
       res({ error: 'No valid words found', skipped: 3, reasons: { 'too short': 3 } }, 400)

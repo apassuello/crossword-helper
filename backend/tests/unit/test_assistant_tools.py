@@ -488,6 +488,16 @@ class TestSearchArea:
         assert "cells" not in result
         assert result["counted"] == "words of any score"
 
+    def test_the_model_gets_none_of_the_three_keys_of_the_words_of_an_entry(self, adapter):
+        keys = {
+            "differ_in_words": [{"word": "ABC", "score": 50, "fill": 0}],
+            "differ_in_complete": True,
+            "shared_letters": [[0, 0, "A"]],
+        }
+        with_them = self._run(adapter, keys)
+        assert not set(keys) & set(with_them["result"])
+        assert with_them == self._run(adapter)
+
     FILL = SEARCHED["fills"][0]
     SHORT, LONG = _entry(4, "down", 0, 3, "??"), _entry(22, "across", 5, 0, "????")
 
