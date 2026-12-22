@@ -261,6 +261,23 @@ class CLIAdapter:
         except json.JSONDecodeError as e:
             raise ValueError(f"Failed to parse CLI output as JSON: {e}\nOutput: {stdout}")
 
+    def list_scores(self, path: str) -> Dict[str, Any]:
+        """
+        How many words a list file holds and how many have a score of their own, via ``crossword list-scores``.
+
+        Args:
+            path: The list file; absolute, since the command runs in the CLI's folder
+
+        Returns:
+            ``{"success": True, "words", "scored"}``, or ``{"success": False, "code", "error"}``.
+
+        Raises:
+            ValueError: If stdout is not JSON
+            subprocess.TimeoutExpired: If command times out
+        """
+        stdout, _, _ = self._run_command(["list-scores", path], check_success=False)
+        return json.loads(stdout)
+
     def number(self, grid_data: Dict[str, Any], allow_nonstandard: bool = False) -> Dict[str, Any]:
         """
         Auto-number a crossword grid.

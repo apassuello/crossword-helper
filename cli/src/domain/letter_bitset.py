@@ -24,6 +24,7 @@ equivalence contract this claims.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import AbstractSet, Optional
 
 import numpy as np
 
@@ -47,7 +48,9 @@ class LetterBitsetIndex:
         words: dict[int, tuple[ScoredWord, ...]],
         scores: dict[int, np.ndarray],
         bits: dict[int, np.ndarray],
+        own: Optional[dict[int, np.ndarray]] = None,
     ) -> None:
+        self._own = own or {}
         self.alphabet = alphabet
         self.letter_index = letter_index
         self._words = words
@@ -55,13 +58,17 @@ class LetterBitsetIndex:
         self._bits = bits
 
     @classmethod
-    def from_word_list(cls, word_list: WordList) -> "LetterBitsetIndex":
+    def from_word_list(cls, word_list: WordList, own_scored: Optional[AbstractSet[str]] = None) -> "LetterBitsetIndex":
         """
         Build the index from a WordList.
 
         Length bounds (3-21) and de-duplication are WordList's own
         validation and are not re-checked here; this only groups, orders and
         bit-packs what WordList already accepted.
+
+        own_scored, if given, is the words whose score is a list's own and not
+        the letter formula's figure; the two can be equal, so a score does not
+        tell them apart. has_own_score answers from it.
 
         Raises:
             ValueError: if the words collectively use more than 64 distinct
@@ -85,7 +92,12 @@ class LetterBitsetIndex:
             scores[length] = np.array([word.score for word in words], dtype=np.int32)
             bits[length] = _pack_bits(words, length, letter_index)
 
-        return cls(alphabet, letter_index, words_by_length, scores, bits)
+        own: dict[int, np.ndarray] = {}
+        if own_scored is not None:
+            for length, words in words_by_length.items():
+                own[length] = np.array([word.text in own_scored for word in words], dtype=bool)
+
+        return cls(alphabet, letter_index, words_by_length, scores, bits, own)
 
     def find(self, pattern: str, min_score: int = 30, max_results: int | None = None) -> list[tuple[str, int]]:
         """
@@ -130,6 +142,16 @@ class LetterBitsetIndex:
             return False
         _, mask = resolved
         return bool(np.any(mask))
+
+    def has_own_score(self, word: str) -> bool:
+        """
+        True when word's score is a list's own; False when it is the letter formula's figure, and
+        for a word the index does not hold.
+
+        Only an index built with from_word_list's own_scored can answer for a word it holds.
+        """
+        ids = _ids_from_mask(self.mask(word, int(np.iinfo(np.int32).min)))
+        return bool(ids) and bool(self._own[len(word)][ids[0]])
 
     def mask(self, pattern: str, min_score: int = 0) -> np.ndarray:
         """
@@ -202,7 +224,8 @@ class LetterBitsetIndex:
         Summary of this index's size: total words, the lengths present, the alphabet, and a byte footprint.
 
         bytes is the summed nbytes of the arrays this index holds in memory
-        (the per-length bits and scores arrays) -- not a prediction of a
+        (the per-length bits and scores arrays, and the own-score flags when it
+        has them) -- not a prediction of a
         saved file's size, which also carries word text. Its exact value is
         not part of the contract; only that it is positive whenever the
         index holds any words.
@@ -211,6 +234,7 @@ class LetterBitsetIndex:
         words = sum(len(self._words[length]) for length in lengths)
         alphabet = "".join(self.alphabet)
         num_bytes = sum(self._bits[length].nbytes + self._scores[length].nbytes for length in lengths)
+        num_bytes += sum(own.nbytes for own in self._own.values())
         return {"words": words, "lengths": lengths, "alphabet": alphabet, "bytes": num_bytes}
 
     def save(self, path: Path) -> None:
@@ -219,7 +243,8 @@ class LetterBitsetIndex:
 
         Writes, per length L present, bits_{L} (uint64), scores_{L}
         (int32), and texts_{L} (a NumPy U array of that length's words in
-        canonical order), plus a single alphabet array. No pickled Python
+        canonical order), plus a single alphabet array. An index built with
+        own_scored also writes own_{L} (bool, in the same order). No pickled Python
         objects: letter_index is recoverable from alphabet the same way
         from_word_list derives it, and each length L is recoverable from
         the key names themselves, so neither is stored as its own array.
@@ -233,6 +258,8 @@ class LetterBitsetIndex:
             arrays[f"bits_{length}"] = self._bits[length]
             arrays[f"scores_{length}"] = self._scores[length]
             arrays[f"texts_{length}"] = np.array([word.text for word in self._words[length]], dtype=f"U{length}")
+            if length in self._own:
+                arrays[f"own_{length}"] = self._own[length]
 
         with open(path, "wb") as handle:
             np.savez(handle, **arrays)
@@ -257,7 +284,10 @@ class LetterBitsetIndex:
             words: dict[int, tuple[ScoredWord, ...]] = {}
             scores: dict[int, np.ndarray] = {}
             bits: dict[int, np.ndarray] = {}
+            own: dict[int, np.ndarray] = {}
             for length in lengths:
+                if f"own_{length}" in data.files:
+                    own[length] = data[f"own_{length}"]
                 bits[length] = data[f"bits_{length}"]
                 scores[length] = data[f"scores_{length}"]
                 texts = data[f"texts_{length}"].tolist()
@@ -266,7 +296,7 @@ class LetterBitsetIndex:
                     for text, score in zip(texts, scores[length].tolist())
                 )
 
-        return cls(alphabet, letter_index, words, scores, bits)
+        return cls(alphabet, letter_index, words, scores, bits, own)
 
     def _eligible_mask(self, pattern: str, min_score: int) -> tuple[int, np.ndarray] | None:
         """

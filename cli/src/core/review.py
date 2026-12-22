@@ -3,7 +3,7 @@ The review behind ``crossword review``: the finished entries of a grid, worst fi
 
 Specified in ``docs/specs/CLI_SPEC.md``, ``review``. It is the last look over a grid: which entries
 are weakest and which words come twice. It works on a grid that is not full, listing what is finished and
-counting what is open. A score is the list's own, whatever minimum score the fill used.
+counting what is open. A score is the one the lists give (``merge_lists``), whatever minimum score the fill used.
 """
 
 from typing import Any, Dict, List, Optional, Set
@@ -26,7 +26,10 @@ def _reading_order(slot: Dict[str, Any]):
 
 
 def _score(index: LetterBitsetIndex, word: str) -> Optional[int]:
-    """The score the lists give ``word`` (the first list given that holds it), or ``None`` when none holds it.
+    """The score the lists give ``word``, or ``None`` when none holds it.
+
+    Decision 1 (milestone-3 design): the score of the first list given that carries one of its own for
+    the word, else the letter formula's figure.
 
     A list line can carry a negative score, so the floor is the lowest score the index can store, not 0.
     """
@@ -45,7 +48,9 @@ def review(grid: Grid, index: LetterBitsetIndex, theme: Set[str]) -> Dict[str, A
     in the same order among themselves, since a theme word is often in no list on purpose. ``open`` counts
     the entries not finished. ``repeats`` has each word in more than one entry, with those entries in reading
     order, the words in the reading order of their first entry; it is ``repeated_words``, the detector the
-    repair solver clears repeats with.
+    repair solver clears repeats with. An entry's ``scored_by`` is "list" when its score is a list's own,
+    "letters" when it is the letter formula's figure and ``None`` when no list holds the word; ``index``
+    is one built with ``own_scored``.
     """
     slots = sorted(grid.get_word_slots(), key=_reading_order)
     numbers = GridNumbering.auto_number(grid)
@@ -66,7 +71,19 @@ def review(grid: Grid, index: LetterBitsetIndex, theme: Set[str]) -> Dict[str, A
             open_count += 1
             continue
         score = _score(index, word)
-        entries.append({**place(slot), "word": word, "score": score, "in_lists": score is not None, "theme": word in theme})
+        scored_by = None
+        if score is not None:
+            scored_by = "list" if index.has_own_score(word) else "letters"
+        entries.append(
+            {
+                **place(slot),
+                "word": word,
+                "score": score,
+                "scored_by": scored_by,
+                "in_lists": score is not None,
+                "theme": word in theme,
+            }
+        )
 
     entries.sort(key=lambda e: (e["theme"], e["in_lists"], e["score"] or 0, _reading_order(e)))
     return {
