@@ -1080,7 +1080,7 @@ paths:
                   default: [comprehensive]
                 theme:
                   type: object
-                  description: The theme set, as a grid file holds it; absent marks no entry as theme
+                  description: The theme set, as a grid file holds it; absent marks no entry as theme. It needs `size`; without it the CLI refuses it as `INVALID_THEME`
       responses:
         '200':
           description: The grid was read

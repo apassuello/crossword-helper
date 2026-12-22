@@ -289,7 +289,7 @@ found; `complete` carries the answer of `/grid/fill-area`, and `error` the comma
 `POST /fill/cancel/<task_id>` ends the fill.
 
 **[SPEC]**
-`POST /grid/review` takes `{grid, size, wordlists, theme}` (all but `grid` optional) and relays `crossword review`:
+`POST /grid/review` takes `{grid, size, wordlists, theme}` (all but `grid` optional; `theme` is read only with `size`, and without it the CLI refuses the set as `INVALID_THEME`) and relays `crossword review`:
 the grid's finished entries, those in no list first, then by score, lowest first, with the theme set's entries last,
 and the words it repeats. Words of any score count, and nothing is written. The editor asks when its `Review` tool
 opens and on `Review again`, never on an edit. The reply status codes and bodies are defined by `openapi.yaml`'s
