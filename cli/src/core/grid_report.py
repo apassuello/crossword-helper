@@ -7,7 +7,7 @@ it is a dead end, so the report lists every entry whatever the check says. It ju
 counts, the limits, the symmetry and the dead end are those ``validate`` and ``check-fill`` give.
 
 ``state`` is the same report in a compact form, for a reader that is given the grid with every message: it
-is derived from the report, so the two cannot disagree.
+is derived from the report, so the two cannot disagree. It also names the next step (``next_step``).
 """
 
 import json
@@ -22,6 +22,7 @@ from .grid import Grid
 from .numbering import GridNumbering
 from .profile import limits_for, limits_summary
 from .stranding import MIN_ENTRY_LENGTH
+from .theme_fit import listed_entries
 from .theme_report import INVALID_THEME_CODE, ThemeReportError, check_document
 from .validator import GridValidator
 
@@ -309,6 +310,83 @@ def locked_cells(document: Dict[str, Any]) -> Set[Cell]:
         raise FillCheckError("INVALID_GRID", str(e)) from None
 
 
+# A theme word of this many letters or more goes in before the black squares.
+LONG_WORD_LETTERS = 8
+
+# How many of the theme words still to place the next step names.
+NAMED_WORDS = 3
+
+
+def _count(number: int, one: str, more: str) -> str:
+    return f"{number} {one if number == 1 else more}"
+
+
+def _label(entry: Dict[str, Any]) -> str:
+    return f"{entry['number']} {entry['direction'].capitalize()}"
+
+
+def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]:
+    """
+    The next step of the construction, read off ``found``, the ``report`` on the grid, and ``document``'s theme set.
+
+    ``step`` names it and ``text`` is the whole line the app shows. The steps are tried in the order of the table
+    under ``grid-report`` in ``docs/specs/CLI_SPEC.md``, which also defines its words, and the first that applies is
+    the answer.
+
+    Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses.
+    """
+    # Without a theme ``listed_entries`` would still refuse a size the grid reader takes.
+    words = listed_entries(document, found["size"]) if "theme" in document else []
+    long_words = [word for word in words if word["length"] >= LONG_WORD_LETTERS] or words
+    finished = [entry for entry in found["entries"] if "left" not in entry]
+    on_grid = {entry["pattern"] for entry in finished}
+
+    black = found["counts"]["black_squares"]
+    maximum = (usual_maximums(found["size"]) or {}).get("black_squares")
+    edge_to_edge = any("left" in entry and entry["length"] == found["size"] for entry in found["entries"])
+    pattern_in = not edge_to_edge or (maximum is not None and black >= maximum)
+
+    def step(name: str, text: str) -> Dict[str, str]:
+        return {"step": name, "text": f"Next: {text}"}
+
+    if not words and set("".join(found["rows"])) == {"."}:
+        return step("theme", "a theme. Add its entries under Theme, or start on the black squares.")
+
+    if not pattern_in:
+        orphan = next((word for word in long_words if word["status"] == "orphan"), None)
+        if orphan is not None:
+            return step("partner", f"a partner for {orphan['normalized']}, {orphan['length']} letters.")
+        placed = sum(word["normalized"] in on_grid for word in long_words)
+        if placed < len(long_words):
+            return step("place", f"place the theme. {placed} of {len(long_words)} on the grid.")
+        usual = "" if maximum is None else f", {maximum} is the usual maximum"
+        return step("squares", f"black squares. {black} in{usual}.")
+
+    if found["short"]:
+        return step("mend", f"mend the pattern. {_count(len(found['short']), 'entry', 'entries')} under three letters.")
+    if not found["connected"]:
+        return step("mend", "mend the pattern. The grid is not in one piece.")
+    if found["refuted"]:
+        return step("dead_end", f"a way out of the dead end at {_label(found['dead_entry'])}.")
+
+    missing = [word["normalized"] for word in words if word["normalized"] not in on_grid]
+    if missing:
+        more = f" and {len(missing) - NAMED_WORDS} more" if len(missing) > NAMED_WORDS else ""
+        named = ", ".join(missing[:NAMED_WORDS])
+        return step("words", f"{_count(len(missing), 'theme word', 'theme words')} still to place: {named}{more}.")
+
+    tightest = found["tightest"]
+    if tightest is not None:
+        left = _count(tightest["left"], "word", "words")
+        return step("fill", f"fill. The tightest entry is {_label(tightest)}, {left} left.")
+
+    helper = ConventionHelper()
+    in_set = {helper.normalize(entry["text"])[0] for entry in _set_entries(document)}
+    stray = sum(not entry["in_lists"] and entry["pattern"] not in in_set for entry in finished)
+    listed = f" {_count(stray, 'word is', 'words are')} in none of your lists." if stray else ""
+    return step("review", f"review the full grid.{listed}")
+
+
 def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
     """
     The compact state of a grid: ``found``, the ``report`` on it, boiled down, with ``document``'s theme set and locks.
@@ -329,6 +407,7 @@ def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
       second entry of the set with the same letters as an earlier one that is not set aside has no row.
     - ``off_list``: the finished entries that are in no list and are not a theme word (a word set aside is not
       one), each with ``number``, ``direction``, ``row``, ``col`` and ``length``.
+    - ``next``: the next step of the construction (``next_step``).
 
     Raises ``FillCheckError`` as ``locked_cells`` and ``theme_forms`` do.
     """
@@ -380,4 +459,5 @@ def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
         "tightest": [{**place(entry), "left": entry["left"]} for entry in tightest],
         "theme": {"on_grid": on_grid, "off_grid": off_grid, "aside": aside},
         "off_list": [place(entry) for entry in finished if not entry["in_lists"] and not entry["theme"]],
+        "next": next_step(found, document),
     }
