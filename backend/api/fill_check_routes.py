@@ -106,6 +106,17 @@ def _written_problem(data):
     return None
 
 
+def _letters_at_problem(data):
+    """What is wrong with the body's ``letters_at``, or None: absent, or ``[row, col]``. Whether the square is an
+    empty one is the command's to judge."""
+    if "letters_at" not in data:
+        return None
+    square = data["letters_at"]
+    if not isinstance(square, list) or [type(value) for value in square] != [int, int]:
+        return "'letters_at' must be an array of a row and a column"
+    return None
+
+
 @fill_check_api.route("/grid/check-fill", methods=["POST"])
 def check_fill():
     """POST /api/grid/check-fill - whether the grid, as it stands, can still be filled.
@@ -115,13 +126,15 @@ def check_fill():
     from 0 to 100 counts the words of that score or more) and ``any_score_up_to`` (absent or 0: none; a whole
     number from 0 to 25 makes the entries of that many letters or fewer count every word) and ``written``
     (absent: not asked; the squares written since the last answer with no dead end) and ``free_squares``
-    (absent: false). 200 carries the command's answer unchanged:
+    (absent: false) and ``letters_at`` (absent: not asked; an empty square as ``[row, col]``). 200 carries the
+    command's answer unchanged:
     ``{"success": true, "refuted", "entry", "counts", "tightest"}`` (``counts``: the words left for
     each open entry; ``tightest``: the one with the fewest), and with ``take_back: true`` also ``take_back`` (the
     placed words whose removal alone would free the grid) and ``take_back_timed_out``, and with ``written``
     also ``went_dead_at`` (the square whose letter made the dead end) and ``went_dead_timed_out``, and with
     ``free_squares: true`` also ``free_squares`` (the squares of ``entry`` that would free the grid if they were
-    black, each with its mirror) and ``free_squares_timed_out``.
+    black, each with its mirror) and ``free_squares_timed_out``, and with ``letters_at`` also ``letters`` (the
+    letters that square can hold, null while the grid is refuted) and ``letters_timed_out``.
     ``refuted: false`` means no dead end was found, never that a fill exists. The grid is not
     checked here: the command judges it, and its refusal is a 400 with the command's own code.
     """
@@ -140,7 +153,7 @@ def check_fill():
         free_squares = data.get("free_squares", False)
         if not isinstance(free_squares, bool):
             return handle_error("INVALID_REQUEST", "'free_squares' must be true or false", 400)
-        problem = score_problem(data) or _written_problem(data)
+        problem = score_problem(data) or _written_problem(data) or _letters_at_problem(data)
         if problem:
             return handle_error("INVALID_REQUEST", problem, 400)
 
@@ -152,6 +165,7 @@ def check_fill():
             any_score_up_to=data.get("any_score_up_to"),
             written=data.get("written"),
             free_squares=free_squares,
+            letters_at=data.get("letters_at"),
         )
         return _reply(answer, names, paths)
 
