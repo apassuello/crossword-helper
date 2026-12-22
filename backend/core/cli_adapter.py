@@ -6,7 +6,7 @@ import json
 import subprocess
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 # Solver-state + pause-flag dirs for the resume argv, single-sourced from state_paths
 # (DD5) so routes, the pause route, and this adapter all agree. Re-exported here so the
@@ -52,7 +52,7 @@ class ThemeFindOutputError(RuntimeError):
 
 
 class FillCheckOutputError(RuntimeError):
-    """`check-fill`, `rank-words` or `fill-area` produced output that is not one JSON object. Not a ValueError, as above."""
+    """`check-fill` or another command on a grid and lists produced output that is not one JSON object. Not a ValueError."""
 
 
 # Seconds `fill-area` may run: its six starting words at the thirty seconds the hybrid engine takes
@@ -753,6 +753,45 @@ class CLIAdapter:
             options.append("--drop-blocking")
         options += _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
         return self._ask_about_grid("rank-words", grid_data, wordlist_paths, options)
+
+    def search_area(
+        self,
+        grid_data: Dict[str, Any],
+        wordlist_paths: Iterable[str],
+        cells: List[List[int]],
+        keep: Sequence[List[Any]] = (),
+        without: Sequence[str] = (),
+        min_score: Optional[int] = None,
+        any_score_up_to: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """
+        Search for whole fills of the entries through one area of the grid, via ``crossword search-area``.
+
+        The grid, the exits and the saved index are as in ``check_fill``. The command searches ten seconds at most.
+
+        Args:
+            grid_data: The JSON object to read (``size`` and ``grid``)
+            wordlist_paths: The list files whose words may fill the area
+            cells: The area, as ``[row, col]`` pairs counted from 0
+            keep: Words to hold in every fill, each ``[row, col, direction, word]`` with its entry's start counted from 0
+            without: Words to leave out
+            min_score: Use only the words of that score or more (``None``: every word)
+            any_score_up_to: Entries of that many letters or fewer take every word (``None``: none does)
+
+        Returns:
+            The CLI's parsed JSON, or ``{"success": False, "code", "error"}``.
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object.
+            subprocess.TimeoutExpired: If command times out
+        """
+        options = ["--cells", json.dumps(cells)]
+        if keep:
+            options += ["--keep", json.dumps(list(keep))]
+        if without:
+            options += ["--without", json.dumps(list(without))]
+        options += _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
+        return self._ask_about_grid("search-area", grid_data, wordlist_paths, options)
 
     def fill_area(
         self,
