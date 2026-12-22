@@ -187,7 +187,7 @@ class Turn:
             if block["type"] != "tool_use" or self._stopped.is_set():
                 continue
             try:
-                event = self._tools.run(block["name"], block["input"])
+                event = self._tools.run(block["name"], block["input"], lambda: self._events.put({"type": "searching"}))
             except InputError as error:
                 said, failed = {"success": False, "error": str(error)}, True
             else:

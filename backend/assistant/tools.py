@@ -4,7 +4,7 @@
 import logging
 import subprocess
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from backend.core.cli_adapter import get_adapter
 from backend.core.wordlist_resolver import name_lists
@@ -113,11 +113,13 @@ TOOLS = [
         "the lists but one you keep, a word twice, or a dead end the fill check can see. It stops after ten "
         "seconds. When every word was tried and no fill exists, it goes on by itself, for up to a minute in all, and "
         '"ways_out" holds what frees the area: each change was tried alone, and one in "found" has a "fill" of the area '
-        'found after it. "take_back" is a finished word that crosses the area, "black_squares" a square with its mirror, '
-        '"minimum" a lower minimum score, five less at a time and never 0, or every word in entries of up to 3 or 4 letters, '
-        'and "take_back_theme" a theme word, tried only when neither of the first two found a way. '
+        'found after it. "take_back" is a finished word that crosses the area, "black_squares" a square of the area with its '
+        'mirror, neither holding a letter, "minimum" a lower minimum score, five less at a time and 0 (every word) last, or '
+        'every word in entries of up to 3 or 4 letters, and "take_back_theme" a theme word, tried only when neither of the '
+        "first two found a way. Words and squares farther out are not tried. "
         "The constructor's grid does not change: the app shows each fill of "
-        "your last search that found any as a card, with a button that writes it, and each way out as a card too.",
+        "your last search that found any as a card, with a button that writes it, and each way out of your last search "
+        "that found one as a card too.",
         {
             "top_left": {**_SQUARE, "description": "The rectangle's top left square."},
             "bottom_right": {**_SQUARE, "description": "Its bottom right square. Both are part of it."},
@@ -202,9 +204,10 @@ class Tools:
         self._grid = grid
         self._fill_lists = fill_lists
 
-    def run(self, name: str, arguments: Any) -> Dict[str, Any]:
+    def run(self, name: str, arguments: Any, on_search: Callable[[], None] = lambda: None) -> Dict[str, Any]:
         """
-        Run a tool; the ``tool`` event of section 4.4, whose ``result`` is also the model's.
+        Run a tool; the ``tool`` event of section 4.4, whose ``result`` is also the model's. ``on_search`` is called
+        when the search of an area starts, its input found good: the one tool that can take a minute.
 
         Raises:
             InputError: If there is no such tool or the input is not as defined. Nothing was run.
@@ -219,7 +222,7 @@ class Tools:
         elif name == "grid_report":
             result, summary = self._look(arguments["squares"], arguments["open"])
         elif name == "search_area":
-            result, summary = self._search(**arguments)
+            result, summary = self._search(on_search, **arguments)
         else:
             note = NOTES[arguments["name"]]
             result, summary = {"name": arguments["name"], "text": note["text"]}, f"Read the note: {arguments['name']}"
@@ -289,11 +292,19 @@ class Tools:
         if not all(1 <= place[name] <= self._size for place in places for name in ("row", "col")):
             raise InputError(f"rows and columns run from 1 to {self._size}")
 
-    def _search(self, top_left: Dict[str, int], bottom_right: Dict[str, int], keep: List[Dict[str, Any]], without: List[str]):
+    def _search(
+        self,
+        on_search: Callable[[], None],
+        top_left: Dict[str, int],
+        bottom_right: Dict[str, int],
+        keep: List[Dict[str, Any]],
+        without: List[str],
+    ):
         self._check_places([top_left, bottom_right, *keep])
         top, left, bottom, right = top_left["row"], top_left["col"], bottom_right["row"], bottom_right["col"]
         if top > bottom or left > right:
             raise InputError("'top_left' must be above and left of 'bottom_right', or the same square")
+        on_search()
         result = _asked(
             lambda: get_adapter().search_area(
                 {"size": self._size, "grid": self._grid, "theme": self._theme},
@@ -366,8 +377,8 @@ def _ways_in_words(ways: Optional[Dict[str, Any]]) -> List[str]:
     """
     What each part of ``ways_out`` found, places counted from 1; nothing for a part that had nothing to try.
 
-    Only a part tried to its end proves that no change of its kind frees the area; of one the clock cut, the
-    sentence says no more than that none was found.
+    Where none frees the area, the sentence names the changes that were tried, which are not all there are, and only a
+    part tried to its end has it. Of a part the clock cut, the sentence says no more than that none was found.
     """
     if ways is None:
         return []
@@ -387,13 +398,29 @@ def _ways_in_words(ways: Optional[Dict[str, Any]]) -> List[str]:
         return f"It fills {at}."
 
     kinds = {
-        "take_back": ("word taken back", lambda found: [f"Taking back {words(found)} frees it."]),
-        "black_squares": ("black square", lambda found: [f"A black square at {places(found)} frees it."]),
-        "minimum": ("lower minimum", lambda found: [lower(way) for way in found]),
-        "take_back_theme": ("theme word taken back", lambda found: [f"Taking back the theme word {words(found)} frees it."]),
+        "take_back": (
+            lambda found: [f"Taking back {words(found)} frees it."],
+            "No word crossing the area, theme words aside, frees it when taken back.",
+            "word taken back",
+        ),
+        "black_squares": (
+            lambda found: [f"A black square at {places(found)} frees it."],
+            "No black square inside the area frees it without erasing a letter.",
+            "black square",
+        ),
+        "minimum": (
+            lambda found: [lower(way) for way in found],
+            "No lower minimum frees it.",
+            "lower minimum",
+        ),
+        "take_back_theme": (
+            lambda found: [f"Taking back the theme word {words(found)} frees it."],
+            "No theme word crossing the area frees it when taken back.",
+            "theme word taken back",
+        ),
     }
     said: List[str] = []
-    for name, (kind, in_words) in kinds.items():
+    for name, (in_words, none_does, kind) in kinds.items():
         part = ways[name]
         if part is None:
             continue
@@ -402,7 +429,7 @@ def _ways_in_words(ways: Optional[Dict[str, Any]]) -> List[str]:
         elif part["timed_out"]:
             said.append(f"No {kind} was found that frees it: not every way was tried.")
         elif part["tried"]:
-            said.append(f"No {kind} frees it.")
+            said.append(none_does)
     return said
 
 
