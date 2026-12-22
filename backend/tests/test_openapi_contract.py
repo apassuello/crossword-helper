@@ -81,6 +81,16 @@ def test_grid_export_request_schema_documents_theme():
     assert "theme" in schema["properties"]
 
 
+def test_grid_review_response_documents_obscure_crossings():
+    """/grid/review answers `obscure_crossings` (milestone 3, plan 6, point 11), so the spec must name it."""
+    spec = _spec()
+    response = spec["paths"]["/grid/review"]["post"]["responses"]["200"]
+    schema = response["content"]["application/json"]["schema"]
+    if "$ref" in schema:
+        schema = _schema_named(spec, schema["$ref"])
+    assert "obscure_crossings" in schema["properties"]
+
+
 def test_clue_check_request_does_not_document_theme():
     """/clues/check takes no `theme`, so /grid/export must not share its schema by adding one."""
     schema = _schema_named(_spec(), "#/components/schemas/ClueCheckRequest")

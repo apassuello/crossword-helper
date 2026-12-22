@@ -41,13 +41,15 @@ ANSWER = {
     "success": True,
     "open": 1,
     "entries": [
-        _entry(2, 0, 4, "ZZQ", None),
-        _entry(1, 0, 0, "SEA", 35),
-        _entry(3, 2, 0, "SEA", 35),
-        _entry(6, 4, 4, "EAR", 40),
-        _entry(5, 4, 0, "TAR", 10, theme=True),
+        {**_entry(2, 0, 4, "ZZQ", None), "obscure": True},
+        {**_entry(1, 0, 0, "SEA", 35), "obscure": True},
+        {**_entry(3, 2, 0, "SEA", 35), "obscure": True},
+        {**_entry(6, 4, 4, "EAR", 40), "obscure": False},
+        {**_entry(5, 4, 0, "TAR", 10, theme=True), "obscure": False},
     ],
     "repeats": [{"word": "SEA", "entries": [_place(1, 0, 0), _place(3, 2, 0)]}],
+    # the black rows leave no Down entry, so nothing crosses
+    "obscure_crossings": [],
 }
 
 
@@ -105,3 +107,21 @@ def test_a_theme_the_command_refuses_is_a_400_with_its_code(client, own_lists):
     resp = _post(client, {"grid": GRID, "size": 7, "wordlists": ["comprehensive"], "theme": {"entries": "TAR"}})
     assert resp.status_code == 400
     assert resp.get_json()["error"]["code"] == "INVALID_THEME"
+
+
+def test_obscure_crossings_reach_the_browser_through_the_real_command(client, own_lists):
+    """Plan 6 of milestone 3, points 3, 4 and 11: SEA (35 in the list) and SAT (in no list) share their S."""
+    grid = [list(row) for row in ("SEA", "A##", "T##")]
+    sea = {**_entry(1, 0, 0, "SEA", 35), "obscure": True}
+    sat = {**_entry(1, 0, 0, "SAT", None), "direction": "down", "obscure": True}
+
+    resp = _post(client, {"grid": grid, "size": 3, "wordlists": ["comprehensive"]})
+
+    assert resp.status_code == 200
+    assert resp.get_json() == {
+        "success": True,
+        "open": 0,
+        "entries": [sat, sea],
+        "repeats": [],
+        "obscure_crossings": [{"row": 0, "col": 0, "letter": "S", "across": sea, "down": sat}],
+    }

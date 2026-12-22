@@ -341,7 +341,7 @@ class TestScoredBy:
         ]
         found = review(tmp_path, lists, "CAT", "EEL", "OWL", "STARE", "ZZQ")
         assert all("scored_by" in entry for entry in found["entries"]), "an entry has no 'scored_by' key"
-        keys = {"number", "direction", "row", "col", "word", "score", "in_lists", "theme", "scored_by"}
+        keys = {"number", "direction", "row", "col", "word", "score", "in_lists", "theme", "scored_by", "obscure"}
         assert all(set(entry) == keys for entry in found["entries"])
         assert {e["word"]: (e["score"], e["scored_by"]) for e in found["entries"]} == {
             "CAT": (80, "list"),
