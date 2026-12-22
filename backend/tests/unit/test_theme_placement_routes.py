@@ -42,8 +42,8 @@ def adapter(monkeypatch):
         answer = EDIT
         calls = []
 
-        def _reply(self, *args):
-            self.calls.append(args)
+        def _reply(self, *args, **options):
+            self.calls.append(args + tuple(options.values()))
             if isinstance(self.answer, Exception):
                 raise self.answer
             return self.answer
@@ -78,7 +78,8 @@ def test_the_command_gets_the_grid_in_text_cells_and_the_placement(client, adapt
     _apply(client, row=1, direction="down")
     (document, *placement) = adapter.calls[0]
     assert document == {"grid": [[".", "A", ".", "."], [".", ".", ".", "."], [".", ".", "#", "."], [".", ".", ".", "."]]}
-    assert placement == ["CAT", 1, 0, "down"]
+    assert placement[:4] == ["CAT", 1, 0, "down"]
+    assert not any(placement[4:])  # mirror_ends, missing from the body
 
 
 def test_the_edit_is_written_into_the_pages_own_cells(client, adapter):

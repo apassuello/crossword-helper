@@ -509,6 +509,54 @@ class TestThemePlacementEdgeCases:
         assert data["grid"][0][4]["isBlack"] is True
         assert data["grid"][10][6]["isBlack"] is True
 
+    @staticmethod
+    def _house_before_a_black_square(mirror_letter=""):
+        """HOUSE typed at (0, 0) with a black square after it, whose mirror (14, 9) is not black."""
+        grid = [[{"letter": "", "isBlack": False} for _ in range(15)] for _ in range(15)]
+        for col, letter in enumerate("HOUSE"):
+            grid[0][col]["letter"] = letter
+        grid[0][5]["isBlack"] = True
+        grid[14][9]["letter"] = mirror_letter
+        return {"grid": grid, "placement": {"word": "HOUSE", "row": 0, "col": 0, "direction": "across"}}
+
+    def test_apply_placement_with_mirror_ends_blacks_the_mirror_of_a_standing_black_square(self, app_client):
+        body = {**self._house_before_a_black_square(), "mirror_ends": True}
+        response = app_client.post("/api/theme/apply-placement", json=body)
+
+        assert response.status_code == 200, resp_diag(response)
+        data = response.get_json()
+        assert data["added_black_squares"] == [[14, 9]]
+        assert data["grid"][14][9]["isBlack"] is True
+        assert all(data["grid"][0][col]["isThemeLocked"] for col in range(5))
+
+    def test_apply_placement_with_mirror_ends_refuses_a_mirror_that_holds_a_letter(self, app_client):
+        body = {**self._house_before_a_black_square("A"), "mirror_ends": True}
+        response = app_client.post("/api/theme/apply-placement", json=body)
+
+        assert response.status_code == 400, resp_diag(response)
+        data = response.get_json()
+        assert data["conflicts"] == [
+            "Boundary black square at (1, 6) requires a symmetric black square at (15, 10), but that cell contains 'A'"
+        ]
+        assert data["applied"] is False
+
+    @pytest.mark.parametrize("option", [{}, {"mirror_ends": False}], ids=["missing", "false"])
+    @pytest.mark.parametrize("mirror_letter", ["", "A"], ids=["empty mirror", "letter on the mirror"])
+    def test_apply_placement_without_mirror_ends_asks_for_no_mirror(self, app_client, option, mirror_letter):
+        body = {**self._house_before_a_black_square(mirror_letter), **option}
+        response = app_client.post("/api/theme/apply-placement", json=body)
+
+        assert response.status_code == 200, resp_diag(response)
+        assert response.get_json()["added_black_squares"] == []
+
+    @pytest.mark.parametrize("value", ["true", 1, 0, None])
+    def test_apply_placement_refuses_a_mirror_ends_that_is_not_true_or_false(self, app_client, value):
+        body = {**self._house_before_a_black_square(), "mirror_ends": value}
+        response = app_client.post("/api/theme/apply-placement", json=body)
+
+        assert response.status_code == 400, resp_diag(response)
+        assert response.get_json() == {"error": "Invalid placement data"}
+
     def test_short_entries_after_the_issue_repro(self, app_client):
         """
         #111 (option A): the issue's repro. EASTERN across at (6, 4) on an empty 15x15 adds
