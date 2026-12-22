@@ -127,7 +127,7 @@ Settled before the tests (Claude's defaults, 2026-12-22):
 1. `try_places` takes `places`, one or more of `{"word", "row", "col", "direction"}` counted from 1, each word once. It writes all of them on one copy, each with the black squares `theme place` adds by default. If one is refused, the whole call is, with the CLI's reasons.
 2. Every figure is taken with all the call's words written. A card gives the black squares its word adds and, for each crossing entry, the words left at the minimum score, then at any score (Decision 2).
 3. A place is not judged while an open entry it crosses runs from edge to edge, the words written. Its card then says `Not judged yet: 9 of the entries it crosses still run from edge to edge.` and gives no figure. With one such card there is no verdict above.
-4. Otherwise the verdict is said once above the cards, in the words of the Theme panel's list (`placeText` in `src/components/ThemeFitList.jsx`): no dead end found, a dead end, or a dead end that holds at any score.
+4. Otherwise the verdict is said once above the cards, in the words of the Theme panel's list (`placeText` in `src/components/ThemeFitList.jsx`): no dead end found, a dead end, or a dead end at the minimum that holds with words of any score.
    When the grid is a dead end at the minimum both without the words and with them: `The grid is a dead end with or without this: the words run out at 17 Across.`
 5. `theme_places` gives the model the list of `theme fit`: the best five places of each theme word not on the grid, how many there are, and how many are dead ends. A place that sentence 3 would not judge comes without figure and without dead end.
 6. Cards come from the answer's last `try_places` that was not refused. Pointing at a card draws its word and its black squares. The button writes exactly what was tried, marks the words, and is one Undo step: `Place` for one word, `Place all` for several.
@@ -135,7 +135,42 @@ Settled before the tests (Claude's defaults, 2026-12-22):
 8. A proposed theme entry also says `fits 4 places in the grid`, or `fits no place in the grid`, once the pattern is in (section A). Dead ends are not counted.
 9. The model names no place that `try_places` has not tried in that answer, and proposes one place for a word.
 
-**Touches:** `theme_place.py` and `cli.py` (figures for a place), the adapter, `tools.py`, `prompt.py`, the note `placing-theme`, `AssistantView.jsx`, `App.jsx`.
+Settled before the tests of the CLI and tools half (Claude's defaults, 2026-12-23). The page half is settled before its own tests.
+
+10. **The command** is `theme try GRID --places JSON`, with `-w`, `--min-score`, `--any-score-up-to`, `--index-dir` and `--json-output` as `theme fit` has them. `--places` is a JSON list of
+    `[row, col, direction, word]`, counted from 0, the word read as `search-area --keep` reads it. `theme place` does not change. No file is changed.
+11. **Writing.** The places are written in the order given, each on the grid that holds the ones before it, by the rules of `theme place` without `--mirror-ends`. The word need not be in the theme set.
+12. **Refusals**, as `{"success": false, "code", "error"}` with exit 1:
+    - `INVALID_PLACES`: no such list, an empty one, a word under three letters, or a word given twice.
+    - `PLACEMENT_CONFLICT`: with `refused`, one `{"word", "row", "col", "direction", "conflicts"}` for each refused place, the reasons being those of `theme place`. The places after a refused one are tried without it.
+      A word that a finished entry at another place reads is refused with `HAIL is in the grid already, at row 5, column 1, across`. `error` holds every reason, places counted from 1:
+      `HAIL cannot go down from row 3, column 6: <reason>; <reason>.`, one such sentence for each refused place, a space between two.
+    - `INVALID_GRID`, `INVALID_WORDLIST`, `NO_WORDLIST` as `theme fit`.
+13. **The answer**: `{"success": true, "places", "dead_end", "dead_end_any", "dead_entry", "before"}`.
+    - A place has `word`, `number`, `row`, `col`, `direction`, `length`, `black_squares` (the `[row, col]` its word added; a square two words need is the first one's), `edge_to_edge` and `crossings`.
+    - `edge_to_edge` is how many entries that cross the word are still open and run from edge to edge, all the words and their black squares written.
+    - `crossings` has the entries of the tried grid that cross the word and held an empty square before the call, but no word of the call itself. Each has `number`, `row`, `col`, `direction`, `length`,
+      `count`, `count_any` and `finished`, with the meanings of `theme fit`.
+    - `dead_end` and `dead_end_any` are the proof on the tried grid, at the minimum and at any score; at a minimum of 0 the second repeats the first. `dead_entry` is the entry the words run out at, at the minimum, else `null`.
+      A proof that refutes gives no figures: `count` or `count_any` is then `null`, and `crossings` is empty when neither gave any.
+    - When any place has `edge_to_edge` above 0, nothing is judged: `dead_end`, `dead_end_any` and `dead_entry` are `null` and every `crossings` is empty.
+    - `before` is `{"dead_end", "dead_entry"}` at the minimum on the grid as it stands.
+    - `number` is the entry's number in the tried grid, in `before` that of the grid as it stands. An entry (`dead_entry`) has `number`, `row`, `col`, `direction`, `length` and `pattern`.
+14. **`theme fit`** gives each place `edge_to_edge` too, the word written. Nothing else in it changes: order, counts and dead ends stay as they are, and so does the Theme panel's list.
+15. **`grid-report --state`** gives `pattern_in`, true or false, by the rule of section A, point 3, which `next` uses.
+16. **`try_places`**: `places` holds `{"word", "row", "col", "direction"}`. An empty list tries nothing, answers `{"places": []}` and takes the cards away, so that an answer that tried a place can end proposing none.
+    Otherwise the result is the command's, rows and columns from 1, with `counted` as `grid_report` has it. A row or a column outside the grid is an input error, as for squares.
+    The line under the message is `Tried HAIL at 23 Down`, for several `Tried 3 words: HAIL at 23 Down, FOG at 4 Across, SNOW at 31 Across`, for an empty list `Tried no place`. A refusal shows its `error`.
+17. **`theme_places`** takes nothing and answers `{"words", "timed_out", "refuted", "dead_entry", "counted"}`. A word has `text`, `length`, `places` (five at most), `total`, `dead_ends` and `not_judged`, the last two among all its places.
+    - A place has `row`, `col`, `direction`. When `edge_to_edge` is 0 it also has `dead_end`, `dead_end_any`, `room` and `finishes`: the crossing entries it finishes with a `count` of 0, each with `row`, `col`, `direction` and `in_lists`, true when `count_any` is 1.
+      Otherwise it has `not_judged`, that number, and counts in `not_judged` only.
+    - The order is that of `theme fit`, with the places not judged moved to just before the dead ends.
+    - The line is `Looked for places: 2 theme words not on the grid`, `Looked for places: every theme word is on the grid`, or for a set that counts none `Looked for places: no theme word`.
+18. **A proposed entry** gets `places_in_grid` in the result of `theme_report`: its places by `theme fit` at the minimum, dead ends left out. It is asked for only when the message's state has `pattern_in` true and no dead end,
+    since on a dead grid nearly every place is a dead end for that one reason. An entry has no such key when the report does not count it (set aside, repeated, too short, too long), when it stands in the grid, or when one of its places was not tried in time.
+    When this look fails the report is given without it.
+
+**Touches:** a new `theme_try.py`, `theme_fit.py`, `grid_report.py`, `cli.py`, the adapter, `tools.py`, `loop.py` (the state for point 18), `prompt.py`, the note `placing-theme`, `AssistantView.jsx`, `App.jsx`.
 
 ## D. Before the tick
 
@@ -149,6 +184,7 @@ If the grid does not fill, the item stays open and the roadmap says why.
 | 1 | When he picks another tool, does the assistant stay? | It gives way, as every tool does, and one click brings it back as it was. So Decision 4's "stays open at the black squares and during the fill" holds while he types or sets black squares, not beside the Search list | A second column beside the other tools ([note](../../out-of-scope/assistant-in-a-second-column.md)) |
 | 2 | Where is the next-step line? | At the top of the assistant's panel | Under the grid ([note](../../out-of-scope/next-step-line-under-the-grid.md)) |
 | 3 | What shows during the wait? | The model's own summary, as it arrives | One short title at a time ([note](../../out-of-scope/thinking-shown-as-titles.md)) |
+| 4 | Several places tried together: one button or one each? ("go A, A", 2026-12-23 00:09, this piece's session) | One, `Place all`: a click writes exactly what was tried, and the figures hold for the words together | A button on each card ([note](../../out-of-scope/assistant-a-button-on-each-place.md)) |
 
 ## Defaults (Claude's)
 
@@ -162,7 +198,7 @@ If the grid does not fill, the item stays open and the roadmap says why.
 One agent, on commit `4b5aa29d`, 2026-12-22. Its claims were checked against the commands before the text changed. Besides names, texts and definitions:
 
 - **The step for a finished word in no list is gone from the middle of the table.** One such word kept on purpose would have hidden every later step. The last line counts them instead, so there are nine steps, not ten.
-- **Several places tried together have one button, `Place all`,** not one each: the figures hold for all of them together, and a button does exactly what was tried (Decision 1).
+- **Several places tried together have one button, `Place all`,** not one each: the figures hold for all of them together, and a button does exactly what was tried (Decision 1). Ruled since, as 4 above.
 - **A set with short words only** is placed before the black squares, and **a full count of black squares** ends the pattern step.
 
 ## Changed by the review of the branch
