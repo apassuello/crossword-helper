@@ -1,6 +1,6 @@
 # Contributing
 
-**Version 1.3.0** · 2026-12-22
+**Version 1.3.1** · 2026-12-22
 
 ---
 
@@ -331,11 +331,18 @@ mutation proof at the target assertion, per the block above.
   path can produce.
 - *The test double lacks the property under test.* An npm shim printed output under `--silent`; real
   npm prints nothing, so the test checked a behaviour that does not exist.
+  The reverse happens too: a stand-in server named a red square that no question had asked for, and the test
+  passed because the page hid it. A double answers only what the real command would (2026-12-22,
+  `useFillCheck.test.jsx`).
 - *The gate exits 0 before scanning.* `check-guards.sh` in staged mode with nothing staged (see §2).
   A silent gate pass needs a planted-violation control.
 - *The absence passes with nothing built.* A test that something is no longer shown is green on a
   component that never showed it. Assert that it was showing first (2026-12-20,
   `ThemeWordsPanel.preview.test.jsx`).
+- *The reference shares the code's exemption.* A random test against a plain enumeration stayed green
+  while a word both kept and left out came back in a fill: the enumeration let kept words past the
+  left-out list exactly as the search did. For each exemption the code makes, ask whether the reference
+  makes it too, and pin that case by hand (2026-12-22, `test_area_search.py`).
 
 Two timing traps. Testing Library's `findBy*` already is `waitFor`, with a one-second
 `asyncUtilTimeout`: swapping one for the other changes nothing. Raise the bound on that path's waits,
@@ -516,6 +523,8 @@ thing under test.
 
 ## 6. Changelog
 
+- 1.3.1 (2026-12-22) — §3: one more shape of a test that cannot fail, the reference that shares the code's exemption, and
+  the test double that answers more than the real command would.
 - 1.3.0 (2026-12-22) — §3 gains the owner's rule on who writes the tests, the code, the review and the documents.
 - 1.2.0 (2026-08-17) — §2 records that CI now runs the guard over the whole tree, and what
   full-tree mode refuses to treat as a pass.

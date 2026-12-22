@@ -45,6 +45,8 @@ from .slot_model import SlotModel, pattern
 # the typing.Union form rather than `int | Callable[...]`: this is a module-level
 # alias, a runtime expression that `from __future__ import annotations` does not
 # defer, and the `|` form raises TypeError on Python 3.9.
+# Compare it with `== 0` (every word counts), never with `>` or `<`: with a short-entry
+# cut-off `score_floor` gives a function, and a function has no order.
 MinScore = Union[int, Callable[[int], int]]
 
 

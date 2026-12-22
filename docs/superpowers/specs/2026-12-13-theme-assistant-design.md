@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.20** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
+**Version 0.1.21** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -608,6 +608,12 @@ The system prompt says to repeat what `outcome` proves and no more, and to name 
 not returned in the same answer. It still sends the constructor to the app's own list for the words of one entry
 (Decision 54).
 
+What a tool tells the model follows three rules, each from a fault seen in real answers or in review (2026-12-22). A
+fact the model must not overstate is in the result itself: with one fill found, two wordings that left the question
+open both came back as "only one fill", and that ended when the search looked for the others and the sentence said
+whether there are any. A count names its noun: "18 were left out" came back as 18 words, where fills were meant. Two
+texts about one check take their words from one function (`counted_words`), so that they cannot disagree.
+
 The tool definitions are strict: no other field is accepted. Before a `theme_find` result goes to the model
 or the view, the backend replaces each list path with the list's name and adds `searched`, the names of
 the lists searched. The CLI's `total` and `truncated` are what rule 6 of section 4.1 asks for.
@@ -877,6 +883,8 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-22, Claude: 0.1.21. Section 4.6: three rules for what a tool tells the model, each from a fault seen in real
+  answers or in review. No decision changes.
 - 2026-12-22, Claude: 0.1.20, Decision 56. The tool `search_area`, the turn's `area`, the note `fill-area` and the command
   Fill this area (sections 4.1, 4.3 and 4.6), the area above the buttons and the fills as cards (section 5). Decision 54's
   "names no word to enter" holds for one entry, and no longer for an area. Claude's and not the owner's: at most three
