@@ -17,6 +17,7 @@ from backend.assistant import loop
 from backend.assistant.state import GridState
 from backend.assistant.tools import NOTES
 from backend.tests.assistant_stand_in import HOLD, StandIn, reply
+from backend.tests.unit.test_assistant_tools import FOUND, GRID_ANSWER, REPORT, SEARCHED
 
 # An older SDK words its errors and replies otherwise; the version is that of requirements-assistant.txt.
 pytest.importorskip("anthropic", minversion="2.22.0")
@@ -736,3 +737,86 @@ def test_the_usage_comes_after_the_requests_text_and_before_its_tools_run(client
     stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
     kinds = [event["type"] for event in _events(client.post(URL, json=BODY))]
     assert kinds == ["state", "text", "usage", "tool", "text", "usage", "done"]
+
+
+def _search_call(bottom_right):
+    rectangle = {"top_left": {"row": 1, "col": 1}, "bottom_right": bottom_right}
+    return "search_area", {**rectangle, "keep": [], "without": []}
+
+
+SEARCH_CALL = _search_call({"row": 2, "col": 2})
+
+
+class CannedCli:
+    """The CLI behind the tools. Its search says that it has begun, and ends when ``search_may_end`` is set."""
+
+    def __init__(self):
+        self.searching = threading.Event()
+        self.search_may_end = threading.Event()
+        self.search_may_end.set()
+
+    def search_area(self, *args, **options):
+        self.searching.set()
+        self.search_may_end.wait(10)
+        return SEARCHED
+
+    def theme_report(self, document):
+        return REPORT
+
+    def theme_find(self, *args, **options):
+        return {**FOUND, "results": []}  # its rows name lists this app does not have
+
+    def grid_report(self, *args, **options):
+        return {"success": True, "entries": [], **GRID_ANSWER, "removed": [], "added": [], "refused": [], "lengths": []}
+
+
+@pytest.fixture
+def canned_cli(monkeypatch):
+    canned = CannedCli()
+    monkeypatch.setattr("backend.assistant.tools.get_adapter", lambda: canned)
+    return canned
+
+
+def test_a_search_is_announced_while_it_runs(client, model, canned_cli, monkeypatch):
+    monkeypatch.setattr(loop, "KEEP_ALIVE_SECONDS", 0.05)
+    canned_cli.search_may_end.clear()
+    replies = [reply(tools=[SEARCH_CALL]), reply("No fill.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    chunks = client.post(URL, json=BODY).iter_encoded()
+
+    seen, quiet = [], 0
+    try:
+        # Ten keep-alives with the search under way and nothing else: nothing more is coming until it ends.
+        while quiet < 10 and "searching" not in [event["type"] for event in seen]:
+            chunk = next(chunks)
+            if chunk.startswith(b"data: "):
+                seen.append(json.loads(chunk[len(b"data: ") :]))
+            elif canned_cli.searching.is_set():
+                quiet += 1
+        assert [event["type"] for event in seen] == ["state", "usage", "searching"]
+        assert seen[-1] == {"type": "searching"}
+    finally:
+        canned_cli.search_may_end.set()
+
+    after = [json.loads(chunk[len(b"data: ") :]) for chunk in chunks if chunk.startswith(b"data: ")]
+    assert (after[0]["type"], after[0]["name"]) == ("tool", "search_area")
+
+
+@pytest.mark.parametrize(
+    "other, shown",
+    [
+        pytest.param(NOTE_CALL, ["read_note"], id="a note"),
+        pytest.param(REPORT_CALL, ["theme_report"], id="a report on the set"),
+        pytest.param(("theme_find", {"word": "moon", "at": "any", "lengths": []}), ["theme_find"], id="a theme search"),
+        pytest.param(("grid_report", {"squares": [], "open": []}), ["grid_report"], id="a look at the grid"),
+        pytest.param(_search_call({"row": 16, "col": 2}), [], id="a rectangle outside the grid"),
+    ],
+)
+def test_only_a_search_that_is_run_is_announced(client, model, canned_cli, other, shown):
+    """``other`` is called first and then a search that runs, so there is one announcement, that one's."""
+    replies = [reply(tools=[other, SEARCH_CALL]), reply("No fill.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    events = _events(client.post(URL, json=BODY))
+
+    named = [event.get("name", event["type"]) for event in events if event["type"] in ("tool", "searching")]
+    assert named == [*shown, "searching", "search_area"]

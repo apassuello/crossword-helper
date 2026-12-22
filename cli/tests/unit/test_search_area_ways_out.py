@@ -21,8 +21,11 @@ import pytest
 from click.testing import CliRunner
 
 from cli.src.cli import cli
+from cli.src.core.area_search import ways_out
 from cli.src.core.fill_check import grid_of, squares_to_try
 from cli.src.core.numbering import GridNumbering
+from cli.src.domain.letter_bitset import LetterBitsetIndex
+from cli.src.fill.word_list import WordList
 
 PARTS = ("take_back", "black_squares", "minimum", "take_back_theme")
 
@@ -151,6 +154,7 @@ FOUR = ["....", ".##.", ".##.", "...."]
 ONE_WAY = scored(90, "AXXB", "BXXC", "CXXA")
 TWO_WAYS_40 = ONE_WAY + scored(42, "AXXD", "DXXC")
 TWO_WAYS_3 = ONE_WAY + scored(3, "AXXD", "DXXC")
+TWO_WAYS_1 = ONE_WAY + scored(1, "AXXD", "DXXC")
 
 # --- TALL -------------------------------------------------------------------------------------------------------------
 # A ring three wide and five high. The five-letter word of 42 opens the second way; the rows of three score 10, so
@@ -158,7 +162,8 @@ TWO_WAYS_3 = ONE_WAY + scored(3, "AXXD", "DXXC")
 TALL = ["...##", ".#.##", ".#.##", ".#.##", "...##"]
 TALL_LIST = scored(90, "PXXXQ", "QXXXP", "RXXXR", "SXXXS") + scored(42, "RXXXS") + scored(10, "PXR", "QXS")
 
-# The same ring with rows of three of 90, and PXS, of score 1, as the second way: only a cut-off lets it in.
+# The same ring with rows of three of 90, and PXS, of score 1, as the second way: of the figures above 0 none lets it
+# in, so a cut-off does, or a minimum of 0.
 CUT_OPENS = scored(90, "PXXXQ", "QXXXP", "RXXXR", "SXXXS", "PXR", "QXS") + scored(1, "PXS")
 
 # --- BELL -------------------------------------------------------------------------------------------------------------
@@ -423,14 +428,17 @@ class TestALowerMinimum:
         [
             # 45 fails, 40 fills and ends the lowering; a cut-off of 3 lets no word of four letters in, one of 4 does.
             pytest.param(TWO_WAYS_40, (50, 0), [(40, 0), (50, 4)], 4, id="a lower minimum and a cut-off"),
-            # 5 fails and 0 is not tried, though it would fill.
-            pytest.param(TWO_WAYS_3, (10, 0), [(10, 4)], 3, id="never down to 0"),
-            pytest.param(TWO_WAYS_3, (5, 0), [(5, 4)], 2, id="nothing under 5"),
-            # 45 down to 5, then the cut-off of 4 alone.
-            pytest.param(TWO_WAYS_3, (50, 3), [(50, 4)], 10, id="only a cut-off above the one asked for"),
-            pytest.param(ONE_WAY, (50, 4), [], 9, id="no cut-off above 4"),
-            # 85 down to 5 and two cut-offs: none stops on a count.
-            pytest.param(ONE_WAY, (90, 0), [], 19, id="every step is tried"),
+            # 5 fails, 0 counts the words of score 3.
+            pytest.param(TWO_WAYS_3, (10, 0), [(0, 0), (10, 4)], 4, id="down to 0"),
+            # 2 fails, and the next figure is 0 although 2 is not 5 above it.
+            pytest.param(TWO_WAYS_1, (7, 0), [(0, 0), (7, 4)], 4, id="0 after a figure under 5"),
+            pytest.param(TWO_WAYS_3, (5, 0), [(0, 0), (5, 4)], 3, id="only 0 at 5"),
+            pytest.param(TWO_WAYS_3, (4, 0), [(0, 0), (4, 4)], 3, id="only 0 under 5"),
+            # 45 down to 5, 0 with the cut-off of 3 asked for, then the cut-off of 4 alone.
+            pytest.param(TWO_WAYS_3, (50, 3), [(0, 3), (50, 4)], 11, id="only a cut-off above the one asked for"),
+            pytest.param(ONE_WAY, (50, 4), [], 10, id="no cut-off above 4"),
+            # 85 down to 5, 0 and two cut-offs: none stops on a count.
+            pytest.param(ONE_WAY, (90, 0), [], 20, id="every step is tried"),
             pytest.param(ONE_WAY, (0, 0), [], 0, id="no minimum"),
         ],
     )
@@ -466,8 +474,11 @@ class TestALowerMinimum:
         no_fill_and_no_dead_end(look, *extra)
         fill = fill_of(look, *extra, "--any-score-up-to", "3")
         assert fill_of(look, *extra, "--any-score-up-to", "4")  # 4 would fill too
-        # 45 down to 5, and the cut-off of 3.
-        assert look(*extra, "--ways-out")["ways_out"]["minimum"] == part([{"any_score_up_to": 3, "fill": fill}], tried=10)
+        at_0 = fill_of(look, "--min-score", "0")
+        # 45 down to 5, 0, and the cut-off of 3.
+        assert look(*extra, "--ways-out")["ways_out"]["minimum"] == part(
+            [{"min_score": 0, "fill": at_0}, {"any_score_up_to": 3, "fill": fill}], tried=11
+        )
 
 
 # Three by three: what the other ways of ending look like.
@@ -528,7 +539,7 @@ class TestTheClocks:
             pytest.param(RING, RING_LIST, [], {"black_squares": part(tried=4, timed_out=True)}, id="black squares"),
             pytest.param(CROSS, RING_WORDS + FREES_X, [], {"take_back": part(tried=3, timed_out=True)}, id="words"),
             pytest.param(
-                FOUR, ONE_WAY, ["--min-score", "50"], {"minimum": part(tried=11, timed_out=True)}, id="a lower minimum"
+                FOUR, ONE_WAY, ["--min-score", "50"], {"minimum": part(tried=12, timed_out=True)}, id="a lower minimum"
             ),
         ],
     )
@@ -549,6 +560,70 @@ class TestTheClocks:
             refused = CliRunner().invoke(cli, ["search-area", *look.args, "--ways-out", option, value])
             assert refused.exit_code == 2 and "Invalid value" in refused.output, refused.output
         assert look("--ways-out", option, "0")["ways_out"] is not None
+
+
+class TestAPartsTimeCoversItsTrials:
+    """
+    Through the function, whose clock a test can move. Each of the three finished words of CROSS frees the area when
+    taken back, so a trial left to its end always finds a fill. Where the clock is read is the code's affair: the
+    time jumps past the part's once at each read it makes, one run per read.
+    """
+
+    WAY_SECONDS = 10
+
+    def cut_at_every_read(self):
+        """``take_back`` with no time passing, and then for a jump of the clock at each of that run's reads."""
+        words = [line.split(";") for line in RING_WORDS + FREES_X + FREES_Y + FREES_Z]
+        index = LetterBitsetIndex.from_word_list(WordList([(word, int(score)) for word, score in words]))
+        cells = [(row, col) for row, col in cells_of(CROSS)]
+
+        def take_back(past_at, nearly_used_at=float("inf")):
+            """
+            The part, and the reads made, with a clock that says 0, then from read ``nearly_used_at`` a second less
+            than the part's time, then from read ``past_at`` a second more.
+            """
+            reads = itertools.count()
+
+            def clock():
+                read = next(reads)
+                if read >= past_at:
+                    return self.WAY_SECONDS + 1.0
+                return self.WAY_SECONDS - 1.0 if read >= nearly_used_at else 0.0
+
+            answer = ways_out(
+                grid_of({"size": len(CROSS), "grid": [list(row) for row in CROSS]}),
+                index,
+                cells,
+                way_seconds=self.WAY_SECONDS,
+                trial_seconds=10**9,
+                clock=clock,
+            )
+            return answer["take_back"], next(reads)
+
+        uncut, reads = take_back(float("inf"))
+        assert ([way["entry"]["pattern"] for way in uncut["found"]], uncut["tried"]) == (["QUW", "QIV", "ABE"], 3)
+        assert uncut["timed_out"] is False
+        return uncut, [take_back(at)[0] for at in range(reads)], take_back
+
+    def test_the_trials_left_are_not_made_and_what_was_found_stays(self):
+        uncut, cut, _ = self.cut_at_every_read()
+        for part_ in cut:
+            assert part_["found"] == uncut["found"][: len(part_["found"])]
+            assert part_ == uncut or part_["timed_out"] is True
+        assert any(part_["found"] and part_["tried"] < 3 for part_ in cut)
+
+    def test_the_trial_under_way_is_cut_although_its_own_seconds_are_far_from_used(self):
+        _, cut, take_back = self.cut_at_every_read()
+        assert part(tried=1, timed_out=True) in cut
+
+        # A second trial that starts with all but a second of the part's time used is cut by the same jump: the part's
+        # whole time, counted from the trial's own start, would not run out.
+        first_found = next(at for at, part_ in enumerate(cut) if part_["found"] and part_["timed_out"])
+        inside_second = next(
+            at for at, part_ in enumerate(cut) if (len(part_["found"]), part_["tried"], part_["timed_out"]) == (1, 2, True)
+        )
+        earlier = range(min(first_found + 1, inside_second))
+        assert any(take_back(inside_second, at)[0] == cut[inside_second] for at in earlier)
 
 
 # --- At random --------------------------------------------------------------------------------------------------------
