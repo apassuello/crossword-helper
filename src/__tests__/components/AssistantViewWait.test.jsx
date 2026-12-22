@@ -1,7 +1,7 @@
 // The thinking shown during the wait (plan of 2026-12-22, five pieces, section B, points 2 to 4 and 10 to 12).
 import { describe, it, expect, afterEach } from 'vitest';
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '../fixtures/apiMocks';
@@ -207,5 +207,75 @@ describe('how the conversation scrolls during the wait', () => {
   ])('goes to the end for %s wherever the reader is, as before', async (_what, next) => {
     const box = await scrolledTo([text('Rivers.')], 100, next);
     expect(box.scrollTop).toBeGreaterThanOrEqual(1200);
+  });
+
+  /** The box as a browser keeps it: 300 high, never scrolled past its end. The reader starts at `from`. */
+  const sized = (height, from) => {
+    const box = document.querySelector('.assistant-conversation');
+    let top = from;
+    const set = (value) => (top = Math.min(value, height(box) - 300));
+    Object.defineProperties(box, {
+      scrollHeight: { configurable: true, get: () => height(box) },
+      clientHeight: { configurable: true, get: () => 300 },
+      scrollTop: { configurable: true, get: () => top, set },
+    });
+    box.scrollTo = (x, y) => set(typeof x === 'object' ? x.top : y);
+    Element.prototype.scrollIntoView = function () {
+      if (box.contains(this)) set(Infinity);
+    };
+    return box;
+  };
+
+  describe.each([
+    ['a look-up', [NOTE, text('One.')], NOTE.summary],
+    ['`What it considered`', [think('Old thought.'), text('One.')], LINE],
+  ])('once the reader opens %s of an earlier answer, with no scroll event', (_which, parts, label) => {
+    const opened = async (longer) => {
+      const earlier = turnOf(parts);
+      const now = (words) => viewOf([earlier, turnOf([think(words)])], true);
+      const { rerender } = await show(now('Rivers.'));
+      const line = screen.getByText(label).closest('details');
+      const box = sized(
+        (in_) => 1000 + (line.open ? longer : 0) + (in_.textContent.includes(MORE) ? 500 : 0),
+        700
+      );
+      rerender(now('Rivers. Still.'));
+      expect(box.scrollTop).toBe(700);
+
+      // A browser tells of this with `toggle` alone, on the line itself, not bubbling; jsdom does the same, later.
+      const toggled = new Promise((resolve) => line.addEventListener('toggle', resolve, { once: true }));
+      await userEvent.setup().click(screen.getByText(label));
+      await act(async () => void (await toggled));
+      expect(line.open).toBe(true);
+
+      rerender(now(`Rivers. Still. ${MORE}`));
+      expect(screen.getByText(`Rivers. Still. ${MORE}`)).toBeVisible();
+      return box;
+    };
+
+    it('leaves them there for the next piece when that put the end out of sight', async () => {
+      const box = await opened(400);
+      expect(box.scrollTop).toBe(700);
+    });
+
+    it('still goes to the end when the line is so short that the end stays in sight', async () => {
+      const box = await opened(30);
+      expect(box.scrollTop).toBe(1230);
+    });
+  });
+
+  it.each([
+    ['goes to the end, the end being in sight', 700, 1200],
+    ['goes to the end, the end being 40 pixels out of sight', 660, 1200],
+    ['stays, the reader being 41 pixels above the end', 659, 659],
+    ['stays, the reader having scrolled far up', 100, 100],
+  ])('when the answer ends and no part is new: %s', async (_what, from, after) => {
+    const turns = [turnOf([think('Rivers.'), text('Moon.')])];
+    const { rerender } = await show(viewOf(turns, true));
+    const box = sized((in_) => (in_.textContent.includes(LINE) ? 1500 : 1000), from);
+    fireEvent.scroll(box);
+    rerender(viewOf(turns, false));
+    expect(screen.getByText(LINE)).toBeVisible();
+    expect(box.scrollTop).toBe(after);
   });
 });
