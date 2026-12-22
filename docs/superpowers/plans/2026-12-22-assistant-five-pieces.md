@@ -1,7 +1,7 @@
 # The assistant's five pieces: plan
 
 **Approved 2026-12-22, 21:03**, `worker-session-1`'s tab: "1a 2a 3a", to the three questions of the section "Ruled"; the defaults at the end
-were in the same message, to be taken unless he objected.
+were in the same message, to be taken unless he objected. Reviewed once after that; what the review changed is listed at the end.
 
 Closes the milestone 2 item "Know-how for the first steps" of the [roadmap](../../roadmap.md). Comes from the
 [assistant-while-building design](../specs/2026-12-21-assistant-while-building-design.md), section 5, slices 2 to 6. Decisions 1 to 5 named below
@@ -11,8 +11,8 @@ are that design's.
 
 | | Pieces | Can start |
 |---|---|---|
-| **A** | The next-step line; the assistant's own place in the rail | The CLI half now (`cli/src/core/grid_report.py`, in no other lane's branch). The page half after `feat/walkback` merges |
-| **B** | The thinking shown during the wait; black squares rounded off | After `feat/walkback` (same lines of `AssistantView.jsx`, `useAssistant.js`, `loop.py`) |
+| **A** | The next-step line; the assistant's own place in the rail | The CLI half now (`cli/src/core/grid_report.py`, in no other lane's branch). The page half after `feat/walkback` and `feat/partner-slot` merge (`App.jsx`, `ThemeWordsPanel.jsx`) |
+| **B** | The thinking shown during the wait; black squares rounded off | After `feat/walkback` (same lines of `AssistantView.jsx` and `useAssistant.js`) |
 | **C** | Trying a place; the list of theme words not on the grid | After `feat/walkback` and `feat/partner-slot` (`theme place`, `gridEdits.js`) |
 | **D** | Two tries with the real model, then the roadmap tick | After C |
 
@@ -41,24 +41,30 @@ For A to C: a subagent writes the tests from this page alone, seen to fail; the 
 **He sees:** `Assistant` in the rail, below `Theme`. At the top of its panel: `Next: black squares. 12 in, 38 is the usual maximum.` and a button `Ask`.
 
 1. The Theme panel shows the set only. `Assistant` opens the assistant. Its conversation, typed text and running answer survive closing it.
-2. `grid-report --state` gives `next`: a step and its facts, by the first row that applies. "Pattern in" means that no open entry runs from edge to edge.
+2. `grid-report --state` gives `next`: `{"step", "text"}`, `text` being the whole line, by the first row that applies.
 
-| | When | The line |
-|---|---|---|
-| 1 | No theme entry, and an empty grid | `Next: a theme. Add its entries under Theme.` |
-| 2 | Pattern not in; an entry has no partner of its length and is not `Centre` | `Next: a partner for SECONDWIND, 10 letters.` |
-| 3 | Pattern not in; a theme word of 8 letters or more is off the grid | `Next: place the theme. 1 of 3 on the grid.` |
-| 4 | Pattern not in | `Next: black squares. 12 in, 38 is the usual maximum.` |
-| 5 | Entries under three letters, or a grid in pieces | `Next: mend the pattern. 2 entries under three letters.` |
-| 6 | A dead end | `Next: a way out of the dead end at 17 Across.` |
-| 7 | A finished entry in no ticked list that is not a theme word | `Next: check 26 Down. It is in none of your lists.` |
-| 8 | A theme word is off the grid | `Next: 2 theme words still to place: HAIL, FOG.` |
-| 9 | An open entry | `Next: fill. The tightest entry is 35 Down, 44 words left.` |
-| 10 | None of these | `Next: review the full grid.` |
+| | `step` | When | `text` | Note |
+|---|---|---|---|---|
+| 1 | `theme` | No theme word, and no letter and no black square in the grid | `Next: a theme. Add its entries under Theme, or start on the black squares.` | none |
+| 2 | `partner` | Pattern not in; a long theme word is an `orphan` | `Next: a partner for SECONDWIND, 10 letters.` | `repair` |
+| 3 | `place` | Pattern not in; a long theme word is off the grid | `Next: place the theme. 1 of 3 on the grid.` | `placing-theme` |
+| 4 | `squares` | Pattern not in | `Next: black squares. 12 in, 38 is the usual maximum.` For a size with no maximum: `Next: black squares. 12 in.` | `black-squares` |
+| 5 | `mend` | Entries under three letters, else a grid not in one piece | `Next: mend the pattern. 2 entries under three letters.` or `Next: mend the pattern. The grid is not in one piece.` | `black-squares` |
+| 6 | `dead_end` | A dead end | `Next: a way out of the dead end at 17 Across.` | `fill-dead-end` |
+| 7 | `words` | A theme word is off the grid | `Next: 2 theme words still to place: HAIL, FOG.` | `placing-theme` |
+| 8 | `fill` | An open entry | `Next: fill. The tightest entry is 35 Down, 44 words left.` | `fill-order` |
+| 9 | `review` | None of these | `Next: review the full grid.` and, when there are any, ` 1 word is in none of your lists.` | `full-grid` |
 
-3. An entry set aside counts in no row. Rows 6 and 9 count words as the box under the grid does (minimum score, short entries).
-4. The line follows an edit within about a second and sends nothing to Anthropic. When the state cannot be read there is no line and no error.
-5. `Ask` sends one message about that step, with the note that fits it. It is off while an answer or a fill runs. Without a key the line shows and `Ask` does not.
+3. The words of the table:
+   - **Theme word:** an entry `theme report` calls `orphan`, `paired` or `centre`, as `theme fit` counts them. One set aside, repeated, too short or too long is none.
+   - **Long:** 8 letters or more. When the set has no such word, every theme word is long. Row 3 counts the long ones only.
+   - **Pattern in:** no open entry runs from edge to edge, or the black squares are at the usual maximum of the size.
+   - **On the grid:** a finished entry reads the word, marked or not.
+4. Rows 2 and 7 name words in the set's order, by their letters on the grid; row 7 names three at most, then `and 2 more`. One of anything is said in the singular: `1 entry under three letters`, `1 theme word still to place: HAIL.`, `1 word left`.
+5. Rows 6 and 8 count words as the box under the grid does (minimum score, short entries). Row 9 counts the finished entries in no ticked list whose letters are no entry of the set, set aside or not.
+6. The line follows an edit within about a second and sends nothing to Anthropic. When the state cannot be read there is no line and no error.
+7. `Ask` sends the message `The app names this next step: "Next: ...". What should I do? Follow the note <note>.` with that note, as a command does, and whatever the set or the grid holds. Row 1 has no `Ask`: the idea of a theme is his.
+   `Ask` is off while an answer or a fill runs. Without a key the line shows and `Ask` does not.
 
 **Touches:** `grid_report.py`, a new route with its `openapi.yaml` entry, `backend/assistant/commands.py`, `ToolRail.jsx`, `ThemeWordsPanel.jsx`, `App.jsx`, a new component.
 
@@ -66,29 +72,31 @@ For A to C: a subagent writes the tests from this page alone, seen to fail; the 
 
 **He sees:** grey text under the last look-up while it thinks. Pointing at the proposed squares draws them on the grid.
 
-1. The summary of each stretch of thinking appears as it arrives, under the words `Thinking, not checked:`. The next stretch replaces it.
-2. When the answer's text begins, the thinking folds into one line that opens. After Stop or a failure it stays folded, and the turn is not remembered, as today.
-3. With no summary, today's waiting line shows. `Searching, up to a minute…` still shows while a search runs.
-4. The thinking goes back to the model exactly as received, and never counts as the answer's text.
-5. Pointing at the proposed squares, or reaching their button by Tab, draws them: squares to black in dark grey, squares to open as empty. Leaving clears it, and so does any edit. Nothing is written.
-6. Beside the check's verdict, only when true: `With these changes: 2 entries under three letters.` and `With these changes: the grid is in two pieces.`
+1. The turn sends `{"type": "thinking", "text"}` for each piece of the summary. The page shows the present stretch as it arrives, under the words `Thinking, not checked:`.
+2. A stretch folds away as soon as a look-up or the answer's text follows it. The next stretch shows open in its turn. Once the answer has ended, one line, `What it considered`, opens to every stretch in order.
+3. Stop or a failure folds it the same way, before any text too. The turn is not remembered, as today.
+4. While a stretch has no text yet, today's waiting line shows. `Searching, up to a minute…` still shows while a search runs.
+5. The thinking goes back to the model exactly as received, and never counts as the answer's text.
+6. Pointing at the proposed squares, or reaching their button by Tab, draws them: squares to black in dark grey, squares to open as empty. Leaving clears it, and so does any edit. Nothing is written, and nothing is drawn when there is no button.
+7. Beside the check's verdict, only when true: `With these changes: 2 entries under three letters.` and `With these changes: the grid is not in one piece.` They speak of the whole tried grid, whatever was there before.
    Both follow the verdict's rule: shown only while a click would give the grid that was tried.
 
 **Touches:** `loop.py` (one request setting, one event), `useAssistant.js`, `AssistantView.jsx` with its styles, `App.jsx`. No CLI change.
 
 ## C. Places
 
-**He sees:** under an answer, one card for each place, such as `HAIL · 23 Down · No dead end found. Tightest crossing: 191 words.` with the figures of each crossing and `Place`.
+**He sees:** under an answer, one card for each place the assistant proposes, such as `HAIL · 23 Down`, with the words left at each crossing, the check's verdict above the cards, and one button.
 
-1. `try_places` takes one or more words with row, column and direction, and writes them together on a copy, with the black squares `theme place` would add. A conflict is refused with the CLI's reason.
-2. Each card gives the black squares it adds and, for each crossing entry, the words left at the minimum score, then at any score (Decision 2).
-3. A place is not judged while an open entry it crosses runs from edge to edge. The card then says `Not judged yet: 9 of the entries it crosses still run from edge to edge.` with no figure and no dead end.
-4. When the grid was a dead end before the word, the card says that instead of blaming the place.
-5. `theme_places` gives the model the list of `theme fit`: the best five places of each missing word, how many there are, and how many are dead ends.
-6. Cards come from the answer's last `try_places`. Pointing at one draws it. `Place` writes and marks the word in one Undo step; with several cards, `Place all` does it in one step.
-7. Cards work while the grid is the one sent plus any of these places, with the same lists and minimum. Otherwise a line says to ask again.
-8. A proposed theme entry also says `fits 4 places in the grid`, once the pattern is in.
-9. The model names no place that `try_places` has not tried in that answer.
+1. `try_places` takes `places`, one or more of `{"word", "row", "col", "direction"}` counted from 1, each word once. It writes all of them on one copy, each with the black squares `theme place` adds by default. If one is refused, the whole call is, with the CLI's reasons.
+2. Every figure is taken with all the call's words written. A card gives the black squares its word adds and, for each crossing entry, the words left at the minimum score, then at any score (Decision 2).
+3. A place is not judged while an open entry it crosses runs from edge to edge, the words written. Its card then says `Not judged yet: 9 of the entries it crosses still run from edge to edge.` and gives no figure. With one such card there is no verdict above.
+4. Otherwise the verdict is said once above the cards, in the words of the Theme panel's list (`placeText` in `src/components/ThemeFitList.jsx`): no dead end found, a dead end, or a dead end that holds at any score.
+   When the grid is a dead end at the minimum both without the words and with them: `The grid is a dead end with or without this: the words run out at 17 Across.`
+5. `theme_places` gives the model the list of `theme fit`: the best five places of each theme word not on the grid, how many there are, and how many are dead ends. A place that sentence 3 would not judge comes without figure and without dead end.
+6. Cards come from the answer's last `try_places` that was not refused. Pointing at a card draws its word and its black squares. The button writes exactly what was tried, marks the words, and is one Undo step: `Place` for one word, `Place all` for several.
+7. The button and the drawing work while the grid, the ticked lists and the minimum are those the answer was sent with. After the click the cards read `in your grid`. Otherwise: `These places were tried on another grid, other word lists or another minimum score than now. Ask again to use them.`
+8. A proposed theme entry also says `fits 4 places in the grid`, or `fits no place in the grid`, once the pattern is in (section A). Dead ends are not counted.
+9. The model names no place that `try_places` has not tried in that answer, and proposes one place for a word.
 
 **Touches:** `theme_place.py` and `cli.py` (figures for a place), the adapter, `tools.py`, `prompt.py`, the note `placing-theme`, `AssistantView.jsx`, `App.jsx`.
 
@@ -107,7 +115,15 @@ If the grid does not fill, the item stays open and the roadmap says why.
 
 ## Defaults (Claude's)
 
-- The order of the ten steps, and 8 letters as the length from which a theme word goes in before the black squares.
-- "Pattern in" as defined in A. It was tried on one grid. A long open entry left on purpose keeps the line at step 4 until it is filled.
+- The order of the steps, and 8 letters as the length from which a theme word goes in before the black squares.
+- "Pattern in" as defined in A. It was tried on one grid. A long open entry left on purpose keeps the line at row 4 until it is filled or the black squares are at the maximum.
 - The model stays Opus 5.5. On Opus 5.6 the documentation says a summary comes only after each stretch of thinking, so a change of model reopens question 3. "All the available word lists" stays the ticked ones.
 - Left out: dragging a word to another place, comparing cards side by side, clicking a square to ask about it.
+
+## Changed by the review, after his yes
+
+One agent, on commit `4b5aa29d`, 2026-12-22. Its claims were checked against the commands before the text changed. Besides names, texts and definitions:
+
+- **The step for a finished word in no list is gone from the middle of the table.** One such word kept on purpose would have hidden every later step. The last line counts them instead, so there are nine steps, not ten.
+- **Several places tried together have one button, `Place all`,** not one each: the figures hold for all of them together, and a button does exactly what was tried (Decision 1).
+- **A set with short words only** is placed before the black squares, and **a full count of black squares** ends the pattern step.
