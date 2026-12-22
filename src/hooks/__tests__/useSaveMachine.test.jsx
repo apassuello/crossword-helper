@@ -854,15 +854,18 @@ describe('useSaveMachine: a save resolution only acts on the document it wrote',
 
   it('I1: a named save keeps its name and replaceEntryId when queued behind an autosave', async () => {
     seed(entry('a', S0), entry('old', S0));
-    const { result } = renderMachine({ doc: { id: 'a', n: 1 }, isDirty: true });
+    const onForked = vi.fn();
+    const { result } = renderMachine({ doc: { id: 'a', n: 1 }, isDirty: true, onForked });
     act(() => result.current.adoptSavedAt(S0));
     await fireAutosave();
     act(() => {
       result.current.saveNamed('Renamed', { replaceEntryId: 'old' });
     });
     await flushAllLocks();
-    expect(stored().map((e) => e.id).sort()).toEqual(['a']);
-    expect(stored()[0].name).toBe('Renamed');
+    // A new name is a new entry: 'a' keeps its version, 'old' is replaced.
+    expect(stored().map((e) => e.name).sort()).toEqual(['A', 'Renamed']);
+    const renamed = stored().find((e) => e.name === 'Renamed');
+    expect(onForked).toHaveBeenCalledWith({ id: renamed.id, name: 'Renamed' });
   });
 
   // M3 (Phase 6R final review): Open saved and import call `adoptSavedAt` synchronously but

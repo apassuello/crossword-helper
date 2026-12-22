@@ -199,6 +199,63 @@ describe('save', () => {
   });
 });
 
+describe('a save under a new name keeps the version it was saved from', () => {
+  const g2 = [[{ letter: 'B' }]];
+
+  it('writes the new name under a new id and leaves the named entry as it was', async () => {
+    await save({ id: 'a', size: 5, grid: g }, { name: 'first try' });
+    const res = await save({ id: 'a', size: 5, grid: g2 }, { name: 'second try' });
+    expect(res.id).not.toBe('a');
+    expect(res.name).toBe('second try');
+    expect(res.forked).toBe(true);
+    const entries = await list();
+    expect(entries.map((e) => [e.id, e.name])).toEqual([
+      [res.id, 'second try'],
+      ['a', 'first try'],
+    ]);
+    expect(entries[0].grid).toEqual(g2);
+    expect(entries[1].grid).toEqual(g);
+  });
+
+  it('the same name updates the entry in place', async () => {
+    await save({ id: 'a', size: 5, grid: g }, { name: 'first try' });
+    const res = await save({ id: 'a', size: 5, grid: g2 }, { name: 'first try' });
+    expect(res).toMatchObject({ id: 'a', forked: false });
+    const entries = await list();
+    expect(entries.map((e) => [e.id, e.name])).toEqual([['a', 'first try']]);
+    expect(entries[0].grid).toEqual(g2);
+  });
+
+  it('the first name of an entry that has only its automatic name renames it', async () => {
+    await save({ id: 'a', size: 5, grid: g });
+    const res = await save({ id: 'a', size: 5, grid: g2 }, { name: 'first try' });
+    expect(res).toMatchObject({ id: 'a', name: 'first try', forked: false });
+    expect((await list()).map((e) => e.id)).toEqual(['a']);
+  });
+
+  it('a name another entry holds replaces that entry, and the version it was saved from stays', async () => {
+    await save({ id: 'a', size: 5, grid: g }, { name: 'first try' });
+    await save({ id: 'b', size: 5, grid: g }, { name: 'other' });
+    const res = await save({ id: 'a', size: 5, grid: g2 }, { name: 'other', replaceEntryId: 'b' });
+    const entries = await list();
+    expect(entries.map((e) => [e.id, e.name])).toEqual([
+      [res.id, 'other'],
+      ['a', 'first try'],
+    ]);
+  });
+
+  it('an autosave after it writes to the new entry', async () => {
+    await save({ id: 'a', size: 5, grid: g }, { name: 'first try' });
+    const res = await save({ id: 'a', size: 5, grid: g2 }, { name: 'second try' });
+    await save({ id: res.id, size: 5, grid: g }, { expectedSavedAt: res.savedAt });
+    const entries = await list();
+    expect(entries.map((e) => [e.id, e.name])).toEqual([
+      [res.id, 'second try'],
+      ['a', 'first try'],
+    ]);
+  });
+});
+
 describe('corrupt elements in the array key', () => {
   const valid = { id: 'a', name: 'A', size: 5, grid: g, savedAt: T(1) };
   const seed = () => store.set(SAVE_KEY, JSON.stringify([null, 5, valid]));

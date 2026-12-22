@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.33** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.34** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -558,8 +558,10 @@ scope here.
   the name prompt, which sits under that button, prefilled with the entry's current name.
 - A legacy save under `crossword_saved_grid` is migrated once into the array, named `Saved grid`, and the
   legacy key is removed.
-- Confirming a name renames the document's own entry. A name already used by a *different* entry asks to
-  replace that entry. The default name is `<size>×<size> <YYYY-MM-DD HH:MM>`.
+- Confirming a name other than the entry's own saves a new entry under a new id and leaves the old one as it was;
+  the open grid goes on as the new entry, autosave included. The entry's own name updates it in place, and the first
+  name given to an entry that still has its default name renames it (0.2.34). A name already used by a *different*
+  entry asks to replace that entry. The default name is `<size>×<size> <YYYY-MM-DD HH:MM>`.
 - On load, the newest save is restored, with the banner `Restored "<name>" (saved <time>)` and a
   "New grid…" action (which opens New grid, §3.2; labelled "Start blank" before 0.2.27, #105).
 - **Saves during a run (S2).** While `autofill.state` is `submitting` or `running`, the Save button and
@@ -972,7 +974,7 @@ Owner approval of 0.2.2 on 2026-10-23 ruled every row's default as written; P17 
 | P9 | Every slot filled but `success: false` (§2.3) | Restore the snapshot and offer "Keep fill". The owner ruling covers failed and partial runs; this grid is complete but may hold invalid entries. |
 | P10 | A refutation only `assess`'s cascade finds, no dead slot (§2.1) | Proceed; case 3 reports. Its red set is ill-defined. |
 | P11 | Text of a failed **autosave** (§3.4) | Keep today's `Couldn’t save — will retry.` and the 30 s re-arm; only an explicit Save shows the quota text. Existing tests pin today's text, and a retry cannot fix a full quota. |
-| P12 | Autosave versus named saves (§3.4) | One entry per `doc.id`; autosave keeps the name; Save renames in place; a name used by another entry asks to replace it. The owner ruled "All 3", not these mechanics. |
+| P12 | Autosave versus named saves (§3.4) | One entry per `doc.id`; autosave keeps the name; Save under a new name keeps the old entry and goes on as a new one (0.2.34; before, it renamed in place); a name used by another entry asks to replace it. The owner ruled "All 3", not these mechanics. |
 | P13 | Port (§5, I6) | `PORT` env var, default 5000, with a clear "port in use" message; the Vite proxy follows. Not measured whether AirPlay holds :5000 on a stock Mac. |
 | P14 | Node floor and pin (§5) | `engines` `>=18`, no `.nvmrc`. **[?]** Node 18 is past end of life (April 2025 per the Node.js release schedule, nodejs.org/en/about/previous-releases; from general knowledge, not checked here); raising the floor to 20 is the owner's call. |
 | P15 | Clean's toast when only theme-locked letters would go (§3.5) | `Nothing removed: theme-locked letters are kept.` (text by Claude). |
@@ -1296,3 +1298,7 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   black squares it would add. Owner 2026-12-19 asked for it, and ruled the black squares in on 2026-12-20; this
   replaces his ruling of 2026-10-31 (0.2.24) to remove the promise. Beat: showing the word's squares only
   (`docs/out-of-scope/placement-preview-without-the-black-squares.md`).
+- 0.2.34 (2026-12-22): §3.4 and P12. Save under a name other than the entry's own keeps the old entry and writes a new
+  one, which the open grid then is; before, it renamed the entry in place and the earlier letters were lost at the next
+  save. Owner 2026-12-22 13:37, "sure", to making a new name save a new copy. Claude's and not the owner's: the first
+  name given to an entry with its default name still renames it, and a default name is recognised by its shape.
