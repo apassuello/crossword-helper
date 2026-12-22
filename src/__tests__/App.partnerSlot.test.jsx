@@ -413,7 +413,7 @@ describe('the line under the grid', () => {
     await user.click(buttons[1]);
     await waitFor(() => expect(locks()).toBe(10));
     expect(applied[1].placement).toEqual({ word: 'VENUS', row: 12, col: 8, direction: 'across' });
-    expectOut();
+    await waitFor(expectOut);
   });
 
   it('a click places and locks the word, puts the light out, and one Undo takes it all back', async () => {
@@ -427,8 +427,10 @@ describe('the line under the grid', () => {
     expect(applied[1].placement).toEqual({ word: 'MOONBEAMS', row: 11, col: 6, direction: 'across' });
     expect(letters()).toBe('STARLIGHTMOONBEAMS');
     expect(blacks()).toEqual([[3, 9], [11, 5]]);
-    expect(drawn()).toEqual(NOTHING_DRAWN);
-    expectOut();
+    await waitFor(() => {
+      expect(drawn()).toEqual(NOTHING_DRAWN);
+      expectOut();
+    });
 
     await user.click(screen.getByRole('button', { name: /^undo/i }));
     expect(letters()).toBe('STARLIGHT');
@@ -619,7 +621,7 @@ describe('what puts the light out', () => {
     await user.click(screen.getByRole('button', { name: /start autofill/i }));
     await screen.findByText('Editing is paused while autofill runs.');
     expect(startFill).toHaveBeenCalledTimes(1);
-    expectOut();
+    await waitFor(expectOut);
   });
 });
 
@@ -672,7 +674,7 @@ describe('where the keyboard focus goes', () => {
 
     await user.click(inLine('MOONBEAMS'));
     await waitFor(() => expect(locks()).toBe(18));
-    expect(document.activeElement).toBe(focusEl());
+    await waitFor(() => expect(document.activeElement).toBe(focusEl()));
   });
 });
 
