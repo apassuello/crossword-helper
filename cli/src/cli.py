@@ -2133,8 +2133,9 @@ def pattern(
 
     full_word_list = WordList(merge_lists(lists), progress_callback=merge_progress_callback if json_output else None)
 
-    # A word's source is the first list containing it. The matchers take words in this order, list by
+    # A word's source is the first list containing it. The trie matcher takes words in this order, list by
     # list and best score first inside a list: it decides which words a capped trie search meets first.
+    # The regex matcher reads the length index and does not depend on it.
     first_list = {}
     for index, entries in enumerate(lists):
         for word in entries:
@@ -2687,7 +2688,7 @@ def theme_short_entries(grid_file: str, squares: str, json_output: bool):
 def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitsetIndex:
     """
     The index ``check-fill`` and ``rank-words`` read: the lists in the order given, read by
-    ``_load_wordlist_words``, the reader ``fill --resume`` uses, and put together by ``merge_lists``, so the same words
+    ``_load_wordlist_words``, the reader ``resume`` uses, and put together by ``merge_lists``, so the same words
     count at the same scores; it never answers from a ``.pkl`` beside a list. The index also keeps
     which scores are a list's own. A list with no word is not refused here: every entry is then
     without one, and the check says so.
@@ -3067,7 +3068,7 @@ def rank_words_command(
     List the words that fit one entry of the grid, best first. Changes no grid and no list.
 
     Milestone 3 core plan (docs/superpowers/plans/2026-12-17-milestone-3-core.md). The order is the
-    list's score in steps of ten, then "room": the fewest words any crossing entry would still have with
+    word's score in steps of ten, then "room": the fewest words any crossing entry would still have with
     the word in place (null when every crossing entry is finished). Only the words of --min-score or more are
     listed and counted (every word at 0, the default; every word too in an entry of --any-score-up-to letters
     or fewer), and a word already in the grid is not listed.
@@ -3551,12 +3552,11 @@ def analyze(
 )
 def build_cache(wordlist: str, output: Optional[str]):
     """
-    Build binary cache file for fast wordlist loading.
+    Build a binary cache file of a wordlist.
 
     This pre-processes a wordlist file (validates, scores, indexes) and saves
-    the result to a binary .pkl file. Subsequent loads skip re-parsing the
-    source text; this command prints the measured load time, cache-write
-    time, and speedup for your machine and wordlist when it runs.
+    the result to a binary .pkl file. It prints the measured load time, the
+    cache-write time, and how fast the cache reads back on your machine.
 
     No other command reads the cache: each reads the text, since a cache does not
     say whether a score is the file's own. WordList.from_file still reads it.
