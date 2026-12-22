@@ -3,9 +3,10 @@ The area fill behind ``crossword fill-area``: a few fills of one part of the gri
 
 Item B of the plan page (``docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md``). The area is the
 empty cells among those given. The entry holding the most of them starts each alternative: its best-ranked
-words (``rank-words`` with the blocking ones left out) are placed one at a time, a whole-grid fill is run
-with every letter of the grid and that word held, and only the area's letters are kept. So each
-alternative comes from a complete fill that exists, and two alternatives differ in that entry.
+words (``rank-words`` with the blocking ones left out; where the time for trying them ran out, also the words
+not tried) are placed one at a time, a whole-grid fill is run with every letter of the grid and that word
+held, and only the area's letters are kept. So each alternative comes from a complete fill that exists, and
+two alternatives differ in that entry.
 
 The fill itself is the caller's (``fill``): this module chooses the entry and the words, checks what
 comes back and keeps the area's part.
@@ -133,7 +134,10 @@ def area_fills(
     size = model.size
 
     def page(offset: int) -> Dict[str, Any]:
-        return ranked(grid, index, slot.row, slot.col, slot.direction, limit=tries, offset=offset, drop_blocking=True)
+        # with_untried: each word gets a whole fill here, so one the ranking had no time to try still counts.
+        return ranked(
+            grid, index, slot.row, slot.col, slot.direction, limit=tries, offset=offset, drop_blocking=True, with_untried=True
+        )
 
     first = page(0)
     answer["entry"], answer["refuted"] = first["entry"], first["refuted"]

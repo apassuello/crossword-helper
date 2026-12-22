@@ -3120,9 +3120,12 @@ def rank_words_command(
     listed and counted (every word at 0, the default; every word too in an entry of --any-score-up-to letters
     or fewer), and a word already in the grid is not listed.
 
-    --drop-blocking leaves out the words that would make the grid impossible to fill, and adds "left_out"
-    (how many) and "timed_out" (true when the last words listed were not tried for want of time). A word
-    that stays is one no dead end was found for, not one that is sure to work.
+    --drop-blocking tries the words in the ranked order and leaves out those that would make the grid
+    impossible to fill. Only words that were tried are listed: when the time runs out, those kept so far
+    (Decision 7 (milestone-3 design)). It adds "left_out" (how many were left out), "timed_out" (true when
+    the time ran out) and "not_tried" (the words from "next" on, 0 when "next" is null); asking again with
+    --offset at "next" goes on from there. A word that stays is one no dead end was found for, not one that
+    is sure to work.
 
     The words of the document's theme set come first, marked "theme": true, when the word written in
     leaves no dead end and every crossing entry a word; "room" is then that trial's figure, and "score"
@@ -3176,7 +3179,8 @@ def _area_solver(wordlists: tuple, algorithm: str, timeout: int, min_score: int,
     The lists are read and their pattern matcher built at the first call and kept for the later ones:
     that reading is most of a ``fill`` run's time with a large list, and a grid that gets no starting
     word never pays for it. ``fill``'s pre-flight is not run: the starting words come from
-    ``rank-words --drop-blocking``, whose proof is the stronger check.
+    ``rank-words --drop-blocking``, whose proof is the stronger check (a word there was no time to try has
+    its own fill as its check).
     """
     from .core.progress import ProgressReporter
     from .fill.trie_pattern_matcher import TriePatternMatcher

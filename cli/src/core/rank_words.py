@@ -7,7 +7,9 @@ counts only the words of that score or more, as in ``check-fill``, 0 being every
 each word shown has been placed on trial, and the ones the proof refutes are left out.
 
 The list is read in pages, by position in the ranked order: ``next`` is where the following page starts,
-whether or not words were left out of this one.
+whether or not words were left out of this one. With ``drop_blocking`` the ranked order is the order of
+trying: a page whose time runs out stops at the last word tried, and ``not_tried`` counts the words from
+there on (Decision 7 (milestone-3 design)).
 
 ``theme_words`` puts the theme set's words first (plan page of 2026-12-20, Build 3): each one that fits the
 entry is written in and the proof is run (``placement``), and those it finds no dead end for lead the order,
@@ -41,8 +43,8 @@ from .grid import Grid
 PAGE = 40
 
 # ``theme fit``'s figure of about 45 ms a trial on a 15x15 with real lists (``BUDGET_SECONDS``,
-# ``theme_fit.py``) gives some 40 trials, against one per set word that fits the one entry. Each of a page's
-# two requests runs them, before ``drop_blocking``'s four seconds.
+# ``theme_fit.py``) gives some 40 trials, against one per set word that fits the one entry. Each request for
+# a page runs them, before ``drop_blocking``'s four seconds.
 THEME_BUDGET_SECONDS = 2.0
 
 
@@ -56,6 +58,7 @@ def ranked(
     limit: int = PAGE,
     offset: int = 0,
     drop_blocking: bool = False,
+    with_untried: bool = False,
     theme_words: Sequence[str] = (),
     theme_budget_seconds: float = THEME_BUDGET_SECONDS,
     clock: Callable[[], float] = time.monotonic,
@@ -70,14 +73,19 @@ def ranked(
     grid the proof refutes there is nothing to rank: ``refuted`` is true, ``dead_entry`` names the entry
     to free first and ``words`` is empty. A finished entry has no words; its ``pattern`` says why.
 
-    ``drop_blocking`` adds ``left_out``, the words of this page's stretch the proof refuted, and
-    ``timed_out``, true when the last words of the page were not tried for want of time.
+    ``drop_blocking`` adds ``left_out``, the words of this page's stretch the proof refuted,
+    ``timed_out``, true when the time ran out before the page was full or every word tried, and
+    ``not_tried``, the words from ``next`` on, 0 when ``next`` is ``None``. ``words`` then holds only words
+    that were tried and kept (Decision 7 (milestone-3 design)). ``with_untried`` adds, after them, the words
+    not tried that the page had room for, and moves ``next`` past them: that is for ``area_fills``, which
+    tries each word with a fill of its own.
 
     ``theme_words`` are the set's entries in their normalized form. Those put first carry ``"theme": true``,
     and ``score`` is ``None`` for one no list holds. With none the answer is as it was.
 
     ``clock`` is read once before the set's trials and once before each; when ``theme_budget_seconds`` have
     passed the trials stop, the words not tried are not put first, and ``theme_timed_out`` is added, true.
+    It times the trials of ``drop_blocking`` too, against that function's own budget.
 
     Raises ``FillCheckError("INVALID_ENTRY")`` when no entry runs that way through the cell.
     """
@@ -107,10 +115,16 @@ def ranked(
         "total": len(words),
     }
     if drop_blocking:
-        checked = drop_blocking_words(model, index, fixed, slot_id, words[offset:], keep=limit, min_score=min_score)
+        checked = drop_blocking_words(
+            model, index, fixed, slot_id, words[offset:], keep=limit, min_score=min_score, clock=clock
+        )
         page, end = list(checked.words), offset + checked.tried
+        if with_untried:
+            page += checked.untried
+            end += len(checked.untried)
         answer["left_out"] = checked.left_out
         answer["timed_out"] = checked.timed_out
+        answer["not_tried"] = max(len(words) - end, 0)
     else:
         page, end = words[offset : offset + limit], offset + limit
     answer["words"] = [_word_json(word, word in themed) for word in page]

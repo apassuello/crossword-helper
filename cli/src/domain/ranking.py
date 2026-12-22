@@ -47,10 +47,12 @@ class RankedWord:
 
 @dataclass(frozen=True)
 class Checked:
-    words: tuple[RankedWord, ...]  # in the order given; untried ones last, when timed_out
+    words: tuple[RankedWord, ...]  # tried and kept, in the order given
     left_out: int  # words the proof refuted
-    tried: int  # how many of the words given are dealt with: the next page starts here
-    timed_out: bool  # True: the clock stopped the trials, so the last words are not checked
+    tried: int  # how many of the words given were tried: the next page starts here
+    timed_out: bool  # True: the clock stopped the trials
+    # When timed_out, the words after the last one tried that the page had room for; not in words
+    untried: tuple[RankedWord, ...] = ()
 
 
 def rank_words(
@@ -123,9 +125,10 @@ def drop_blocking(
     The first `keep` of words that the proof does not refute once placed in slot_id.
 
     The trials stop at `keep` words kept, at the end of words, or when `budget_seconds` have passed on
-    `clock`, which is read before each trial. Out of time, the next untried words fill the list up to
-    `keep`, unchecked, and timed_out says so: an unchecked word is still a word that fits. The proof counts
-    the words of min_score or more.
+    `clock`, which is read before each trial. Out of time, timed_out says so and the words kept so far are
+    all that is listed: no word that was not tried is among them (Decision 7 (milestone-3 design)). The words
+    that would have filled the page up to `keep` are handed back apart, as `untried`, for the caller that
+    tries each word its own way (core.fill_area). The proof counts the words of min_score or more.
     """
     cells = model.slots[slot_id].cells
     kept: list[RankedWord] = []
@@ -135,12 +138,12 @@ def drop_blocking(
         if len(kept) == keep:
             break
         if clock() - start >= budget_seconds:
-            untried = list(words[tried : tried + keep - len(kept)])
             return Checked(
-                words=tuple(kept + untried),
+                words=tuple(kept),
                 left_out=tried - len(kept),
-                tried=tried + len(untried),
+                tried=tried,
                 timed_out=True,
+                untried=tuple(words[tried : tried + keep - len(kept)]),
             )
         with_word = list(fixed)
         for cell, letter in zip(cells, word.text):

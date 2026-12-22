@@ -5,9 +5,14 @@ import React from 'react';
 import { useRankedWords } from '../../hooks/useRankedWords';
 import { entryLabel, wordsCounted } from './FillCheckLine';
 
-/** The line above the list; '' when the list speaks for itself. */
+const figure = (n) => n.toLocaleString('en-US');
+
+/**
+ * The line above the list; '' when the list speaks for itself. While words are not tried it counts those
+ * tried and those not (Decision 7 (milestone-3 design)).
+ */
 export function rankedWordsMessage(
-  { status, entry, deadEntry, words, leftOut, timedOut, checking, message },
+  { status, entry, deadEntry, words, total, leftOut, notTried = 0, checking, failed },
   grid,
   minScore = null,
   anyScoreUpTo = 0
@@ -15,8 +20,8 @@ export function rankedWordsMessage(
   if (status === 'none') return 'Select an entry to see the words that fit it.';
   if (status === 'short') return 'The lists hold no words this short.';
   if (status === 'full') return 'This entry is full. Clear it to see words.';
-  if (status === 'waiting') return 'Looking for words…';
-  if (status === 'failed') return message ? `No list: ${message}` : 'No list: the words could not be read.';
+  if (status === 'waiting') return 'Trying the words…';
+  if (status === 'failed') return 'The words could not be checked.';
   if (status === 'dead') {
     if (!deadEntry) return 'This grid is a dead end.';
     const label = entryLabel(deadEntry, grid);
@@ -25,13 +30,21 @@ export function rankedWordsMessage(
       ? `This grid can't be filled ${minScore === null ? 'as it stands' : wordsCounted(minScore, anyScoreUpTo)}: the words run out at ${label}.`
       : `Free ${label} first.`;
   }
-  if (checking) return 'Checking which words would block the grid…';
+  if (checking) return 'Trying the words…';
+  if (failed) return 'The words could not be checked.';
+  if (total === 0) return 'No word fits this entry.';
+  if (notTried > 0) {
+    const tried = figure(words.length + leftOut);
+    const found =
+      words.length > 0
+        ? `${tried} tried: ${figure(words.length)} kept, ${figure(leftOut)} would block.`
+        : `${tried} tried, all would block.`;
+    return `${found} ${figure(notTried)} not tried yet.`;
+  }
   if (words.length === 0) return 'Every word that fits would block the grid.';
-  const parts = [];
-  if (leftOut === 1) parts.push('1 word left out: it would block the grid.');
-  if (leftOut > 1) parts.push(`${leftOut} words left out: they would block the grid.`);
-  if (timedOut) parts.push('Not every word below was checked.');
-  return parts.join(' ');
+  if (leftOut === 1) return '1 word left out: it would block the grid.';
+  if (leftOut > 1) return `${leftOut} words left out: they would block the grid.`;
+  return '';
 }
 
 /** The line about the theme set, apart from the one above: '' when the set was used in time. */
@@ -77,17 +90,17 @@ export default function RankedWords({
       {note && <p className="xw-ranked-line xw-ranked-theme-note">{note}</p>}
       {words.length > 0 && (
         <ul className="xw-ranked-list">
-          {words.map(({ word, score, room, theme, checked }) => (
+          {words.map(({ word, score, room, theme }) => (
             <li key={word}>
               <button
                 type="button"
                 className="xw-ranked-word"
                 // Not `disabled`: a click on a disabled button takes the focus out of the grid.
-                aria-disabled={editingPaused || !checked ? 'true' : undefined}
+                aria-disabled={editingPaused ? 'true' : undefined}
                 // Keeps the focus in the grid, so typing goes on after the click.
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
-                  if (!editingPaused && checked) onSelectWord(word, entry);
+                  if (!editingPaused) onSelectWord(word, entry);
                 }}
               >
                 <span className="xw-ranked-text">{word}</span>
@@ -108,7 +121,7 @@ export default function RankedWords({
       {floorNote && <p className="xw-ranked-line xw-ranked-floor-note">{floorNote}</p>}
       {ranked.more && (
         <button type="button" className="xw-ghost-btn" onClick={ranked.more}>
-          Show more
+          Check more
         </button>
       )}
     </section>

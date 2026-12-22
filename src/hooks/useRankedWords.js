@@ -2,8 +2,9 @@
  * useRankedWords — the words that fit the selected entry, best first (milestone 3 core plan,
  * docs/superpowers/plans/2026-12-17-milestone-3-core.md).
  *
- * Each page is asked for twice. The first answer is the list, shown at once; the second is the same
- * page without the words that would block the grid, which takes a trial per word.
+ * The list holds only words that were tried (Decision 7 (milestone-3 design)): each page is one question,
+ * answered with the words the command tried and found no dead end for. It takes a trial per word and stops
+ * at the command's time budget, so `more` goes on from where the trials stopped.
  *
  * An answer belongs to one entry, one grid and one set of ticked lists, by useFillCheck's rules: it is
  * stored with the signature of what was asked and shown only while that is still the question, and an
@@ -18,17 +19,14 @@
  *   'full'     every cell of the entry is filled
  *   'waiting'  no answer yet
  *   'dead'     the grid is a dead end; `deadEntry` is the entry to free first
- *   'list'     `words`, `leftOut`; `checking` until the second answer is in; `timedOut` when words
- *              shown were not tried, for want of time or because the second question failed
- *   'failed'   `message` says why
+ *   'list'     `words` (tried and kept), `leftOut` (tried, would block) and `notTried`; `total` is the number
+ *              of words that fit. `checking` while more are tried; `failed` when that last question failed
+ *              and the words are those shown before it
+ *   'failed'   the first question failed: `message` says why
  *
  * `themeRefused` is the command's message when it left the theme set out, a set it refuses; the words are
  * then ranked without it. `themeTimedOut` is true when the set's trials ran out of time, so that set words
  * not tried are not put first. Both are '' and false otherwise.
- *
- * Each word carries `checked`: false from the first answer until the second one to its page. It turns
- * true when that answer fails or runs out of time too, because no other is coming. `checking` is not
- * the same: it is also true while a next page is asked for, over words that are already checked.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -67,10 +65,11 @@ function questionOf(grid, gridSize, wordlists, selectedCell, themeSet, minScore,
  *   `themeSet` goes with each question: the set's words that fit the entry come first, marked `theme`.
  *   `minScore` goes with it when it is not null: only words scoring that or more are listed; `anyScoreUpTo`
  *   (when not null) lists every word in an entry of that many letters or fewer.
- * @returns {{status: string, entry: object|null, entryLength: number|null, deadEntry: object|null, words: object[], leftOut: number,
- *   timedOut: boolean, checking: boolean, message: string, themeRefused: string, themeTimedOut: boolean,
- *   more: (() => void)|null}}
- *   `more` asks for the next page; null when there is none, or it cannot be asked for yet.
+ * @returns {{status: string, entry: object|null, entryLength: number|null, deadEntry: object|null, words: object[],
+ *   total: number|undefined, leftOut: number, notTried: number, checking: boolean, failed: boolean, message: string,
+ *   themeRefused: string, themeTimedOut: boolean, more: (() => void)|null}}
+ *   `more` tries the next words, or asks again after a question that failed; null when every word is tried,
+ *   or it cannot be asked for yet.
  */
 export function useRankedWords({
   grid,
@@ -83,7 +82,7 @@ export function useRankedWords({
   paused = false,
 }) {
   const themeSet = themeForCommands(wholeSet);
-  const [answer, setAnswer] = useState(null); // { sig, status, pages, checking, deadEntry, message }
+  const [answer, setAnswer] = useState(null); // { sig, status, pages, checking, failed, deadEntry, message }
   const tokenRef = useRef(0);
 
   const themeSig = JSON.stringify(themeSet ?? null);
@@ -101,39 +100,31 @@ export function useRankedWords({
   const ask = useCallback((asked, offset, before) => {
     const token = tokenRef.current;
     const current = () => token === tokenRef.current;
-    const show = (pages, checking) => setAnswer({ sig: asked.sig, status: 'list', pages, checking });
-    const page = (resp, checked) => ({
-      words: resp.words.map((w) => ({ ...w, checked })),
+    const show = (pages, state = {}) => setAnswer({ sig: asked.sig, status: 'list', pages, ...state });
+    const page = (resp) => ({
+      words: resp.words,
+      total: resp.total,
       next: resp.next ?? null,
       leftOut: resp.left_out || 0,
-      timedOut: Boolean(resp.timed_out),
+      notTried: resp.not_tried || 0,
       themeRefused: resp.theme_refused || '',
       themeTimedOut: Boolean(resp.theme_timed_out),
     });
 
-    if (before.length > 0) show(before, true);
-    api.rankWords({ ...asked.payload, offset }).then(
+    if (before.length > 0) show(before, { checking: true });
+    else setAnswer(null); // a first question asked again: back to waiting
+    api.rankWords({ ...asked.payload, offset, dropBlocking: true }).then(
       (resp) => {
         if (!current()) return;
         if (resp.refuted) {
           setAnswer({ sig: asked.sig, status: 'dead', deadEntry: resp.dead_entry, themeRefused: resp.theme_refused || '' });
           return;
         }
-        const first = [...before, page(resp, false)];
-        show(first, true);
-        api.rankWords({ ...asked.payload, offset, dropBlocking: true }).then(
-          (checked) => {
-            if (current()) show([...before, page(checked, true)], false);
-          },
-          () => {
-            // The list stays, and says that it was not checked.
-            if (current()) show([...before, { ...page(resp, true), timedOut: true }], false);
-          }
-        );
+        show([...before, page(resp)]);
       },
       (error) => {
         if (!current()) return;
-        if (before.length > 0) show(before, false);
+        if (before.length > 0) show(before, { failed: true });
         else setAnswer({ sig: asked.sig, status: 'failed', message: error?.message || '' });
       }
     );
@@ -145,6 +136,7 @@ export function useRankedWords({
 
   useEffect(() => {
     tokenRef.current += 1; // outdates every answer still on its way
+    setAnswer(null); // a changed question starts again from the first word, also when it changes back
     if (sig === null) return undefined;
     const wait = setTimeout(() => ask(questionRef.current, 0, []), RANK_WAIT_MS);
     return () => clearTimeout(wait);
@@ -155,21 +147,28 @@ export function useRankedWords({
   if (status === 'ask') status = shown ? shown.status : 'waiting';
 
   const pages = (shown && shown.pages) || [];
-  const next = pages.length > 0 ? pages[pages.length - 1].next : null;
-  const canAskMore = next !== null && !shown.checking && !paused;
+  const last = pages[pages.length - 1];
+  const next = last ? last.next : null;
+  let more = null;
+  if (!paused && shown) {
+    if (shown.status === 'failed') more = () => ask(question, 0, []);
+    else if (next !== null && !shown.checking) more = () => ask(question, next, pages);
+  }
   return {
     status,
     entry: question.entry,
     entryLength: question.length ?? null,
     deadEntry: (shown && shown.deadEntry) || null,
     words: pages.flatMap((p) => p.words),
+    total: last?.total,
     leftOut: pages.reduce((sum, p) => sum + p.leftOut, 0),
-    timedOut: pages.some((p) => p.timedOut),
+    notTried: last ? last.notTried : 0,
     checking: Boolean(shown && shown.checking),
+    failed: Boolean(shown && shown.failed),
     message: (shown && shown.message) || '',
     themeRefused: (shown && shown.themeRefused) || pages.map((p) => p.themeRefused).find(Boolean) || '',
     themeTimedOut: pages.some((p) => p.themeTimedOut),
-    more: canAskMore ? () => ask(question, next, pages) : null,
+    more,
   };
 }
 
