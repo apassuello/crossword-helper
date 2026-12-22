@@ -6,7 +6,7 @@ shorter than 3 cells (the minimum `GridValidator` enforces) is a *stranded run*
 when it holds a letter: the partly filled entry is cut to a stub the user
 cannot fix without losing letters. An empty stub is not stranded -- the user
 can still black it out (owner ruling, 2026-10-29, first applied by #109 in
-`backend/core/placement_validation.py`'s `check_placement`).
+`theme_place.py`'s `check_placement`).
 
 `empty_short_entries` lists the stubs the rule allows, so the apply route can
 tell the user about them (#111, option A).

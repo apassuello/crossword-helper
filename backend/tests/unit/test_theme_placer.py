@@ -2,8 +2,8 @@
 Unit tests for ThemePlacer.
 """
 
-from backend.core.placement_validation import validate_placement
-from backend.core.theme_placer import ThemePlacer
+from cli.src.core.theme_place import validate_placement
+from cli.src.core.theme_suggest import ThemePlacer
 
 
 class TestThemePlacer:
@@ -419,7 +419,7 @@ CAPPED_WORDS = ["MYNBIQP", "MZJPLSG", "QEJEYDT", "ZIRWZTE", "JDXCVKP", "RDLNKTU"
 class TestPlanWidth:
     def test_a_narrow_plan_search_still_returns_a_valid_plan_and_suggests_every_fitting_word(self, monkeypatch):
         """Spec 0.2.16 section 4 item 4: the search is bounded, and what it keeps is a plan that applies."""
-        import backend.core.theme_placer as theme_placer
+        import cli.src.core.theme_suggest as theme_placer
 
         calls = {"n": 0}
         real = theme_placer.apply_checked_placement
@@ -472,7 +472,7 @@ def _distinct_words(n):
 
 class TestMaxThemeWords:
     def test_over_the_cap_is_invalid_and_names_both_numbers(self):
-        from backend.core.theme_placer import MAX_THEME_WORDS
+        from cli.src.core.theme_suggest import MAX_THEME_WORDS
 
         words = _distinct_words(1100)
         result = ThemePlacer(7).validate_theme_words(words)
@@ -480,7 +480,7 @@ class TestMaxThemeWords:
         assert f"Too many theme words: 1100 (maximum {MAX_THEME_WORDS})" in result["errors"]
 
     def test_exactly_the_cap_is_valid_and_gets_suggestions(self):
-        from backend.core.theme_placer import MAX_THEME_WORDS
+        from cli.src.core.theme_suggest import MAX_THEME_WORDS
 
         words = _distinct_words(MAX_THEME_WORDS)
         placer = ThemePlacer(7)
@@ -489,7 +489,7 @@ class TestMaxThemeWords:
         assert len(results) == MAX_THEME_WORDS
 
     def test_one_over_the_cap_is_invalid(self):
-        from backend.core.theme_placer import MAX_THEME_WORDS
+        from cli.src.core.theme_suggest import MAX_THEME_WORDS
 
         result = ThemePlacer(7).validate_theme_words(_distinct_words(MAX_THEME_WORDS + 1))
         assert result["valid"] is False
@@ -529,7 +529,7 @@ class TestMaxThemeWords:
 def test_suggestions_never_abut_an_existing_letter():
     """Regression: a letter next to a word was treated like a black square, so
     CAT was suggested at row 3 cols 0-2 against an S at col 3 (reads CATS...)."""
-    from backend.core.theme_placer import ThemePlacer
+    from cli.src.core.theme_suggest import ThemePlacer
 
     grid = [["." for _ in range(7)] for _ in range(7)]
     grid[3][3] = "S"

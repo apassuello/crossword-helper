@@ -7,7 +7,7 @@ with symmetry, balance, and intersection considerations.
 
 from typing import Dict, List, Optional, Tuple
 
-from backend.core.placement_validation import (
+from .theme_place import (
     _cell_state,
     apply_checked_placement,
     closeness_to_parallel_entries,
