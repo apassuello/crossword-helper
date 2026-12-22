@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.22.0**
+**Version 3.23.0**
 
 ---
 
@@ -1149,7 +1149,7 @@ with `why`: the squares of a pair that both options name first, then the others 
 **`--state`.** Prints the compact state of the grid in place of the report: one object, small enough to send with every
 message of a conversation, and derived from the report, so the two cannot disagree. It has the keys of the report that
 say how the grid stands, with the same values (`success`, `size`, `rows`, `counts`, `usual_limits`, `over_limits`,
-`symmetric`, `connected`, `short`, `refuted`, `dead_entry`), not `entries`, and four of its own. With `--add` or `--remove` it
+`symmetric`, `connected`, `short`, `refuted`, `dead_entry`), not `entries`, and five of its own. With `--add` or `--remove` it
 is the state of the grid after the try, and the answer has `removed`, `added` and `refused` as above.
 
 | Key | Holds |
@@ -1158,6 +1158,7 @@ is the state of the grid after the try, and the answer has `removed`, `added` an
 | `tightest` | A list of the open entries with the fewest words left, three at most, fewest first and in reading order among equals: `number`, `direction`, `row`, `col`, `length` and `left`. Empty when the grid is a dead end or has no open entry. In the report `tightest` is one object of `entries`; here it is this list |
 | `theme` | `on_grid`: a row for each finished entry whose letters are those of an entry of the theme set that is not set aside, with that entry's `text` as the set holds it, `number`, `direction`, `row`, `col`, `length` and `locked`. `off_grid`: the other entries of the set, each `text` and `length` (its letters). `aside`: the entries set aside, whether or not their letters are on the grid, each `text` and `length`. An entry of the set whose letters an earlier entry that is not set aside has is left out. All three are empty when the file has no theme |
 | `off_list` | The finished entries that are in no list and are not a theme entry (a word set aside is not one): `number`, `direction`, `row`, `col`, `length` |
+| `next` | The next step of the construction: `step`, its name, and `text`, the whole line to show for it. The steps are below |
 
 An entry of the set is matched to the grid by its letters, as `theme report` forms them. `locked` is true when every
 square of the entry is in the file's `locked` list, the form `fill` reads (`[[row, col], ...]`). It is the one place this
@@ -1165,6 +1166,30 @@ command reads that key: no refusal of `--remove` depends on it, and the report d
 wrong shape, or one that names a square outside the grid, is refused as for `fill`, with the code `INVALID_GRID`. A lock
 on a square that holds no letter, an empty one or a black one, is ignored: the state is sent with every message, and a
 mark the constructor's letters have outlived must not cost it. (`fill` still refuses such a list.)
+
+`next` is the first of these steps that applies:
+
+| `step` | When | `text`, by example |
+|---|---|---|
+| `theme` | There is no theme word, and the grid holds no letter and no black square | `Next: a theme. Add its entries under Theme, or start on the black squares.` |
+| `partner` | The pattern is not in, and a long theme word is an `orphan` | `Next: a partner for SECONDWIND, 10 letters.` |
+| `place` | The pattern is not in, and a long theme word is off the grid | `Next: place the theme. 1 of 3 on the grid.` |
+| `squares` | The pattern is not in | `Next: black squares. 12 in, 38 is the usual maximum.` For a size with no maximum: `Next: black squares. 12 in.` |
+| `mend` | There are entries under three letters, or else the grid is not in one piece | `Next: mend the pattern. 2 entries under three letters.` or `Next: mend the pattern. The grid is not in one piece.` |
+| `dead_end` | The grid is a dead end | `Next: a way out of the dead end at 17 Across.` |
+| `words` | A theme word is off the grid | `Next: 2 theme words still to place: HAIL, FOG.` Three are named at most: `HAIL, FOG, SNOW and 2 more.` |
+| `fill` | An entry is open | `Next: fill. The tightest entry is 35 Down, 44 words left.` |
+| `review` | None of the above | `Next: review the full grid.` and, when there are any, ` 1 word is in none of your lists.` |
+
+- **Theme word:** an entry of the set that `theme report` calls `orphan`, `paired` or `centre`. One set aside, repeated,
+  too short or too long is none, though `theme.off_grid` lists the last two.
+- **Long:** 8 letters or more. When the set has no such theme word, every theme word is long. `place` counts the long ones only.
+- **The pattern is in** when no open entry runs from edge to edge, or when the black squares are at the usual maximum of
+  the size or above it.
+- **On the grid:** a finished entry has the word's letters, locked or not.
+- `partner` names the first such word in the set's order, and `words` names them in that order, all by their letters.
+- `dead_end` and `fill` count the words `left` counts. `review` counts the finished entries in no list whose letters are
+  those of no entry of the set, set aside or not; so it can be fewer than `off_list` has.
 
 | Outcome | Exit | Output |
 |---|---|---|
@@ -1934,6 +1959,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.23.0** — `grid-report --state` answers with `next` too: the next step of the construction, by name and as the line
+  to show for it. The report without `--state` is as before.
 - **3.22.0** — `rank-words --drop-blocking` lists only words it tried: when its time runs out, the page is no longer
   completed with words not tried. The answer has `not_tried`, the words from `next` on. `fill-area` answers as before.
 - **3.21.0** — `search-area` takes `--ways-out`: when every word was tried and no fill exists, it tries what would free
