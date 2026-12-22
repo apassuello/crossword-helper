@@ -16,7 +16,8 @@ import pytest
 from click.testing import CliRunner
 
 from cli.src.cli import cli
-from cli.src.core.fill_check import tightest_of
+from cli.src.core.fill_check import squares_to_try, tightest_of
+from cli.src.core.grid import Grid
 
 FIX_A = [
     "...#.",
@@ -51,6 +52,11 @@ ROW_2_ACROSS = {
     "pattern": "?????",
     "cells": [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4]],
 }
+
+
+# A 7x7 with three entries of seven: rows 0 and 6 across, and column 3 down, which joins them.
+JOINED_ROWS = [".......", *["###.###"] * 5, "......."]
+ROW_0 = [(0, col) for col in range(7)]
 
 
 def counted(*rows):
@@ -417,6 +423,109 @@ class TestWentDeadAt:
     )
     def test_a_value_of_another_form_is_refused(self, tmp_path, written):
         refusal(self.ask(tmp_path, {}, "--written", written), "INVALID_SQUARE")
+
+
+class TestSquaresToTry:
+    """The squares ``--free-squares`` tries (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md,
+    section 5), as cell numbers, each with its mirror. No word list is read here: a square the pattern cannot take
+    must never reach the proof, which does not see an entry of one or two squares."""
+
+    @staticmethod
+    def tried(rows, entry):
+        grid = Grid.from_dict({"size": len(rows), "grid": [list(row) for row in rows]}, strict_size=False)
+        return squares_to_try(grid, entry)
+
+    def test_the_squares_nearest_the_middle_of_the_entry_come_first(self):
+        # 11x11: rows 0 and 10 across, joined by columns 0, 5 and 10. The middle square, black with its mirror,
+        # leaves the grid in one piece here, so only squares 1, 2, 8 and 9 are out: they leave one or two squares.
+        rows = ["." * 11, *[".####.####."] * 4, "." * 11, *[".####.####."] * 4, "." * 11]
+        found = self.tried(rows, [(0, col) for col in range(11)])
+        assert found == [(5, 115), (4, 116), (6, 114), (3, 117), (7, 113), (0, 120), (10, 110)]
+
+    def test_a_square_that_leaves_a_short_entry_or_cuts_the_grid_in_two_is_not_tried(self):
+        # In row 0, squares 1, 2, 4 and 5 leave an entry of one or two, and the middle one cuts row 0 off.
+        assert self.tried(JOINED_ROWS, ROW_0) == [(0, 48), (6, 42)]
+
+    def test_a_square_whose_mirror_leaves_a_short_entry_is_not_tried(self):
+        # Column 6 is three long, rows 4 to 6, and row 4 joins it to column 3. (6, 6), the mirror of (0, 0), would
+        # leave it two; the grid stays in one piece.
+        rows = [*JOINED_ROWS[:4], "###....", "###.##.", "......."]
+        assert self.tried(rows, ROW_0) == [(6, 42)]
+
+    def test_a_short_entry_that_was_there_before_keeps_no_square_out(self):
+        # The same grid with (6, 6) black already: column 6 is two long, whatever is done in row 0.
+        rows = [*JOINED_ROWS[:4], "###....", "###.##.", "......#"]
+        assert self.tried(rows, ROW_0) == [(0, 48), (6, 42)]
+
+    @pytest.mark.parametrize("letter", [(0, 0), (6, 6)])
+    def test_a_square_that_holds_a_letter_or_whose_mirror_does_is_not_tried(self, letter):
+        rows = [list(row) for row in JOINED_ROWS]
+        rows[letter[0]][letter[1]] = "R"
+        assert self.tried(rows, ROW_0) == [(6, 42)]
+
+    def test_the_grid_given_is_not_changed(self):
+        grid = Grid.from_dict({"size": 7, "grid": [list(row) for row in JOINED_ROWS]}, strict_size=False)
+        squares_to_try(grid, ROW_0)
+        assert ["".join(row) for row in grid.to_dict()["grid"]] == JOINED_ROWS
+
+
+class TestFreeSquares:
+    """``--free-squares``: up to three squares of the dead entry that, black with their mirror, leave no dead end
+    (``free_squares`` in ``cli.src.domain.fillability``; its own tests are in test_fillability.py)."""
+
+    # A Z in the fifth square of row 0 fits no word of seven. Black at (0, 0) and (6, 6) leaves CRAZED, ANGLING
+    # and BADGER.
+    WORDS = [("ANGLING", 50), ("CRAZED", 10), ("BADGER", 50)]
+    DEAD_ROW_0 = {
+        "row": 0,
+        "col": 0,
+        "direction": "across",
+        "length": 7,
+        "pattern": "????Z??",
+        "cells": [[0, col] for col in range(7)],
+    }
+
+    def ask(self, tmp_path, *options, letters=None):
+        grid = write_grid(tmp_path, {(0, 4): "Z"} if letters is None else letters, rows=JOINED_ROWS)
+        return answer(run(grid, "-w", write_list(tmp_path, "words.txt", self.WORDS), *options))
+
+    def test_the_square_is_reported_beside_the_dead_entry(self, tmp_path):
+        assert self.ask(tmp_path, "--free-squares") == {
+            "success": True,
+            "refuted": True,
+            "entry": self.DEAD_ROW_0,
+            **NO_COUNTS,
+            "free_squares": [{"row": 0, "col": 0}],
+            "free_squares_timed_out": False,
+        }
+
+    def test_it_stands_beside_the_words_to_take_back_and_the_square_that_made_the_dead_end(self, tmp_path):
+        found = self.ask(tmp_path, "--free-squares", "--take-back", "--written", '[[0, 4, ""]]')
+        # Nothing of seven letters fits the rows even without the Z, so the dead end was there before it.
+        assert (found["free_squares"], found["take_back"], found["went_dead_at"]) == ([{"row": 0, "col": 0}], [], None)
+
+    def test_none_is_named_when_no_square_of_the_entry_frees(self, tmp_path):
+        found = self.ask(tmp_path, "--free-squares", "--min-score", "20")  # CRAZED is out
+        assert (found["free_squares"], found["free_squares_timed_out"]) == ([], False)
+
+    def test_on_a_grid_with_no_dead_end_no_square_is_named(self, tmp_path):
+        words = write_list(tmp_path, "words.txt", WORDS)
+        found = answer(run(write_grid(tmp_path), "-w", words, "--free-squares"))
+        assert (found["refuted"], found["free_squares"], found["free_squares_timed_out"]) == (False, [], False)
+
+    def test_the_squares_come_in_the_entrys_order(self, tmp_path, monkeypatch):
+        from cli.src.domain.fillability import FreeSquares
+
+        out_of_order = FreeSquares(cells=(6, 0), timed_out=False)
+        monkeypatch.setattr("cli.src.core.fill_check.free_squares", lambda *a, **k: out_of_order)
+        assert self.ask(tmp_path, "--free-squares")["free_squares"] == [{"row": 0, "col": 0}, {"row": 0, "col": 6}]
+
+    def test_a_search_the_clock_stopped_says_so(self, tmp_path, monkeypatch):
+        from cli.src.domain.fillability import FreeSquares
+
+        monkeypatch.setattr("cli.src.core.fill_check.free_squares", lambda *a, **k: FreeSquares(cells=(0,), timed_out=True))
+        found = self.ask(tmp_path, "--free-squares")
+        assert (found["free_squares"], found["free_squares_timed_out"]) == ([{"row": 0, "col": 0}], True)
 
 
 class TestTheSavedIndex:
