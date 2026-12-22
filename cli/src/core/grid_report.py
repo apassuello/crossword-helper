@@ -325,10 +325,26 @@ def _label(entry: Dict[str, Any]) -> str:
     return f"{entry['number']} {entry['direction'].capitalize()}"
 
 
+def _wants_partner(words: List[Dict[str, Any]], long_words: List[Dict[str, Any]], size: int) -> Optional[Dict[str, Any]]:
+    """
+    The first of ``long_words`` that needs a partner, or ``None``. ``words`` is every theme word of the set.
+
+    An ``orphan`` needs one, except the entry that can stand in the middle row, which is its own mirror image: the
+    only ``orphan`` of odd length, on a grid of odd side, beside other long words, when no word is marked as the centre.
+    """
+    orphans = [word for word in long_words if word["status"] == "orphan"]
+    odd = [word for word in orphans if word["length"] % 2 == 1]
+    centre_marked = any(word["status"] == "centre" for word in words)
+    if len(odd) == 1 and size % 2 == 1 and len(long_words) > 1 and not centre_marked:
+        orphans.remove(odd[0])
+    return orphans[0] if orphans else None
+
+
 def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]:
     """
     The next step of the construction, read off ``found``, the ``report`` on the grid, and ``document``'s theme set.
 
+    Decision 58 (theme-assistant spec, section 4.7).
     ``step`` names it and ``text`` is the whole line the app shows. The steps are tried in the order of the table
     under ``grid-report`` in ``docs/specs/CLI_SPEC.md``, which also defines its words, and the first that applies is
     the answer.
@@ -353,9 +369,9 @@ def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]
         return step("theme", "a theme. Add its entries under Theme, or start on the black squares.")
 
     if not pattern_in:
-        orphan = next((word for word in long_words if word["status"] == "orphan"), None)
-        if orphan is not None:
-            return step("partner", f"a partner for {orphan['normalized']}, {orphan['length']} letters.")
+        partner_for = _wants_partner(words, long_words, found["size"])
+        if partner_for is not None:
+            return step("partner", f"a partner for {partner_for['normalized']}, {partner_for['length']} letters.")
         placed = sum(word["normalized"] in on_grid for word in long_words)
         if placed < len(long_words):
             return step("place", f"place the theme. {placed} of {len(long_words)} on the grid.")
