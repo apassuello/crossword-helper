@@ -72,10 +72,12 @@ const NO_SQUARES = [];
  * @returns {{status: string, entry: object|null, deadCells: Set<string>, takeBack: object[],
  *   freeSquares: {row: number, col: number}[],
  *   counts: {row: number, col: number, direction: string, count: number}[], tightest: object|null,
- *   redSquare: {row: number, col: number}|null, noteLetters: (before: object[][], after: object[][]) => void}}
+ *   redSquare: {row: number, col: number}|null, checked: object|null,
+ *   noteLetters: (before: object[][], after: object[][]) => void}}
  *   `deadCells` holds "row-col" keys, the form CrosswordGrid uses; `takeBack` holds entries of
- *   the same form as `entry`; `tightest` is one item of `counts`. `noteLetters` takes the grid before
- *   and after a write of letters, and is stable.
+ *   the same form as `entry`; `tightest` is one item of `counts`. `checked` is the question a
+ *   'clear' answer was given to, null in every other status. `noteLetters` takes the grid before and after
+ *   a write of letters, and is stable.
  */
 export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anyScoreUpTo = null, enabled = true }) {
   const [answer, setAnswer] = useState(null); // { sig, status, entry, takeBack?, freeSquares? } | null
@@ -193,6 +195,7 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
     counts: (current && current.counts) || NO_COUNTS,
     tightest: (current && current.tightest) || null,
     redSquare: status === 'waiting' || status === 'dead' ? redSquare : null,
+    checked: status === 'clear' ? question.payload : null,
     noteLetters,
   };
 }

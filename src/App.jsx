@@ -15,6 +15,7 @@ import { useToasts } from './components/bench/Toast';
 import { mirrorOf, slotAt } from './hooks/useGridGeometry';
 import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumbering';
 import { useFillCheck } from './hooks/useFillCheck';
+import { useSquareLetters } from './hooks/useSquareLetters';
 import { useAreaFill } from './hooks/useAreaFill';
 import { writeAreaLetters } from './lib/areaFill';
 import { placementPreviewOf } from './lib/placementPreview';
@@ -277,6 +278,9 @@ function App() {
     anyScoreUpTo: checkAnyScoreUpTo,
     enabled: fillCheckEnabled && !editingPaused,
   });
+  const focusedCell = selectedCell && grid?.[selectedCell.row]?.[selectedCell.col];
+  const onEmptySquare = Boolean(focusedCell) && !focusedCell.isBlack && !focusedCell.letter;
+  const squareLetters = useSquareLetters({ checked: fillCheck.checked, square: selectedCell });
 
   // Fill an area (plan of 2026-12-18, item B). It lives here, not in the Autofill panel, so the
   // fill shown in grey outlives the panel being closed.
@@ -1312,6 +1316,8 @@ function App() {
               onAtMinScoreChange={setChecksAtMinScore}
               anyScoreUpTo={anyScoreUpTo}
               onAnyScoreUpToChange={setAnyScoreUpTo}
+              onEmptySquare={onEmptySquare}
+              squareLetters={squareLetters}
             />
             <GridHintLine />
             </>

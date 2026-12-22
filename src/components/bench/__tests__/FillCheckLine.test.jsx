@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import FillCheckLine, { entryLabel, fillCheckMessage } from '../FillCheckLine';
+import FillCheckLine, { entryLabel, fillCheckMessage, lettersMessage } from '../FillCheckLine';
 import { gridFromRows } from '../../../hooks/__tests__/gridFixtures';
 
 const numbered = () => {
@@ -136,7 +136,43 @@ describe('fillCheckMessage', () => {
   });
 });
 
+describe('lettersMessage', () => {
+  it('lists the letters the square can hold, or says that none fits', () => {
+    expect(lettersMessage('clear', { letters: 'AEIO', timedOut: false })).toBe('This square can hold: A E I O');
+    expect(lettersMessage('clear', { letters: '', timedOut: false })).toBe('No letter fits here.');
+  });
+
+  it('claims no more than was tried when the time ran out', () => {
+    expect(lettersMessage('clear', { letters: 'AE', timedOut: true })).toBe('This square can hold at least: A E');
+    expect(lettersMessage('clear', { letters: '', timedOut: true })).toBe('');
+  });
+
+  it('says why there are none at a dead end, and nothing while an answer is awaited', () => {
+    expect(lettersMessage('dead', null)).toBe('Letters are not shown while a dead end stands.');
+    expect(lettersMessage('clear', null)).toBe('');
+    expect(lettersMessage('waiting', null)).toBe('');
+    expect(lettersMessage('unchecked', null)).toBe('');
+  });
+});
+
 describe('FillCheckLine', () => {
+  it('has a line for the letters under the check\'s own, for an empty square alone', () => {
+    const check = { status: 'dead', entry: across23 };
+    const { container, rerender } = render(<FillCheckLine check={check} grid={numbered()} onEmptySquare />);
+    const letters = () => container.querySelector('p.xw-square-letters');
+    expect(letters().textContent).toBe('Letters are not shown while a dead end stands.');
+    expect(letters().previousElementSibling).toBe(container.querySelector('p.xw-fill-check'));
+
+    const clear = { status: 'clear', entry: null };
+    const held = { letters: 'AE', timedOut: false };
+    rerender(<FillCheckLine check={clear} grid={numbered()} onEmptySquare squareLetters={held} />);
+    expect(letters().textContent).toBe('This square can hold: A E');
+    rerender(<FillCheckLine check={check} grid={numbered()} />);
+    expect(letters().textContent).toBe('');
+    rerender(<FillCheckLine check={{ status: 'off' }} grid={numbered()} onEmptySquare />);
+    expect(letters()).toBeNull();
+  });
+
   it('renders the message in a status line that carries the check\'s state', () => {
     const { container } = render(<FillCheckLine check={{ status: 'dead', entry: across23 }} grid={numbered()} />);
     const p = container.querySelector('p.xw-fill-check');

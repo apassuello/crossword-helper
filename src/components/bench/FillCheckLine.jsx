@@ -61,6 +61,17 @@ export function fillCheckMessage({ status, entry, takeBack = [], freeSquares = [
   return `${dead} A black square at ${places}, with its mirror, would free it.`;
 }
 
+/**
+ * What is said of the selected empty square (useSquareLetters): the letters it can hold, '' when there is nothing
+ * to say. Letters are tried in turn, so when the time ran out the ones not tried are not ruled out.
+ */
+export function lettersMessage(status, held) {
+  if (status === 'dead') return 'Letters are not shown while a dead end stands.';
+  if (!held) return '';
+  if (held.letters === '') return held.timedOut ? '' : 'No letter fits here.';
+  return `This square can hold${held.timedOut ? ' at least' : ''}: ${[...held.letters].join(' ')}`;
+}
+
 // The choices of the short-entry cut-off: none, and the lengths the shipped lists leave without a word at a high minimum.
 const CUT_OFFS = [3, 4];
 
@@ -76,15 +87,20 @@ export default function FillCheckLine({
   onAtMinScoreChange,
   anyScoreUpTo = 0,
   onAnyScoreUpToChange,
+  onEmptySquare = false,
+  squareLetters = null,
 }) {
   // A remembered length that is not one of the choices is still shown, not replaced by another.
   const lengths = CUT_OFFS.includes(anyScoreUpTo) || anyScoreUpTo === 0 ? CUT_OFFS : [...CUT_OFFS, anyScoreUpTo].sort((a, b) => a - b);
   return (
     <>
       {check.status !== 'off' && (
-        <p className="xw-fill-check" role="status" data-status={check.status}>
-          {fillCheckMessage(check, grid, atMinScore ? minScore : null, atMinScore ? anyScoreUpTo : 0)}
-        </p>
+        <>
+          <p className="xw-fill-check" role="status" data-status={check.status}>
+            {fillCheckMessage(check, grid, atMinScore ? minScore : null, atMinScore ? anyScoreUpTo : 0)}
+          </p>
+          <p className="xw-square-letters">{onEmptySquare ? lettersMessage(check.status, squareLetters) : ''}</p>
+        </>
       )}
       <div className="xw-fill-check-min">
         <label>
