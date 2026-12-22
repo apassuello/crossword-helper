@@ -88,7 +88,8 @@ text cannot be edited in the row, and the new entry goes to the end of the list.
 aside. The statuses are explained in [Add theme words](add-theme-words.md).
 
 An entry that is in the suggestions but shows `⚠️ No valid placements found for this word` has no position in the
-grid as it is. Clear the squares that are in its way, or choose another entry.
+grid as it is. Clear the squares that are in its way, or choose another entry. An entry whose grid form holds a letter
+outside A to Z, such as `Œ` or `Ø`, always shows this line: `Remove` it and add it again spelled with plain letters.
 
 ### The grid form of an entry is not what I typed
 

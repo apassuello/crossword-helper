@@ -30,6 +30,11 @@ class PlacementConflict(ValueError):
         self.conflicts = conflicts
 
 
+def is_placeable(word: str) -> bool:
+    """Whether ``word`` is letters A to Z only, the one kind of word that ``place`` writes."""
+    return word.isascii() and word.isalpha()
+
+
 def place(grid: Grid, word: str, row: int, col: int, direction: str) -> Dict[str, Any]:
     """
     What writing ``word`` at (row, col) changes in ``grid``, which is left as it is.
@@ -40,7 +45,7 @@ def place(grid: Grid, word: str, row: int, col: int, direction: str) -> Dict[str
 
     Raises ``FillCheckError("INVALID_WORD")`` for a word that is not letters A to Z, and ``PlacementConflict``.
     """
-    if not (word.isascii() and word.isalpha()):
+    if not is_placeable(word):
         raise FillCheckError("INVALID_WORD", f"A word to place is letters A to Z only, got {word!r}")
     word = word.upper()
     placement = {"word": word, "row": row, "col": col, "direction": direction}

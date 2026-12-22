@@ -665,8 +665,9 @@ and `theme`. With or without `--json-output` it prints the same single JSON obje
   both running the same way. The entry marked `centre` is never one of a pair.
 
 `suggestions` has one `{"word", "length", "suggestions"}` object per entry: first those that have a place in the
-joint choice (entries on the grid, then the centre entry, then the longest), then the rest. An entry with no place
-has `"suggestions": []`. A place is `{"word", "row", "col", "direction", "score", "reasoning",
+joint choice (entries on the grid, then the centre entry where a centre place is open, then the longest), then the rest. An entry with no place
+has `"suggestions": []`; one whose grid form holds a letter outside A to Z, which `theme place` refuses, never has one
+and comes last. A place is `{"word", "row", "col", "direction", "score", "reasoning",
 "added_black_squares"}`, rows and columns counted from 0. `score` is a number from 0 to 100 and can end in `.5`.
 `added_black_squares` are the squares `theme place` would make black. `reasoning` is a list of reasons joined by
 commas, among them:

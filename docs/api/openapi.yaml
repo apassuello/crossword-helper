@@ -1386,6 +1386,7 @@ paths:
         turn count for more than running across and than distance between parallel
         entries, and for less than a parallel entry on the next line or an entry under
         three letters. An entry already on the grid keeps its place.
+        An entry whose grid form holds a letter outside A to Z has no suggestion.
         The entries are listed with the joint plan's members first, in plan
         order, then the rest, so applying each one's first suggestion from
         top to bottom applies the plan before any entry it leaves out.
