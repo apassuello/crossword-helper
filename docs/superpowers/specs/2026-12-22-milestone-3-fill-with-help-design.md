@@ -1,6 +1,6 @@
 # Fill with help: the design of what milestone 3 still lacks
 
-**Version 0.1.2** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
+**Version 0.1.3** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
 2026-12-22 ("scope is good, go on now", 14:37) and ruled on decisions 1, 4, 5 and 7 of section 9 and on the order of
 section 8 (15:25, 15:26). The other decisions are Claude's defaults, which he has not ruled on.
 
@@ -52,7 +52,8 @@ fill algorithms (section 8).
 grid. Lists: the nine recorded as ticked on 2026-12-21, his upload of Crossword Nexus first unless said. `check-fill`
 and `rank-words` are those of `main`. The area search is the command of the branch `feat/assistant-fills-an-area`, <!-- docs-check: allow (branch name, not a path) -->
 approved on 2026-12-22 ("Go with A, start building", 13:52, as the coordinating session reported it) and not merged.
-The letters of a square are the `check-fill` option of the red-square design's step 3, on a branch, not merged.
+The letters of a square are the `check-fill` option of the red-square design's step 3, run from its branch; it reached
+`main` at 15:33 the same day, with the black squares that free a dead end.
 
 | # | Asked | Answer |
 |---|---|---|
@@ -80,7 +81,7 @@ he sees.
 | | Today | End state |
 |---|---|---|
 | A word's score | The score of the first ticked list that holds it. The order of his ticks decides, and nothing shows it | His verdict, then a list's own score, then the formula. The order of the ticks decides nothing between a scored list and an unscored one |
-| A dead end the check sees | The amber line, the red square, the words to take back | The same |
+| A dead end the check sees | The amber line, the red square, the words to take back, the black squares that free it | The same |
 | A dead end only a search sees | Nothing. The corner looks fine until he has tried it | The area search says that no fill exists, and names what frees the area: a word to take back, a black square, a lower minimum, each tried |
 | A word he does not want | Offered again by every list, search and answer | One click, and no tool offers or counts it again |
 | Words for an entry | Up to 40, some of them never tried | Only words that were tried; in a marked area, the words with a fill behind them |
@@ -291,3 +292,5 @@ wins" with the order shown and
   built last (Decision 5, sections 6 and 8).
 - 2026-12-22, Claude: 0.1.2, his answers of 15:26. Decision 1 is ruled, and the list without untried words is built
   second (section 8).
+- 2026-12-22, Claude: 0.1.3, rebased on `main` after the letters of a square and the freeing black squares were
+  merged: section 2 says where each command ran, and the Autofill record is `main`'s.
