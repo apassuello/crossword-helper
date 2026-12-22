@@ -841,11 +841,11 @@ function App() {
   const addMarkedWord = useCallback((word, place) => {
     const theme = themeSetRef.current;
     const epoch = docEpochRef.current;
+    const markedIn = squaresSigOf(gridRef.current);
     const land = (forms) => {
       if (epoch !== docEpochRef.current) return; // the document was replaced
       setThemeSet((prev) => withMarkedThemeWord(prev, word, forms));
-      const { row, col, direction } = place;
-      if (themeWordAt(gridRef.current, row, col, direction).status === 'marked') themeWordIn(place);
+      if (markedIn === squaresSigOf(gridRef.current)) themeWordIn(place);
     };
     if (!theme || !(theme.entries || []).length) {
       land([]);
