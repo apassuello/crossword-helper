@@ -68,7 +68,8 @@ A moment after the amber, the line can add up to three finished entries:
 
 Each of them is enough on its own. Pick one and clear its letters, leaving those that a crossing finished
 entry also uses. The amber goes at once, and the next check tells you whether another entry is stuck: one
-entry is shown at a time.
+entry is shown at a time. When an entry named is a marked theme word,
+[swapping it](add-theme-words.md#10-swap-two-theme-words) with another of its length may free the grid instead.
 
 If no entry is named, no single finished entry is enough on its own, or the search for one stopped before it
 found any. Often the amber entry is the cause itself: letters typed in it that no word has in those places.

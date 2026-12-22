@@ -56,6 +56,19 @@ The hint under the grid lists the keys: type letters, arrow keys move, `Space` o
 `Enter` switches between across and down, `Tab` jumps to the next word, `Backspace` clears. `Undo` and `Redo`
 are in the top bar, on `Cmd+Z` and `Cmd+Shift+Z` (`Ctrl+Z` and `Ctrl+Shift+Z` on Linux).
 
+### 6. Flip the grid
+
+When the shape or the theme rows would sit better the other way up, or mirrored, open the **Grid** tool and click
+`Flip top to bottom` or `Flip left to right` under `Repair moves`. The whole grid turns over, clues go with their
+entries, and one `Undo` takes it back. Keep an autofill result you want first: a flip withdraws the offer
+([Grid tool](../reference/web-app.md#grid-tool)).
+
+Flip early. `Top to bottom` keeps Across words readable and turns Down words round; `Left to right` does the reverse.
+A flip is refused, and nothing changes, when a full entry of three letters or more would read differently backwards,
+so neither works on a full grid. The message names them, three at most and then how many more. To flip all the same,
+clear every such entry (unmark a theme word first), flip, and write them again. A clue on an unfinished entry that was
+turned round reads `Written for` ([Handle stale clues](write-clues.md#handle-stale-clues)).
+
 ## Final Result
 
 The **GRID** block reports your black-square count, and the numbers appear in the squares.

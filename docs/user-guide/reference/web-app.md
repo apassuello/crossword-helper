@@ -35,10 +35,17 @@ What each control in the web app is called, what it does, and its default. For i
 | Control | What it does |
 |---|---|
 | `Black square` | Toggles the selected square between black and white. Turning a square black erases its letter, and with Symmetry on the mirror square's letter too (`Undo` restores them). Disabled with no selection or when the square cannot be changed (theme-locked, or the black square at either end of a marked theme word, or with Symmetry on that square's black mirror square) |
+| `Repair moves` > `Flip top to bottom`, `Flip left to right` | Turns the whole grid over: top to bottom, or mirrored from left to right. Letters, black squares and theme marks move, and clues go with their entries. Says `Flipped top to bottom.` or `Flipped left to right.` Refused when a full entry of three letters or more would read differently backwards: `Not flipped: START (1 Across) and COMET (9 Across) would read backwards. Left to right keeps Down words only.` (or `Top to bottom keeps Across words only.`); at most three entries are named, then `and N more` |
+| `Repair moves` > the line about the swap | `To swap two theme words, select a marked one on the grid.` until the selected word, in the selected direction, is marked and complete. Then `Swap START (1 Across) with:` and a button for each other marked, complete word with as many letters, across or down, or `No other marked theme word has 5 letters.` A click makes the two change places, both still marked, with their clues, and says `Swapped START and COMET.` |
+| A refused swap | `Not swapped: it would change a letter in 1 Down. Clear that word's other letters first (unmark it if it is a theme word).` More than one: `Not swapped: it would change a letter in 1 Down and 3 Down. Clear those words' other letters first (unmark them if they are theme words).` At most three are named, then `and N more`. For two words that cross each other: `Not swapped: START (1 Across) and TRUST (4 Down) cross, and the square they share would need two different letters.` |
 | `New grid`: `11×11`, `15×15`, `21×21` | Starts an empty grid of that size. Asks `Replace the current grid? Unsaved changes are lost.` (`Replace`) if the grid has letters, black squares, clues or a theme set (entries, or a title) |
 | `Saved grids` > `Open saved` | Lists your saved grids, each with size, save time, `Open` and `Delete` (`Delete "<name>"?` asks first) |
 
 The app opens with an empty 15×15 grid.
+
+A flip or a swap is one `Undo` step, grid and clues together, and its buttons are disabled while autofill or
+`Apply All Best Placements` runs. A move that was done withdraws the `Keep fill` or `Keep partial fill` offer of an
+autofill that ended or is paused, and `Undo` does not bring the offer back, so keep the fill first.
 
 ## Theme word button
 

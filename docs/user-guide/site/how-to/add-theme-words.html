@@ -194,7 +194,8 @@ where keeping it would leave an entry out, put parallel entries on neighbouring 
 of 1 or 2 squares.
 The entry marked <code>Centre</code> is never one of a pair, and of three entries of one length two face each other.</p>
 <p>To put an entry somewhere else, type it there with a black square at each open end, click <code>Find
-placements</code>, and apply the first suggestion: a word that is already on the grid keeps its place.
+placements</code>, and apply the first suggestion: a word that is already on the grid keeps its place. To exchange two
+placed words of one length, see step 10.
 Point at a suggestion to see it on the grid before you place it: the word's squares are coloured, its letters are grey,
 and the black squares it would add are dark grey. Nothing is written until you click, and moving off the suggestion
 clears it. Reaching <code>✓ Apply This Placement</code> with the Tab key shows the same. Click <code>✓ Apply This Placement</code> to place
@@ -255,6 +256,22 @@ score.</code></p>
 back. Any change of the grid, of the set's entries, of the ticked word lists or of the minimum score clears the list, placing a word among them: click
 <code>List where they fit</code> again for the next word. While the app works, the line reads <code>Looking for places…</code>.</p>
 <p>The same words come first in the Search tool: see <a href="pick-a-word-for-an-entry.html">Pick a word for an entry</a>.</p>
+<h3 id="10-swap-two-theme-words">10. Swap two theme words</h3>
+<p>When a theme word sits in the wrong place, and another of the same length would suit that place, make the two
+change places. Both must be marked and complete.</p>
+<ol>
+<li>Keep an autofill result you want first: a swap withdraws the offer (<a href="../reference/web-app.html#grid-tool">Grid tool</a>).</li>
+<li>Select one of the two words on the grid, in the direction it runs.</li>
+<li>Open the <strong>Grid</strong> tool. Under <code>Repair moves</code>, <code>Swap START (1 Across) with:</code> lists the words it can change places
+   with. Click one.</li>
+</ol>
+<p>Both words stay marked, their clues go with them, and one <code>Undo</code> takes the swap back.</p>
+<p>A swap also changes the letters of the entries that cross the two words. It is refused, and nothing changes, when
+that would alter a letter in an entry that holds letters you have not locked, or in another marked word. The message
+names those entries and says what to clear; the letters of the two theme words stay. In a stack of theme words, where
+a crossing entry lies wholly inside the stack, such a swap cannot be made. Two words that cross each other can be
+swapped only when their shared square keeps one letter for both. All the messages are in the
+<a href="../reference/web-app.html#grid-tool">Web app reference</a>.</p>
 <h2 id="final-result">Final Result</h2>
 <p>The theme entries you chose are in the grid, marked as locked, and they are still there after an autofill.</p>
 <h2 id="known-problems">Known problems</h2>
@@ -274,7 +291,7 @@ back. Any change of the grid, of the set's entries, of the ticked word lists or 
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-open-the-theme-tool">1. Open the Theme tool</a></li><li><a href="#2-add-entries">2. Add entries</a></li><li><a href="#3-read-the-rows">3. Read the rows</a></li><li><a href="#4-shape-the-set">4. Shape the set</a></li><li><a href="#5-find-placements">5. Find placements</a></li><li><a href="#6-place-the-words">6. Place the words</a></li><li><a href="#7-know-what-a-lock-does">7. Know what a lock does</a></li><li><a href="#8-mark-a-word-you-typed-yourself">8. Mark a word you typed yourself</a></li><li><a href="#9-place-the-short-words-once-the-black-squares-are-in">9. Place the short words once the black squares are in</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-open-the-theme-tool">1. Open the Theme tool</a></li><li><a href="#2-add-entries">2. Add entries</a></li><li><a href="#3-read-the-rows">3. Read the rows</a></li><li><a href="#4-shape-the-set">4. Shape the set</a></li><li><a href="#5-find-placements">5. Find placements</a></li><li><a href="#6-place-the-words">6. Place the words</a></li><li><a href="#7-know-what-a-lock-does">7. Know what a lock does</a></li><li><a href="#8-mark-a-word-you-typed-yourself">8. Mark a word you typed yourself</a></li><li><a href="#9-place-the-short-words-once-the-black-squares-are-in">9. Place the short words once the black squares are in</a></li><li><a href="#10-swap-two-theme-words">10. Swap two theme words</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>
