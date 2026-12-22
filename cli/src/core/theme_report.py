@@ -41,8 +41,9 @@ _GUIDES: Dict[int, List[Tuple[str, str]]] = {
     21: [
         (
             "Salomon",
-            "at least 80 squares, nearer 90 preferred, over 100 with very long entries; "
-            "at least 8 entries of 9 to 12 letters, 6 or 7 with several pairs of 15 or more, 5 if all run 16 to 21",
+            "at least 80 squares, nearer 90 preferred, over 100 not uncommon with very long entries; "
+            "at least 8 entries if most run 9 to 12 letters, 6 or 7 with several pairs of 15 or more, "
+            "5 may do if all run 16 to 21",
         ),
         ("Kurzban and Rosen", _FIFTEEN_PERCENT.format(entries=6, squares=66)),
         ("Universal", "mostly 6 to 9 entries"),
