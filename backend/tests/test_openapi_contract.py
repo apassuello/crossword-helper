@@ -91,6 +91,24 @@ def test_grid_review_response_documents_obscure_crossings():
     assert "obscure_crossings" in schema["properties"]
 
 
+def test_grid_review_obscure_crossing_entries_document_obscure():
+    """A crossing's two entries are as in `entries`, so each says `obscure` (milestone 3, plan 6, points 3 and 4)."""
+    spec = _spec()
+    response = spec["paths"]["/grid/review"]["post"]["responses"]["200"]
+    schema = response["content"]["application/json"]["schema"]
+    if "$ref" in schema:
+        schema = _schema_named(spec, schema["$ref"])
+    item = schema["properties"]["obscure_crossings"]["items"]
+    if "$ref" in item:
+        item = _schema_named(spec, item["$ref"])
+    for direction in ("across", "down"):
+        entry = item["properties"][direction]
+        if "$ref" in entry:
+            entry = _schema_named(spec, entry["$ref"])
+        assert "obscure" in entry["properties"], direction
+        assert "obscure" in entry["required"], direction
+
+
 def test_clue_check_request_does_not_document_theme():
     """/clues/check takes no `theme`, so /grid/export must not share its schema by adding one."""
     schema = _schema_named(_spec(), "#/components/schemas/ClueCheckRequest")

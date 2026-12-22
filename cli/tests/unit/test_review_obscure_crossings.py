@@ -182,6 +182,18 @@ def test_crossings_come_in_the_reading_order_of_their_squares(tmp_path):
     ]
 
 
+# point 4: one object for each square, so a Down entry that two obscure Across entries cross has two
+def test_a_down_entry_crossed_by_two_obscure_across_entries_gives_both_crossings(tmp_path):
+    rows = grid_rows(5, across=[(0, 0, "CAT"), (2, 1, "RUG")], down=[(0, 1, "AAR")])
+    found = review(tmp_path, rows, ["CAT;10", "RUG;10", "AAR;10"])
+    entries = by_word(found, "CAT", "RUG", "AAR")
+    assert flags(entries) == {"CAT": True, "RUG": True, "AAR": True}
+    assert found["obscure_crossings"] == [
+        crossing(0, 1, "A", entries["CAT"], entries["AAR"]),
+        crossing(2, 1, "R", entries["RUG"], entries["AAR"]),
+    ]
+
+
 # Across entries only, each case of the rule once: ZZQ in no list, EEL scored by its letters, ESNE with a list's
 # own 35, ATE with a list's own 90, and OAK, a theme word no list holds.
 EVERY_CASE = grid_rows(7, across=[(0, 0, "EEL"), (0, 4, "ZZQ"), (2, 0, "ESNE"), (4, 0, "OAK"), (6, 0, "ATE")])
