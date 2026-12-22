@@ -354,7 +354,7 @@ function App() {
   const partnerSlot = usePartnerSlot({ grid, gridSize, themeSet, docEpoch, enabled: !editingPaused && !batchOpen });
   const { wordIn: themeWordIn } = partnerSlot;
   // Decision 6 (clue-authoring spec 0.1.4, section 1), section 5.6: the CLI's statuses, when current.
-  const displayStatuses = useClueReconcile({
+  const { statuses: displayStatuses, checks: clueChecks } = useClueReconcile({
     grid,
     gridSize,
     clues,
@@ -1573,6 +1573,7 @@ function App() {
                 grid={grid}
                 clues={clues}
                 displayStatuses={displayStatuses}
+                checks={clueChecks}
                 selectedCell={selectedCell}
                 editingPaused={editingPaused}
                 onCommit={(key, draft) => commitClue(key, draft, docEpoch)}

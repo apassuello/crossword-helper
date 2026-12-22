@@ -8,14 +8,16 @@
  * never silently lost. A stale row offers `Keep`; an orphaned clue sits in its own section with
  * `Delete`.
  *
- * Presentational: every write goes out through a callback and the status shown is the
- * `displayStatuses` prop (R4, section 5.6). The panel never computes a status itself. Each row owns
- * its draft; the committed text arrives through `clues`.
+ * Presentational: every write goes out through a callback, the status shown is the
+ * `displayStatuses` prop (R4, section 5.6) and the clue checks shown are the `checks` prop (plan
+ * 2026-12-22-clue-checks, points 6 and 7). The panel computes neither. Each row owns its draft; the
+ * committed text arrives through `clues`.
  *
  * Props: grid, clues, displayStatuses, selectedCell ({row, col, direction} | null),
  * editingPaused, onCommit(key, draft) -> {error}, onKeep(key), onDelete(key),
  * onSelect(row, col, dir), commitDraftRef (optional): a ref that is given the function committing the
- * clue being typed, for the caller to run when the page is left, which fires no blur.
+ * clue being typed, for the caller to run when the page is left, which fires no blur, checks
+ * (optional): `useClueReconcile`'s `checks`; absent or null means no line and no mark.
  */
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { allSlots, slotAt } from '../hooks/useGridGeometry';
@@ -25,6 +27,35 @@ const DOT = '·';
 const DASH = '–';
 
 const show = (pattern) => pattern.replace(/\?/g, DOT);
+
+const counted = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** The line under the counts (point 6): what is missing, the first two parts as buttons. */
+function CheckLine({ checks, onNext }) {
+  if (checks.failed) return 'Clues not checked.';
+  const flagged = Object.keys(checks.containsAnswer);
+  const parts = [
+    [checks.unclued, 'entry has no clue', 'entries have no clue', true],
+    [flagged, 'clue contains its answer', 'clues contain their answer', true],
+    [checks.notCompared, 'clue waits for letters', 'clues wait for letters', false],
+  ].filter(([keys]) => keys.length > 0);
+  if (parts.length === 0) return 'Every entry has a clue, and none contains its answer.';
+  return parts.map(([keys, one, many, goes], i) => {
+    const text = counted(keys.length, one, many);
+    return (
+      <React.Fragment key={one}>
+        {i > 0 && ` ${DOT} `}
+        {goes ? (
+          <button type="button" className="xw-link-btn" onClick={() => onNext(keys)}>
+            {text}
+          </button>
+        ) : (
+          text
+        )}
+      </React.Fragment>
+    );
+  });
+}
 
 function Boxes({ pattern }) {
   return (
@@ -43,6 +74,7 @@ function ClueRow({
   index,
   committed,
   stale,
+  flagged,
   selected,
   editingPaused,
   rowRef,
@@ -149,6 +181,9 @@ function ClueRow({
         {stale && (
           <div className="xw-clue-empty">{`Written for ${show(stale.answer)}`}</div>
         )}
+        {flagged && (
+          <div className="xw-clue-flag">{`Contains its answer: ${flagged.join(', ')}`}</div>
+        )}
       </div>
       {stale && (
         <button
@@ -175,6 +210,7 @@ export default function CluesPanel({
   onDelete,
   onSelect,
   commitDraftRef,
+  checks,
 }) {
   const slots = useMemo(() => allSlots(grid), [grid]);
   const entries = useMemo(() => {
@@ -222,6 +258,19 @@ export default function CluesPanel({
     if (el) el.focus();
   };
 
+  // Point 7: the next of `keys` after the selected entry in the panel's order, else from the top.
+  const goToNext = (keys) => {
+    const wanted = new Set(keys);
+    const from = flat.findIndex((e) => e.key === selectedKey) + 1;
+    const order = [...flat.slice(from), ...flat.slice(0, from)];
+    const next = order.find((e) => wanted.has(e.key));
+    if (!next) return;
+    focusRow(flat.indexOf(next));
+    // The selection may not have changed, and focus alone leaves a row under the sticky heading.
+    const el = rowEls.current[next.key];
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  };
+
   const renderRow = (entry) => {
     const index = flat.indexOf(entry);
     if (!inputEls.current[entry.key]) inputEls.current[entry.key] = { current: null };
@@ -235,6 +284,7 @@ export default function CluesPanel({
         index={index}
         committed={clue ? clue.text : ''}
         stale={clue && status === 'stale' ? clue : null}
+        flagged={checks?.marks?.[entry.key]}
         selected={entry.key === selectedKey}
         editingPaused={editingPaused}
         rowRef={(el) => {
@@ -270,6 +320,11 @@ export default function CluesPanel({
       <div className="xw-clues-head-bar">
         <strong>Clues</strong>
         <em>{sub}</em>
+        {checks && flat.length > 0 && (
+          <div className="xw-clue-checks">
+            <CheckLine checks={checks} onNext={goToNext} />
+          </div>
+        )}
       </div>
       {group('Across', 'across', 'No across words yet.')}
       {group('Down', 'down', 'No down words yet.')}
