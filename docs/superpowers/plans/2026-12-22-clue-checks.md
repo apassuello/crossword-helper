@@ -17,8 +17,9 @@ today they scroll away. That is tried in the browser, not in a test.
     5 entries have no clue · 2 clues contain their answer
 
 Each half is a button to the next such entry. Under a flagged clue, in the warning colour: `Contains its answer: Rose`, several
-names joined by a comma and a space. The clue stays as typed; no commit, save or export is refused. Export of the printable puzzle,
-which already names the entries with no clue, gets one more sentence: `Clue contains its answer: 5 Across, 12 Down.`
+names joined by a comma and a space. A screen reader reads the mark with its field. The clue stays as typed; no commit, save or
+export is refused. Export of the printable puzzle, which already names the entries with no clue, gets one more sentence:
+`Clue contains its answer: 5 Across, 12 Down.`
 
 ## When a clue contains its answer
 
@@ -96,10 +97,11 @@ own clues it flags none. It was not tried on published clues.
    only one, it stays there. If none of its entries is left in the grid, it does nothing.
 8. The check runs when the panel opens and 300 ms after a letter, a black square or a **committed clue, its text included**, last
    changed. Until now a new text sent no check.
-9. An answer or a failure counts only for the document it was asked for, as today. Until a new answer comes, the line keeps the
-   figures of the last one and its buttons go to the entries of the last one. The mark under a row shows only while the row's clue
-   text and letters are those the check was asked with: it goes at once when they change, and is back if they are put back. A text
-   being typed is not the clue's text until it is committed, and `Keep` changes neither.
+9. An answer or a failure counts only for the document it was asked for, as today, and only from the newest check sent. Until a
+   new answer comes, the line keeps the figures of the last one and its buttons go to the entries of the last one. The mark
+   under a row shows only while the row's clue text and letters are those the check was asked with: it goes at once when they
+   change, and is back if they are put back. A text being typed is not the clue's text until it is committed, and `Keep` changes
+   neither.
 10. When a check fails, the line reads `Clues not checked.` and no row is marked, until the next answer, further edits included.
 11. During an autofill run, and before the first answer after the panel opens or a run ends, there is no line and no mark.
 
