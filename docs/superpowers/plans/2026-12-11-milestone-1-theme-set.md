@@ -536,8 +536,10 @@ sessions on Opus 5.5 at high, their agents on Sonnet at high, extraction on Haik
   puts design choices to the owner. It writes no code and no agent briefs. The slice's branch does not move
   while a worker is out.
 - **A worker session,** one per task, in its own worktree on a task branch cut from the slice's tip. It reads
-  its task section and the spec decisions the section cites. It writes the three briefs together, has the
-  advisor read them once before the failing tests are written (owner, 2026-10-24), and runs the three agents
+  its task section and the spec decisions the section cites. It writes the three briefs together (until
+  2026-12-22 the advisor read them once before the failing tests were written, owner, 2026-10-24; since then no
+  advisor reads a task's briefs: one review agent reviews a plan or spec before building and a branch before its
+  pull request, small jobs none, and the advisor is for plan time, a large spend or being stuck), and runs the three agents
   as the "Execution protocol" of `docs/superpowers/plans/2026-10-31-clue-authoring.md` sets out, items 1 to 5;
   the worker is that section's controller. It runs the task's tests alone.
 - **A worker does not choose.** Where its task section, the spec and the code disagree, or the spec leaves
@@ -588,7 +590,7 @@ Each names the decision it can change. One agent per gate.
 |---|---|---|---|
 | Before a slice's tasks | Sibling sweep | one extraction agent | the tasks' file lists |
 | Before a slice's tasks | Review of its spec section, one cycle | one reviewer | whether tasks are written from it |
-| Each task, before the tests | The advisor reads the three briefs | the worker | the briefs |
+| Each task, before the tests | None since 2026-12-22 (the advisor read the three briefs until then) | – | – |
 | Each task | Failing tests, code, review | the worker's three agents | accept, or a fix wave |
 | Each task | Done-when commands re-run | the coordinating session | whether the report is accepted |
 | Each task | Merge request on `buildbox` | its reviewer | fix-wave items, each checked against the source first |
