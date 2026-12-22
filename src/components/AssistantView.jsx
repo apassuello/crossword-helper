@@ -7,6 +7,7 @@ import { hasWhatItNeeds } from '../lib/assistantNeeds';
 import { holdsThemeLock, writeTriedSquares } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
 import { fillCheckMessage, numberLabel } from './bench/FillCheckLine';
+import ChosenArea from './ChosenArea';
 import './AssistantView.scss';
 
 // Section 4.2 of the theme-assistant spec: what stops the assistant, and what to do about it.
@@ -246,37 +247,6 @@ function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, on
           These changes do not fit your grid: a letter or a theme lock is on a square to black or on its mirror square,
           or a marked theme word ends at a square to open.
         </p>
-      )}
-    </div>
-  );
-}
-
-const spanOf = (one, many, from, to) => (from === to ? `${one} ${from + 1}` : `${many} ${from + 1} to ${to + 1}`);
-const areaInWords = ({ top, left, bottom, right }) => `${spanOf('row', 'rows', top, bottom)}, ${spanOf('column', 'columns', left, right)}`;
-
-/** The rectangle of the grid that goes with each message: chosen by a drag on the grid, shown there while this view is. */
-function ChosenArea({ area, choosing, onChoosing, onClear }) {
-  return (
-    <div className="assistant-area">
-      {choosing ? (
-        <>
-          <span>Drag a rectangle on the grid.</span>
-          <button type="button" onClick={() => onChoosing(false)}>
-            Cancel
-          </button>
-        </>
-      ) : (
-        <>
-          {area && <span>{`Area: ${areaInWords(area)}.`}</span>}
-          <button type="button" onClick={() => onChoosing(true)}>
-            {area ? 'Choose another' : 'Choose an area'}
-          </button>
-          {area && (
-            <button type="button" onClick={onClear}>
-              Clear
-            </button>
-          )}
-        </>
       )}
     </div>
   );
@@ -705,7 +675,9 @@ export default function AssistantView({
         })}
         <div ref={endRef} />
       </div>
-      <ChosenArea area={area} choosing={choosingArea} onChoosing={onChoosingArea} onClear={onClearArea} />
+      <div className="assistant-area">
+        <ChosenArea area={area} choosing={choosingArea} onChoosing={onChoosingArea} onClear={onClearArea} />
+      </div>
       {status.commands.length > 0 && (
         <div className="assistant-commands" role="group" aria-label="Commands">
           {status.commands.map((command) => (

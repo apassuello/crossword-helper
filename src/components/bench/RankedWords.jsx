@@ -3,6 +3,7 @@
 // was found for, so nothing here says that a word works.
 import React from 'react';
 import { useRankedWords } from '../../hooks/useRankedWords';
+import AreaWords from './AreaWords';
 import { entryLabel, wordsCounted } from './FillCheckLine';
 
 const figure = (n) => n.toLocaleString('en-US');
@@ -66,6 +67,7 @@ export function minScoreNote({ words, entryLength = null }, minScore, anyScoreUp
   return `Words under ${minScore} are not shown.${themeBelow ? ' Theme words are shown whatever their score.' : ''}`;
 }
 
+/** `areaWords` is `useAreaWords()`'s answer, shown above the list, which then leaves its words out. */
 export default function RankedWords({
   grid,
   gridSize,
@@ -75,15 +77,28 @@ export default function RankedWords({
   minScore = null,
   anyScoreUpTo = null,
   editingPaused = false,
+  areaWords = null,
+  onPreviewFill,
   onSelectWord,
 }) {
   const ranked = useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet, minScore, anyScoreUpTo, paused: editingPaused });
-  const { status, entry, words } = ranked;
+  const { status, entry } = ranked;
+  const above = new Set(areaWords?.words.map(({ word }) => word));
+  const words = ranked.words.filter(({ word }) => !above.has(word));
   const note = themeNote(ranked);
   const floorNote = minScoreNote(ranked, minScore, anyScoreUpTo ?? 0);
   return (
     <section className="xw-insp-section xw-ranked" aria-label="Words for the selected entry">
       <h3>{entry ? `Words for ${entryLabel(entry, grid)}` : 'Words for an entry'}</h3>
+      {areaWords && (
+        <AreaWords
+          key={areaWords.sig}
+          found={areaWords}
+          paused={editingPaused}
+          onPreview={onPreviewFill}
+          onSelectWord={(word) => onSelectWord(word, entry)}
+        />
+      )}
       <p className="xw-ranked-line" role="status" data-status={status}>
         {rankedWordsMessage(ranked, grid, minScore, anyScoreUpTo ?? 0)}
       </p>

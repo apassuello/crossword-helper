@@ -310,6 +310,24 @@ export const api = {
     );
   },
 
+  // The words of one entry that have a fill of a marked area behind them (`differ_in_words`), with the fills.
+  // `cells` is the area's empty squares as [row, col] pairs; `differIn` the entry, as the row, the column and the
+  // direction it starts with. The search takes up to ten seconds.
+  searchArea({ grid, size, wordlists, cells, differIn, minScore, anyScoreUpTo }) {
+    return post(
+      '/api/fill/search-area',
+      clean({
+        grid,
+        size,
+        wordlists,
+        cells,
+        differ_in: differIn,
+        min_score: minScore ?? undefined,
+        any_score_up_to: anyScoreUpTo ?? undefined,
+      })
+    );
+  },
+
   // One area of the grid filled a few ways (plan of 2026-12-18, item B). Answers at once with
   // `{ task_id, progress_url, ceiling_seconds }`: each alternative then arrives on the task's stream
   // (`openProgress`) as a running event with `data.alternative`, and `cancelFill` ends the command.
