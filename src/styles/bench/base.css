@@ -175,15 +175,19 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-cand-empty em { display: block; font-size: 12px; color: var(--ink-3); margin-top: 4px; font-family: var(--font-display); font-style: italic; }
 
 /* Clue list */
-.xw-clues-head-bar { padding: 14px 22px; border-bottom: 1px solid var(--card-edge); background: var(--paper); }
+.xw-clues-head-bar { position: sticky; top: 0; z-index: 1; padding: 14px 22px; border-bottom: 1px solid var(--card-edge); background: var(--paper); }
 .xw-clues-head-bar strong { font-family: var(--font-display); font-size: 18px; font-weight: 500; display: block; }
 .xw-clues-head-bar em { font-family: var(--font-mono); font-style: normal; font-size: 10.5px; color: var(--ink-4); letter-spacing: 0.06em; }
 .xw-clue-group { padding: 8px 14px 4px; }
 .xw-clue-head { font-family: var(--font-display); font-weight: 500; font-style: italic; font-size: 16px; padding: 8px 8px 10px; color: var(--accent); border-bottom: 1px solid var(--card-edge); }
 .xw-clue-head em { font-size: 11px; font-style: normal; color: var(--ink-4); font-family: var(--font-mono); letter-spacing: 0.04em; }
+.xw-clue-checks { margin-top: 4px; font-family: var(--font-display); font-style: italic; font-size: 13px; color: var(--ink-3); }
+/* Zeroed here for the reason given at .xw-clue-num. */
+.xw-clue-checks .xw-link-btn { padding: 0; }
 .xw-clue-list { display: flex; flex-direction: column; }
 .xw-clue-empty { padding: 10px 8px; font-family: var(--font-display); font-style: italic; color: var(--ink-4); font-size: 13px; }
-.xw-clue-row { display: flex; gap: 10px; padding: 7px 8px; border-bottom: 1px dotted var(--card-edge); }
+/* The margin keeps a row scrolled into view clear of the sticky heading. */
+.xw-clue-row { display: flex; gap: 10px; padding: 7px 8px; border-bottom: 1px dotted var(--card-edge); scroll-margin-top: 120px; }
 .xw-clue-row.on { background: var(--accent-06); }
 /* Horizontal padding is zeroed here, not left to the cascade: index.scss loads after this file and gives every button 8px 16px, which made the column min-width + 32px + digits wide, so rows 10 and up sat 6.6px right of rows 1-9 (#115). The vertical 2px/8px keeps the numbers where they were. */
 .xw-clue-num { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--accent); min-width: 22px; text-align: right; padding: 2px 0 8px; }
@@ -194,6 +198,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-clue-input { padding: 3px 2px; font-family: var(--font-display); font-style: italic; font-size: 13px; color: var(--ink); background: transparent; border: 0; border-bottom: 1px dashed transparent; outline: none; }
 .xw-clue-input:focus { border-bottom-color: var(--accent-60); }
 .xw-clue-input::placeholder { color: var(--ink-4); }
+.xw-clue-flag { font-family: var(--font-display); font-style: italic; font-size: 13px; color: var(--warn); }
 
 /* Autofill */
 .xw-af-head { padding: 16px 22px 0; }
