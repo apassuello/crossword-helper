@@ -26,6 +26,12 @@ const SHORT = 'A theme word needs three letters or more.';
 const MARKED = 'Marked BRAINSTORM as a theme word (added 2 black squares).';
 /** Row 3, column 11 and row 13, column 5, counted from 1. */
 const ENDS = [[2, 10], [12, 4]];
+/** Reasons in `theme place`'s words, for the mirrors of the black squares at HOUSE's ends. */
+const holdsA = (at, mirror) =>
+  `Boundary black square at ${at} requires a symmetric black square at ${mirror}, but that cell contains 'A'`;
+const REASON = holdsA('(1, 6)', '(15, 10)');
+const notAdded = (why) => `Marked HOUSE as a theme word. No black square added: ${why}`;
+const ADDED_ONE = 'Marked HOUSE as a theme word (added 1 black square).';
 const RUN = [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4], [2, 5], [2, 6], [2, 7], [2, 8], [2, 9]];
 
 // ---- the routes ----
@@ -188,6 +194,7 @@ describe('a run of letters that stops short of its entry', () => {
     await landed(10);
     expect(applied).toHaveLength(1);
     expect(applied[0].placement).toEqual({ word: WORD, row: 2, col: 0, direction: 'across' });
+    expect(applied[0].mirror_ends ?? false).toBe(false);
     expect(rowsOf(applied[0].grid)[2]).toBe('BRAINSTORM.....');
     expect(locks()).toEqual(RUN);
     expect(blacks()).toEqual(ENDS);
@@ -381,8 +388,9 @@ describe('a whole entry', () => {
       await waitFor(() => expect(blacks()).toEqual(after));
       expect(applied).toHaveLength(1);
       expect(applied[0].placement).toEqual({ word: 'HOUSE', row, col, direction: 'across' });
+      expect(applied[0].mirror_ends).toBe(true);
       expect(locks()).toEqual(across(row, col, 5));
-      expect(said().join('\n')).toMatch(new RegExp(`added ${count}(?!s)`));
+      expect(said()).toEqual([`Marked HOUSE as a theme word (added ${count}).`]);
 
       await undo(user);
       expect(locks()).toEqual([]);
@@ -411,23 +419,196 @@ describe('a whole entry', () => {
     markKey();
     await waitFor(() => expect(blacks()).toEqual([[0, 5], [14, 9]]));
     expect(applied).toHaveLength(1);
+    expect(applied[0].mirror_ends).toBe(true);
     expect(locks()).toEqual(across(0, 0, 5));
   });
 
-  it('whose mirror theme place refuses is left as it was, with the reason', async () => {
+  const conflicts = (...reasons) => ({ error: 'Placement conflicts detected', conflicts: reasons, applied: false });
+
+  it.each([
+    ['theme place refuses', [[0, 5]], [0, 0], 400, conflicts(REASON), REASON],
+    [
+      'theme place refuses for two reasons',
+      [[1, 0], [1, 6]],
+      [1, 1],
+      400,
+      conflicts(holdsA('(2, 1)', '(14, 15)'), holdsA('(2, 7)', '(14, 9)')),
+      `${holdsA('(2, 1)', '(14, 15)')} (+1 more)`,
+    ],
+    [
+      'the request fails',
+      [[0, 5]],
+      [0, 0],
+      500,
+      { error: { code: 'INTERNAL_ERROR', message: 'Applying the placement failed' } },
+      'Applying the placement failed',
+    ],
+  ])('is marked all the same when %s, with no black square and the reason',
+    async (_name, laid, [row, col], status, body, why) => {
+      routePartner();
+      const applied = routeApply(undefined, () => HttpResponse.json(body, { status }));
+      const user = await boot();
+      await layAlone(user, ...laid);
+      await openTheme(user);
+      typeAcross(row, col, 'HOUSE');
+      markKey();
+
+      await landed(5);
+      await waitFor(() => expect(setTexts()).toEqual(['HOUSE']));
+      expect(applied).toHaveLength(1);
+      expect(applied[0].placement).toEqual({ word: 'HOUSE', row, col, direction: 'across' });
+      expect(applied[0].mirror_ends).toBe(true);
+      expect(locks()).toEqual(across(row, col, 5));
+      expect(blacks()).toEqual(laid);
+      expect(letters()).toBe('HOUSE');
+      expect(said()).toEqual([notAdded(why)]);
+      expect(markButton()).toHaveTextContent('Unmark theme word');
+    });
+
+  it('whose mirror square holds a letter is asked about, marked, and told why', async () => {
     routePartner();
-    const reason = 'Row 15, column 10 has a letter';
-    const applied = routeApply(undefined, refusal({ error: 'Cannot place', conflicts: [reason], applied: false }));
+    const applied = routeApply(
+      () => [[14, 9]],
+      ({ grid }) =>
+        rowsOf(grid)[14][9] === 'A' ? HttpResponse.json(conflicts(REASON), { status: 400 }) : undefined
+    );
+    const user = await boot();
+    await layAlone(user, [0, 5]);
+    fireEvent.click(cell(14, 9));
+    press('A');
+    typeAcross(0, 0, 'HOUSE');
+    markKey();
+
+    await landed(5);
+    expect(applied).toHaveLength(1);
+    expect(applied[0].mirror_ends).toBe(true);
+    expect(rowsOf(applied[0].grid)[14][9]).toBe('A');
+    expect(blacks()).toEqual([[0, 5]]);
+    expect(letters()).toBe('HOUSEA');
+    expect(said()).toEqual([notAdded(REASON)]);
+  });
+
+  it('marked without its black square is one step: Undo takes the locks back', async () => {
+    routePartner();
+    routeApply(undefined, refusal(conflicts(REASON)));
     const user = await boot();
     await layAlone(user, [0, 5]);
     typeAcross(0, 0, 'HOUSE');
     markKey();
+    await waitFor(() => expect(said()).toEqual([notAdded(REASON)]));
+    expect(locks()).toEqual(across(0, 0, 5));
 
-    await waitFor(() => expect(applied).toHaveLength(1));
-    await waitFor(() => expect(said().join('\n')).toContain(reason));
+    await undo(user);
     expect(locks()).toEqual([]);
     expect(blacks()).toEqual([[0, 5]]);
     expect(letters()).toBe('HOUSE');
+
+    await undo(user);
+    expect(letters()).toBe('HOUS');
+  });
+
+  describe.each([
+    ['an answer with the mirror', () => undefined, [[0, 5], [14, 9]], ADDED_ONE],
+    ['a refusal', () => HttpResponse.json(conflicts(REASON), { status: 400 }), [[0, 5]], notAdded(REASON)],
+  ])('with %s still to come', (_name, answer, after, message) => {
+    const held = async () => {
+      routePartner();
+      const gate = deferred();
+      const applied = routeApply(() => [[14, 9]], () => gate.promise);
+      const user = await boot();
+      await layAlone(user, [0, 5]);
+      await openTheme(user);
+      typeAcross(0, 0, 'HOUSE');
+      markKey();
+      await waitFor(() => expect(applied).toHaveLength(1));
+      expect(locks()).toEqual([]);
+      const land = async () => {
+        await act(async () => gate.resolve(answer()));
+        await settle();
+      };
+      return { user, land };
+    };
+
+    it('marks the word when it comes and nothing changed meanwhile', async () => {
+      const { land } = await held();
+      await land();
+      expect(locks()).toEqual(across(0, 0, 5));
+      expect(blacks()).toEqual(after);
+      expect(said()).toEqual([message]);
+    });
+
+    it.each([
+      ['a letter typed far from the word', [[0, 5]], 'HOUSEZ', async () => {
+        fireEvent.click(cell(9, 9));
+        press('Z');
+      }],
+      ['New grid', [], '', async (user) => {
+        await user.click(screen.getByRole('button', { name: '15×15' }));
+        await user.click(screen.getByRole('button', { name: 'Replace' }));
+      }],
+    ])('is dropped after %s: nothing is marked', async (_change, black, left, change) => {
+      const { user, land } = await held();
+      await change(user);
+      await land();
+      expect(locks()).toEqual([]);
+      expect(blacks()).toEqual(black);
+      expect(letters()).toBe(left);
+      expect(setTexts()).toEqual([]);
+      expect(said().join('\n')).not.toMatch(/Marked/);
+    });
+  });
+});
+
+describe('a placement that is not a typed entry asks for no mirror', () => {
+  const found = async (partner) => {
+    routePartner(partner);
+    routePlacements(() => ({
+      suggestions: [
+        {
+          word: 'STARLIGHT',
+          length: 9,
+          suggestions: [{ word: 'STARLIGHT', row: 3, col: 0, direction: 'across', score: 90, reasoning: 'Fits' }],
+        },
+      ],
+    }));
+    const applied = routeApply(() => []);
+    const user = await boot();
+    await openTheme(user);
+    await addEntries(user, 'STARLIGHT', 'MOONBEAMS');
+    const find = await screen.findByRole('button', { name: /find placements/i });
+    await waitFor(() => expect(find).toBeEnabled(), { timeout: 4000 });
+    await user.click(find);
+    await screen.findByRole('button', { name: /apply all best placements/i });
+    return { user, applied };
+  };
+
+  it.each([
+    ['Apply This Placement', /apply this placement/i],
+    ['Apply All', /apply all best placements/i],
+  ])('by %s', async (_name, button) => {
+    const { user, applied } = await found();
+    await user.click(screen.getByRole('button', { name: button }));
+
+    await landed(9);
+    expect(applied).toHaveLength(1);
+    expect(applied[0].mirror_ends ?? false).toBe(false);
+  });
+
+  it('by a click on the partner', async () => {
+    const { user, applied } = await found(() => ({
+      success: true,
+      word: 'STARLIGHT',
+      place: { row: 11, col: 6, direction: 'across', length: 9 },
+      entries: [{ word: 'MOONBEAMS', black_squares: [] }],
+    }));
+    await user.click(screen.getByRole('button', { name: /apply this placement/i }));
+    const line = await screen.findByRole('group', { name: 'Partner slot' });
+    await user.click(within(line).getByRole('button', { name: 'MOONBEAMS' }));
+
+    await landed(18);
+    expect(applied).toHaveLength(2);
+    expect(applied[1].placement).toEqual({ word: 'MOONBEAMS', row: 11, col: 6, direction: 'across' });
+    expect(applied[1].mirror_ends ?? false).toBe(false);
   });
 });
 

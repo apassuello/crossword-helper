@@ -371,6 +371,11 @@ export const handlers = [
     });
   }),
 
+  // The partner slot (theme_routes.partner): no entry faces the word, unless a test says otherwise
+  http.post(`${API_BASE}/theme/partner`, () =>
+    HttpResponse.json({ success: true, word: '', place: null, entries: [] })
+  ),
+
   // Short entries beside added black squares (theme_routes.short_entries): none.
   http.post(`${API_BASE}/theme/short-entries`, () => HttpResponse.json({ short_entries: [] })),
 

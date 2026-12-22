@@ -24,7 +24,7 @@ def adapter(tmp_path):
     return CLIAdapter(cli_path=str(exe))
 
 
-def _call(method, *args, stdout='{"success": true}', returncode=0):
+def _call(method, *args, stdout='{"success": true}', returncode=0, **options):
     seen = {}
 
     def fake(argv, timeout=None, check_success=True):
@@ -33,7 +33,7 @@ def _call(method, *args, stdout='{"success": true}', returncode=0):
         return stdout, "", returncode
 
     with patch.object(CLIAdapter, "_run_command", side_effect=fake):
-        return method(*args), seen
+        return method(*args, **options), seen
 
 
 def test_suggest_runs_theme_suggest_on_a_file_holding_the_document_as_given(adapter):
@@ -51,6 +51,12 @@ def test_place_runs_theme_place_on_a_file_holding_the_document(adapter):
     assert seen["document"] == DOCUMENT
     assert argv[3:] == ["--json-output", "--word=CAT", "--row=2", "--col=-1", "--direction=down"]
     assert seen["check_success"] is False
+
+
+@pytest.mark.parametrize("mirror_ends", [True, False])
+def test_place_passes_mirror_ends_to_the_command_only_when_asked(adapter, mirror_ends):
+    _, seen = _call(adapter.theme_place, DOCUMENT, "CAT", 0, 0, "across", mirror_ends=mirror_ends)
+    assert ("--mirror-ends" in seen["argv"]) is mirror_ends
 
 
 def test_short_entries_passes_the_squares_as_one_json_list(adapter):
