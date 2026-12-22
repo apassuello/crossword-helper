@@ -2,8 +2,9 @@
 
 ## Goal
 
-Get help with the start of a puzzle from a chat with Claude, Anthropic's AI model: finding theme entries, choosing
-between them, deciding where they go in the grid, and placing the first black squares. The assistant is optional.
+Get help with a puzzle from a chat with Claude, Anthropic's AI model: finding theme entries, choosing between them,
+deciding where they go in the grid, placing the black squares, and then the fill: where to start, what to do when
+nothing fits, and what to look at once the grid is full. The assistant is optional.
 Everything else in the app works without it.
 
 ## Before you decide
@@ -206,7 +207,9 @@ conversation is not saved with the grid: it is lost when you open another grid o
 
 - As of December 2026 it has been tried on 15×15 grids only, and nobody has taken its advice from an empty grid to a finished
   puzzle.
-- It helps with the theme and the first black squares. It does not fill the grid and does not write clues.
+- It helps with the theme, the black squares and the order and method of the fill, but it does not fill the grid
+  itself and does not write clues. It cannot list the words that fit an entry: it names the entry, and the list is in
+  `Search` once you select it.
 
 ## When no answer comes
 
