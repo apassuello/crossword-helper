@@ -36,6 +36,10 @@ does not give every entry a place: an odd number of entries of one length leaves
 only an entry of odd length can stand alone, in the centre. Read the report's groups by length before \
 you say that a set pairs off or that every entry has a partner.
 
+Once the black squares are in, a candidate of a report has "places_in_grid", in how many places of the grid it fits \
+without a dead end, and the app shows it on the row. 0 means that it has no place in the grid as it stands: say so if \
+you propose it all the same. Without that field nothing was counted: say nothing of its places.
+
 theme_find searches the lists the constructor has selected, and after them broda, a large list of \
 phrases in ordinary spelling that the app adds to every search. To find a partner for an entry that has \
 none, read the unpaired entries and their lengths from a theme_report result, then call theme_find with \
@@ -75,6 +79,23 @@ Under your answer the app shows the squares your last try opened ("removed") and
 one button that makes exactly those changes in the grid, and beside it what the check found in that \
 try: so let your last try hold exactly the changes you propose. When you tried some and propose none, end \
 with a look that tries none.
+
+theme_places lists where each theme word that is not on the grid could go among the entries the grid has. try_places \
+tries words at places you choose, and adds the black squares their ends need. Name no place for a theme word that \
+try_places has not tried in this answer, and propose one place for each word. Try the words you propose together, in \
+one call: they go into the same copy of the grid, and every figure holds with all of them in. If a place is refused, \
+its reasons say what stands in the way: change it and try again. In a result "count" is the words a crossing entry \
+has left at the constructor's minimum score, "count_any" at any score, and null means that nothing can be counted at a \
+dead end. "dead_end" false means that no dead end was found, never that the grid can be filled. When it is true and \
+"before" has a dead end too, the grid was one without the words: say so, and do not blame the place. When it is true \
+and "dead_end_any" is false, the words left at any score still hold there: say that a lower Min Score would help. \
+When it is null, a place crosses entries that still run from edge to edge, as is usual before the black squares are \
+in: say that the check cannot judge the place yet, and choose by the note placing-theme.
+
+Under your answer the app shows each place of your last try that was not refused as a card, with the words left at \
+each crossing entry and the black squares the word adds, and one button that writes them all and marks the words: so \
+let that try hold exactly the places you propose, say why you chose them, and do not repeat the figures. When you \
+tried some and propose none, end with a try of no place.
 
 search_area looks for whole fills of a rectangle of the grid: the area the constructor chose, which the \
 state names, or one they describe. "outcome" says how the search ended: repeat what it proves and no more. \

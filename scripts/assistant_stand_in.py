@@ -6,6 +6,7 @@ The replies are canned, a word at a time; the tools they call are the real ones.
 "move" has the grid looked at and its first black square moved one square to the right in a try, one that
 holds "black squares" has the grid looked at and three squares of its first rows tried, one that holds "area"
 has the area chosen on the grid searched for fills (its first three rows and four columns with none chosen),
+one that holds "place" has the theme words off the grid looked for and the best place of the first two tried,
 one that holds "note" has a note opened, one that holds "entries" has the word lists searched and two entries
 proposed, one that holds "slow" gets an answer that falls silent, to be stopped or to be ended by the app, one
 that holds "fail" gets the API's "overloaded", and any other is repeated. The turn of Black squares holds "black
@@ -59,6 +60,13 @@ def _fill(state):
     return [("search_area", {**corners, "keep": [], "without": []})]
 
 
+def _place(found):
+    """The try of the turn "place": the best place of each of the first two words that have one."""
+    placed = [(word["text"], word["places"][0]) for word in found.get("words", []) if word["places"]][:2]
+    where = [{"word": text, **{key: place[key] for key in ("row", "col", "direction")}} for text, place in placed]
+    return [("try_places", {"places": where})]
+
+
 # A turn is the rounds of one answer: the text of each and its tool calls, or a function that makes the calls
 # from the result of the round before, or in the first round from the grid's state.
 TURNS = {
@@ -74,6 +82,11 @@ TURNS = {
             [("grid_report", {"squares": [{"row": row, "col": 5} for row in (1, 2, 3)], "open": []})],
         ),
         (["This is the stand-in, not Claude. The squares it tried are below."], []),
+    ],
+    "place": [
+        (["Let me look for places."], [("theme_places", {})]),
+        (["Now I try the best of them."], _place),
+        (["This is the stand-in, not Claude. The places it tried are below."], []),
     ],
     "area": [
         (["Let me search that area."], _fill),

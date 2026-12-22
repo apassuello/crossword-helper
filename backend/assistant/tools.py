@@ -13,6 +13,10 @@ logger = logging.getLogger(__name__)
 
 MAX_CANDIDATES = 40
 MAX_ROWS = 60
+MAX_PLACES = 5
+
+# The statuses of a report's entry that can go on the grid, as ``theme fit`` counts them.
+_COUNTED = ("orphan", "paired", "centre")
 
 
 def _read_notes() -> Dict[str, Dict[str, str]]:
@@ -57,7 +61,8 @@ TOOLS = [
         "theme_report",
         "Check theme entries. Runs the report on the constructor's set with the candidates added after it, and returns "
         "each entry's length and status, the entries grouped by length, and the theme's size, candidates counted in, beside "
-        "what guides say for the grid's width. Call it for every entry you propose: the "
+        'what guides say for the grid\'s width. Once the black squares are in, a candidate also has "places_in_grid": in how '
+        "many places of the grid as it stands it fits without a dead end. Call it for every entry you propose: the "
         "constructor sees each candidate as a row and can add it from there.",
         {
             "candidates": {
@@ -80,6 +85,48 @@ TOOLS = [
                 "items": {"type": "integer"},
                 "description": "Keep only entries with these numbers of letters. Empty keeps every length.",
             },
+        },
+    ),
+    _definition(
+        "theme_places",
+        "List where the theme words that are not on the grid could go in the grid as it is now: the open entries of a "
+        f"word's length whose letters agree with it, at most {MAX_PLACES} for each word, the best first. No black square is "
+        'added, so before the black squares are in most words have no place here. "total" is how many places the word has and '
+        '"dead_ends" how many of them the check calls a dead end. "room" is the fewest words any crossing entry keeps with '
+        'the word in; "finishes" names the crossing entries the word would complete as no word counted, "in_lists" true for '
+        'one that is a word under the minimum score. "dead_end" null means that the time ran out before the place was tried. '
+        'A place with "not_judged" crosses that many entries that still run from edge to edge: it has no figure, and that '
+        "says nothing against it.",
+        {},
+    ),
+    _definition(
+        "try_places",
+        "Try theme words at places you choose, all together on one copy of the grid as it is now, each with the black "
+        "squares its ends need and their mirror squares. Returns for each word the black squares it adds and every crossing "
+        'entry with its words left, the words tried being in: "count" at the constructor\'s minimum score, "count_any" at any '
+        'score, null where the check found a dead end at that score. "finished" true means that the word completes the '
+        'entry, and a count of 0 there that it reads no word counted. "dead_end" is the check on the grid with the words in, '
+        '"dead_entry" where the words run out, "dead_end_any" the check at any score, and "before" the check without the '
+        'words. The first three are null while "edge_to_edge" of a place is above 0: that many entries it crosses still run '
+        "from edge to edge, and nothing is judged yet. If one place is refused, none is tried, and the reasons of each are "
+        "given. The constructor's grid does not change: the app shows each place of your last try as a card, with one button "
+        "that writes them all.",
+        {
+            "places": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "word": {"type": "string", "description": "The theme word."},
+                        "row": {"type": "integer", "description": "The row of its first letter, counted from 1."},
+                        "col": {"type": "integer", "description": "The column of that letter, counted from 1."},
+                        "direction": {"type": "string", "enum": ["across", "down"], "description": "Which way it runs."},
+                    },
+                    "required": ["word", "row", "col", "direction"],
+                    "additionalProperties": False,
+                },
+                "description": "One place for each word, a word once. Empty tries nothing and takes the cards away.",
+            }
         },
     ),
     _definition(
@@ -183,7 +230,8 @@ class Tools:
     ``lists`` are those a theme search reads, each path with its name; ``fill_lists`` the paths among them
     whose words a fill may use, which leaves out the phrase list added to every search. ``min_score`` is the
     turn's: the look at the grid counts the words of that score or more (``None``: every word), except in an
-    entry of ``any_score_up_to`` letters or fewer, which counts every word.
+    entry of ``any_score_up_to`` letters or fewer, which counts every word. The turn sets ``counts_places`` when the
+    places of a proposed entry can be counted: with the black squares in and no dead end in the grid.
     """
 
     def __init__(
@@ -203,6 +251,7 @@ class Tools:
         self._lists = lists
         self._grid = grid
         self._fill_lists = fill_lists
+        self.counts_places = False
 
     def run(self, name: str, arguments: Any, on_search: Callable[[], None] = lambda: None) -> Dict[str, Any]:
         """
@@ -219,6 +268,10 @@ class Tools:
             result, summary = self._report(**arguments)
         elif name == "theme_find":
             result, summary = self._find(**arguments)
+        elif name == "theme_places":
+            result, summary = self._places()
+        elif name == "try_places":
+            result, summary = self._try(**arguments)
         elif name == "grid_report":
             result, summary = self._look(arguments["squares"], arguments["open"])
         elif name == "search_area":
@@ -247,8 +300,81 @@ class Tools:
         theme = {**self._theme, "entries": entries}
         result = _asked(lambda: get_adapter().theme_report({"size": self._size, "theme": theme}), "The theme report")
         count = len(candidates)
+        if count and self.counts_places and result.get("success") is not False:
+            result = {**result, "entries": self._with_places(result["entries"], candidates)}
         checked = f"Checked {count} {'entry' if count == 1 else 'entries'} with your set" if count else "Checked your set"
         return result, checked
+
+    def _with_places(self, entries: List[Dict[str, Any]], candidates: List[str]) -> List[Dict[str, Any]]:
+        """A report's ``entries``, the candidates last, those with ``places_in_grid`` whose places could all be judged."""
+        fit = self._fit({"entries": [{"text": text} for text in candidates]})
+        if fit.get("success") is not True:
+            return entries
+        places = {entry["index"]: entry["places"] for entry in fit["entries"]}
+        first = len(entries) - len(candidates)
+
+        def counted(at: int, entry: Dict[str, Any]) -> Dict[str, Any]:
+            found = places.get(at - first)
+            if entry["status"] not in _COUNTED or found is None:
+                return entry
+            if any(place["edge_to_edge"] or place["dead_end"] is None for place in found):
+                return entry
+            return {**entry, "places_in_grid": sum(not place["dead_end"] for place in found)}
+
+        return [counted(at, entry) for at, entry in enumerate(entries)]
+
+    def _fit(self, theme: Dict[str, Any]) -> Dict[str, Any]:
+        """``theme fit`` for the entries of ``theme`` on the turn's grid."""
+        return _asked(
+            lambda: get_adapter().theme_fit(
+                {"size": self._size, "grid": self._grid, "theme": theme},
+                self._fill_lists,
+                min_score=self._min_score,
+                any_score_up_to=self._any_score_up_to,
+            ),
+            "The look for places",
+        )
+
+    def _places(self):
+        found = self._fit(self._theme)
+        if found.get("success") is not True:
+            return name_lists(found, self._lists), ""
+        words = [_word_places(entry) for entry in _from_one(found["entries"])]
+        if words:
+            line = f"{len(words)} theme word{'' if len(words) == 1 else 's'} not on the grid"
+        else:
+            line = "every theme word is on the grid" if found["on_grid"] else "no theme word"
+        return (
+            {
+                "words": words,
+                "timed_out": found["timed_out"],
+                "refuted": found["refuted"],
+                "dead_entry": _without_keys(_from_one(found["dead_entry"]), ("cells",)),
+                "counted": counted_words(self._min_score, self._any_score_up_to),
+            },
+            f"Looked for places: {line}",
+        )
+
+    def _try(self, places: List[Dict[str, Any]]):
+        self._check_places(places)
+        if not places:
+            return {"places": []}, "Tried no place"
+        result = _asked(
+            lambda: get_adapter().theme_try(
+                {"size": self._size, "grid": self._grid, "theme": self._theme},
+                self._fill_lists,
+                [[place["row"] - 1, place["col"] - 1, place["direction"], place["word"]] for place in places],
+                min_score=self._min_score,
+                any_score_up_to=self._any_score_up_to,
+            ),
+            "The try of the places",
+        )
+        if result.get("success") is not True:
+            return name_lists(result, self._lists), ""
+        named = ", ".join(f"{place['word']} at {_label(place)}" for place in result["places"])
+        several = f"{len(places)} words: " if len(places) > 1 else ""
+        counted = counted_words(self._min_score, self._any_score_up_to)
+        return {**_from_one(result), "counted": counted}, f"Tried {several}{named}"
 
     def _find(self, word: str, at: str, lengths: List[int]):
         result = _asked(
@@ -437,6 +563,41 @@ def _ways_in_words(ways: Optional[Dict[str, Any]]) -> List[str]:
     return said
 
 
+def _word_places(entry: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    A theme word with its places as the model reads them, from an entry of ``theme fit``, the best places first.
+
+    The places that cannot be judged go to just before the dead ends: ``theme fit`` calls most of them dead ends, which
+    before the black squares are in says nothing (``docs/out-of-scope/theme-placements-left-out-by-the-fill-proof.md``).
+    """
+    places = [_place_found(place) for place in entry["places"]]
+    # The order of the rest is that of theme fit: the sort is stable.
+    places.sort(key=lambda place: 1 if "not_judged" in place else 2 if place["dead_end"] else 0)
+    return {
+        "text": entry["text"],
+        "length": entry["length"],
+        "places": places[:MAX_PLACES],
+        "total": len(places),
+        "dead_ends": sum(place.get("dead_end") is True for place in places),
+        "not_judged": sum("not_judged" in place for place in places),
+    }
+
+
+def _place_found(place: Dict[str, Any]) -> Dict[str, Any]:
+    where = {key: place[key] for key in ("row", "col", "direction")}
+    if place["edge_to_edge"]:
+        return {**where, "not_judged": place["edge_to_edge"]}
+    return {
+        **where,
+        **{key: place[key] for key in ("dead_end", "dead_end_any", "room")},
+        "finishes": [
+            {**{key: crossing[key] for key in ("row", "col", "direction")}, "in_lists": bool(crossing["count_any"])}
+            for crossing in place["crossings"]
+            if crossing["finished"] and crossing["count"] == 0
+        ],
+    }
+
+
 def _label(entry: Dict[str, Any]) -> str:
     return f"{entry['number']} {entry['direction'].capitalize()}"
 
@@ -471,7 +632,7 @@ def _tried(opened: int, blacked: int, asked_to_open: bool) -> str:
 
 def _from_one(value: Any) -> Any:
     """A report with every place counted from 1, as the app shows them, where the CLI counts from 0: a ``row`` or a
-    ``col``, and the ``[row, col]`` pairs of a way out."""
+    ``col``, and the ``[row, col]`` pairs of a way out or of a place tried."""
     if isinstance(value, list):
         return [_from_one(item) for item in value]
     if isinstance(value, dict):
@@ -482,7 +643,8 @@ def _from_one(value: Any) -> Any:
 def _place_from_one(key: str, item: Any) -> Any:
     if key in ("row", "col"):
         return item + 1
-    if key in ("cleared", "squares"):
+    # A report's counts have a number under "black_squares".
+    if key in ("cleared", "squares", "black_squares") and isinstance(item, list):
         return [[row + 1, col + 1] for row, col in item]
     return _from_one(item)
 
