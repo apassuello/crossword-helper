@@ -1,6 +1,6 @@
 # Fill with help: the design of what milestone 3 still lacks
 
-**Version 0.1.5** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
+**Version 0.1.6** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
 2026-12-22 ("scope is good, go on now", 14:37) and ruled on decisions 1, 4, 5 and 7 of section 9 and on the order of
 section 8 (15:25, 15:26), and at 17:07 brought the review's check on obscure crossings back in as a sixth piece (section 8).
 At 17:45 he approved the one-page plans of the six pieces and ruled on decisions 3, 7 (its order of trying) and 9.
@@ -129,9 +129,9 @@ step 2. This piece is for the area whose search ends with no fill, whatever the 
 
 1. **Take back a word.** Each finished entry that crosses the area and is not a marked theme word is taken back alone,
    as the check's own take-back does it (the squares no other finished entry holds).
-2. **A black square.** Each empty square of the area is tried black with its mirror, under the rule the assistant's
-   tries follow (`add_squares`, `cli/src/core/grid_report.py`): the grid stays in one piece and no entry of one or two
-   squares appears.
+2. **A black square.** Each empty square of the area is tried black with its mirror, under the rule the check's own
+   freeing squares follow (`squares_to_try`, `cli/src/core/fill_check.py`): neither square holds a letter, the grid
+   stays in one piece and no entry of one or two squares appears.
 3. **A lower minimum.** The minimum is lowered in steps, and the short-entry cut-off tried at 3 and 4 letters.
 4. **Take back a theme word**, only when no word of step 1 and no black square of step 2 frees the area. "It can be
    offered but not systematically and not as a first recommendation" (15:25). Its card comes last and says that it is a
@@ -147,8 +147,9 @@ found with it. A card that takes back a word or adds a black square has a button
 one Undo step. The card of the minimum has none: the minimum is his setting.
 
 **The command.** An option of the area search, `--ways-out`, adds `ways_out` to its answer: <!-- docs-check: allow (forward reference: the option is not built) -->
-`{"take_back": [...], "black_squares": [...], "minimum": {...}, "take_back_theme": [...]}`, each kept entry with its
-`fill`, each part with its `timed_out`. The assistant's tool passes it on; the model is told to say only what the
+four parts, `take_back`, `black_squares`, `minimum` and `take_back_theme`, each with the ways it `found`, each of <!-- docs-check: allow (forward reference: the keys are not built) -->
+those with its `fill`, the number it `tried` and its `timed_out`. A trial has its own time limit inside its part's, and
+carries the words the request keeps or leaves out. The command reads the theme set from the grid's document. The assistant's tool passes it on; the model is told to say only what the
 result says.
 
 **[NOTE]** This is the roadmap's "walkback that names the slots causing it" in the form the runs support: the entries
@@ -182,8 +183,9 @@ there, since a finished entry is never judged, and the Review list marks it.
 **Approve, and change a score.** A line `WORD;N` with the score he wants, typed into `My verdicts` in the Lists tab.
 No control of its own in this form.
 
-**How it reaches every tool.** The backend puts the list first in what it hands each command, at the one place where
-the ticked lists become arguments, with a contract test on the arguments and one real run through the subprocess. The
+**How it reaches every tool.** The backend puts the list first in what it hands each command, in the adapter that
+calls the commands, with a contract test on the arguments and one real run through the subprocess. It is not put
+among the ticked lists where their names are resolved: the callers there pair each path with a ticked name. The
 assistant's tools read the same lists, so it cannot propose a rejected word. The area search keeps its own option for
 the words a single answer leaves out.
 
@@ -230,8 +232,8 @@ that word allows and is worded so.
 |---|---|---|
 | 1 | The score rule (section 4) | Nothing |
 | 2 | Candidates (a): no word that nobody tried (section 7) | Nothing |
-| 3 | The walkback (section 5) | The area search on `main`; `add_squares` is there |
-| 4 | Candidates (b) and (c) (section 7) | The area search on `main` |
+| 3 | The walkback (section 5) | The area search on `main`: there since 17:51 on 2026-12-22 |
+| 4 | Candidates (b) and (c) (section 7) | The area search on `main`; piece 3, which changes the same search |
 | 5 | Verdicts (section 6) | Piece 1, whose function it extends |
 | 6 | The review says when two obscure entries cross (below) | Piece 1: the review must know whether a score is a list's own |
 
@@ -334,3 +336,7 @@ wins" with the order shown and
   today's order, not shuffled (section 7 (a), Decision 7). The ways out are tried in the same request (Decision 3).
   Obscure is a list's own score under 40, or no ticked list (section 8, Decision 9). "Candidates for a slot" is ticked
   with pieces 2 and 4, an Open line kept (section 8).
+- 2026-12-22, Claude: 0.1.6, after the one review of this document and its six plans by a fresh reviewer. The black
+  squares of the walkback follow `squares_to_try`, not `add_squares`, which checks neither rule named (section 5). The
+  verdicts' list is added in the adapter, not where the ticked lists are resolved (section 6). The ways out are four
+  parts with a count and a time flag each (section 5). The area search is on `main` (section 8).
