@@ -8,11 +8,16 @@ counting what is open. A score is the list's own, whatever minimum score the fil
 
 from typing import Any, Dict, List, Optional, Set
 
+import numpy as np
+
 from ..domain.letter_bitset import LetterBitsetIndex
 from ..fill.repeats import repeated_words
 from .cell_types import WILDCARD
 from .grid import Grid
 from .numbering import GridNumbering
+
+# Scores are stored as int32 in the index.
+LOWEST_SCORE = int(np.iinfo(np.int32).min)
 
 
 def _reading_order(slot: Dict[str, Any]):
@@ -21,8 +26,11 @@ def _reading_order(slot: Dict[str, Any]):
 
 
 def _score(index: LetterBitsetIndex, word: str) -> Optional[int]:
-    """The score the lists give ``word`` (the first list given that holds it), or ``None`` when none holds it."""
-    for found, score in index.find(word, min_score=0):
+    """The score the lists give ``word`` (the first list given that holds it), or ``None`` when none holds it.
+
+    A list line can carry a negative score, so the floor is the lowest score the index can store, not 0.
+    """
+    for found, score in index.find(word, min_score=LOWEST_SCORE):
         if found == word:
             return score
     return None

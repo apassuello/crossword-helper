@@ -110,6 +110,11 @@ class TestTheReview:
         assert [e["score"] for e in found["entries"] if e["word"] == "SEA"] == [0, 0]
         assert [e["word"] for e in found["entries"]][:4] == ["ZZQ", "OAK", "SEA", "SEA"]
 
+    def test_a_word_of_negative_score_is_in_the_list_with_that_score(self, tmp_path):
+        found = review(tmp_path, words=[("SEA", -5), *WORDS[1:]])
+        sea = [e for e in found["entries"] if e["word"] == "SEA"]
+        assert [(e["score"], e["in_lists"]) for e in sea] == [(-5, True), (-5, True)]
+
     def test_an_empty_grid_has_only_open_entries(self, tmp_path):
         rows = square("...#...", "#######", "...#...")
         assert review(tmp_path, rows=rows) == {"success": True, "open": 4, "entries": [], "repeats": []}
