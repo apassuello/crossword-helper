@@ -57,7 +57,7 @@ browser only; step 9 makes a copy you can keep elsewhere.
 **You should see:** `pairs` under two entries and `centre, fits` under the third.
 
 > **Your own theme.** For a first puzzle take three entries: a pair of 8 to 11 letters and one for the middle. Every
-> further entry makes the grid harder to fill. The optional chat, under `Assistant`, can suggest entries:
+> further entry makes the grid harder to fill. The optional chat, under `Assistant` in the left rail, can suggest entries:
 > see [Use the theme assistant](../how-to/use-the-theme-assistant.md).
 
 ## 4. Place the theme entries

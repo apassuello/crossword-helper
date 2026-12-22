@@ -4,8 +4,9 @@
 
 Get help with a puzzle from a chat with Claude, Anthropic's AI model: finding theme entries, choosing between them,
 deciding where they go in the grid, placing the black squares, and then the fill: where to start, what to do when
-nothing fits, whole fills for a corner you point at, and what to look at once the grid is full. The assistant is optional.
-Everything else in the app works without it.
+nothing fits, whole fills for a corner you point at, and what to look at once the grid is full. The assistant has its
+own place in the tool rail. The line at the top of its panel names the next step of the construction, and shows without a
+key. The chat is optional. Everything else in the app works without it.
 
 ## Before you decide
 
@@ -19,7 +20,8 @@ Everything else in the app works without it.
 - **What is sent.** Your messages, your theme set with its title, what the assistant finds in your word lists, and your
   grid with every message: a description of it in words (how many black squares and words it has, where each theme word
   stands, the entries with the fewest words left, its rows), the squares you have marked as theme words, the entry you
-  have selected and the area you have chosen. It goes to Anthropic, under your account. Nothing is sent until you press a button of the chat or `Send`.
+  have selected and the area you have chosen. It goes to Anthropic, under your account. Nothing is sent until you press a
+  button of the chat or `Send`. The line that names the next step is worked out on your computer and sends nothing.
 - **It proposes, and you decide.** Nothing goes into your set or your grid until you click. It can be wrong, also
   about what it has just counted, so check what matters to you.
 
@@ -102,14 +104,19 @@ question that Terminal asks was seen, but could not be answered by the script th
 
 ### 5. Open the chat
 
-In the app, click **Theme** in the left rail, then `Assistant` at the top of the panel. If something is still missing,
-the panel says what.
+In the app, click **Assistant** in the left rail, between `Theme` and `Review`. A panel headed `Assistant` opens, with
+`×` to close it. If something is still missing, the panel says what, under the line that names the next step.
 
-![The Assistant view with its six buttons, a message typed in the box](../images/assistant-ready.png)
+The panel lies over the tool on the right. Any other tool in the rail closes it, and `×` shows what was there before. Your
+conversation, what you have typed in its box and an answer being written are all kept. Opened while the Theme panel is
+shown, it covers that panel and does not close it: what you typed there stays, a running `Apply All Best Placements` goes
+on, and `×` or `Theme` shows the panel again. Any other tool closes the Theme panel too, as it always does.
 
-*The chat before the first message. `Expand` is on because something is typed. The others are grey until there is a set or a grid
-for them to work on. The picture was taken before `Choose an area` and `Fill this area` were added, and before the sentence at the top was reworded; it now reads `Your messages, your
-theme set and your grid, with every message, are sent to Anthropic.`*
+![The Assistant panel: the line naming the next step at the top, the command buttons, and a message typed in the box](../images/assistant-ready.png)
+
+*The chat before the first message, with no theme set and an empty grid. The line at the top reads `Next: a theme. Add its
+entries under Theme, or start on the black squares.`, and has no `Ask`. `Expand` is on because something is typed. The
+others are grey until there is a set, a grid or a chosen area for them to work on.*
 
 ## Use it, in the order of the work
 
@@ -126,6 +133,37 @@ message and it sees the change. If the app could not read the grid, the line say
 without it. Above the conversation, `This conversation so far` gives what the answers have cost. It starts with the first
 answer, and `New conversation` or another grid sets it back.
 
+### See what comes next: the line at the top
+
+At the top of the panel a line starts with `Next:` and names the next step of the construction, from your grid, your theme
+set and your ticked word lists. The app works it out itself, not Claude: it shows without a key and sends nothing to
+Anthropic. It is read when you open the panel, and again half a second after you stop changing the grid, the set, the
+ticked lists, the minimum score or the short entries the box under the grid counts by. The first of these that applies is
+shown:
+
+| The line, by example | What it asks of you |
+|---|---|
+| `Next: a theme. Add its entries under Theme, or start on the black squares.` | Your set has no theme word and the grid is blank. This line has no `Ask`: the idea is yours |
+| `Next: a partner for SECONDWIND, 10 letters.` | A long theme word has no partner, and the black squares are not done: find an entry of that length |
+| `Next: place the theme. 1 of 3 on the grid.` | Write the long theme words into the grid before the black squares |
+| `Next: black squares. 12 in, 38 is the usual maximum.` | Go on with the black squares |
+| `Next: mend the pattern. 2 entries under three letters.` or `Next: mend the pattern. The grid is not in one piece.` | Change the black squares |
+| `Next: a way out of the dead end at 17 Across.` | The grid cannot be filled as it stands: change a word or a black square |
+| `Next: 2 theme words still to place: HAIL, FOG.` | Write these into the grid, short ones included |
+| `Next: fill. The tightest entry is 35 Down, 44 words left.` | Fill. The entry it names is the open one with the fewest words left |
+| `Next: review the full grid.` | Read it through. `1 word is in none of your lists.` may follow; the `Review` tool lists it |
+
+A theme word is long from 8 letters; when your set has none that long, all of them count as long. The black squares are
+done once no open entry runs from one edge of the grid to the other, or once you are at the usual maximum of black squares.
+So a long entry you mean to leave open from edge to edge keeps the line at the black squares until you fill it or reach
+that maximum.
+
+`Ask`, beside the line, asks Claude what to do about it. The app sends a ready-made question with the line in it, and the
+assistant's notes on that step, along with whatever you have typed in the box. It is billed like any other message. `Ask`
+is off while an answer is being written and while the line is being read again after a change. While autofill runs the line
+is not read: one already there stays, with `Ask` off. There is no `Ask` when the assistant cannot run. When the app cannot
+read the grid, there is no line.
+
 ### Find entries: `Expand`
 
 Type the idea, for example "phrases that start with a kind of weather", and press `Expand`. The assistant searches
@@ -133,9 +171,7 @@ the word lists you have ticked, and a list of phrases that comes with the app. I
 
 ![Entries proposed by the assistant, each with its length, its partner and an Add to set button](../images/assistant-expand.png)
 
-*A real answer to the message above. "Not in your set" means that the partner is another of the proposals: add both. The picture was taken before a button carried its note and
-before the line under your message: the row `Read the note: expand` no longer comes after a button, and `Sent with it:` now
-sits under your message.*
+*A real answer to the message above. "Not in your set" means that the partner is another of the proposals: add both.*
 
 ### Mend the lengths: `Repair`
 
@@ -157,8 +193,8 @@ length, says what speaks against some of them, and gives a few combinations that
 ### Place the entries: `Place theme`
 
 It gives a row and columns for each entry, with the reason, and the black squares this forces. It does not place the
-entries: do that yourself under `Set`, or by typing them in the grid ([Add theme words](add-theme-words.md)). Place them
-first. Then, if the answer proposes black squares, click `Add these squares` under it.
+entries: do that yourself in the Theme panel (`Theme` in the left rail), or by typing them in the grid
+([Add theme words](add-theme-words.md)). Place them first. Then, if the answer proposes black squares, click `Add these squares` under it.
 
 ### Start the black squares: `Black squares`
 
@@ -176,11 +212,9 @@ fresh try.
 
 ![Six black squares added to a grid with three theme entries, beside the answer that proposed them](../images/assistant-black-squares.png)
 
-*A first step, after `Add these squares`. The line under the grid still names 1 Down: the grid can't be filled as it
-stands. That is normal this early: the long columns need more black squares. The picture was taken before that line was
-reworded; it now reads `This grid can't be filled as it stands: the words run out at 1 Down.` It was also taken before a
-button carried its note, so the row `Read the note: black-squares` no longer comes after a button, and before the line
-`Sent with it:` and the cost line.*
+*A first step, after `Add these squares`. The line at the top of the panel reads `Next: black squares. 6 in, 38 is the
+usual maximum.`, and the line under the grid still reads `This grid can't be filled as it stands: the words run out at
+1 Down.` That is normal this early: the long columns need more black squares.*
 
 If nothing fits any more, it says what to change first instead of adding squares.
 

@@ -47,9 +47,10 @@ instead.
 
 ### The theme assistant (optional)
 
-A chat with Claude about your theme, your grid and its fill, under `Theme`, then `Assistant`. It sends your messages,
-your theme set, what its searches find and your grid, with every message, to Anthropic, and Anthropic bills each answer
-to your API key. [Use the theme assistant](docs/user-guide/how-to/use-the-theme-assistant.md) explains how to get a key, what
+A chat with Claude about your theme, your grid and its fill, under `Assistant` in the tool rail. The line at the top of
+that panel names the next step of the construction; it needs no key and sends nothing to Anthropic. The chat sends
+your messages, your theme set, what its searches find and your grid, with every message, to Anthropic, and Anthropic
+bills each answer to your API key. [Use the theme assistant](docs/user-guide/how-to/use-the-theme-assistant.md) explains how to get a key, what
 an answer costs and what each button does. It needs Python 3.10 or later and a package of its own. With `venv` active:
 
 ```bash
@@ -80,6 +81,7 @@ Open http://localhost:5000. The tool rail on the left switches between tools:
   search in, and press `Search`.
 - **Theme** -- type, paste or load (`From file`) your theme entries, see which ones pair by length, then
   `Find placements` and `Apply All Best Placements` to put them in the grid.
+- **Assistant** -- the next step of the construction, and under it the [optional chat](#the-theme-assistant-optional).
 - **Autofill** -- choose an `Algorithm` and the word lists, then press `Start Autofill`.
 - **Clues** -- one row for each word in the grid; write a clue in its field, and `Keep` or `Delete` a clue
   whose word has changed or gone.

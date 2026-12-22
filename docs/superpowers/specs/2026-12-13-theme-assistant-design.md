@@ -1,9 +1,9 @@
 # The theme assistant: specification
 
-**Version 0.1.22** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
+**Version 0.1.23** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
-ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat in the
-theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
+ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat,
+which has its own place in the tool rail. It is built after slices 3 and 4 of milestone 1 (Decision 6).
 
 ---
 
@@ -47,7 +47,7 @@ record of that exchange does not name them.
 | 5 | The assistant is an optional install that needs Python 3.10 or later; the core stays on 3.9 | "1. a and install python 3.10 (or later) on this machine" | Raising the whole project to 3.10; pinning an old SDK release (ADR-0007, `docs/out-of-scope/python-3-10-floor-for-the-assistant.md`) |
 | 6 | The assistant is specified now and built after slices 3 and 4 | "6. b" | Building it before the workbench (`docs/out-of-scope/theme-assistant-before-the-workbench.md`) |
 | 7 | The knowledge base is tracked notes in our own words, each naming its sources | "2. a" | Excerpts kept on one machine (`docs/out-of-scope/knowledge-base-of-source-excerpts.md`) |
-| 8 | The chat is a second view in the theme panel, built so it can be mounted elsewhere | "3. a" | Its own entry in the tool rail; a wide drawer over the grid |
+| 8 | The chat is a second view in the theme panel, built so it can be mounted elsewhere. Decision 58 replaces the part on the view in the theme panel | "3. a" | Its own entry in the tool rail; a wide drawer over the grid |
 | 9 | Build order: the tools, then the harness and the interface, then the knowledge and the real chat | "Build the tools first, then the harness/scaffolding/interface, then the business logic and actual chat." | The chat's first slice before `theme find`; two code writers at once |
 | 10 | The Assistant view uses the app's bench look and the Set view is left as it is; the panel's width can be changed in the browser | "5. a, make the window's size editable in the browser too (e.g. widen the column or something)" | Restyling both views; a fixed 450px |
 
@@ -163,6 +163,7 @@ at 17:33 and "D1 - 2" at 19:47. Both answers, and the options they chose among, 
 | 54 | The assistant's scope widens, in words, from the theme and the start of the grid (Decisions 2 and 48) to the order and the method of the fill: where to start, how to work an open corner, what to do at a dead end, what to look at on a full grid. The fill's know-how reaches him first as four notes the assistant reads, `fill-order`, `open-corner`, `fill-dead-end` and `full-grid`, written now, and the notes send him to the app's own list of the words that fit the selected entry for the words themselves. The assistant names no word to enter and changes nothing in the grid. No command button for the four notes on the first day | "I would lean toward A for 1", 2026-12-21 17:33; "D1 - 2", 2026-12-21 19:47, which chose option 2 of the design's D1: notes that send him to the app's own word list | Waiting for the seventh slice of the assistant design to write the know-how (the alternative, as that design records it). For D1: notes alone (option 1); option 2 plus a read-only words tool (option 3, which a small paid try is to decide later); two tools, the words for an entry and a pattern search, with more data per message (option 4) |
 | 56 | The assistant finds whole fills for an area of the grid: the constructor points at one, a search limited to its entries runs, and the assistant steers it and says which fill it would take. Each fill is a card whose click writes it; the assistant writes nothing itself | "Go with A, start building", 2026-12-22 13:52, `worker-session-3`'s tab, to the plan page's one question, where an area's fills come from: "A", a small search limited to the area which the assistant calls | "B", no search: the assistant thinks of the words and a tool checks them on a copy of the grid (`docs/out-of-scope/assistant-fills-without-a-search.md`) |
 | 57 | When a search of an area tried every word and finds no fill, it goes on by itself, in the same answer, and tries what would free the area; the answer names each way that does, and each has a card. A theme word can be offered, not first. Where nothing of a kind frees the area, the answer names only what was tried; the lower minimums end at 0; and the page says that it is searching (sections 4.4, 4.6 and 5) | "By itself", 2026-12-22 17:45, `worker-session-4`'s tab, to the plan's one question, whether the search goes on to the ways out in the same answer. On a theme word as a way out, "disagree. It can be offered but not systematically and not as a first recommendation", 2026-12-22 15:25, `worker-session-4`'s tab. That a theme word is therefore tried only when no other word and no black square frees the area is Claude's reading, not his words. "go", 2026-12-22 19:46, `worker-session-3`'s tab, to the question put to him there: the assistant says only what was tried, with 0 as the last lower minimum, and a line `Searching, up to a minute…` shows while a search runs | A `Look for a way out` button, which costs a click and keeps the ways out of the assistant's first answer. At 19:46: trying words and squares farther out, which takes longer and is cut by the clocks more often; and sentences that say no word, or no black square, frees the area, which is more than was tried |
+| 58 | The assistant has its own entry in the tool rail, and a line at the top of its panel names the next step of the construction, with `Ask` to ask about it (sections 4.7 and 5). The assistant gives way to other tools and comes back as it was. This replaces the part of Decision 8 that made the chat a view of the theme panel, as Decisions 3 and 4 of the [assistant-while-building design](2026-12-21-assistant-while-building-design.md) say | "1a 2a 3a", 2026-12-22 21:03, `worker-session-1`'s tab, to the three questions of the [plan](../plans/2026-12-22-assistant-five-pieces.md): 1a, the assistant gives way to other tools and comes back as it was; 2a, the line stands at the top of the assistant's panel; 3a is not part of this decision. Claude's defaults and not his words: the order of the steps, 8 letters as a long theme word and what counts as the pattern being in (the plan's "Defaults (Claude's)"), and points 8 to 14 of the plan's section A, among them the place between `Theme` and `Review`, the panel covering the theme panel, the route, `next` in a turn and when the line is read | A second column beside the other tools (`docs/out-of-scope/assistant-in-a-second-column.md`); the line under the grid (`docs/out-of-scope/next-step-line-under-the-grid.md`); staying a view of the theme panel (`docs/out-of-scope/assistant-kept-in-the-theme-panel.md`) |
 
 **[NOTE]**
 
@@ -419,7 +420,7 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
 ### 4.1 What the assistant holds to
 
 1. Every length, pairing and "is it in the lists" fact the view shows as a fact comes from the CLI: from a
-   tool result, from the state of Decision 51 (whose every line is the CLI's, and which says only what the CLI gave), or from `/api/theme/report` for the set strip. The model's own text is shown as ordinary
+   tool result, from the state of Decision 51 (whose every line is the CLI's, and which says only what the CLI gave), or from `/api/theme/report` for the set strip, or, for the next-step line, from `/api/assistant/next-step`, which gives the CLI's line (Decision 58). The model's own text is shown as ordinary
    text, and the system prompt forbids it from stating such a fact without a tool result behind it.
 2. Tools only read. The set changes only when the constructor presses "Add to set", and the grid only when they
    press "Add these squares" or, for a try that opens squares, "Make these changes" (Decision 50), "Apply" on a fill
@@ -456,7 +457,8 @@ command that installs it. `setup.sh` does not install it. The backend imports it
 
 `POST /api/assistant/turns` runs one turn and answers with the turn's events as they happen. The body holds <!-- docs-check: allow (planned by this spec, not built yet) -->
 `conversation` (what the last turn that ended with `end` returned; absent to start a conversation),
-`message`, `command` (at least one of the two), `size`, `theme` (the current set, as `/api/theme/report`
+`message`, `command` or `next` (not both; `next` is described in section 4.7, and `message` may be absent beside it, or
+beside a command that needs no text), `size`, `theme` (the current set, as `/api/theme/report`
 takes it; it may be empty), `grid` (its rows, as the fill check takes them; no lock and no clue), `wordlists` (the names selected for autofill, read as the fill routes read
 that field, its default included) and, all optional, `min_score` and `any_score_up_to` (the minimum score and the
 short-entry cut-off, as the fill check takes them; absent, every word counts), `locked` (the squares the constructor has marked, each as `[row, col]`
@@ -522,15 +524,16 @@ The loop is written by hand on the Messages API, with streaming, and uses no bet
    and lists, at the turn's minimum score and short-entry cut-off (`read_state` in `backend/assistant/state.py`), and
    puts it in words. The line on the check names the words it counted (Decision 55). Its `state` event is the first of the
    stream. The constructor's message is then appended to the conversation the request carried, in this order: a command's
-   text when there is one, the typed words when there are any, the command's note (below), the current size and set as
-   data, and the state in words. The state stays in the conversation as it was sent (Decision 51): it is the grid at
+   text, or that of `next` (section 4.7), when there is one, the typed words when there are any, the note of that command
+   or step (below), the current size and set as data, and the state in words. The state stays in the conversation as it was sent (Decision 51): it is the grid at
    that message, so one in an earlier message may no longer be true, and the newest is the grid as it stands. A grid
    that cannot be read, because the CLI refuses it, fails or runs out of time, gives one sentence in place of the state,
    with `read` false in the `state` event, and the turn goes on without it. The model still gets the whole grid, count
    by count for every open entry, from `grid_report`.
    A command's message carries the command's note, after the typed words under a line `The note <name>:`, unless the
    conversation the request carried already holds that note as it reads now, given by a command's message or returned
-   by `read_note`. The command texts end "Follow the note <name>." `read_note` stays for a question typed in words.
+   by `read_note`. The command texts end "Follow the note <name>." `read_note` stays for a question typed in words. A
+   message with `next` carries the step's note in the same way (Decision 58).
 2. The conversation, the tool definitions and the system prompt go to the model, with `cache_control` asking for a
    cache that lasts `CACHE_TTL` (`backend/assistant/loop.py`, one hour; Decision 53). The system prompt, the
    tool definitions and the notes index are identical from turn to turn.
@@ -689,7 +692,7 @@ A command is a preset message kept beside the notes. The view sends its `id`, wi
 conversation (section 4.5, step 1), unless the conversation already holds that note as it reads now. A command's text ends "Follow the note <name>." The notes
 Black squares (step 1) and Place theme (step 2) read the state in the message before they call `grid_report`.
 The view disables a command button while what it needs is missing, and the backend refuses a command sent
-without it. An entry that is set aside is not in the set, as the Set view counts it, so a set whose every
+without it. An entry that is set aside is not in the set, as the theme panel counts it, so a set whose every
 entry is set aside is empty. The Expand command's text sets no limit
 on what the model may propose (Decision 35). Decision 1 means that nothing is built for finding the idea.
 
@@ -700,21 +703,64 @@ source to the register before citing it, as was done for Expand and Repair, writ
 row named "swap" until then: the sources swap two entries of equal length when a grid will not fill, which
 changes no length.
 
+### 4.7 The next step
+
+**[SPEC]**
+
+Decision 58. The next step of the construction is the `next` of `grid-report --state`, `step` and `text`, `text` being the
+whole line. The [CLI reference](../../specs/CLI_SPEC.md), `grid-report`, says when each step applies and defines its words.
+
+`POST /api/assistant/next-step` takes `grid`, `size`, `wordlists`, `min_score` and `any_score_up_to` as
+`/api/grid/check-fill` does, and `theme`, the set, which may be absent. It answers `{"step", "text", "note"}`: the CLI's
+`next`, and the name of the step's note, `null` for `theme`. It refuses and fails as `/api/grid/check-fill` does, calls no
+outside service, and works when the assistant cannot run.
+
+A turn may carry `next`, `{"step", "text"}`, in place of `command`. The model is given `The app names this next step:
+"<text>". What should I do? Follow the note <note>.`, then the typed words when there are any, then the note unless the
+conversation already holds it (section 4.5, step 1). It needs nothing of the set or the grid. 400 `INVALID_REQUEST`:
+`next` beside `command`; a `next` that is not an object with a `step` that has a note and a `text` that is not blank; a
+`message` that is there and is not a text.
+
+| `step` | Note |
+|---|---|
+| `theme` | none: the view offers no `Ask`, and a turn that names it is refused |
+| `partner` | `repair` |
+| `place`, `words` | `placing-theme` |
+| `squares`, `mend` | `black-squares` |
+| `dead_end` | `fill-dead-end` |
+| `fill` | `fill-order` |
+| `review` | `full-grid` |
+
 ---
 
 ## 5. The view
 
 **[SPEC]**
 
-The theme panel gains two view buttons, `Set` and `Assistant`. The Assistant view is one component that
+The assistant has its own entry in the tool rail, `Assistant`, between `Theme` and `Review` (Decision 58). Its panel lies
+over the tool column as the theme panel does, with the heading `Assistant` and a `×`, and the rail marks the tool that is
+shown. Any other tool in the rail closes it; `×` shows what was there before. Opened while the theme panel is shown, it
+covers that panel and does not close it, so that text typed there and a running `Apply All` go on. The theme panel has no
+view buttons and shows the set only; where this document says the Set view, it is that panel. The Assistant view, below
+the panel's heading, is one component that
 takes the size, the grid, the set, the selected lists, an "add to set" and an "add squares" function, so it can be mounted
 elsewhere.
-Its calls live in `src/api/`. The conversation on screen and a running turn are held above the panel, so
-closing the panel or switching to the Set view loses neither. A reload loses both. So does a replacement
+Its calls live in `src/api/`. The conversation on screen, the typed message and a running turn are held above the panel,
+so closing it loses none of them. A reload loses them. So does a replacement
 of the document, by New grid, Open saved or an import: a running turn is stopped as Stop stops it, and the
 view starts a new conversation (Decision 36).
 
-Top to bottom, the Assistant view shows:
+**The next-step line** stands above everything listed below (Decision 58): the `text` of `/api/assistant/next-step`
+(section 4.7), and a button `Ask`. The line shows above whatever the panel says, the reasons the assistant cannot run
+included. `Ask` shows only when the assistant can run and the step has a note. It sends a turn with
+`next`, takes the typed words along and empties the box, as a command button does; a failure puts them back. In the
+conversation the line stands where a command's name does. `Ask` is off while an answer or a fill runs. The line is read
+when the panel opens, and again half a second after the last change of the letters, the black squares, the set, the ticked
+lists, the minimum score or the short-entry cut-off. Until the new line is in, the old one stays and `Ask` is off; only
+the answer to the newest question counts. While a fill runs nothing is asked, and with the panel closed nothing is asked
+either. When the state cannot be read there is no line and no error.
+
+Top to bottom, the Assistant view then shows:
 
 1. **The set strip.** The current set as chips, each with its length and whether it is paired or an orphan,
    from `/api/theme/report`, read when the view opens and whenever the set changes. It is shown whether or
@@ -750,7 +796,7 @@ Top to bottom, the Assistant view shows:
    letter. A lower minimum has no button, the minimum being the constructor's setting, nor has a theme word, which stays
    protected until the constructor unmarks it. Once the grid, the ticked lists or the minimum differ from those the
    turn was sent with, the buttons are off, pointing draws nothing and no card takes the focus. The buttons are off, too,
-   while the controls of the theme set are off. `Take back` and `Add` are off too when one of the
+   while a fill or `Apply All` runs. `Take back` and `Add` are off too when one of the
    squares they change has a theme lock, the mirror square of `Add` included.
 
    Above the conversation, once the first `usage` event of the conversation has come, a line `This conversation so far: `
@@ -802,13 +848,13 @@ writing the try onto the grid as it is would give the rows the tool returned, an
 was sent with: the verdict and the entry's number belong to that grid and those lists. Otherwise a line says that what
 the check found is not shown.
 
-**Width.** The panel's left edge can be dragged to widen it, for both views. The width stays between 450px
+**Width.** The panel's left edge can be dragged to widen it, for both panels. The width stays between 450px
 and the smaller of 900px and 70% of the window. The chosen width is kept across reloads through
 `usePersistentState`; a kept width the window cannot give is narrowed for display and not overwritten. In a
 window too narrow for that range the panel behaves as it does today, full width under 768px, and the edge
 cannot be dragged.
 
-**Look.** The Assistant view uses the tokens of `src/styles/bench/tokens.css`. The Set view is not restyled
+**Look.** The Assistant view uses the tokens of `src/styles/bench/tokens.css`. The theme panel is not restyled
 by this work.
 
 **[SPEC]**
@@ -817,7 +863,7 @@ by this work.
 (milestone-1 spec, Decision 20 and section 6.5). A text that holds spaces is one entry: the blanks at its ends
 are removed and it is otherwise kept as written, so `Tina Fey` is added as `Tina Fey` and the report gives its
 grid form. Nothing is upper-cased, cleaned or compared in the browser, and the set asks for a report as after
-any change (Decision 25 there). While a fill runs, "Add to set" is disabled, as the workbench's Add is
+any change (Decision 25 there). While a fill or `Apply All` runs, "Add to set" is disabled, as the workbench's Add is
 (Decision 33 there).
 
 Claude's default, read from section 6 of the milestone-1 spec at 0.4.0, itself Claude's default outside the
@@ -928,6 +974,13 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-22, Claude: 0.1.23, Decision 58. The chat leaves the theme panel for its own place in the tool rail (section 5),
+  and the next step of the construction comes with it: the route, `next` in a turn and the steps' notes (section 4.7),
+  and the line with `Ask` (section 5); sections 4.1, 4.3, 4.5 and 4.6 follow. It replaces the part of Decision 8 that made
+  the chat a view of the theme panel. His, on 2026-12-22 at 21:03: the assistant gives way to other tools and comes back
+  as it was, and the line stands at the top of its panel. Its own entry in the rail is Decisions 3 and 4 of the
+  assistant-while-building design, ruled before. Claude's and not the owner's: the order of the steps, the 8 letters, what
+  counts as the pattern being in, and points 8 to 14 of the plan's section A.
 - 2026-12-22, Claude: 0.1.22, Decision 57. The tool `search_area` asks for the ways out, sends the theme set, and its
   `outcome` names them (section 4.6); the cards of the ways out and their buttons (section 5); section 4.1 rule 2 and the
   sentence on untried squares (section 4.6) follow. With it, the `searching` event and the waiting line while a search

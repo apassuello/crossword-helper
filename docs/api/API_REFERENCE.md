@@ -45,6 +45,7 @@ membership of each):
 - Grid Helpers — black square suggestions, grid validation, word verification/cleanup
 - Theme Management — placement suggestion, application, the place that faces a word, the short entries it leaves, the
   theme report, the theme search and the places for the entries not yet on the grid
+- Theme Assistant — whether the optional assistant can run, the next step of the construction, a turn of its chat
 - Pause/Resume — pause, cancel, resume, and inspect saved autofill state
 - Progress Tracking — SSE streaming and manual progress-tracker endpoints
 - Wordlist Management — CRUD + search + import for wordlists
@@ -309,6 +310,24 @@ opens and on `Review again`, never on an edit. The reply status codes and bodies
 
 ---
 
+## Theme Assistant
+
+**[SPEC]**
+`POST /assistant/next-step` takes `{grid, size, theme, wordlists, min_score, any_score_up_to}` (all but `grid` optional;
+the two scores read as for `POST /grid/check-fill`) and relays the `next` of `crossword grid-report --state` over the
+named lists. It replies `{step, text, note}`: the step's name, the whole line to show, and the note the assistant follows
+for it, `null` for the step `theme`. It refuses and fails as `/grid/check-fill` does. It sends nothing to Anthropic, so it
+answers whether or not the assistant can run. The editor asks while the assistant's panel is open.
+
+**[SPEC]**
+`POST /assistant/turns` may carry `next`, `{step, text}`, in place of `command`, to ask about that step. `message` is then
+optional. The model is given the line, then the message if there is one, then the step's note unless the conversation
+holds it. 400 `INVALID_REQUEST` answers `next` beside `command`, a `next` that is not an object with a `step` that has a
+note and a `text` that is not blank, and a `message` that is there and is not a text. `GET /assistant/status` says whether
+the assistant can run. Bodies, the turn's stream and status codes are defined by `openapi.yaml`'s `/assistant/` entries.
+
+---
+
 ## Grid File Import and Export
 
 **[SPEC]**
@@ -405,6 +424,8 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- Added `POST /assistant/next-step`, which relays the `next` of `crossword grid-report --state`. `/assistant/turns` takes
+  `next` in place of `command`.
 - Added `POST /theme/partner`, which relays `crossword theme partner`. `/theme/apply-placement` takes `mirror_ends`,
   the command's `--mirror-ends`.
 - Removed `POST /theme/validate`. `/theme/suggest-placements` takes `grid`, `size` and `theme` in place of
