@@ -115,12 +115,11 @@ export const suggestionsFor = (words) =>
     suggestions: [{ word, row: 0, col: 0, direction: 'across', score: 90, reasoning: `Fits ${word}` }],
   }));
 
-/** The grid forms of the entries a placement request asks about, in order: not those set aside or longer than the grid. */
-export const askedWords = (body) =>
-  ((body.theme && body.theme.entries) || [])
-    .filter((e) => e.aside !== true)
-    .map((e) => gridForm(e.text))
-    .filter((word) => word.length <= body.size);
+/** The grid forms a placement request asks about, in order: none set aside, repeated, under 3 letters or too long. */
+export const askedWords = (body) => {
+  const kept = ((body.theme && body.theme.entries) || []).filter((e) => e.aside !== true);
+  return [...new Set(kept.map((e) => gridForm(e.text)))].filter((word) => word.length >= 3 && word.length <= body.size);
+};
 
 /**
  * Route `/api/theme/suggest-placements`. Each request's body is recorded, in order, as
