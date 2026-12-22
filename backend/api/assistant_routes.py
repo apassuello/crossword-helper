@@ -1,4 +1,4 @@
-"""Theme assistant API routes (theme-assistant spec, sections 4.2 to 4.4)."""
+"""Theme assistant API routes (theme-assistant spec, sections 4.2 to 4.4 and 4.7)."""
 
 import logging
 import re

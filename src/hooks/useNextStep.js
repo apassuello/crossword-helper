@@ -1,6 +1,6 @@
 /**
  * useNextStep: the line that names the next step of the construction, read from the CLI while the
- * assistant's panel is open (docs/superpowers/plans/2026-12-22-assistant-five-pieces.md, section A).
+ * assistant's panel is open (Decision 58, theme-assistant spec, sections 4.7 and 5).
  *
  * It is asked for at once when the panel opens, and again half a second after the last change of what
  * it depends on. A line stays until the one that replaces it is in, with `current` false meanwhile, so
