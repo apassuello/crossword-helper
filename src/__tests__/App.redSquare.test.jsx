@@ -19,6 +19,7 @@ vi.mock('react-hot-toast', () => ({
 const probes = vi.hoisted(() => ({}));
 vi.mock('../components/bench/RankedWords', () => ({ default: (props) => { probes.ranked = props; return null; } }));
 vi.mock('../components/PatternMatcher', () => ({ default: (props) => { probes.pattern = props; return null; } }));
+vi.mock('../components/ImportPanel', () => ({ default: (props) => { probes.importing = props; return null; } }));
 vi.mock('../components/ThemeWordsPanel', () => ({
   default: (props) => { probes.theme = props; return null; },
   SUGGESTION_REFETCH_DEBOUNCE_MS: 400,
@@ -124,6 +125,21 @@ describe('the red square in the App', () => {
     await user.keyboard('A');
     expect(red(container)).toHaveLength(0);
     await waitFor(() => expect(lastWritten()).toEqual([[2, 0, '']]), SLOW);
+  });
+
+  it('an import of a grid with the same letters reddens nothing', async () => {
+    const { user, container } = await setup(/^import$/i);
+    await user.click(cells(container)[0]);
+    await user.keyboard('Q');
+    await waitFor(() => expect(red(container)).toHaveLength(1), SLOW);
+    const same = Array.from({ length: 15 }, (_, r) =>
+      Array.from({ length: 15 }, (__, c) => ({ letter: r + c === 0 ? 'Q' : '', isBlack: false, number: null }))
+    );
+    act(() => probes.importing.onImport({ grid: same, size: 15 }));
+    expect(red(container)).toHaveLength(0);
+    await waitFor(() => expect(lastWritten()).toBeUndefined(), SLOW);
+    await waitFor(() => expect(amber(container)).toHaveLength(15), SLOW);
+    expect(red(container)).toHaveLength(0);
   });
 
   it('a redo reddens nothing', async () => {

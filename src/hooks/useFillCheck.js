@@ -33,7 +33,8 @@
  * write of letters through `noteLetters`; every other edit leaves a grid the chain does not know
  * (lib/writtenSquares). Unlike the rest of an answer, the red square stays on screen while the next
  * letters wait for theirs, which moves it or takes it off. A grid the chain does not know forgets both
- * at once, the check switched off or not: a redo, or the next letter, must not bring them back.
+ * at once, the check switched off or not: a redo, or the next letter, must not bring them back. So does another
+ * document (`docEpoch`), whose grid can be the same to the letter; it is asked about again.
  *
  * `status` is one of:
  *   'off'        not asked: switched off, an autofill is running, or there is no grid
@@ -68,7 +69,7 @@ const NO_SQUARES = [];
 
 /**
  * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], minScore?: number|null,
- *   anyScoreUpTo?: number|null, enabled?: boolean}} params
+ *   anyScoreUpTo?: number|null, enabled?: boolean, docEpoch?: number}} params `docEpoch` counts document replacements.
  * @returns {{status: string, entry: object|null, deadCells: Set<string>, takeBack: object[],
  *   freeSquares: {row: number, col: number}[],
  *   counts: {row: number, col: number, direction: string, count: number}[], tightest: object|null,
@@ -79,11 +80,12 @@ const NO_SQUARES = [];
  *   'clear' answer was given to, null in every other status. `noteLetters` takes the grid before and after
  *   a write of letters, and is stable.
  */
-export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anyScoreUpTo = null, enabled = true }) {
+export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anyScoreUpTo = null, enabled = true, docEpoch = 0 }) {
   const [answer, setAnswer] = useState(null); // { sig, status, entry, takeBack?, freeSquares? } | null
   const [redSquare, setRedSquare] = useState(null);
   const tokenRef = useRef(0);
   const chainRef = useRef(NOTHING_WRITTEN);
+  const epochRef = useRef(docEpoch);
   const noteLetters = useCallback((before, after) => {
     chainRef.current = afterLetters(chainRef.current, toCliStrings(before), toCliStrings(after));
   }, []);
@@ -91,10 +93,12 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
   const gridSig = useMemo(() => (grid ? JSON.stringify(toCliStrings(grid)) : null), [grid]);
   // A layout effect: it runs before another key can add to the chain, and before the old red is painted.
   useLayoutEffect(() => {
-    if (gridSig !== null && writtenFor(chainRef.current, JSON.parse(gridSig)) !== null) return;
+    const sameDocument = epochRef.current === docEpoch;
+    epochRef.current = docEpoch;
+    if (sameDocument && gridSig !== null && writtenFor(chainRef.current, JSON.parse(gridSig)) !== null) return;
     chainRef.current = NOTHING_WRITTEN;
     setRedSquare(null);
-  }, [gridSig]);
+  }, [gridSig, docEpoch]);
 
   const question = useMemo(() => {
     if (!enabled || !grid) return null;
@@ -175,7 +179,7 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
       clearTimeout(wait);
       clearTimeout(limit);
     };
-  }, [sig]);
+  }, [sig, docEpoch]);
 
   const current = sig !== null && answer && answer.sig === sig ? answer : null;
   const entry = current ? current.entry : null;

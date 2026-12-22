@@ -407,6 +407,34 @@ describe('useFillCheck', () => {
       expect(checkFill.mock.calls.at(-1)[0].written).toEqual([[0, 1, '']]);
     });
 
+    it('goes with its document, and so do the squares written, when another with the same letters replaces it', async () => {
+      const { result, rerender, checkFill, write } = await start(() => deadAt(2, 0));
+      write(EMPTY, ONE);
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.redSquare).toEqual({ row: 2, col: 0 });
+      const same = typed(ROWS, 2, 0, 'Q');
+      rerender(props({ grid: same, docEpoch: 1 }));
+      expect(result.current.redSquare).toBeNull();
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.status).toBe('dead');
+      expect(result.current.redSquare).toBeNull();
+
+      act(() => result.current.noteLetters(same, TWO));
+      rerender(props({ grid: TWO, docEpoch: 1 }));
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(checkFill.mock.calls.at(-1)[0].written).toEqual([[0, 0, '']]);
+    });
+
+    it('does not appear in a document that replaced the one it was asked for', async () => {
+      const late = d();
+      const { result, rerender, write } = await start(({ takeBack }) => (takeBack ? late.p : DEAD));
+      write(EMPTY, ONE);
+      await wait(FILL_CHECK_WAIT_MS);
+      rerender(props({ grid: typed(ROWS, 2, 0, 'Q'), docEpoch: 1 }));
+      await act(async () => late.resolve(deadAt(2, 0)));
+      expect(result.current.redSquare).toBeNull();
+    });
+
     it('an edit that is not a letter takes it off at once, and asks for no square', async () => {
       const { result, checkFill, write, rerender } = await start(() => deadAt(2, 0));
       write(EMPTY, ONE);
