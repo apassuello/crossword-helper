@@ -7,9 +7,9 @@
  *
  * While `active` (panel open, no autofill run live) and there is a grid, a request goes out when
  * `active` becomes true and 300 ms after the document signature (`docSigOf`: size, cells, and each
- * clue's key, text and answer) last changed. A reply or a failure counts only if the signature the
- * request was built from is the current one and the hook is still active. Going inactive or losing
- * the grid drops what had counted.
+ * clue's key, text and answer) last changed. A reply or a failure counts only if it is that of the
+ * newest request sent, the signature the request was built from is the current one and the hook is
+ * still active. Going inactive or losing the grid drops what had counted.
  *
  * `statuses`: the reply's, while the signature is still the reply's; a clue missing from the reply
  * shows the browser's status. A failure, a moved-on signature, or an inactive hook shows the
@@ -49,6 +49,7 @@ export function useClueReconcile({ grid, gridSize, clues, active }) {
   const latest = useRef({});
   latest.current = { grid, gridSize, clues, sig, active };
   const wasActive = useRef(false);
+  const sent = useRef(0); // requests sent so far; only the newest one may count
 
   useEffect(() => {
     const opening = active && !wasActive.current;
@@ -63,7 +64,9 @@ export function useClueReconcile({ grid, gridSize, clues, active }) {
       const cur = latest.current;
       if (!cur.grid) return;
       const requestSig = cur.sig;
-      const stillCurrent = () => latest.current.active && latest.current.sig === requestSig;
+      const request = ++sent.current;
+      const stillCurrent = () =>
+        sent.current === request && latest.current.active && latest.current.sig === requestSig;
       api
         .checkClues({ size: cur.gridSize, grid: toCliStrings(cur.grid), clues: cur.clues })
         .then(

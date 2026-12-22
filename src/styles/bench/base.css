@@ -187,7 +187,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-clue-list { display: flex; flex-direction: column; }
 .xw-clue-empty { padding: 10px 8px; font-family: var(--font-display); font-style: italic; color: var(--ink-4); font-size: 13px; }
 /* The margin keeps a row scrolled into view clear of the sticky heading. */
-.xw-clue-row { display: flex; gap: 10px; padding: 7px 8px; border-bottom: 1px dotted var(--card-edge); scroll-margin-top: 120px; }
+.xw-clue-row { display: flex; gap: 10px; padding: 7px 8px; border-bottom: 1px dotted var(--card-edge); scroll-margin-top: 132px; }
 .xw-clue-row.on { background: var(--accent-06); }
 /* Horizontal padding is zeroed here, not left to the cascade: index.scss loads after this file and gives every button 8px 16px, which made the column min-width + 32px + digits wide, so rows 10 and up sat 6.6px right of rows 1-9 (#115). The vertical 2px/8px keeps the numbers where they were. */
 .xw-clue-num { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--accent); min-width: 22px; text-align: right; padding: 2px 0 8px; }
@@ -198,7 +198,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-clue-input { padding: 3px 2px; font-family: var(--font-display); font-style: italic; font-size: 13px; color: var(--ink); background: transparent; border: 0; border-bottom: 1px dashed transparent; outline: none; }
 .xw-clue-input:focus { border-bottom-color: var(--accent-60); }
 .xw-clue-input::placeholder { color: var(--ink-4); }
-.xw-clue-flag { font-family: var(--font-display); font-style: italic; font-size: 13px; color: var(--warn); }
+.xw-clue-flag { padding: 0 2px; font-family: var(--font-display); font-style: italic; font-size: 13px; color: var(--warn); }
 
 /* Autofill */
 .xw-af-head { padding: 16px 22px 0; }

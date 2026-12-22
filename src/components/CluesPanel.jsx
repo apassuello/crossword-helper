@@ -19,7 +19,7 @@
  * clue being typed, for the caller to run when the page is left, which fires no blur, checks
  * (optional): `useClueReconcile`'s `checks`; absent or null means no line and no mark.
  */
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { allSlots, slotAt } from '../hooks/useGridGeometry';
 import { clueKey, compareClueKeys } from '../lib/clues';
 
@@ -95,6 +95,7 @@ function ClueRow({
   const latest = useRef({});
   latest.current = { onCommit, key };
   const skipFocusSelect = useRef(false);
+  const flagId = useId();
 
   // The committed text changed beneath the draft: the new committed text replaces it.
   if (committed !== seen) {
@@ -149,6 +150,7 @@ function ClueRow({
           type="text"
           placeholder="Write a clue…"
           aria-label={label}
+          aria-describedby={flagged ? flagId : undefined}
           value={draft}
           disabled={editingPaused}
           onFocus={() => {
@@ -182,7 +184,7 @@ function ClueRow({
           <div className="xw-clue-empty">{`Written for ${show(stale.answer)}`}</div>
         )}
         {flagged && (
-          <div className="xw-clue-flag">{`Contains its answer: ${flagged.join(', ')}`}</div>
+          <div className="xw-clue-flag" id={flagId}>{`Contains its answer: ${flagged.join(', ')}`}</div>
         )}
       </div>
       {stale && (
