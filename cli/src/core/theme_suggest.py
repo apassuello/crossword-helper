@@ -179,7 +179,8 @@ class ThemePlacer:
             return any(p[mark] for p, _ in ranked[i])
 
         plan_order = sorted(range(len(ranked)), key=lambda i: (not held(i, "on_grid"), not held(i, "at_centre")))
-        plan = dict(zip(plan_order, self._plan_placements([ranked[i] for i in plan_order])))
+        plan = dict(zip(plan_order, self._plan_placements([ranked[i] for i in plan_order], centre)))
+        self._name_partners([item[0] for item in plan.values() if item is not None], centre)
 
         members = [i for i in plan_order if plan[i] is not None]
         others = [i for i in range(len(words_sorted)) if plan[i] is None]
@@ -212,35 +213,64 @@ class ThemePlacer:
 
         return results
 
-    def _plan_placements(self, ranked: List[List[Tuple[Dict, int]]]) -> List[Optional[Tuple[Dict, int]]]:
+    def _facing_places(self, placement: Dict, others: List[Dict], centre: Optional[str]) -> Dict[Tuple[int, int, str], str]:
+        """The places that face an entry of ``others`` with which ``placement``'s word can pair, each with that word.
+
+        Two entries can pair when they have one length (Decision 11, milestone-1 spec, section 4); the
+        centre entry needs no partner and is none.
+        """
+        word = placement["word"]
+        if word == centre:
+            return {}
+        return {
+            _facing_place(self.grid_size, other): other["word"]
+            for other in others
+            if other["word"] not in (centre, word) and len(other["word"]) == len(word)
+        }
+
+    def _name_partners(self, placements: List[Dict], centre: Optional[str]) -> None:
+        """Give each of the plan's placements that faces another one ``mirrors``, the word it faces."""
+        for placement in placements:
+            placement["mirrors"] = self._facing_places(placement, placements, centre).get(_place(placement))
+
+    def _plan_placements(
+        self, ranked: List[List[Tuple[Dict, int]]], centre: Optional[str] = None
+    ) -> List[Optional[Tuple[Dict, int]]]:
         """
         Choose one placement per word (or none) so the most words are placed
         when applied in turn; among those plans, the one with the centre entry
-        in its place, then the one that costs the grid least, then the one with
-        the highest total score. Only the best
+        in its place, then the one that costs the grid least, the pairs of
+        entries that face each other coming after parallel entries on the next
+        line and short entries, then the one with the highest total score. Only the best
         _PLAN_WIDTH partial plans are followed, so on a crowded grid a better
         plan can be missed.
 
         Each step is tried on the grid the earlier ones leave (_try), so a
         placement whose blacks or twins would block a later word, or leave a
         short entry beside one, is seen here. Candidates are each word's top
-        PLAN_CANDIDATES_PER_WORD by rank, or only its own place when the word is
-        already on the grid. The sort is stable, so the result is deterministic.
+        PLAN_CANDIDATES_PER_WORD by rank and the places facing an entry it can
+        pair with, which its rank knows nothing of, or only its own place when the
+        word is already on the grid. The sort is stable, so the result is deterministic.
         """
-        # A partial plan: its worth (words placed, centre entry in its place, then each cost negated, then
-        # score), grid and choices.
-        plans: List[Tuple[Tuple, List[List], List[Optional[Tuple[Dict, int]]]]] = [((0,) * 7, self.grid, [])]
+        # A partial plan: its worth (words placed, centre entry in its place, then each cost negated with the
+        # pairs among them, then score), grid and choices.
+        plans: List[Tuple[Tuple, List[List], List[Optional[Tuple[Dict, int]]]]] = [((0,) * 8, self.grid, [])]
         for candidates in ranked:
             own_place = [c for c in candidates if c[0]["on_grid"]]
+            best, by_place = candidates[:PLAN_CANDIDATES_PER_WORD], {_place(c[0]): c for c in candidates}
             extended = []
             for worth, grid, chosen in plans:
                 before = len(extended)
-                for item in (own_place or candidates)[:PLAN_CANDIDATES_PER_WORD]:
+                placed = [c[0] for c in chosen if c is not None]
+                facing = self._facing_places(candidates[0][0], placed, centre) if candidates else {}
+                partner_places = [by_place[f] for f in facing if f in by_place and by_place[f] not in best]
+                for item in own_place or best + partner_places:
                     tried = self._try(grid, item[0])
                     if tried is None:
                         continue
-                    trial, cost, _ = tried
-                    gain = (1, int(item[0]["at_centre"]), *(-c for c in cost), item[1])
+                    trial, (touching, short, down, nearness), _ = tried
+                    pair = int(_place(item[0]) in facing)
+                    gain = (1, int(item[0]["at_centre"]), -touching, -short, pair, -down, -nearness, item[1])
                     extended.append((tuple(w + g for w, g in zip(worth, gain)), trial, chosen + [item]))
                 # A word already on the grid is left out only where its place no longer fits: left out, it
                 # would be offered another one, and "Apply All" would put it in twice.
@@ -480,6 +510,9 @@ class ThemePlacer:
             reasons.append("Centre entry")
         elif self._is_centered(row, col, word_len, direction):
             reasons.append("Centered placement (symmetric)")
+
+        if placement.get("mirrors"):
+            reasons.append(f"Mirrors {placement['mirrors']}")
 
         intersections = self._count_intersections(placement, word)
         if intersections > 0:
