@@ -160,7 +160,8 @@ step 9 or by marking a word you typed (step 8), the app looks at the place that 
 puts it. When entries of your set fit there, that place is lit on the grid, and a line under the grid reads, for
 example, `Faces STARLIGHT:`, followed by one button for each of those entries.
 
-- Point at a button, or reach it with the Tab key, to see the word on the grid, with the black squares it would add.
+- Point at a button to see the word on the grid, with the black squares it would add. Moving to the button with the
+  keyboard shows the same, but not from the grid: there the Tab key goes to the next word.
 - Click it to place and lock the word. One `Undo` takes it back. The message is `Applied "MOONBEAMS" to grid!`, with
   `(added N black squares)` when there are some. It does not name the entries shorter than 3 letters that those black
   squares can leave; `VIOLATIONS`, on the left, lists them.

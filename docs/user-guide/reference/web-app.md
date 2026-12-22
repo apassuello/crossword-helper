@@ -78,7 +78,7 @@ of the grid puts the word. When none fits, or the word faces itself, nothing is 
 | On screen | What it does |
 |---|---|
 | Lit squares on the grid | The facing place. Clicking one moves the cursor as anywhere else |
-| `Faces STARLIGHT:` and a button per entry, under the grid | The entries of the set that fit, in the set's order. Pointing at a button, or reaching it with Tab, draws the word and the black squares it would add. A click places and locks it, one `Undo` step |
+| `Faces STARLIGHT:` and a button per entry, under the grid | The entries of the set that fit, in the set's order. Pointing at a button, or moving to it with the keyboard, draws the word and the black squares it would add. In the grid, Tab goes to the next word, not to these buttons. A click places and locks it, one `Undo` step |
 | `×` (`Hide the partner slot`) | Puts the line and the light out |
 
 Any change of the grid's letters, black squares or locks, of the set's entries or their marks, or another grid puts them
