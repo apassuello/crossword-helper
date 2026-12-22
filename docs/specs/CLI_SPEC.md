@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.14.0**
+**Version 3.15.0**
 
 ---
 
@@ -747,7 +747,7 @@ python -m cli.src.cli analyze puzzle.json -w data/wordlists/comprehensive.txt --
 
 **[SPEC]**
 ```bash
-crossword check-fill GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--any-score-up-to N] [--take-back] [--written JSON] [--index-dir DIR] [--json-output]
+crossword check-fill GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--any-score-up-to N] [--take-back] [--written JSON] [--free-squares] [--letters-at JSON] [--index-dir DIR] [--json-output]
 ```
 
 Checks whether the grid, as it stands, can still be filled from the word lists, and changes no grid and no
@@ -761,7 +761,7 @@ end was found, and says nothing more.
 - Every letter in the grid counts, typed or autofilled, locked or not. `GRID_FILE` may be of any size the
   grid reader accepts; only `size` and `grid` are read.
 - `--min-score N` (default `0`, every word): only the words of the lists of score `N` or more count, for the proof,
-  the counts, `--take-back` and `--written` alike. A word already in the grid counts whatever its score. `--any-score-up-to L`
+  the counts and every option below alike. A word already in the grid counts whatever its score. `--any-score-up-to L`
   (default `0`, none): the entries of `L` letters or fewer count every word, whatever `--min-score` says. Several `-w`
   lists are read together.
 - A finished entry (every cell lettered) is never judged, whether it is in the lists or not. A half-typed
@@ -769,10 +769,10 @@ end was found, and says nothing more.
 
 | Outcome | Exit | Output |
 |---|---|---|
-| The check ran | `0` | `{"success": true, "refuted", "entry", "counts", "tightest"}`, plus `take_back` and `take_back_timed_out` with `--take-back`, and `went_dead_at` and `went_dead_timed_out` with `--written` |
+| The check ran | `0` | `{"success": true, "refuted", "entry", "counts", "tightest"}`, plus `take_back` and `take_back_timed_out` with `--take-back`, `went_dead_at` and `went_dead_timed_out` with `--written`, `free_squares` and `free_squares_timed_out` with `--free-squares`, and `letters` and `letters_timed_out` with `--letters-at` |
 | The grid file is missing, is not JSON, or holds no grid the reader accepts | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
 | A list file is missing, is not UTF-8, or uses more than 64 distinct letters | `1` | `{"success": false, "code": "INVALID_WORDLIST", "error": "<message>"}` |
-| A square of `--written` is outside the grid or black, or the value is not of the form below | `1` | `{"success": false, "code": "INVALID_SQUARE", "error": "<message>"}` |
+| A square of `--written` is outside the grid or black, the square of `--letters-at` is not an empty square of the grid, or either value is not of the form below | `1` | `{"success": false, "code": "INVALID_SQUARE", "error": "<message>"}` |
 | No `-w` is given | `1` | `{"success": false, "code": "NO_WORDLIST", "error": "<message>"}` |
 
 `entry` is `null` when `refuted` is `false`. Otherwise it is the first entry the proof leaves without a word:
@@ -804,6 +804,22 @@ no list would otherwise be a dead end of its own while half typed, and hide the 
 is refuted, and when the dead end was there before those letters. Each square costs one more check, so the walk stops after
 about two seconds; `went_dead_timed_out` is then `true` and `went_dead_at` is `null`
 ([design](../superpowers/specs/2026-12-22-red-square-and-letters-design.md), section 4).
+
+**`--free-squares`.** Names the squares of `entry` that would free the grid if they were black. Each empty square of the
+entry is tried with its mirror square (180 degrees), those nearest the middle of the entry first, and kept when the check
+then finds no dead end. A square is not tried when it or its mirror holds a letter, when an entry of one or two squares
+would appear beside it or its mirror, or when the white squares would not be in one piece. `free_squares` lists three at
+most as `{"row", "col"}`, in the entry's order. Letters a black square closes off become a finished entry, which is not
+judged. The list is empty when nothing is refuted, and when no square of that entry is enough, which says nothing about
+the other entries or about two black squares. The search stops after about two seconds; `free_squares_timed_out` is then
+`true` and the list holds the squares found so far (section 5 of the design).
+
+**`--letters-at`.** Gives the letters an empty square can hold. The value is a JSON `[row, col]`, counted from 0. Each
+letter that a word still possible for its entries has there is put in the square and the grid checked again; `letters` is a
+string of those that make no dead end, in the alphabet's order. At the last empty square of an entry only letters that
+finish a word of the lists are given, though the check would accept any, since it judges no finished entry. `letters` is `""` when no
+letter fits, and `null` when the grid is refuted or the square is in no entry. The search stops after about four seconds;
+`letters_timed_out` is then `true` and letters can be missing (section 6 of the design).
 
 **The saved index.** The first check of a set of lists prepares them and saves the result in the index
 folder: `--index-dir`, else `$CROSSWORD_INDEX_DIR`, else `/tmp/crossword_fill_index`. Later checks read it,
@@ -1438,6 +1454,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.15.0** — `check-fill` takes `--free-squares`, the squares of the dead entry that would free the grid if they were black
+  (`free_squares`, `free_squares_timed_out`), and `--letters-at`, the letters an empty square can hold (`letters`,
+  `letters_timed_out`). Without them the answer is as before.
 - **3.14.0** — `check-fill` takes `--written`: the squares written since the grid last had no dead end, to be told which
   one's letter made it (`went_dead_at`, `went_dead_timed_out`). Without the option the answer is as before.
 - **3.13.0** — Added `review`: a grid's finished entries, those in no list first and then by score, lowest first,

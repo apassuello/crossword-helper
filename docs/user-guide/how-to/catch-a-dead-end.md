@@ -74,7 +74,21 @@ If no entry is named, no single finished entry is enough on its own, or the sear
 found any. Often the amber entry is the cause itself: letters typed in it that no word has in those places.
 Change the red letter or the letters you typed last, or use `Undo`.
 
-### 5. Go on
+### 5. Or add a black square
+
+When one black square in the amber entry is enough, the line names up to three to choose from:
+
+`This grid can't be filled as it stands: the words run out at 29 Across. A black square at row 15, column 9, 10 or 11, with its mirror, would free it.`
+
+Rows are counted from the top and columns from the left, starting at 1. Select the square and press `.`; with VIEW >
+`Symmetry` on, its mirror square turns black with it. No square named goes over a letter, leaves an entry of one or two
+squares or cuts the grid in two. Often none is named: then no single black square in that entry is enough.
+
+### 6. Go on
+
+Before you type in an empty square, select it and wait a moment: under the first line, `This square can hold: A E I O` gives
+the letters that make no dead end. `No letter fits here.` means that the grid is stuck at that square, although the check
+found no dead end.
 
 Change a black square the same way: the check runs after that edit too. While autofill runs, the check is off.
 
@@ -89,7 +103,8 @@ The line under the grid reads `No dead end found.`, and no entry is amber.
 - A word that is in none of your lists (a theme word, a name) turns amber, with a red letter, while you type it: at that
   letter no word of the lists fits any more. Both go when you type its last letter, unless one of its letters leaves a
   crossing entry stuck. When the letters before the last one still fit a word of the lists, the word never turns amber.
-- Red and amber speak of the grid with the black squares it has now. A new black square can free it.
+- Red and amber speak of the grid with the black squares it has now. A new black square can free it, also one the line does
+  not name: only the amber entry is searched, one square with its mirror at a time.
 - After a reload the amber comes back and the red does not.
 - A finished entry is never amber, even when it is not a word. Use
   [Check and clean a grid](check-and-clean-a-grid.md) to find those.

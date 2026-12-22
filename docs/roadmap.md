@@ -135,12 +135,12 @@ filled.
     end found.", and after an error or five seconds "Not checked." A box beside the line, off at first, makes it
     count only the words of the Autofill tool's `Min Score` or more, and the line then names the score. When letters
     made the dead end, the square after whose letter no fill exists turns red
-    ([design](superpowers/specs/2026-12-22-red-square-and-letters-design.md), section 4). The
+    ([design](superpowers/specs/2026-12-22-red-square-and-letters-design.md), section 4), and the line names up to
+    three black squares that would free the grid (section 5). When there is no dead end, a second line gives the letters
+    the selected empty square can hold (section 6). The
     `check-fill` command does the work
     ([plan](superpowers/plans/2026-12-17-milestone-2-core.md)). The earlier ruling that kept the proof out
     of the app is lifted for this check; see the design's "Not yet specified".
-  - Next, approved and not built (the same design, sections 5 and 6): at a dead end, the black squares that would free
-    it, named in the line; and, for the selected empty square, the letters it can still hold.
 - [x] Option counts drawn on the grid, and a jump to the most constrained slot.
   - Delivered: when the proof finds no dead end, each open entry with fewer than 100 words left shows that
     count in its first cell, a count of 1 in the accent colour. The rail's "Tightest" line names the open

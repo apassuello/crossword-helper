@@ -1,6 +1,6 @@
 # The letters a square can still hold: design
 
-**Version 0.1.0** · Claude with Arthur Passuello · 2026-12-22 · status: approved by the owner on 2026-12-22 ("I trust you
+**Version 0.2.0** · Claude with Arthur Passuello · 2026-12-22 · status: approved by the owner on 2026-12-22 ("I trust you
 and approve your design"). He named none of the six decisions of section 7, so each is taken as recommended; that his
 approval covers each of them is Claude's reading.
 
@@ -18,8 +18,8 @@ approval covers each of them is Claude's reading.
 ## AI READING INSTRUCTION
 
 Read `[SPEC]` blocks for the rules. Read `[NOTE]` only for context. Sentences in quotation marks are the owner's words,
-with their date. Decisions are numbered within this document: cite one as "Decision N (red-square design)". Section 4 is
-built; sections 5 and 6 are approved and not built until the roadmap says so.
+with their date. Decisions are numbered within this document: cite one as "Decision N (red-square design)". Sections
+4 to 6 are built.
 
 ---
 
@@ -102,22 +102,42 @@ typed over a `B` under its last square.
 
 ## 5. Step 2: a black square that would free the dead end
 
-**[SPEC]** Approved, not built.
+**[SPEC]**
 
 At a dead end, each empty square of the entry it names is tried black, with its mirror, by the rule the assistant's tries
-follow (`add_squares`, `cli/src/core/grid_report.py`). A square is kept when the grid stays connected, no entry of one or
-two squares appears, and the check finds no dead end any more. The line under the grid names up to three; he adds the
-square himself. One square with its mirror, only in the named entry: when the sentence is absent, nothing is claimed about
-two. A freed dead end is "no dead end found", not a promise of a fill.
+follow (`add_squares`, `cli/src/core/grid_report.py`): never over a letter. A square is kept when the grid stays connected,
+no entry of one or two squares appears, and the check finds no dead end any more. The line under the grid names up to three;
+he adds the square himself. One square with its mirror, only in the named entry: when the sentence is absent, nothing is
+claimed about two. A freed dead end is "no dead end found", not a promise of a fill.
+
+- `squares_to_try` (`cli/src/core/fill_check.py`) picks the squares, `free_squares` (`cli/src/domain/fillability.py`) tries
+  them. The first must leave out a square that would make a short entry: the proof has no entry under three squares, so it
+  would not see one.
+- Those nearest the middle of the entry are tried first. In reading order the first square named was often a corner, which only
+  shortens the entry.
+- Letters the black square closes off become a finished entry, which the check does not judge: a theme word typed at the
+  start of a longer entry is freed by a black square after it.
+- The search is part of the second question at a dead end, beside the words to take back, on its own clock of two seconds.
+
+**[NOTE]** Why only the named entry. On 30 dead ends made by random words in three real 15x15 patterns (2026-12-22, a
+throwaway script, the `comprehensive` list), a square of the named entry freed 8, a square of the entries through the red
+square 7, and the two together 9. On empty grids holding one letter the second did better, 27 of 39 against 13. So the
+sentence is absent at most dead ends of a real pattern, whichever entry is searched.
 
 ## 6. Step 3: the letters of a square
 
-**[SPEC]** Approved, not built.
+**[SPEC]**
 
-For the selected square, when it is empty and no dead end was found, a line gives the letters it can hold. Each letter is
-tried, so none of them turns red when typed. No letter at all is a dead end the check had not found, and the line says that
-no letter fits. While a dead end stands the letters are not shown. The question is asked for the grid the check has just
-answered, and an answer for a square or a grid he has left is dropped.
+For the selected square, when it is empty and no dead end was found, a line gives the letters it can hold: "This square can
+hold: A E I O". Each letter is tried, so none of them turns red when typed. No letter at all is a dead end the check had not
+found, and the line says "No letter fits here." While a dead end stands it says that letters are not shown. The question is
+asked for the grid the check has just answered, and an answer for a square or a grid he has left is dropped.
+
+- `square_letters` (`cli/src/domain/fillability.py`) tries the letters the words still possible for the square's entries have
+  there, not all 26. At the last empty square of an entry every letter would pass the check, since it judges no finished entry.
+- Its clock is four seconds: an open 15x15 needs about two for its trials. When it stops early the line says "at least".
+- `useSquareLetters` (`src/hooks/useSquareLetters.js`) asks a quarter of a second after the last move, so squares passed
+  through on the way are not asked about.
 
 ## 7. What was decided, and what each choice beat
 

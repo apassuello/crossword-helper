@@ -642,6 +642,14 @@ paths:
         end, the answer also names the one whose letter made the dead end. They
         are put back one at a time from the last; the first that leaves no dead
         end is the square. This search too stops after about two seconds.
+
+        With `free_squares: true` the answer also names the squares of `entry`
+        that would free the grid if they were black, each with its mirror
+        square: three at most. It is asked in that second request too.
+
+        With `letters_at`, an empty square, the answer to a grid with no dead
+        end also gives the letters that square can hold. Each is tried, so none
+        of them makes a dead end.
       operationId: checkFill
       requestBody:
         required: true
@@ -698,6 +706,20 @@ paths:
                         - type: integer
                         - type: string
                   example: [[0, 4, ""], [0, 5, "Q"]]
+                free_squares:
+                  type: boolean
+                  default: false
+                  description: Also return `free_squares` and `free_squares_timed_out`
+                letters_at:
+                  type: array
+                  description: |
+                    Also return `letters` and `letters_timed_out`. An empty
+                    square of the grid as `[row, col]`, from 0
+                  minItems: 2
+                  maxItems: 2
+                  items:
+                    type: integer
+                  example: [2, 11]
       responses:
         '200':
           description: The check ran
@@ -781,16 +803,57 @@ paths:
                     description: |
                       Only with `written` in the request. True when the search
                       stopped on its clock before it had an answer.
+                  free_squares:
+                    type: array
+                    description: |
+                      Only with `free_squares: true` in the request. The squares
+                      of `entry` that leave no dead end once black with their
+                      mirror squares, three at most, in the entry's order. Empty
+                      when `refuted` is false, and when no square of that entry
+                      is enough.
+                    items:
+                      type: object
+                      required:
+                        - row
+                        - col
+                      properties:
+                        row:
+                          type: integer
+                        col:
+                          type: integer
+                  free_squares_timed_out:
+                    type: boolean
+                    description: |
+                      Only with `free_squares: true` in the request. True when
+                      the search stopped on its clock with squares still
+                      untried, so `free_squares` may be short.
+                  letters:
+                    type: string
+                    nullable: true
+                    description: |
+                      Only with `letters_at` in the request. The letters the
+                      square can hold, in the alphabet's order; empty when none
+                      fits. Null when `refuted` is true, and when the square is
+                      in no entry of three squares or more.
+                    example: AEIO
+                  letters_timed_out:
+                    type: boolean
+                    description: |
+                      Only with `letters_at` in the request. True when the
+                      search stopped on its clock with letters still untried, so
+                      letters can be missing.
         '400':
           description: |
             Bad request. From the CLI, with its message: `INVALID_GRID` (a grid
             its reader refuses), `INVALID_SQUARE` (a square of `written` that is
             outside the grid or black, or whose letter before is not one of
-            A to Z or empty) and `INVALID_WORDLIST` (a list that cannot be
+            A to Z or empty; a `letters_at` that is not an empty square of the
+            grid) and `INVALID_WORDLIST` (a list that cannot be
             read; the list is named, never its path). From the backend, without
             running the CLI: `NO_WORDLIST` for an empty `wordlists`,
             `INVALID_REQUEST` when `wordlists` is not an array of strings or
-            `take_back` is not a boolean or `written` is not of its form,
+            `take_back` or `free_squares` is not a boolean, or `written` or
+            `letters_at` is not of its form,
             `UNKNOWN_WORDLIST` with `details.unknown_wordlists`; plus the
             content-type, JSON and empty-body codes.
           content:
