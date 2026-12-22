@@ -663,7 +663,13 @@ class CLIAdapter:
         options = _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
         return self._ask_about_grid("theme fit", document, wordlist_paths, options, timeout=THEME_FIT_TIMEOUT)
 
-    def grid_state(self, document: Dict[str, Any], wordlist_paths: Iterable[str]) -> Dict[str, Any]:
+    def grid_state(
+        self,
+        document: Dict[str, Any],
+        wordlist_paths: Iterable[str],
+        min_score: Optional[int] = None,
+        any_score_up_to: Optional[int] = None,
+    ) -> Dict[str, Any]:
         """
         The compact state of a grid, via ``crossword grid-report --state``: the report without its entries.
 
@@ -674,6 +680,9 @@ class CLIAdapter:
             document: The JSON object to read (``size``, ``grid`` and, when there is one, ``theme`` and ``locked``:
                 the marked squares as ``[row, col]`` pairs counted from 0)
             wordlist_paths: The list files whose words may fill the grid
+            min_score: Count only the words of this score or more (``None``: the command's default, every word)
+            any_score_up_to: Entries of this many letters or fewer count every word, whatever ``min_score``
+                (``None``: the command's default, none)
 
         Returns:
             The CLI's parsed JSON, or ``{"success": False, "code", "error"}``. A refusal's message can hold
@@ -683,7 +692,8 @@ class CLIAdapter:
             FillCheckOutputError: If stdout is not one JSON object.
             subprocess.TimeoutExpired: If command times out
         """
-        return self._ask_about_grid("grid-report", document, wordlist_paths, ["--state"])
+        options = ["--state"] + _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
+        return self._ask_about_grid("grid-report", document, wordlist_paths, options)
 
     def rank_words(
         self,

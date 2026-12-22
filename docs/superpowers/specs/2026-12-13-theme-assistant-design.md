@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.17** · Claude with Arthur Passuello · 2026-12-21 · status: proposed by Claude, except where the
+**Version 0.1.19** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -151,6 +151,7 @@ to him in the tab of `worker-session-1`, which he answered with two tokens, "5a 
 | 51 | The grid's state goes with every message the constructor sends, in words, and stays in the conversation as sent | "the state of the grid should always be provided, along with the list of words and their placement", 2026-12-21 12:55, coordinator tab, part of the argument of his handoff command: "We need to have a session working on improving the assistant workflow / interactions WHILE building the crossword. Including suggesting adding theme words, lack squares, etc. Something more intuitive and better integrated (e.g. the state of the grid should always be provided, along with the list of words and their placement)" | The grid seen only when the assistant looks at it with `grid_report` |
 | 52 | The effort is `high`, and a request silent for `SILENCE_SECONDS` (120) ends | "Default to all, for q9 cost is secondary, performance is more important", 2026-12-21 13:46, coordinator tab (as the coordinator session reports them); then "5a 7a", 2026-12-21 19:13, `worker-session-1`'s tab, to a table whose row 7 read "How hard the assistant thinks (effort)", with the options "a. `high`, with the limit at 120 s" and "b. Keep `medium` and 60 s" | Effort `medium` with 60 seconds (the note of section 4.5 as written on 2026-12-13). A more powerful model (Fable 5.2) is not part of it |
 | 53 | The conversation is cached for an hour, and a cache write is priced at that rate | "5a 7a", 2026-12-21 19:13, `worker-session-1`'s tab, to row 5 of the same table, "How long the assistant's prompt cache lasts", with the options "a. One hour" and "b. Keep five minutes" | The five-minute cache; and, before that, replacing the old looks by one line (withdrawn: the documentation names editing earlier messages as a case that breaks the model's thinking) and having the API clear the old looks (dropped 2026-12-21 at 14:12: no saving over the one-hour cache) |
+| 55 | The grid's state counts the words the box beside the line under the grid counts: with a minimum score ticked, those of that score or more, short entries by the cut-off. The state and every look say which words they counted | "go, A, and post the replies after the fix", 2026-12-22 13:00, `worker-session-3`'s tab, to "A: the summary sent to the assistant follows the minimum-score box (recommended). B: it counts words of any score." | The state at any score, as slice 1 built it (`docs/out-of-scope/assistant-state-at-any-score.md`) |
 
 **[NOTE]**
 
@@ -445,7 +446,8 @@ command that installs it. `setup.sh` does not install it. The backend imports it
 `conversation` (what the last turn that ended with `end` returned; absent to start a conversation),
 `message`, `command` (at least one of the two), `size`, `theme` (the current set, as `/api/theme/report`
 takes it; it may be empty), `grid` (its rows, as the fill check takes them; no lock and no clue), `wordlists` (the names selected for autofill, read as the fill routes read
-that field, its default included) and, both optional, `locked` (the squares the constructor has marked, each as `[row, col]`
+that field, its default included) and, all optional, `min_score` and `any_score_up_to` (the minimum score and the
+short-entry cut-off, as the fill check takes them; absent, every word counts), `locked` (the squares the constructor has marked, each as `[row, col]`
 counted from 0; a lock on a square without a letter is ignored) and `selected` (the label of the entry the constructor has
 selected, `"<number> Across"` or `"<number> Down"`, as the app shows it). A command sent without what section 4.6 says it needs is a body that
 is not as described.
@@ -503,7 +505,8 @@ one: the view marks it as stopped itself.
 The loop is written by hand on the Messages API, with streaming, and uses no beta loop helper. One turn:
 
 1. The turn first reads the grid's state, with one call of `grid-report --state` on the turn's grid, set, marked squares
-   and lists (`read_state` in `backend/assistant/state.py`), and puts it in words. Its `state` event is the first of the
+   and lists, at the turn's minimum score and short-entry cut-off (`read_state` in `backend/assistant/state.py`), and
+   puts it in words. The line on the check names the words it counted (Decision 55). Its `state` event is the first of the
    stream. The constructor's message is then appended to the conversation the request carried, in this order: a command's
    text when there is one, the typed words when there are any, the command's note (below), the current size and set as
    data, and the state in words. The state stays in the conversation as it was sent (Decision 51): it is the grid at
@@ -567,8 +570,10 @@ A third tool, `read_note`, takes `name`, one of the notes, and returns that note
 
 A fourth, `grid_report`, takes `squares`, the black squares to try as `row` and `col` counted from 1, and `open`, the
 black squares of the grid to try open, in the same form (Decision 50); both empty to look at the grid as it is. It runs
-`grid-report` on the turn's grid, set and named lists, the squares of `open` as `--remove`, and returns the command's
-answer with every row and column counted from 1, as the app shows them. The squares of `open` are opened before those of
+`grid-report` on the turn's grid, set and named lists, at the turn's minimum score and short-entry cut-off, the squares
+of `open` as `--remove`, and returns the command's answer with every row and column counted from 1, as the app shows
+them, and with `counted`, which words the figures count, in the words the state uses (Decision 55). The system prompt
+says that under a minimum score an entry with no word left may still have words of a lower score. The squares of `open` are opened before those of
 `squares` are blacked, so one call tries a move. The command leaves black the square at the end of a finished entry of
 the theme set, and refuses a pair that both lists name. `grid_report` still gives every open entry's counts, where the state names only the fewest, and it is the only way to try
 squares. The system prompt describes the state, and says that the one in the newest message is the grid as it stands and
@@ -835,6 +840,10 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-22, Claude: 0.1.19, Decision 55. The state is read at the turn's minimum score and short-entry cut-off, and
+  the state, its line on the page and the result of `grid_report` name the words they counted (sections 4.3, 4.5 and
+  4.6). Claude's and not the owner's: `counted` in the result, the system prompt's sentences on it, and the minimum
+  named in the page's line. 0.1.18 and Decision 54 are the notes on filling, on a branch of their own at this date.
 - 2026-12-21, Claude: 0.1.17, at the build of slice 1 of the assistant's work with the grid. Decisions 51 to 53. Sections
   4.3 to 4.6: the turn takes `locked` and `selected`, reads the grid's state first and sends it with every message, the
   stream opens with a `state` event and gives a `usage` event after each finished request, a command's message carries

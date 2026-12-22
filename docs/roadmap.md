@@ -105,7 +105,8 @@ filled.
       nothing fits.
   - Delivered, in the optional assistant: every message carries the grid's state in words (counts against the usual
     maximums, where each theme word stands, the entries with the fewest words left, the rows), with the squares you
-    have marked and the entry you have selected, and the page shows under each message what was sent with it; the
+    have marked and the entry you have selected, counted at the minimum score of the box under the grid when it is
+    ticked, and the page shows under each message what was sent with it; the
     buttons `Place theme` and `Black squares` send the usual requests. A black square it proposes has first been
     tried on a copy of the grid, and one click adds the tried squares with their mirror squares. It can also try opening black squares that are in the grid, so a move is
     tried and made the same way, and the check's own verdict on the try is shown beside the button. The `grid-report`

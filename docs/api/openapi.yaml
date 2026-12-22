@@ -3246,12 +3246,16 @@ components:
           type: integer
           minimum: 0
           maximum: 100
-          description: The grid tool counts only the words of this score or more; absent counts every word
+          description: |
+            The grid's state and the grid tool count only the words of this
+            score or more, and name it; absent counts every word
         any_score_up_to:
           type: integer
           minimum: 0
           maximum: 25
-          description: With `min_score`, the grid tool counts every word in the entries of this many letters or fewer
+          description: |
+            With `min_score`, both count every word in the entries of this many
+            letters or fewer
 
     AssistantEvent:
       type: object

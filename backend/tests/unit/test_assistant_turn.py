@@ -140,7 +140,7 @@ def test_what_the_model_is_sent(client, model):
 def test_the_state_is_asked_once_with_the_turns_grid_marks_and_selection(client, model, states):
     model(lambda body: reply("Hi"))
     _events(client.post(URL, json={**BODY, "wordlists": ["comprehensive"], "locked": [[14, 0]], "selected": "16 Across"}))
-    ((size, theme, lists, grid, fill_lists, locked, selected),) = states
+    ((size, theme, lists, grid, fill_lists, locked, selected, *_),) = states
     assert (size, theme, grid, locked, selected) == (15, THEME, GRID, [[14, 0]], "16 Across")
     assert list(lists.values())[0] == "comprehensive"
     assert fill_lists == [path for path, name in lists.items() if name == "comprehensive"]
@@ -149,8 +149,16 @@ def test_the_state_is_asked_once_with_the_turns_grid_marks_and_selection(client,
 def test_no_marks_and_no_selection_are_asked_as_none(client, model, states):
     model(lambda body: reply("Hi"))
     _events(client.post(URL, json=BODY))
-    ((*_, locked, selected),) = states
+    ((*_, locked, selected, _, _),) = states
     assert (locked, selected) == ([], None)
+
+
+@pytest.mark.parametrize("sent", [{}, {"min_score": 50}, {"min_score": 50, "any_score_up_to": 3}, {"min_score": 0}])
+def test_the_state_counts_with_the_turns_minimum_score_and_cut_off(client, model, states, sent):
+    model(lambda body: reply("Hi"))
+    _events(client.post(URL, json={**BODY, **sent}))
+    ((*_, min_score, any_score_up_to),) = states
+    assert (min_score, any_score_up_to) == (sent.get("min_score"), sent.get("any_score_up_to"))
 
 
 def test_a_state_that_could_not_be_read_is_said_and_the_turn_goes_on(client, model, monkeypatch):

@@ -237,9 +237,18 @@ class Tools:
         )
         if result.get("success") is not True:
             return name_lists(result, self._lists), ""
+        report = {**_from_one(result), "counted": counted_words(self._min_score, self._any_score_up_to)}
         if not squares and not opened:
-            return _from_one(result), "Looked at the grid"
-        return _from_one(result), _tried(len(result["removed"]), len(result["added"]), bool(opened))
+            return report, "Looked at the grid"
+        return report, _tried(len(result["removed"]), len(result["added"]), bool(opened))
+
+
+def counted_words(min_score: Optional[int], any_score_up_to: Optional[int]) -> str:
+    """Which words a check with these settings counted, in the words the app has for it; 0 is as ``None``."""
+    if not min_score:
+        return "words of any score"
+    cut_off = f" (any score in entries of up to {any_score_up_to} letters)" if any_score_up_to else ""
+    return f"words of {min_score} or more{cut_off}"
 
 
 def _tried(opened: int, blacked: int, asked_to_open: bool) -> str:

@@ -55,8 +55,9 @@ class Adapter:
         self.answer = answer
         self.asked = []
 
-    def grid_state(self, document, wordlist_paths):
+    def grid_state(self, document, wordlist_paths, min_score=None, any_score_up_to=None):
         self.asked.append((document, list(wordlist_paths)))
+        self.counted_with = (min_score, any_score_up_to)
         if isinstance(self.answer, Exception):
             raise self.answer
         return self.answer
@@ -69,8 +70,8 @@ def adapter(monkeypatch):
     return adapter
 
 
-def _read(locked=(), selected=None, theme=THEME):
-    return read_state(5, theme, LISTS, GRID, FILL_LISTS, [list(pair) for pair in locked], selected)
+def _read(locked=(), selected=None, theme=THEME, **score):
+    return read_state(5, theme, LISTS, GRID, FILL_LISTS, [list(pair) for pair in locked], selected, **score)
 
 
 def _lines(state):
@@ -139,6 +140,37 @@ def test_no_dead_end_is_never_can_be_filled_and_words_of_any_score_count(adapter
     assert "words of any score" in line
     assert "no dead end found" in line
     assert 'never "can be filled"' in line.replace("\u201c", '"').replace("\u201d", '"')
+
+
+@pytest.mark.parametrize(
+    "score, counted",
+    [
+        ({"min_score": 50}, "words of 50 or more"),
+        ({"min_score": 50, "any_score_up_to": 0}, "words of 50 or more"),
+        ({"min_score": 50, "any_score_up_to": 4}, "words of 50 or more (any score in entries of up to 4 letters)"),
+        ({"min_score": 0, "any_score_up_to": 4}, "words of any score"),
+        ({"any_score_up_to": 4}, "words of any score"),
+    ],
+)
+def test_the_check_counts_with_the_turns_minimum_score_and_says_so(adapter, score, counted):
+    state = _read(**score)
+    assert adapter.counted_with == (score.get("min_score"), score.get("any_score_up_to"))
+    assert _line(state, "The check") == (
+        f'The check, which counts {counted}: no dead end found. That is never "can be filled".'
+    )
+
+
+def test_the_page_line_names_the_minimum_score_the_check_counted_with(adapter):
+    assert _read(min_score=50, any_score_up_to=4).summary.endswith(
+        " · no dead end found with words of 50 or more (any score in entries of up to 4 letters)"
+    )
+    adapter.answer = {
+        **STATE,
+        "refuted": True,
+        "dead_entry": {"number": 6, "direction": "across", "row": 1, "col": 1, "length": 2, "pattern": "E?"},
+        "tightest": [],
+    }
+    assert _read(min_score=50).summary.endswith(" · a dead end at 6 Across with words of 50 or more")
 
 
 def test_a_dead_end_names_the_first_entry_left_without_a_word(adapter):
