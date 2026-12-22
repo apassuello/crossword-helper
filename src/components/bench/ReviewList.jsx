@@ -1,12 +1,18 @@
 // The `Review` tool's panel (`crossword review`, docs/specs/CLI_SPEC.md): the grid's finished entries,
-// worst first (in no list, then the lowest score; a theme entry last), and the words it repeats. A click
-// on an entry selects it on the grid. It changes nothing itself. It is asked for when it opens and on
+// worst first (in no list, then the lowest score; a theme entry last), the words it repeats and the squares
+// where two obscure entries cross. A click on an entry selects it on the grid, a click on a crossing's line
+// the square. It changes nothing itself. It is asked for when it opens and on
 // "Review again", never by an edit: an edit leaves the list where it is, marked as out of date (useReview).
 import React from 'react';
 import { useReview } from '../../hooks/useReview';
 import './ReviewList.scss';
 
 const label = ({ number, direction }) => `${number} ${direction === 'down' ? 'Down' : 'Across'}`;
+
+// The route counts rows and columns from 0; the screen counts them from 1.
+const crossingLine = ({ row, col, across, down }) =>
+  `${across.word} (${label(across)}) and ${down.word} (${label(down)}) cross at row ${row + 1}, column ${col + 1}. ` +
+  'A solver who knows neither cannot get that square.';
 
 function openLine(open) {
   if (open === 0) return 'Every entry is finished.';
@@ -24,6 +30,7 @@ export default function ReviewList({ grid, gridSize, wordlists, theme, editingPa
   const review = useReview({ grid, gridSize, wordlists, theme });
   const { answer, status } = review;
   const select = ({ row, col, direction }) => onSelectEntry(row, col, direction);
+  const crossings = answer?.obscure_crossings ?? [];
   return (
     <section className={`xw-insp-section xw-review${status === 'outdated' ? ' xw-review-outdated' : ''}`} aria-label="Review">
       <h3>Review</h3>
@@ -54,6 +61,17 @@ export default function ReviewList({ grid, gridSize, wordlists, theme, editingPa
             ))}
           </ul>
         </>
+      )}
+      {crossings.length > 0 && (
+        <ul className="xw-review-crossings" aria-label="Obscure crossings">
+          {crossings.map((crossing) => (
+            <li key={`${crossing.row},${crossing.col}`}>
+              <button type="button" onClick={() => select({ ...crossing, direction: 'across' })}>
+                {crossingLine(crossing)}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       {answer && (
         <>
