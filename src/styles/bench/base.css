@@ -406,7 +406,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 /* The ranked words for the selected entry (milestone 3 core plan), above the pattern search */
 .xw-marked-area { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; font-family: var(--font-ui); font-size: 13px; color: var(--ink-3); }
 .xw-area-words { margin-bottom: 12px; }
-.xw-area-words-title { color: var(--ink); }
+.xw-area-words .xw-area-words-title { color: var(--ink); }
 .xw-ranked { flex: none; padding-bottom: 14px; border-bottom: 1px solid var(--card-edge); }
 .xw-ranked h3 { color: var(--ink); }
 .xw-ranked-line { margin: 0 0 8px; min-height: 1.4em; font-family: var(--font-ui); font-size: 13px; color: var(--ink-3); line-height: 1.4; }
