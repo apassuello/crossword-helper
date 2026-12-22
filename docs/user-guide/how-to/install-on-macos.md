@@ -120,7 +120,7 @@ python3 run.py
 
 ### 6. Optional: the theme assistant
 
-A chat with Claude, Anthropic's AI model, can help with the theme and the first black squares. It needs a package and a
+A chat with Claude, Anthropic's AI model, can help with the theme, the black squares and the order of the fill. It needs a package and a
 key of its own, and Anthropic bills its answers to you. [Use the theme assistant](use-the-theme-assistant.md) has the steps. Nothing
 else in the app needs it.
 
