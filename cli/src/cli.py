@@ -2609,12 +2609,18 @@ def theme_suggest(grid_file: str, max_suggestions: int, json_output: bool):
 @click.option("--col", type=int, required=True, help="Column of its first letter, counted from 0.")
 @click.option("--direction", type=click.Choice(["across", "down"]), required=True, help="Which way the word runs.")
 @click.option(
+    "--mirror-ends",
+    is_flag=True,
+    default=False,
+    help="Also add the mirror squares of the black squares that stand at the word's ends already.",
+)
+@click.option(
     "--json-output",
     is_flag=True,
     default=False,
     help="Output JSON format (accepted for API compatibility; output is always JSON)",
 )
-def theme_place(grid_file: str, word: str, row: int, col: int, direction: str, json_output: bool):
+def theme_place(grid_file: str, word: str, row: int, col: int, direction: str, mirror_ends: bool, json_output: bool):
     """
     Say what writing a theme word into the grid changes: its letters and the black squares it brings. Changes
     no file.
@@ -2622,6 +2628,7 @@ def theme_place(grid_file: str, word: str, row: int, col: int, direction: str, j
     "letters" has each letter of the word as [row, col, letter]. "black_squares" has the squares that become
     black, as [row, col] counted from 0: the open square before the word and the one after it, then the mirror
     square (180 degrees) of each. For a word that is in the grid already they are the ones its ends still miss.
+    A black square that stands at an end already gets no mirror square, unless --mirror-ends is given.
 
     The word is refused, with every reason in "conflicts", when a square of it is black, outside the grid or
     holds another letter; when a letter stands against one of its ends, so that the entry would run on; when a
@@ -2637,7 +2644,7 @@ def theme_place(grid_file: str, word: str, row: int, col: int, direction: str, j
         crossword theme place puzzle.json --word COMET --row 2 --col 0 --direction across
     """
     try:
-        found = place_theme_word(grid_of(read_document(grid_file)), word, row, col, direction)
+        found = place_theme_word(grid_of(read_document(grid_file)), word, row, col, direction, mirror_ends)
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)

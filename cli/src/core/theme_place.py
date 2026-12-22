@@ -35,13 +35,14 @@ def is_placeable(word: str) -> bool:
     return word.isascii() and word.isalpha()
 
 
-def place(grid: Grid, word: str, row: int, col: int, direction: str) -> Dict[str, Any]:
+def place(grid: Grid, word: str, row: int, col: int, direction: str, mirror_ends: bool = False) -> Dict[str, Any]:
     """
     What writing ``word`` at (row, col) changes in ``grid``, which is left as it is.
 
     ``letters`` has every letter of the word as ``[row, col, letter]``, one that is there already included;
     ``black_squares`` has the squares that become black, as ``[row, col]``: those at the word's open ends, then
-    their mirror squares. A word that is already there whole gets the black squares its ends still miss.
+    their mirror squares. A word that is already there whole gets the black squares its ends still miss. With
+    ``mirror_ends``, a black square that stands at an end already gets its mirror square too.
 
     Raises ``FillCheckError("INVALID_WORD")`` for a word that is not letters A to Z, and ``PlacementConflict``.
     """
@@ -49,7 +50,7 @@ def place(grid: Grid, word: str, row: int, col: int, direction: str) -> Dict[str
         raise FillCheckError("INVALID_WORD", f"A word to place is letters A to Z only, got {word!r}")
     word = word.upper()
     placement = {"word": word, "row": row, "col": col, "direction": direction}
-    conflicts, boundary, twins = check_placement(grid.to_dict()["grid"], placement)
+    conflicts, boundary, twins = check_placement(grid.to_dict()["grid"], placement, mirror_ends)
     if conflicts:
         raise PlacementConflict(conflicts)
     down = direction == "down"
@@ -69,7 +70,7 @@ def _cell_state(grid: List[List[str]], r: int, c: int) -> Tuple[str, Optional[st
     return "letter", cell.upper()
 
 
-def check_placement(grid: List[List], placement: Dict) -> Tuple[List[str], List[Cell], List[Cell]]:
+def check_placement(grid: List[List], placement: Dict, mirror_ends: bool = False) -> Tuple[List[str], List[Cell], List[Cell]]:
     """
     Check a placement against a grid for conflicts.
 
@@ -79,7 +80,8 @@ def check_placement(grid: List[List], placement: Dict) -> Tuple[List[str], List[
         word that would need to become black squares.
       - twin_blacks: those boundary squares' 180-degree rotational twins that
         would also need to become black squares (excluding twins that are
-        themselves boundary squares, or already black).
+        themselves boundary squares, or already black). With ``mirror_ends``,
+        also those of the black squares that already stand before/after the word.
 
     boundary_blacks/twin_blacks are only meaningful when conflicts is empty —
     a rejected placement's blacks are not a valid grid edit.
@@ -142,6 +144,7 @@ def check_placement(grid: List[List], placement: Dict) -> Tuple[List[str], List[
         boundary_candidates = [(row - 1, col), (row + len(word), col)]
 
     boundary_blacks: List[Cell] = []
+    black_ends: List[Cell] = []
     for br, bc in boundary_candidates:
         if not (0 <= br < grid_size and 0 <= bc < len(grid[br])):
             continue
@@ -157,14 +160,16 @@ def check_placement(grid: List[List], placement: Dict) -> Tuple[List[str], List[
                 f"Cell ({br + 1}, {bc + 1}) next to the word contains "
                 f"'{boundary_letter}': the entry would run on past the word"
             )
-        # 'black' needs nothing
+        else:
+            black_ends.append((br, bc))
 
     # Every added black square must get its 180-degree rotational twin, or
     # the resulting grid fails the symmetry check. Refuse placements whose
     # twin cell would land on a letter (including a letter of the word being
-    # placed).
+    # placed). An end that was black before the word came is the user's own, so
+    # its twin is asked for only with ``mirror_ends``.
     twin_blacks: List[Cell] = []
-    for br, bc in boundary_blacks:
+    for br, bc in boundary_blacks + (black_ends if mirror_ends else []):
         tr, tc = mirror_square(grid_size, br, bc)
         if (tr, tc) == (br, bc) or (tr, tc) in boundary_blacks:
             continue  # Twin is itself / another boundary square
