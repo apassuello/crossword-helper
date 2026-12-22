@@ -155,6 +155,47 @@ def test_the_word_to_take_back_reaches_the_browser_with_the_dead_entry(client, o
     assert resp.get_json() == WITH_ARISE_TO_TAKE_BACK
 
 
+ARISE_TYPED = [[row, 4, ""] for row in range(5)]
+
+
+def test_argv_contract_real_click_parser_accepts_the_squares_written(tmp_path):
+    from cli.src.cli import cli
+
+    words = tmp_path / "words.txt"
+    words.write_text(WORDS)
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["argv"] = list(args)
+        seen["result"] = CliRunner().invoke(cli, list(args))
+        return seen["result"].stdout, "", seen["result"].exit_code
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        answer = CLIAdapter().check_fill({"size": 5, "grid": _with(ARISE_PLACED)}, [str(words)], written=ARISE_TYPED)
+
+    assert "--written" in seen["argv"]
+    assert seen["result"].exit_code == 0, seen["result"].output
+    assert answer["went_dead_at"] == {"row": 2, "col": 4}
+
+
+def test_the_square_that_went_dead_reaches_the_browser_beside_the_word_to_take_back(client, own_lists):
+    body = {"grid": _with(ARISE_PLACED), "size": 5, "wordlists": ["comprehensive"], "take_back": True, "written": ARISE_TYPED}
+    resp = _post(client, body)
+    assert resp.status_code == 200
+    assert resp.get_json() == {
+        **WITH_ARISE_TO_TAKE_BACK,
+        "went_dead_at": {"row": 2, "col": 4},
+        "went_dead_timed_out": False,
+    }
+
+
+def test_a_written_square_the_command_refuses_is_a_400_with_its_code(client, own_lists):
+    body = {"grid": _with(ARISE_PLACED), "size": 5, "wordlists": ["comprehensive"], "written": [[0, 3, ""]]}
+    resp = _post(client, body)
+    assert resp.status_code == 400
+    assert resp.get_json()["error"]["code"] == "INVALID_SQUARE"
+
+
 def test_without_take_back_the_same_grid_names_the_entry_alone(client, own_lists):
     resp = _post(client, {"grid": _with(ARISE_PLACED), "size": 5, "wordlists": ["comprehensive"]})
     assert resp.status_code == 200

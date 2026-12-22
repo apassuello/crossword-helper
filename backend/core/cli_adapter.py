@@ -558,6 +558,7 @@ class CLIAdapter:
         take_back: bool = False,
         min_score: Optional[int] = None,
         any_score_up_to: Optional[int] = None,
+        written: Optional[List[List[Any]]] = None,
     ) -> Dict[str, Any]:
         """
         Check whether a grid can still be filled, via ``crossword check-fill``.
@@ -579,10 +580,13 @@ class CLIAdapter:
             min_score: Count only the words of this score or more (``None``: the command's default, every word)
             any_score_up_to: Entries of this many letters or fewer count every word, whatever ``min_score``
                 (``None``: the command's default, none)
+            written: The squares written since the grid last had no dead end, as ``[row, col, letter before]``
+                (``--written``), to be told which one made it (``None``: not asked)
 
         Returns:
             The CLI's parsed JSON: ``{"success": True, "refuted", "entry", "counts", "tightest"}``, with
-            ``take_back`` and ``take_back_timed_out`` when ``take_back`` was asked, or
+            ``take_back`` and ``take_back_timed_out`` when ``take_back`` was asked, and ``went_dead_at`` and
+            ``went_dead_timed_out`` when ``written`` was given, or
             ``{"success": False, "code", "error"}``. A refusal's message can hold a list path.
 
         Raises:
@@ -591,7 +595,10 @@ class CLIAdapter:
             subprocess.TimeoutExpired: If command times out
         """
         options = (
-            (["--take-back"] if take_back else []) + _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
+            (["--take-back"] if take_back else [])
+            + ([] if written is None else ["--written", json.dumps(written)])
+            + _min_score_option(min_score)
+            + _any_score_up_to_option(any_score_up_to)
         )
         return self._ask_about_grid("check-fill", grid_data, wordlist_paths, options)
 

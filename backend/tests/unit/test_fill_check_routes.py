@@ -113,6 +113,35 @@ def test_take_back_that_is_not_a_boolean_is_refused(client, take_back):
     assert "argv" not in seen
 
 
+def test_written_reaches_the_command_and_its_square_the_browser(client):
+    with_square = {**REFUTED, "went_dead_at": {"row": 0, "col": 1}, "went_dead_timed_out": False}
+    patched, seen = _answering(with_square)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "written": [[0, 1, ""], [0, 2, "Q"]]})
+    assert resp.status_code == 200
+    assert resp.get_json() == with_square
+    assert json.loads(seen["argv"][seen["argv"].index("--written") + 1]) == [[0, 1, ""], [0, 2, "Q"]]
+    assert seen["document"] == {"size": 3, "grid": GRID}
+
+
+def test_without_written_the_command_is_not_asked_for_a_square(client):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "take_back": True})
+    assert resp.status_code == 200
+    assert "--written" not in seen["argv"]
+
+
+@pytest.mark.parametrize("written", [None, "x", {}, [1], [[0, 1]], [[0, 1, None]], [[0, "1", ""]], [[True, 1, ""]]])
+def test_written_of_another_form_is_refused(client, written):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "written": written})
+    assert resp.status_code == 400
+    assert _error(resp)[0] == "INVALID_REQUEST"
+    assert "argv" not in seen
+
+
 def test_no_wordlists_field_means_the_default_list(client):
     patched, seen = _answering(REFUTED)
     with patched:
