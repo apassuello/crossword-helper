@@ -230,26 +230,26 @@ describe('a swap', () => {
       'one name',
       ['START', 'A#...', '.....', '...#.', 'COMET'],
       'COMET (9 Across)',
-      'Not swapped: it would change a letter in 1 Down. Clear or unmark that word first.',
+      "Not swapped: it would change a letter in 1 Down. Clear that word's other letters first (unmark it if it is a theme word).",
     ],
     [
       'two names',
       ['START', 'A#.A.', '.....', '...#.', 'COMET'],
       'COMET (9 Across)',
-      'Not swapped: it would change a letter in 1 Down and 3 Down. Clear or unmark those words first.',
+      "Not swapped: it would change a letter in 1 Down and 3 Down. Clear those words' other letters first (unmark them if they are theme words).",
     ],
     [
       'three names',
       ['START', 'A#AA.', '.....', '...#.', 'COMET'],
       'COMET (9 Across)',
-      'Not swapped: it would change a letter in 1 Down, 2 Down and 3 Down. Clear or unmark those words first.',
+      "Not swapped: it would change a letter in 1 Down, 2 Down and 3 Down. Clear those words' other letters first (unmark them if they are theme words).",
     ],
     [
       // Five entries are in the way.
       'more than three names',
       ['START', 'A#AAA', '.....', '.A.#.', 'COMIC'],
       'COMIC (9 Across)',
-      'Not swapped: it would change a letter in 1 Down, 2 Down, 3 Down and 2 more. Clear or unmark those words first.',
+      "Not swapped: it would change a letter in 1 Down, 2 Down, 3 Down and 2 more. Clear those words' other letters first (unmark them if they are theme words).",
     ],
   ])('refused, %s: says which, changes nothing, adds no Undo step', async (_n, rows, offer, toast) => {
     const { user, container } = await load(rows, MARKS);
@@ -262,6 +262,68 @@ describe('a swap', () => {
     expect(undoBtn()).toBeDisabled();
     expect(screen.queryByText(DIRTY)).toBeNull();
     expect(screen.queryByText(/^Swapped /)).toBeNull();
+  });
+});
+
+describe('following the advice of a refused swap', () => {
+  // SALIC down the first column crosses both theme words.
+  const ROWS = ['START', 'A#...', 'L....', 'I..#.', 'COMET'];
+  const ADVICE =
+    "Not swapped: it would change a letter in 1 Down. Clear that word's other letters first (unmark it if it is a theme word).";
+
+  const trySwap = async (user, container) => {
+    await user.click(button('COMET (9 Across)'));
+    expect(await screen.findByText(ADVICE)).toBeInTheDocument();
+    await flush();
+    expect(screenRows(container)).toEqual(ROWS);
+  };
+  /** The three letters of 1 Down that are in neither theme word. */
+  const eraseOthers = async (user, container) => {
+    for (const row of [1, 2, 3]) {
+      await select(user, container, row, 0);
+      await user.keyboard('{Delete}');
+    }
+    expect(screenRows(container)).toEqual(START);
+  };
+  const swapsNow = async (user, container) => {
+    await user.click(button('COMET (9 Across)'));
+    expect(await screen.findByText('Swapped START and COMET.')).toBeInTheDocument();
+    expect(screenRows(container)).toEqual(SWAPPED);
+    expect(screenLocks(container)).toEqual(MARKS);
+  };
+
+  it('a typed crossing word: clear its other letters, and the swap goes through', async () => {
+    const { user, container } = await load(ROWS, MARKS);
+    await select(user, container, 0, 0);
+    await trySwap(user, container);
+    await eraseOthers(user, container);
+    await select(user, container, 0, 0);
+    await swapsNow(user, container);
+  });
+
+  it('a marked crossing word: unmarking alone is not enough, its letters must go too', async () => {
+    const locks = ['*****', '*....', '*....', '*....', '*****'];
+    const { user, container } = await load(ROWS, locks);
+    await select(user, container, 0, 0);
+    await trySwap(user, container);
+    for (const b of screen.queryAllByRole('button', { name: 'Dismiss' })) await user.click(b);
+
+    // A second click on the same square selects the entry down.
+    await select(user, container, 2, 0);
+    await select(user, container, 2, 0);
+    await user.click(button('Unmark theme word'));
+    await flush();
+    expect(screenLocks(container)).toEqual(MARKS);
+    expect(screenRows(container)).toEqual(ROWS);
+
+    // Back to the across word: the first click moves, the second turns the direction.
+    await select(user, container, 0, 0);
+    await select(user, container, 0, 0);
+    expect(pageText()).toContain('Swap START (1 Across) with:');
+    await trySwap(user, container);
+    await eraseOthers(user, container);
+    await select(user, container, 0, 0);
+    await swapsNow(user, container);
   });
 });
 
@@ -296,7 +358,7 @@ describe('a swap of two words that cross', () => {
     await user.click(button('TIMES (4 Down)'));
     expect(
       await screen.findByText(
-        'Not swapped: it would change a letter in 2 Down and 6 Across. Clear or unmark those words first.'
+        "Not swapped: it would change a letter in 2 Down and 6 Across. Clear those words' other letters first (unmark them if they are theme words)."
       )
     ).toBeInTheDocument();
     expect(screenRows(container)).toEqual(rows);
@@ -495,5 +557,200 @@ describe('the buttons are off (point 10)', () => {
     await user.click(button('Flip top to bottom'));
     await flush();
     expect(screenRows(container)).toEqual(FLIPPED);
+  });
+});
+
+// ---------- point 11: the offer of an autofill that ended or is paused ----------
+
+// What a run hands back: some squares of the plan's grid filled, or all of them.
+const SOME = ['START', '.#...', 'QZ...', '...#.', 'COMET'];
+const ALL = ['START', 'A#BCD', 'EFGHI', 'JKL#M', 'COMET'];
+
+const cliGrid = (rows) => rows.map((row) => row.split(''));
+const keep = () => screen.queryByRole('button', { name: /^Keep (partial )?fill/ });
+
+/** Starts an autofill from the panel; returns what the run's progress stream is fed through. */
+const startRun = async (user) => {
+  let stream;
+  api.startFill.mockResolvedValue({ task_id: 't1', ceiling_seconds: 300 });
+  api.openProgress.mockImplementation((_id, handlers) => {
+    stream = handlers;
+    return { close() {} };
+  });
+  await openTool(user, 'Autofill');
+  await user.click(await screen.findByRole('button', { name: /start autofill/i }));
+  await waitFor(() => expect(stream).toBeDefined());
+  return (event) => act(() => stream.onEvent(event));
+};
+
+const progressed = (emit) => emit({ status: 'running', progress: 40, data: { grid: cliGrid(SOME) } });
+
+const ENDINGS = {
+  'a partial fill': (emit) =>
+    emit({
+      status: 'complete',
+      data: { success: false, grid: cliGrid(SOME), slots_filled: 3, total_slots: 9, fill_percentage: 33 },
+    }),
+  'a full fill with doubtful entries': (emit) =>
+    emit({
+      status: 'complete',
+      data: { success: false, grid: cliGrid(ALL), slots_filled: 9, total_slots: 9, problematic_slots_count: 2 },
+    }),
+  'an error part way': (emit) => {
+    progressed(emit);
+    emit({ status: 'error', message: 'The solver stopped' });
+  },
+  'a cancel part way': async (emit, user) => {
+    vi.spyOn(api, 'cancelFill').mockResolvedValue({});
+    progressed(emit);
+    await user.click(button('Cancel'));
+  },
+};
+
+/** Runs an autofill to `ending` and checks that its offer is on screen, over the grid as it was. */
+const endedRun = async (user, container, rows, ending = 'a partial fill') => {
+  const emit = await startRun(user);
+  await ENDINGS[ending](emit, user);
+  await waitFor(() => expect(keep()).not.toBeNull());
+  expect(screenRows(container)).toEqual(rows);
+};
+
+/** Pauses an autofill from the panel; its saved state is `cli-9`. */
+const pausedRun = async (user, container, rows) => {
+  vi.spyOn(api, 'pauseFill').mockResolvedValue({});
+  vi.spyOn(api, 'deleteFillState').mockResolvedValue({});
+  const emit = await startRun(user);
+  progressed(emit);
+  await user.click(button('Pause'));
+  emit({ status: 'paused', data: { grid: cliGrid(SOME), task_id: 'cli-9', slots_filled: 3, total_slots: 9 } });
+  await waitFor(() => expect(keep()).not.toBeNull());
+  expect(button('Resume')).toBeEnabled();
+  expect(screenRows(container)).toEqual(rows);
+};
+
+/** Back to the Autofill tool, with its panel on screen. */
+const toAutofill = async (user) => {
+  await openTool(user, 'Autofill');
+  expect(screen.getByRole('heading', { name: /^Autofill/ })).toBeInTheDocument();
+};
+
+const flipIt = async (user) => {
+  await openTool(user, 'Grid');
+  await user.click(button('Flip top to bottom'));
+  expect(await screen.findByText('Flipped top to bottom.')).toBeInTheDocument();
+  await flush();
+};
+
+const swapIt = async (user, container) => {
+  await openTool(user, 'Grid');
+  await select(user, container, 0, 0);
+  await user.click(button('COMET (9 Across)'));
+  expect(await screen.findByText('Swapped START and COMET.')).toBeInTheDocument();
+  await flush();
+};
+
+const refuseFlip = async (user) => {
+  await openTool(user, 'Grid');
+  await user.click(button('Flip left to right'));
+  expect(await screen.findByText(/^Not flipped:/)).toBeInTheDocument();
+  await flush();
+};
+
+const refuseSwap = async (user, container) => {
+  await openTool(user, 'Grid');
+  await select(user, container, 0, 0);
+  await user.click(button('COMET (9 Across)'));
+  expect(await screen.findByText(/^Not swapped:/)).toBeInTheDocument();
+  await flush();
+};
+
+describe('the offer of an autofill after a move (point 11)', () => {
+  it.each(Object.keys(ENDINGS))('a done flip withdraws it: %s', async (ending) => {
+    const { user, container } = await load(START, MARKS);
+    await endedRun(user, container, START, ending);
+    await flipIt(user);
+    await toAutofill(user);
+    expect(screenRows(container)).toEqual(FLIPPED);
+    expect(keep()).toBeNull();
+  });
+
+  it('a done swap withdraws it', async () => {
+    const { user, container } = await load(START, MARKS);
+    await endedRun(user, container, START);
+    await swapIt(user, container);
+    await toAutofill(user);
+    expect(screenRows(container)).toEqual(SWAPPED);
+    expect(keep()).toBeNull();
+  });
+
+  it('Undo of the move brings the grid back, not the offer', async () => {
+    const { user, container } = await load(START, MARKS);
+    await endedRun(user, container, START);
+    await flipIt(user);
+    await user.click(undoBtn());
+    await flush();
+    expect(screenRows(container)).toEqual(START);
+    await toAutofill(user);
+    expect(keep()).toBeNull();
+  });
+
+  it.each([
+    ['flip', START, SOME, refuseFlip],
+    [
+      'swap',
+      ['START', 'A#...', '.....', '...#.', 'COMET'],
+      ['START', 'A#...', 'QZ...', '...#.', 'COMET'],
+      refuseSwap,
+    ],
+  ])('a refused %s leaves it, and it still works', async (_name, rows, kept, refuse) => {
+    const { user, container } = await load(rows, MARKS);
+    await endedRun(user, container, rows);
+    await refuse(user, container);
+    await toAutofill(user);
+    await user.click(keep());
+    await flush();
+    expect(screenRows(container)).toEqual(kept);
+  });
+
+  it.each([
+    ['flip', flipIt, FLIPPED],
+    ['swap', swapIt, SWAPPED],
+  ])('a paused run after a done %s: no Keep, still saved, Resume and Discard as after an edit', async (_name, move, moved) => {
+    const { user, container } = await load(START, MARKS);
+    await pausedRun(user, container, START);
+    await move(user, container);
+    await toAutofill(user);
+    expect(screenRows(container)).toEqual(moved);
+    expect(keep()).toBeNull();
+    expect(screen.getByText(/You changed the grid since the pause\./)).toBeInTheDocument();
+    expect(button('Resume')).toBeDisabled();
+    expect(api.deleteFillState).not.toHaveBeenCalled();
+    await user.click(button('Discard'));
+    expect(api.deleteFillState).toHaveBeenCalledWith('cli-9');
+  });
+
+  it('a paused run after Undo of the move: Resume goes on from the saved state, still no Keep', async () => {
+    const { user, container } = await load(START, MARKS);
+    await pausedRun(user, container, START);
+    await flipIt(user);
+    await user.click(undoBtn());
+    await flush();
+    expect(screenRows(container)).toEqual(START);
+    await toAutofill(user);
+    expect(keep()).toBeNull();
+    await user.click(button('Resume'));
+    expect(api.startFill).toHaveBeenLastCalledWith(expect.objectContaining({ resumeTaskId: 'cli-9' }));
+  });
+
+  it('a refused move leaves a paused run its Keep and its Resume', async () => {
+    const { user, container } = await load(START, MARKS);
+    await pausedRun(user, container, START);
+    await refuseFlip(user);
+    await toAutofill(user);
+    expect(button('Resume')).toBeEnabled();
+    await user.click(keep());
+    await flush();
+    expect(screenRows(container)).toEqual(SOME);
+    expect(api.deleteFillState).not.toHaveBeenCalled();
   });
 });

@@ -43,6 +43,10 @@ An entry of two squares is never marked, locked or not (`themeWordAt` answers `s
 **Both**
 
 10. Each is one step of Undo, grid and clues together. Neither does anything while an autofill runs or Apply All places words.
+11. A move that was done withdraws the `Keep fill` or `Keep partial fill` offer of an autofill that ended or is paused: its
+    letters were found for the grid as it was, and `Keep` writes them by place. Undo brings the grid back, not the offer. A
+    refused move leaves the offer. A paused run stays saved: `Resume` and `Discard` do what they do after any other edit.
+12. The selected square and the area chosen for a fill stay at their place on the page; what stands there may be another word.
 
 ## Examples (5×5; `#` black, `.` empty; START and COMET marked)
 
@@ -84,9 +88,13 @@ On screen, in the Grid tool (`src/components/bench/GridPanel.jsx`), under a head
   selected entry is not marked and finished; `No other marked theme word has 5 letters.` when nothing is offered; else
   `Swap START (1 Across) with:` and one button for each word offered, `COMET (9 Across)`. Then the toast
   `Swapped START and COMET.`, the selected word first.
-- A refused swap: `Not swapped: it would change a letter in 1 Down. Clear or unmark that word first.` With more than one:
-  `… in 1 Down and 3 Down. Clear or unmark those words first.` Three read `… in 1 Down, 2 Down and 3 Down.` At most three are
-  named, then `and 2 more`: `… in 1 Down, 2 Down, 3 Down and 2 more.` The second sentence follows in every case.
+- A refused swap:
+  `Not swapped: it would change a letter in 1 Down. Clear that word's other letters first (unmark it if it is a theme word).`
+  With more than one: `… in 1 Down and 3 Down. Clear those words' other letters first (unmark them if they are theme words).`
+  Three read `… in 1 Down, 2 Down and 3 Down.` At most three are named, then `and 2 more`:
+  `… in 1 Down, 2 Down, 3 Down and 2 more.` The second sentence follows in every case. Following it works: a typed word stops
+  the swap no longer once its letters outside the two theme words are cleared; a marked one has to be unmarked before its
+  letters can be cleared, and unmarking alone does not help, since the letters are still there.
 - A swap refused by point 4 (the two words cross and disagree) has a text of its own, since clearing either word would leave
   nothing to swap:
   `Not swapped: START (1 Across) and TRUST (4 Down) cross, and the square they share would need two different letters.`
