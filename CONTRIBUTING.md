@@ -316,8 +316,8 @@ mutation proof at the target assertion, per the block above.
 Two timing traps. Testing Library's `findBy*` already is `waitFor`, with a one-second
 `asyncUtilTimeout`: swapping one for the other changes nothing. Raise the bound on that path's waits,
 kept well under vitest's `testTimeout` so a mutant still fails at its own line, and prove it by
-delaying the mock past the old bound. And a wall-clock bound in a unit test must hold under coverage:
-CI runs the suites with `--cov`, several times slower than a local run.
+delaying the mock past the old bound. And a wall-clock bound in a pytest unit test must hold under
+coverage: CI's `test (3.12)` job runs pytest with `--cov`, several times slower than a local run.
 
 A related trap: under a strict boolean-return contract, every bare `vi.fn()` host returns
 `undefined`, which the code reads as "dropped", so tests unrelated to the return value pass
