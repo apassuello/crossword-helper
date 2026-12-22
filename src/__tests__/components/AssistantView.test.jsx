@@ -550,6 +550,15 @@ describe('AssistantView', () => {
       expect(onPreviewFill).toHaveBeenLastCalledWith(null);
     });
 
+    it('the preview goes when the grid changes with the pointer still on the card', async () => {
+      const onPreviewFill = vi.fn();
+      const { rerender } = await show([search([ONE])], { onPreviewFill });
+      await userEvent.setup().hover(cards()[0]);
+      expect(onPreviewFill).not.toHaveBeenLastCalledWith(null);
+      rerender(view([search([ONE])], { onPreviewFill, grid: fromCliStrings([['.', '.', '#'], ['.', 'X', '.'], ['#', '.', '.']]) }));
+      expect(onPreviewFill).toHaveBeenLastCalledWith(null);
+    });
+
     it('a word under the minimum the turn was sent with is marked, and the check names that minimum', async () => {
       await show([search([ONE])], { turn: { minScore: 50, anyScoreUpTo: 3 }, now: { minScore: 50, anyScoreUpTo: 3 } });
       expect(within(cards()[0]).getByText('35')).toHaveAttribute('data-under', 'true');

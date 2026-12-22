@@ -220,7 +220,7 @@ have chosen.
 | `Repair`, `Check`, `Prune` | Ask about the set: entries with no partner, entries that break the rule, which to keep |
 | `Place theme` | Asks where the entries of your set go in the grid, and why |
 | `Black squares` | Has the assistant read the state of the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid |
-| `Choose an area`, `Choose another`, `Clear` | Above the buttons: lets you drag a rectangle on the grid (`Cancel` gives that up); forgets it. Apart from the area of the Autofill tool |
+| `Choose an area`, `Choose another`, `Clear` | Above the buttons: lets you drag a rectangle on the grid (`Cancel` gives that up); forgets it. It is the same area as the Autofill tool's |
 | `Fill this area` | Has the assistant search your ticked lists for whole fills of the chosen area and say which it would take, or what stands in the way. Not the button of the same name in the Autofill tool, which runs a fill and gives no advice |
 | `Fill 1`, `Fill 2`, `Fill 3`, `Apply` | Under an answer that searched an area: a card for each fill of the last search that found any, with every word it finishes and its score. Pointing at a card shows its letters in grey on the grid; `Apply` writes them in one step that one `Undo` takes back. Off once the grid, the ticked lists or the minimum score have changed; a line says so |
 | `Add to set` | Beside an entry the assistant checked: adds it to your set |

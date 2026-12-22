@@ -78,9 +78,10 @@ with a look that tries none.
 
 search_area looks for whole fills of a rectangle of the grid: the area the constructor chose, which the \
 state names, or one they describe. "outcome" says how the search ended: repeat what it proves and no more. \
-When the time ran out, say that the search stopped, never that there is no fill; search again with a good \
-word kept, or on a smaller rectangle. When no fill exists, or no other, that holds for these lists, the words \
-counted and the words you kept or left out. With no fill, "tightest" is the entry of the area that had \
+When the time ran out, say that the search stopped, never that there is no fill; search again on a smaller \
+rectangle, or with a word kept that a result or the constructor has named. \
+When no fill exists, or no other, that holds for these lists, the words \
+counted and the words you kept or left out. When no fill exists, "tightest" is the entry of the area that had \
 the fewest words. Name no word for the grid that search_area has not returned in this answer. Under your answer \
 the app shows each fill of your last search that found any as a card with its words and a button that writes it, \
 in the order of "fills": call them fill 1, fill 2 and fill 3, say which one you would take and why, and do not \

@@ -299,6 +299,26 @@ class TestSteering:
             search(["...", "###", "ABC"], SQUARES, [(0, 0)], keep=[(0, 0, "across", "ABC")])
         assert refusal.value.code == "INVALID_KEEP"
 
+    # Without BEH, ABC in row 0 leaves column 1 no word.
+    NO_BEH = [(word, score) for word, score in SQUARES if word != "BEH"]
+
+    def test_a_kept_word_that_makes_the_dead_end_is_told_apart_from_a_dead_end_of_the_grid(self):
+        assert search(OPEN_3, self.NO_BEH, [(0, 0)])["fills"]
+        kept = search(OPEN_3, self.NO_BEH, [(0, 0)], keep=[(0, 0, "across", "ABC")])
+        assert (kept["ended"], kept["fills"], kept["tried"]) == ("kept_dead_end", [], 0)
+        assert places([kept["dead_entry"]]) == [(0, 1, "down", "B??")]
+
+    def test_a_dead_end_of_the_grid_is_one_whatever_is_kept(self):
+        found = search(["...", "###", "Z.."], [("ABC", 50), ("JKL", 50)], [(0, 0)], keep=[(0, 0, "across", "ABC")])
+        assert (found["ended"], places([found["dead_entry"]])) == ("dead_end", [(2, 0, "across", "Z??")])
+
+    def test_a_word_left_out_may_be_the_one_an_entry_the_fill_does_not_finish_needs(self):
+        # ABC with ADG, and JKL with JMP, leave column 1 to BEH and to KNQ; neither is in the fill.
+        found = search(OPEN_3, SQUARES, [(0, 0)], count=9, without=["BEH", "KNQ"])
+        whole = search(OPEN_3, SQUARES, [(0, 0)], count=9)
+        assert found["fills"] == whole["fills"] and found["ended"] == "exhausted"
+        assert found["fills"]
+
     def test_a_word_left_out_is_in_no_fill(self):
         found = search(OPEN_3, SQUARES, ALL_9, count=9, without=["CFI", "MNO"])
         assert found["fills"] == []
@@ -356,20 +376,27 @@ class TestAgainstBruteForce:
     """The search finds the fills that plain enumeration finds, all of them, each once."""
 
     @staticmethod
-    def enumerated(grid, index, cells):
+    def enumerated(grid, index, cells, keep=(), without=(), min_score=0):
         """Every fill of the entries through ``cells``, as its letters by cell, that the check does not refute."""
         model = SlotModel.from_grid(grid)
         size = model.size
         start = fixed_from_grid(grid)
         chosen = {row * size + col for row, col in cells}
         entries = [slot for slot in model.slots if any(cell in chosen and not start[cell] for cell in slot.cells)]
-        lists = {length: [word for word, _ in index.find("?" * length, 0)] for length in {s.length for s in model.slots}}
+        floor = min_score if callable(min_score) else lambda length: min_score
+        lists = {
+            length: {word for word, _ in index.find("?" * length, min_score=floor(length))} - set(without)
+            for length in {s.length for s in model.slots}
+        }
+        held = {(row, col, direction): word for row, col, direction, word in keep}
+        held = {slot.id: held.get((slot.row, slot.col, slot.direction)) for slot in entries}
         before = {slot.id for slot in model.slots if "?" not in pattern(model, slot.id, start)}
+        asked = {slot_id for slot_id, word in held.items() if word}
         found = []
 
         def go(fixed, left):
             if left:
-                for word in lists[left[0].length]:
+                for word in [held[left[0].id]] if held[left[0].id] else sorted(lists[left[0].length]):
                     if all(fixed[cell] in ("", letter) for cell, letter in zip(left[0].cells, word)):
                         after = list(fixed)
                         for cell, letter in zip(left[0].cells, word):
@@ -380,13 +407,48 @@ class TestAgainstBruteForce:
             whole = {slot_id: word for slot_id, word in whole.items() if "?" not in word}
             if len(set(whole.values())) < len(whole):
                 return
-            if any(word not in lists[len(word)] for slot_id, word in whole.items() if slot_id not in before):
+            if any(word not in lists[len(word)] for slot_id, word in whole.items() if slot_id not in before | asked):
                 return
-            if not check_fill(model, index, fixed).refuted:
+            if not check_fill(model, index, fixed, min_score=min_score).refuted:
                 found.append({divmod(cell, size): fixed[cell] for cell in range(size * size) if fixed[cell] != start[cell]})
 
         go(start, entries)
         return found
+
+    @pytest.mark.parametrize("seed", range(150))
+    def test_with_words_kept_and_left_out_a_minimum_and_letters_in_the_grid(self, seed):
+        rnd = random.Random(1000 + seed)
+        size = rnd.choice([3, 4, 5])
+        rows = [["#" if rnd.random() < 0.15 else "." for _ in range(size)] for _ in range(size)]
+        words = sorted({"".join(rnd.choice("ABC") for _ in range(length)) for length in (3, 4, 5) for _ in range(12)})
+        index = index_of([(word, rnd.choice([10, 20, 30])) for word in words])
+        blank = SlotModel.from_grid(grid_of(rows))
+        if not blank.slots:
+            return
+        if rnd.random() < 0.5:
+            slot = rnd.choice(blank.slots)
+            cell = rnd.choice(slot.cells)
+            rows[cell // size][cell % size] = rnd.choice("ABC")
+        grid = grid_of(rows)
+        slot = rnd.choice(blank.slots)
+        cells = [cell for cell in (divmod(cell, size) for cell in slot.cells[: rnd.choice([1, 2, 3])]) if grid.is_empty(*cell)]
+        if not cells:
+            return
+        of_length = [word for word in words if len(word) == slot.length]
+        options = {
+            "keep": [(slot.row, slot.col, slot.direction, rnd.choice(of_length))] if of_length and rnd.random() < 0.4 else [],
+            "without": rnd.sample(words, 6) if rnd.random() < 0.6 else [],
+            "min_score": rnd.choice([0, 20, score_floor(20, 3)]),
+        }
+        try:
+            found = search_area(grid, index, cells, count=1000, seconds=120, **options)
+        except FillCheckError as refusal:
+            assert refusal.code == "INVALID_KEEP"
+            return
+        fills = [letters_of(fill) for fill in found["fills"]]
+        expected = self.enumerated(grid, index, cells, **options)
+        assert sorted(map(sorted, map(dict.items, fills))) == sorted(map(sorted, map(dict.items, expected)))
+        assert found["ended"] in ("exhausted", "no_word", "dead_end", "kept_dead_end")
 
     @pytest.mark.parametrize("seed", range(60))
     def test_on_a_random_grid(self, seed):

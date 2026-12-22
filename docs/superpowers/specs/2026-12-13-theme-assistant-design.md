@@ -601,7 +601,8 @@ command's answer counted from 1, without the cells and the letters, which the wo
 `grid_report` has it; and with `outcome`, a sentence that says how the search ended and what that proves. The page's tool
 row shows the same sentence, so the model and the constructor read one text. Only a search that tried every word proves
 something: that no fill exists, or that there is no other than those returned. A search that ran out of time proves
-nothing, and the sentence says that there may be a fill, or others. The search first looks for fills with different words
+nothing, and the sentence says that there may be a fill, or others. When a kept word makes the dead end, or words kept or
+left out leave an entry none, the sentence says so and does not put it on the grid. The search first looks for fills with different words
 in the longest open entry and then for any other, so three fills can be near copies in an area with few ways to fill it.
 The system prompt says to repeat what `outcome` proves and no more, and to name no word for the grid that the tool has
 not returned in the same answer. It still sends the constructor to the app's own list for the words of one entry
