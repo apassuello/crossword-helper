@@ -57,7 +57,7 @@ Everything else in the app works without it.</p>
 <h2 id="before-you-decide">Before you decide</h2>
 <ul>
 <li><strong>It costs money.</strong> Anthropic bills each answer to your own account. In tries on 15×15 puzzles in December 2026,
-  <code>Check</code> and <code>Prune</code> cost about 5 US cents an answer, and the other buttons between 7 and 26. Those search the
+  <code>Check</code> and <code>Prune</code> cost about 5 US cents an answer, and the other buttons between 7 and 28. Those search the
   word lists or try squares in the grid before they answer. A long conversation costs more, because all of it is sent
   again with each message. Above the conversation the chat shows <code>This conversation so far: about $…</code>, the sum of
   its answers at the prices the app has in it. It is an estimate, not Anthropic's bill. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>Those tries were made
@@ -188,8 +188,9 @@ since the entry would no longer end there.</p>
 <h3 id="fill-a-corner-fill-this-area">Fill a corner: <code>Fill this area</code></h3>
 <p>Click <code>Choose an area</code> above the buttons and drag a rectangle on the grid, then press <code>Fill this area</code>. The app searches the word
 lists you have ticked for words that fill every entry through the area, to its end, so letters can land outside the
-rectangle. The search runs on your computer, for ten seconds at most. The assistant reads what it finds, may search again
-without a word it dislikes, and says which fill it would take and why.</p>
+rectangle. The search runs on your computer, for ten seconds at most. While the assistant searches, the panel says
+<code>Searching, up to a minute…</code>. When the search proves that the corner cannot be filled, it goes on by itself to see what
+would free it, which takes longer: see <a href="#when-no-fill-exists">When no fill exists</a>. The assistant reads what the search finds, may search again without a word it dislikes, and says what it would take and why.</p>
 <p>Under the answer each fill is a card, three at most, with every word it finishes and the word's score. Point at a card to see its
 letters in grey on the grid. <code>Apply</code> writes them, and one <code>Undo</code> takes them back. No dead end was found after any of
 these fills, which is no promise that the rest of the grid can be filled. The first cards differ in the longest entry; when it has
@@ -213,7 +214,7 @@ only one word that works, two cards can be one short word apart.</p>
 </tr>
 <tr>
 <td><code>no fill exists …: every word was tried</code></td>
-<td>The corner cannot be filled as it stands, with these lists, this minimum and the words the line says were kept or left out. Without such words: lower <code>Min Score</code>, tick another list, take back a word at its edge or add a black square</td>
+<td>The corner cannot be filled as it stands, with these lists, this minimum and the words the line says were kept or left out. The line goes on with what would free it: see <a href="#when-no-fill-exists">When no fill exists</a></td>
 </tr>
 <tr>
 <td><code>… before the time ran out</code></td>
@@ -233,6 +234,107 @@ only one word that works, two cards can be one short word apart.</p>
 the grid, the ticked lists or the minimum score, the cards can no longer be applied: ask again.</p>
 <p>The Autofill tool has a button of the same name for the same area, which needs no key and gives no advice:
 <a href="fill-an-area.html">Fill an area</a>.</p>
+<h4 id="when-no-fill-exists">When no fill exists</h4>
+<p>When every word has been tried and the corner cannot be filled, the search changes one thing at a time and looks again:</p>
+<ul>
+<li>it takes back one finished word that crosses the words of the corner, if that is not a word of your theme set;</li>
+<li>it makes one square of your rectangle black, together with its mirror square, where neither holds a letter, no entry
+  of one or two squares would appear and the grid stays in one piece;</li>
+<li>it lowers the minimum score, five lower each time and last down to 0, which counts every word of your ticked lists,
+  and it also tries any word, whatever its score, in entries of up to 3 or 4 letters. With the box
+  <code>Count only words of … or more</code> under the grid unticked, there is no minimum to lower;</li>
+<li>it takes back a theme word, only when none of those words and black squares frees the corner.</li>
+</ul>
+<p>It never makes two changes at once. The wait is longer, and <code>Searching, up to a minute…</code> stays. These are limits set in
+the app: ten seconds for the first search, then up to twelve for each of the four kinds of change, so close to a minute
+in all, before the assistant writes its answer. Nothing of this happens when the line says that the time ran out, or
+<code>not searched</code>.</p>
+<p>The line above the answer then goes on with what was found:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>It says</th>
+<th>It means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Taking back STORAGE frees it.</code></td>
+<td>With that word taken out, the corner can be filled</td>
+</tr>
+<tr>
+<td><code>A black square at row 1, column 12 frees it.</code></td>
+<td>With that square of your rectangle and its mirror square black, the corner can be filled</td>
+</tr>
+<tr>
+<td><code>It fills at 45.</code></td>
+<td>It can be filled with a minimum score of 45. At 0, words of any score count</td>
+</tr>
+<tr>
+<td><code>It fills with any word in entries of up to 4 letters.</code></td>
+<td>It can be filled when entries that short take every word, and longer ones keep your minimum</td>
+</tr>
+<tr>
+<td><code>Taking back the theme word … frees it.</code></td>
+<td>None of the other words and black squares it tried frees it, but giving up that theme word does</td>
+</tr>
+<tr>
+<td><code>No word crossing the area, theme words aside, frees it when taken back.</code></td>
+<td>Deleting any one finished word that crosses the words of the corner does not help, your theme words not counted. A word farther out was not tried</td>
+</tr>
+<tr>
+<td><code>No black square inside the area frees it without erasing a letter.</code></td>
+<td>No black square in your rectangle, with its mirror square, helps. A square outside the rectangle was not tried, nor one whose mirror square holds a letter</td>
+</tr>
+<tr>
+<td><code>No lower minimum frees it.</code></td>
+<td>Even with every word of your ticked lists, whatever its score, the corner cannot be filled as the grid stands, any word you asked to leave out staying out. Lowering the minimum will not help: another word list or another change to the grid might</td>
+</tr>
+<tr>
+<td><code>No theme word crossing the area frees it when taken back.</code></td>
+<td>Giving up any one theme word that crosses the words of the corner does not help. A theme word farther out was not tried</td>
+</tr>
+<tr>
+<td><code>… not every way was tried.</code></td>
+<td>The time ran out before every change of that kind had been searched to the end. Nothing is proved about it</td>
+</tr>
+</tbody>
+</table></div>
+<p>Where there was nothing to try, the line says nothing: for example about a lower minimum when none is set, or about
+theme words when another word or a black square already frees the corner.</p>
+<p>Under the answer there is a card for each change that works, and a theme word's card comes last. Point at a card, or
+reach its button with <code>Tab</code>, to see in grey on the grid a fill found with that change. A square the change would empty
+shows its new letter or nothing, and the black squares it would add are drawn. Nothing is written by pointing.</p>
+<ul>
+<li><code>Take back</code> empties the squares of the word, except those that belong to another finished word.</li>
+<li><code>Add</code> blacks the square and its mirror square, whatever the <code>Symmetry</code> switch says.</li>
+</ul>
+<p>Neither writes a letter, and one <code>Undo</code> takes it back. Then press <code>Fill this area</code> again to get fills for the changed
+grid.</p>
+<p>A lower minimum has no button, because the minimum is your setting. To use it, change the setting and ask again:</p>
+<ul>
+<li>for <code>It fills at 45</code>, set <code>Min Score</code> in the Autofill tool to the card's figure. The slider moves in tens, so where it
+  cannot stop on that figure, set the ten below it (40 for 45). For <code>It fills at 0</code>, set it to 0, or untick
+  <code>Count only words of … or more</code> under the grid;</li>
+<li>for <code>It fills with any word in entries of up to 4 letters</code>, choose that length at <code>except in entries of up to</code> under
+  the grid.</li>
+</ul>
+<p>A theme word has no button either, and its card says <code>theme word</code>. Your theme words are yours to give up: unlock its
+squares if you have locked them, and delete it yourself.</p>
+<p>A button is off once you have changed the grid, the ticked lists or the minimum score since the search; ask again. It is
+also off while autofill or <code>Apply All Best Placements</code> runs. <code>Take back</code> and <code>Add</code> are off, too, when one of the squares
+they would change has a theme lock; for <code>Add</code>, the mirror square counts as well.</p>
+<p>When nothing frees the corner, these are left to try by hand, since the search does not try them:</p>
+<ul>
+<li>delete a word farther out, one that does not cross the words of the corner;</li>
+<li>add a black square outside your rectangle, or one whose mirror square holds a letter (with <code>Symmetry</code> on, that letter
+  is erased);</li>
+<li>make two of these changes at once.</li>
+</ul>
+<p>You can also tick another word list, or choose a smaller area.</p>
+<p>The assistant may propose a black square outside your rectangle itself, with <code>Add these squares</code>. Such a square has only
+passed the check for dead ends. Press <code>Fill this area</code> again once it is in: only that search says whether the corner can
+now be filled.</p>
 <h3 id="ask-in-your-own-words">Ask in your own words</h3>
 <p>Type a question and press <code>Enter</code> or <code>Send</code>. <code>Shift+Enter</code> starts a new line. The assistant remembers the
 conversation, so "why not row 3?" works. <code>New conversation</code> starts afresh, which also makes the next answers cheaper. The
@@ -244,7 +346,8 @@ conversation is not saved with the grid: it is lost when you open another grid o
 <li>It helps with the theme, the black squares and the fill, but it does not fill the whole grid and does not write clues.
   It finds words for an area. For one entry it does not list the words that fit: it names the entry, and the list is in
   <code>Search</code> once you select it.</li>
-<li>A large area may end with <code>before the time ran out</code> and no fill.</li>
+<li>A large area may end with <code>before the time ran out</code> and no fill. When no fill exists, the changes it tries to free the
+  area are made one at a time.</li>
 </ul>
 <h2 id="when-no-answer-comes">When no answer comes</h2>
 <p>After each of these, what you typed is back in the box, so you can send it again. The assistant forgets the message that

@@ -10,7 +10,7 @@ Everything else in the app works without it.
 ## Before you decide
 
 - **It costs money.** Anthropic bills each answer to your own account. In tries on 15×15 puzzles in December 2026,
-  `Check` and `Prune` cost about 5 US cents an answer, and the other buttons between 7 and 26. Those search the
+  `Check` and `Prune` cost about 5 US cents an answer, and the other buttons between 7 and 28. Those search the
   word lists or try squares in the grid before they answer. A long conversation costs more, because all of it is sent
   again with each message. Above the conversation the chat shows `This conversation so far: about $…`, the sum of
   its answers at the prices the app has in it. It is an estimate, not Anthropic's bill. [?] *Those tries were made
@@ -201,8 +201,9 @@ since the entry would no longer end there.
 
 Click `Choose an area` above the buttons and drag a rectangle on the grid, then press `Fill this area`. The app searches the word
 lists you have ticked for words that fill every entry through the area, to its end, so letters can land outside the
-rectangle. The search runs on your computer, for ten seconds at most. The assistant reads what it finds, may search again
-without a word it dislikes, and says which fill it would take and why.
+rectangle. The search runs on your computer, for ten seconds at most. While the assistant searches, the panel says
+`Searching, up to a minute…`. When the search proves that the corner cannot be filled, it goes on by itself to see what
+would free it, which takes longer: see [When no fill exists](#when-no-fill-exists). The assistant reads what the search finds, may search again without a word it dislikes, and says what it would take and why.
 
 Under the answer each fill is a card, three at most, with every word it finishes and the word's score. Point at a card to see its
 letters in grey on the grid. `Apply` writes them, and one `Undo` takes them back. No dead end was found after any of
@@ -215,7 +216,7 @@ The small line above the answer says how the search ended:
 |---|---|
 | `3 fills found, the most one search gives. There may be others` | Ask for other fills, or name a word to keep or to leave out |
 | `… and no other exists …: every word was tried` | You see every fill there is with these word lists, this minimum score and the words kept or left out |
-| `no fill exists …: every word was tried` | The corner cannot be filled as it stands, with these lists, this minimum and the words the line says were kept or left out. Without such words: lower `Min Score`, tick another list, take back a word at its edge or add a black square |
+| `no fill exists …: every word was tried` | The corner cannot be filled as it stands, with these lists, this minimum and the words the line says were kept or left out. The line goes on with what would free it: see [When no fill exists](#when-no-fill-exists) |
 | `… before the time ran out` | Nothing is proved. Choose a smaller area, or name a word to keep |
 | `not searched, because keeping … leaves a dead end` | The kept word is what stands in the way, not the grid |
 | `not searched, because …` | An entry has no word to begin with, or the grid is a dead end already. The line names the entry |
@@ -225,6 +226,79 @@ the grid, the ticked lists or the minimum score, the cards can no longer be appl
 
 The Autofill tool has a button of the same name for the same area, which needs no key and gives no advice:
 [Fill an area](fill-an-area.md).
+
+#### When no fill exists
+
+When every word has been tried and the corner cannot be filled, the search changes one thing at a time and looks again:
+
+- it takes back one finished word that crosses the words of the corner, if that is not a word of your theme set;
+- it makes one square of your rectangle black, together with its mirror square, where neither holds a letter, no entry
+  of one or two squares would appear and the grid stays in one piece;
+- it lowers the minimum score, five lower each time and last down to 0, which counts every word of your ticked lists,
+  and it also tries any word, whatever its score, in entries of up to 3 or 4 letters. With the box
+  `Count only words of … or more` under the grid unticked, there is no minimum to lower;
+- it takes back a theme word, only when none of those words and black squares frees the corner.
+
+It never makes two changes at once. The wait is longer, and `Searching, up to a minute…` stays. These are limits set in
+the app: ten seconds for the first search, then up to twelve for each of the four kinds of change, so close to a minute
+in all, before the assistant writes its answer. Nothing of this happens when the line says that the time ran out, or
+`not searched`.
+
+The line above the answer then goes on with what was found:
+
+| It says | It means |
+|---|---|
+| `Taking back STORAGE frees it.` | With that word taken out, the corner can be filled |
+| `A black square at row 1, column 12 frees it.` | With that square of your rectangle and its mirror square black, the corner can be filled |
+| `It fills at 45.` | It can be filled with a minimum score of 45. At 0, words of any score count |
+| `It fills with any word in entries of up to 4 letters.` | It can be filled when entries that short take every word, and longer ones keep your minimum |
+| `Taking back the theme word … frees it.` | None of the other words and black squares it tried frees it, but giving up that theme word does |
+| `No word crossing the area, theme words aside, frees it when taken back.` | Deleting any one finished word that crosses the words of the corner does not help, your theme words not counted. A word farther out was not tried |
+| `No black square inside the area frees it without erasing a letter.` | No black square in your rectangle, with its mirror square, helps. A square outside the rectangle was not tried, nor one whose mirror square holds a letter |
+| `No lower minimum frees it.` | Even with every word of your ticked lists, whatever its score, the corner cannot be filled as the grid stands, any word you asked to leave out staying out. Lowering the minimum will not help: another word list or another change to the grid might |
+| `No theme word crossing the area frees it when taken back.` | Giving up any one theme word that crosses the words of the corner does not help. A theme word farther out was not tried |
+| `… not every way was tried.` | The time ran out before every change of that kind had been searched to the end. Nothing is proved about it |
+
+Where there was nothing to try, the line says nothing: for example about a lower minimum when none is set, or about
+theme words when another word or a black square already frees the corner.
+
+Under the answer there is a card for each change that works, and a theme word's card comes last. Point at a card, or
+reach its button with `Tab`, to see in grey on the grid a fill found with that change. A square the change would empty
+shows its new letter or nothing, and the black squares it would add are drawn. Nothing is written by pointing.
+
+- `Take back` empties the squares of the word, except those that belong to another finished word.
+- `Add` blacks the square and its mirror square, whatever the `Symmetry` switch says.
+
+Neither writes a letter, and one `Undo` takes it back. Then press `Fill this area` again to get fills for the changed
+grid.
+
+A lower minimum has no button, because the minimum is your setting. To use it, change the setting and ask again:
+
+- for `It fills at 45`, set `Min Score` in the Autofill tool to the card's figure. The slider moves in tens, so where it
+  cannot stop on that figure, set the ten below it (40 for 45). For `It fills at 0`, set it to 0, or untick
+  `Count only words of … or more` under the grid;
+- for `It fills with any word in entries of up to 4 letters`, choose that length at `except in entries of up to` under
+  the grid.
+
+A theme word has no button either, and its card says `theme word`. Your theme words are yours to give up: unlock its
+squares if you have locked them, and delete it yourself.
+
+A button is off once you have changed the grid, the ticked lists or the minimum score since the search; ask again. It is
+also off while autofill or `Apply All Best Placements` runs. `Take back` and `Add` are off, too, when one of the squares
+they would change has a theme lock; for `Add`, the mirror square counts as well.
+
+When nothing frees the corner, these are left to try by hand, since the search does not try them:
+
+- delete a word farther out, one that does not cross the words of the corner;
+- add a black square outside your rectangle, or one whose mirror square holds a letter (with `Symmetry` on, that letter
+  is erased);
+- make two of these changes at once.
+
+You can also tick another word list, or choose a smaller area.
+
+The assistant may propose a black square outside your rectangle itself, with `Add these squares`. Such a square has only
+passed the check for dead ends. Press `Fill this area` again once it is in: only that search says whether the corner can
+now be filled.
 
 ### Ask in your own words
 
@@ -239,7 +313,8 @@ conversation is not saved with the grid: it is lost when you open another grid o
 - It helps with the theme, the black squares and the fill, but it does not fill the whole grid and does not write clues.
   It finds words for an area. For one entry it does not list the words that fit: it names the entry, and the list is in
   `Search` once you select it.
-- A large area may end with `before the time ran out` and no fill.
+- A large area may end with `before the time ran out` and no fill. When no fill exists, the changes it tries to free the
+  area are made one at a time.
 
 ## When no answer comes
 
