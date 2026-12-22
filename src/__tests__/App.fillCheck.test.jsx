@@ -122,6 +122,28 @@ describe('the live fill check in the App', () => {
     expect(amber(container)).toHaveLength(15);
   });
 
+  it('the line under it gives the letters of the selected empty square, and none at a dead end', async () => {
+    checkSpy.mockImplementation(async ({ grid, lettersAt }) => {
+      if (grid[0][0] === 'Q') return DEAD;
+      return lettersAt ? { ...CLEAR, letters: lettersAt[1] === 3 ? 'AEO' : '', letters_timed_out: false } : CLEAR;
+    });
+    const { user, container } = await setup();
+    const letters = () => container.querySelector('p.xw-square-letters').textContent;
+    expect(letters()).toBe('');
+
+    await user.click(cells(container)[3]);
+    await waitFor(() => expect(letters()).toBe('This square can hold: A E O'), SLOW);
+    expect(checkSpy.mock.calls.at(-1)[0].lettersAt).toEqual([0, 3]);
+    await user.click(cells(container)[4]);
+    expect(letters()).toBe('');
+    await waitFor(() => expect(letters()).toBe('No letter fits here.'), SLOW);
+
+    await typeQ(user, container); // in the first square; the second is then selected
+    await waitFor(() => expect(letters()).toBe('Letters are not shown while a dead end stands.'), SLOW);
+    await user.click(cells(container)[0]);
+    expect(letters()).toBe('');
+  });
+
   it('taking the letter back clears the amber and the line with it', async () => {
     const { user, container } = await setup();
     await typeQ(user, container);

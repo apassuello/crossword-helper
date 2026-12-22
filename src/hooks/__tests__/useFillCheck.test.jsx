@@ -174,6 +174,20 @@ describe('useFillCheck', () => {
     expect(result.current.status).toBe('clear');
   });
 
+  it('gives the question it has answered only while there is no dead end', async () => {
+    const checkFill = vi.spyOn(api, 'checkFill').mockResolvedValueOnce(CLEAR).mockResolvedValue(DEAD);
+    const { result, rerender } = renderHook((p) => useFillCheck(p), { initialProps: props({ minScore: 50 }) });
+    expect(result.current.checked).toBeNull();
+    await wait(FILL_CHECK_WAIT_MS);
+    expect(result.current.checked).toEqual(checkFill.mock.calls[0][0]);
+
+    rerender(props({ minScore: 50, grid: gridFromRows(withLetter(ROWS, 4, 4, 'Y')) }));
+    expect(result.current.checked).toBeNull();
+    await wait(FILL_CHECK_WAIT_MS);
+    expect(result.current.status).toBe('dead');
+    expect(result.current.checked).toBeNull();
+  });
+
   describe('the squares that would free the grid', () => {
     const SQUARES = [{ row: 2, col: 0 }, { row: 2, col: 4 }];
     const WITH_SQUARES = { ...DEAD_WITH_WORDS, free_squares: SQUARES, free_squares_timed_out: false };
