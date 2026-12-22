@@ -15,4 +15,6 @@ section 8. The Autofill tool and `Choose an area` stay as they are.
 **What would change this.** Him needing a whole-grid fill to finish a puzzle, or the area search not reaching areas
 larger than a corner.
 
-**Came up.** 2026-12-22 (left for later).
+**Came up.** 2026-12-22, 14:37 (left for later). 2026-12-22, 17:07: the roadmap item moved from milestone 3 to Future
+Considerations, on his "agree with all" to "Fill algorithms: Move after the goal. You dropped Autofill" (as the
+coordinating session reported it).

@@ -85,7 +85,7 @@ filled.
   - Open: the partner slot.
   - Ruled out, 2026-12-19: leaving out placements by the proof
     ([why](out-of-scope/theme-placements-left-out-by-the-fill-proof.md)).
-- [ ] The theme set's short entries placed once the black squares are in.
+- [x] The theme set's short entries placed once the black squares are in.
   - Delivered: at the foot of the Theme panel, `List where they fit` lists each entry of the set that is not on
     the grid with every open entry of its length whose letters agree, and the words each crossing entry would
     still have with the word written in. A place where the app finds a dead end is flagged and listed last, and
@@ -95,7 +95,8 @@ filled.
     `rank-words` commands do the work.
   - Delivered too: with the box beside the line under the grid ticked, the list judges and counts at its minimum and
     short-entry cut-off, the figure at any score beside each count where they differ.
-  - Open: a word is placed one click at a time; the area fill does not
+  - Set aside, 2026-12-22: a word is placed one click at a time
+    ([why](out-of-scope/theme-short-entries-placed-in-one-go.md)); the area fill does not
     try the set's words first ([why](out-of-scope/area-fill-trying-the-theme-set-first.md)).
 - [ ] Forced blocks: the blocks that the ends of theme entries force, with their partners.
   - Delivered: applying a suggested placement writes the black squares at the entry's ends and their
@@ -191,14 +192,14 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
   - Next: the last slice of the
     [assistant design](superpowers/specs/2026-12-21-assistant-while-building-design.md) takes the assistant into the
     fill (its Decision 5). Naming the entries that squeeze a dead end is a new answer of the CLI, built with it.
-- [ ] Review list: every entry with its score, worst first; duplicates and shared word parts; obscure entries
-      that cross.
+- [ ] Review list: every entry with its score, worst first; duplicates; obscure entries that cross.
   - Delivered: the `Review` tool of the rail lists the finished entries, those in no ticked list first, then by
     score, lowest first, theme entries last, and above them each word the grid uses twice; a click selects the
     entry. It is asked for when the tool opens and on `Review again`, never by an edit, which greys it. The
     `review` command does the work ([CLI reference](specs/CLI_SPEC.md)).
-  - Open: shared word parts and obscure entries that cross.
-- [ ] Work on the fill algorithms. Extent open.
+  - Open: obscure entries that cross, built after the rule for which list's score a word gets
+    ([milestone-3 design](superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md), section 8).
+    Shared word parts moved to Future Considerations on 2026-12-22.
 
 ### Milestone 4: Ready to submit
 
@@ -252,6 +253,11 @@ Beyond the goal, or not decided to be inside it:
 - Named snapshots of a puzzle, notes kept per puzzle or per section, and a view of where you are in the
   workflow.
 - Themeless puzzles ("deferred").
+- The review list saying when two entries share a word part (ALLPROS and ALLRISE in one grid). Moved here from
+  milestone 3 on 2026-12-22: it matters for a puzzle sent to an editor
+  ([why](out-of-scope/review-shared-parts-and-obscure-crossings.md)).
+- Work on the fill algorithms, extent open. Moved here from milestone 3 on 2026-12-22, after Autofill was dropped
+  as a target ([why](out-of-scope/work-on-the-fill-algorithms.md)).
 
 The design's options tables mark further rows "later". The tables are the full list; this section names the
 larger ones.

@@ -1,8 +1,9 @@
 # Fill with help: the design of what milestone 3 still lacks
 
-**Version 0.1.3** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
+**Version 0.1.4** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
 2026-12-22 ("scope is good, go on now", 14:37) and ruled on decisions 1, 4, 5 and 7 of section 9 and on the order of
-section 8 (15:25, 15:26). The other decisions are Claude's defaults, which he has not ruled on.
+section 8 (15:25, 15:26), and at 17:07 brought the review's check on obscure crossings back in as a sixth piece (section 8).
+The other decisions are Claude's defaults, which he has not ruled on.
 
 ---
 
@@ -229,14 +230,30 @@ that word allows and is worded so.
 | 3 | The walkback (section 5) | The area search on `main`; `add_squares` is there |
 | 4 | Candidates (b) and (c) (section 7) | The area search on `main` |
 | 5 | Verdicts (section 6) | Piece 1, whose function it extends |
+| 6 | The review says when two obscure entries cross (below) | Piece 1: the review must know whether a score is a list's own |
 
 Verdicts are last by his word of 15:25. (a) of the candidates is small, waits on nothing and changes what he sees at
 every click on an entry: put to him at 15:20 as a move to second place, "5. accepted" (15:26).
 
+**The sixth piece, added on 2026-12-22 at 17:07.** Put to him by the coordinating session as "Obscure words that cross:
+Build it, after the score rule. It affects whoever solves your gift. It has to wait because Comprehensive scores words
+by their letters, so 'obscure' can't be read from it yet", he answered "agree with all" (as that session reported it).
+The row's number is its place in this table, not its turn: it is built after piece 1 and before the verdicts, which
+stay last. The `review` command names each square where an obscure Across entry and an obscure Down entry cross, and
+the Review tool shows a line for each above the entries, since a solver who knows neither word cannot get that square.
+A theme word is never obscure, and neither is a word scored by its letters only, since the formula cannot tell a word
+a solver knows from one he does not (section 2, line 1). Run by the coordinating session on `main` the same day: with
+ESNE and ANOA crossing and `comprehensive` alone, `review` lists both one by one and says nothing of the square.
+
+**[?]** Not ruled: under which score of a list's own a word is obscure (proposed: under 40, where Crossword Nexus has
+ESNE at 35 and ANOA at 30, and ERNE and OLIO at 40), and whether an entry that no ticked list holds is obscure
+(proposed: yes, unless it is a marked theme word).
+
 Left out, each with its record:
 
-- The review list's open lines, shared word parts and obscure entries that cross
-  ([record](../../out-of-scope/review-shared-parts-and-obscure-crossings.md)).
+- The review list saying when two entries share a word part
+  ([record](../../out-of-scope/review-shared-parts-and-obscure-crossings.md)). Until 17:07 the obscure entries that
+  cross were left out with it; they are the sixth piece above.
 - Work on the fill algorithms ([record](../../out-of-scope/work-on-the-fill-algorithms.md)), and Autofill reading the
   letters of a square ([record](../../out-of-scope/autofill-reading-the-letters-a-square-can-hold.md)).
 - The area search for a constructor with no key, beyond the block of section 7 (b).
@@ -269,6 +286,9 @@ wins" with the order shown and
    15:25, in his words of section 7 (a). It beat filling the page with untried words, as today, and showing them greyed.
 8. **In a marked area the list's first block comes from the search.** It beat running the proof longer: with no time
    limit it keeps 164 words where the search finds four (section 2, lines 6 and 7).
+9. **The review flags a crossing of two obscure entries, and only a list's own score can call a word obscure.** Ruled
+   in, 17:07 (section 8). It beat leaving the check for a puzzle sent to an editor, which was this document's choice
+   until then; and reading "obscure" from every score, under which the letter formula would flag PRETTY (32).
 
 ## 10. Not verified
 
@@ -294,3 +314,6 @@ wins" with the order shown and
   second (section 8).
 - 2026-12-22, Claude: 0.1.3, rebased on `main` after the letters of a square and the freeing black squares were
   merged: section 2 says where each command ran, and the Autofill record is `main`'s.
+- 2026-12-22, Claude: 0.1.4, his answer of 17:07, relayed by the coordinating session. The review's check on obscure
+  entries that cross is a sixth piece, built after the score rule (section 8, Decision 9); shared word parts and the
+  fill algorithms move to the roadmap's Future Considerations.
