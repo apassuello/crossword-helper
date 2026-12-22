@@ -9,7 +9,7 @@ import pickle
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Union
+from typing import Dict, Iterable, List, Optional, Tuple, Union
 
 # Letter frequency scoring (based on common crossword usage)
 COMMON_LETTERS = set("EARIOTNS")  # Very common, good for crosswords
@@ -59,6 +59,31 @@ class ScoredWord:
     text: str
     score: int
     length: int
+
+
+def merge_lists(lists: Iterable[Dict[str, Optional[int]]]) -> List[Tuple[str, Optional[int]]]:
+    """
+    The words of several lists, each with the score it takes: the one rule for every command that
+    reads more than one list.
+
+    Decision 1 (milestone-3 design): a word's score is the one it has in the first list, in the
+    order given, that carries a score of its own for it. A word no list scores keeps None, which
+    ``WordList`` turns into the letter formula's figure. A word is in play when any list holds it.
+    Decision 2 (milestone-3 design): this function is the rule's one home.
+
+    Args:
+        lists: ``WordList.read_entries`` of each list file, in the order given.
+
+    Returns:
+        (word, score) pairs, each word once, in the order the lists first hold them; what
+        ``WordList`` takes.
+    """
+    merged: Dict[str, Optional[int]] = {}
+    for entries in lists:
+        for word, score in entries.items():
+            if merged.get(word) is None:
+                merged[word] = score
+    return list(merged.items())
 
 
 class WordList:
@@ -194,7 +219,8 @@ class WordList:
         folded = fold_letters(text).strip()
         return folded.upper() if folded.isascii() else folded
 
-    def _is_valid_word(self, word: str) -> bool:
+    @staticmethod
+    def _is_valid_word(word: str) -> bool:
         """
         Validate word for crossword use.
 
@@ -327,17 +353,8 @@ class WordList:
             ValueError: If filepath is invalid or inaccessible
             FileNotFoundError: If file does not exist
         """
-        # Sanitize filepath to prevent path traversal
         try:
-            # Resolve to absolute path and normalize
-            resolved_path = Path(filepath).resolve()
-
-            # Verify file exists and is a regular file
-            if not resolved_path.exists():
-                raise FileNotFoundError(f"Word list file not found: {filepath}")
-
-            if not resolved_path.is_file():
-                raise ValueError(f"Path is not a regular file: {filepath}")
+            resolved_path = cls._list_path(filepath)
 
             # Check for cache file (.pkl)
             if use_cache:
@@ -361,29 +378,73 @@ class WordList:
                                 f"Warning: Cache {cache_path} could not be loaded, reading the text list instead: {e}",
                                 file=sys.stderr,
                             )
+        except (OSError, IOError) as e:
+            raise ValueError(f"Failed to read word list from {filepath}: {e}")
 
-            # No cache or cache disabled - load from text file
+        # No cache or cache disabled - load from text file
+        return cls(list(cls.read_file(filepath).items()), progress_callback)
+
+    @classmethod
+    def read_file(cls, filepath: str) -> Dict[str, Optional[int]]:
+        """
+        ``read_entries`` of the list file at ``filepath``, always from its text.
+
+        A ``.pkl`` beside it is not read: a cache does not say whether a score is the file's own,
+        which ``merge_lists`` needs.
+
+        Raises:
+            ValueError: If the file is absent, is not a regular file, is over 100MB or cannot be
+                read as UTF-8
+        """
+        try:
+            resolved_path = cls._list_path(filepath)
+
             # Check file size (prevent loading huge files)
             file_size = resolved_path.stat().st_size
             if file_size > 100 * 1024 * 1024:  # 100MB limit
                 raise ValueError(f"Word list file too large (max 100MB): {file_size / 1024 / 1024:.1f}MB")
 
-            # Read with proper error handling
-            # Parses plain, "WORD;SCORE" and "word,score" line formats
-            words = []
             with open(resolved_path, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith("#"):
-                        continue
-                    parsed = cls.parse_line(line)
-                    if parsed:
-                        words.append(parsed)
-
-            return cls(words, progress_callback)
+                return cls.read_entries(f)
 
         except (OSError, IOError) as e:
             raise ValueError(f"Failed to read word list from {filepath}: {e}")
+
+    @classmethod
+    def read_entries(cls, lines: Iterable[str]) -> Dict[str, Optional[int]]:
+        """
+        The words one list file holds: each word once, folded and uppercased, with the score its
+        line carries, or None for a line without one.
+
+        Blank, ``#``, malformed and header lines give no word, nor does a word ``_is_valid_word``
+        refuses. Of a word written twice the first line is kept, with its score or without one.
+        """
+        entries: Dict[str, Optional[int]] = {}
+        for line in lines:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parsed = cls.parse_line(line)
+            if parsed is None:
+                continue
+            word = cls.canonical_word(parsed[0])
+            if cls._is_valid_word(word):
+                entries.setdefault(word, parsed[1])
+        return entries
+
+    @staticmethod
+    def _list_path(filepath: str) -> Path:
+        """``filepath`` resolved, once it is known to be a regular file."""
+        # Sanitize filepath to prevent path traversal
+        resolved_path = Path(filepath).resolve()
+
+        if not resolved_path.exists():
+            raise FileNotFoundError(f"Word list file not found: {filepath}")
+
+        if not resolved_path.is_file():
+            raise ValueError(f"Path is not a regular file: {filepath}")
+
+        return resolved_path
 
     def to_cache(self, cache_path: str) -> None:
         """

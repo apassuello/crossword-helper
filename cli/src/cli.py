@@ -60,7 +60,7 @@ from .fill.locked_letters import (
     stuck_cells,
 )
 from .fill.pattern_matcher import PatternMatcher
-from .fill.word_list import WordList
+from .fill.word_list import WordList, merge_lists
 
 # The engines `fill` and `resume` accept for -a/--algorithm.
 FILL_ALGORITHMS = ("regex", "trie", "beam", "repair", "hybrid")
@@ -202,30 +202,23 @@ def _fail_fill(message: str, json_output: bool, hint: Optional[str] = None):
     sys.exit(1)
 
 
+def _read_wordlist_file(wordlist_file) -> dict:
+    """``WordList.read_entries`` of one list file. Raises OSError or UnicodeDecodeError when it cannot be read."""
+    with open(wordlist_file, "r", encoding="utf-8") as f:
+        return WordList.read_entries(f)
+
+
 def _load_wordlist_words(wordlist_files) -> list:
     """
     Load (word, score) tuples from wordlist files the same way `fill` does.
 
-    Each non-comment line goes through `WordList.parse_line`: plain `WORD` gives
-    score None (WordList computes one), `WORD;50` and `word,50` keep the file
-    score, and malformed or header lines are skipped. `parse_line` folds the
-    word's accents (novice-readiness spec 0.2.12 section 4, L11); `WordList`
-    uppercases and validates it. Two consumers: `_execute_resume`, which passes
-    the result straight to `WordList`, and `_fill_check_index`.
+    Each file is read by `WordList.read_entries` and the files are put together by
+    `merge_lists`, which holds the rule for a word's score (Decision 1 (milestone-3 design)).
+    The score is None when no file scores the word (WordList computes one). Consumers:
+    `_execute_resume` and `_area_solver`, which pass the result straight to `WordList`, and
+    `_fill_check_index`, which calls it for one file at a time to say which file it cannot read.
     """
-    all_words = []
-    for wordlist_file in wordlist_files:
-        with open(wordlist_file, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line or line.startswith("#"):
-                    continue
-                # One line format (spec 4): WORD, WORD;SCORE or word,SCORE. A malformed
-                # line or a "word,score" header parses to None and is skipped.
-                parsed = WordList.parse_line(line)
-                if parsed and parsed[0]:
-                    all_words.append(parsed)
-    return all_words
+    return merge_lists(_read_wordlist_file(wordlist_file) for wordlist_file in wordlist_files)
 
 
 def _save_degenerate_pause_state(
@@ -1155,7 +1148,7 @@ def fill(
         if not json_output:
             click.echo("Loading word lists...")
 
-        all_words = []
+        lists = []
         for idx, wordlist_file in enumerate(wordlists):
             progress.update(
                 10 + int((idx / len(wordlists)) * 20),
@@ -1172,18 +1165,9 @@ def fill(
                     hint="Check the path, or list available wordlists with: python -m cli.src.cli wordlists",
                 )
             with wordlist_handle as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith("#"):
-                        continue
-                    # One line format (spec 4): WORD, WORD;SCORE or word,SCORE. A malformed
-                    # line or a "word,score" header parses to None and is skipped. The
-                    # file score is kept; WordList folds, uppercases and validates the word.
-                    parsed = WordList.parse_line(line)
-                    if parsed and parsed[0]:
-                        all_words.append(parsed)
+                lists.append(WordList.read_entries(f))
 
-        word_list = WordList(all_words)
+        word_list = WordList(merge_lists(lists))
 
         if not json_output:
             click.echo(f"  Loaded {len(word_list)} words")
@@ -2075,6 +2059,9 @@ def pattern(
 
     Pattern uses ? for wildcards (e.g., "C?T" matches CAT, COT, CUT).
 
+    A word's score is that of the first list given that carries one of its own for it, else the letter
+    formula's (Decision 1 (milestone-3 design)); its "source" is the first list given that holds it.
+
     Examples:
         crossword pattern "C?T"
         crossword pattern "?I?E" --wordlists standard.txt --max-results 10
@@ -2112,7 +2099,7 @@ def pattern(
     progress.start(f'Searching for pattern "{pattern_arg}"')
 
     # Load word lists if specified
-    all_words = []
+    lists = []
     sources = []
     load_errors = []  # spec O1 (#44): lists that could not be loaded
 
@@ -2120,52 +2107,42 @@ def pattern(
         total_wordlists = len(wordlists)
         for idx, wordlist_file in enumerate(wordlists):
             try:
-                # Calculate progress range for this wordlist (0-30% total allocated for loading)
-                wordlist_start_pct = int((idx / total_wordlists) * 30)
-                wordlist_end_pct = int(((idx + 1) / total_wordlists) * 30)
-
-                # Report progress starting wordlist
+                # Report progress starting wordlist (0-30% total allocated for loading)
                 progress.update(
-                    wordlist_start_pct,
+                    int((idx / total_wordlists) * 30),
                     f"Loading wordlist {idx + 1}/{total_wordlists}: {Path(wordlist_file).name}",
                 )
 
-                # Create progress callback for granular loading updates
-                def loading_progress_callback(current, total):
-                    if total > 0:
-                        # Map wordlist loading progress (0-100%) to this wordlist's range
-                        loading_pct = current / total
-                        overall_pct = wordlist_start_pct + int(loading_pct * (wordlist_end_pct - wordlist_start_pct))
-                        progress.update(
-                            overall_pct,
-                            f"Loading {Path(wordlist_file).name}: {current:,} / {total:,} words",
-                        )
-
-                word_list = WordList.from_file(
-                    wordlist_file,
-                    progress_callback=(loading_progress_callback if json_output else None),
-                )
-                for word in word_list.get_all():
-                    all_words.append((word.text, word.score, Path(wordlist_file).stem))
+                lists.append(WordList.read_file(wordlist_file))
                 sources.append(Path(wordlist_file).stem)
             except Exception as e:
                 load_errors.append({"wordlist": wordlist_file, "message": str(e)})
                 click.echo(f"Warning: Could not load {wordlist_file}: {e}", err=True)
 
-        progress.update(30, f"Loaded {len(all_words)} words from {total_wordlists} wordlist(s)")
     else:
         # If no wordlists specified, create minimal list
         default_words = ["CAT", "DOG", "BIRD", "FISH", "TREE", "STAR", "MOON", "SUN"]
-        word_list = WordList(default_words)
-        for word in word_list.get_all():
-            all_words.append((word.text, word.score, "builtin"))
+        lists = [dict.fromkeys(default_words)]
         sources = ["builtin"]
         progress.update(30, "Using default wordlist")
 
+    # Decision 1 (milestone-3 design): merge_lists gives each word its score
+    def merge_progress_callback(current, total):
+        if total > 0:
+            progress.update(30 + int((current / total) * 20), f"Loading words: {current:,} / {total:,}")
+
+    full_word_list = WordList(merge_lists(lists), progress_callback=merge_progress_callback if json_output else None)
+
+    # A word's source is the first list containing it. The matchers take words in this order, list by
+    # list and best score first inside a list: it decides which words a capped trie search meets first.
+    first_list = {}
+    for index, entries in enumerate(lists):
+        for word in entries:
+            first_list.setdefault(word, index)
+    full_word_list.words.sort(key=lambda w: (first_list[w.text], -w.score))
+
     # Create pattern matcher based on algorithm
-    # Pass (word, score) tuples so scores from scored wordlists are preserved
     progress.update(50, f"Initializing {algorithm} algorithm")
-    full_word_list = WordList([(word, score) for word, score, _ in all_words])
 
     if algorithm == "trie":
         from .fill.trie_pattern_matcher import TriePatternMatcher
@@ -2175,7 +2152,7 @@ def pattern(
         pattern_matcher = PatternMatcher(full_word_list)
 
     # Search for pattern with progress tracking
-    progress.update(70, f'Searching {len(all_words)} words for pattern "{pattern_arg}"')
+    progress.update(70, f'Searching {len(full_word_list)} words for pattern "{pattern_arg}"')
 
     # Create progress callback for fine-grained updates
     def search_progress_callback(current, total):
@@ -2194,14 +2171,10 @@ def pattern(
 
     progress.update(90, f"Found {len(matches)} matches, formatting results")
 
-    # Format results (dict lookup: first list containing the word wins)
-    source_by_word = {}
-    for w, _, src in all_words:
-        source_by_word.setdefault(w, src)
-
+    # Format results
     results = []
     for word, word_score in matches[:max_results]:
-        source = source_by_word.get(word, "unknown")
+        source = sources[first_list[word]]
 
         results.append(
             {
@@ -2713,11 +2686,11 @@ def theme_short_entries(grid_file: str, squares: str, json_output: bool):
 
 def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitsetIndex:
     """
-    The index ``check-fill`` and ``rank-words`` read: the lists in the order given, read by ``_load_wordlist_words``,
-    the reader ``fill --resume`` uses. Its lines go through ``WordList.parse_line``, as a fresh fill's
-    do in ``WordList.from_file``, so the same words count; unlike ``from_file`` it never answers from
-    a ``.pkl`` beside the list. A list with no word is not refused here: every entry is then without
-    one, and the check says so.
+    The index ``check-fill`` and ``rank-words`` read: the lists in the order given, read by
+    ``_load_wordlist_words``, the reader ``fill --resume`` uses, and put together by ``merge_lists``, so the same words
+    count at the same scores; it never answers from a ``.pkl`` beside a list. The index also keeps
+    which scores are a list's own. A list with no word is not refused here: every entry is then
+    without one, and the check says so.
 
     The lists are read only when no current index of them is saved (``saved_index``,
     ``src.core.fill_index``); ``index_dir`` of ``None`` is that module's default folder.
@@ -2729,16 +2702,18 @@ def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitse
         raise FillCheckError("NO_WORDLIST", "No word list given: pass at least one with -w")
 
     def build() -> LetterBitsetIndex:
-        words = []
+        lists = []
         for wordlist_file in wordlists:
             try:
-                words.extend(_load_wordlist_words([wordlist_file]))
+                lists.append(dict(_load_wordlist_words([wordlist_file])))
             except OSError as e:
                 raise FillCheckError("INVALID_WORDLIST", f"Cannot read {wordlist_file}: {e.strerror or e}") from None
             except UnicodeDecodeError:
                 raise FillCheckError("INVALID_WORDLIST", f"{wordlist_file} is not UTF-8 text") from None
+        words = merge_lists(lists)
+        own_scored = {word for word, score in words if score is not None}
         try:
-            return LetterBitsetIndex.from_word_list(WordList(words))
+            return LetterBitsetIndex.from_word_list(WordList(words), own_scored=own_scored)
         except ValueError as e:  # more than 64 distinct letters
             raise FillCheckError("INVALID_WORDLIST", str(e)) from None
 
@@ -3495,24 +3470,20 @@ def analyze(
             click.echo(f"Error loading grid: {e}", err=True)
         sys.exit(1)
 
-    # Load wordlists (WordList has from_file but no merge — use first, add_words for rest)
+    # Load wordlists; one that cannot be read is warned about and left out
     if not wordlists:
         click.echo("Error: at least one wordlist is required (-w)", err=True)
         sys.exit(1)
 
-    word_list = None
+    lists = []
     for wl_path in wordlists:
         try:
-            wl = WordList.from_file(wl_path)
-            if word_list is None:
-                word_list = wl
-            else:
-                # Add words from subsequent wordlists
-                word_list.add_words([sw.text for sw in wl.get_all()])
+            lists.append(WordList.read_file(wl_path))
         except Exception as e:
             click.echo(f"Warning: Could not load {wl_path}: {e}", err=True)
 
-    if word_list is None or len(word_list) == 0:
+    word_list = WordList(merge_lists(lists))
+    if len(word_list) == 0:
         click.echo("Error: no words loaded from wordlists", err=True)
         sys.exit(1)
 
@@ -3586,6 +3557,9 @@ def build_cache(wordlist: str, output: Optional[str]):
     the result to a binary .pkl file. Subsequent loads skip re-parsing the
     source text; this command prints the measured load time, cache-write
     time, and speedup for your machine and wordlist when it runs.
+
+    No other command reads the cache: each reads the text, since a cache does not
+    say whether a score is the file's own. WordList.from_file still reads it.
 
     Example:
         crossword build-cache data/wordlists/comprehensive.txt
@@ -3950,6 +3924,33 @@ def parse_wordlist(wordlist_file: str, json_output: bool):
             click.echo(f"  line {s['line']}: {s['text']!r} ({s['reason']})")
 
 
+@cli.command("list-scores")
+@click.argument("wordlist_file")
+def list_scores_command(wordlist_file: str):
+    """
+    Count the words of a list file and those with a score of their own there. Prints no word.
+
+    The words are those WordList.read_entries takes, each once; of a word written twice the first
+    line is the one counted.
+
+    One JSON object is printed: {"success": true, "words", "scored"} with exit 0, or
+    {"success": false, "code": "INVALID_WORDLIST", "error"} with exit 1 when the file cannot be read.
+
+    \b
+    Example:
+        crossword list-scores data/wordlists/comprehensive.txt
+    """
+    try:
+        entries = _read_wordlist_file(wordlist_file)
+    except (OSError, UnicodeDecodeError) as e:
+        reason = "is not UTF-8 text" if isinstance(e, UnicodeDecodeError) else f"cannot be read: {e.strerror or e}"
+        click.echo(json.dumps({"success": False, "code": "INVALID_WORDLIST", "error": f"{wordlist_file} {reason}"}))
+        sys.exit(1)
+
+    scored = sum(1 for score in entries.values() if score is not None)
+    click.echo(json.dumps({"success": True, "words": len(entries), "scored": scored}))
+
+
 @cli.command("import-nyt")
 @click.argument("nyt_file", type=click.Path(exists=True))
 @click.option("--output", "-o", type=click.Path(), help="Output file for grid (.json)")
@@ -4117,7 +4118,8 @@ def import_nyt(nyt_file: str, output: Optional[str], filled: bool, verify: bool,
     "--wordlists",
     "-w",
     multiple=True,
-    help="Word list file that scores the words (repeat for more; a word takes its score from the first that holds it).",
+    help="Word list file that scores the words (repeat for more; a word takes its score from the first that "
+    "carries one of its own).",
 )
 @click.option(
     "--index-dir",
@@ -4135,7 +4137,9 @@ def review_command(grid_file: str, wordlists: tuple, index_dir: Optional[str], j
     Review the grid's finished entries, worst first, and the words it repeats. Changes no grid and no list.
 
     "entries" has each finished entry of three letters or more: its "number", "direction", "row" and "col"
-    counted from 0, "word", "score" (the list's own; null when no list holds the word), "in_lists" and
+    counted from 0, "word", "score" (that of the first list given that carries one of its own for the word,
+    else the letter formula's; null when no list holds the word), "scored_by" ("list" or "letters", by where the
+    score comes from; null when no list holds the word), "in_lists" and
     "theme" (whether its letters are those of an entry of the file's theme set, one that is set aside not
     counting). Entries in no list come first, then by score, lowest first, then in reading order; a theme
     entry comes after all the others, since a theme word is often in no list on purpose. Words of any score

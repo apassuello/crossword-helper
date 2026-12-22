@@ -5,8 +5,12 @@ This module provides endpoints for listing, viewing, creating, updating,
 and analyzing wordlists.
 """
 
+import logging
 import os
+import subprocess
 import tempfile
+import threading
+from typing import Dict, Optional, Tuple
 
 from flask import Blueprint, jsonify, request
 
@@ -14,6 +18,13 @@ from backend.core.cli_adapter import get_adapter
 from backend.data.wordlist_manager import WordListManager
 
 wordlist_api = Blueprint("wordlist_api", __name__)
+
+logger = logging.getLogger(__name__)
+
+# (path, size, modification time) of a list file -> its words with a score of their own. The lock keeps
+# requests that arrive together from each reading the same list.
+_scored_counts: Dict[Tuple[str, int, int], int] = {}
+_scored_counts_lock = threading.Lock()
 
 # Initialize wordlist manager
 wordlist_manager = WordListManager()
@@ -98,6 +109,28 @@ def _builtin_refusal(name: str, operation: str):
     )
 
 
+def _scored_words(filepath: str) -> Optional[int]:
+    """How many words of the list file have a score of their own, or None when the count failed.
+
+    Asked once for each state of the file; a failed count is not kept.
+    """
+    try:
+        path = os.path.realpath(filepath)
+        stat = os.stat(path)
+        state = (path, stat.st_size, stat.st_mtime_ns)
+        with _scored_counts_lock:
+            if state not in _scored_counts:
+                answer = get_adapter().list_scores(path)
+                if not answer.get("success"):
+                    logger.warning("list-scores failed for %s: %s", path, answer.get("error"))
+                    return None
+                _scored_counts[state] = answer["scored"]
+            return _scored_counts[state]
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        logger.warning("list-scores failed for %s: %s", filepath, e)
+        return None
+
+
 @wordlist_api.route("/wordlists", methods=["GET"])
 def list_wordlists():
     """
@@ -112,11 +145,16 @@ def list_wordlists():
         "categories": {...},
         "tags": {...}
     }
+
+    Each list has "scored": how many of its words have a score of their own, or null
+    when ``crossword list-scores`` failed.
     """
     try:
         category = request.args.get("category")
 
         wordlists = wordlist_manager.list_all(category=category)
+        for wordlist in wordlists:
+            wordlist["scored"] = _scored_words(wordlist["filepath"])
         categories = wordlist_manager.get_categories()
         tags = wordlist_manager.get_tags()
 

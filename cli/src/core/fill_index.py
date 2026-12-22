@@ -10,8 +10,8 @@ of them changes.
   ``load`` reads it with NumPy's default ``allow_pickle=False``, so reading a file from this folder
   cannot run code, whoever wrote it.
 - **One index per set of lists, in their order.** Two saved indexes cannot be joined: a word's id is
-  its place in the merged order. The order counts because the first list's score wins for a word in
-  two lists.
+  its place in the merged order. The order counts because, of the lists that carry a score of their
+  own for a word, the first decides its score (``merge_lists``, Decision 1 (milestone-3 design)).
 - **Key:** each list's real path, size and modification time, and ``INDEX_VERSION``. The file name
   is ``<lists>-<state>.npz``: ``<lists>`` from the paths alone, ``<state>`` from all of it, so a
   changed list finds no file under its new name, is built again, and its old file is removed.
@@ -36,8 +36,9 @@ from typing import Callable, Optional, Sequence
 from ..domain.letter_bitset import LetterBitsetIndex
 
 # Part of every key. Raise it when what a build returns changes for unchanged list files: the line
-# reader (``WordList.parse_line``, ``WordList``'s own validation and scoring) or the index layout.
-INDEX_VERSION = 1
+# reader (``WordList.parse_line``, ``WordList``'s own validation and scoring), the rule across lists
+# (``merge_lists``) or the index layout.
+INDEX_VERSION = 2
 
 DEFAULT_INDEX_DIR = Path("/tmp/crossword_fill_index")
 

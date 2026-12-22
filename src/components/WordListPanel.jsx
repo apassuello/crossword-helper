@@ -406,6 +406,9 @@ const WordListPanel = ({ onWordlistDeleted, onWordlistImported, wordlists: ticke
                 <div className="wordlist-meta">
                   {wl.word_count && <span className="word-count">{wl.word_count} words</span>}
                   {wl.difficulty && <span className={`difficulty ${wl.difficulty}`}>{wl.difficulty}</span>}
+                  {typeof wl.scored === 'number' && (
+                    <span>{wl.scored > 0 ? 'scores of its own' : 'scored by its letters'}</span>
+                  )}
                 </div>
                 {wl.tags && (
                   <div className="wordlist-tags">
