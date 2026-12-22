@@ -266,8 +266,9 @@ export const api = {
   // `takeBack` also asks for the placed words whose removal would free the grid (`take_back`
   // in the answer); it costs one more check per placed word, so it is a question of its own.
   // `minScore` counts only the words scoring that or more; `anyScoreUpTo` makes the entries of that many
-  // letters or fewer count every word. `null` and `undefined` send nothing.
-  checkFill({ grid, size, wordlists, takeBack, minScore, anyScoreUpTo }) {
+  // letters or fewer count every word. `null` and `undefined` send nothing. `written`, the squares written
+  // since the grid had no dead end as [row, col, letter before], asks which of them made it.
+  checkFill({ grid, size, wordlists, takeBack, minScore, anyScoreUpTo, written }) {
     return post(
       '/api/grid/check-fill',
       clean({
@@ -277,6 +278,7 @@ export const api = {
         take_back: takeBack ? true : undefined,
         min_score: minScore ?? undefined,
         any_score_up_to: anyScoreUpTo ?? undefined,
+        written,
       })
     );
   },

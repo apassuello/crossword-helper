@@ -234,6 +234,16 @@ describe('api client', () => {
     expect(withWords).toEqual({ ...question, take_back: true });
   });
 
+  it('checkFill sends the squares written only when there are some to send', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, refuted: false, entry: null }));
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'] };
+    await api.checkFill({ ...question, written: [[0, 0, 'Q']] });
+    await api.checkFill({ ...question, written: undefined });
+    const [some, none] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(some).toEqual({ ...question, written: [[0, 0, 'Q']] });
+    expect(none).toEqual(question);
+  });
+
   it('rankWords sends the cell and the page, and drop_blocking only when asked', async () => {
     fetchMock.mockResolvedValue(res({ success: true, words: [] }));
     const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'], row: 0, col: 0, direction: 'down', offset: 0 };

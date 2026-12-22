@@ -53,6 +53,13 @@ Search shows them: none of them can be part of a finished grid.
 `No dead end found.` is not a promise. The check proves that a grid cannot be filled; it never proves that one
 can.
 
+When letters you typed or put in made the dead end, one square turns red a moment later: the letter after which the grid
+could no longer be filled. After a word typed fast, or written with one click, it is one letter of that word. The red
+square can stand far from the amber entry. Change that letter first.
+
+If you correct it and the grid is still stuck because of a letter you typed since, the red moves to that letter. No square
+turns red when the grid was stuck before your letters, or after an undo, a black square or an autofill.
+
 ### 4. Take a word back
 
 A moment after the amber, the line can add up to three finished entries:
@@ -65,7 +72,7 @@ entry is shown at a time.
 
 If no entry is named, no single finished entry is enough on its own, or the search for one stopped before it
 found any. Often the amber entry is the cause itself: letters typed in it that no word has in those places.
-Change the letters you typed last, or use `Undo`.
+Change the red letter or the letters you typed last, or use `Undo`.
 
 ### 5. Go on
 
@@ -79,6 +86,11 @@ The line under the grid reads `No dead end found.`, and no entry is amber.
 
 - `Not checked.` appears when the check fails or takes more than five seconds. The first check with a large
   list is slower, because the list is prepared and saved; type another letter and it is checked again.
+- A word that is in none of your lists (a theme word, a name) turns amber, with a red letter, while you type it: at that
+  letter no word of the lists fits any more. Both go when you type its last letter, unless one of its letters leaves a
+  crossing entry stuck.
+- Red and amber speak of the grid with the black squares it has now. A new black square can free it.
+- After a reload the amber comes back and the red does not.
 - A finished entry is never amber, even when it is not a word. Use
   [Check and clean a grid](check-and-clean-a-grid.md) to find those.
 

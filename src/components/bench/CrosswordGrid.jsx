@@ -225,6 +225,7 @@ function CrosswordGrid({
   onMoveFocus,
   editingPaused = false,
   deadCells = null,
+  redSquare = null,
   entryCounts = null,
   previewLetters = null,
   placementPreview = null,
@@ -444,6 +445,7 @@ function CrosswordGrid({
               const counts = cell.isBlack ? undefined : countMarks.get(key);
               const placed = placementPreview?.letters.has(key);
               const blackened = placementPreview?.blacks.has(key);
+              const wentDead = redSquare?.row === r && redSquare?.col === c && !cell.isBlack;
               const greyLetter = blackened ? undefined : placementPreview?.letters.get(key) ?? previewLetters?.get(key);
 
               let fill = 'transparent';
@@ -465,7 +467,22 @@ function CrosswordGrid({
                       filter={cell.isBlack ? 'url(#blacksq-shadow)' : undefined}
                     />
                   )}
-                  {/* Red: the solver could not fill around this cell (isBlocked) */}
+                  {/* Amber: the live fill check found this entry impossible as the grid stands
+                      (deadCells, "row-col" keys). A prop, not a cell field: it is no part of the
+                      document, and it follows each edit. */}
+                  {deadCells?.has(key) && !cell.isBlack && !wentDead && (
+                    <rect
+                      data-dead-end="true"
+                      x={x + 0.5}
+                      y={y + 0.5}
+                      width={CELL_PX - 1}
+                      height={CELL_PX - 1}
+                      fill="var(--warn)"
+                      fillOpacity="0.35"
+                      pointerEvents="none"
+                    />
+                  )}
+                  {/* Red, over the amber: the solver could not fill around this cell (isBlocked) */}
                   {cell.isBlocked && !cell.isBlack && (
                     <rect
                       data-blocked="true"
@@ -478,18 +495,17 @@ function CrosswordGrid({
                       pointerEvents="none"
                     />
                   )}
-                  {/* Amber: the live fill check found this entry impossible as the grid stands
-                      (deadCells, "row-col" keys). A prop, not a cell field: it is no part of the
-                      document, and it follows each edit. */}
-                  {deadCells?.has(key) && !cell.isBlack && (
+                  {/* The letter of this square made the dead end (redSquare). In place of the amber and stronger than
+                      the red above, since a light red over amber reads as orange. A prop, as deadCells is. */}
+                  {wentDead && (
                     <rect
-                      data-dead-end="true"
+                      data-went-dead="true"
                       x={x + 0.5}
                       y={y + 0.5}
                       width={CELL_PX - 1}
                       height={CELL_PX - 1}
-                      fill="var(--warn)"
-                      fillOpacity="0.35"
+                      fill="var(--danger)"
+                      fillOpacity="0.45"
                       pointerEvents="none"
                     />
                   )}
