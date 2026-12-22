@@ -808,7 +808,8 @@ about two seconds; `went_dead_timed_out` is then `true` and `went_dead_at` is `n
 **`--free-squares`.** Names the squares of `entry` that would free the grid if they were black. Each empty square of the
 entry is tried with its mirror square (180 degrees), those nearest the middle of the entry first, and kept when the check
 then finds no dead end. A square is not tried when it or its mirror holds a letter, when an entry of one or two squares
-would appear beside it or its mirror, or when the white squares would not be in one piece. `free_squares` lists three at
+would appear beside it or its mirror, or when the white squares would not be in one piece. Two squares of the entry that
+mirror each other are one change, and only one of them is named. `free_squares` lists three at
 most as `{"row", "col"}`, in the entry's order. Letters a black square closes off become a finished entry, which is not
 judged. The list is empty when nothing is refuted, and when no square of that entry is enough, which says nothing about
 the other entries or about two black squares. The search stops after about two seconds; `free_squares_timed_out` is then

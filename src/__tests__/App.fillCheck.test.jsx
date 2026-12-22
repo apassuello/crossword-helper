@@ -142,6 +142,11 @@ describe('the live fill check in the App', () => {
     await waitFor(() => expect(letters()).toBe('Letters are not shown while a dead end stands.'), SLOW);
     await user.click(cells(container)[0]);
     expect(letters()).toBe('');
+    await user.click(cells(container)[20]);
+    expect(letters()).toBe('Letters are not shown while a dead end stands.');
+    await user.keyboard('.'); // black, and still selected
+    await waitFor(() => expect(amber(container).length).toBeGreaterThan(0), SLOW);
+    expect(letters()).toBe('');
   });
 
   it('taking the letter back clears the amber and the line with it', async () => {
