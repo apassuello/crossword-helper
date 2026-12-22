@@ -714,7 +714,9 @@ class CLIAdapter:
         """
         return self._ask_about_grid("theme suggest", document, (), ["--max-suggestions", str(max_suggestions)])
 
-    def theme_place(self, document: Dict[str, Any], word: str, row: int, col: int, direction: str) -> Dict[str, Any]:
+    def theme_place(
+        self, document: Dict[str, Any], word: str, row: int, col: int, direction: str, mirror_ends: bool = False
+    ) -> Dict[str, Any]:
         """
         What writing ``word`` at a place of the grid changes, via ``crossword theme place``.
 
@@ -723,6 +725,7 @@ class CLIAdapter:
             word: The word to write
             row, col: Where its first letter goes, counted from 0; outside the grid is one of the conflicts
             direction: ``across`` or ``down``
+            mirror_ends: Whether the black squares that stand at the word's ends get their mirror squares too
 
         Returns:
             The CLI's parsed JSON: ``{"success": True, "letters", "black_squares"}``, or ``{"success": False,
@@ -734,6 +737,8 @@ class CLIAdapter:
         """
         # One argument each: a value of its own that starts with a hyphen could be read as an option.
         options = [f"--word={word}", f"--row={row}", f"--col={col}", f"--direction={direction}"]
+        if mirror_ends:
+            options.append("--mirror-ends")
         return self._ask_about_grid("theme place", document, (), options)
 
     def theme_partner(self, document: Dict[str, Any], row: int, col: int, direction: str) -> Dict[str, Any]:

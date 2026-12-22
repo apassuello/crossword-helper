@@ -68,7 +68,9 @@ def apply_placement():
             "row": 7,
             "col": 4,
             "direction": "across"
-        }
+        },
+        "mirror_ends": false  // optional: the black squares that stand at the word's
+                              // ends already get their symmetric twins too
     }
 
     Response:
@@ -88,6 +90,7 @@ def apply_placement():
 
         grid = data["grid"]
         placement = data["placement"]
+        mirror_ends = data.get("mirror_ends", False)
 
         # Validate placement
         required_fields = ["word", "row", "col", "direction"]
@@ -101,6 +104,7 @@ def apply_placement():
             or not isinstance(placement["col"], int)
             or isinstance(placement["col"], bool)
             or placement["direction"] not in ("across", "down")
+            or not isinstance(mirror_ends, bool)
             or not isinstance(grid, list)
             or not all(isinstance(r, list) for r in grid)
         ):
@@ -113,7 +117,7 @@ def apply_placement():
         except ValueError as e:
             return jsonify({"error": f"Invalid placement data: {e}"}), 400
         answer = cli_adapter.theme_place(
-            document, placement["word"], placement["row"], placement["col"], placement["direction"]
+            document, placement["word"], placement["row"], placement["col"], placement["direction"], mirror_ends
         )
         if answer.get("success") is not True:
             if "conflicts" in answer:
