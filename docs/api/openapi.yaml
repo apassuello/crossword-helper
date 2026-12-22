@@ -637,6 +637,11 @@ paths:
         clears the cells no other finished entry holds. The search costs one
         more check per placed word and stops after about two seconds, so the
         editor asks for it in a second request, after the dead entry is shown.
+
+        With `written`, the squares written since the last answer with no dead
+        end, the answer also names the one whose letter made the dead end. They
+        are put back one at a time from the last; the first that leaves no dead
+        end is the square. This search too stops after about two seconds.
       operationId: checkFill
       requestBody:
         required: true
@@ -677,6 +682,22 @@ paths:
                   minimum: 0
                   maximum: 25
                   description: With `min_score`, the entries of this many letters or fewer count every word; absent or 0, none
+                written:
+                  type: array
+                  description: |
+                    Also return `went_dead_at` and `went_dead_timed_out`. The
+                    squares written since the grid last had no dead end, in the
+                    order of their last write, each as `[row, col, before]`: from
+                    0, and the letter the square held then, or an empty string
+                  items:
+                    type: array
+                    minItems: 3
+                    maxItems: 3
+                    items:
+                      oneOf:
+                        - type: integer
+                        - type: string
+                  example: [[0, 4, ""], [0, 5, "Q"]]
       responses:
         '200':
           description: The check ran
@@ -739,14 +760,36 @@ paths:
                       Only with `take_back: true` in the request. True when the
                       search stopped on its clock with placed words still
                       untried, so `take_back` may be short.
+                  went_dead_at:
+                    type: object
+                    nullable: true
+                    description: |
+                      Only with `written` in the request. The square whose letter
+                      made the dead end. Null when `refuted` is false, when the
+                      dead end was there before those letters, and when the search
+                      stopped on its clock.
+                    required:
+                      - row
+                      - col
+                    properties:
+                      row:
+                        type: integer
+                      col:
+                        type: integer
+                  went_dead_timed_out:
+                    type: boolean
+                    description: |
+                      Only with `written` in the request. True when the search
+                      stopped on its clock before it had an answer.
         '400':
           description: |
             Bad request. From the CLI, with its message: `INVALID_GRID` (a grid
-            its reader refuses) and `INVALID_WORDLIST` (a list that cannot be
+            its reader refuses), `INVALID_SQUARE` (a square of `written` that is
+            outside the grid or black) and `INVALID_WORDLIST` (a list that cannot be
             read; the list is named, never its path). From the backend, without
             running the CLI: `NO_WORDLIST` for an empty `wordlists`,
             `INVALID_REQUEST` when `wordlists` is not an array of strings or
-            `take_back` is not a boolean,
+            `take_back` is not a boolean or `written` is not of its form,
             `UNKNOWN_WORDLIST` with `details.unknown_wordlists`; plus the
             content-type, JSON and empty-body codes.
           content:

@@ -69,6 +69,16 @@ def test_the_words_to_take_back_are_asked_for_only_when_wanted(adapter):
     assert seen["argv"].count("--take-back") == 1
 
 
+def test_the_squares_written_are_sent_only_when_given_an_empty_list_too(adapter):
+    _, seen = _call(adapter)
+    assert "--written" not in seen["argv"]
+    for written in ([[0, 1, ""], [0, 2, "Q"]], []):
+        _, seen = _call(adapter, written=written)
+        argv = seen["argv"]
+        assert argv.count("--written") == 1
+        assert json.loads(argv[argv.index("--written") + 1]) == written
+
+
 def test_the_grid_file_is_gone_after_the_call(adapter):
     _, seen = _call(adapter)
     assert not Path(seen["argv"][1]).exists()

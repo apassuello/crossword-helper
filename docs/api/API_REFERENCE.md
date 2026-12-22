@@ -260,14 +260,16 @@ defined by `openapi.yaml`'s `/theme/fit` entry.
 ## Fill Check
 
 **[SPEC]**
-`POST /grid/check-fill` takes `{grid, size, wordlists, take_back, min_score, any_score_up_to}` (all but `grid`
+`POST /grid/check-fill` takes `{grid, size, wordlists, take_back, min_score, any_score_up_to, written}` (all but `grid`
 optional) and relays `crossword check-fill` over the named lists; with `min_score`, a whole number from 0 to 100, only
 the words of that score or more count, except in the entries of `any_score_up_to` letters or fewer (0 to 25), which
 count every word. The editor sends it while the box beside the line under the grid
 is ticked. The CLI decides; the route resolves the list names and
 keeps list paths out of the reply. `refuted: false` means no dead end was found, never that the grid can be
 filled. The editor asks twice for a dead end: once without `take_back`, to show the entry at once, then with
-`take_back: true` for the placed words whose removal would free the grid, a search that takes longer. The reply
+`take_back: true` for the placed words whose removal would free the grid, a search that takes longer. That second question
+also carries `written`, the squares written since the last answer with no dead end as `[row, col, letter before]`, and the
+reply names the one whose letter made the dead end (`went_dead_at`). The reply
 status codes and bodies are defined by `openapi.yaml`'s `/grid/check-fill` entry.
 
 **[SPEC]**
