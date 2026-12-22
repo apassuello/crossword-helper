@@ -32,7 +32,7 @@ sources: [M1-S1, M1-S2, B-C03, C-2, C-9, C-43, C-45]
 - The score. Only Ingrid's FAQ places it: black squares first, then a lower required score [C-45]. Say whether the counts you were given are at the constructor's minimum: `counted` names it when the box under the grid is ticked.
 
 ## In the app
-- The line under the grid says "the words run out at 23 Across" and may add finished entries whose taking back would free it. It names the first entry the proof emptied, not necessarily the one at fault, and names no entry to take back when no single one is enough.
+- The line under the grid says "the words run out at 23 Across" and may add finished entries whose taking back would free it. It names the first entry the proof emptied, not necessarily the one at fault, and names no entry to take back when no single one is enough. It may also name squares of that first entry, each of which would free the grid if it were black, with its mirror; the constructor adds it.
 - Select the entry and open Search: the list headed "Words for" and the entry's number and direction shows the words that fit, best first, with the score and what the crossings keep ("leaves N"). Click one to write it. While the grid is a dead end it shows no words: it says "Free 23 Across first.", with the dead entry's own number, or that the grid can't be filled as it stands. Take words back with `Undo` until the line under the grid reads "No dead end found.", then use the list. When every word would block the grid, the list says so.
 - `Undo` takes back the last edit.
 
