@@ -1,6 +1,6 @@
 ---
 name: placing-theme
-when: The set is chosen and the constructor asks where its entries go in the grid, in which rows, at which edge, or in which order.
+when: The set is chosen and the constructor asks where its entries go in the grid, in which rows, at which edge, or in which order, or where a theme word still to place fits.
 sources: [M1-S1, M1-S5, C-4, C-5, C-6, C-9, C-11]
 ---
 # Placing the theme entries
@@ -8,8 +8,10 @@ sources: [M1-S1, M1-S5, C-4, C-5, C-6, C-9, C-11]
 ## Procedure
 1. Call `theme_report` with no candidates for the lengths and pairs. If an entry that is not to go in the centre has no partner, see `repair` first: the pattern is symmetric, so each entry needs one of its length in the mirrored place.
 2. Read the grid's state in the message to see what is in the grid already: the theme words on the grid, and whether each is marked. Work around what is there, and say if it stands in the way. Call `grid_report` only for what the state does not give.
-3. Propose one arrangement, entry by entry: the row, the edge it touches, and why. Offer a second only if the first has a real drawback.
-4. Say what black squares it forces, so that the constructor can weigh it. Then give the steps in the app.
+3. With the black squares in, call `theme_places` for the words still to place: it lists the entries of the grid where each fits. Before that, choose by the rules below.
+4. Try the arrangement with `try_places`, all its words in one call. If a place is refused or a try does harm, change it and try again.
+5. Propose one arrangement, entry by entry: the row, the edge it touches, and why. Offer a second only if the first has a real drawback, and try it too. The cards show your last try, so try the one you would take last.
+6. Say what black squares it forces, so that the constructor can weigh it: the try lists them.
 
 ## Where they usually go
 - The first entry. Berry: in published grids almost always row 3, else row 4, hardly ever row 1 or 2 [M1-S1]. Steinberg and Last, and Weyer, also give row 3 [C-11, C-6]. Its partner then goes in the third row from the bottom.
@@ -28,10 +30,11 @@ sources: [M1-S1, M1-S5, C-4, C-5, C-6, C-9, C-11]
 - 11 wide: no source here gives a row. Say so. 21 wide: Salomon works from rows 3 and 19 [C-4].
 
 ## In the app
-- In the Theme panel, under Set: Find placements, then Apply This Placement on the row wanted. That writes the entry and locks its letters.
-- If the row wanted is not offered, type the entry in that row on the grid, then press Mark as theme word under the grid. That locks its letters.
+- The places of your last try stand as cards under your answer. One button, Place or Place all, writes the words with their black squares and locks their letters. One Undo takes it back.
+- By hand, in the Theme panel, under Set: Find placements, then Apply This Placement on the row wanted. That writes the entry and locks its letters.
+- Or type the entry in its row on the grid, then press Mark as theme word under the grid. That locks its letters.
 - Keep Symmetry on. Black squares come next: see `black-squares`.
 
 ## What goes wrong
 - Calling an arrangement sure. Berry: his rules are advice, many good grids break them, and nearly every well-chosen arrangement can be filled [M1-S1]. The proof is the fill.
-- Judging by the fill check at this stage: with no black squares yet, long entries make a dead end almost every time.
+- Judging by the fill check at this stage: with no black squares yet, long entries make a dead end almost every time. `try_places` gives no verdict then.

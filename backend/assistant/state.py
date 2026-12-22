@@ -12,11 +12,13 @@ from backend.core.wordlist_resolver import name_lists
 
 
 class GridState(NamedTuple):
-    """``text`` goes to the model and ``summary`` to the page; ``read`` is false when no state came."""
+    """``text`` goes to the model and ``summary`` to the page; ``read`` is false when no state came. ``counts_places`` is
+    whether the places of a proposed entry can be counted: the black squares are in and no dead end was found."""
 
     text: str
     summary: str
     read: bool
+    counts_places: bool = False
 
 
 def read_state(
@@ -57,7 +59,8 @@ def read_state(
     text = _text(state, selected, chosen, names, counted_words(min_score, any_score_up_to))
     # The page's line names a minimum only when there is one, as the line under the grid does.
     counted = f" with {counted_words(min_score, any_score_up_to)}" if min_score else ""
-    return GridState(text, _summary(state, selected, chosen, counted), True)
+    counts_places = state["pattern_in"] and not state["refuted"]
+    return GridState(text, _summary(state, selected, chosen, counted), True, counts_places)
 
 
 def _place(entry: Dict[str, Any]) -> str:
