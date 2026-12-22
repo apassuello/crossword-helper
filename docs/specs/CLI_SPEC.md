@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.13.0**
+**Version 3.14.0**
 
 ---
 
@@ -747,7 +747,7 @@ python -m cli.src.cli analyze puzzle.json -w data/wordlists/comprehensive.txt --
 
 **[SPEC]**
 ```bash
-crossword check-fill GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--any-score-up-to N] [--take-back] [--index-dir DIR] [--json-output]
+crossword check-fill GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--any-score-up-to N] [--take-back] [--written JSON] [--index-dir DIR] [--json-output]
 ```
 
 Checks whether the grid, as it stands, can still be filled from the word lists, and changes no grid and no
@@ -761,7 +761,7 @@ end was found, and says nothing more.
 - Every letter in the grid counts, typed or autofilled, locked or not. `GRID_FILE` may be of any size the
   grid reader accepts; only `size` and `grid` are read.
 - `--min-score N` (default `0`, every word): only the words of the lists of score `N` or more count, for the proof,
-  the counts and `--take-back` alike. A word already in the grid counts whatever its score. `--any-score-up-to L`
+  the counts, `--take-back` and `--written` alike. A word already in the grid counts whatever its score. `--any-score-up-to L`
   (default `0`, none): the entries of `L` letters or fewer count every word, whatever `--min-score` says. Several `-w`
   lists are read together.
 - A finished entry (every cell lettered) is never judged, whether it is in the lists or not. A half-typed
@@ -769,9 +769,10 @@ end was found, and says nothing more.
 
 | Outcome | Exit | Output |
 |---|---|---|
-| The check ran | `0` | `{"success": true, "refuted", "entry", "counts", "tightest"}`, plus `take_back` and `take_back_timed_out` with `--take-back` |
+| The check ran | `0` | `{"success": true, "refuted", "entry", "counts", "tightest"}`, plus `take_back` and `take_back_timed_out` with `--take-back`, and `went_dead_at` and `went_dead_timed_out` with `--written` |
 | The grid file is missing, is not JSON, or holds no grid the reader accepts | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
 | A list file is missing, is not UTF-8, or uses more than 64 distinct letters | `1` | `{"success": false, "code": "INVALID_WORDLIST", "error": "<message>"}` |
+| A square of `--written` is outside the grid or black, or the value is not of the form below | `1` | `{"success": false, "code": "INVALID_SQUARE", "error": "<message>"}` |
 | No `-w` is given | `1` | `{"success": false, "code": "NO_WORDLIST", "error": "<message>"}` |
 
 `entry` is `null` when `refuted` is `false`. Otherwise it is the first entry the proof leaves without a word:
@@ -794,6 +795,15 @@ the cells no other finished entry holds, so the words crossing it stay whole. Th
 is refuted, and when no single word is enough (two dead ends that do not depend on each other). Each placed
 word costs one more check, so the search stops after about two seconds; `take_back_timed_out` is then `true`
 and the list holds the words found so far.
+
+**`--written`.** Names the square whose letter made the dead end. The value is a JSON list of `[row, col, before]`, counted
+from 0: the squares written since the grid last had no dead end, in the order of their last write, `before` being the letter
+the square held then, or `""`. The squares are put back one at a time from the last one, and `went_dead_at` is the first
+that leaves no dead end, as `{"row", "col"}`. An entry finished in the grid is not judged once a letter is off it: a word in
+no list would otherwise be a dead end of its own while half typed, and hide the letter that did it. `went_dead_at` is `null` when nothing
+is refuted, and when the dead end was there before those letters. Each square costs one more check, so the walk stops after
+about two seconds; `went_dead_timed_out` is then `true` and `went_dead_at` is `null`
+([design](../superpowers/specs/2026-12-22-red-square-and-letters-design.md), section 4).
 
 **The saved index.** The first check of a set of lists prepares them and saves the result in the index
 folder: `--index-dir`, else `$CROSSWORD_INDEX_DIR`, else `/tmp/crossword_fill_index`. Later checks read it,
@@ -1428,6 +1438,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.14.0** — `check-fill` takes `--written`: the squares written since the grid last had no dead end, to be told which
+  one's letter made it (`went_dead_at`, `went_dead_timed_out`). Without the option the answer is as before.
 - **3.13.0** — Added `review`: a grid's finished entries, those in no list first and then by score, lowest first,
   theme entries last, and the words it repeats. It writes nothing.
 - **3.12.0** — `check-fill`, `rank-words` and `grid-report` take `--min-score N`: only the words of that score or more

@@ -20,7 +20,7 @@ from .core.fill_check import FillCheckError
 from .core.fill_check import check as check_grid_fill
 from .core.fill_check import grid_of, read_document
 from .core.fill_check import read_grid as read_fill_check_grid
-from .core.fill_check import score_floor
+from .core.fill_check import read_written, score_floor
 from .core.fill_index import saved_index
 from .core.grid import Grid
 from .core.grid_file import NO_THEME, GridFileError, check_theme, read_grid_document, write_grid_document
@@ -2638,6 +2638,11 @@ def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitse
     help="Also name the placed words whose removal alone would free the grid (three at most, about two seconds).",
 )
 @click.option(
+    "--written",
+    default=None,
+    help="Also name the square whose letter made the dead end, of those given as a JSON list of [row, col, letter before].",
+)
+@click.option(
     "--json-output",
     is_flag=True,
     default=False,
@@ -2650,6 +2655,7 @@ def check_fill_command(
     any_score_up_to: int,
     index_dir: Optional[str],
     take_back: bool,
+    written: Optional[str],
     json_output: bool,
 ):
     """
@@ -2666,13 +2672,21 @@ def check_fill_command(
     grid can be filled. Every letter in the grid counts. --min-score counts only the words of the lists of
     that score or more; with 0, the default, every word counts. --any-score-up-to N makes an entry of N letters or
     fewer count every word whatever the minimum. A finished entry is not judged, in the lists or not, whatever
-    its score. The counts and --take-back are at the same score.
+    its score. The counts, --take-back and --written are at the same score.
 
     --take-back adds "take_back" and "take_back_timed_out" to the answer. "take_back" lists the
     placed words (finished entries) whose removal alone would leave no dead end, nearest the dead
     entry first, three at most, and is empty when nothing is refuted. Taking a word back clears the
     cells no other finished entry holds. "take_back_timed_out": true means the search stopped after
     about two seconds with words still untried.
+
+    --written takes the squares written since the grid last had no dead end, as a JSON list in the order of
+    their last write: [row, col, before], counted from 0, "before" being the letter the square held then, or "".
+    It adds "went_dead_at", the square ("row", "col") whose letter made the dead end, and "went_dead_timed_out".
+    The squares are put back one at a time from the last, and the one that first leaves no dead end is named; an
+    entry finished in the grid is not judged on the way. "went_dead_at" is null when nothing is refuted, when the
+    dead end was there before those letters, and when the walk stopped after about two seconds, which
+    "went_dead_timed_out": true says.
 
     "counts" has, for each open entry, where it starts ("row", "col"), its "direction" and "count":
     the words still possible for it once every crossing is taken into account. A word already in the
@@ -2683,19 +2697,22 @@ def check_fill_command(
 
     With or without --json-output the same single JSON object is printed: {"success": true,
     "refuted", "entry", "counts", "tightest"} with exit 0, or {"success": false, "code", "error"} with exit 1, the code
-    being INVALID_GRID, INVALID_WORDLIST or NO_WORDLIST.
+    being INVALID_GRID, INVALID_SQUARE, INVALID_WORDLIST or NO_WORDLIST.
 
     \b
     Example:
         crossword check-fill puzzle.json -w data/wordlists/comprehensive.txt
+        crossword check-fill puzzle.json -w data/wordlists/comprehensive.txt --written '[[0, 4, ""], [0, 5, "Q"]]'
     """
     try:
         grid = read_fill_check_grid(grid_file)
+        squares = None if written is None else read_written(written, grid)
         answer = check_grid_fill(
             grid,
             _fill_check_index(wordlists, index_dir),
             with_take_back=take_back,
             min_score=score_floor(min_score, any_score_up_to),
+            written=squares,
         )
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))

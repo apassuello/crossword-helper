@@ -340,6 +340,85 @@ class TestTakeBack:
         refusal(run(write_grid(tmp_path), "--take-back"), "NO_WORDLIST")
 
 
+class TestWentDeadAt:
+    """``--written`` (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md, section 4): the square
+    whose letter turned the grid dead. The walk's own tests are in test_fillability.py; here, the option, its
+    two keys and the refusals."""
+
+    # ARISE down the last column: its I ends row 2, where no word ends in I. Finished, it is not judged itself.
+    TYPED = json.dumps([[row, 4, ""] for row in range(5)])
+
+    @staticmethod
+    def ask(tmp_path, letters, *options):
+        return run(write_grid(tmp_path, letters), "-w", write_list(tmp_path, "words.txt", WORDS), *options)
+
+    def test_the_square_is_reported_beside_the_dead_entry(self, tmp_path):
+        found = answer(self.ask(tmp_path, placed((0, 4, "down", "ARISE")), "--written", self.TYPED))
+        assert found == {
+            "success": True,
+            "refuted": True,
+            "entry": {**ROW_2_ACROSS, "pattern": "????I"},
+            **NO_COUNTS,
+            "went_dead_at": {"row": 2, "col": 4},
+            "went_dead_timed_out": False,
+        }
+
+    def test_it_stands_beside_the_words_to_take_back(self, tmp_path):
+        found = answer(self.ask(tmp_path, placed((0, 4, "down", "ARISE")), "--take-back", "--written", self.TYPED))
+        assert (found["went_dead_at"], found["take_back"]) == ({"row": 2, "col": 4}, [ARISE_DOWN])
+
+    def test_the_letter_a_square_held_is_put_back(self, tmp_path):
+        # No word of the list starts with Q or with Z: with the Z back, the dead end is still there.
+        assert answer(self.ask(tmp_path, {(2, 0): "Q"}, "--written", '[[2, 0, "Z"]]'))["went_dead_at"] is None
+        assert answer(self.ask(tmp_path, {(2, 0): "Q"}, "--written", '[[2, 0, ""]]'))["went_dead_at"] == {"row": 2, "col": 0}
+
+    @pytest.mark.parametrize("written", ["[]", '[[0, 0, ""]]'])
+    def test_on_a_grid_with_no_dead_end_no_square_is_named(self, tmp_path, written):
+        # Asked here, the walk would name the S: the grid without it is not refuted either.
+        found = answer(self.ask(tmp_path, {(0, 0): "S"}, "--written", written))
+        assert (found["refuted"], found["went_dead_at"], found["went_dead_timed_out"]) == (False, None, False)
+
+    def test_a_walk_the_clock_stopped_says_so(self, tmp_path, monkeypatch):
+        from cli.src.domain.fillability import WentDead
+
+        monkeypatch.setattr("cli.src.core.fill_check.went_dead_at", lambda *a, **k: WentDead(cell=None, timed_out=True))
+        found = answer(self.ask(tmp_path, placed((0, 4, "down", "ARISE")), "--written", self.TYPED))
+        assert (found["went_dead_at"], found["went_dead_timed_out"]) == (None, True)
+
+    def test_the_walk_counts_the_words_of_the_minimum_score(self, tmp_path):
+        # Three rows that nothing crosses. At 50 no word starts with S; a walk at any score would let SPA in and
+        # stop at the T, typed last.
+        words = write_list(tmp_path, "words.txt", [("TON", 50), ("TEN", 50), ("NET", 50), ("SPA", 10)])
+        rows = ["...##", "#####", "...##", "#####", "...##"]
+        grid = write_grid(tmp_path, {(0, 0): "S", (2, 0): "T"}, rows=rows)
+        found = answer(run(grid, "-w", words, "--min-score", "50", "--written", '[[0, 0, ""], [2, 0, ""]]'))
+        assert found["went_dead_at"] == {"row": 0, "col": 0}
+
+    @pytest.mark.parametrize(
+        "written",
+        ['[[5, 0, ""]]', '[[0, -1, ""]]', '[[0, 3, ""]]'],
+        ids=["below the grid", "left of it", "a black square"],
+    )
+    def test_a_square_that_can_hold_no_letter_is_refused(self, tmp_path, written):
+        refusal(self.ask(tmp_path, {}, "--written", written), "INVALID_SQUARE")
+
+    @pytest.mark.parametrize(
+        "written",
+        [
+            "nonsense",
+            "{}",
+            "[[0, 0]]",
+            '[[0, 0, "AB"]]',
+            '[[0, 0, "1"]]',
+            "[[0, 0, null]]",
+            '[[true, 0, ""]]',
+            '[["0", 0, ""]]',
+        ],
+    )
+    def test_a_value_of_another_form_is_refused(self, tmp_path, written):
+        refusal(self.ask(tmp_path, {}, "--written", written), "INVALID_SQUARE")
+
+
 class TestTheSavedIndex:
     """The command's side of ``cli.src.core.fill_index`` (its own tests are in test_fill_index.py)."""
 
