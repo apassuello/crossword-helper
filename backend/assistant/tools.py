@@ -111,8 +111,13 @@ TOOLS = [
         'search ended and what that proves. The fills differ in the longest open entry, "differ_in", as long as it has '
         "another word that works, and then in any other: two can be one short word apart. No fill holds a word outside "
         "the lists but one you keep, a word twice, or a dead end the fill check can see. It stops after ten "
-        "seconds. The constructor's grid does not change: the app shows each fill of "
-        "your last search that found any as a card, with a button that writes it.",
+        "seconds. When every word was tried and no fill exists, it goes on by itself, for up to a minute in all, and "
+        '"ways_out" holds what frees the area: each change was tried alone, and one in "found" has a "fill" of the area '
+        'found after it. "take_back" is a finished word that crosses the area, "black_squares" a square with its mirror, '
+        '"minimum" a lower minimum score, five less at a time and never 0, or every word in entries of up to 3 or 4 letters, '
+        'and "take_back_theme" a theme word, tried only when neither of the first two found a way. '
+        "The constructor's grid does not change: the app shows each fill of "
+        "your last search that found any as a card, with a button that writes it, and each way out as a card too.",
         {
             "top_left": {**_SQUARE, "description": "The rectangle's top left square."},
             "bottom_right": {**_SQUARE, "description": "Its bottom right square. Both are part of it."},
@@ -291,22 +296,24 @@ class Tools:
             raise InputError("'top_left' must be above and left of 'bottom_right', or the same square")
         result = _asked(
             lambda: get_adapter().search_area(
-                {"size": self._size, "grid": self._grid},
+                {"size": self._size, "grid": self._grid, "theme": self._theme},
                 self._fill_lists,
                 [[row - 1, col - 1] for row in range(top, bottom + 1) for col in range(left, right + 1)],
                 keep=[[word["row"] - 1, word["col"] - 1, word["direction"], word["word"]] for word in keep],
                 without=without,
                 min_score=self._min_score,
                 any_score_up_to=self._any_score_up_to,
+                ways_out=True,
             ),
             "The search of the area",
         )
         if result.get("success") is not True:
             return name_lists(result, self._lists), ""
         counted = counted_words(self._min_score, self._any_score_up_to)
+        result = _from_one(result)
         outcome = _outcome(result, counted, [word["word"] for word in keep], without)
         # The words say every letter and every square already, and a result is sent again with each later message.
-        found = _without_keys(_from_one(result), ("cells", "letters"))
+        found = _without_keys(result, ("cells", "letters"))
         return (
             {**found, "outcome": outcome, "counted": counted},
             f"Searched {rectangle_in_words(top, left, bottom, right)}: {outcome}",
@@ -324,7 +331,7 @@ def _outcome(result: Dict[str, Any], counted: str, keep: List[str], without: Lis
     How a search of an area ended and what that proves, the same words for the model and the page.
 
     Only a search that tried every word proves that there is no fill, or no other, for these words and with
-    those kept or left out; one that ran out of time proves nothing.
+    those kept or left out; one that ran out of time proves nothing. The ways out it then tried follow.
     """
     ended, dropped, count = result["ended"], result["dropped"], len(result["fills"])
     steered = [f"{what} {' and '.join(words)}" for what, words in (("keeping", keep), ("leaving out", without)) if words]
@@ -351,6 +358,51 @@ def _outcome(result: Dict[str, Any], counted: str, keep: List[str], without: Lis
     if dropped:
         left_out = f"{dropped}{' more' if count else ''} fill{'' if dropped == 1 else 's'} {'was' if dropped == 1 else 'were'}"
         said += f". {left_out} left out, because the fill check found a dead end after {'it' if dropped == 1 else 'each'}"
+    ways = _ways_in_words(result["ways_out"])
+    return " ".join([f"{said}.", *ways]) if ways else said
+
+
+def _ways_in_words(ways: Optional[Dict[str, Any]]) -> List[str]:
+    """
+    What each part of ``ways_out`` found, places counted from 1; nothing for a part that had nothing to try.
+
+    Only a part tried to its end proves that no change of its kind frees the area; of one the clock cut, the
+    sentence says no more than that none was found.
+    """
+    if ways is None:
+        return []
+
+    def words(found):
+        return " or ".join(way["entry"]["pattern"] for way in found)
+
+    def places(found):
+        return " or at ".join("row {}, column {}".format(*way["squares"][0]) for way in found)
+
+    def lower(way):
+        at = (
+            f"at {way['min_score']}"
+            if "min_score" in way
+            else f"with any word in entries of up to {way['any_score_up_to']} letters"
+        )
+        return f"It fills {at}."
+
+    kinds = {
+        "take_back": ("word taken back", lambda found: [f"Taking back {words(found)} frees it."]),
+        "black_squares": ("black square", lambda found: [f"A black square at {places(found)} frees it."]),
+        "minimum": ("lower minimum", lambda found: [lower(way) for way in found]),
+        "take_back_theme": ("theme word taken back", lambda found: [f"Taking back the theme word {words(found)} frees it."]),
+    }
+    said: List[str] = []
+    for name, (kind, in_words) in kinds.items():
+        part = ways[name]
+        if part is None:
+            continue
+        if part["found"]:
+            said += in_words(part["found"])
+        elif part["timed_out"]:
+            said.append(f"No {kind} was found that frees it: not every way was tried.")
+        elif part["tried"]:
+            said.append(f"No {kind} frees it.")
     return said
 
 
@@ -387,12 +439,21 @@ def _tried(opened: int, blacked: int, asked_to_open: bool) -> str:
 
 
 def _from_one(value: Any) -> Any:
-    """A report with every ``row`` and ``col`` counted from 1, as the app shows them, where the CLI counts from 0."""
+    """A report with every place counted from 1, as the app shows them, where the CLI counts from 0: a ``row`` or a
+    ``col``, and the ``[row, col]`` pairs of a way out."""
     if isinstance(value, list):
         return [_from_one(item) for item in value]
     if isinstance(value, dict):
-        return {key: item + 1 if key in ("row", "col") else _from_one(item) for key, item in value.items()}
+        return {key: _place_from_one(key, item) for key, item in value.items()}
     return value
+
+
+def _place_from_one(key: str, item: Any) -> Any:
+    if key in ("row", "col"):
+        return item + 1
+    if key in ("cleared", "squares"):
+        return [[row + 1, col + 1] for row, col in item]
+    return _from_one(item)
 
 
 def _asked(command, what: str) -> Dict[str, Any]:
