@@ -2603,6 +2603,11 @@ def theme_suggest(grid_file: str, max_suggestions: int, json_output: bool):
     places are chosen together, so that as many entries go in as a bounded search finds room for when they are
     placed in the order of the list. An entry that is on the grid already keeps its place.
 
+    The entry marked "centre" gets the centre place first, whatever it costs, where the grid leaves it open:
+    centred in the middle row, or in the middle column. Two entries of one length get places that face each
+    other across a half turn of the grid, unless that puts parallel entries on neighbouring lines or leaves
+    more entries under three letters. "reasoning" says "Centre entry" or "Mirrors" and the partner.
+
     One JSON object is printed: {"success": true, "suggestions"} with exit 0, or {"success": false, "code",
     "error"} with exit 1, the code being INVALID_GRID or INVALID_THEME, which a set of more than fifty entries
     is too.
