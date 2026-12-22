@@ -3470,13 +3470,14 @@ def search_area_command(
     time and searches the area again for one fill, with the same --keep and --without; after any other end nothing
     is tried and "ways_out" is null. Its parts, in the order tried: "take_back", a finished word that crosses the
     entries of the area ("entry", and "cleared", the squares that empties: not those of another finished entry);
-    "black_squares", a square of the area black with its mirror ("squares"); "minimum", the highest lower
-    "min_score", five at a time, and the lowest "any_score_up_to", 3 or 4; "take_back_theme", a word of the
-    document's theme set, null when one of the first two found a way.
+    "black_squares", a square of the area black with its mirror ("squares"), when neither holds a letter;
+    "minimum", the highest lower "min_score", five at a time and 0 last, and the lowest "any_score_up_to", 3 or 4;
+    "take_back_theme", a word of the document's theme set, null when one of the first two found a way.
 
     Each part has "found", every change that led to a fill, with that "fill"; "tried", how many were searched; and
-    "timed_out", true when --trial-seconds cut a search or --way-seconds the part. Only a part with nothing found
-    and "timed_out" false proves that no change of its kind frees the area.
+    "timed_out", true when --trial-seconds cut a search or --way-seconds the part. A part with nothing found and
+    "timed_out" false proves that none of the changes tried frees the area. That is not every change there is: words
+    that do not cross the area and squares outside it are never tried, and with "tried" 0 nothing is proved.
 
     One JSON object is printed: {"success": true, "cells", "entries", "fills", "dropped", "ended", "no_word",
     "dead_entry", "differ_in", "tightest", "tried"} with exit 0, "ways_out" in it too with --ways-out, or
