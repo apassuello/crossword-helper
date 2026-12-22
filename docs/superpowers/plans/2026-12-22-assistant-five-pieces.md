@@ -141,9 +141,9 @@ Settled before the tests of the CLI and tools half (Claude's defaults, 2026-12-2
     `[row, col, direction, word]`, counted from 0, the word read as `search-area --keep` reads it. `theme place` does not change. No file is changed.
 11. **Writing.** The places are written in the order given, each on the grid that holds the ones before it, by the rules of `theme place` without `--mirror-ends`. The word need not be in the theme set.
 12. **Refusals**, as `{"success": false, "code", "error"}` with exit 1:
-    - `INVALID_PLACES`: no such list, an empty one, a word under three letters, or a word given twice.
+    - `INVALID_PLACES`: no such list, an empty one, a word under three letters, or a word given twice, compared by its letters.
     - `PLACEMENT_CONFLICT`: with `refused`, one `{"word", "row", "col", "direction", "conflicts"}` for each refused place, the reasons being those of `theme place`. The places after a refused one are tried without it.
-      A word that a finished entry at another place reads is refused with `HAIL is in the grid already, at row 5, column 1, across`. `error` holds every reason, places counted from 1:
+      A word that a finished entry at another place reads is refused with `HAIL is in the grid already, at row 5, column 1, across`, after the reasons of `theme place` if there are any; it is, too, when it also stands at the place asked for. `error` holds every reason, places counted from 1:
       `HAIL cannot go down from row 3, column 6: <reason>; <reason>.`, one such sentence for each refused place, a space between two.
     - `INVALID_GRID`, `INVALID_WORDLIST`, `NO_WORDLIST` as `theme fit`.
 13. **The answer**: `{"success": true, "places", "dead_end", "dead_end_any", "dead_entry", "before"}`.
@@ -167,7 +167,7 @@ Settled before the tests of the CLI and tools half (Claude's defaults, 2026-12-2
     - The order is that of `theme fit`, with the places not judged moved to just before the dead ends.
     - The line is `Looked for places: 2 theme words not on the grid`, `Looked for places: every theme word is on the grid`, or for a set that counts none `Looked for places: no theme word`.
 18. **A proposed entry** gets `places_in_grid` in the result of `theme_report`: its places by `theme fit` at the minimum, dead ends left out. It is asked for only when the message's state has `pattern_in` true and no dead end,
-    since on a dead grid nearly every place is a dead end for that one reason. An entry has no such key when the report does not count it (set aside, repeated, too short, too long), when it stands in the grid, or when one of its places was not tried in time.
+    since on a dead grid nearly every place is a dead end for that one reason. An entry has no such key when the report does not count it (set aside, `duplicate`, too short, too long), when it stands in the grid, or when one of its places was not tried in time or cannot be judged (`edge_to_edge` above 0).
     When this look fails the report is given without it.
 
 **Touches:** a new `theme_try.py`, `theme_fit.py`, `grid_report.py`, `cli.py`, the adapter, `tools.py`, `loop.py` (the state for point 18), `prompt.py`, the note `placing-theme`, `AssistantView.jsx`, `App.jsx`.

@@ -47,6 +47,7 @@ STATE = {
         "aside": [{"text": "Old one", "length": 6}],
     },
     "off_list": [{"number": 9, "direction": "across", "row": 2, "col": 0, "length": 5}],
+    "pattern_in": True,
 }
 
 

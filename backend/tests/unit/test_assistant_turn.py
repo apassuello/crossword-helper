@@ -15,9 +15,10 @@ from werkzeug.serving import make_server
 from backend.app import create_app
 from backend.assistant import loop
 from backend.assistant.state import GridState
-from backend.assistant.tools import NOTES
+from backend.assistant.tools import NOTES, Tools
 from backend.tests.assistant_stand_in import HOLD, StandIn, reply
-from backend.tests.unit.test_assistant_tools import FOUND, GRID_ANSWER, REPORT, SEARCHED
+from backend.tests.unit.test_assistant_state import STATE as GRID_STATE
+from backend.tests.unit.test_assistant_tools import FOUND, GRID_ANSWER, NO_FIT, REPORT, SEARCHED
 
 # An older SDK words its errors and replies otherwise; the version is that of requirements-assistant.txt.
 pytest.importorskip("anthropic", minversion="2.22.0")
@@ -382,7 +383,15 @@ def test_every_request_of_a_turn_carries_the_same_tools_and_prompt(client, model
     stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
     _events(client.post(URL, json=BODY))
     one, two = stand_in.requests
-    assert [tool["name"] for tool in one["tools"]] == ["theme_report", "theme_find", "grid_report", "search_area", "read_note"]
+    assert [tool["name"] for tool in one["tools"]] == [
+        "theme_report",
+        "theme_find",
+        "theme_places",
+        "try_places",
+        "grid_report",
+        "search_area",
+        "read_note",
+    ]
     assert (one["tools"], one["system"]) == (two["tools"], two["system"])
 
 
@@ -937,3 +946,63 @@ def test_a_piece_of_thinking_is_passed_on_while_the_model_still_thinks(client, m
     finally:
         go_on.set()
     assert any(b'"second"' in chunk for chunk in chunks)
+
+
+IN_THE_SET = {"index": 0, "text": "Solar Eclipse", "normalized": "SOLARECLIPSE", "length": 12, "status": "orphan"}
+PROPOSED = {"index": 1, "text": "Moon Rocks", "normalized": "MOONROCKS", "length": 9, "status": "paired"}
+OPEN_PLACE = {"row": 0, "col": 0, "direction": "across", "dead_end": False, "edge_to_edge": 0, "crossings": []}
+
+
+class PlacesCli:
+    """The CLI behind the state and behind the tools: ``state`` is what ``grid-report --state`` answers."""
+
+    def __init__(self, state):
+        self.state = state
+        self.fitted = 0
+
+    def grid_state(self, *args, **options):
+        return self.state
+
+    def theme_report(self, document):
+        return {**REPORT, "entries": [dict(IN_THE_SET), dict(PROPOSED)]}
+
+    def theme_fit(self, *args, **options):
+        self.fitted += 1
+        entry = {"index": 0, "text": "Moon Rocks", "normalized": "MOONROCKS", "length": 9, "places": [OPEN_PLACE]}
+        return {**NO_FIT, "entries": [entry]}
+
+
+DEAD_AT = {"number": 1, "direction": "across", "row": 0, "col": 0, "length": 3, "pattern": "???"}
+
+
+@pytest.mark.parametrize(
+    "state, counts",
+    [
+        pytest.param({**GRID_STATE, "pattern_in": True, "refuted": False}, True, id="pattern in"),
+        pytest.param({**GRID_STATE, "pattern_in": False, "refuted": False}, False, id="pattern not in"),
+        pytest.param({**GRID_STATE, "pattern_in": True, "refuted": True, "dead_entry": DEAD_AT}, False, id="a dead end"),
+        pytest.param({"success": False, "code": "INVALID_GRID", "error": "no"}, False, id="a state not read"),
+    ],
+)
+def test_the_report_counts_places_only_with_the_pattern_in_and_no_dead_end(client, model, monkeypatch, state, counts):
+    cli = PlacesCli(state)
+    monkeypatch.setattr("backend.assistant.loop.read_state", REAL_READ_STATE)
+    monkeypatch.setattr("backend.assistant.state.get_adapter", lambda: cli)
+    monkeypatch.setattr("backend.assistant.tools.get_adapter", lambda: cli)
+    run, seen = Tools.run, []
+
+    def watched(self, *args, **kwargs):
+        seen.append(getattr(self, "counts_places", "Tools has no counts_places"))
+        return run(self, *args, **kwargs)
+
+    monkeypatch.setattr(Tools, "run", watched)
+    replies = [reply(tools=[REPORT_CALL]), reply("Done.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    events = _events(client.post(URL, json=BODY))
+
+    (event,) = [event for event in events if event["type"] == "tool"]
+    _, entry = event["result"]["entries"]
+    assert seen == [counts]
+    assert cli.fitted == int(counts)
+    assert entry.get("places_in_grid") == (1 if counts else None)
+    assert events[-1]["type"] == "done"

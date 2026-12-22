@@ -93,6 +93,7 @@ class TestItIsTheReportsOwnAnswer:
             },
             "off_list": [],
             "next": {"step": "partner", "text": "Next: a partner for SEA, 3 letters."},
+            "pattern_in": False,
         }
 
     def test_each_shared_key_is_the_full_reports_value(self, tmp_path):
@@ -144,6 +145,52 @@ class TestTheUsualMaximums:
         found = state_of(tmp_path, rows=BLANK_15, words=[("ABC", 50)])
         assert found["usual_limits"] == "Usual maximums for 15x15: 78 words, 38 black squares, 20 three-letter words"
         assert found["limits"].keys() == found["counts"].keys()
+
+
+class TestPatternIn:
+    """``pattern_in``: no open entry runs from edge to edge, or the black squares are at the size's usual maximum
+    or above it (plan of 2026-12-22, section A, point 3, and section C, point 15)."""
+
+    WORDS = [("ABC", 50)]
+    # 11x11, whose maximum is 20: six rows run from edge to edge above a block of black squares.
+    ROWS_19 = ["." * 11] * 6 + ["###" + "." * 8] + ["####" + "." * 7] * 4
+    ROWS_20 = ["." * 11] * 6 + ["####" + "." * 7] * 5
+    ROWS_21 = ["." * 11] * 6 + ["#####" + "." * 6] + ["####" + "." * 7] * 4
+
+    @pytest.mark.parametrize(
+        "rows, pattern_in",
+        [
+            (BLANK_15, False),
+            (["...##", "...##", "...##", "#####", "#####"], True),
+            (["...##", "...##", "...##", ".####", ".####"], False),
+            (["...##", "...##", "...##", "#####", "....."], False),
+            (["SEA", "EAR", "ARE"], True),
+            (["SEA", "...", "###"], False),
+            (ROWS_19, False),
+            (ROWS_20, True),
+            (ROWS_21, True),
+        ],
+        ids=[
+            "a blank grid",
+            "no entry of the full side",
+            "one open column of the full side",
+            "one open row of the full side",
+            "entries of the full side, all finished",
+            "one of them open",
+            "one below the usual maximum",
+            "at the usual maximum",
+            "above it",
+        ],
+    )
+    def test_the_rule(self, tmp_path, rows, pattern_in):
+        assert state_of(tmp_path, rows=rows, words=self.WORDS)["pattern_in"] is pattern_in
+
+    def test_it_is_that_of_the_grid_after_a_try(self, tmp_path):
+        # With their mirror squares these black the middle row and the middle column: no entry is five long then.
+        rows = ["." * 5] * 5
+        cut = [[0, 2], [1, 2], [2, 0], [2, 1], [2, 2]]
+        assert state_of(tmp_path, rows=rows, words=self.WORDS)["pattern_in"] is False
+        assert state_of(tmp_path, rows=rows, words=self.WORDS, add=cut)["pattern_in"] is True
 
 
 class TestTheTightestEntries:

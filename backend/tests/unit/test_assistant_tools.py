@@ -4,6 +4,7 @@ The theme assistant's tools (theme-assistant spec, section 4.6), with the CLI ad
 ``backend/tests/integration/test_assistant_tools_e2e.py`` runs them on the real command.
 """
 
+import copy
 import json
 import subprocess
 from pathlib import Path
@@ -27,12 +28,30 @@ FOUND = {
 }
 
 
+# ``theme fit`` for a set that counts no entry.
+NO_FIT = {
+    "success": True,
+    "refuted": False,
+    "refuted_any": False,
+    "dead_entry": None,
+    "on_grid": [],
+    "counts": {"words": 0, "of": 0, "squares": 0},
+    "entries": [],
+    "timed_out": False,
+}
+
+
 class Adapter:
-    """Records what the tools ask of the CLI and answers with ``answer``, raised when it is an exception."""
+    """
+    Records what the tools ask of the CLI and answers with ``answer``, raised when it is an exception. ``theme fit``
+    has its own record and answer, ``fitted`` and ``fit_answer``: the report on a set asks for both commands.
+    """
 
     def __init__(self):
         self.asked = []
         self.answer = None
+        self.fitted = []
+        self.fit_answer = NO_FIT
 
     def _answer(self, asked):
         self.asked.append(asked)
@@ -53,6 +72,17 @@ class Adapter:
 
     def search_area(self, grid_data, wordlist_paths, cells, **options):
         return self._answer((grid_data, wordlist_paths, cells, options))
+
+    def theme_try(self, document, wordlist_paths, places, min_score=None, any_score_up_to=None):
+        self.min_score = min_score
+        self.any_score_up_to = any_score_up_to
+        return self._answer((document, wordlist_paths, places))
+
+    def theme_fit(self, document, wordlist_paths, min_score=None, any_score_up_to=None):
+        self.fitted.append((document, list(wordlist_paths), min_score, any_score_up_to))
+        if isinstance(self.fit_answer, Exception):
+            raise self.fit_answer
+        return self.fit_answer
 
 
 @pytest.fixture
@@ -94,6 +124,8 @@ def test_the_stand_in_scripts_canned_calls_are_as_the_tools_define_them(adapter)
     adapter.answer = {"success": True, "entries": [], "results": [], "total": 0, "truncated": False, **GRID_ANSWER}
     adapter.answer.update(removed=[], added=[], refused=[], lengths=[], fills=[], no_word=[], dropped=0, ended="timed_out")
     adapter.answer.update(ways_out=None)
+    place = {"word": "ABC", "number": 1, "row": 0, "col": 0, "direction": "across", "black_squares": [], "crossings": []}
+    adapter.answer.update(places=[place])
     calls = [call for turn in script.TURNS.values() for call in _calls_of(script, turn)]
     assert {name for name, _ in calls} == {tool["name"] for tool in TOOLS}
     for name, arguments in calls:
@@ -107,7 +139,15 @@ def test_the_stand_ins_move_opens_the_first_black_square_and_blacks_the_square_a
 
 
 def test_the_definitions_are_strict_and_leave_no_field_optional():
-    assert [tool["name"] for tool in TOOLS] == ["theme_report", "theme_find", "grid_report", "search_area", "read_note"]
+    assert [tool["name"] for tool in TOOLS] == [
+        "theme_report",
+        "theme_find",
+        "theme_places",
+        "try_places",
+        "grid_report",
+        "search_area",
+        "read_note",
+    ]
     for tool in TOOLS:
         schema = tool["input_schema"]
         assert tool["strict"] is True
@@ -698,3 +738,400 @@ class TestSearchArea:
         with pytest.raises(InputError):
             _tools().run("search_area", {**self.ASKED, **change})
         assert adapter.asked == []
+
+
+def _defined(name):
+    """Fail when there is no such tool: ``run`` raises ``InputError`` for that too, which is not the refusal meant."""
+    assert name in [tool["name"] for tool in TOOLS]
+
+
+def _asked_place(word, row, col, direction):
+    return {"word": word, "row": row, "col": col, "direction": direction}
+
+
+def _tried_place(word, number, row, col, direction, black_squares=()):
+    """A place as ``theme try`` prints it, counted from 0."""
+    crossed = {"number": 22, "row": row, "col": col + 1, "direction": "across", "length": 5}
+    return {
+        "word": word,
+        "number": number,
+        "row": row,
+        "col": col,
+        "direction": direction,
+        "length": len(word),
+        "black_squares": [list(square) for square in black_squares],
+        "edge_to_edge": 0,
+        "crossings": [{**crossed, "count": 3, "count_any": 5, "finished": False}],
+    }
+
+
+def _dead_entry(number, row, col):
+    return {"number": number, "row": row, "col": col, "direction": "across", "length": 5, "pattern": "?????"}
+
+
+HAIL = _tried_place("HAIL", 23, 4, 9, "down", black_squares=[(3, 9), (11, 5)])
+TRIED = {
+    "success": True,
+    "places": [HAIL],
+    "dead_end": True,
+    "dead_end_any": False,
+    "dead_entry": _dead_entry(17, 2, 0),
+    "before": {"dead_end": True, "dead_entry": _dead_entry(40, 6, 1)},
+}
+
+
+class TestTryPlaces:
+    ASKED = {"places": [_asked_place("HAIL", 5, 10, "down")]}
+
+    def test_the_places_go_to_the_command_counted_from_zero_with_the_turns_lists_and_score(self, adapter):
+        adapter.answer = TRIED
+        tools = Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50, any_score_up_to=3)
+        asked = [_asked_place("HAIL", 5, 10, "down"), _asked_place("Fog", 1, 2, "across")]
+        tools.run("try_places", {"places": asked})
+        ((document, lists, places),) = adapter.asked
+        assert (document["size"], document["grid"]) == (15, GRID)
+        assert lists == FILL_LISTS
+        assert places == [[4, 9, "down", "HAIL"], [0, 1, "across", "Fog"]]
+        assert (adapter.min_score, adapter.any_score_up_to) == (50, 3)
+
+    def test_the_result_is_the_commands_counted_from_one_with_the_words_it_counted(self, adapter):
+        adapter.answer = TRIED
+        run = Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50).run("try_places", self.ASKED)
+        place = {
+            **HAIL,
+            "row": 5,
+            "col": 10,
+            "black_squares": [[4, 10], [12, 6]],
+            "crossings": [{**HAIL["crossings"][0], "row": 5, "col": 11}],
+        }
+        assert run == {
+            "type": "tool",
+            "name": "try_places",
+            "summary": "Tried HAIL at 23 Down",
+            "failed": False,
+            "result": {
+                **TRIED,
+                "places": [place],
+                "dead_entry": _dead_entry(17, 3, 1),
+                "before": {"dead_end": True, "dead_entry": _dead_entry(40, 7, 2)},
+                "counted": "words of 50 or more",
+            },
+        }
+
+    def test_several_places_are_named_in_one_line(self, adapter):
+        places = [HAIL, _tried_place("FOG", 4, 0, 0, "across"), _tried_place("SNOW", 31, 8, 2, "across")]
+        adapter.answer = {**TRIED, "places": places}
+        asked = [_asked_place(p["word"], p["row"] + 1, p["col"] + 1, p["direction"]) for p in places]
+        run = _tools().run("try_places", {"places": asked})
+        assert run["summary"] == "Tried 3 words: HAIL at 23 Down, FOG at 4 Across, SNOW at 31 Across"
+
+    def test_an_empty_list_runs_no_command(self, adapter):
+        run = _tools().run("try_places", {"places": []})
+        assert (run["result"], run["summary"], run["failed"]) == ({"places": []}, "Tried no place", False)
+        assert adapter.asked == []
+
+    def test_a_refusal_is_a_failed_run_with_the_commands_sentence(self, adapter):
+        said = "HAIL cannot go down from row 5, column 10: Cannot place 'H' at (5, 10): cell is black."
+        adapter.answer = {"success": False, "code": "PLACEMENT_CONFLICT", "error": said, "refused": []}
+        run = _tools().run("try_places", self.ASKED)
+        assert (run["failed"], run["summary"]) == (True, said)
+        assert "counted" not in run["result"]
+
+    def test_a_refusal_names_lists_and_not_paths(self, adapter):
+        error = "cannot read /srv/lists/comprehensive.txt"
+        adapter.answer = {"success": False, "code": "INVALID_WORDLIST", "error": error}
+        run = _tools().run("try_places", self.ASKED)
+        assert run["summary"] == "cannot read comprehensive"
+        assert "/srv" not in json.dumps(run)
+
+    def test_a_command_that_breaks_is_a_failed_run(self, adapter):
+        adapter.answer = OSError("/srv/lists is gone")
+        run = _tools().run("try_places", self.ASKED)
+        assert run["failed"] is True
+        assert "failed" in run["summary"]
+        assert "/srv" not in json.dumps(run)
+
+    @pytest.mark.parametrize(
+        "square", [{"row": 0}, {"row": 16}, {"col": 0}, {"col": 16}], ids=["row 0", "row 16", "column 0", "column 16"]
+    )
+    def test_a_place_outside_the_grid_is_told_to_the_model_and_not_run(self, adapter, square):
+        adapter.answer = TRIED
+        place = {**_asked_place("HAIL", 5, 10, "down"), **square}
+        with pytest.raises(InputError, match="from 1 to 15"):
+            _tools().run("try_places", {"places": [_asked_place("FOG", 1, 1, "across"), place]})
+        assert adapter.asked == []
+
+    @pytest.mark.parametrize(
+        "arguments",
+        [
+            {},
+            {"places": "HAIL"},
+            {"places": [["HAIL", 5, 10, "down"]]},
+            {"places": [{"word": "HAIL", "row": 5, "col": 10}]},
+            {"places": [_asked_place("HAIL", 5, 10, "up")]},
+            {"places": [_asked_place("HAIL", "5", 10, "down")]},
+            {"places": [_asked_place(7, 5, 10, "down")]},
+            {"places": [{**_asked_place("HAIL", 5, 10, "down"), "why": ""}]},
+        ],
+    )
+    def test_an_input_that_is_not_as_defined_is_not_run(self, adapter, arguments):
+        _defined("try_places")
+        adapter.answer = TRIED
+        with pytest.raises(InputError):
+            _tools().run("try_places", arguments)
+        assert adapter.asked == []
+
+
+def _fit_place(row, col, direction, dead_end=False, edge=0, room=7, crossings=()):
+    """A place as ``theme fit`` prints it, counted from 0."""
+    return {
+        "row": row,
+        "col": col,
+        "direction": direction,
+        "dead_end": dead_end,
+        "dead_end_any": dead_end,
+        "room": None if dead_end is not False else room,
+        "crossings": list(crossings),
+        "edge_to_edge": edge,
+    }
+
+
+def _fit(*entries, on_grid=0, **more):
+    found = [
+        {"index": i, "text": text, "normalized": text.upper().replace(" ", ""), "length": length, "places": places}
+        for i, (text, length, places) in enumerate(entries)
+    ]
+    counts = {"words": on_grid, "of": on_grid + len(found), "squares": 3 * on_grid}
+    placed = [
+        {"index": len(found) + i, "text": "Ice", "normalized": "ICE", "length": 3, "row": i, "col": 0, "direction": "across"}
+        for i in range(on_grid)
+    ]
+    return {**NO_FIT, "counts": counts, "on_grid": placed, "entries": found, **more}
+
+
+def _crossed(row, col, count, count_any, finished):
+    return {"row": row, "col": col, "direction": "down", "count": count, "count_any": count_any, "finished": finished}
+
+
+class TestThemePlaces:
+    def _word(self, adapter, *places):
+        adapter.fit_answer = _fit(("Ice Storm", 8, list(places)))
+        (word,) = _tools().run("theme_places", {})["result"]["words"]
+        return word
+
+    def test_it_asks_for_the_fit_of_the_set_on_the_grid_with_the_turns_lists_and_score(self, adapter):
+        Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50, any_score_up_to=3).run("theme_places", {})
+        ((document, lists, min_score, any_score_up_to),) = adapter.fitted
+        assert document == {"size": 15, "grid": GRID, "theme": THEME}
+        assert (lists, min_score, any_score_up_to) == (FILL_LISTS, 50, 3)
+
+    def test_the_result_counted_from_one(self, adapter):
+        dead = {"row": 2, "col": 0, "direction": "across", "length": 5, "pattern": "Q????", "cells": [[2, 0]]}
+        place = _fit_place(3, 8, "down", room=12, crossings=[_crossed(3, 8, 12, 14, False)])
+        adapter.fit_answer = _fit(("Ice Storm", 8, [place]), refuted=True, dead_entry=dead, timed_out=True)
+        run = Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50).run("theme_places", {})
+        assert (run["name"], run["failed"]) == ("theme_places", False)
+        result = run["result"]
+        assert set(result) == {"words", "timed_out", "refuted", "dead_entry", "counted"}
+        assert (result["timed_out"], result["refuted"], result["counted"]) == (True, True, "words of 50 or more")
+        entry = result["dead_entry"]
+        assert (entry["row"], entry["col"], entry["direction"], entry["pattern"]) == (3, 1, "across", "Q????")
+        assert result["words"] == [
+            {
+                "text": "Ice Storm",
+                "length": 8,
+                "total": 1,
+                "dead_ends": 0,
+                "not_judged": 0,
+                "places": [
+                    {
+                        "row": 4,
+                        "col": 9,
+                        "direction": "down",
+                        "dead_end": False,
+                        "dead_end_any": False,
+                        "room": 12,
+                        "finishes": [],
+                    }
+                ],
+            }
+        ]
+
+    def test_finishes_names_the_crossing_entries_the_word_ends_as_no_word_of_the_lists_counted(self, adapter):
+        crossings = [
+            _crossed(0, 0, 0, 1, True),  # a word under the minimum
+            _crossed(0, 1, 0, 0, True),  # in no list
+            _crossed(0, 2, 1, 1, True),  # a word
+            _crossed(0, 3, 4, 4, False),  # still open
+        ]
+        (place,) = self._word(adapter, _fit_place(4, 0, "across", room=0, crossings=crossings))["places"]
+        assert place["finishes"] == [
+            {"row": 1, "col": 1, "direction": "down", "in_lists": True},
+            {"row": 1, "col": 2, "direction": "down", "in_lists": False},
+        ]
+
+    def test_a_dead_end_at_the_minimum_gives_no_count_so_finishes_none(self, adapter):
+        dead = {**_fit_place(4, 0, "across", True, crossings=[_crossed(0, 0, None, 0, True)]), "dead_end_any": False}
+        (place,) = self._word(adapter, dead)["places"]
+        assert (place["dead_end"], place["dead_end_any"], place["room"], place["finishes"]) == (True, False, None, [])
+
+    def test_a_place_not_judged_has_no_figure_and_no_dead_end(self, adapter):
+        word = self._word(adapter, _fit_place(0, 1, "across", dead_end=True, edge=9))
+        assert word["places"] == [{"row": 1, "col": 2, "direction": "across", "not_judged": 9}]
+        assert (word["total"], word["dead_ends"], word["not_judged"]) == (1, 0, 1)
+
+    def test_the_places_not_judged_move_to_just_before_the_dead_ends_and_five_are_kept(self, adapter):
+        # In theme fit's order: those that hold, then the dead ends. The row of each place tells them apart.
+        places = [
+            _fit_place(0, 0, "across", edge=2),
+            _fit_place(1, 0, "across"),
+            _fit_place(2, 0, "across", edge=1),
+            _fit_place(3, 0, "across"),
+            _fit_place(4, 0, "across"),
+            _fit_place(5, 0, "across"),
+            _fit_place(6, 0, "across", dead_end=True, edge=3),
+            _fit_place(7, 0, "across", dead_end=True),
+            _fit_place(8, 0, "across", dead_end=True),
+        ]
+        word = self._word(adapter, *places)
+        assert [place["row"] for place in word["places"]] == [2, 4, 5, 6, 1]
+        assert (word["total"], word["dead_ends"], word["not_judged"]) == (9, 2, 3)
+
+    def test_those_not_judged_stand_after_a_place_not_tried_and_before_the_dead_ends(self, adapter):
+        places = [
+            _fit_place(0, 0, "across", edge=2),
+            _fit_place(1, 0, "across"),
+            _fit_place(2, 0, "across", dead_end=None),
+            _fit_place(3, 0, "across", dead_end=True),
+        ]
+        word = self._word(adapter, *places)
+        assert [place["row"] for place in word["places"]] == [2, 3, 1, 4]
+        assert [place.get("dead_end", "not judged") for place in word["places"]] == [False, None, "not judged", True]
+        assert (word["total"], word["dead_ends"], word["not_judged"]) == (4, 1, 1)
+
+    @pytest.mark.parametrize(
+        "fit, line",
+        [
+            (_fit(("Fog", 3, []), ("Hail", 4, []), on_grid=1), "Looked for places: 2 theme words not on the grid"),
+            (_fit(("Fog", 3, []), on_grid=1), "Looked for places: 1 theme word not on the grid"),
+            (_fit(on_grid=2), "Looked for places: every theme word is on the grid"),
+            (NO_FIT, "Looked for places: no theme word"),
+        ],
+        ids=["two off the grid", "one", "all on it", "a set that counts none"],
+    )
+    def test_the_line(self, adapter, fit, line):
+        adapter.fit_answer = fit
+        assert _tools().run("theme_places", {})["summary"] == line
+
+    def test_a_refusal_is_a_failed_run_that_names_lists_and_not_paths(self, adapter):
+        error = "cannot read /srv/lists/comprehensive.txt"
+        adapter.fit_answer = {"success": False, "code": "INVALID_WORDLIST", "error": error}
+        run = _tools().run("theme_places", {})
+        assert (run["failed"], run["summary"]) == (True, "cannot read comprehensive")
+        assert "/srv" not in json.dumps(run)
+
+    def test_a_command_that_breaks_is_a_failed_run(self, adapter):
+        adapter.fit_answer = subprocess.TimeoutExpired(["/srv/cli"], 60)
+        run = _tools().run("theme_places", {})
+        assert run["failed"] is True
+        assert "took too long" in run["summary"]
+        assert "/srv" not in json.dumps(run)
+
+    def test_it_takes_nothing(self, adapter):
+        _defined("theme_places")
+        with pytest.raises(InputError):
+            _tools().run("theme_places", {"word": "Fog"})
+        assert adapter.fitted == []
+
+
+def _row(index, text, status):
+    normalized = text.upper().replace(" ", "")
+    return {"index": index, "text": text, "normalized": normalized, "length": len(normalized), "status": status}
+
+
+class TestPlacesInTheGrid:
+    """``places_in_grid`` on the proposed entries of ``theme_report`` (plan of 2026-12-22, section C, point 18)."""
+
+    # The report on THEME's two entries and then these, so a candidate's place in the report is not its place alone.
+    CANDIDATES = ["Moon Rocks", "Star Trek", "Solar Eclipse", "Ox", "Abcdefghijklmnop", "Comet", "Nova"]
+    STATUSES = ["orphan", "aside", "paired", "orphan", "duplicate", "too_short", "too_long", "orphan", "paired"]
+    ROWS = list(map(_row, range(9), ["Solar Eclipse", "Moon River", *CANDIDATES], STATUSES))
+    LIVE = [_fit_place(row, 0, "across") for row in range(3)]
+    DEAD = _fit_place(9, 0, "across", dead_end=True)
+    UNTRIED = _fit_place(8, 0, "across", dead_end=None)
+
+    def _fit_of_the_candidates(self):
+        """``theme fit`` on the candidates alone, where "Solar Eclipse" repeats nothing and "Comet" is in the grid."""
+        entries = [
+            {"index": 0, "text": "Moon Rocks", "places": [*self.LIVE, self.DEAD]},
+            {"index": 1, "text": "Star Trek", "places": [self.DEAD, self.DEAD]},
+            {"index": 2, "text": "Solar Eclipse", "places": self.LIVE},
+            {"index": 6, "text": "Nova", "places": [*self.LIVE, self.UNTRIED]},
+        ]
+        for entry in entries:
+            form = entry["text"].upper().replace(" ", "")
+            entry.update(normalized=form, length=len(form))
+        comet = {"index": 5, "text": "Comet", "normalized": "COMET", "length": 5, "row": 0, "col": 0, "direction": "across"}
+        return {**NO_FIT, "on_grid": [comet], "entries": entries, "timed_out": True}
+
+    def _report(self):
+        return {**REPORT, "entries": copy.deepcopy(self.ROWS)}
+
+    def _counting(self, **score):
+        tools = Tools(15, THEME, LISTS, GRID, FILL_LISTS, **score)
+        assert tools.counts_places is False
+        tools.counts_places = True
+        return tools
+
+    def test_it_is_off_until_the_turn_sets_it(self, adapter):
+        tools = _tools()
+        assert tools.counts_places is False
+        adapter.answer = self._report()
+        adapter.fit_answer = self._fit_of_the_candidates()
+        run = tools.run("theme_report", {"candidates": self.CANDIDATES})
+        assert adapter.fitted == []
+        assert run["result"] == self._report()
+
+    def test_the_look_is_one_fit_of_the_candidates_alone(self, adapter):
+        rows = [*self.ROWS[:2], _row(2, "Moon Rocks", "paired"), _row(3, "Comet", "orphan")]
+        adapter.answer = {**REPORT, "entries": copy.deepcopy(rows)}
+        self._counting(min_score=50, any_score_up_to=3).run("theme_report", {"candidates": ["Moon Rocks", "Comet"]})
+        ((document, lists, min_score, any_score_up_to),) = adapter.fitted
+        assert (document["size"], document["grid"]) == (15, GRID)
+        assert document["theme"]["entries"] == [{"text": "Moon Rocks"}, {"text": "Comet"}]
+        assert (lists, min_score, any_score_up_to) == (FILL_LISTS, 50, 3)
+
+    def test_who_gets_a_count_and_what_it_counts(self, adapter):
+        adapter.answer = self._report()
+        adapter.fit_answer = self._fit_of_the_candidates()
+        run = self._counting().run("theme_report", {"candidates": self.CANDIDATES})
+        given = {row["index"]: row["places_in_grid"] for row in run["result"]["entries"] if "places_in_grid" in row}
+        # Moon Rocks: three places and a dead end. Star Trek: dead ends only. Every other entry has no such key: the
+        # set's own, the repeat, too short, too long, the one in the grid and the one with a place not tried.
+        assert given == {2: 3, 3: 0}
+        assert [{k: v for k, v in row.items() if k != "places_in_grid"} for row in run["result"]["entries"]] == self.ROWS
+        assert run["summary"] == "Checked 7 entries with your set"
+
+    def test_with_no_candidates_there_is_no_look(self, adapter):
+        adapter.answer = REPORT
+        tools = self._counting()
+        tools.run("theme_report", {"candidates": []})
+        assert adapter.fitted == []
+        tools.run("theme_report", {"candidates": ["Moon Rocks"]})
+        assert len(adapter.fitted) == 1
+
+    @pytest.mark.parametrize(
+        "failure",
+        [
+            {"success": False, "code": "INVALID_WORDLIST", "error": "cannot read /srv/lists/comprehensive.txt"},
+            subprocess.TimeoutExpired(["/srv/cli"], 60),
+            OSError("/srv/lists is gone"),
+        ],
+        ids=["a refusal", "a timeout", "a command that breaks"],
+    )
+    def test_a_look_that_fails_leaves_the_report_as_it_was(self, adapter, failure):
+        adapter.answer = self._report()
+        adapter.fit_answer = failure
+        run = self._counting().run("theme_report", {"candidates": self.CANDIDATES})
+        assert len(adapter.fitted) == 1
+        assert (run["result"], run["failed"], run["summary"]) == (self._report(), False, "Checked 7 entries with your set")
