@@ -88,7 +88,7 @@ typed.
 | F-17 | find-words-by-pattern | `-w` can be repeated | `multiple=True` cli.py pattern option | cut (D8: GUI only; was verified (code)) | one list used in runs |
 | T-01 | first-crossword | Top bar status label reads `online` when the backend is up | TopBar.jsx `label` logic; observed | verified | browser run |
 | T-02 | first-crossword | Top bar has `Undo`, `Redo`, `Verify words`, `Clean grid`, `Save grid` | TopBar.jsx button labels | verified | first.png |
-| T-03 | first-crossword | Tool rail lists Grid, Search, Autofill, Clues, Theme, Lists, Import, Export | `TOOLS` ToolRail.jsx; observed | verified | walk of the page in Chrome, 2026-12-20 |
+| T-03 | first-crossword | Tool rail lists Grid, Search, Autofill, Clues, Theme, Review, Lists, Import, Export | `TOOLS` ToolRail.jsx; observed | verified | walk of the page in Chrome, 2026-12-20; `Review` opened from the rail in Chrome, 2026-12-22 |
 | T-04 | first-crossword | App starts with an empty 15×15 grid | observed Total 225 | verified | look.js |
 | T-05 | first-crossword | `11×11` under `New grid` gives an empty 11×11 grid, Total 121, Black `0/20` | GridPanel.jsx `NEW_GRID_SIZES`; observed | verified | walk of the page in Chrome, 2026-12-20 |
 | T-06 | first-crossword | GRID block shows Total, Black, Filled, Words | ToolRail.jsx `xw-rail-stat` | verified | browser |
