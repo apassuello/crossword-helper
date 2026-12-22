@@ -4,7 +4,7 @@ Ranking: the words still possible for one entry, in the order a constructor want
 Milestone 3 core plan (docs/superpowers/plans/2026-12-17-milestone-3-core.md). Two steps, because they
 cost differently:
 
-rank_words orders every word check_fill leaves for the entry. The order is the list's own score in steps
+rank_words orders every word check_fill leaves for the entry. The order is the word's score in steps
 of ten, then room, then the score itself, then the alphabet. Room is the fewest words any crossing entry
 would still have with the word in place: the smallest of crossing_counts' figures. The propagator family
 ships the counts and no ranking rule (decision 6 of
