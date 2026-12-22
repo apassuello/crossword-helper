@@ -31,6 +31,7 @@ from .conventions import ConventionHelper
 from .fill_area import ALTERNATIVES, Cell, open_cells
 from .fill_check import FillCheckError, entry_counts, entry_json, tightest_of
 from .grid import Grid
+from .numbering import GridNumbering
 from .review import LOWEST_SCORE
 
 SECONDS = 10.0
@@ -67,9 +68,10 @@ def read_keep(text: str) -> List[Kept]:
 def read_without(text: str) -> List[str]:
     """The words ``--without`` names, in their grid form, or ``FillCheckError("INVALID_WITHOUT")``."""
     items = _json_list(text)
-    if not items or not all(isinstance(item, str) for item in items):
+    words = [_HELPER.normalize(item)[0] for item in items if isinstance(item, str)]
+    if not items or len(words) < len(items) or not all(words):
         raise FillCheckError("INVALID_WITHOUT", '--without must be a JSON list of words, such as "[\\"ARONI\\", \\"SELES\\"]"')
-    return [_HELPER.normalize(item)[0] for item in items]
+    return words
 
 
 def _json_list(text: str) -> list:
@@ -95,11 +97,11 @@ def search_area(
     """
     Up to ``count`` fills of the entries through the area, as the object the command prints.
 
-    ``cells`` is the area (``open_cells``) and ``entries`` the open entries through it. Each is filled to its
-    end, so letters can land outside the area. A fill has ``words``, every entry its letters finish, in the
-    area or crossing it, and ``letters``, the cells to write. Every word is in the lists at ``min_score`` or
-    more, and none comes twice or is in the grid already. A word of ``keep`` is held as if it were in the
-    grid: it is accepted whatever its score, in a list or not, and is among ``words``.
+    ``cells`` is the area (``open_cells``) and ``entries`` the open entries through it, each with its ``number``
+    in the grid. Each is filled to its end, so letters can land outside the area. A fill has ``words``, every
+    entry its letters finish, in the area or crossing it, and ``letters``, the cells to write. Every word is in
+    the lists at ``min_score`` or more, and none comes twice or is in the grid already. A word of ``keep`` is
+    held as if it were in the grid: it is accepted whatever its score, in a list or not, and is among ``words``.
 
     Two fills have different words in ``differ_in``, the longest of the entries still open; of several as
     long, the one with the most cells of the area, then the first in reading order, Across before Down.
@@ -127,11 +129,17 @@ def search_area(
     if not entries:
         raise FillCheckError("INVALID_AREA", "No entry of three letters or more runs through the area")
 
-    fixed, kept = _with_kept(model, entries, before, keep)
+    numbers = GridNumbering.auto_number(grid)
+    fixed, kept = _with_kept(model, entries, numbers, before, keep)
+
+    def named(slot_id: int, letters: tuple) -> Dict[str, Any]:
+        entry = entry_json(model, slot_id, letters)
+        return {"number": numbers[entry["row"], entry["col"]], **entry}
+
     answer: Dict[str, Any] = {
         "success": True,
         "cells": [list(cell) for cell in area],
-        "entries": [entry_json(model, slot.id, before) for slot in entries],
+        "entries": [named(slot.id, before) for slot in entries],
         "fills": [],
         "dropped": 0,
         "ended": "no_word",
@@ -143,16 +151,18 @@ def search_area(
     }
     stuck = _without_a_word(model, index, entries, before, fixed, kept, min_score, without)
     if stuck:
-        answer["no_word"] = [entry_json(model, slot_id, fixed) for slot_id in stuck]
+        answer["no_word"] = [named(slot_id, fixed) for slot_id in stuck]
         return answer
     check = check_fill(model, index, fixed, min_score=min_score)
     if check.first_emptied is not None:
-        answer["ended"], answer["dead_entry"] = "dead_end", entry_json(model, check.first_emptied, fixed)
+        answer["ended"], answer["dead_entry"] = "dead_end", named(check.first_emptied, fixed)
         return answer
 
     starts = {(slot.row, slot.col, slot.direction) for slot in entries}
     counts = entry_counts(model, index, check.word_masks)
-    answer["tightest"] = tightest_of([c for c in counts if (c["row"], c["col"], c["direction"]) in starts])
+    tightest = tightest_of([c for c in counts if (c["row"], c["col"], c["direction"]) in starts])
+    if tightest is not None:
+        answer["tightest"] = {"number": numbers[tightest["row"], tightest["col"]], **tightest}
 
     still_open = [slot for slot in entries if check.word_masks[slot.id] is not None]
     differ = min(
@@ -161,7 +171,7 @@ def search_area(
         default=None,
     )
     if differ is not None:
-        answer["differ_in"] = entry_json(model, differ.id, fixed)
+        answer["differ_in"] = named(differ.id, fixed)
     search = _Search(model, index, fixed, still_open, check.word_masks, without, differ, lambda: clock() - started >= seconds)
     for words in search.fills():
         after = list(fixed)
@@ -171,7 +181,7 @@ def search_area(
         if check_fill(model, index, tuple(after), min_score=min_score).refuted:
             answer["dropped"] += 1
             continue
-        answer["fills"].append(_fill_json(model, index, before, tuple(after)))
+        answer["fills"].append(_fill_json(model, index, numbers, before, tuple(after)))
         if len(answer["fills"]) == count:
             break
         if differ is not None:
@@ -184,8 +194,11 @@ def search_area(
     return answer
 
 
-def _with_kept(model: SlotModel, entries: List[Slot], before: tuple, keep: Sequence[Kept]) -> Tuple[tuple, Set[int]]:
-    """The letters with the kept words written in, and the ids of their entries."""
+def _with_kept(
+    model: SlotModel, entries: List[Slot], numbers: Dict[Cell, int], before: tuple, keep: Sequence[Kept]
+) -> Tuple[tuple, Set[int]]:
+    """The letters with the kept words written in, and the ids of their entries. A refusal names an entry by its
+    number: its place counts from 0 here and from 1 in the app."""
     at = {(slot.row, slot.col, slot.direction): slot for slot in entries}
     fixed = list(before)
     held: Dict[int, str] = {}
@@ -193,11 +206,13 @@ def _with_kept(model: SlotModel, entries: List[Slot], before: tuple, keep: Seque
     for row, col, direction, word in keep:
         slot = at.get((row, col, direction))
         if slot is None:
-            place = f"({row}, {col}) {direction}"
-            raise FillCheckError("INVALID_KEEP", f"No entry of the area starts at {place}, so {word} cannot be kept there")
+            raise FillCheckError(
+                "INVALID_KEEP", f"{word} cannot be kept: no entry of the area starts there and runs {direction}"
+            )
         if len(word) != slot.length or any(fixed[cell] not in ("", letter) for cell, letter in zip(slot.cells, word)):
             shown = pattern(model, slot.id, tuple(fixed))
-            raise FillCheckError("INVALID_KEEP", f"{word} does not fit {shown}, the entry at ({row}, {col}) {direction}")
+            entry = f"{numbers[row, col]} {direction.capitalize()}"
+            raise FillCheckError("INVALID_KEEP", f"{word} does not fit {shown}, the entry at {entry}")
         if word in in_grid or word in held.values():
             raise FillCheckError("INVALID_KEEP", f"{word} is in the grid already")
         held[slot.id] = word
@@ -236,14 +251,17 @@ def _without_a_word(
     return stuck
 
 
-def _fill_json(model: SlotModel, index: LetterBitsetIndex, before: tuple, after: tuple) -> Dict[str, Any]:
+def _fill_json(
+    model: SlotModel, index: LetterBitsetIndex, numbers: Dict[Cell, int], before: tuple, after: tuple
+) -> Dict[str, Any]:
     words = []
     for slot in model.slots:
         word = pattern(model, slot.id, after)
         if "?" in word or word == pattern(model, slot.id, before):
             continue
         score = dict(index.find(word, min_score=LOWEST_SCORE)).get(word)
-        words.append({"row": slot.row, "col": slot.col, "direction": slot.direction, "word": word, "score": score})
+        start = {"number": numbers[slot.row, slot.col], "row": slot.row, "col": slot.col, "direction": slot.direction}
+        words.append({**start, "word": word, "score": score})
     letters = [
         {"row": cell // model.size, "col": cell % model.size, "letter": letter}
         for cell, letter in enumerate(after)

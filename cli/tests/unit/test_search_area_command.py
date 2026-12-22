@@ -45,14 +45,22 @@ def words_of(fill):
 
 class TestTheCommand:
     def test_the_answer_whole(self, files):
-        entry = {"row": 0, "col": 0, "direction": "across", "length": 3, "pattern": "???", "cells": [[0, 0], [0, 1], [0, 2]]}
+        entry = {
+            "number": 1,
+            "row": 0,
+            "col": 0,
+            "direction": "across",
+            "length": 3,
+            "pattern": "???",
+            "cells": [[0, 0], [0, 1], [0, 2]],
+        }
         assert run([*files(["...", "###", "###"]), "--cells", "[[0, 1]]"]) == {
             "success": True,
             "cells": [[0, 1]],
             "entries": [entry],
             "fills": [
                 {
-                    "words": [{"row": 0, "col": 0, "direction": "across", "word": word, "score": score}],
+                    "words": [{"number": 1, "row": 0, "col": 0, "direction": "across", "word": word, "score": score}],
                     "letters": [{"row": 0, "col": col, "letter": letter} for col, letter in enumerate(word)],
                 }
                 for word, score in (("ABC", 90), ("JKL", 80), ("ADG", 70))
@@ -62,7 +70,7 @@ class TestTheCommand:
             "no_word": [],
             "dead_entry": None,
             "differ_in": entry,
-            "tightest": {"row": 0, "col": 0, "direction": "across", "count": 12},
+            "tightest": {"number": 1, "row": 0, "col": 0, "direction": "across", "count": 12},
             "tried": 3,
         }
 

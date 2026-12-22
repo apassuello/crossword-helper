@@ -3256,8 +3256,8 @@ def search_area_command(
     same minimum: one with a dead end is left out and counted in "dropped". It is not fill-area, which runs a
     fill of the whole grid for each alternative.
 
-    "fills" has --count fills at most, each with "words" (row, col, direction, word and score of every entry
-    its letters finish) and "letters" (row, col and letter of every cell to write). Two fills have different
+    "fills" has --count fills at most, each with "words" (number, row, col, direction, word and score of every
+    entry its letters finish) and "letters" (row, col and letter of every cell to write). Two fills have different
     words in "differ_in", the longest entry the search had to fill.
 
     "ended" says why the search is over. "found": --count fills were found. "exhausted": every word was tried,
