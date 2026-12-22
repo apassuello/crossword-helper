@@ -30,9 +30,9 @@ sources: [M1-S1, M1-S2]
 - Rosen and Kurzban: choose the letters first, then the whole words [M1-S2].
 
 ## In the app
-- Nothing in the app sizes an area or shows the letters a square can still take. To work by letters, select an entry and read its list: the list headed "Words for" and the entry's number and direction in the Search panel gives the words that fit, best first, with the score and what the crossings would keep ("leaves N"). A click writes a word. Words that would block the grid are left out.
+- Nothing in the app sizes an area or shows the letters a square can still take. To work by letters, select an entry and read its list: the list headed "Words for" and the entry's number and direction in the Search panel gives the words that fit, best first, with the score and what the crossings would keep ("leaves N"). A click writes a word. Once the list stops saying "Checking which words would block the grid…", words that would block the grid are left out.
 - The counts in the squares, with `Fill check` on in the rail, give the words left of each open entry after every word. The `TIGHTEST` line in the rail names the one with the fewest.
-- `Undo` takes back the last edit. `Save grid`, under another name, keeps a state to come back to.
+- `Undo` takes back the last edit.
 
 ## What goes wrong
 - Giving a size as a measurement: no tool returns one.
