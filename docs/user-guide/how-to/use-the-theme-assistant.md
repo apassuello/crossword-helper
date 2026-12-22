@@ -119,8 +119,8 @@ Above it, small lines tell you what the assistant did, such as
 `Checked your set`. Click one to see the details.
 
 Under each of your messages a line starts with `Sent with it:` and says in short what was sent about your grid: how many
-theme words are on it, the black squares and words against the usual maximums, whether a dead end was found, and the entry
-you had selected. The assistant reads the grid as it stood at each message, so after you change the grid, send a new
+theme words are on it, the black squares and words against the usual maximums, whether a dead end was found (`with words
+of 50 or more` while the box under the grid is ticked), and the entry you had selected. The assistant reads the grid as it stood at each message, so after you change the grid, send a new
 message and it sees the change. If the app could not read the grid, the line says why instead, and the assistant answers
 without it. Above the conversation, `This conversation so far` gives what the answers have cost. It starts with the first
 answer, and `New conversation` or another grid sets it back.
@@ -168,8 +168,8 @@ switch says. One `Undo` takes them all out again. Then press `Black squares` aga
 Beside the button a line starts with `With these changes:` and says what the check found in that copy: `No dead end found.`,
 or `a dead end`, with the entry for which no word of your lists is left once every crossing is counted. That is the entry
 the line under the grid names after the click. It comes from the check, not from the assistant's words. With
-`Count only words of 50 or more` ticked under the grid, the assistant looks at the grid with the words of that score or more,
-and the line says so (`no word of 50 or more is left for 23 Across`). Once you change the grid, tick other word lists, or
+`Count only words of 50 or more` ticked under the grid, the assistant is sent the grid's state, and looks at the grid,
+with the words of that score or more, and the line says so (`no word of 50 or more is left for 23 Across`). Once you change the grid, tick other word lists, or
 change the box, the figure or the cut-off beside it, a line says that what the check found is not shown: ask again for a
 fresh try.
 

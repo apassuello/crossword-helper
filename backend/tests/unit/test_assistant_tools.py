@@ -284,6 +284,25 @@ class TestGridReport:
         )
         assert (adapter.min_score, adapter.any_score_up_to) == (50, 3)
 
+    @pytest.mark.parametrize(
+        "score, counted",
+        [
+            ({}, "words of any score"),
+            ({"min_score": 0, "any_score_up_to": 3}, "words of any score"),
+            ({"min_score": 50}, "words of 50 or more"),
+            ({"min_score": 50, "any_score_up_to": 3}, "words of 50 or more (any score in entries of up to 3 letters)"),
+        ],
+    )
+    @pytest.mark.parametrize("squares", [[], [{"row": 1, "col": 5}]])
+    def test_the_result_says_which_words_it_counted(self, adapter, squares, score, counted):
+        adapter.answer = {**GRID_ANSWER, "removed": [], "added": [], "refused": []}
+        run = Tools(15, THEME, LISTS, GRID, FILL_LISTS, **score).run("grid_report", {"squares": squares, "open": []})
+        assert run["result"]["counted"] == counted
+
+    def test_a_refused_look_counted_nothing(self, adapter):
+        adapter.answer = {"success": False, "code": "INVALID_GRID", "error": "no"}
+        assert "counted" not in _tools().run("grid_report", {"squares": [], "open": []})["result"]
+
     def test_rows_and_columns_count_from_one_for_the_model_and_from_zero_for_the_command(self, adapter):
         adapter.answer = {**GRID_ANSWER, "removed": [], "added": [{"row": 0, "col": 4}, {"row": 14, "col": 10}], "refused": []}
         run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 5}], "open": []})

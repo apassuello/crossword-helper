@@ -46,7 +46,11 @@ grid_report gives the count of every open entry, where the state names only the 
 A report from an earlier answer may no longer be true. Rows and columns count from 1, from the top left. \
 Every clue entry has the number the app shows in its first square. In an open entry "?" is an empty square, \
 "fits" is how many words of the constructor's lists its letters allow, and "left" how many remain once \
-every crossing is taken into account. "refuted" true means a dead end: "dead_entry" has no word left as the \
+every crossing is taken into account. "counted" says which words these figures and the dead end go by, as the \
+state's check line does. When it names a minimum score, an entry with no word left has none of that score or \
+more, and words of a lower score may still fit: name the score when you say so, and offer a lower Min Score, or \
+the box under the grid unticked, beside a black square. "refuted" true means a dead end: \
+"dead_entry" has no word left as the \
 grid stands. At the start of a grid that is usual and not a mistake, since long rows with no black square \
 between them leave no word for the columns: the entries whose "fits" is 0 show where a black square is \
 needed. "refuted" false means that no dead end was found, never that the grid can be filled.

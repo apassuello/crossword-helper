@@ -1,11 +1,12 @@
 """The grid's state as the assistant is given it with every message.
 
 Decision 51 (theme-assistant spec 0.1.17, section 1); the turn reads it first (sections 4.3 and 4.5).
+It counts the words the minimum-score box counts: Decision 55 (theme-assistant spec 0.1.19, section 1).
 """
 
 from typing import Any, Dict, List, NamedTuple, Optional
 
-from backend.assistant.tools import _asked, _from_one
+from backend.assistant.tools import _asked, _from_one, counted_words
 from backend.core.cli_adapter import get_adapter
 from backend.core.wordlist_resolver import name_lists
 
@@ -26,17 +27,23 @@ def read_state(
     fill_lists: List[str],
     locked: List[List[int]],
     selected: Optional[str],
+    min_score: Optional[int] = None,
+    any_score_up_to: Optional[int] = None,
 ) -> GridState:
     """
     Ask the CLI once for the compact state of the turn's grid and put it in words.
 
     ``locked`` is the marked squares counted from 0, ``selected`` the label of the entry the constructor has selected, as the
-    app shows it. Nothing here judges the grid: every fact is the CLI's, and the lines only say them. A refusal, a failed
-    command and a timeout give one sentence in place of the state, so that the turn goes on without the grid; the CLI's
-    message goes through ``name_lists`` first, since it can hold a list path.
+    app shows it. The check counts as the look at the grid does (``Tools``), with the turn's ``min_score`` and
+    ``any_score_up_to``, and the lines name them. Nothing here judges the grid: every fact is the CLI's, and the lines only
+    say them. A refusal, a failed command and a timeout give one sentence in place of the state, so that the turn goes on
+    without the grid; the CLI's message goes through ``name_lists`` first, since it can hold a list path.
     """
     document = {"size": size, "grid": grid, "theme": theme, "locked": locked}
-    found = _asked(lambda: get_adapter().grid_state(document, fill_lists), "The look at the grid")
+    found = _asked(
+        lambda: get_adapter().grid_state(document, fill_lists, min_score=min_score, any_score_up_to=any_score_up_to),
+        "The look at the grid",
+    )
     if found.get("success") is not True:
         reason = str(name_lists(found, lists)["error"]).rstrip(".")
         sentence = f"The grid could not be read: {reason}."
@@ -44,7 +51,10 @@ def read_state(
     state = _from_one(found)
     # Two ticked names can lead to one file: it is one list, under the name `lists` keeps for it.
     names = list(dict.fromkeys(lists[path] for path in fill_lists))
-    return GridState(_text(state, selected, names), _summary(state, selected), True)
+    text = _text(state, selected, names, counted_words(min_score, any_score_up_to))
+    # The page's line names a minimum only when there is one, as the line under the grid does.
+    counted = f" with {counted_words(min_score, any_score_up_to)}" if min_score else ""
+    return GridState(text, _summary(state, selected, counted), True)
 
 
 def _place(entry: Dict[str, Any]) -> str:
@@ -68,7 +78,7 @@ def _named(words: List[Dict[str, Any]]) -> str:
     return ", ".join(f"{word['text']} ({word['length']} letters)" for word in words)
 
 
-def _text(state: Dict[str, Any], selected: Optional[str], names: List[str]) -> str:
+def _text(state: Dict[str, Any], selected: Optional[str], names: List[str], counted: str) -> str:
     counts, theme = state["counts"], state["theme"]
     size = state["size"]
     lines = [
@@ -95,7 +105,7 @@ def _text(state: Dict[str, Any], selected: Optional[str], names: List[str]) -> s
         )
     else:
         verdict = 'no dead end found. That is never "can be filled"'
-    lines.append(f"The check, which counts words of any score: {verdict}.")
+    lines.append(f"The check, which counts {counted}: {verdict}.")
     if state["tightest"]:
         tight = "; ".join(f"{_place(entry)}, {entry['left']} left" for entry in state["tightest"])
         lines.append(f"Open entries with the fewest words left: {tight}.")
@@ -130,8 +140,9 @@ def _maximum(state: Dict[str, Any], key: str) -> str:
     return "" if maximum is None else f" of {maximum}"
 
 
-def _summary(state: Dict[str, Any], selected: Optional[str]) -> str:
-    """The line the page shows under the constructor's message: what the state says in short."""
+def _summary(state: Dict[str, Any], selected: Optional[str], counted: str) -> str:
+    """The line the page shows under the constructor's message: what the state says in short. ``counted`` ends the
+    check's part."""
     theme = state["theme"]
     on_grid = {word["text"] for word in theme["on_grid"]}
     wanted = len(on_grid) + len(theme["off_grid"])
@@ -139,7 +150,8 @@ def _summary(state: Dict[str, Any], selected: Optional[str]) -> str:
     parts = [f"{len(on_grid)} of {wanted} theme words on the grid"] if wanted else []
     parts.append(f"black squares {counts['black_squares']}{_maximum(state, 'black_squares')}")
     parts.append(f"words {counts['words']}{_maximum(state, 'words')}")
-    parts.append(f"a dead end at {_label(state['dead_entry'])}" if state["refuted"] else "no dead end found")
+    verdict = f"a dead end at {_label(state['dead_entry'])}" if state["refuted"] else "no dead end found"
+    parts.append(verdict + counted)
     if selected:
         parts.append(f"selected {selected}")
     return " · ".join(parts)

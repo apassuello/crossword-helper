@@ -76,6 +76,59 @@ def test_the_state_on_the_real_command_carries_the_marks_and_the_theme_set(words
     assert "entries" not in answer
 
 
+# The blank 5x5 of ``words``: 75 or more leaves ARISE and EVERY, which cannot cross in every square.
+BLANK = [["."] * 5 for _ in range(5)]
+
+
+def test_argv_contract_a_minimum_score_and_the_short_entry_cut_off(words):
+    from cli.src.cli import cli
+
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["argv"] = list(args)
+        result = CliRunner().invoke(cli, list(args))
+        return result.stdout, "", result.exit_code
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        answer = CLIAdapter().grid_state({"size": 5, "grid": BLANK}, [words], min_score=75, any_score_up_to=3)
+
+    argv = seen["argv"]
+    assert "--state" in argv
+    assert argv[argv.index("--min-score") + 1] == "75"
+    assert argv[argv.index("--any-score-up-to") + 1] == "3"
+    assert answer["success"] is True
+
+
+def test_the_state_and_the_look_agree_at_the_turns_minimum_score_on_the_real_command(words):
+    """Both are given with the same settings, so the verdict of the message is the verdict of a look that tries nothing."""
+    from backend.assistant.state import read_state
+    from backend.assistant.tools import Tools
+
+    # Two rows of black squares between three open rows: every entry is an across one, so no crossing hides the counts.
+    rows = [list(row) for row in (".....", "#####", ".....", "#####", ".....")]
+    lists = {words: "mine"}
+
+    def both(**score):
+        state = read_state(5, {"entries": []}, lists, rows, [words], [], None, **score)
+        look = Tools(5, {"entries": []}, lists, rows, [words], **score).run("grid_report", {"squares": [], "open": []})
+        return state, look["result"]
+
+    any_state, any_look = both()
+    assert "1 Across (row 1, column 1, 5 letters), 3 left" in any_state.text
+    assert (any_look["tightest"]["left"], any_look["counted"]) == (3, "words of any score")
+
+    state, look = both(min_score=75)
+    assert "1 Across (row 1, column 1, 5 letters), 2 left" in state.text
+    assert "The check, which counts words of 75 or more:" in state.text
+    assert (look["tightest"]["left"], look["counted"]) == (2, "words of 75 or more")
+
+    cut_state, cut_look = both(min_score=75, any_score_up_to=5)
+    assert "1 Across (row 1, column 1, 5 letters), 3 left" in cut_state.text
+    assert cut_look["tightest"]["left"] == 3
+    assert f"The check, which counts {cut_look['counted']}:" in cut_state.text
+
+
 def test_the_words_the_assistant_is_given_come_from_the_real_command(words):
     from backend.assistant.state import read_state
 
