@@ -14,6 +14,12 @@ const crossingLine = ({ row, col, across, down }) =>
   `${across.word} (${label(across)}) and ${down.word} (${label(down)}) cross at row ${row + 1}, column ${col + 1}. ` +
   'A solver who knows neither cannot get that square.';
 
+function scoreTitle({ score, scored_by: scoredBy }) {
+  if (score === null) return 'No ticked list holds this word';
+  if (scoredBy === 'letters') return "Worked out from the word's letters: no ticked list gives it a score";
+  return "The word's score in its list";
+}
+
 function openLine(open) {
   if (open === 0) return 'Every entry is finished.';
   return `${open} ${open === 1 ? 'entry' : 'entries'} still open`;
@@ -85,10 +91,7 @@ export default function ReviewList({ grid, gridSize, wordlists, theme, editingPa
                   <button type="button" className="xw-review-entry" onClick={() => select(e)}>
                     <span className="xw-review-place">{label(e)}</span>
                     <span className="xw-review-word">{e.word}</span>
-                    <span
-                      className="xw-review-score"
-                      title={e.score === null ? 'No ticked list holds this word' : "The word's score in its list"}
-                    >
+                    <span className="xw-review-score" title={scoreTitle(e)}>
                       {e.score === null ? 'in no list' : e.score}
                     </span>
                     {e.theme && <span className="xw-review-theme">theme</span>}
