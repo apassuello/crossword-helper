@@ -263,7 +263,7 @@ Where there was nothing to try, the line says nothing: for example about a lower
 theme words when another word or a black square already frees the corner.
 
 Under the answer there is a card for each change that works, and a theme word's card comes last. Point at a card, or
-reach its button with `Tab`, to see in grey on the grid a fill found with that change. A square the change would empty
+reach it with `Tab`, to see in grey on the grid a fill found with that change. A square the change would empty
 shows its new letter or nothing, and the black squares it would add are drawn. Nothing is written by pointing.
 
 - `Take back` empties the squares of the word, except those that belong to another finished word.
