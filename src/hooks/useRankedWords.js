@@ -10,6 +10,9 @@
  * stored with the signature of what was asked and shown only while that is still the question, and an
  * answer whose token is no longer the newest is dropped. Moving inside an entry changes nothing.
  *
+ * A change of the verdicts changes the answer to the same question, so the panel that made it calls `again`:
+ * the pages shown go, and every answer still on its way is dropped.
+ *
  * While an autofill runs (`paused`) the question is held as it was: the list stays, about the grid as
  * it stood, and no other question is asked until the run ends.
  *
@@ -67,8 +70,8 @@ function questionOf(grid, gridSize, wordlists, selectedCell, themeSet, minScore,
  *   (when not null) lists every word in an entry of that many letters or fewer.
  * @returns {{status: string, entry: object|null, entryLength: number|null, deadEntry: object|null, words: object[],
  *   total: number|undefined, leftOut: number, notTried: number, checking: boolean, failed: boolean, message: string,
- *   themeRefused: string, themeTimedOut: boolean, more: (() => void)|null}}
- *   `more` tries the next words, or asks again after a question that failed; null when every word is tried,
+ *   themeRefused: string, themeTimedOut: boolean, more: (() => void)|null, again: () => void}}
+ *   `again` asks for the first page again. `more` tries the next words, or asks again after a question that failed; null when every word is tried,
  *   or it cannot be asked for yet.
  */
 export function useRankedWords({
@@ -142,6 +145,12 @@ export function useRankedWords({
     return () => clearTimeout(wait);
   }, [sig, ask]);
 
+  const again = useCallback(() => {
+    tokenRef.current += 1;
+    setAnswer(null);
+    if (questionRef.current.sig) ask(questionRef.current, 0, []);
+  }, [ask]);
+
   const shown = sig !== null && answer && answer.sig === sig ? answer : null;
   let status = question.status;
   if (status === 'ask') status = shown ? shown.status : 'waiting';
@@ -169,6 +178,7 @@ export function useRankedWords({
     themeRefused: (shown && shown.themeRefused) || pages.map((p) => p.themeRefused).find(Boolean) || '',
     themeTimedOut: pages.some((p) => p.themeTimedOut),
     more,
+    again,
   };
 }
 

@@ -1,7 +1,10 @@
 .wordlist-panel {
   padding: 2rem;
   height: calc(100vh - 120px);
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  // Scrolls only when there is no room left for the lists' least height.
+  overflow-y: auto;
 
   // This panel is rendered both full-width and inside the bench inspector
   // rail, so its inner layout has to respond to the space it is actually
@@ -55,6 +58,98 @@
     font-weight: 500;
   }
 
+  .my-verdicts {
+    flex: none;
+    margin-bottom: 1.5rem;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    color: var(--ink);
+
+    h3 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin: 0 0 6px;
+    }
+
+    ul {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 14px;
+      max-height: 84px;
+      overflow-y: auto;
+      margin: 0 0 8px;
+      padding: 0;
+    }
+
+    li {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+
+      input {
+        flex: 1;
+        min-width: 0;
+        padding: 4px 6px;
+        border: 1px solid var(--card-edge);
+        border-radius: 3px;
+        background: var(--card);
+        color: var(--ink);
+        font: inherit;
+      }
+
+      button {
+        padding: 4px 10px;
+        border: 1px solid var(--card-edge);
+        border-radius: 3px;
+        background: var(--card);
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+    }
+
+    .xw-verdict-remove {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--ink-3);
+      font: inherit;
+      font-size: 11px;
+      text-decoration: underline;
+      cursor: pointer;
+
+      &:hover {
+        transform: none;
+        box-shadow: none;
+        color: var(--accent);
+      }
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    p {
+      margin: 0 0 8px;
+    }
+
+    [role='alert'] {
+      margin: 6px 0 0;
+      color: var(--danger);
+    }
+  }
+
   .spinner {
     border: 4px solid #f3f3f3;
     border-top: 4px solid #667eea;
@@ -93,7 +188,8 @@
     // category strip plus one list card (#45). The pane scrolls on its own.
     grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
     gap: 2rem;
-    height: calc(100% - 60px);
+    // At this least height the stacked sidebar stays over the ~240px of #45 (below).
+    flex: 1 0 420px;
 
     @container xw-panel (min-width: 700px) {
       grid-template-columns: 320px minmax(0, 1fr);

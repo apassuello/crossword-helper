@@ -1,0 +1,12 @@
+// The `never` control and the `rejected` mark beside a word: quieter than the word. The element names
+// outrank the blanket `button` rules of the panels it stands in, whichever stylesheet loads last.
+li > button.xw-never,
+li > span.xw-never { flex: none; width: 58px; margin: 0 4px 0 0; padding: 1px 0; text-align: center; font-family: var(--font-ui); font-size: 11px; color: var(--ink-3); }
+li > button.xw-never { background: transparent; border: 1px solid transparent; border-radius: 3px; font-weight: 400; cursor: pointer; }
+// Without the lift and shadow that every button gets on hover (styles/index.scss).
+li > button.xw-never:hover { transform: none; box-shadow: none; }
+li > button.xw-never:hover:not([aria-disabled="true"]) { color: var(--accent); border-color: var(--accent-60); }
+li > button.xw-never:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+li > button.xw-never[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+li > span.xw-never { font-style: italic; }
+.xw-never-failure { margin: 0 0 8px; font-family: var(--font-ui); font-size: 13px; color: var(--danger); }

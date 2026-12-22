@@ -26,6 +26,8 @@ export function useSquareLetters({ checked, square }) {
 
   useEffect(() => {
     const token = ++tokenRef.current;
+    // The same question asked again can answer differently: the verdicts may have changed in between.
+    setAnswer(null);
     if (sig === null) return undefined;
     const wait = setTimeout(() => {
       api.checkFill(JSON.parse(sig)).then(

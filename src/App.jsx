@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 // react-hot-toast's <Toaster> is intentionally KEPT: ThemeWordsPanel
 // still calls toast.* directly. App's own toasts were
 // migrated to the bench ToastProvider (pushToast); the default `toast` import is gone.
@@ -283,6 +283,8 @@ function App() {
   // The live fill check (milestone 2 core plan): off while an autofill runs, and against the
   // lists Verify Words sends. Its answer is this hook's own state, never a cell field, so it
   // stays out of undo and out of the saved grid.
+  // Changes of `My verdicts` made on screen: the check counts with them, so it is asked again.
+  const [verdictsEpoch, noteVerdictsChanged] = useReducer((n) => n + 1, 0);
   const fillCheck = useFillCheck({
     grid,
     gridSize,
@@ -291,6 +293,7 @@ function App() {
     anyScoreUpTo: checkAnyScoreUpTo,
     enabled: fillCheckEnabled && !editingPaused,
     docEpoch,
+    verdictsEpoch,
   });
   const focusedCell = selectedCell && grid?.[selectedCell.row]?.[selectedCell.col];
   const onEmptySquare = Boolean(focusedCell) && !focusedCell.isBlack && !focusedCell.letter;
@@ -1565,6 +1568,7 @@ function App() {
                 areaWords={areaWords}
                 onPreviewFill={previewFill}
                 onSelectWord={handleRankedSelect}
+                onVerdictsChanged={noteVerdictsChanged}
               />
               <PatternMatcher
                 selectedCell={selectedCell}
@@ -1624,6 +1628,7 @@ function App() {
                 wordlists={validationWordlists(autofillWordlists)}
                 theme={themeSet}
                 editingPaused={editingPaused}
+                onVerdictsChanged={noteVerdictsChanged}
                 onSelectEntry={(row, col, direction) => {
                   setSelectedCell({ row, col, direction });
                   document.querySelector('.xw-grid-focus')?.focus();
@@ -1635,6 +1640,7 @@ function App() {
           {currentTool === 'lists' && (
             <div className="xw-inspector">
               <WordListPanel
+                onVerdictsChanged={noteVerdictsChanged}
                 wordlists={autofillWordlists}
                 onWordlistsChange={setAutofillWordlists}
                 onWordlistDeleted={(key) => setAutofillWordlists((prev) => prev.filter((k) => k !== key))}
@@ -1722,6 +1728,7 @@ function App() {
             onPreviewFill={previewFill}
             onWriteFill={handleWriteFill}
             onTakeBack={handleTakeBack}
+            onVerdictsChanged={noteVerdictsChanged}
           />
         </div>
       )}

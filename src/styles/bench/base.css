@@ -411,7 +411,10 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-ranked h3 { color: var(--ink); }
 .xw-ranked-line { margin: 0 0 8px; min-height: 1.4em; font-family: var(--font-ui); font-size: 13px; color: var(--ink-3); line-height: 1.4; }
 .xw-ranked-list { list-style: none; margin: 0 0 10px; padding: 0; max-height: 320px; overflow-y: auto; border-top: 1px solid var(--card-edge); }
-.xw-ranked-word { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 6px 16px 6px 8px; background: transparent; border: 0; border-bottom: 1px solid var(--card-edge); color: var(--ink); font-family: var(--font-ui); font-size: 13px; text-align: left; }
+.xw-ranked-list li { display: flex; align-items: center; border-bottom: 1px solid var(--card-edge); }
+/* A theme word has no `never` beside it and keeps its room, so the columns stay aligned. */
+.xw-ranked-list li > .xw-ranked-word:only-child { margin-right: 62px; }
+.xw-ranked-word { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 12px; padding: 6px 12px 6px 8px; background: transparent; border: 0; color: var(--ink); font-family: var(--font-ui); font-size: 13px; text-align: left; }
 .xw-ranked-word:hover:not([aria-disabled="true"]) { background: var(--card); }
 .xw-ranked-word[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .xw-ranked-text { flex: 1; letter-spacing: .04em; }
