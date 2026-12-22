@@ -8,11 +8,16 @@ orphaned.
 Implements Decision 6 (clue-authoring spec 0.1.4, section 1): the CLI owns the
 clue model, its validation and the authoritative status. The rules are spec
 sections 3.1, 3.2 and 3.4.
+
+Also the clue checks (plan 2026-12-22-clue-checks): the entries with no clue and
+the clues that contain their answer.
 """
 
 import re
-from typing import Any, Dict, Tuple
+import unicodedata
+from typing import Any, Dict, List, Set, Tuple
 
+from ..fill.word_list import fold_letters
 from .grid import Grid
 
 # Spec 3.1: the Unicode White_Space set, written out. str.strip() is not used:
@@ -54,6 +59,9 @@ _KEY_RE = re.compile(r"(0|[1-9][0-9]*),(0|[1-9][0-9]*),(across|down)")
 _ANSWER_RE = re.compile(r"[A-Z?]{2,}")
 
 _MAX_TEXT = 200
+
+_APOSTROPHES = ("'", "\u2019")
+_SUFFIXES = ("S", "ES", "D", "ED", "ING")
 
 
 class CluesError(ValueError):
@@ -122,6 +130,101 @@ def clue_statuses(grid: Grid, clues: Dict[str, Dict[str, str]]) -> Dict[str, str
         else:
             statuses[key] = "ok"
     return statuses
+
+
+def _word_spans(text: str) -> List[Tuple[int, int]]:
+    """(start, end) of each word: letters, their combining accents, apostrophes between two letters."""
+    spans = []
+    start = None
+    for i, ch in enumerate(text):
+        if ch.isalpha():
+            start = i if start is None else start
+        elif start is not None and not unicodedata.combining(ch):
+            if not (ch in _APOSTROPHES and text[i + 1 : i + 2].isalpha()):
+                spans.append((start, i))
+                start = None
+    if start is not None:
+        spans.append((start, len(text)))
+    return spans
+
+
+def _readings(word: str) -> List[str]:
+    """The word folded, in capitals, without apostrophes; one ending in 's is also read without it."""
+    folded = fold_letters(word).upper()
+    readings = [folded]
+    if len(folded) > 1 and folded[-2] in _APOSTROPHES and folded[-1] == "S":
+        readings.append(folded[:-2])
+    return [r.replace("'", "").replace("\u2019", "") for r in readings]
+
+
+def _forms(word: str) -> Set[str]:
+    """The forms of a word, itself included: "Forms of a word" (plan 2026-12-22-clue-checks)."""
+    forms = {word}
+    for suffix in _SUFFIXES:
+        rest = word[: -len(suffix)]
+        if not word.endswith(suffix) or len(rest) < 3:
+            continue
+        forms.add(rest)
+        if suffix in ("ED", "ING"):
+            forms.add(rest + "E")
+            if len(rest) > 3 and rest[-1] == rest[-2]:
+                forms.add(rest[:-1])
+        if suffix in ("ES", "ED") and rest.endswith("I"):
+            forms.add(rest[:-1] + "Y")
+    return forms
+
+
+def _gives_away(answer: str, reading: str) -> bool:
+    """Rules 2 to 4 for one reading of a word: the same word, another form of it, or a shared part."""
+    # Rules 3 and 4 need three letters each. A reading with a letter outside A to Z matches nothing.
+    if not reading.isascii() or len(answer) < 3 or len(reading) < 3:
+        return reading == answer
+    for a in _forms(answer):
+        for b in _forms(reading):
+            short, long = sorted((a, b), key=len)
+            if a == b or (len(short) >= 4 and (long.startswith(short) or long.endswith(short))):
+                return True
+    return False
+
+
+def answer_in_clue(answer: str, text: str) -> List[str]:
+    """What in the clue `text` gives away `answer` (capitals A to Z), as typed; [] for nothing.
+
+    "When a clue contains its answer" (plan 2026-12-22-clue-checks): the first stretch of
+    words that spells an answer of four letters or more; with none, every word that is the
+    answer, another form of it or shares a part with it, in clue order.
+    """
+    spans = _word_spans(text)
+    words = [text[start:end] for start, end in spans]
+    readings = [_readings(word) for word in words]
+    if len(answer) >= 4:
+        for first in range(len(spans)):
+            for last in range(first + 1, len(spans)):
+                if "".join(r[0] for r in readings[first : last + 1]) == answer:
+                    return [text[spans[first][0] : spans[last][1]]]
+    return list(dict.fromkeys(word for word, both in zip(words, readings) if any(_gives_away(answer, r) for r in both)))
+
+
+def clue_checks(grid: Grid, clues: Dict[str, Dict[str, str]]) -> Dict[str, Any]:
+    """The entries with no clue, the flagged clues and the clues that wait for letters; `clues` validated.
+
+    Points 1 to 4 (plan 2026-12-22-clue-checks): entries run across first, then down, each by
+    row, then column, and a clue is compared with the letters in the grid now.
+    """
+    unclued: List[str] = []
+    contains_answer: Dict[str, List[str]] = {}
+    not_compared: List[str] = []
+    for slot in sorted(grid.get_word_slots(min_length=2), key=lambda s: (s["direction"], s["row"], s["col"])):
+        key = f'{slot["row"]},{slot["col"]},{slot["direction"]}'
+        if key not in clues:
+            unclued.append(key)
+        elif "." in slot["pattern"]:
+            not_compared.append(key)
+        else:
+            found = answer_in_clue(slot["pattern"], clues[key]["text"])
+            if found:
+                contains_answer[key] = found
+    return {"unclued": unclued, "contains_answer": contains_answer, "not_compared": not_compared}
 
 
 # Decision 2 (milestone-1 spec, section 3): the keys of a grid document that `fill` carries
