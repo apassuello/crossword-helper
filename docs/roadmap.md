@@ -92,8 +92,9 @@ filled.
     place shows the word on the grid, and `Place` writes and marks it with no black square added. In the Search
     panel the set's words that fit the selected entry come first, marked `theme`. The `theme fit` and
     `rank-words` commands do the work.
-  - Open: the panel shows one figure per crossing entry, at any score, even with the box beside the line under
-    the grid ticked (the command already takes `--min-score`). A word is placed one click at a time; the area fill does not
+  - Delivered too: with the box beside the line under the grid ticked, the list judges and counts at its minimum and
+    short-entry cut-off, the figure at any score beside each count where they differ.
+  - Open: a word is placed one click at a time; the area fill does not
     try the set's words first ([why](out-of-scope/area-fill-trying-the-theme-set-first.md)).
 - [ ] Forced blocks: the blocks that the ends of theme entries force, with their partners.
   - Delivered: applying a suggested placement writes the black squares at the entry's ends and their

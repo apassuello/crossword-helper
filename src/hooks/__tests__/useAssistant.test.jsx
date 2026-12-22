@@ -77,7 +77,13 @@ describe('useAssistant', () => {
       expect(result.current.minScore).toBe(50);
     });
 
-    it('a turn keeps the minimum it was sent with when the figure changes, and a minimum of 0 is sent', () => {
+    it('a minimum of 0 is sent as min_score 0, not left out', () => {
+      const { result } = mount({ minScore: 0 });
+      ask(result, 'What pairs?');
+      expect(sent[0].body.min_score).toBe(0);
+    });
+
+    it('a turn keeps the minimum it was sent with when the figure changes', () => {
       const { result, rerender } = mount({ minScore: 50 });
       ask(result, 'One');
       rerender({ ...PROPS, minScore: 0 });
