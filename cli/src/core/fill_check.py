@@ -134,15 +134,17 @@ def squares_to_try(grid: Grid, entry: Sequence[Cell]) -> List[Tuple[int, int]]:
 
     A square is left out when it or its mirror holds a letter, as in ``add_squares`` of ``grid_report``; when an
     entry of one or two squares would appear beside a new black square; and when the white squares would not be in
-    one piece. Those nearest the middle of the entry come first, because the search names three at most and one
-    at the end of the entry only shortens it.
+    one piece. Two squares of the entry that mirror each other are one change, and only the first is given. Those
+    nearest the middle of the entry come first, because the search names three at most and one at the end of the
+    entry only shortens it.
     """
     last = grid.size - 1
     middle_first = sorted(range(len(entry)), key=lambda i: (abs(2 * i - (len(entry) - 1)), i))
     trials: List[Tuple[int, int]] = []
     for row, col in (entry[i] for i in middle_first):
         mirror = (last - row, last - col)
-        if grid.has_letter(row, col) or grid.has_letter(*mirror):
+        cells = (row * grid.size + col, mirror[0] * grid.size + mirror[1])
+        if grid.has_letter(row, col) or grid.has_letter(*mirror) or cells[::-1] in trials:
             continue
         new_blacks = [square for square in ((row, col), mirror) if not grid.is_black(*square)]
         if short_runs(grid.size, new_blacks, grid.is_black):
@@ -150,7 +152,7 @@ def squares_to_try(grid: Grid, entry: Sequence[Cell]) -> List[Tuple[int, int]]:
         blacked = grid.clone()
         blacked.set_black_square(row, col)
         if GridValidator._check_connectivity(blacked):
-            trials.append((row * grid.size + col, mirror[0] * grid.size + mirror[1]))
+            trials.append(cells)
     return trials
 
 

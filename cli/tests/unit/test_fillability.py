@@ -825,11 +825,15 @@ class TestSquareLetters:
         assert self.ask(RING, index, empty, 2).letters == "ORT"
         assert self.ask(RING, index, empty, 2, min_score=20).letters == "T"
 
+    def test_a_square_of_a_down_entry_alone_has_its_letters(self):
+        # Column 2 starts with the S of BEST, so it is SQA; its second square is in no Across entry.
+        assert self.ask(_hook(2), _index("BEST", "SQA", "OAT"), _lettered(4, {}), 6).letters == "Q"
+
     def test_a_square_of_no_entry_has_no_answer(self, model, bitset_index):
         assert model.unslotted == (20,)
         assert self.ask(model, bitset_index, EMPTY_FIXED, 20) == SquareLetters(letters=None, timed_out=False)
 
     def test_when_the_time_is_up_it_gives_those_found_and_says_it_stopped(self, fix_g_model):
         index, fixed = _index("TON", "TOP", "SPA"), _lettered(5, {0: "TO..."})
-        late = iter([0.0, 0.5, 4.0])  # the start, then one reading before each trial
+        late = iter([0.0, 3.9, 4.0])  # the start, then one reading before each trial
         assert self.ask(fix_g_model, index, fixed, 2, clock=lambda: next(late)) == SquareLetters(letters="N", timed_out=True)

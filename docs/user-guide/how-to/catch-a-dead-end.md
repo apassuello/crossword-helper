@@ -82,7 +82,8 @@ When one black square in the amber entry is enough, the line names up to three t
 
 Rows are counted from the top and columns from the left, starting at 1. Select the square and press `.`; with VIEW >
 `Symmetry` on, its mirror square turns black with it. No square named goes over a letter, leaves an entry of one or two
-squares or cuts the grid in two. Often none is named: then no single black square in that entry is enough.
+squares or cuts the grid in two. Often none is named: no single black square in that entry is enough, the grid is in
+separate pieces already, or the search stopped before it found one.
 
 ### 6. Go on
 
@@ -90,7 +91,7 @@ Before you type in an empty square, select it and wait a moment: under the first
 the letters that make no dead end. `No letter fits here.` means that the grid is stuck at that square, although the check
 found no dead end.
 
-Change a black square the same way: the check runs after that edit too. While autofill runs, the check is off.
+The check runs after a change of black squares too. While autofill runs, it is off.
 
 ## Final Result
 

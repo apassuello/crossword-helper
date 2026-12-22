@@ -442,6 +442,11 @@ class TestSquaresToTry:
         found = self.tried(rows, [(0, col) for col in range(11)])
         assert found == [(5, 115), (4, 116), (6, 114), (3, 117), (7, 113), (0, 120), (10, 110)]
 
+    def test_a_square_and_its_mirror_in_the_same_entry_are_tried_once(self):
+        # The same grid's row 5, which is its own mirror: squares 3 and 7 are one change, as are 0 and 10.
+        rows = ["." * 11, *[".####.####."] * 4, "." * 11, *[".####.####."] * 4, "." * 11]
+        assert self.tried(rows, [(5, col) for col in range(11)]) == [(60, 60), (58, 62), (55, 65)]
+
     def test_a_square_that_leaves_a_short_entry_or_cuts_the_grid_in_two_is_not_tried(self):
         # In row 0, squares 1, 2, 4 and 5 leave an entry of one or two, and the middle one cuts row 0 off.
         assert self.tried(JOINED_ROWS, ROW_0) == [(0, 48), (6, 42)]
