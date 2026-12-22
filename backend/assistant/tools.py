@@ -342,8 +342,8 @@ def _outcome(result: Dict[str, Any], counted: str, keep: List[str], without: Lis
     said = f"{fills}, and no other exists" if count else "no fill exists"
     said += f", {', '.join(steps[:-1]) + ' and ' + steps[-1] if len(steps) > 1 else steps[0]}: every word was tried"
     if dropped:
-        said += f". {dropped}{' more' if count else ''} {'was' if dropped == 1 else 'were'} left out, because the fill check "
-        said += f"found a dead end after {'it' if dropped == 1 else 'each'}"
+        left_out = f"{dropped}{' more' if count else ''} fill{'' if dropped == 1 else 's'} {'was' if dropped == 1 else 'were'}"
+        said += f". {left_out} left out, because the fill check found a dead end after {'it' if dropped == 1 else 'each'}"
     return said
 
 

@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.19** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
+**Version 0.1.20** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -161,6 +161,7 @@ at 17:33 and "D1 - 2" at 19:47. Both answers, and the options they chose among, 
 | # | Matter | The owner's words | What it beat |
 |---|---|---|---|
 | 54 | The assistant's scope widens, in words, from the theme and the start of the grid (Decisions 2 and 48) to the order and the method of the fill: where to start, how to work an open corner, what to do at a dead end, what to look at on a full grid. The fill's know-how reaches him first as four notes the assistant reads, `fill-order`, `open-corner`, `fill-dead-end` and `full-grid`, written now, and the notes send him to the app's own list of the words that fit the selected entry for the words themselves. The assistant names no word to enter and changes nothing in the grid. No command button for the four notes on the first day | "I would lean toward A for 1", 2026-12-21 17:33; "D1 - 2", 2026-12-21 19:47, which chose option 2 of the design's D1: notes that send him to the app's own word list | Waiting for the seventh slice of the assistant design to write the know-how (the alternative, as that design records it). For D1: notes alone (option 1); option 2 plus a read-only words tool (option 3, which a small paid try is to decide later); two tools, the words for an entry and a pattern search, with more data per message (option 4) |
+| 56 | The assistant finds whole fills for an area of the grid: the constructor points at one, a search limited to its entries runs, and the assistant steers it and says which fill it would take. Each fill is a card whose click writes it; the assistant writes nothing itself | "Go with A, start building", 2026-12-22 13:52, `worker-session-3`'s tab, to the plan page's one question, where an area's fills come from: "A", a small search limited to the area which the assistant calls | "B", no search: the assistant thinks of the words and a tool checks them on a copy of the grid (`docs/out-of-scope/assistant-fills-without-a-search.md`) |
 
 **[NOTE]**
 
@@ -420,7 +421,8 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
    tool result, from the state of Decision 51 (whose every line is the CLI's, and which says only what the CLI gave), or from `/api/theme/report` for the set strip. The model's own text is shown as ordinary
    text, and the system prompt forbids it from stating such a fact without a tool result behind it.
 2. Tools only read. The set changes only when the constructor presses "Add to set", and the grid only when they
-   press "Add these squares" or, for a try that opens squares, "Make these changes" (Decision 50).
+   press "Add these squares" or, for a try that opens squares, "Make these changes" (Decision 50), or "Apply" on a fill
+   (Decision 56).
 3. The backend chooses the list files. The model never names a path and never sees one: results name lists
    by the names the constructor knows.
 4. The view holds the conversation and sends it with every turn. The backend keeps no conversation. It adds
@@ -458,7 +460,8 @@ takes it; it may be empty), `grid` (its rows, as the fill check takes them; no l
 that field, its default included) and, all optional, `min_score` and `any_score_up_to` (the minimum score and the
 short-entry cut-off, as the fill check takes them; absent, every word counts), `locked` (the squares the constructor has marked, each as `[row, col]`
 counted from 0; a lock on a square without a letter is ignored) and `selected` (the label of the entry the constructor has
-selected, `"<number> Across"` or `"<number> Down"`, as the app shows it). A command sent without what section 4.6 says it needs is a body that
+selected, `"<number> Across"` or `"<number> Down"`, as the app shows it) and `area` (the rectangle the constructor has chosen on
+the grid, `top`, `left`, `bottom` and `right` counted from 0, its edges part of it; the state names it). A command sent without what section 4.6 says it needs is a body that
 is not as described.
 
 A refusal is decided before the stream starts and is an ordinary JSON answer, built by `handle_error` in
@@ -591,6 +594,19 @@ an earlier answer may no longer be true either; to propose no square, and no ope
 tool has not tried in the same answer; to say of a try only what its own result says; and to let its last try hold exactly
 the changes it proposes, or none, since those are the ones the view offers.
 
+A fifth, `search_area`, takes a rectangle, `top_left` and `bottom_right` as `row` and `col` counted from 1, words to
+`keep`, each with the start and direction of its entry, and words to leave out, `without` (Decision 56). It runs
+`search-area` on the turn's grid and named lists, at the turn's minimum score and short-entry cut-off, and returns the
+command's answer counted from 1, without the cells and the letters, which the words say already; with `counted`, as
+`grid_report` has it; and with `outcome`, a sentence that says how the search ended and what that proves. The page's tool
+row shows the same sentence, so the model and the constructor read one text. Only a search that tried every word proves
+something: that no fill exists, or that there is no other than those returned. A search that ran out of time proves
+nothing, and the sentence says that there may be a fill, or others. The search first looks for fills with different words
+in the longest open entry and then for any other, so three fills can be near copies in an area with few ways to fill it.
+The system prompt says to repeat what `outcome` proves and no more, and to name no word for the grid that the tool has
+not returned in the same answer. It still sends the constructor to the app's own list for the words of one entry
+(Decision 54).
+
 The tool definitions are strict: no other field is accepted. Before a `theme_find` result goes to the model
 or the view, the backend replaces each list path with the list's name and adds `searched`, the names of
 the lists searched. The CLI's `total` and `truncated` are what rule 6 of section 4.1 asks for.
@@ -629,6 +645,7 @@ copied from a source. The system prompt carries the index: each note's name and 
 | Open corner | How big is too big; making it smaller first; filling a stack layer by layer | none | |
 | Fill dead end | What every author shares, where they differ, and the ways each gives; weak words with no dead end; the score | none | |
 | Full grid | The last once-over: theme entries, repeated words, the three worst entries | none | |
+| Fill an area | Searching an area and steering the search; what to look at in a fill; what to say when there is none | Fill this area | An area chosen on the grid |
 
 A command is a preset message kept beside the notes. The view sends its `id`, with the input's text as
 `message` when there is any; the backend puts the command's text, then the message, then the command's note in the
@@ -678,14 +695,20 @@ Top to bottom, the Assistant view shows:
    your grid" once all are black. When that try opened squares, those are listed apart from the ones it blacked, the
    button reads `Make these changes` with the count of each beside it, and "in your grid" also needs the opened squares
    open (Decision 50). Beside either button, "With these changes:" and what the check found in the try; the entry it
-   names has the number of the tried grid.
+   names has the number of the tried grid. Under an answer that searched an area, the fills of its last search that found
+   any, a card each (Decision 56): every word the fill finishes with its entry and score, and `Apply`. Pointing at a card,
+   or reaching its button, draws its letters on the grid; `Apply` writes them in one step. Both work only while the
+   grid, the ticked lists and the minimum are those the turn was sent with; otherwise a line says to ask again. A card
+   whose letters are all in the grid reads "in your grid".
 
    Above the conversation, once the first `usage` event of the conversation has come, a line `This conversation so far: `
    and the sum of the `cost` of every `usage` event of the conversation, as `about $` and the sum with two decimals, or
    `under $0.01` when the sum is under half a cent. It is hidden before the first `usage` event, and `New conversation` and a
    replaced document reset it with the conversation. It is the app's own sum of the prices of section 4.5, an estimate of what Anthropic bills and
    not Anthropic's figure.
-3. **The command buttons**, from `commands`.
+3. **The command buttons**, from `commands`, and above them the area: `Choose an area`, after which a drag on the
+   grid marks a rectangle, then its rows and columns with `Choose another` and `Clear` (Decision 56). It is sent as `area`
+   with each message until it is cleared.
 4. **The input**, with Send. While a turn runs Send is replaced by Stop, which ends the request, and the
    command buttons are disabled. "New conversation" clears the view and starts one; while a turn runs it
    stops the turn first.
@@ -853,6 +876,11 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-22, Claude: 0.1.20, Decision 56. The tool `search_area`, the turn's `area`, the note `fill-area` and the command
+  Fill this area (sections 4.1, 4.3 and 4.6), the area above the buttons and the fills as cards (section 5). Decision 54's
+  "names no word to enter" holds for one entry, and no longer for an area. Claude's and not the owner's: at most three
+  fills and ten seconds, which fills come first, the sentence `outcome`, that the cards are those of the last search that
+  found any, and the note's contents.
 - 2026-12-22, Claude: 0.1.19, Decision 55. The state is read at the turn's minimum score and short-entry cut-off, and
   the state, its line on the page and the result of `grid_report` name the words they counted (sections 4.3, 4.5 and
   4.6). Claude's and not the owner's: `counted` in the result, the system prompt's sentences on it, and the minimum

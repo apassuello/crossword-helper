@@ -462,13 +462,13 @@ class TestSearchArea:
             (
                 {"fills": [FILL] * 2, "dropped": 1},
                 "2 fills found, and no other exists, counting words of any score: every word was tried. "
-                "1 more was left out, because the fill check found a dead end after it",
+                "1 more fill was left out, because the fill check found a dead end after it",
             ),
             ({"fills": []}, "no fill exists, counting words of any score: every word was tried"),
             (
                 {"fills": [], "dropped": 2},
                 "no fill exists, counting words of any score: every word was tried. "
-                "2 were left out, because the fill check found a dead end after each",
+                "2 fills were left out, because the fill check found a dead end after each",
             ),
             ({"ended": "timed_out"}, "1 fill found before the time ran out. There may be others"),
             (

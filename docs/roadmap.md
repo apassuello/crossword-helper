@@ -178,8 +178,13 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
   - Delivered: in the Autofill tool, `Choose an area` and a drag mark a rectangle, and up to three fills of it
     show in grey as they are found; `Accept` writes one as a single undo step. The `fill-area` command does
     the work ([plan](superpowers/plans/2026-12-18-counts-area-fill-placement.md), which holds the timings).
+  - Delivered, in the optional assistant: `Choose an area`, then `Fill this area`. The `search-area` command finds up
+    to three whole fills of the area's entries in ten seconds at most, or proves that there is none; the assistant
+    steers it and says which fill it would take; a click on a card writes it
+    ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md), Decision 56).
   - Open: on a grid already filled by hand the default algorithm can take over a minute for one corner, and
-    no algorithm is best everywhere; not tried at 21x21.
+    no algorithm is best everywhere; not tried at 21x21. The assistant's search can run out of time on a wide area, and
+    has been tried with the real model on one invented pattern only.
 - [ ] Word verdicts that last: reject a word for good, approve one, change a score.
 - [ ] A guided walkback from a dead end that names the slots causing it.
   - Next: the last slice of the

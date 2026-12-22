@@ -29,6 +29,9 @@ this one or a static guide beside the grid, he answered "sure let's go" (19:52).
 On 2026-12-21 it widened again, to the order and the method of the fill, in words: four notes the assistant reads, which
 send him to the app's own list of words for the words themselves. The assistant names no word to enter and changes nothing
 in the grid. Decision 54 of the theme-assistant spec.
+On 2026-12-22 it widened to whole fills of an area the constructor points at: "Go with A, start building" (13:52). A search
+on this machine finds them, the assistant steers it and advises, and a click of the constructor writes one. Decision 56 of the
+theme-assistant spec.
 
 Which model the assistant uses, how the SDK is installed and what the chat's routes are called are not part
 of this decision. The theme-assistant spec holds them.
