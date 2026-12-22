@@ -5,6 +5,7 @@ import React from 'react';
 import { useRankedWords } from '../../hooks/useRankedWords';
 import AreaWords from './AreaWords';
 import { entryLabel, wordsCounted } from './FillCheckLine';
+import NeverButton, { useNever } from './Never';
 
 const figure = (n) => n.toLocaleString('en-US');
 
@@ -80,11 +81,16 @@ export default function RankedWords({
   areaWords = null,
   onPreviewFill,
   onSelectWord,
+  onVerdictsChanged,
 }) {
   const ranked = useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet, minScore, anyScoreUpTo, paused: editingPaused });
   const { status, entry } = ranked;
   const above = new Set(areaWords?.words.map(({ word }) => word));
   const words = ranked.words.filter(({ word }) => !above.has(word));
+  const never = useNever(() => {
+    ranked.again();
+    onVerdictsChanged?.();
+  });
   const note = themeNote(ranked);
   const floorNote = minScoreNote(ranked, minScore, anyScoreUpTo ?? 0);
   return (
@@ -104,6 +110,7 @@ export default function RankedWords({
         {rankedWordsMessage(ranked, grid, minScore, anyScoreUpTo ?? 0)}
       </p>
       {note && <p className="xw-ranked-line xw-ranked-theme-note">{note}</p>}
+      {never.alert}
       {words.length > 0 && (
         <ul className="xw-ranked-list">
           {words.map(({ word, score, room, theme }) => (
@@ -130,6 +137,7 @@ export default function RankedWords({
                   {room === null ? '' : `leaves ${room}`}
                 </span>
               </button>
+              {!theme && <NeverButton word={word} paused={editingPaused} onReject={never.reject} />}
             </li>
           ))}
         </ul>

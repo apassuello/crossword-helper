@@ -7,10 +7,11 @@
  * filled, and names the entry that became impossible.
  *
  * An answer belongs to the grid it was asked for, and to nothing else:
- *   - What the check reads is the SIGNATURE: size, black squares, letters, the ticked lists and the
- *     minimum score (`null` counts every word) and the short-entry cut-off (`null`: none).
- *     A rewrite of the grid that changes none of them (renumbering, a red mark, a lock) asks
- *     nothing and keeps the answer.
+ *   - What the check reads is the SIGNATURE: size, black squares, letters, the ticked lists, the
+ *     minimum score (`null` counts every word), the short-entry cut-off (`null`: none) and the
+ *     number of changes made to `My verdicts`, which the question does not carry: the backend
+ *     reads the file itself. A rewrite of the grid that changes none of them (renumbering, a red
+ *     mark, a lock) asks nothing and keeps the answer.
  *   - The answer is stored with its signature and shown only while that is still the current
  *     one, so an edit takes it off the screen in the same render, before any effect runs.
  *   - Each question holds a token; an answer whose token is no longer the newest is dropped
@@ -69,7 +70,8 @@ const NO_SQUARES = [];
 
 /**
  * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], minScore?: number|null,
- *   anyScoreUpTo?: number|null, enabled?: boolean, docEpoch?: number}} params `docEpoch` counts document replacements.
+ *   anyScoreUpTo?: number|null, enabled?: boolean, docEpoch?: number, verdictsEpoch?: number}} params
+ *   `docEpoch` counts document replacements, `verdictsEpoch` changes of the verdicts.
  * @returns {{status: string, entry: object|null, deadCells: Set<string>, takeBack: object[],
  *   freeSquares: {row: number, col: number}[],
  *   counts: {row: number, col: number, direction: string, count: number}[], tightest: object|null,
@@ -80,7 +82,7 @@ const NO_SQUARES = [];
  *   'clear' answer was given to, null in every other status. `noteLetters` takes the grid before and after
  *   a write of letters, and is stable.
  */
-export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anyScoreUpTo = null, enabled = true, docEpoch = 0 }) {
+export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anyScoreUpTo = null, enabled = true, docEpoch = 0, verdictsEpoch = 0 }) {
   const [answer, setAnswer] = useState(null); // { sig, status, entry, takeBack?, freeSquares? } | null
   const [redSquare, setRedSquare] = useState(null);
   const tokenRef = useRef(0);
@@ -105,10 +107,10 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
     const payload = { grid: toCliStrings(grid), size: gridSize, wordlists };
     if (minScore !== null) payload.minScore = minScore;
     if (anyScoreUpTo !== null) payload.anyScoreUpTo = anyScoreUpTo;
-    return { payload, sig: JSON.stringify(payload) };
+    return { payload, sig: JSON.stringify([payload, verdictsEpoch]) };
     // `wordlists` is compared by value through the signature below, never by identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, grid, gridSize, wordlists.join('\n'), minScore, anyScoreUpTo]);
+  }, [enabled, grid, gridSize, wordlists.join('\n'), minScore, anyScoreUpTo, verdictsEpoch]);
   const sig = question ? question.sig : null;
 
   // The payload of the current signature, read when the wait ends. Two grids with one

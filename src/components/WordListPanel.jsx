@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { api } from '../api/client';
+import MyVerdicts from './MyVerdicts';
 import './WordListPanel.scss';
 
 // `onWordlistDeleted(key)` (optional) tells the owner of a list selection that `key` is gone, so
 // it can stop sending it (#102, PR #129 review). `onWordlistImported(key)` (optional) tells it that
 // an upload is stored under `key`, so it can tick it. `wordlists` / `onWordlistsChange(next)`: the
 // ticks, held by the caller and shared with Search and Autofill; without the handler no ticks show.
-const WordListPanel = ({ onWordlistDeleted, onWordlistImported, wordlists: ticked = [], onWordlistsChange }) => {
+// `onVerdictsChanged()` (optional) tells it that a line of `My verdicts` was added or removed.
+const WordListPanel = ({ onWordlistDeleted, onWordlistImported, wordlists: ticked = [], onWordlistsChange, onVerdictsChanged }) => {
   const [wordlists, setWordlists] = useState([]);
   const [categories, setCategories] = useState({});
   const [tags, setTags] = useState({});
@@ -357,6 +359,8 @@ const WordListPanel = ({ onWordlistDeleted, onWordlistImported, wordlists: ticke
           </div>
         </div>
       )}
+
+      <MyVerdicts onChanged={onVerdictsChanged} />
 
       <div className="panel-layout">
         {/* Left sidebar - Categories and wordlists */}

@@ -8,6 +8,7 @@ import { holdsThemeLock, writeTriedSquares } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
 import { fillCheckMessage, numberLabel } from './bench/FillCheckLine';
 import ChosenArea from './ChosenArea';
+import NeverButton, { useNever } from './bench/Never';
 import './AssistantView.scss';
 
 // Section 4.2 of the theme-assistant spec: what stops the assistant, and what to do about it.
@@ -280,8 +281,12 @@ function usePreviewWhile(hasCards, asFound, onPreview) {
  * button that writes its letters. Pointing at a card, or reaching its button, hands its letters to `onPreview`,
  * which draws them on the grid. Both only while the grid, the lists and the minimum are those the fills were found
  * with: the check ran on that grid, and a letter typed since may cross them.
+ *
+ * `never` beside a word asks the assistant nothing, since a question is billed: the word, in `rejected`, is marked
+ * on every card, and no card that holds it can be applied.
  */
-function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWrite, addDisabled }) {
+function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWrite, addDisabled, rejected, onRejected, editingPaused }) {
+  const never = useNever(onRejected);
   const searches = turn.parts.filter((part) => part.name === 'search_area' && !part.failed && part.result.fills.length > 0);
   const fills = searches[searches.length - 1]?.result.fills ?? [];
   const asFound = isAsSent(turn, { grid, lists, minScore, anyScoreUpTo });
@@ -292,7 +297,10 @@ function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWr
   const letterings = fills.map(({ words }) => lettersToWrite(grid, words));
   const applied = letterings.findIndex((letters) => letters?.length === 0);
   let note = 'These fills were found with another grid, other word lists or another minimum score than now. Ask again to apply one.';
-  if (asFound) {
+  const gone = [...rejected].filter((word) => fills.some(({ words }) => words.some((w) => w.word === word)));
+  if (gone.length > 0) {
+    note = `${gone.join(', ')} ${gone.length === 1 ? 'is' : 'are'} rejected. Ask again for fills without ${gone.length === 1 ? 'it' : 'them'}.`;
+  } else if (asFound) {
     note = `After each of these: ${fillCheckMessage({ status: 'clear' }, null, turn.minScore ?? null, turn.anyScoreUpTo ?? 0)}`;
   } else if (applied !== -1) {
     note = `Fill ${applied + 1} is in your grid.${fills.length > 1 ? ' Undo it to apply another.' : ''}`;
@@ -300,6 +308,7 @@ function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWr
   return (
     <div className="assistant-fills">
       <p className="assistant-note">{note}</p>
+      {never.alert}
       <ul aria-label="Fills found">
         {fills.map(({ words }, at) => {
           const letters = letterings[at];
@@ -316,6 +325,7 @@ function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWr
                     <span className="assistant-fill-score" data-under={under(score)} title={under(score) ? `Under ${turn.minScore}` : undefined}>
                       {score ?? 'in no list'}
                     </span>
+                    <NeverButton word={word} rejected={rejected.has(word)} paused={editingPaused} onReject={never.reject} />
                   </li>
                 ))}
               </ul>
@@ -325,7 +335,7 @@ function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWr
                 <button
                   type="button"
                   aria-label={`Apply fill ${at + 1}`}
-                  disabled={addDisabled || !asFound}
+                  disabled={addDisabled || !asFound || words.some(({ word }) => rejected.has(word))}
                   onClick={() => {
                     hide();
                     onWrite(letters);
@@ -451,7 +461,8 @@ function NextStepLine({ line, canAsk, askOff, onAsk }) {
  * rectangle chosen on it, which App offers to choose while `onShown` last said true; `onPreviewFill` and
  * `onWriteFill` take the letters of a fill, `{row, col, letter}` counted from 0, and the first `null` for none, or
  * with them the squares a way out empties and blackens. `onTakeBack` takes the squares to empty. While
- * `editingPaused` a fill runs, and the next step is not read.
+ * `editingPaused` a fill runs, the next step is not read and `never` does nothing. `onVerdictsChanged` is told
+ * of each word rejected.
  */
 export default function AssistantView({
   chat,
@@ -469,7 +480,14 @@ export default function AssistantView({
   onPreviewFill,
   onWriteFill,
   onTakeBack,
+  onVerdictsChanged,
 }) {
+  // Words rejected from the cards while this view is open: the cards of every turn mark them.
+  const [rejected, setRejected] = useState(() => new Set());
+  const noteRejected = (word) => {
+    setRejected((words) => new Set(words).add(word));
+    onVerdictsChanged?.();
+  };
   const { turns, running, cost, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore, anyScoreUpTo } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
@@ -651,6 +669,9 @@ export default function AssistantView({
                     onPreview={onPreviewFill}
                     onWrite={onWriteFill}
                     addDisabled={addDisabled}
+                    rejected={rejected}
+                    onRejected={noteRejected}
+                    editingPaused={editingPaused}
                   />
                   <WaysOut
                     turn={turn}

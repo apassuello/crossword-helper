@@ -10,7 +10,10 @@
 .xw-review-repeats button { padding: 0; background: transparent; border: 0; color: var(--ink); font: inherit; text-decoration: underline; cursor: pointer; }
 .xw-review-crossings button { width: 100%; padding: 6px 8px; background: transparent; border: 0; border-bottom: 1px solid var(--card-edge); color: var(--ink); font-family: var(--font-ui); font-size: 13px; text-align: left; cursor: pointer; }
 .xw-review-crossings button:hover { background: var(--card); }
-.xw-review-entry { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 6px 16px 6px 8px; background: transparent; border: 0; border-bottom: 1px solid var(--card-edge); color: var(--ink); font-family: var(--font-ui); font-size: 13px; text-align: left; cursor: pointer; }
+.xw-review-entries li { display: flex; align-items: center; border-bottom: 1px solid var(--card-edge); }
+// A row with neither `never` nor `rejected` keeps their room, so the scores stay in one column.
+.xw-review-entries li > .xw-review-entry:only-child { margin-right: 62px; }
+.xw-review-entry { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 12px; padding: 6px 12px 6px 8px; background: transparent; border: 0; color: var(--ink); font-family: var(--font-ui); font-size: 13px; text-align: left; cursor: pointer; }
 .xw-review-entry:hover { background: var(--card); }
 .xw-review-entry .xw-review-place { min-width: 72px; }
 .xw-review-word { flex: 1; letter-spacing: .04em; }

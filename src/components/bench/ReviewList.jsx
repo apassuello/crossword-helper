@@ -1,10 +1,12 @@
 // The `Review` tool's panel (`crossword review`, docs/specs/CLI_SPEC.md): the grid's finished entries,
 // worst first (in no list, then the lowest score; a theme entry last), the words it repeats and the squares
 // where two obscure entries cross. A click on an entry selects it on the grid, a click on a crossing's line
-// the square. It changes nothing itself. It is asked for when it opens and on
-// "Review again", never by an edit: an edit leaves the list where it is, marked as out of date (useReview).
+// the square. It changes nothing on the grid; `never` beside an entry rejects its word for good. It is asked
+// for when it opens, on "Review again" and after a `never`, not by an edit: an edit leaves the list where it
+// is, marked as out of date (useReview).
 import React from 'react';
 import { useReview } from '../../hooks/useReview';
+import NeverButton, { useNever } from './Never';
 import './ReviewList.scss';
 
 const label = ({ number, direction }) => `${number} ${direction === 'down' ? 'Down' : 'Across'}`;
@@ -32,8 +34,12 @@ function statusLine({ status, answer, message }) {
   return openLine(answer.open);
 }
 
-export default function ReviewList({ grid, gridSize, wordlists, theme, editingPaused = false, onSelectEntry }) {
+export default function ReviewList({ grid, gridSize, wordlists, theme, editingPaused = false, onSelectEntry, onVerdictsChanged }) {
   const review = useReview({ grid, gridSize, wordlists, theme });
+  const never = useNever(() => {
+    review.again();
+    onVerdictsChanged?.();
+  });
   const { answer, status } = review;
   const select = ({ row, col, direction }) => onSelectEntry(row, col, direction);
   const crossings = answer?.obscure_crossings ?? [];
@@ -82,6 +88,7 @@ export default function ReviewList({ grid, gridSize, wordlists, theme, editingPa
       {answer && (
         <>
           <h4 id="xw-review-worst">Worst first</h4>
+          {never.alert}
           {answer.entries.length === 0 ? (
             <p className="xw-review-empty">No entry is finished yet.</p>
           ) : (
@@ -96,6 +103,9 @@ export default function ReviewList({ grid, gridSize, wordlists, theme, editingPa
                     </span>
                     {e.theme && <span className="xw-review-theme">theme</span>}
                   </button>
+                  {(e.rejected || !e.theme) && (
+                    <NeverButton word={e.word} rejected={e.rejected} paused={editingPaused} onReject={never.reject} />
+                  )}
                 </li>
               ))}
             </ul>

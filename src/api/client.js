@@ -381,6 +381,21 @@ export const api = {
     return post('/api/wordlists/search', clean({ pattern, wordlists }));
   },
 
+  // ---- verdicts ----
+  // `My verdicts`, his own list of `WORD;N` lines: each call answers `{ success, verdicts }`, all the lines
+  // after it. A score of 0 means the word is never offered.
+  getVerdicts() {
+    return get('/api/wordlists/verdicts');
+  },
+
+  setVerdict({ word, score }) {
+    return post('/api/wordlists/verdicts', { word, score });
+  },
+
+  removeVerdict(word) {
+    return del('/api/wordlists/verdicts/' + encodeURIComponent(word));
+  },
+
   // ---- theme ----
   // Places for the entries of the set that can go on the grid (`crossword theme suggest`).
   themeSuggestPlacements({ grid, size, theme, maxSuggestions = 3 }) {
