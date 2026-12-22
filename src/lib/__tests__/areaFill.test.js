@@ -4,7 +4,7 @@
  * asks about, and what Accept writes.
  */
 import { describe, it, expect } from 'vitest';
-import { areaCellsOf, writeAreaLetters } from '../areaFill';
+import { areaCellsOf, lettersToWrite, writeAreaLetters } from '../areaFill';
 import { gridFromRows } from '../../hooks/__tests__/gridFixtures';
 
 // Two columns on the left, two on the right, joined by row 2.
@@ -26,6 +26,30 @@ describe('areaCellsOf', () => {
   it('is empty with no rectangle and without a grid', () => {
     expect(areaCellsOf(gridFromRows(ROWS), null)).toEqual([]);
     expect(areaCellsOf(null, { top: 0, left: 0, bottom: 0, right: 0 })).toEqual([]);
+  });
+});
+
+describe('lettersToWrite', () => {
+  // Rows and columns of a word count from 1, as the assistant's tools give them.
+  const word = (row, col, direction, letters) => ({ row, col, direction, word: letters });
+
+  it('is each letter of the words whose square is empty, once, counted from zero', () => {
+    const grid = gridFromRows(['A.#..', '..#..', '.....', '..#..', '..#..']);
+
+    expect(lettersToWrite(grid, [word(1, 1, 'across', 'AB'), word(1, 1, 'down', 'ACD'), word(1, 2, 'down', 'BE')])).toEqual([
+      { row: 0, col: 1, letter: 'B' },
+      { row: 1, col: 0, letter: 'C' },
+      { row: 2, col: 0, letter: 'D' },
+      { row: 1, col: 1, letter: 'E' },
+    ]);
+  });
+
+  it('is nothing once the words are in the grid, and null when one of them no longer fits it', () => {
+    expect(lettersToWrite(gridFromRows(['AB#..', '..#..', '.....', '..#..', '..#..']), [word(1, 1, 'across', 'AB')])).toEqual([]);
+    expect(lettersToWrite(gridFromRows(['AX#..', '..#..', '.....', '..#..', '..#..']), [word(1, 1, 'across', 'AB')])).toBeNull();
+    expect(lettersToWrite(gridFromRows(ROWS), [word(1, 2, 'across', 'AB')])).toBeNull();
+    expect(lettersToWrite(gridFromRows(ROWS), [word(3, 5, 'across', 'AB')])).toBeNull();
+    expect(lettersToWrite(null, [word(1, 1, 'across', 'AB')])).toBeNull();
   });
 });
 

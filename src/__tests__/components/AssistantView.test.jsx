@@ -441,6 +441,170 @@ describe('AssistantView', () => {
     });
   });
 
+  describe('the area of the grid', () => {
+    const AREA = { top: 0, left: 1, bottom: 2, right: 1 };
+    const FILL = { id: 'fill-area', label: 'Fill this area', needs: 'area' };
+    const show = async (props) => {
+      statusIs([], [FILL]);
+      const view = render(<AssistantView {...SET} chat={chat()} {...props} />);
+      await input();
+      return view;
+    };
+
+    it('is chosen from here: the button asks for a rectangle, and Cancel gives it up', async () => {
+      const onChoosingArea = vi.fn();
+      const user = userEvent.setup();
+      const { rerender } = await show({ onChoosingArea });
+      expect(screen.getByRole('button', { name: 'Fill this area' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Fill this area' })).toHaveAttribute('title', 'Choose an area on the grid first');
+      await user.click(screen.getByRole('button', { name: 'Choose an area' }));
+      expect(onChoosingArea).toHaveBeenLastCalledWith(true);
+
+      rerender(<AssistantView {...SET} chat={chat()} onChoosingArea={onChoosingArea} choosingArea />);
+      expect(screen.getByText('Drag a rectangle on the grid.')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(onChoosingArea).toHaveBeenLastCalledWith(false);
+    });
+
+    it('is named once chosen, counted from one, and can be cleared', async () => {
+      const onClearArea = vi.fn();
+      await show({ area: AREA, onClearArea });
+      expect(screen.getByText('Area: rows 1 to 3, column 2.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Fill this area' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Choose another' })).toBeInTheDocument();
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Clear' }));
+      expect(onClearArea).toHaveBeenCalledTimes(1);
+    });
+
+    it('is offered on the grid only while this view is there', async () => {
+      const onShown = vi.fn();
+      const { unmount } = await show({ onShown });
+      expect(onShown.mock.calls).toEqual([[true]]);
+      unmount();
+      expect(onShown.mock.calls).toEqual([[true], [false]]);
+    });
+  });
+
+  describe('the fills the assistant found', () => {
+    const grid = (...lines) => fromCliStrings(lines.map((line) => [...line]));
+    const ROWS = ['..#', '...', '#..'];
+    const across = (number, row, col, word, score) => ({ number, row, col, direction: 'across', word, score });
+    const ONE = { words: [across(1, 1, 1, 'AB', 60), { ...across(1, 1, 1, 'AC', 35), direction: 'down' }] };
+    const TWO = { words: [across(1, 1, 1, 'DE', 55), { ...across(1, 1, 1, 'DF', null), direction: 'down' }] };
+    const search = (fills, over = {}) => ({
+      type: 'tool',
+      name: 'search_area',
+      summary: `Searched rows 1 to 2, columns 1 to 2: ${fills.length} fills found`,
+      failed: false,
+      result: { success: true, fills, ended: 'found', outcome: `${fills.length} fills found`, counted: 'words of any score' },
+      ...over,
+    });
+    const SENT = { rows: ROWS, wordlists: ['comprehensive'], minScore: null, anyScoreUpTo: null };
+    const NOW = { wordlists: ['comprehensive'], minScore: null, anyScoreUpTo: null };
+    const view = (parts, { turn = {}, now = {}, ...props } = {}) => (
+      <AssistantView
+        {...SET}
+        grid={grid(...ROWS)}
+        {...props}
+        chat={chat({ ...NOW, ...now, turns: [turnOf('Fill it', parts, { ...SENT, ...turn })] })}
+      />
+    );
+    const show = async (parts, options) => {
+      statusIs([]);
+      const shown = render(view(parts, options));
+      await input();
+      return shown;
+    };
+    const cards = () => within(screen.getByRole('list', { name: 'Fills found' })).getAllByRole('listitem', { name: /^Fill \d$/ });
+
+    it('are cards, those of the last search only, each with its words, their entries and their scores', async () => {
+      await show([search([TWO, TWO, TWO]), search([ONE, TWO]), text('Take fill 1.')]);
+      expect(cards()).toHaveLength(2);
+      const words = within(cards()[0]).getAllByText(/^(AB|AC)$/).map((word) => word.parentElement.textContent);
+      expect(words).toEqual(['1 AcrossAB60', '1 DownAC35']);
+      expect(within(cards()[1]).getByText('DF').parentElement).toHaveTextContent('1 DownDFin no list');
+      expect(screen.getByText('After each of these: No dead end found.')).toBeInTheDocument();
+    });
+
+    it('a click on Apply gives the letters of that fill, counted from zero', async () => {
+      const onWriteFill = vi.fn();
+      await show([search([ONE, TWO])], { onWriteFill });
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Apply fill 2' }));
+      expect(onWriteFill.mock.calls).toEqual([
+        [[{ row: 0, col: 0, letter: 'D' }, { row: 0, col: 1, letter: 'E' }, { row: 1, col: 0, letter: 'F' }]],
+      ]);
+    });
+
+    it('pointing at a card, or reaching its button by the keyboard, previews its letters until it is left', async () => {
+      const onPreviewFill = vi.fn();
+      const user = userEvent.setup();
+      const { unmount } = await show([search([ONE])], { onPreviewFill });
+      const letters = [{ row: 0, col: 0, letter: 'A' }, { row: 0, col: 1, letter: 'B' }, { row: 1, col: 0, letter: 'C' }];
+      await user.hover(cards()[0]);
+      expect(onPreviewFill).toHaveBeenLastCalledWith(letters);
+      await user.unhover(cards()[0]);
+      expect(onPreviewFill).toHaveBeenLastCalledWith(null);
+      fireEvent.focus(screen.getByRole('button', { name: 'Apply fill 1' }));
+      expect(onPreviewFill).toHaveBeenLastCalledWith(letters);
+      unmount();
+      expect(onPreviewFill).toHaveBeenLastCalledWith(null);
+    });
+
+    it('a word under the minimum the turn was sent with is marked, and the check names that minimum', async () => {
+      await show([search([ONE])], { turn: { minScore: 50, anyScoreUpTo: 3 }, now: { minScore: 50, anyScoreUpTo: 3 } });
+      expect(within(cards()[0]).getByText('35')).toHaveAttribute('data-under', 'true');
+      expect(within(cards()[0]).getByText('60')).toHaveAttribute('data-under', 'false');
+      expect(screen.getByText(/^After each of these: No dead end found, with words of 50 or more/)).toBeInTheDocument();
+    });
+
+    it.each([
+      ['the grid', { grid: fromCliStrings([['.', '.', '#'], ['.', 'X', '.'], ['#', '.', '.']]) }],
+      ['the word lists', { now: { wordlists: ['comprehensive', 'mine'] } }],
+      ['the minimum score', { now: { minScore: 50 } }],
+      ['the short-entry cut-off', { turn: { minScore: 50 }, now: { minScore: 50, anyScoreUpTo: 3 } }],
+    ])('cannot be applied nor previewed once %s is not what they were found with', async (_, options) => {
+      const onPreviewFill = vi.fn();
+      await show([search([ONE])], { ...options, onPreviewFill });
+      expect(screen.getByRole('button', { name: 'Apply fill 1' })).toBeDisabled();
+      expect(screen.getByText(/^These fills were found with another grid, other word lists or another minimum score/)).toBeInTheDocument();
+      fireEvent.mouseEnter(cards()[0]);
+      expect(onPreviewFill.mock.calls.filter(([letters]) => letters)).toEqual([]);
+    });
+
+    it('one that is in the grid says so in place of its button', async () => {
+      await show([search([ONE, TWO])], { grid: grid('AB#', 'C..', '#..') });
+      expect(within(cards()[0]).getByText('in your grid')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Apply fill 1' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Apply fill 2' })).toBeDisabled();
+      expect(screen.getByText('Fill 1 is in your grid. Undo it to apply another.')).toBeInTheDocument();
+      expect(screen.queryByText(/^These fills were found with another grid/)).toBeNull();
+    });
+
+    it('none are shown for a search that found none, one that failed, a turn that failed or one still running', async () => {
+      const none = () => expect(screen.queryByRole('list', { name: 'Fills found' })).toBeNull();
+      const failed = search([], { failed: true, summary: 'It failed', result: { success: false, error: 'no' } });
+      const { rerender } = await show([search([ONE]), search([])]);
+      none();
+      rerender(view([failed]));
+      none();
+      rerender(view([search([ONE])], { turn: { failure: 'It broke.' } }));
+      none();
+      rerender(view([search([ONE])], { now: { running: true } }));
+      none();
+    });
+
+    it('Apply is off while the set\'s controls are off', async () => {
+      await show([search([ONE])], { addDisabled: true });
+      expect(screen.getByRole('button', { name: 'Apply fill 1' })).toBeDisabled();
+    });
+
+    it('the search is one line that opens to the words it found', async () => {
+      await show([search([ONE])]);
+      await userEvent.setup().click(screen.getByText('Searched rows 1 to 2, columns 1 to 2: 1 fills found'));
+      expect(screen.getByText('Fill 1: AB, AC')).toBeInTheDocument();
+    });
+  });
+
   it('Enter sends; Shift and Enter does not', async () => {
     statusIs([]);
     const c = chat({ draft: 'What pairs?' });

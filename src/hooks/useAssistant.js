@@ -49,16 +49,18 @@ function withText(parts, text) {
  * The theme assistant's chat, held by App so that closing the panel loses neither the conversation
  * nor a running turn (theme-assistant spec, section 5).
  *
- * `turns` is what the screen shows: { command, message, setLength, wordlists, minScore, anyScoreUpTo, parts, failure,
+ * `area` is the rectangle chosen on the grid, `{top, left, bottom, right}` counted from 0, or null.
+ *
+ * `turns` is what the screen shows: { command, message, setLength, rows, wordlists, minScore, anyScoreUpTo, parts, failure,
  * unavailable, state }, `state` being the `state` event the turn's message came with ({ summary, read }), absent until
- * it arrives, `command` being the label of the command that sent the turn, if one did, `wordlists` the lists, `minScore`
+ * it arrives, `command` being the label of the command that sent the turn, if one did, `rows` the grid it was sent with, a string per row, `wordlists` the lists, `minScore`
  * the minimum score and `anyScoreUpTo` the short-entry cut-off (`null` for none) it was sent with (the returned ones are
  * those in force now), a part being a text or a `tool` event, and `unavailable` a refusal because the assistant cannot
  * run. `cost` is the dollars every `usage` event of the conversation has added up to, `null` before the first; it lives
  * and ends with the conversation. What goes back to the model is the conversation of the last turn that ended well,
  * untouched (section 4.1, rule 4).
  */
-export function useAssistant({ size, grid, themeSet, wordlists, minScore = null, anyScoreUpTo = null, docEpoch, selectedCell }) {
+export function useAssistant({ size, grid, themeSet, wordlists, minScore = null, anyScoreUpTo = null, docEpoch, selectedCell, area = null }) {
   const [turns, setTurns] = useState([]);
   const [running, setRunning] = useState(false);
   const [draft, setDraft] = useState('');
@@ -72,7 +74,8 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
     const theme = themeSet ?? EMPTY_SET;
     // A report's entries after the first `setLength` are the model's candidates (spec section 4.6), whatever is added since.
     const setLength = theme.entries?.length ?? 0;
-    if (turnRef.current || !hasWhatItNeeds(command, { draft, themeSet, grid })) return;
+    if (turnRef.current || !hasWhatItNeeds(command, { draft, themeSet, grid, area })) return;
+    const sentGrid = toCliStrings(grid);
     const locked = lockedSquares(grid);
     const turn = new AbortController();
     turnRef.current = turn;
@@ -80,7 +83,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
     setDraft('');
     setTurns((all) => [
       ...all,
-      { command: command?.label, message: draft, setLength, wordlists, minScore, anyScoreUpTo, parts: [], failure: null, unavailable: false },
+      { command: command?.label, message: draft, setLength, rows: sentGrid.map((row) => row.join('')), wordlists, minScore, anyScoreUpTo, parts: [], failure: null, unavailable: false },
     ]);
     const changeLast = (change) =>
       setTurns((all) => [...all.slice(0, -1), { ...all[all.length - 1], ...change(all[all.length - 1]) }]);
@@ -94,10 +97,11 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
           command: command?.id,
           message: draft,
           size,
-          grid: toCliStrings(grid),
+          grid: sentGrid,
           // What the grid says to the model with this message: absent means none (the backend's contract).
           locked: locked.length > 0 ? locked : undefined,
           selected: selectedLabel(grid, selectedCell),
+          ...(area ? { area } : {}),
           theme,
           wordlists,
           ...(minScore !== null ? { min_score: minScore } : {}),
@@ -129,7 +133,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
     changeLast(() => ({ failure, unavailable }));
     // A command sent with nothing typed has nothing to put back.
     setDraft((typed) => (!draft.trim() ? typed : typed.trim() ? `${draft}\n${typed}` : draft));
-  }, [draft, size, grid, themeSet, wordlists, minScore, anyScoreUpTo, selectedCell]);
+  }, [draft, size, grid, themeSet, wordlists, minScore, anyScoreUpTo, selectedCell, area]);
 
   const send = useCallback(() => run(), [run]);
 
