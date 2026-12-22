@@ -32,6 +32,7 @@ import {
   writeToggleThemeLock,
   themeWordAt,
   letterRunAt,
+  letterSquareAt,
   endsMissMirror,
   squaresSigOf,
   writeToggleThemeWord,
@@ -897,8 +898,9 @@ function App() {
 
   // Cmd/Ctrl+L and the button under the grid. Off while Apply All runs, as the set's own controls are
   // (docs/out-of-scope/theme-set-edited-during-apply-all.md).
-  const toggleThemeWord = useCallback((row, col, dir) => {
+  const toggleThemeWord = useCallback((atRow, atCol, dir) => {
     if (editingPausedRef.current || batchOpenRef.current || !gridRef.current) return;
+    const [row, col] = letterSquareAt(gridRef.current, atRow, atCol, dir);
     const { status, word, cells } = themeWordAt(gridRef.current, row, col, dir);
     if (status === 'none') return;
     const run = status === 'unfinished' ? letterRunAt(gridRef.current, row, col, dir) : null;

@@ -321,6 +321,15 @@ export function themeWordAt(grid, row, col, dir) {
 }
 
 /**
+ * The square that marking at (row, col) goes by: typing leaves the cursor on the square after the last letter,
+ * empty or black, and that one stands for the letter before it.
+ */
+export function letterSquareAt(grid, row, col, dir) {
+  const [r, c] = dir === 'down' ? [row - 1, col] : [row, col - 1];
+  return !grid[row][col].letter && grid[r]?.[c]?.letter ? [r, c] : [row, col];
+}
+
+/**
  * The run of letters through (row, col) in `dir`, up to an empty square, a black one or the edge on either
  * side; null where the square has no letter. `marked`: long enough for a theme word and every square locked,
  * as a marked word is once a square at its end has been opened.
