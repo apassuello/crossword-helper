@@ -168,6 +168,14 @@ const layAlone = async (user, ...where) => {
   await user.click(symmetry());
 };
 const landed = (count) => waitFor(() => expect(locks()).toHaveLength(count));
+/** Types `word` from (row, col) and leaves the cursor where typing leaves it. */
+const typeOnly = (row, col, word, direction = 'across') => {
+  fireEvent.click(cell(row, col));
+  if (direction === 'down') press('Enter');
+  for (const key of word) press(key);
+};
+/** The square the cursor's ring is drawn on. */
+const cursor = () => squares('rect[stroke="var(--accent)"][stroke-width="1.5"]');
 const brainstormMarked = async () => {
   const applied = routeApply();
   const user = await boot();
@@ -297,6 +305,329 @@ describe('a run of letters that stops short of its entry', () => {
     expect(partner[0]).toMatchObject({ row: 2, col: 0, direction: 'across' });
     expect(rowsOf(partner[0].grid)[2]).toBe('BRAINSTORM#....');
     expect(rowsOf(partner[0].grid)[12]).toBe('....#..........');
+  });
+});
+
+describe('the cursor on the square that typing leaves it on', () => {
+  it.each([
+    ['Cmd+L', async () => markKey()],
+    ['the button', async (user) => user.click(markButton())],
+  ])('%s takes the run just typed as the word, and the cursor stays where typing left it', async (_name, mark) => {
+    routePartner();
+    const applied = routeApply();
+    const user = await boot();
+    await openTheme(user);
+    typeOnly(2, 0, WORD);
+    expect(cursor()).toEqual([[2, 10]]);
+    await mark(user);
+
+    await landed(10);
+    expect(applied).toHaveLength(1);
+    expect(applied[0].placement).toEqual({ word: WORD, row: 2, col: 0, direction: 'across' });
+    expect(applied[0].mirror_ends ?? false).toBe(false);
+    expect(locks()).toEqual(RUN);
+    expect(blacks()).toEqual(ENDS);
+    expect(letters()).toBe(WORD);
+    expect(said()).toEqual([MARKED]);
+    expect(cursor()).toEqual([]); // it is on a black square now
+    expect(markButton()).toHaveTextContent('Unmark theme word');
+    await waitFor(() => expect(setTexts()).toEqual([WORD]));
+    press('ArrowRight');
+    expect(cursor()).toEqual([[2, 11]]);
+  });
+
+  it('a second Cmd+L, from the square that is black now, unmarks the word; its black squares stay', async () => {
+    routePartner();
+    const applied = routeApply();
+    await boot();
+    typeOnly(2, 0, WORD);
+    markKey();
+    await landed(10);
+    expect(cursor()).toEqual([]);
+
+    markKey();
+    await landed(0);
+    await settle();
+    expect(blacks()).toEqual(ENDS);
+    expect(letters()).toBe(WORD);
+    expect(applied).toHaveLength(1);
+  });
+
+  it('going down: the word is the run above, and the cursor stays under it', async () => {
+    routePartner();
+    const applied = routeApply(() => [[3, 0], [9, 0], [5, 14], [11, 14]]);
+    await boot();
+    typeOnly(4, 0, 'COMET', 'down');
+    expect(cursor()).toEqual([[9, 0]]);
+    markKey();
+
+    await landed(5);
+    expect(applied[0].placement).toEqual({ word: 'COMET', row: 4, col: 0, direction: 'down' });
+    expect(locks()).toEqual([[4, 0], [5, 0], [6, 0], [7, 0], [8, 0]]);
+    expect(blacks()).toEqual([[3, 0], [5, 14], [9, 0], [11, 14]]);
+    expect(said()).toEqual(['Marked COMET as a theme word (added 4 black squares).']);
+    expect(cursor()).toEqual([]);
+    expect(markButton()).toHaveTextContent('Unmark theme word');
+
+    markKey();
+    await landed(0);
+    press('ArrowDown');
+    expect(cursor()).toEqual([[10, 0]]);
+  });
+
+  it.each([
+    [
+      'theme place refuses',
+      400,
+      {
+        error: 'Placement conflicts detected',
+        conflicts: ['Black square at (3, 13) would leave a 2-letter entry at (3, 14)-(3, 15)'],
+        applied: false,
+      },
+      'Black square at (3, 13) would leave a 2-letter entry at (3, 14)-(3, 15)',
+    ],
+    [
+      'the request fails',
+      500,
+      { error: { code: 'INTERNAL_ERROR', message: 'Applying the placement failed' } },
+      'Applying the placement failed',
+    ],
+  ])('when %s nothing is written and the cursor stays, so that typing goes on there', async (_name, status, body, why) => {
+    routePartner();
+    const applied = routeApply(undefined, () => HttpResponse.json(body, { status }));
+    await boot();
+    typeOnly(2, 13, 'AB');
+    typeOnly(2, 7, 'HOUSE');
+    expect(cursor()).toEqual([[2, 12]]);
+    markKey();
+
+    await waitFor(() => expect(said()).toEqual([why]));
+    await settle();
+    expect(applied).toHaveLength(1);
+    expect(applied[0].placement).toEqual({ word: 'HOUSE', row: 2, col: 7, direction: 'across' });
+    expect(locks()).toEqual([]);
+    expect(blacks()).toEqual([]);
+    expect(cursor()).toEqual([[2, 12]]);
+
+    press('S');
+    expect(letters()).toBe('HOUSESAB');
+  });
+
+  it('with letters further along the row the run before the cursor is the word', async () => {
+    routePartner();
+    const applied = routeApply(() => [[2, 5], [12, 9]]);
+    await boot();
+    typeOnly(2, 6, 'CAT');
+    typeOnly(2, 0, 'HOUSE');
+    markKey();
+
+    await landed(5);
+    expect(applied[0].placement).toEqual({ word: 'HOUSE', row: 2, col: 0, direction: 'across' });
+    expect(locks()).toEqual(across(2, 0, 5));
+    expect(blacks()).toEqual([[2, 5], [12, 9]]);
+    expect(letters()).toBe('HOUSECAT');
+    expect(cursor()).toEqual([]);
+    press('ArrowRight');
+    expect(cursor()).toEqual([[2, 6]]);
+  });
+
+  it('a locked run of an unfinished entry is unmarked from the empty square after it', async () => {
+    const applied = routeApply();
+    await boot();
+    typeOnly(7, 0, 'ABC');
+    [0, 1, 2].forEach((c) => fireEvent.contextMenu(cell(7, c)));
+    expect(cursor()).toEqual([[7, 3]]); // a right-click leaves it where typing did
+    expect(locks()).toEqual(across(7, 0, 3));
+    expect(markButton()).toHaveTextContent('Unmark theme word');
+    markKey();
+
+    await landed(0);
+    await settle();
+    expect(applied).toEqual([]);
+    expect(blacks()).toEqual([]);
+    expect(letters()).toBe('ABC');
+    expect(cursor()).toEqual([[7, 3]]);
+  });
+
+  it.each([
+    ['A', 'across', [2, 4]],
+    ['AB', 'across', [2, 5]],
+    ['AB', 'down', [4, 3]],
+  ])('a run of %s just typed %s is too short', async (run, direction, after) => {
+    const applied = routeApply();
+    await boot();
+    typeOnly(2, 3, run, direction);
+    expect(cursor()).toEqual([after]);
+    markKey();
+
+    await waitFor(() => expect(said()).toEqual([SHORT]));
+    expect(applied).toEqual([]);
+    expect(locks()).toEqual([]);
+    expect(cursor()).toEqual([after]);
+  });
+
+  it.each([
+    ['before the first letter', () => fireEvent.click(cell(2, 2)), [2, 2]],
+    ['with an empty square between it and the letters', () => fireEvent.click(cell(2, 7)), [2, 7]],
+    ['after letters that run the other way than the selected direction', () => press('Enter'), [2, 6]],
+  ])('an empty square %s still says to finish the word', async (_name, move, at) => {
+    const applied = routeApply();
+    await boot();
+    typeOnly(2, 3, 'ABC');
+    move();
+    markKey();
+
+    await waitFor(() => expect(said()).toEqual([FINISH]));
+    expect(applied).toEqual([]);
+    expect(locks()).toEqual([]);
+    expect(cursor()).toEqual([at]);
+  });
+});
+
+describe('a black square directly after a letter counts as that letter', () => {
+  const off = () => markButton().getAttribute('aria-disabled') === 'true';
+  /** A black square, its mirror with it while Symmetry is on. */
+  const black = (row, col) => fireEvent.click(cell(row, col), { shiftKey: true });
+  const down = (n) => Array.from({ length: n }, (_, i) => [i, 0]);
+
+  it.each([
+    ['across', 'Cmd+L', [0, 5], [[0, 5], [14, 9]], across(0, 0, 5), 'ArrowRight', [0, 6]],
+    ['across', 'the button', [0, 5], [[0, 5], [14, 9]], across(0, 0, 5), 'ArrowRight', [0, 6]],
+    ['down', 'Cmd+L', [5, 0], [[5, 0], [9, 14]], down(5), 'ArrowDown', [6, 0]],
+    ['down', 'the button', [5, 0], [[5, 0], [9, 14]], down(5), 'ArrowDown', [6, 0]],
+  ])('HOUSE typed %s up to a black square: %s marks it, and again unmarks it',
+    async (direction, how, end, both, word, arrow, next) => {
+      routePartner();
+      routeApply(() => []);
+      const user = await boot();
+      await openTheme(user);
+      black(...end);
+      typeOnly(0, 0, 'HOUSE', direction);
+      expect(off()).toBe(false);
+      expect(markButton()).toHaveTextContent('Mark as theme word');
+      const mark = async () => (how === 'Cmd+L' ? markKey() : user.click(markButton()));
+
+      await mark();
+      await landed(5);
+      expect(locks()).toEqual(word);
+      expect(blacks()).toEqual(both);
+      expect(markButton()).toHaveTextContent('Unmark theme word');
+      await waitFor(() => expect(setTexts()).toEqual(['HOUSE']));
+
+      await mark();
+      await landed(0);
+      expect(blacks()).toEqual(both);
+      expect(letters()).toBe('HOUSE');
+      press(arrow);
+      expect(cursor()).toEqual([next]);
+    });
+
+  it.each([
+    ['across', [0, 5], [14, 9], across(0, 0, 5)],
+    ['down', [5, 0], [9, 14], down(5)],
+  ])('going %s, a mirror the square misses is added from there as from a letter', async (direction, end, mirror, word) => {
+    routePartner();
+    const applied = routeApply(() => [mirror]);
+    const user = await boot();
+    await layAlone(user, end);
+    typeOnly(0, 0, 'HOUSE', direction);
+    markKey();
+
+    await landed(5);
+    expect(applied).toHaveLength(1);
+    expect(applied[0].placement).toEqual({ word: 'HOUSE', row: 0, col: 0, direction });
+    expect(applied[0].mirror_ends).toBe(true);
+    expect(locks()).toEqual(word);
+    expect(blacks()).toEqual([end, mirror]);
+    expect(said()).toEqual([ADDED_ONE]);
+
+    markKey();
+    await landed(0);
+    expect(blacks()).toEqual([end, mirror]);
+    expect(applied).toHaveLength(1);
+  });
+
+  it('a mirror that is refused from there: the word is marked, and told why', async () => {
+    routePartner();
+    const refused = { error: 'Placement conflicts detected', conflicts: [REASON], applied: false };
+    routeApply(undefined, refusal(refused));
+    const user = await boot();
+    await layAlone(user, [0, 5]);
+    typeOnly(0, 0, 'HOUSE');
+    markKey();
+
+    await waitFor(() => expect(said()).toEqual([notAdded(REASON)]));
+    expect(locks()).toEqual(across(0, 0, 5));
+    expect(blacks()).toEqual([[0, 5]]);
+  });
+
+  it('a run that stops short on its other side is taken as the word, as from its last letter', async () => {
+    routePartner();
+    const applied = routeApply(() => [[0, 2], [14, 12]]);
+    await boot();
+    black(0, 8);
+    typeOnly(0, 3, 'HOUSE');
+    markKey();
+
+    await landed(5);
+    expect(applied[0].placement).toEqual({ word: 'HOUSE', row: 0, col: 3, direction: 'across' });
+    expect(applied[0].mirror_ends ?? false).toBe(false);
+    expect(locks()).toEqual(across(0, 3, 5));
+    expect(said()).toEqual(['Marked HOUSE as a theme word (added 2 black squares).']);
+  });
+
+  it.each([
+    ['A in an open row', 'across', [2, 3], 'A', [2, 4]],
+    ['AB in an open row', 'across', [2, 3], 'AB', [2, 5]],
+    ['AB filling an entry from the edge', 'across', [7, 0], 'AB', [7, 2]],
+    ['AB going down', 'down', [2, 3], 'AB', [4, 3]],
+  ])('after %s it says the word is too short', async (_name, direction, [row, col], run, end) => {
+    const applied = routeApply();
+    await boot();
+    black(...end);
+    typeOnly(row, col, run, direction);
+    expect(off()).toBe(false);
+    expect(markButton()).toHaveTextContent('Mark as theme word');
+    markKey();
+
+    await waitFor(() => expect(said()).toEqual([SHORT]));
+    expect(applied).toEqual([]);
+    expect(locks()).toEqual([]);
+  });
+
+  it.each([
+    ['another black square before it', () => {
+      black(7, 4);
+      black(7, 5);
+      typeOnly(7, 1, 'ABC');
+      fireEvent.click(cell(7, 5));
+    }],
+    ['an empty square before it', () => {
+      black(7, 4);
+      typeOnly(7, 0, 'ABC');
+      fireEvent.click(cell(7, 4));
+    }],
+    ['the edge before it', () => {
+      black(7, 0);
+      fireEvent.click(cell(7, 0));
+    }],
+    ['its letter in the other direction than the selected one', () => {
+      black(7, 3);
+      typeOnly(7, 0, 'ABC');
+      press('Enter');
+    }],
+  ])('on a black square with %s nothing happens, and the button is off', async (_name, arrange) => {
+    const applied = routeApply();
+    const user = await boot();
+    arrange();
+    expect(off()).toBe(true);
+    markKey();
+    await user.click(markButton());
+    await settle();
+
+    expect(said()).toEqual([]);
+    expect(locks()).toEqual([]);
+    expect(applied).toEqual([]);
   });
 });
 
