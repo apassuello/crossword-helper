@@ -123,7 +123,8 @@ def search_area(
     written in.
 
     Raises ``FillCheckError``: ``INVALID_AREA`` as ``open_cells`` does, and for an area no entry runs through;
-    ``INVALID_KEEP`` for a kept word that does not fit an entry of the area or is in the grid already.
+    ``INVALID_KEEP`` for a kept word that does not fit an entry of the area, is in the grid already or is
+    in ``without`` too.
     """
     started = clock()
     area = open_cells(grid, cells)
@@ -135,7 +136,7 @@ def search_area(
         raise FillCheckError("INVALID_AREA", "No entry of three letters or more runs through the area")
 
     numbers = GridNumbering.auto_number(grid)
-    fixed, kept = _with_kept(model, entries, numbers, before, keep)
+    fixed, kept = _with_kept(model, entries, numbers, before, keep, without)
 
     def named(slot_id: int, letters: tuple) -> Dict[str, Any]:
         entry = entry_json(model, slot_id, letters)
@@ -208,7 +209,12 @@ def search_area(
 
 
 def _with_kept(
-    model: SlotModel, entries: List[Slot], numbers: Dict[Cell, int], before: tuple, keep: Sequence[Kept]
+    model: SlotModel,
+    entries: List[Slot],
+    numbers: Dict[Cell, int],
+    before: tuple,
+    keep: Sequence[Kept],
+    without: Sequence[str],
 ) -> Tuple[tuple, Set[int]]:
     """The letters with the kept words written in, and the ids of their entries. A refusal names an entry by its
     number: its place counts from 0 here and from 1 in the app."""
@@ -228,6 +234,8 @@ def _with_kept(
             raise FillCheckError("INVALID_KEEP", f"{word} does not fit {shown}, the entry at {entry}")
         if word in in_grid or word in held.values():
             raise FillCheckError("INVALID_KEEP", f"{word} is in the grid already")
+        if word in without:
+            raise FillCheckError("INVALID_KEEP", f"{word} is both kept and left out")
         held[slot.id] = word
         for cell, letter in zip(slot.cells, word):
             fixed[cell] = letter

@@ -173,7 +173,7 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
     Autofill tool's `Min Score` or more, and the theme set's words come first whatever their own score.
   - Open: the letters every candidate shares; what a choice would force elsewhere; at 21x21 the search for
     the words that would block can run out of time, and the list then holds words nobody checked.
-- [ ] Autofill in small leaps: one region on request, several alternatives, accept or reject
+- [x] Autofill in small leaps: one region on request, several alternatives, accept or reject
       ([ADR-0004](adr/0004-autofill-is-a-helper-inside-stages.md)).
   - Delivered: in the Autofill tool, `Choose an area` and a drag mark a rectangle, and up to three fills of it
     show in grey as they are found; `Accept` writes one as a single undo step. The `fill-area` command does

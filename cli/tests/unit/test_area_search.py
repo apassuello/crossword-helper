@@ -299,6 +299,11 @@ class TestSteering:
             search(["...", "###", "ABC"], SQUARES, [(0, 0)], keep=[(0, 0, "across", "ABC")])
         assert refusal.value.code == "INVALID_KEEP"
 
+    def test_a_word_both_kept_and_left_out_is_refused(self):
+        with pytest.raises(FillCheckError) as refusal:
+            search(OPEN_3, SQUARES, ALL_9, keep=[(0, 0, "across", "ABC")], without=["MNO", "ABC"])
+        assert (refusal.value.code, str(refusal.value)) == ("INVALID_KEEP", "ABC is both kept and left out")
+
     # Without BEH, ABC in row 0 leaves column 1 no word.
     NO_BEH = [(word, score) for word, score in SQUARES if word != "BEH"]
 

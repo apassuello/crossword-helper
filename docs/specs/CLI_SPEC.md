@@ -1059,7 +1059,7 @@ further out. `fill-area` runs a fill of the whole grid for each alternative and 
 |---|---|---|
 | The area was read | `0` | `{"success": true, "cells", "entries", "fills", "dropped", "ended", "no_word", "dead_entry", "differ_in", "tightest", "tried"}` |
 | `--cells` is not a list of pairs, names a cell outside the grid, holds no empty cell, or lies in no entry of three letters or more | `1` | `{"success": false, "code": "INVALID_AREA", "error": "<message>"}` |
-| `--keep` is not such a list, or a word of it does not fit an entry of the area or is in the grid already | `1` | The same with `INVALID_KEEP` |
+| `--keep` is not such a list, or a word of it does not fit an entry of the area, is in the grid already or is in `--without` too | `1` | The same with `INVALID_KEEP` |
 | `--without` is not a list of words | `1` | The same with `INVALID_WITHOUT` |
 | The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill`: `INVALID_GRID`, `INVALID_WORDLIST`, `NO_WORDLIST` |
 
