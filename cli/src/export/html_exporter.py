@@ -7,7 +7,7 @@ Sub-project 2 of the clue-authoring spec (section 0), "Export with clues (HTML f
 from html import escape
 from typing import Dict, List, Optional, Tuple
 
-from ..core.clues import clue_statuses
+from ..core.clues import clue_checks, clue_statuses
 from ..core.grid import Grid
 from ..core.numbering import GridNumbering
 
@@ -53,19 +53,23 @@ def clue_warnings(grid: Grid, clues: ClueMap) -> List[str]:
     One sentence per kind of clue problem on the puzzle page, naming the entries.
 
     The page is printed all the same (Arthur, 2026-12-19): an entry without a clue keeps its
-    number, a clue written for other letters is printed as it is, and a clue whose entry is
-    gone is left out. `clues` must be validated.
+    number, a clue written for other letters or containing its answer (plan
+    2026-12-22-clue-checks, point 5) is printed as it is, and a clue whose entry is gone is
+    left out. `clues` must be validated.
     """
     statuses = clue_statuses(grid, clues)
+    flagged = clue_checks(grid, clues)["contains_answer"]
     entries = _entries(grid)
 
     def names(wanted: Optional[str]) -> str:
         return ", ".join(f"{n} {direction.capitalize()}" for n, direction, key in entries if statuses.get(key) == wanted)
 
+    containing = ", ".join(f"{n} {direction.capitalize()}" for n, direction, key in entries if key in flagged)
     gone = ", ".join(clues[key]["answer"] for key in clues if statuses[key] == "orphaned")
     found = [
         ("No clue: {}.", names(None)),
         ("Clue written for other letters: {}.", names("stale")),
+        ("Clue contains its answer: {}.", containing),
         ("Not printed, its entry is gone: the clue for {}.", gone),
     ]
     return [sentence.format(which) for sentence, which in found if which]

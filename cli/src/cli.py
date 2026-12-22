@@ -18,7 +18,7 @@ from .core.area_search import SECONDS as SEARCH_SECONDS
 from .core.area_search import TRIAL_SECONDS, WAY_SECONDS, read_keep, read_without
 from .core.area_search import search_area as search_grid_area
 from .core.area_search import ways_out as ways_out_of_area
-from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, validate_clues
+from .core.clues import CluesError, carry_clues, clue_checks, clue_statuses, engine_carry, validate_clues
 from .core.fill_area import ALTERNATIVES, TRIES, area_fills, read_cells
 from .core.fill_check import FillCheckError
 from .core.fill_check import check as check_grid_fill
@@ -2343,7 +2343,10 @@ def clues():
 )
 def clues_check(grid_file: str, allow_nonstandard: bool, json_output: bool):
     """
-    Validate a grid file's clues and report each clue's status.
+    Validate a grid file's clues; report each clue's status and the clue checks.
+
+    The checks (plan 2026-12-22-clue-checks, point 4) name the entries with no clue,
+    the clues that contain their answer and the clues whose entry has an empty square.
 
     Implements Decision 6 (clue-authoring spec 0.1.4, section 1), spec section 3.6
     and the section 10 ruling for 0.1.4: with or without --json-output the same single
@@ -2356,17 +2359,15 @@ def clues_check(grid_file: str, allow_nonstandard: bool, json_output: bool):
     # json_output=True in both modes: one format (spec section 10, 0.1.4 ruling).
     data, grid = _load_grid_or_exit(grid_file, allow_nonstandard=allow_nonstandard, json_output=True)
 
-    if "clues" not in data:
-        click.echo(json.dumps({"success": True, "statuses": {}}))
-        return
-
+    # No key is an empty map; a key holding null is refused.
+    clue_map = data["clues"] if "clues" in data else {}
     try:
-        validate_clues(data["clues"], grid.size)
+        validate_clues(clue_map, grid.size)
     except CluesError as e:
         click.echo(json.dumps({"success": False, "code": "INVALID_CLUES", "error": str(e)}))
         sys.exit(1)
 
-    click.echo(json.dumps({"success": True, "statuses": clue_statuses(grid, data["clues"])}))
+    click.echo(json.dumps({"success": True, "statuses": clue_statuses(grid, clue_map), **clue_checks(grid, clue_map)}))
 
 
 @cli.group()
