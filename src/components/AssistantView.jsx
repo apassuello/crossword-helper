@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
 import { lettersToWrite } from '../lib/areaFill';
+import { useNextStep } from '../hooks/useNextStep';
 import { hasWhatItNeeds } from '../lib/assistantNeeds';
 import { holdsThemeLock, writeTriedSquares } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
@@ -409,13 +410,29 @@ function WaysOut({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onTakeB
   );
 }
 
+/** The next step the app names, with the button that asks the assistant about it (`note` null: there is none). */
+function NextStepLine({ line, canAsk, askOff, onAsk }) {
+  if (!line) return null;
+  return (
+    <div className="assistant-next">
+      <p>{line.text}</p>
+      {canAsk && line.note && (
+        <button type="button" className="assistant-button" disabled={askOff} onClick={onAsk}>
+          Ask
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
- * The Assistant view of the theme panel (theme-assistant spec, section 5). `chat` is what `useAssistant`
+ * What the assistant's panel shows (theme-assistant spec, section 5). `chat` is what `useAssistant`
  * returns; `onAdd` takes the text of one entry for the set, and `onChangeSquares` two lists of [row, col]
  * pairs, counted from 0: the squares to open, then those to blacken. `grid` is the document's. `area` is the
  * rectangle chosen on it, which App offers to choose while `onShown` last said true; `onPreviewFill` and
  * `onWriteFill` take the letters of a fill, `{row, col, letter}` counted from 0, and the first `null` for none, or
- * with them the squares a way out empties and blackens. `onTakeBack` takes the squares to empty.
+ * with them the squares a way out empties and blackens. `onTakeBack` takes the squares to empty. While
+ * `editingPaused` a fill runs, and the next step is not read.
  */
 export default function AssistantView({
   chat,
@@ -424,6 +441,7 @@ export default function AssistantView({
   onAdd,
   onChangeSquares,
   addDisabled,
+  editingPaused = false,
   area = null,
   choosingArea = false,
   onChoosingArea,
@@ -437,6 +455,7 @@ export default function AssistantView({
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
   const inputRef = useRef(null);
+  const { line, current } = useNextStep({ grid, themeSet, wordlists, minScore, anyScoreUpTo, enabled: !editingPaused });
 
   const readStatus = useCallback(() => {
     setStatus(null);
@@ -461,10 +480,26 @@ export default function AssistantView({
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [turns, status]);
 
-  if (!status) return <div className="assistant-view" />;
+  // The button pressed goes away with the press, and the keyboard would be left nowhere.
+  const thenType = (act) => () => {
+    act();
+    inputRef.current.focus();
+  };
+
+  const nextStep = (
+    <NextStepLine
+      line={line}
+      canAsk={status?.missing?.length === 0}
+      askOff={running || !current}
+      onAsk={thenType(() => sendCommand({ label: line.text, next: { step: line.step, text: line.text } }))}
+    />
+  );
+
+  if (!status) return <div className="assistant-view">{nextStep}</div>;
   if (status.unreachable) {
     return (
       <div className="assistant-view">
+        {nextStep}
         <p className="assistant-note">The backend could not be reached.</p>
         <button type="button" className="assistant-button" onClick={readStatus}>
           Retry
@@ -475,6 +510,7 @@ export default function AssistantView({
   if (status.missing.length > 0) {
     return (
       <div className="assistant-view">
+        {nextStep}
         {status.missing.map((item) => (
           <p key={item} className="assistant-note">
             {MISSING[item]}
@@ -496,14 +532,9 @@ export default function AssistantView({
     send();
   };
 
-  // The button pressed goes away with the press, and the keyboard would be left nowhere.
-  const thenType = (act) => () => {
-    act();
-    inputRef.current.focus();
-  };
-
   return (
     <div className="assistant-view">
+      {nextStep}
       {turns.length > 0 && (
         <button type="button" className="assistant-start-over" onClick={thenType(startOver)}>
           New conversation

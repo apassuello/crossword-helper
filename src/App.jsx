@@ -196,6 +196,7 @@ function App() {
   const checkAnyScoreUpTo = checksAtMinScore && anyScoreUpTo > 0 ? anyScoreUpTo : null;
   const [currentTool, setCurrentTool] = useState('edit'); // edit, search, autofill, clues, lists, import, export
   const [showThemePanel, setShowThemePanel] = useState(false);
+  const [showAssistant, setShowAssistant] = useState(false);
   // Black-square symmetry toggle, persisted (JSON boolean). usePersistentState
   // lazy-inits from storage, so a stored `false` survives reload (previously a
   // mount-race reset it to true on every load).
@@ -1283,7 +1284,8 @@ function App() {
   // rather than swapping the inspector. Every other rail id maps 1:1 to an inspector.
   // Spec 0.2.21 section 3.6: a rail click on another tool closes the panel by the same
   // path as its x (closeThemePanel), so the unmount-time stop of a running Apply All (0.2.19)
-  // runs identically.
+  // runs identically. The assistant is an overlay too, over the Theme panel if that is open: it covers that
+  // panel and does not close it (plan of 2026-12-22, section A, point 9).
   const closeThemePanel = () => setShowThemePanel(false);
   const assistant = useAssistant({
     size: gridSize,
@@ -1316,6 +1318,8 @@ function App() {
     [pushToast]
   );
   const selectTool = (id) => {
+    setShowAssistant(id === 'assistant');
+    if (id === 'assistant') return;
     if (id === 'theme') {
       setShowThemePanel(true);
       return;
@@ -1403,7 +1407,7 @@ function App() {
 
       <div className="xw-body">
         <ToolRail
-          tool={showThemePanel ? 'theme' : currentTool}
+          tool={showAssistant ? 'assistant' : showThemePanel ? 'theme' : currentTool}
           onSelectTool={selectTool}
           viewToggles={{ symmetry: symmetryEnabled, fillCheck: fillCheckEnabled }}
           onToggleView={(which) =>
@@ -1661,25 +1665,34 @@ function App() {
           onBatchEnd={commitBatch}
           editingPaused={editingPaused}
           onClose={closeThemePanel}
-          assistantView={(setControlsDisabled) => (
-            <AssistantView
-              chat={assistant}
-              grid={grid}
-              themeSet={themeSet}
-              onAdd={addThemeEntries}
-              onChangeSquares={changeTriedSquares}
-              addDisabled={setControlsDisabled}
-              area={area}
-              choosingArea={choosingArea}
-              onChoosingArea={setChoosingArea}
-              onClearArea={() => setChosenArea(null)}
-              onShown={showAssistantArea}
-              onPreviewFill={previewFill}
-              onWriteFill={handleWriteFill}
-              onTakeBack={handleTakeBack}
-            />
-          )}
+          covered={showAssistant}
         />
+      )}
+
+      {showAssistant && (
+        <div className="assistant-panel">
+          <div className="panel-header">
+            <h2>Assistant</h2>
+            <button className="close-btn" onClick={() => setShowAssistant(false)}>×</button>
+          </div>
+          <AssistantView
+            chat={assistant}
+            grid={grid}
+            themeSet={themeSet}
+            onAdd={addThemeEntries}
+            onChangeSquares={changeTriedSquares}
+            addDisabled={editingPaused || batchOpen}
+            editingPaused={editingPaused}
+            area={area}
+            choosingArea={choosingArea}
+            onChoosingArea={setChoosingArea}
+            onClearArea={() => setChosenArea(null)}
+            onShown={showAssistantArea}
+            onPreviewFill={previewFill}
+            onWriteFill={handleWriteFill}
+            onTakeBack={handleTakeBack}
+          />
+        </div>
       )}
     </div>
   );

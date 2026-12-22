@@ -69,7 +69,8 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
   // The running turn's AbortController. A turn that is not this one any more changes nothing.
   const turnRef = useRef(null);
 
-  // `command` is one of the status route's commands, or nothing for a message typed (spec section 4.6).
+  // `command` is one of the status route's commands, or nothing for a message typed (spec section 4.6), or
+  // `{ label, next }` to ask about the next step the app names, `next` being its `{ step, text }`.
   const run = useCallback(async (command) => {
     const theme = themeSet ?? EMPTY_SET;
     // A report's entries after the first `setLength` are the model's candidates (spec section 4.6), whatever is added since.
@@ -95,6 +96,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
         {
           conversation: conversationRef.current,
           command: command?.id,
+          next: command?.next,
           message: draft,
           size,
           grid: sentGrid,

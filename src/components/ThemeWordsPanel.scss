@@ -1,3 +1,4 @@
+.assistant-panel,
 .theme-words-panel {
   position: fixed;
   top: var(--xw-topbar-h); // novice-readiness spec 0.2.7 §3.6 (TH5)
@@ -10,6 +11,11 @@
   flex-direction: column;
   z-index: 1000;
   overflow: hidden;
+
+  // `display` above would win over the attribute's own rule.
+  &[hidden] {
+    display: none;
+  }
 
   @media (max-width: 768px) {
     width: 100%;
@@ -52,28 +58,6 @@
 
       &:active {
         background: rgba(255, 255, 255, 0.4);
-      }
-    }
-  }
-
-  .theme-views {
-    display: flex;
-    gap: 8px;
-    padding: 10px 20px;
-    border-bottom: 1px solid #e0e0e0;
-
-    button {
-      padding: 6px 14px;
-      border: 1px solid #c8c8d4;
-      border-radius: 6px;
-      background: white;
-      color: #333;
-      cursor: pointer;
-
-      &[aria-pressed='true'] {
-        background: #667eea;
-        border-color: #667eea;
-        color: white;
       }
     }
   }
