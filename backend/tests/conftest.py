@@ -62,3 +62,14 @@ def no_billed_request(monkeypatch):
 
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setattr("backend.assistant.loop.open_client", refuse)
+
+
+@pytest.fixture(autouse=True)
+def no_real_verdicts(tmp_path_factory, monkeypatch):
+    """Each test's verdicts file is an absent one of its own, so that a real ``my_verdicts.txt`` changes no test.
+
+    A test of the verdicts sets ``CROSSWORD_VERDICTS_FILE`` again. The folder is not ``tmp_path``, which
+    tests list as their own.
+    """
+    absent = tmp_path_factory.mktemp("no_verdicts") / "my_verdicts.txt"
+    monkeypatch.setenv("CROSSWORD_VERDICTS_FILE", str(absent))

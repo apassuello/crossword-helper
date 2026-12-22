@@ -520,9 +520,11 @@ describe('AssistantView', () => {
     it('are cards, those of the last search that found any, each with its words, their entries and their scores', async () => {
       await show([search([TWO, TWO, TWO]), search([ONE, TWO]), search([]), text('Take fill 1.')]);
       expect(cards()).toHaveLength(2);
-      const words = within(cards()[0]).getAllByText(/^(AB|AC)$/).map((word) => word.parentElement.textContent);
+      // A word's line also holds its `never` button.
+      const line = (word) => word.closest('li').textContent.replace('never', '');
+      const words = within(cards()[0]).getAllByText(/^(AB|AC)$/).map(line);
       expect(words).toEqual(['1 AcrossAB60', '1 DownAC35']);
-      expect(within(cards()[1]).getByText('DF').parentElement).toHaveTextContent('1 DownDFin no list');
+      expect(line(within(cards()[1]).getByText('DF'))).toBe('1 DownDFin no list');
       expect(screen.getByText('After each of these: No dead end found.')).toBeInTheDocument();
     });
 

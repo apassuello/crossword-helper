@@ -459,9 +459,9 @@ def test_3_3_the_list_order_decides_before_the_score(tmp_path):
 
 
 def test_3_3_order_by_score_then_text_inside_one_label_and_list(tmp_path):
-    # Scores 9, 80 and 100 order differently as text and as numbers; 0 ranks above none; the two
-    # entries of score 50 order differently with and without regard to capitals ("cat apple" first,
-    # where a comparison as written puts "cat Zed" first).
+    # Scores 9, 80 and 100 order differently as text and as numbers; a score of 0 is "never" and has
+    # no row (plan 5 of milestone 3, point 4); the two entries of score 50 order differently with and
+    # without regard to capitals ("cat apple" first, where a comparison as written puts "cat Zed" first).
     lines = [
         "cat nosc",
         "cat zero,0",
@@ -478,7 +478,6 @@ def test_3_3_order_by_score_then_text_inside_one_label_and_list(tmp_path):
         row("cat apple", "word", path, score=50),
         row("cat Zed", "word", path, score=50),
         row("cat nine", "word", path, score=9),
-        row("cat zero", "word", path, score=0),
         row("cat nosc", "word", path),
     ]
     assert_report(result, report("cat", expected))
