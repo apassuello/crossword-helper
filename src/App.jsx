@@ -869,7 +869,7 @@ function App() {
     if (status === 'open') addMarkedWord(word);
   }, [editGrid, addMarkedWord, pushToast]);
 
-  // The repair moves (docs/superpowers/plans/2026-12-22-swap-and-flip.md, point 10). `edit` records the step with
+  // The repair moves (docs/superpowers/plans/2026-12-22-swap-and-flip.md, points 10 and 11). `edit` records the step with
   // the clues as they were; the moved clues follow in the same tick, so one Undo brings both back.
   const applyRepairMove = useCallback((move, edit, done, refusal) => {
     if (editingPausedRef.current || batchOpenRef.current || !gridRef.current) return;
@@ -883,8 +883,9 @@ function App() {
     edit((prev) => move(prev, cluesBefore).grid);
     cluesRef.current = movedClues;
     setClues(movedClues);
+    autofill.withdrawOffer();
     pushToast({ kind: 'info', key: 'repair-move', message: done });
-  }, [pushToast]);
+  }, [autofill.withdrawOffer, pushToast]);
 
   const swapWords = useCallback((selected, other) => {
     applyRepairMove(

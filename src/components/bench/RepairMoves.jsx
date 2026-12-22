@@ -26,7 +26,11 @@ export function swapRefusal(blocked, grid, selected) {
     return `Not swapped: ${two} cross, and the square they share would need two different letters.`;
   }
   const names = listed(blocked.map((entry) => entryLabel(entry, grid)));
-  return `Not swapped: it would change a letter in ${names}. Clear or unmark ${blocked.length === 1 ? 'that word' : 'those words'} first.`;
+  const advice =
+    blocked.length === 1
+      ? "Clear that word's other letters first (unmark it if it is a theme word)."
+      : "Clear those words' other letters first (unmark them if they are theme words).";
+  return `Not swapped: it would change a letter in ${names}. ${advice}`;
 }
 
 export function flipRefusal(blocked, grid, axis) {
