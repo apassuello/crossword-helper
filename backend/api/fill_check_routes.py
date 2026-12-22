@@ -185,7 +185,7 @@ def rank_words():
     Reads ``grid``, ``size`` and ``wordlists`` as ``check-fill`` does, ``row`` and ``col`` (any cell of
     the entry, counted from 0), ``direction`` (``"across"`` or ``"down"``), ``offset`` (absent: 0; the
     ``next`` of the page before) and ``drop_blocking`` (absent: false; true also tries each word and
-    leaves out those that would block the grid, which takes about a second longer). ``theme``, the
+    leaves out those that would block the grid, for up to the four seconds of a page's trials). ``theme``, the
     theme set, goes to the command too: the set's words that fit come first, marked ``theme``. ``min_score``
     and ``any_score_up_to`` are read as ``check-fill`` reads them: only the words of that score or more are
     listed and counted, and every word counts in an entry of ``any_score_up_to`` letters or fewer. 200
