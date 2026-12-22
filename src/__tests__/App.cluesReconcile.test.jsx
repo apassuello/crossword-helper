@@ -67,7 +67,7 @@ describe('App shows the reconciled status in the Clues panel (spec 5.6)', () => 
     expect(writtenFor()).toBeNull();
     expect(keepButtons()).toHaveLength(0);
 
-    // 300 ms after the commit changes the status signature the request goes out.
+    // 300 ms after the commit changes the document signature the request goes out.
     await waitFor(() => expect(screen.getByText(/^Written for /)).toBeInTheDocument(), {
       timeout: 3000,
     });

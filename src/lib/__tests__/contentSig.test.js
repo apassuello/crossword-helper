@@ -39,7 +39,7 @@ describe('contentSigOf', () => {
   });
 });
 
-// ---- Task 6: the document signature and the status signature (clue-authoring spec 4.1) ----
+// ---- Task 6: the document signature (clue-authoring spec 4.1) ----
 const grid2 = (over = {}) =>
   [
     [cell({ letter: 'R' }), cell({ letter: 'O' })],

@@ -1,7 +1,7 @@
 /**
  * useClueReconcile (clue-authoring spec 0.1.4, Task 10): section 5.6 "Status display and
  * reconciliation" and section 6.2 "Reconciliation". The hook sends `api.checkClues` when `active`
- * (panel open and no run live) becomes true and 300 ms after the status signature last changed, and
+ * (panel open and no run live) becomes true and 300 ms after the document signature last changed, and
  * shows the server's status only for a reply whose signature equals the current one.
  *
  * Implements Decision 6 (clue-authoring spec 0.1.4, section 1): the CLI owns the authoritative status.
@@ -119,7 +119,7 @@ describe('no request while active is false (spec 5.6, 6.2 "no request during a r
     expect(view.result.current.statuses).toStrictEqual(clueStatuses(CAT, ONE));
   });
 
-  it('(b) a status change while inactive, then 300 ms: nothing is sent', async () => {
+  it('(b) a letter change while inactive, then 300 ms: nothing is sent', async () => {
     const view = mount({ active: false });
     change(view, { active: false, grid: CAR });
     await advance(300);
@@ -162,7 +162,7 @@ describe('no request while active is false (spec 5.6, 6.2 "no request during a r
   });
 });
 
-describe('one request 300 ms after the last status change (spec 5.6; CA-3)', () => {
+describe('one request 300 ms after the last change (spec 5.6; CA-3)', () => {
   it('two changes 100 ms apart give one request, 300 ms after the second, and none at 299 ms', async () => {
     const view = mount();
     expect(calls()).toBe(1); // the open request
@@ -178,7 +178,7 @@ describe('one request 300 ms after the last status change (spec 5.6; CA-3)', () 
     expect(calls()).toBe(2);
   });
 
-  it('a clue answer change is a status change and sends a request', async () => {
+  it('a change of the letters a clue was written for sends a request', async () => {
     const view = mount();
     change(view, { clues: { [KEY]: clue('Feline', '???') } });
     await advance(300);
@@ -209,7 +209,7 @@ describe('a reply is applied only on an exact signature match (spec 5.6)', () =>
     expect(view.result.current.statuses).toStrictEqual({ [KEY]: 'stale' });
   });
 
-  it('(6.3 target) a reply for an older status signature is not applied', async () => {
+  it('(6.3 target) a reply for an older document signature is not applied', async () => {
     const view = mount();
     change(view, { grid: CAR }); // the signature moves on; the request for CAT is still out
     await advance(100);
@@ -387,6 +387,19 @@ describe('an answer counts only for the document it was asked for (point 9)', ()
     edit(view, { clues: { ...BOTH, [KEY]: clue('A cow', 'CAT') } });
     await answer(1, { unclued: [], contains_answer: {}, not_compared: [] });
     expect(checksOf(view)).toStrictEqual({ ...CHECKS, marks: { [KEY2]: ['Abc'] } });
+  });
+
+  it.each([
+    ['a failure', (n) => fail(n)],
+    ['an answer', (n) => answer(n, { unclued: [], contains_answer: {}, not_compared: [] })],
+  ])('%s of an older request for the same document does not replace a newer answer', async (_what, land) => {
+    const view = mount({ grid: FULL, clues: BOTH });
+    edit(view, { active: false });
+    edit(view); // reopened: request 1, for the same document
+    await answer(1);
+    await land(0);
+    expect(checksOf(view)).toStrictEqual(CHECKS);
+    expect(view.result.current.statuses).toStrictEqual(ANSWER.statuses);
   });
 
   it('after a new answer the marks are compared with what that one was asked with', async () => {

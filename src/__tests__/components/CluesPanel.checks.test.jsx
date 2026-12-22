@@ -190,6 +190,14 @@ describe('the mark under a row', () => {
     expect(inputs()[2]).toHaveValue('Primrose');
   });
 
+  it('is read out with its own field and no other', () => {
+    const checks = checksOf({ containsAnswer: { '0,0,across': ['Rose'], '2,0,across': ['Primrose'] } });
+    render(<CluesPanel {...props(white3(), { clues, checks })} />);
+    expect(inputs()[0]).toHaveAccessibleDescription('Contains its answer: Rose');
+    expect(inputs()[2]).toHaveAccessibleDescription('Contains its answer: Primrose');
+    expect(inputs()[1]).not.toHaveAttribute('aria-describedby');
+  });
+
   it('stays while a new text is typed and not committed', async () => {
     const checks = checksOf({ containsAnswer: { '2,0,across': ['Primrose'] } });
     render(<CluesPanel {...props(white3(), { clues, checks })} />);
