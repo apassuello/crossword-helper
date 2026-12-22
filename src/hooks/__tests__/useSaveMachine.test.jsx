@@ -868,6 +868,24 @@ describe('useSaveMachine: a save resolution only acts on the document it wrote',
     expect(onForked).toHaveBeenCalledWith({ id: renamed.id, name: 'Renamed' });
   });
 
+  it('a new name submitted twice before the lock grants the first -> one new entry, both resolve true', async () => {
+    seed(entry('a', S0));
+    const onForked = vi.fn();
+    const { result } = renderMachine({ doc: { id: 'a', n: 1 }, isDirty: true, onForked });
+    act(() => result.current.adoptSavedAt(S0));
+    let first;
+    let second;
+    act(() => {
+      first = result.current.saveNamed('Second try');
+      second = result.current.saveNamed('Second try');
+    });
+    await flushAllLocks();
+    await expect(first).resolves.toBe(true);
+    await expect(second).resolves.toBe(true);
+    expect(stored().map((e) => e.name).sort()).toEqual(['A', 'Second try']);
+    expect(onForked).toHaveBeenCalledTimes(1);
+  });
+
   // M3 (Phase 6R final review): Open saved and import call `adoptSavedAt` synchronously but
   // commit the new docId a render later, so a lock grant can land between the two.
   it('M3: autosave of A granted between adoptSavedAt(X) and X rendering: X still saves without a fork', async () => {
