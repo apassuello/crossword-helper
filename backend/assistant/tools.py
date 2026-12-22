@@ -324,11 +324,15 @@ class Tools:
         result = _from_one(result)
         outcome = _outcome(result, counted, [word["word"] for word in keep], without)
         # The words say every letter and every square already, and a result is sent again with each later message.
-        found = _without_keys(result, ("cells", "letters"))
+        found = _without_keys(result, ("cells", "letters", *PAGE_KEYS))
         return (
             {**found, "outcome": outcome, "counted": counted},
             f"Searched {rectangle_in_words(top, left, bottom, right)}: {outcome}",
         )
+
+
+# What ``search-area`` answers for the list of words on the page only: the fills hold it all.
+PAGE_KEYS = ("differ_in_words", "differ_in_complete", "shared_letters")
 
 
 def rectangle_in_words(top: int, left: int, bottom: int, right: int) -> str:

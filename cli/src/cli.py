@@ -15,7 +15,7 @@ import click
 from click.core import ParameterSource
 
 from .core.area_search import SECONDS as SEARCH_SECONDS
-from .core.area_search import TRIAL_SECONDS, WAY_SECONDS, read_keep, read_without
+from .core.area_search import TRIAL_SECONDS, WAY_SECONDS, read_differ_in, read_keep, read_without
 from .core.area_search import search_area as search_grid_area
 from .core.area_search import ways_out as ways_out_of_area
 from .core.clues import CluesError, carry_clues, clue_checks, clue_statuses, engine_carry, validate_clues
@@ -3377,6 +3377,12 @@ def _theme_words(document: dict, size: int) -> tuple:
     '\\"SKEWERS\\"]]". The place is where the entry starts, counted from 0.',
 )
 @click.option("--without", default=None, help='Words to leave out, as a JSON list, such as "[\\"ARONI\\", \\"SELES\\"]".')
+@click.option(
+    "--differ-in",
+    default=None,
+    help="The entry the fills differ in, as a JSON list of the row and column it starts at, counted from 0, and its "
+    'direction, such as "[5, 0, \\"across\\"]". Without it, the longest entry.',
+)
 @click.option("--count", type=click.IntRange(min=1), default=ALTERNATIVES, show_default=True, help="Most fills to look for.")
 @click.option(
     "--seconds",
@@ -3436,6 +3442,7 @@ def search_area_command(
     cells: str,
     keep: Optional[str],
     without: Optional[str],
+    differ_in: Optional[str],
     count: int,
     seconds: int,
     min_score: int,
@@ -3457,8 +3464,13 @@ def search_area_command(
 
     "fills" has --count fills at most, each with "words" (number, row, col, direction, word and score of every
     entry its letters finish) and "letters" (row, col and letter of every cell to write). They have different
-    words in "differ_in", the longest entry the search had to fill, as long as it has another; then they differ
-    elsewhere.
+    words in "differ_in", the entry of --differ-in or else the longest the search had to fill, as long as it has
+    another; then they differ elsewhere.
+
+    "differ_in_words" are the words that entry has over the fills, best score first: "word", "score" and "fill", the
+    place in "fills", counted from 0, of the first fill that holds it. "differ_in_complete" is true when every word the
+    entry could take was tried, so that these are all of them, even if the search was cut later. "shared_letters" then
+    has [row, col, letter] for each empty square of the entry where all these words have the same letter.
 
     "ended" says why the search is over. "found": --count fills were found. "exhausted": every word was tried,
     so "fills" holds every fill there is at this minimum, and with none the grid cannot be filled.
@@ -3487,9 +3499,9 @@ def search_area_command(
     that do not cross the area and squares outside it are never tried, and with "tried" 0 nothing is proved.
 
     One JSON object is printed: {"success": true, "cells", "entries", "fills", "dropped", "ended", "no_word",
-    "dead_entry", "differ_in", "tightest", "tried"} with exit 0, "ways_out" in it too with --ways-out, or
-    {"success": false, "code", "error"} with exit 1, the code being INVALID_GRID, INVALID_AREA, INVALID_KEEP,
-    INVALID_WITHOUT, INVALID_WORDLIST or NO_WORDLIST.
+    "dead_entry", "differ_in", "differ_in_words", "differ_in_complete", "shared_letters", "tightest", "tried"} with
+    exit 0, "ways_out" in it too with --ways-out, or {"success": false, "code", "error"} with exit 1, the code being
+    INVALID_GRID, INVALID_AREA, INVALID_KEEP, INVALID_WITHOUT, INVALID_DIFFER_IN, INVALID_WORDLIST or NO_WORDLIST.
 
     \b
     Example:
@@ -3501,6 +3513,7 @@ def search_area_command(
         area = read_cells(cells)
         held = [] if keep is None else read_keep(keep)
         left_out = [] if without is None else read_without(without)
+        differ_at = None if differ_in is None else read_differ_in(differ_in)
         index = _fill_check_index(wordlists, index_dir)
         answer = search_grid_area(
             grid,
@@ -3511,6 +3524,7 @@ def search_area_command(
             seconds=seconds,
             keep=held,
             without=left_out,
+            differ_in=differ_at,
         )
         if ways_out:
             answer["ways_out"] = None
