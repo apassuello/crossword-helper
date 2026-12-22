@@ -1,16 +1,21 @@
 """Theme assistant API routes (theme-assistant spec, sections 4.2 to 4.4)."""
 
+import logging
 import re
+import subprocess
 
 from flask import Blueprint, Response, jsonify
 
 from backend.api.errors import handle_error
-from backend.api.fill_check_routes import score_problem
+from backend.api.fill_check_routes import _document, _named_lists, _reply, score_problem
 from backend.api.grid_file_routes import _json_body
 from backend.assistant.availability import missing_items
-from backend.assistant.commands import COMMANDS
+from backend.assistant.commands import COMMANDS, NEXT_NOTES
 from backend.assistant.loop import Turn
+from backend.core.cli_adapter import FillCheckOutputError, get_adapter
 from backend.core.wordlist_resolver import resolve_wordlist_paths_strict, theme_search_lists
+
+logger = logging.getLogger(__name__)
 
 assistant_api = Blueprint("assistant", __name__)
 
@@ -21,6 +26,46 @@ def assistant_status():
     missing = missing_items()
     commands = [{"id": name, "label": command["label"], "needs": command["needs"]} for name, command in COMMANDS.items()]
     return jsonify({"available": not missing, "missing": missing, "commands": commands}), 200
+
+
+@assistant_api.route("/assistant/next-step", methods=["POST"])
+def next_step():
+    """POST /api/assistant/next-step - the next step of the construction, as the CLI names it.
+
+    Reads ``grid``, ``size``, ``wordlists``, ``min_score`` and ``any_score_up_to`` as ``/api/grid/check-fill`` does, and
+    ``theme``, the theme set (absent: none). 200 carries ``step`` and ``text``, the ``next`` of ``grid-report --state``,
+    and ``note``, the note the assistant follows for that step, null for the one step it is not asked about. It
+    sends nothing to Anthropic, so it answers whether or not the assistant can run.
+    """
+    try:
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
+        names, paths, refusal = _named_lists(data)
+        if refusal:
+            return refusal
+        problem = score_problem(data)
+        if problem:
+            return handle_error("INVALID_REQUEST", problem, 400)
+
+        answer = get_adapter().grid_state(
+            _document(data, ("size", "grid", "theme")),
+            paths,
+            min_score=data.get("min_score"),
+            any_score_up_to=data.get("any_score_up_to"),
+        )
+        if answer.get("success") is not True:
+            return _reply(answer, names, paths)
+        found = answer["next"]
+        return jsonify({"step": found["step"], "text": found["text"], "note": NEXT_NOTES.get(found["step"])}), 200
+
+    except FillCheckOutputError:
+        return handle_error("INTERNAL_ERROR", "The look for the next step returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "The look for the next step timed out", 504)
+    except Exception:
+        logger.exception("The look for the next step failed")
+        return handle_error("INTERNAL_ERROR", "The look for the next step failed", 500)
 
 
 @assistant_api.route("/assistant/turns", methods=["POST"])
@@ -70,6 +115,7 @@ def assistant_turn():
         min_score=data.get("min_score"),
         any_score_up_to=data.get("any_score_up_to"),
         area=data.get("area"),
+        next_step=data.get("next"),
     )
     return Response(
         turn.stream(),
@@ -83,13 +129,19 @@ _ENTRY_LABEL = re.compile(r"[1-9][0-9]* (Across|Down)")
 
 
 def _problem(data):
-    """What in a turn's body is not as sections 4.3 and 4.6 describe it, or None."""
+    """What in a turn's body is not as sections 4.3 and 4.6 describe it, or None. ``next`` is point 11 of section A
+    of docs/superpowers/plans/2026-12-22-assistant-five-pieces.md."""
     command, message = None, data.get("message")
     if "command" in data:
         command = COMMANDS.get(data["command"]) if isinstance(data["command"], str) else None
         if command is None:
             return f"'command' names no command: {data['command']!r}"
-    if command and command["needs"] != "text":
+    if "next" in data:
+        if command:
+            return "a turn carries 'command' or 'next', not both"
+        if not _is_next_step(data["next"]):
+            return "'next' must be an object: a 'step' the assistant has a note for, and its 'text'"
+    if "next" in data or (command and command["needs"] != "text"):
         if message is not None and not isinstance(message, str):
             return "'message' must be a text"
     elif not isinstance(message, str) or not message.strip():
@@ -123,6 +175,13 @@ def _problem(data):
     if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
         return "'wordlists' must be an array of list names"
     return score_problem(data)
+
+
+def _is_next_step(value):
+    """Whether ``value`` is a step ``/assistant/next-step`` names with a note, as ``{"step", "text"}``."""
+    if not isinstance(value, dict) or not all(isinstance(value.get(key), str) for key in ("step", "text")):
+        return False
+    return value["step"] in NEXT_NOTES and bool(value["text"].strip())
 
 
 def _is_area(value, size):

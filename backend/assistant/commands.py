@@ -65,3 +65,21 @@ COMMANDS: Dict[str, Dict[str, str]] = {
         ),
     },
 }
+
+# The note for each step that ``grid-report --state`` can name as ``next``. ``theme`` has none: the idea of a theme
+# is the constructor's (docs/superpowers/plans/2026-12-22-assistant-five-pieces.md, section A).
+NEXT_NOTES: Dict[str, str] = {
+    "partner": "repair",
+    "place": "placing-theme",
+    "squares": "black-squares",
+    "mend": "black-squares",
+    "dead_end": "fill-dead-end",
+    "words": "placing-theme",
+    "fill": "fill-order",
+    "review": "full-grid",
+}
+
+
+def next_text(step: Dict[str, str]) -> str:
+    """What the model is told when the constructor asks about the next step, ``{"step", "text"}``, the app names."""
+    return f'The app names this next step: "{step["text"]}". What should I do? Follow the note {NEXT_NOTES[step["step"]]}.'

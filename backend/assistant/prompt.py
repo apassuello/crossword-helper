@@ -3,7 +3,7 @@
 import json
 from typing import Any, Dict, List, Optional
 
-from backend.assistant.commands import COMMANDS
+from backend.assistant.commands import COMMANDS, NEXT_NOTES, next_text
 from backend.assistant.tools import NOTES
 
 _NOTES_INDEX = "\n".join(f"{name}: {note['when']}" for name, note in NOTES.items())
@@ -119,16 +119,28 @@ answer in parts is no exception: give a part its title as a plain line, with no 
 
 
 def user_message(
-    message: str, size: int, theme: Dict[str, Any], command: Optional[str], state: str, *, earlier: List[Dict[str, Any]]
+    message: str,
+    size: int,
+    theme: Dict[str, Any],
+    command: Optional[str],
+    state: str,
+    *,
+    earlier: List[Dict[str, Any]],
+    next_step: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
-    """The command's text if there is one, the constructor's words if there are any, the command's note unless
-    ``earlier``, the conversation so far, already holds it, then the current size and set as data, then ``state``, the
-    grid's state in words (sections 4.5, step 1, and 4.6)."""
-    said = [COMMANDS[command]["text"]] if command else []
+    """The text of the command or of ``next_step``, the step the app names, if there is one, the constructor's words
+    if there are any, that text's note unless ``earlier``, the conversation so far, already holds it, then the current
+    size and set as data, then ``state``, the grid's state in words (sections 4.5, step 1, and 4.6)."""
+    said, note = [], command
+    if command:
+        said.append(COMMANDS[command]["text"])
+    elif next_step:
+        said.append(next_text(next_step))
+        note = NEXT_NOTES[next_step["step"]]
     if message.strip():
         said.append(message)
-    if command and not _holds_note(earlier, command):
-        said.append(_note_block(command))
+    if note and not _holds_note(earlier, note):
+        said.append(_note_block(note))
     data = json.dumps({"size": size, "theme": theme}, ensure_ascii=False)
     return {
         "role": "user",

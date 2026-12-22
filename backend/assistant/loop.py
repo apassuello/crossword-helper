@@ -74,9 +74,11 @@ class Turn:
         min_score: Optional[int] = None,
         any_score_up_to: Optional[int] = None,
         area: Optional[Dict[str, int]] = None,
+        next_step: Optional[Dict[str, str]] = None,
     ):
         self._messages = list(conversation)
         self._said = (message, size, theme, command)
+        self._next_step = next_step
         self._grid = (size, theme, lists, grid, fill_lists, locked or [], selected, min_score, any_score_up_to, area)
         self._tools = Tools(size, theme, lists, grid, fill_lists, min_score=min_score, any_score_up_to=any_score_up_to)
         self._events: "queue.Queue[Dict[str, Any]]" = queue.Queue()
@@ -129,7 +131,8 @@ class Turn:
         """Run the turn; its last event. The grid's state is read first, and goes with the message (section 4.5)."""
         state = read_state(*self._grid)
         self._events.put({"type": "state", "summary": state.summary, "read": state.read})
-        self._messages.append(user_message(*self._said, state.text, earlier=self._messages))
+        said = user_message(*self._said, state.text, earlier=self._messages, next_step=self._next_step)
+        self._messages.append(said)
         with open_client() as client:
             rounds = 0
             while True:
