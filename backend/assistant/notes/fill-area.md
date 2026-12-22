@@ -23,7 +23,10 @@ sources: [M1-S1, M1-S2]
 ## When there is no fill to show
 Say which of these it is, in the words of `outcome`.
 - No word fits an entry, with nothing kept and nothing left out. Name the entry. Offer a lower Min Score, any score for short entries (`except in entries of up to`, under the grid) when the entry is short, or a black square near it.
-- No fill exists: every word was tried. That is a proof for these lists, this minimum and the words you kept. Name the entry in `tightest`. Offer a lower Min Score, taking back a word at the edge of the area, another list, or a black square, which `black-squares` says how to try.
+- No fill exists: every word was tried. That is a proof for these lists, this minimum and the words you kept. Name the entry in `tightest`. The search then tried by itself what would free the area, one change at a time, and `outcome` names each that does: a word to take back, a black square with its mirror, a lower minimum, and a theme word only when neither of the first two does it.
+  - Each of these ways out has a fill, which proves that the area can be filled that way. Weigh them by their cost: a black square changes the pattern on both sides, a word taken back is work undone, a lower minimum lets weaker words in. Read the words of the fill before you prefer one.
+  - Where `outcome` says that no word, no black square or no lower minimum frees it, that is a proof too. Where it adds that not every way was tried, it is none.
+  - With no way out at all, offer another list, a smaller area, or two changes at once, which the search does not try.
 - The time ran out with nothing found. Nothing is proved. Take a smaller rectangle. Or ask the constructor for a word they would like in `differ_in`, the longest open entry, and search again with it in `keep`: such a search ends much sooner, often with a proof for that word.
 - A word you kept or left out stands in the way: `outcome` names it with the entry it leaves without a word, or with the dead end it leaves. That says nothing against the grid. Search again without that demand.
 - The grid is a dead end already. No fill of the area can help until that is mended: name the entry, and see `black-squares`.

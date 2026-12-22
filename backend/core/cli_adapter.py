@@ -63,6 +63,10 @@ AREA_FILL_TIMEOUT = 6 * 30 + 60
 # round at any score included, after reading or building the index of the lists.
 THEME_FIT_TIMEOUT = 60
 
+# ``search-area --ways-out`` searches for 10 seconds, then tries four parts of 12 seconds each (``SECONDS`` and
+# ``WAY_SECONDS``, ``cli/src/core/area_search.py``). The rest is for reading the lists.
+WAYS_OUT_TIMEOUT = 90
+
 
 def _min_score_option(min_score: Optional[int]) -> List[str]:
     return [] if min_score is None else ["--min-score", str(min_score)]
@@ -862,20 +866,23 @@ class CLIAdapter:
         without: Sequence[str] = (),
         min_score: Optional[int] = None,
         any_score_up_to: Optional[int] = None,
+        ways_out: bool = False,
     ) -> Dict[str, Any]:
         """
         Search for whole fills of the entries through one area of the grid, via ``crossword search-area``.
 
-        The grid, the exits and the saved index are as in ``check_fill``. The command searches ten seconds at most.
+        The grid, the exits and the saved index are as in ``check_fill``. The command searches ten seconds at most,
+        and with ``ways_out`` up to twelve more for each of its four parts, so it then gets ``WAYS_OUT_TIMEOUT``.
 
         Args:
-            grid_data: The JSON object to read (``size`` and ``grid``)
+            grid_data: The JSON object to read (``size`` and ``grid``; ``ways_out`` also reads ``theme``)
             wordlist_paths: The list files whose words may fill the area
             cells: The area, as ``[row, col]`` pairs counted from 0
             keep: Words to hold in every fill, each ``[row, col, direction, word]`` with its entry's start counted from 0
             without: Words to leave out
             min_score: Use only the words of that score or more (``None``: every word)
             any_score_up_to: Entries of that many letters or fewer take every word (``None``: none does)
+            ways_out: When no fill exists, also try what would free the area
 
         Returns:
             The CLI's parsed JSON, or ``{"success": False, "code", "error"}``.
@@ -890,7 +897,10 @@ class CLIAdapter:
         if without:
             options += ["--without", json.dumps(list(without))]
         options += _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
-        return self._ask_about_grid("search-area", grid_data, wordlist_paths, options)
+        if not ways_out:
+            return self._ask_about_grid("search-area", grid_data, wordlist_paths, options)
+        options.append("--ways-out")
+        return self._ask_about_grid("search-area", grid_data, wordlist_paths, options, timeout=WAYS_OUT_TIMEOUT)
 
     def fill_area(
         self,
