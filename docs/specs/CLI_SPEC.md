@@ -90,6 +90,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `grid-report` | Describe the grid entry by entry, and what squares blacked or opened in it would make of it |
 | `rank-words` | List the words that fit one entry, best first; leave out those that would block the grid |
 | `fill-area` | Fill one area of the grid a few ways, to choose from; write nothing |
+| `search-area` | Find whole fills of the entries through one area, or prove that there are none; write nothing |
 | `review` | List a grid's finished entries, worst first, and the words it repeats; write nothing |
 | `build-cache` | Pre-build a binary wordlist cache (`.pkl`) |
 | `pause` | Request a running `fill --task-id` to pause |
@@ -1010,6 +1011,67 @@ counts the fills run.
 
 ---
 
+### `search-area`
+
+**[SPEC]**
+```bash
+crossword search-area GRID_FILE -w/--wordlists PATH [...] --cells JSON
+                      [--keep JSON] [--without JSON] [--count N] [--seconds N]
+                      [--min-score N] [--any-score-up-to N] [--index-dir DIR] [--json-output]
+```
+
+Finds fills of one area, or proves that there are none, and changes no grid and no list. The grid, the lists and the saved
+index are read as by `check-fill`, and `--min-score` and `--any-score-up-to` mean what they mean there. With or without
+`--json-output` it prints the same single JSON object. It is the search the theme assistant calls (Decision 56 of the
+[theme-assistant specification](../superpowers/specs/2026-12-13-theme-assistant-design.md)); no route runs it for the page.
+
+It is not `fill-area`: it runs none of `fill`'s engines and looks at the area's entries and those they cross, nothing
+further out. `fill-area` runs a fill of the whole grid for each alternative and keeps the area's cells only.
+
+- **The area.** The empty cells among `--cells`, as for `fill-area`. `entries` are the open entries through them. Each gets
+  a word to its end, so letters can land outside the area.
+- **The words.** Every entry the letters finish, in the area or crossing it, is a word of the lists at the minimum. No word
+  comes twice, nor one that is in the grid already.
+- **The check.** Each fill goes through `check-fill`'s proof at the same minimum. One with a dead end after it is left out
+  and counted in `dropped`, and the search goes on.
+- **Order.** The entry with the fewest words left first, sooner when it has been left without a word before; its words by
+  score in steps of ten, then by the alphabet. No cap is put on the words tried.
+- **Different fills.** Two fills have different words in `differ_in`: the longest entry still open, of several the one with
+  the most cells of the area, then the first in reading order, Across before Down. Fills that differ elsewhere only are not
+  listed.
+- **Steering.** `--keep` is a JSON list of `[row, col, direction, word]`, the place being where the entry starts, counted
+  from 0. The word is held as if it were in the grid: whatever its score, in a list or not. `--without` is a JSON list of
+  words that no entry may get. Both are read in their grid form (`ice cream` is `ICECREAM`).
+
+`ended` says why the search is over, and only one of its values is a proof:
+
+| `ended` | Means |
+|---|---|
+| `found` | `--count` fills (3) were found. There may be others |
+| `exhausted` | Every word was tried. With no fill, none exists: the grid cannot be filled at this minimum, with the words kept and without those left out. With one or more, no other word of `differ_in` leads to a fill |
+| `timed_out` | `--seconds` (10) passed, the lists already read. Nothing is proved |
+| `no_word` | Nothing was searched: the entries of `no_word` have no word to begin with |
+| `dead_end` | Nothing was searched: `check-fill` finds the grid a dead end as it stands, at `dead_entry` |
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The area was read | `0` | `{"success": true, "cells", "entries", "fills", "dropped", "ended", "no_word", "dead_entry", "differ_in", "tightest", "tried"}` |
+| `--cells` is not a list of pairs, names a cell outside the grid, holds no empty cell, or lies in no entry of three letters or more | `1` | `{"success": false, "code": "INVALID_AREA", "error": "<message>"}` |
+| `--keep` is not such a list, or a word of it does not fit an entry of the area or is in the grid already | `1` | The same with `INVALID_KEEP` |
+| `--without` is not a list of words | `1` | The same with `INVALID_WITHOUT` |
+| The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill`: `INVALID_GRID`, `INVALID_WORDLIST`, `NO_WORDLIST` |
+
+An item of `fills` is `{"words", "letters"}`: `{"number", "row", "col", "direction", "word", "score"}` for every entry its
+letters finish (`score` is `null` for a kept word in no list), and `{"row", "col", "letter"}` for every cell to write.
+`entries`, `no_word`, `dead_entry` and `differ_in` have the form of `check-fill`'s `entry` with the entry's `number`.
+`tightest` is the entry of the area with the fewest words before the search, and `tried` counts the words written in.
+
+```bash
+python -m cli.src.cli search-area puzzle.json -w data/wordlists/comprehensive.txt --cells "[[12, 0], [12, 1]]" --min-score 30
+```
+
+---
+
 ### `review`
 
 **[SPEC]**
@@ -1455,6 +1517,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **Next** — Added `search-area`: whole fills of the entries through one area, each passed by the fill check, or a proof
+  that there are none. `--keep` holds words, `--without` leaves words out. It writes nothing.
 - **3.15.0** — `check-fill` takes `--free-squares`, the squares of the dead entry that would free the grid if they were black
   (`free_squares`, `free_squares_timed_out`), and `--letters-at`, the letters an empty square can hold (`letters`,
   `letters_timed_out`). Without them the answer is as before.

@@ -517,8 +517,8 @@ describe('AssistantView', () => {
     };
     const cards = () => within(screen.getByRole('list', { name: 'Fills found' })).getAllByRole('listitem', { name: /^Fill \d$/ });
 
-    it('are cards, those of the last search only, each with its words, their entries and their scores', async () => {
-      await show([search([TWO, TWO, TWO]), search([ONE, TWO]), text('Take fill 1.')]);
+    it('are cards, those of the last search that found any, each with its words, their entries and their scores', async () => {
+      await show([search([TWO, TWO, TWO]), search([ONE, TWO]), search([]), text('Take fill 1.')]);
       expect(cards()).toHaveLength(2);
       const words = within(cards()[0]).getAllByText(/^(AB|AC)$/).map((word) => word.parentElement.textContent);
       expect(words).toEqual(['1 AcrossAB60', '1 DownAC35']);
@@ -583,7 +583,7 @@ describe('AssistantView', () => {
     it('none are shown for a search that found none, one that failed, a turn that failed or one still running', async () => {
       const none = () => expect(screen.queryByRole('list', { name: 'Fills found' })).toBeNull();
       const failed = search([], { failed: true, summary: 'It failed', result: { success: false, error: 'no' } });
-      const { rerender } = await show([search([ONE]), search([])]);
+      const { rerender } = await show([search([])]);
       none();
       rerender(view([failed]));
       none();

@@ -3305,10 +3305,10 @@ components:
           type: string
           description: |
             The constructor's message, not blank. It may be absent or blank
-            only beside a `command` that needs a set or a grid.
+            only beside a `command` that needs a set, a grid or an area.
         command:
           type: string
-          enum: [expand, repair, check, prune, placing-theme, black-squares]
+          enum: [expand, repair, check, prune, placing-theme, black-squares, fill-area]
           description: |
             The `id` of a preset command of `/assistant/status`. Its text is
             put before the message. A command sent without what it `needs`
@@ -3349,6 +3349,22 @@ components:
           type: string
           pattern: '^[1-9][0-9]* (Across|Down)$'
           description: The entry selected in the grid, as the app labels it; absent when none
+        area:
+          type: object
+          description: |
+            The rectangle chosen on the grid, its edges counted from 0 and part
+            of it; absent when none. The state names it, and `fill-area` needs it
+          required: [top, left, bottom, right]
+          additionalProperties: false
+          properties:
+            top:
+              type: integer
+            left:
+              type: integer
+            bottom:
+              type: integer
+            right:
+              type: integer
         min_score:
           type: integer
           minimum: 0
