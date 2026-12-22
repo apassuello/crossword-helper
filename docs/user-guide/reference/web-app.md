@@ -118,9 +118,47 @@ found, and the amber is the grid as it is now.
 
 ## Search tool
 
-The panel has two parts, and both use the same ticked word lists. The first lists the words that fit the selected
-entry, words of any score, or of the minimum while the box below the line under the grid is ticked. How to use it:
+The panel has three parts, from the top: the marked area, the words for the selected entry, and `Pattern Search`.
+The words and the pattern search use the same ticked word lists. The list holds the words that fit the selected entry,
+words of any score, or of the minimum while the box below the line under the grid is ticked. How to use it:
 [Pick a word for an entry](../how-to/pick-a-word-for-an-entry.md).
+
+### Marked area
+
+A rectangle on the grid. With one, the words for an entry in it open with a block of the words that have a fill of the
+area. It needs no key and no assistant. The rectangle is the same one the [Autofill tool](#fill-an-area) and the
+[assistant](#assistant) use.
+
+| Control or line | What it does |
+|---|---|
+| `Choose an area` | Lets you drag a rectangle on the grid. Meanwhile the panel reads `Drag a rectangle on the grid.` and `Cancel` gives that up |
+| `Area: rows 1 to 5, columns 1 to 5.` | The rectangle in force, counted from 1, its edges included |
+| `Choose another`, `Clear the area` | Draw another rectangle; remove this one |
+
+The rectangle stays when you write a word, and when you leave the tool and come back. It is removed by
+`Clear the area`, by a new or an opened grid, by `Accept` of an area fill and by the assistant's `Apply` of a fill.
+
+The block opens `Words for the selected entry` when the selected entry has an empty square inside the rectangle. It is
+headed `With a fill of the marked area behind them`.
+
+| What the block shows | When |
+|---|---|
+| `Searching the area…` | The app is looking. It asks again after a change of the entry, the grid, the empty squares of the rectangle, the ticked lists, the box below the line under the grid or its figure, or the cut-off beside it |
+| Words, each with its score | Each has a fill of every entry through the area, with no dead end found after it. Forty at most, best score first, then by the alphabet. A click writes the word, and nothing else, as one `Undo` step. Pointing at it, or reaching it with `Tab`, shows that fill in grey, and the line `One fill this word allows.` |
+| `These are all of them.` | Every word the entry can take was tried |
+| `There may be others.` | The search stopped first: after ten seconds, or at forty fills. It does not say that there are more |
+| `No word of this entry has a fill of the marked area behind it.` | Every word was tried and none has a fill |
+| `No word found in ten seconds. There may be some.` | The time ran out before a word was found |
+| `The area could not be searched.` | The request failed |
+| No block | No rectangle, no empty square of the entry inside it, or nothing to search because the grid is a dead end already |
+| Grey letters in the entry | With `These are all of them.`: the empty squares where all these words have the same letter. A preview, such as the fill of a word you point at or an area fill not yet accepted, is drawn instead |
+
+The block counts the ticked lists, the minimum score and the cut-off as the list does, but does not add the theme set's
+words. The list under the block leaves out the block's words. Its line, its counts and `Check more` do not change, so
+the line can count more words kept than the list shows.
+While autofill runs there is no block; it is back when the run ends.
+
+### Words and patterns
 
 | What it shows | When |
 |---|---|
@@ -145,7 +183,7 @@ the box below the line under the grid or its figure, the cut-off beside it, or t
 
 While autofill runs, the list stays as it was, its words cannot be clicked and `Check more` is not shown.
 
-The second part, `Pattern Search`, searches by a pattern you type:
+The third part, `Pattern Search`, searches by a pattern you type:
 
 | Control | Default | Notes |
 |---|---|---|
@@ -182,7 +220,7 @@ tool's `Algorithm`, `Min Score` and Word Lists. How to use it: [Fill an area](..
 
 | Control | What it does |
 |---|---|
-| `Choose an area`, `Choose another` | Lets you drag a rectangle on the grid; `Cancel` gives that up. The rectangle is outlined while this block shows, until a fill is accepted or the grid is replaced |
+| `Choose an area`, `Choose another` | Lets you drag a rectangle on the grid; `Cancel` gives that up. It is the same rectangle as the [Search tool's](#marked-area). It is outlined while this block, the Search tool or the assistant shows, until a fill is accepted, it is cleared or the grid is replaced |
 | `Fill this area` | Looks for up to three fills of the empty squares inside the rectangle. Disabled when there is none, or with no list ticked |
 | `Previous`, `Next` | Step through the fills found so far; the one you are on shows in grey in the grid |
 | `Accept` | Writes that fill into the grid, as one `Undo` step, and ends the search |
@@ -298,7 +336,7 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 | `Repair`, `Check`, `Prune` | Ask about the set: entries with no partner, entries that break the rule, which to keep |
 | `Place theme` | Asks where the entries of your set go in the grid, and why |
 | `Black squares` | Has the assistant read the state of the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid |
-| `Choose an area`, `Choose another`, `Clear` | Above the buttons: lets you drag a rectangle on the grid (`Cancel` gives that up); forgets it. It is the same area as the Autofill tool's |
+| `Choose an area`, `Choose another`, `Clear` | Above the buttons: lets you drag a rectangle on the grid (`Cancel` gives that up); forgets it. It is the same area as the Search tool's and the Autofill tool's |
 | `Fill this area` | Has the assistant search your ticked lists for whole fills of the chosen area and say which it would take, or what stands in the way and, when no fill exists, what would free the area. Not the button of the same name in the Autofill tool, which runs a fill and gives no advice |
 | `Fill 1`, `Fill 2`, `Fill 3`, `Apply` | Under an answer that searched an area: a card for each fill of the last search that found any, with every word it finishes and its score. Pointing at a card shows its letters in grey on the grid; `Apply` writes them in one step that one `Undo` takes back. Off once the grid, the ticked lists or the minimum score have changed; a line says so |
 | Cards of the ways out, such as `Take back STORAGE` or `It fills at 45`, with `Take back` or `Add` | Under an answer whose search proved that the area has no fill: a card for each change that frees it, from the last search that found any. Pointing at a card, or reaching it with `Tab`, shows in grey a fill found with that change, and the squares it would empty or black. `Take back` empties the word's squares, `Add` blacks the square and its mirror square; each is one step that one `Undo` takes back, and writes no letter. A lower minimum and a theme word, marked `theme word`, have no button. Off once the grid, the ticked lists or the minimum score have changed, a line saying so, and while autofill or `Apply All Best Placements` runs; `Take back` and `Add` also when one of the squares they change has a theme lock, the mirror square of `Add` included |

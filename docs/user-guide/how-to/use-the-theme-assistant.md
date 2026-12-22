@@ -269,7 +269,8 @@ You can also ask in your own words, for example "fill it again without LENAS". `
 the grid, the ticked lists or the minimum score, the cards can no longer be applied: ask again.
 
 The Autofill tool has a button of the same name for the same area, which needs no key and gives no advice:
-[Fill an area](fill-an-area.md).
+[Fill an area](fill-an-area.md). The Search tool uses the same area too, also without a key: it lists
+[the words of one entry that have a fill of it](pick-a-word-for-an-entry.md#in-a-corner-mark-the-area).
 
 #### When no fill exists
 
