@@ -36,7 +36,8 @@ three, or four, letters or fewer, whatever the minimum:
 `No dead end found, with words of 50 or more (any score in entries of up to 4 letters).`
 
 The box, the figure and that choice are kept when you change tool or reload. They apply to the check, the counts on the
-grid and the words in the Search tool; the cut-off for short entries does not change how the Autofill tool fills.
+grid, the words in the Search tool, the Theme panel's `List where they fit` and the theme assistant, also while VIEW >
+`Fill check` is off; the cut-off for short entries does not change how the Autofill tool fills.
 
 ### 3. Type, and watch the line under the grid
 

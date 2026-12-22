@@ -122,7 +122,7 @@ describe('FillCheckLine', () => {
     expect(p.textContent).toBe('');
   });
 
-  it('is not rendered when the check is switched off', () => {
+  it('has no status line when the check is switched off', () => {
     const { container } = render(<FillCheckLine check={{ status: 'off', entry: null }} grid={numbered()} />);
     expect(container.querySelector('p.xw-fill-check')).toBeNull();
   });
@@ -141,14 +141,14 @@ describe('the minimum-score box', () => {
     expect(container.querySelector('[role="status"]').textContent).toBe('No dead end found.');
   });
 
-  it('is shown whatever the state of the check, except switched off', () => {
-    for (const status of ['waiting', 'clear', 'dead', 'unchecked']) {
-      const { unmount } = render(<FillCheckLine check={{ status, entry: null }} grid={numbered()} minScore={30} />);
-      expect(screen.queryByRole('checkbox')).not.toBeNull();
+  // The Theme list, the Search list and the assistant go by the box also while the check is switched off.
+  it('is shown whatever the state of the check, switched off too, with its cut-off', () => {
+    for (const status of ['waiting', 'clear', 'dead', 'unchecked', 'off']) {
+      const { unmount } = render(<FillCheckLine check={{ status, entry: null }} grid={numbered()} minScore={30} atMinScore />);
+      expect(screen.getByRole('checkbox', { name: 'Count only words of 30 or more' }).checked).toBe(true);
+      expect(screen.getByRole('combobox', { name: /except in entries of up to/ })).toBeEnabled();
       unmount();
     }
-    render(<FillCheckLine check={{ status: 'off', entry: null }} grid={numbered()} minScore={30} />);
-    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
   it('reports a click as the new state, and a ticked box puts the figure in the line', () => {
