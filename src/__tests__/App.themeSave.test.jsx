@@ -265,8 +265,8 @@ describe('a saved entry is adopted whatever its `theme` holds (Decision 7; adopt
 describe('an imported document replaces the set with the file\'s, or with none (Decision 6; adoption table)', () => {
   it.each(ADOPTION)('theme %s: the grid opens, and the set is as the table says', async (_n, theme, expected) => {
     const { user, container } = await boot();
-    await runImport(user, importText(5, theme === undefined ? {} : { theme }), false);
-    await waitFor(() => expect(cells(container)).toHaveLength(25), { timeout: 3000 });
+    await runImport(user, importText(11, theme === undefined ? {} : { theme }), false);
+    await waitFor(() => expect(cells(container)).toHaveLength(121), { timeout: 3000 });
     expect(letters(container)).toEqual(['C']); // adopted: yes
     await openThemePanel(user);
     if (expected.length) {
@@ -289,8 +289,8 @@ describe('an imported document replaces the set with the file\'s, or with none (
     await openThemePanel(user);
     await addList(user, BOTH);
     // the document's only content is the set: the confirm is asked
-    await runImport(user, importText(5, extra), true); // the rail's Import closes the panel
-    await waitFor(() => expect(cells(container)).toHaveLength(25), { timeout: 3000 });
+    await runImport(user, importText(11, extra), true); // the rail's Import closes the panel
+    await waitFor(() => expect(cells(container)).toHaveLength(121), { timeout: 3000 });
     expect(themePanel()).toBeNull();
     await openThemePanel(user);
     if (expected.length) {
