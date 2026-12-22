@@ -241,6 +241,18 @@ def test_entries_too_short_too_long_or_of_another_length_are_not_listed(grid_fil
     assert (code, listed(answer)) == (0, ["VENUS"])
 
 
+def test_an_entry_of_another_length_is_not_listed_even_where_theme_place_accepts_it(grid_file):
+    rows = draw(black=[(3, 3), (3, 9)], words=[("HOUSE", 3, 4, "across")])
+    path = grid_file(rows, ["HOUSE", "LANTERN", "COMET"])
+    args = ["theme", "place", path, "--word", "LANTERN", "--row", "11", "--col", "6", "--direction", "across"]
+    placed = CliRunner().invoke(cli, args)
+    assert (placed.exit_code, json.loads(placed.stdout)["success"]) == (0, True), placed.output
+
+    code, answer = partner(path, 3, 4)
+    assert (code, answer["place"]) == (0, {"row": 11, "col": 6, "direction": "across", "length": 5})
+    assert listed(answer) == ["COMET"]
+
+
 NOT_A_WHOLE_WORD = {
     "a square in its middle": (3, 4, "across"),
     "its second square": (3, 1, "across"),

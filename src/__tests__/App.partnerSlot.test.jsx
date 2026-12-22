@@ -94,6 +94,18 @@ function routeApply(blacks = {}) {
   return calls;
 }
 
+/** A later apply route before `routeApply`'s: what `answer` gives is sent; given nothing, the request goes on. */
+function routeApplyFirst(answer) {
+  const calls = [];
+  server.use(
+    http.post('/api/theme/apply-placement', async ({ request }) => {
+      calls.push(await request.clone().json());
+      return answer();
+    })
+  );
+  return calls;
+}
+
 /** Suggestions for `placements`, and an apply route that adds the black squares they name. */
 function offer(...placements) {
   routePlacements(() => ({
@@ -424,6 +436,51 @@ describe('the line under the grid', () => {
     expect(blacks()).toEqual([[3, 9]]);
   });
 
+  it('a double click on a word sends one apply-placement request and places one word', async () => {
+    routePartner();
+    const { user, applied } = await placed();
+    await findLine();
+    const gate = deferred();
+    const sent = routeApplyFirst(() => gate.promise);
+
+    await user.dblClick(inLine('MOONBEAMS'));
+    await settle();
+    expect(sent).toHaveLength(1);
+
+    await act(async () => gate.resolve());
+    await waitFor(() => expect(locks()).toBe(18));
+    await settle();
+    expect(sent).toHaveLength(1);
+    expect(applied).toHaveLength(2);
+    expect(letters()).toBe('STARLIGHTMOONBEAMS');
+
+    await user.click(screen.getByRole('button', { name: /^undo/i }));
+    expect(locks()).toBe(9);
+  });
+
+  it('a word that apply-placement refuses: its first reason is said, and the grid is as it was', async () => {
+    routePartner();
+    const { user } = await placed();
+    await findLine();
+    const first = 'Cell (12, 7) is locked';
+    const conflicts = [first, 'Cell (12, 8) is locked'];
+    const sent = routeApplyFirst(() =>
+      HttpResponse.json({ error: 'Placement conflicts detected', conflicts, applied: false }, { status: 400 })
+    );
+
+    await user.click(inLine('MOONBEAMS'));
+    await waitFor(() => expect(said()).toHaveLength(2));
+    await settle();
+
+    expect(sent).toHaveLength(1);
+    expect(said()).toEqual([APPLIED, `${first} (+1 more)`]);
+    // the pointer leaves the button, so that the grid is read without the suggestion drawn on it
+    await user.hover(screen.getByRole('textbox', { name: 'Add entries' }));
+    expect(letters()).toBe('STARLIGHT');
+    expect(locks()).toBe(9);
+    expect(blacks()).toEqual([[3, 9]]);
+  });
+
   it('a click on a lit square moves the cursor there and places nothing: it can be typed in', async () => {
     routePartner();
     const { user, applied } = await placed();
@@ -531,6 +588,24 @@ describe('what puts the light out', () => {
     expect(drawn()).toEqual(NOTHING_DRAWN);
   });
 
+  it('a square locked by a right-click', async () => {
+    routePartner();
+    await placed({
+      before: () => {
+        fireEvent.click(cell(7, 0));
+        press('A');
+      },
+    });
+    await findLine();
+    expect(lit()).toEqual(FACING);
+    expect(locks()).toBe(9);
+
+    fireEvent.contextMenu(cell(7, 0));
+    expect(locks()).toBe(10);
+    await settle();
+    expectOut();
+  });
+
   it('the start of a fill', async () => {
     routePartner();
     const started = deferred();
@@ -545,6 +620,84 @@ describe('what puts the light out', () => {
     await screen.findByText('Editing is paused while autofill runs.');
     expect(startFill).toHaveBeenCalledTimes(1);
     expectOut();
+  });
+});
+
+describe('where the keyboard focus goes', () => {
+  const shown = async () => {
+    routePartner();
+    const { user } = await placed();
+    await findLine();
+    return user;
+  };
+  const field = () => screen.getByRole('textbox', { name: 'Add entries' });
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Space', ' '],
+  ])('to the grid when × is pressed with %s', async (_name, key) => {
+    const user = await shown();
+    act(() => inLine('Hide the partner slot').focus());
+
+    await user.keyboard(key);
+    expectOut();
+    expect(document.activeElement).toBe(focusEl());
+  });
+
+  it('to the grid when a change of the grid takes away the word button that has it', async () => {
+    const user = await shown();
+    act(() => inLine('MOONBEAMS').focus());
+    expect(document.activeElement).toBe(inLine('MOONBEAMS'));
+
+    await user.keyboard('{Meta>}z{/Meta}');
+    expect(letters()).toBe('');
+    expectOut();
+    expect(document.activeElement).toBe(focusEl());
+  });
+
+  it('nowhere when × is clicked with the mouse: a field outside the grid keeps it', async () => {
+    const user = await shown();
+    await user.click(field());
+    expect(document.activeElement).toBe(field());
+
+    await user.click(inLine('Hide the partner slot'));
+    expectOut();
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('to the grid when a click has placed a partner', async () => {
+    const user = await shown();
+    await user.click(field());
+    expect(document.activeElement).toBe(field());
+
+    await user.click(inLine('MOONBEAMS'));
+    await waitFor(() => expect(locks()).toBe(18));
+    expect(document.activeElement).toBe(focusEl());
+  });
+});
+
+describe('for a screen reader', () => {
+  it('the line comes and goes inside a polite live region that is there, empty, before any word goes in', async () => {
+    routePartner();
+    let before;
+    const { user } = await placed({
+      before: () => {
+        const regions = [...document.querySelectorAll('[aria-live="polite"]')];
+        before = new Map(regions.map((el) => [el, el.textContent]));
+      },
+    });
+    await findLine();
+
+    const region = line().closest('[aria-live="polite"]');
+    expect(region).not.toBeNull();
+    expect(before.get(region)).toBe('');
+    expect(region).toHaveTextContent('Faces STARLIGHT:');
+    expect(region).toHaveTextContent('MOONBEAMS');
+
+    await user.click(inLine('Hide the partner slot'));
+    expectOut();
+    expect(region.isConnected).toBe(true);
+    expect(region.textContent).toBe('');
   });
 });
 

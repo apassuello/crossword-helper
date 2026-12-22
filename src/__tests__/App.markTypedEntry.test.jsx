@@ -729,6 +729,31 @@ describe('a whole entry', () => {
       expect(letters()).toBe('HOUSE');
     });
 
+  it.each([
+    ['first', [1, 0], [1, 6], [13, 14], [[1, 0], [1, 6], [13, 8]]],
+    ['second', [1, 6], [1, 0], [13, 8], [[1, 0], [1, 6], [13, 14]]],
+  ])('between two black squares, only the %s one’s mirror missing, gets that mirror',
+    async (_name, alone, paired, mirror, laid) => {
+      routePartner();
+      const applied = routeApply(() => [mirror]);
+      const user = await boot();
+      await layAlone(user, alone);
+      fireEvent.click(cell(...paired), { shiftKey: true });
+      expect(blacks()).toEqual(laid);
+      typeAcross(1, 1, 'HOUSE');
+      markKey();
+
+      await landed(5);
+      expect(applied).toHaveLength(1);
+      expect(applied[0].mirror_ends).toBe(true);
+      expect(blacks()).toEqual([[1, 0], [1, 6], [13, 8], [13, 14]]);
+      expect(said()).toEqual([ADDED_ONE]);
+
+      await undo(user);
+      expect(locks()).toEqual([]);
+      expect(blacks()).toEqual(laid);
+    });
+
   it('with Symmetry off gets none and nothing is asked; marked again with it on, it gets the mirror', async () => {
     routePartner();
     const applied = routeApply(() => [[14, 9]]);
@@ -1038,6 +1063,77 @@ describe('an answer that comes late', () => {
     expect(blacks()).toEqual([]);
     expect(letters()).toBe(left);
     expect(setTexts()).toEqual([]);
+    expect(said().join('\n')).not.toMatch(/Marked/);
+  });
+});
+
+describe('an answer that comes when the grid has become busy', () => {
+  it('is dropped once a fill has started: nothing is marked', async () => {
+    routePartner();
+    const gate = deferred();
+    const applied = routeApply(undefined, () => gate.promise);
+    const startFill = vi.spyOn(api, 'startFill').mockImplementation(() => deferred().promise);
+    const user = await boot();
+    typeAcross(2, 0, WORD);
+    markKey();
+    await waitFor(() => expect(applied).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: /^autofill$/i }));
+    await user.click(await screen.findByRole('button', { name: /start autofill/i }));
+    await screen.findByText('Editing is paused while autofill runs.');
+    expect(startFill).toHaveBeenCalledTimes(1);
+
+    await act(async () => gate.resolve());
+    await settle();
+    expect(screen.getByText('Editing is paused while autofill runs.')).toBeInTheDocument();
+    expect(locks()).toEqual([]);
+    expect(blacks()).toEqual([]);
+    expect(letters()).toBe(WORD);
+    expect(said().join('\n')).not.toMatch(/Marked/);
+  });
+
+  it('is dropped once Apply All has started: nothing is marked', async () => {
+    routePartner();
+    const marking = deferred();
+    const batch = deferred();
+    const placements = routePlacements(() => ({
+      suggestions: [
+        {
+          word: 'STARLIGHT',
+          length: 9,
+          suggestions: [{ word: 'STARLIGHT', row: 3, col: 0, direction: 'across', score: 90, reasoning: 'Fits' }],
+        },
+      ],
+    }));
+    const applied = routeApply(
+      ({ word }) => (word === WORD ? ENDS : []),
+      ({ placement }) => (placement.word === WORD ? marking.promise : batch.promise)
+    );
+    const user = await boot();
+    await openTheme(user);
+    await addEntries(user, 'STARLIGHT');
+    const find = await screen.findByRole('button', { name: /find placements/i });
+    await waitFor(() => expect(find).toBeEnabled(), { timeout: 4000 });
+    await user.click(find);
+    await screen.findByRole('button', { name: /apply all best placements/i });
+    typeAcross(2, 0, WORD);
+    // the grid changed: the suggestions are asked for again before Apply All will run
+    await waitFor(() => expect(placements).toHaveLength(2));
+    await settle();
+    markKey();
+    await waitFor(() => expect(applied).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: /apply all best placements/i }));
+    await waitFor(() => expect(applied).toHaveLength(2));
+    expect(applied[1].placement.word).toBe('STARLIGHT');
+
+    await act(async () => marking.resolve());
+    await settle();
+    expect(locks()).toEqual([]);
+    expect(blacks()).toEqual([]);
+    expect(said().join('\n')).not.toMatch(/Marked/);
+
+    await act(async () => batch.resolve());
+    await landed(9);
+    expect(blacks()).toEqual([]);
     expect(said().join('\n')).not.toMatch(/Marked/);
   });
 });
