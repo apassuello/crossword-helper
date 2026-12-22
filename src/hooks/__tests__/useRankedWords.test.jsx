@@ -291,6 +291,56 @@ describe('useRankedWords', () => {
     expect(trying(spy)[1].grid[1][0]).toBe('S');
   });
 
+  // Plan 2, point 10: not for one render, the one before the effects run included.
+  it.each([
+    ['the selected entry', { selectedCell: at(1, 0) }],
+    ['the ticked lists', { wordlists: ['custom/mine'] }],
+  ])('on no render after %s changes does a word from before show', async (_name, change) => {
+    let changed = false;
+    vi.spyOn(api, 'rankWords').mockImplementation(async () => list([word(changed ? 'NEW' : 'OLD')]));
+    const renders = [];
+    const { rerender } = renderHook(
+      (p) => {
+        const ranked = useRankedWords(p);
+        renders.push(ranked.words.map((w) => w.word));
+        return ranked;
+      },
+      { initialProps: props() }
+    );
+    await wait(RANK_WAIT_MS);
+    expect(renders[renders.length - 1]).toEqual(['OLD']);
+
+    changed = true;
+    renders.length = 0;
+    rerender(props(change));
+    await wait(RANK_WAIT_MS);
+    expect(renders[renders.length - 1]).toEqual(['NEW']);
+    expect(renders.filter((words) => words.includes('OLD'))).toEqual([]);
+  });
+
+  it('offers no second request while one for more words is out, and offers one again after its answer or failure', async () => {
+    const out = [];
+    vi.spyOn(api, 'rankWords').mockImplementation((q) => {
+      if (q.offset === 0) return Promise.resolve(list([word('ONE')], { next: 1, not_tried: 8 }));
+      out.push(deferred());
+      return out[out.length - 1].p;
+    });
+    const { result } = start();
+    await wait(RANK_WAIT_MS);
+    expect(result.current.more).toBeTypeOf('function');
+
+    act(() => result.current.more());
+    expect(result.current.more).toBeNull();
+    await act(async () => out[0].resolve(list([word('TWO')], { next: 2, not_tried: 7 })));
+    expect(result.current.more).toBeTypeOf('function');
+
+    act(() => result.current.more());
+    expect(result.current.more).toBeNull();
+    await act(async () => out[1].reject(new Error('boom')));
+    expect(result.current.more).toBeTypeOf('function');
+    expect(shown(result)).toEqual(['ONE', 'TWO']);
+  });
+
   it('says that the command left the theme set out, and why', async () => {
     const refused = list([word('CAT')], { theme_refused: 'Invalid theme: x' });
     answering(refused, refused);
