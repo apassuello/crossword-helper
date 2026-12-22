@@ -695,7 +695,7 @@ describe('with a theme set in the document', () => {
     search.mockResolvedValue(reply);
     const app = await searchOpen();
     await choose(app.user, app.container);
-    if (theme.entries.some((entry) => !entry.aside)) {
+    if (theme.entries?.some((entry) => !entry.aside)) {
       await waitFor(() => expect(rank.mock.calls[rank.mock.calls.length - 1][0].theme).toEqual(theme), SLOW);
     }
     return app;
@@ -736,6 +736,7 @@ describe('with a theme set in the document', () => {
   it.each([
     ['no entry', { entries: [] }],
     ['only an entry set aside', { entries: [{ text: 'Stare', aside: true }] }],
+    ['a title and no entries', { title: 'Pets' }],
   ])('of %s, says of all the words what it says without one', async (_what, theme) => {
     await blockWith(theme, answer());
     await waitFor(() => expect(sentences()).toEqual([ALL]), SLOW);
@@ -745,6 +746,7 @@ describe('with a theme set in the document', () => {
   it.each([
     ['no entry', { entries: [] }],
     ['only an entry set aside', { entries: [{ text: 'Stare', aside: true }] }],
+    ['a title and no entries', { title: 'Pets' }],
   ])('of %s, says of no word what it says without one', async (_what, theme) => {
     await blockWith(theme, noWords({ ended: 'exhausted' }));
     await waitFor(() => expect(sentences()).toEqual([NONE]), SLOW);
