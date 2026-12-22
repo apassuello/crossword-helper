@@ -65,6 +65,41 @@ def test_the_real_command_finds_the_fills(words):
     assert found["fills"][0]["letters"][0] == {"row": 0, "col": 0, "letter": "A"}
 
 
+def test_argv_contract_ways_out_goes_without_a_clock_and_with_90_seconds(words):
+    from cli.src.cli import cli
+
+    asked = []
+
+    def fake(args, timeout=None, check_success=True):
+        result = CliRunner().invoke(cli, list(args))
+        asked.append((list(args), timeout, result))
+        return result.stdout, "", result.exit_code
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        CLIAdapter().search_area(GRID, [words], ALL_9)
+        CLIAdapter().search_area(GRID, [words], ALL_9, ways_out=True)
+
+    (plain, plain_timeout, _), (argv, timeout, result) = asked
+    assert result.exit_code == 0, result.output
+    assert (plain_timeout, timeout) == (60, 90)
+    assert argv.count("--ways-out") == 1 and "--ways-out" not in plain
+    assert not {"--way-seconds", "--trial-seconds"} & set(argv)
+
+
+def test_the_real_command_finds_a_way_out(words):
+    """
+    Four entries of three letters in a ring, and no two words that start alike in the lists at 60: no fill. ADD
+    and DDC, of score 42, open a second way from A to C, so it fills at 40.
+    """
+    ring = {"size": 3, "grid": [list("..."), list(".#."), list("...")]}
+    path = words.replace("words.txt", "ring.txt")
+    with open(path, "w") as listed:
+        listed.write("ABB;90\nBCC;90\nCAA;90\nADD;42\nDDC;42\n")
+    found = CLIAdapter().search_area(ring, [path], ALL_9, min_score=50, ways_out=True)
+    assert (found["success"], found["ended"], found["fills"]) == (True, "exhausted", [])
+    assert [way["min_score"] for way in found["ways_out"]["minimum"]["found"] if "min_score" in way] == [40]
+
+
 def test_a_refusal_of_the_real_command_comes_back_as_it_is(words):
     refused = CLIAdapter().search_area(GRID, [words], ALL_9, keep=[[0, 0, "across", "LONGER"]])
     assert (refused["success"], refused["code"]) == (False, "INVALID_KEEP")

@@ -93,6 +93,7 @@ def test_the_stand_in_scripts_canned_calls_are_as_the_tools_define_them(adapter)
     script = _stand_in_script()
     adapter.answer = {"success": True, "entries": [], "results": [], "total": 0, "truncated": False, **GRID_ANSWER}
     adapter.answer.update(removed=[], added=[], refused=[], lengths=[], fills=[], no_word=[], dropped=0, ended="timed_out")
+    adapter.answer.update(ways_out=None)
     calls = [call for turn in script.TURNS.values() for call in _calls_of(script, turn)]
     assert {name for name, _ in calls} == {tool["name"] for tool in TOOLS}
     for name, arguments in calls:
@@ -411,7 +412,41 @@ SEARCHED = {
     "differ_in": _entry(1, "across", 0, 0, "???", cells=[[0, 0], [0, 1], [0, 2]]),
     "tightest": {"number": 1, "row": 0, "col": 0, "direction": "across", "count": 7},
     "tried": 12,
+    "ways_out": None,
 }
+
+
+def _part(found=(), tried=0, timed_out=False):
+    return {"found": list(found), "tried": tried, "timed_out": timed_out}
+
+
+def _ways(take_back=None, black_squares=None, minimum=None, take_back_theme=None):
+    """The command's ``ways_out``, its places counted from 0; a part left out had nothing to try."""
+    return {
+        "take_back": take_back or _part(),
+        "black_squares": black_squares or _part(),
+        "minimum": minimum or _part(),
+        "take_back_theme": take_back_theme,
+    }
+
+
+WAY_FILL = {
+    "words": [{"number": 1, "row": 0, "col": 0, "direction": "across", "word": "ABC", "score": 50}],
+    "letters": [{"row": 0, "col": 0, "letter": "A"}],
+}
+
+
+def _taken(word):
+    cells = [[5, col] for col in range(len(word))]
+    return {"entry": _entry(20, "across", 5, 0, word, cells=cells), "cleared": [[5, 3], [5, 4]], "fill": WAY_FILL}
+
+
+def _black(*squares):
+    return {"squares": [list(square) for square in squares], "fill": WAY_FILL}
+
+
+AT_45 = {"min_score": 45, "fill": WAY_FILL}
+UP_TO_4 = {"any_score_up_to": 4, "fill": WAY_FILL}
 
 
 class TestSearchArea:
@@ -424,9 +459,9 @@ class TestSearchArea:
     def test_the_rectangle_goes_to_the_command_as_its_squares_counted_from_zero(self, adapter):
         run = self._run(adapter)
         ((document, lists, cells, options),) = adapter.asked
-        assert (document, lists) == ({"size": 15, "grid": GRID}, FILL_LISTS)
+        assert (document, lists) == ({"size": 15, "grid": GRID, "theme": THEME}, FILL_LISTS)
         assert cells == [[0, 0], [0, 1], [1, 0], [1, 1]]
-        assert options == {"keep": [], "without": [], "min_score": None, "any_score_up_to": None}
+        assert options == {"keep": [], "without": [], "min_score": None, "any_score_up_to": None, "ways_out": True}
         assert run["failed"] is False
 
     def test_the_words_to_keep_and_to_leave_out_and_the_turns_minimum_go_with_it(self, adapter):
@@ -438,6 +473,7 @@ class TestSearchArea:
             "without": ["ARONI"],
             "min_score": 50,
             "any_score_up_to": 3,
+            "ways_out": True,
         }
 
     def test_the_model_gets_the_words_from_one_and_neither_cells_nor_letters(self, adapter):
@@ -524,6 +560,105 @@ class TestSearchArea:
     def test_the_minimum_is_named_where_it_decides(self, adapter):
         tools = Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50)
         assert "counting words of 50 or more" in self._run(adapter, {"fills": []}, tools=tools)["summary"]
+
+    def test_the_model_gets_the_ways_out_from_one_with_their_words_and_neither_cells_nor_letters(self, adapter):
+        ways = _ways(
+            take_back=_part([_taken("STORAGE")], tried=3),
+            black_squares=_part([_black((0, 11), (14, 3))], tried=3, timed_out=True),
+            minimum=_part([AT_45, UP_TO_4], tried=3),
+        )
+        words = [{"number": 1, "row": 1, "col": 1, "direction": "across", "word": "ABC", "score": 50}]
+        fill = {"words": words}
+        entry = _entry(20, "across", 6, 1, "STORAGE")
+        assert self._run(adapter, {"fills": [], "ways_out": ways})["result"]["ways_out"] == {
+            "take_back": _part([{"entry": entry, "cleared": [[6, 4], [6, 5]], "fill": fill}], tried=3),
+            "black_squares": _part([{"squares": [[1, 12], [15, 4]], "fill": fill}], tried=3, timed_out=True),
+            "minimum": _part([{"min_score": 45, "fill": fill}, {"any_score_up_to": 4, "fill": fill}], tried=3),
+            "take_back_theme": None,
+        }
+        assert self._run(adapter, {"ways_out": None})["result"]["ways_out"] is None
+
+    @pytest.mark.parametrize(
+        "ways, said",
+        [
+            pytest.param(
+                _ways(
+                    take_back=_part([_taken("STORAGE")], tried=3),
+                    black_squares=_part(tried=3),
+                    minimum=_part([AT_45, UP_TO_4], tried=3),
+                ),
+                "Taking back STORAGE frees it. No black square frees it. It fills at 45. "
+                "It fills with any word in entries of up to 4 letters.",
+                id="the answer of the page",
+            ),
+            pytest.param(
+                _ways(
+                    take_back=_part([_taken("STORAGE"), _taken("ASTI")], tried=3),
+                    black_squares=_part([_black((0, 11), (14, 3)), _black((1, 12), (13, 2))], tried=3),
+                ),
+                "Taking back STORAGE or ASTI frees it. " "A black square at row 1, column 12 or at row 2, column 13 frees it.",
+                id="several in one part",
+            ),
+            pytest.param(
+                _ways(
+                    take_back=_part(tried=3),
+                    black_squares=_part(tried=3),
+                    minimum=_part(tried=11),
+                    take_back_theme=_part(tried=1),
+                ),
+                "No word taken back frees it. No black square frees it. No lower minimum frees it. "
+                "No theme word taken back frees it.",
+                id="every way tried to its end",
+            ),
+            pytest.param(
+                _ways(
+                    take_back=_part(tried=2, timed_out=True),
+                    black_squares=_part(tried=2, timed_out=True),
+                    minimum=_part(tried=2, timed_out=True),
+                    take_back_theme=_part(tried=1, timed_out=True),
+                ),
+                "No word taken back was found that frees it: not every way was tried. "
+                "No black square was found that frees it: not every way was tried. "
+                "No lower minimum was found that frees it: not every way was tried. "
+                "No theme word taken back was found that frees it: not every way was tried.",
+                id="clocks ran out",
+            ),
+            pytest.param(
+                _ways(black_squares=_part(timed_out=True)),
+                "No black square was found that frees it: not every way was tried.",
+                id="cut before the first trial",
+            ),
+            pytest.param(
+                _ways(
+                    take_back=_part([_taken("STORAGE")], tried=2, timed_out=True),
+                    black_squares=_part([_black((0, 11))], tried=2, timed_out=True),
+                    minimum=_part([UP_TO_4], tried=2, timed_out=True),
+                ),
+                "Taking back STORAGE frees it. A black square at row 1, column 12 frees it. "
+                "It fills with any word in entries of up to 4 letters.",
+                id="found before the clock ran out",
+            ),
+            pytest.param(
+                _ways(minimum=_part([AT_45], tried=1), take_back_theme=_part([_taken("ONCEINABLUEMOON")], tried=1)),
+                "It fills at 45. Taking back the theme word ONCEINABLUEMOON frees it.",
+                id="a theme word, and parts with nothing to try",
+            ),
+        ],
+    )
+    def test_the_outcome_says_what_each_part_of_the_ways_out_gave(self, adapter, ways, said):
+        tools = Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50)
+        run = self._run(adapter, {"fills": [], "ways_out": ways}, tools=tools)
+        whole = f"no fill exists, counting words of 50 or more: every word was tried. {said}"
+        assert run["result"]["outcome"] == whole
+        assert run["summary"] == f"Searched rows 1 to 2, columns 1 to 2: {whole}"
+
+    def test_the_ways_out_follow_the_sentence_about_fills_left_out(self, adapter):
+        ways = _ways(take_back=_part([_taken("STORAGE")], tried=1))
+        run = self._run(adapter, {"fills": [], "dropped": 2, "ways_out": ways})
+        assert run["result"]["outcome"] == (
+            "no fill exists, counting words of any score: every word was tried. "
+            "2 fills were left out, because the fill check found a dead end after each. Taking back STORAGE frees it."
+        )
 
     def test_a_refusal_of_the_command_is_a_failed_run_in_its_words(self, adapter):
         adapter.answer = {"success": False, "code": "INVALID_KEEP", "error": "SKEWERS does not fit ???"}
