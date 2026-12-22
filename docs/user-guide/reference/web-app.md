@@ -124,7 +124,7 @@ The second part, `Pattern Search`, searches by a pattern you type:
 | `Algorithm` | `Regex (Classic)` | Or `Trie (Fast)` |
 | `Sort by` | `Score` | Or `Alphabetical`, `Length`; applied when you click `Search` |
 | `Min Score` | 0 | Filters the results; applied when you click `Search` |
-| Results | | `Results (N)`; each shows word, score, source (the list's file name) and length. A search returns at most 50 words. Clicking a result writes it into the grid from the selected square in the selected direction |
+| Results | | `Results (N)`; each shows word, score, source (the file name of the first ticked list that holds the word; the score can come [from another](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets)) and length. A search returns at most 50 words. Clicking a result writes it into the grid from the selected square in the selected direction |
 
 ## Autofill tool
 
@@ -247,7 +247,8 @@ twice more, so the message can take about six minutes.
 ## Review tool
 
 The finished entries of the grid, worst first, and the words it uses more than once. The words are scored by the lists
-ticked in the Autofill tool's Word Lists, as `Verify words` scores them, and words of any score count. See
+ticked in the Autofill tool's Word Lists, the same lists `Verify words` uses, and words of any score count
+([which list's score a word gets](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets)). See
 [Check and clean a grid](../how-to/check-and-clean-a-grid.md#4-review-the-finished-entries).
 
 | Control | What it does |
@@ -264,7 +265,8 @@ ticked in the Autofill tool's Word Lists, as `Verify words` scores them, and wor
 |---|---|
 | `Upload Wordlist` (`Cancel Upload`) | Opens the upload form: `Wordlist Name:`, `Select File:`, `Upload` (shows a `Preview`), then `Confirm` or `Cancel`. A confirmed list is ticked, and a line says so |
 | `Categories`, list names | Browse the shipped and custom lists |
-| Tick beside a list name | One set of ticks for the whole app, the same as in Search and Autofill. Ticking a list does not open it |
+| Tick beside a list name | One set of ticks for the whole app, the same as in Search and Autofill. Ticking a list does not open it. The order of ticking decides [which list's score a word gets](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets) |
+| `scores of its own`, `scored by its letters` | On the line under a list's name, after its difficulty badge when it has one: at least one of its words has a score in the file (`scores of its own`), or none has (`scored by its letters`). Neither when the app could not count the list |
 | `Show Stats`, `Add Words`, delete | For a custom list: statistics; `Add Words` opens a box (`Enter words (one per line)`) that you submit with `Add Words to List`; delete asks with a browser dialog (`Delete wordlist "custom/<name>"? This cannot be undone.`). Shipped lists are read-only |
 
 ## Import tool

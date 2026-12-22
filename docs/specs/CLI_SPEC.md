@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.18.0**
+**Version 3.19.0**
 
 ---
 
@@ -101,6 +101,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `list-states` | List saved pause/resume states |
 | `import-nyt` | Import an NYT crossword JSON (doshea/nyt_crosswords format) |
 | `parse-wordlist` | Parse a word-list file; report accepted words and skipped lines |
+| `list-scores` | Count a list file's words and those with a score of their own |
 
 Every command supports `--help`; that is always more current than this table.
 
@@ -186,7 +187,7 @@ crossword fill [GRID_FILE] -w/--wordlists PATH [...] [OPTIONS]
 
 | Option | Type | Default | Notes |
 |---|---|---|---|
-| `--wordlists`, `-w` | Path, multiple | required unless `--resume` state recorded its own | — |
+| `--wordlists`, `-w` | Path, multiple | required unless `--resume` state recorded its own | Several: [one score per word](#which-score-a-word-takes-from-several-lists) |
 | `--timeout`, `-t` | int | `300` | Seconds. `repair` rejects values &lt;10; **`hybrid` rejects &lt;30**. Either exits `1` |
 | `--min-score` | int | `30` | 1–100 |
 | `--algorithm`, `-a` | Choice `regex`\|`trie`\|`beam`\|`repair`\|`hybrid` | **`repair`**; with `--resume`, the algorithm recorded in the saved state | See note below |
@@ -392,7 +393,7 @@ crossword pattern PATTERN [OPTIONS]
 
 | Option | Type | Default | Notes |
 |---|---|---|---|
-| `--wordlists`, `-w` | Path, multiple | none | — |
+| `--wordlists`, `-w` | Path, multiple | none | Several: [one score per word](#which-score-a-word-takes-from-several-lists) |
 | `--max-results` | int | `20` | — |
 | `--algorithm`, `-a` | Choice `regex`\|`trie` | `regex` | |
 | `--json-output` | flag | off | Progress → stderr, result → stdout |
@@ -420,6 +421,30 @@ python -m cli.src.cli pattern "C?T" -w data/wordlists/comprehensive.txt --max-re
 `{"wordlist": <path>, "message": <str>}`; the other lists are still searched and the
 exit code is unchanged. Text output prints one `Warning: Could not load <path>: ...`
 line per such list on stderr.
+
+**[SPEC] With several `-w`.** A result's `score` follows
+[the rule for several lists](#which-score-a-word-takes-from-several-lists).
+Its `source` is the file name, without extension, of the first list given that holds the word, whether or not that
+list is the one that scores it. With `plain.txt` holding `CAT` and `STARE`, and `scored.txt` holding `CAT;80` and
+`STARE;20`:
+
+```bash
+python -m cli.src.cli pattern "C?T" -w plain.txt -w scored.txt --json-output
+```
+```json
+{
+  "results": [
+    {"word": "CAT", "score": 80, "source": "plain", "length": 3,
+     "letter_quality": {"common": 2, "uncommon": 0, "regular": 1}}
+  ],
+  "meta": {"pattern": "C?T", "total_found": 1, "results_returned": 1,
+           "sources_searched": ["plain", "scored"]},
+  "errors": []
+}
+```
+
+With `--json-output`, the progress lines on stderr name each list as it is read (`Loading wordlist 1/2: plain.txt`)
+and then count the words of all the lists together, each word once (`Loading words: 2 / 2`).
 
 ---
 
@@ -622,6 +647,8 @@ a tab and `nap` is `letters` for `cat`.
 `word`, `letters`), then the lists in the order given, then score from high to low (an entry with no score
 last, a score of 0 before it), then text without regard to capitals, then text as written. Rows are printed in
 the same order. Scores are not compared across lists, so a lower score in an earlier list wins within a label.
+[The rule for several lists](#which-score-a-word-takes-from-several-lists) does not apply here: a row's `score` is
+the one its own `list` gives, or `null`, even when a later list scores the same entry.
 
 ```bash
 python -m cli.src.cli theme find cat -w one.txt -w two.txt --at start --max-results 20
@@ -932,7 +959,8 @@ end was found, and says nothing more.
 - `--min-score N` (default `0`, every word): only the words of the lists of score `N` or more count, for the proof,
   the counts and every option below alike. A word already in the grid counts whatever its score. `--any-score-up-to L`
   (default `0`, none): the entries of `L` letters or fewer count every word, whatever `--min-score` says. Several `-w`
-  lists are read together.
+  lists are read together: a word counts when any of them holds it, at the score
+  [the rule for several lists](#which-score-a-word-takes-from-several-lists) gives it.
 - A finished entry (every cell lettered) is never judged, whether it is in the lists or not. A half-typed
   entry can be the dead end.
 
@@ -993,8 +1021,10 @@ letter fits, and `null` when the grid is refuted or the square is in no entry. T
 
 **The saved index.** The first check of a set of lists prepares them and saves the result in the index
 folder: `--index-dir`, else `$CROSSWORD_INDEX_DIR`, else `/tmp/crossword_fill_index`. Later checks read it,
-and it is built again when a list's size or date changes. A folder that cannot be written costs time, never
-the answer.
+and it is built again when a list's size or date changes. It is also built again when `INDEX_VERSION`
+(`cli/src/core/fill_index.py`) goes up: it is `2` since
+[the rule for several lists](#which-score-a-word-takes-from-several-lists), so an index saved before that rule is
+not read. A folder that cannot be written costs time, never the answer.
 
 **[SPEC] Verified output** (a 5×5 with `ARISE` placed down the last column, against a fourteen-word list in
 which no word ends in `I`):
@@ -1095,7 +1125,7 @@ of that score or more are listed, counted in `room` and in `total`, and used by 
 
 - **Which words.** Those the proof of `check-fill` leaves for the entry: they fit its letters and, as far as
   each crossing can tell, its crossings. A word already in the grid is not listed.
-- **The order.** The list's score in steps of ten, then `room`, then the score itself, then the alphabet.
+- **The order.** The word's score in steps of ten, then `room`, then the score itself, then the alphabet.
   `room` is the fewest words any crossing entry would still have with the word in place. It is `null` when
   every crossing entry is finished.
 - **Pages.** `--limit` words (40) from position `--offset` (0). `next` is the offset of the following page,
@@ -1108,7 +1138,7 @@ of that score or more are listed, counted in `room` and in `total`, and used by 
   entry are written in one at a time and the proof run, as by `theme fit`. Those it finds no dead end for, and
   that leave every crossing entry a word, come first, the most `room` first, marked `"theme": true`; their `room`
   is that trial's, and their `score` is `null` when no list holds them. A set word is put first whatever its own
-  score, with its list's score even under `--min-score`; its trial counts the words of `--min-score` or more, so a
+  score, and shows that score even under `--min-score`; its trial counts the words of `--min-score` or more, so a
   crossing it finishes as a word under that score leaves it no room. The others stay where the lists put
   them, or are not listed. The pages, `total` and `--drop-blocking` run over the one order. The trials stop after
   about two seconds; the set's words not tried then stay where the lists put them, and `"theme_timed_out": true` is
@@ -1256,8 +1286,10 @@ single JSON object.
 
 - **Which entries.** Every finished entry of three letters or more, with `number`, `direction`, `row` and `col` counted
   from 0, and `word`. `open` is how many entries are not finished.
-- **Score.** The list's own, whatever minimum score a fill used: words of any score count. With several `-w`, a word
-  takes its score from the first list that holds it. `score` is `null` and `in_lists` `false` when no list holds it.
+- **Score.** Words of any score count, whatever minimum score a fill used. The score is the one
+  [the lists give](#which-score-a-word-takes-from-several-lists): that of the first `-w` that carries a score of
+  its own for the word, else the letter-frequency figure. `scored_by` says which: `"list"` or `"letters"`. When no list holds the word,
+  `score` and `scored_by` are `null` and `in_lists` is `false`.
 - **Theme.** `theme` is `true` when the entry's letters are those of an entry of the file's theme set that is not set
   aside. A set with only a title, or none, marks nothing.
 - **Order.** Entries in no list first, then by score, lowest first, then in reading order (row, column, Across before
@@ -1272,15 +1304,21 @@ single JSON object.
 | The grid was read | `0` | `{"success": true, "open", "entries", "repeats"}` |
 | The grid, the set or a list is refused, or no `-w` is given | `1` | `{"success": false, "code", "error"}`, the code being `INVALID_GRID`, `INVALID_THEME`, `INVALID_WORDLIST` or `NO_WORDLIST` |
 
-An item of `entries` is `{"number", "direction", "row", "col", "word", "score", "in_lists", "theme"}`; an item of
-`repeats` is `{"word", "entries"}`, each entry `{"number", "direction", "row", "col"}`.
+An item of `entries` is `{"number", "direction", "row", "col", "word", "score", "scored_by", "in_lists", "theme"}`;
+an item of `repeats` is `{"word", "entries"}`, each entry `{"number", "direction", "row", "col"}`.
 
 The web app shows it as the `Review` tool of the rail (the owner, 2026-12-21: "D2 - A", a `Review` tool in the rail, over
 a list inside the Grid panel and one that opens from `Verify words`). The list is asked for when the tool opens and by
 `Review again`, never by an edit: an edit greys it until it is asked again.
 
+A grid with `CAT`, `EEL` and `ZZQ` finished, against `plain.txt` holding `CAT` and `EEL`, and `scored.txt` holding
+`CAT;80` and `STARE;20`:
+
 ```bash
-python -m cli.src.cli review puzzle.json -w data/wordlists/comprehensive.txt
+python -m cli.src.cli review puzzle.json -w plain.txt -w scored.txt
+```
+```json
+{"success": true, "open": 0, "entries": [{"number": 3, "direction": "across", "row": 4, "col": 0, "word": "ZZQ", "score": null, "scored_by": null, "in_lists": false, "theme": false}, {"number": 2, "direction": "across", "row": 2, "col": 0, "word": "EEL", "score": 1, "scored_by": "letters", "in_lists": true, "theme": false}, {"number": 1, "direction": "across", "row": 0, "col": 0, "word": "CAT", "score": 80, "scored_by": "list", "in_lists": true, "theme": false}], "repeats": []}
 ```
 
 ---
@@ -1296,9 +1334,9 @@ crossword build-cache WORDLIST [-o/--output PATH]
 |---|---|---|---|
 | `--output`, `-o` | Path | wordlist path with `.pkl` extension | — |
 
-Pre-processes (validates, scores, indexes) a wordlist file into a binary
-`.pkl` cache; `WordList.from_file()` uses the cache automatically when
-present and current.
+Pre-processes (validates, scores, indexes) a wordlist file into a binary `.pkl` cache. It loads the cache back to
+time it, and no other command reads it: each reads the list's text, since a cache does not say whether a score is
+the file's own. A Python caller of `WordList.from_file()` still reads a `.pkl` that is newer than its list.
 
 ```bash
 python -m cli.src.cli build-cache data/wordlists/comprehensive.txt
@@ -1383,7 +1421,7 @@ lookup.
 | `--algorithm`, `-a` | Choice `regex`\|`trie`\|`beam`\|`repair`\|`hybrid` | algorithm recorded in the saved state | — |
 | `--timeout`, `-t` | int | `300` | — |
 | `--min-score` | int | `30` | — |
-| `--wordlists`, `-w` | Path, multiple | wordlists recorded in the saved state | — |
+| `--wordlists`, `-w` | Path, multiple | wordlists recorded in the saved state | Several: [one score per word](#which-score-a-word-takes-from-several-lists) |
 | `--state-dir` | Path | `$CROSSWORD_STATE_DIR`, else `/tmp/crossword_states` | Must match the `--state-dir` the paused `fill` used |
 | `--pause-flag-dir` | Path | `$CROSSWORD_PAUSE_FLAG_DIR`, else `/tmp` | Must match the `--pause-flag-dir` the paused `fill` used |
 
@@ -1516,6 +1554,38 @@ The `--json-output` object (printed indented) for the three lines `APPLE;50`, `g
 
 ---
 
+### `list-scores`
+
+**[SPEC]**
+```bash
+crossword list-scores WORDLIST_FILE
+```
+
+Counts the words of a list file (`words`) and how many of them have a score of their own there (`scored`). It prints
+no word. The words are those the fill reads from the file, each counted once; of a word written twice the first line
+is the one counted, so `CAT` followed by `CAT;80` has no score. It takes no option.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The file was read | `0` | `{"success": true, "words", "scored"}`; an empty file gives `0` and `0` |
+| The file is missing, is a folder, is not UTF-8 or cannot be read | `1` | `{"success": false, "code": "INVALID_WORDLIST", "error": "<message>"}` |
+| `WORDLIST_FILE` is not given | `2` | Click's own message, and no JSON |
+
+With `counted.txt` holding the lines `CAT;80`, `dog,35`, `EEL` and `OWL`, then with a file that is not there:
+
+```bash
+python -m cli.src.cli list-scores counted.txt
+python -m cli.src.cli list-scores absent.txt
+```
+```json
+{"success": true, "words": 4, "scored": 2}
+{"success": false, "code": "INVALID_WORDLIST", "error": "absent.txt cannot be read: No such file or directory"}
+```
+
+The backend reaches this command through `CLIAdapter.list_scores`, for the `scored` figure of `GET /api/wordlists`.
+
+---
+
 ## Grid File Format
 
 **[SPEC]**
@@ -1585,13 +1655,31 @@ per line:
 
 | Format | Example | Score |
 |---|---|---|
-| Plain | `CAT` | computed from letter frequency |
+| Plain | `CAT` | computed from letter frequency, unless [another `-w` list scores the word](#which-score-a-word-takes-from-several-lists) |
 | Semicolon-scored | `CAT;50` | taken from file, overrides computed score |
 | Comma-scored | `cat,50` | taken from file, overrides computed score |
 
 `data/wordlists/comprehensive.txt` is plain-format (one word per line, no
 scores) — confirmed by inspection. A malformed scored line (e.g. a CSV
 header row) is skipped, not treated as a word.
+
+### Which score a word takes from several lists
+
+**[SPEC]** One rule for `fill`, `resume`, `pattern`, `analyze`, `check-fill`, `grid-report`, `rank-words`,
+`fill-area`, `search-area`, `review` and `theme fit`, held by `merge_lists` (`cli/src/fill/word_list.py`;
+Decision 1 (milestone-3 design)):
+
+- A word is in play when any `-w` list holds it.
+- Its score is the one it has in the first list, in the order of the `-w`, that carries a score of its own for it: a
+  semicolon-scored or comma-scored line. A score of `0` is a score.
+- When no list carries one, the score is the letter-frequency figure.
+- This is judged word by word: a list holding `CAT;80` and `DOG` has no score of its own for `DOG`, so a later list's
+  `DOG;35` counts.
+- Inside one list, a word written twice keeps its first line, with that line's score or without one.
+
+`theme find` does not follow the rule: it reads the lists with its own reader and reports, for each row, the score of
+the list the row names. `pattern` follows it for `score` and not for `source`, which stays the first list that holds
+the word.
 
 **[NOTE]** An earlier version of this document described a fixed TSV
 `WORD\tSCORE\tSOURCE` format. That format is not what `parse_line()`
@@ -1688,6 +1776,11 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.19.0** — With several `-w`, a word takes its score from the first list that carries a score of its own for it;
+  a list that only names the word no longer gives it the letter-frequency figure ahead of a later list's score. The
+  saved index's `INDEX_VERSION` is `2`, so an index saved before is rebuilt. `review` answers with `scored_by`. Added
+  `list-scores`. `pattern` counts its loading progress over the words of all the lists together. `build-cache`'s
+  section says that no other command reads the `.pkl` it writes.
 - **3.18.0** — Added `theme suggest`, `theme place` and `theme short-entries`: the placement of theme words, which the
   web backend did itself before. The entry marked `centre` is offered a centre place first, and two entries of one
   length are offered places that face each other. None of the three changes a file.

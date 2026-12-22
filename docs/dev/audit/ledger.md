@@ -62,7 +62,7 @@ outside the spec, as intended).
 
 | finding | reason |
 |---------|--------|
-| B023 loop-variable closure in `cli.py` wordlist loading | `loading_progress_callback` is called synchronously inside the same iteration; the late-binding bug cannot occur. |
+| B023 loop-variable closure in `cli.py` wordlist loading | `loading_progress_callback` is called synchronously inside the same iteration; the late-binding bug cannot occur. | <!-- docs-check: allow (a removed callback, in a dated record) -->
 | B018 in `cli/tests/unit/test_fillability.py` (`{a}`) | Intentional: the expression is what `pytest.raises(TypeError)` tests. |
 | vulture: `PauseController.__exit__` unused args | Context-manager protocol signature. |
 | ruff `UP`/`SIM`/`PERF` volume (`ruff check --select UP,SIM,PERF --statistics`) | Style, not defects; `UP006`/`UP035` rewrites are a policy choice against the 3.9 floor, not an audit finding. |

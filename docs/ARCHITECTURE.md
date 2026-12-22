@@ -65,6 +65,7 @@ Flask process, so a fix made only in `cli/` does not reach it:
 - `/grid/validate`: imports the CLI's `GridValidator` in-process rather than through the adapter.
 - `/fill/resume`: `EditMerger` (`backend/core/edit_merger.py`) runs its own arc-consistency pass.
 - `/grid/verify-words`, `/grid/clean` (tracked as #140) and `/wordlists/*` read the wordlist files directly.
+  `GET /wordlists` also calls `crossword list-scores` through `CLIAdapter.list_scores` for each list's `scored`.
 
 ---
 

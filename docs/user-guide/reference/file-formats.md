@@ -131,7 +131,7 @@ A plain text file read by the Lists tool. One entry per line, in any of these fo
 
 | Form | Example | Meaning |
 |---|---|---|
-| Bare word | `CAFÉ` | The app calculates a score |
+| Bare word | `CAFÉ` | No score of its own: the word takes the score another ticked list gives it, else one the app calculates from its letters |
 | Semicolon score | `ZEBRA;80` | The word with the score you give |
 | Comma score | `quiz,60` | The word with the score you give |
 
@@ -142,7 +142,10 @@ A plain text file read by the Lists tool. One entry per line, in any of these fo
 | Length | A word must be 3 to 21 letters, else it is skipped as `length outside 3-21` |
 | Case | Words are stored in capitals |
 | Scores | Must be numbers; a line whose score is not a number (such as a `word,score` header) is skipped as `malformed score` |
-| Duplicates | The first occurrence is kept |
+| Duplicates | The first occurrence is kept, with its score or without one |
+
+Which score a word gets when several ticked lists hold it:
+[Use your own word lists](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets).
 
 Uploaded lists are stored as text files under `data/wordlists/custom/` in the project folder. The shipped
 lists are read-only.
