@@ -6,6 +6,7 @@ turn (``fixtures/assistant_turn.json``) without what the SDK's stream helper add
 SDK reads them over a real socket, so its parsing and the closing of a stream are part of a test.
 """
 
+import base64
 import itertools
 import json
 import threading
@@ -19,20 +20,26 @@ HOLD = object()
 _call_numbers = itertools.count(1)
 
 
-def reply(*pieces, tools=(), stop=None, pause=0, usage=None):
+def _thought(number, pieces):
+    """The ``number``th thinking block of a reply, its text in ``pieces`` and its signature its own."""
+    deltas = [{"type": "thinking_delta", "thinking": piece} for piece in pieces]
+    signature = base64.b64encode(b"signed" + str(number).encode() * bool(number)).decode()
+    return {"type": "thinking", "thinking": "", "signature": ""}, deltas + [
+        {"type": "signature_delta", "signature": signature}
+    ]
+
+
+def reply(*pieces, tools=(), stop=None, pause=0, usage=None, thinking=((),), thinking_after=()):
     """
     The steps of one reply: its text in ``pieces``, ``pause`` seconds before each, then one call for
     each ``(name, input)`` of ``tools``. ``stop`` is "tool_use" with tools and "end_turn" without.
     ``usage`` is added to the usage the reply starts with (10 tokens in); 20 tokens go out.
+    ``thinking`` has the pieces of each thinking block before the text, ``thinking_after`` of each after it.
     """
-    blocks = [
-        (
-            {"type": "thinking", "thinking": "", "signature": ""},
-            [{"type": "signature_delta", "signature": "c2lnbmVk"}],
-        )
-    ]
+    blocks = [_thought(number, block) for number, block in enumerate(thinking)]
     if pieces or not tools:
         blocks.append(({"type": "text", "text": ""}, [{"type": "text_delta", "text": piece} for piece in pieces]))
+    blocks += [_thought(number, block) for number, block in enumerate(thinking_after, len(thinking))]
     for name, arguments in tools:
         call = {
             "type": "tool_use",

@@ -820,3 +820,120 @@ def test_only_a_search_that_is_run_is_announced(client, model, canned_cli, other
 
     named = [event.get("name", event["type"]) for event in events if event["type"] in ("tool", "searching")]
     assert named == [*shown, "searching", "search_area"]
+
+
+THINKING_REQUEST = {"type": "adaptive", "display": "summarized"}
+
+
+def _thinking(piece):
+    return {"type": "thinking", "text": piece}
+
+
+def _text(piece):
+    return {"type": "text", "text": piece}
+
+
+def test_every_request_of_a_turn_asks_for_the_thinking_as_a_summary_and_changes_nothing_else(client, model, tool_runs):
+    replies = [reply(tools=[REPORT_CALL]), reply("Done.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    _events(client.post(URL, json=BODY))
+
+    assert [sent.get("thinking") for sent in stand_in.requests] == [THINKING_REQUEST, THINKING_REQUEST]
+    for sent in stand_in.requests:
+        today = ["cache_control", "max_tokens", "messages", "model", "output_config", "stream", "system", "tools"]
+        assert sorted(sent) == sorted([*today, "thinking"])
+        assert sent["output_config"] == {"effort": "high"}
+
+
+def test_each_piece_of_thinking_is_an_event_in_its_place(client, model, tool_runs):
+    replies = [
+        reply(thinking=[["Which ", "pairs?"]], tools=[REPORT_CALL]),
+        reply("One more look.", thinking=[["Not yet."]], tools=[REPORT_CALL]),
+        reply("They pair.", thinking=[["So ", "yes."]]),
+    ]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    events = _events(client.post(URL, json=BODY))
+
+    tool = {
+        "type": "tool",
+        "name": "theme_report",
+        "summary": "Checked Moon Rocks",
+        "result": {"success": True, "entries": []},
+        "failed": False,
+    }
+    assert events[:-1] == [
+        STATE_EVENT,
+        _thinking("Which "),
+        _thinking("pairs?"),
+        USAGE_EVENT,
+        tool,
+        _thinking("Not yet."),
+        _text("One more look."),
+        USAGE_EVENT,
+        tool,
+        _thinking("So "),
+        _thinking("yes."),
+        _text("They pair."),
+        USAGE_EVENT,
+    ]
+    assert events[-1]["type"] == "done"
+
+
+def test_a_piece_of_thinking_with_no_text_sends_no_event(client, model):
+    model(lambda body: reply("Hi", thinking=[["", "First, ", "", "then."]]))
+    events = _events(client.post(URL, json=BODY))
+    assert [event for event in events if event["type"] == "thinking"] == [_thinking("First, "), _thinking("then.")]
+
+
+def test_blocks_of_thinking_with_nothing_between_them_have_an_empty_line_between_them(client, model):
+    model(lambda body: reply("Hi", thinking=[["One, ", "still one."], ["Two, ", "still two."], ["Three."]]))
+    events = _events(client.post(URL, json=BODY))
+    assert [event["text"] for event in events if event["type"] == "thinking"] == [
+        "One, ",
+        "still one.",
+        "\n\nTwo, ",
+        "still two.",
+        "\n\nThree.",
+    ]
+
+
+def test_thinking_that_follows_text_begins_without_an_empty_line(client, model):
+    model(lambda body: reply("Between.", thinking=[["Before."]], thinking_after=[["After."]]))
+    events = _events(client.post(URL, json=BODY))
+    assert events[1:4] == [_thinking("Before."), _text("Between."), _thinking("After.")]
+
+
+def test_the_thinking_goes_back_to_the_model_exactly_as_it_came(client, model, tool_runs):
+    replies = [reply(thinking=[["One, ", "still one."], ["Two."]], tools=[REPORT_CALL]), reply("Done.", thinking=[["Three."]])]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    done = _events(client.post(URL, json=BODY))[-1]
+
+    first = [
+        {"type": "thinking", "thinking": "One, still one.", "signature": "c2lnbmVk"},
+        {"type": "thinking", "thinking": "Two.", "signature": "c2lnbmVkMQ=="},
+    ]
+    assert stand_in.requests[1]["messages"][1]["content"][:2] == first
+    _, asked, _, answered = done["conversation"]
+    assert asked["content"][:2] == first
+    assert answered["content"] == [
+        {"type": "thinking", "thinking": "Three.", "signature": "c2lnbmVk"},
+        {"type": "text", "text": "Done."},
+    ]
+
+
+def test_a_piece_of_thinking_is_passed_on_while_the_model_still_thinks(client, model, monkeypatch):
+    monkeypatch.setattr(loop, "KEEP_ALIVE_SECONDS", 0.05)
+    go_on = threading.Event()
+    steps = reply("Hi", thinking=[["first", "second"]])
+    steps.insert(3, go_on)
+    model(lambda body: steps)
+    chunks = client.post(URL, json=BODY).iter_encoded()
+
+    try:
+        assert next(chunks) == STATE_CHUNK
+        # A few keep-alives at most: the model is held, so a piece that is not here by then is not coming.
+        arrived = next((chunk for chunk in (next(chunks) for _ in range(60)) if chunk.startswith(b"data: ")), None)
+        assert arrived == b'data: {"type": "thinking", "text": "first"}\n\n'
+    finally:
+        go_on.set()
+    assert any(b'"second"' in chunk for chunk in chunks)

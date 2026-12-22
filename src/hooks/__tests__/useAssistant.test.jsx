@@ -611,6 +611,72 @@ describe('useAssistant', () => {
     });
   });
 
+  describe('the thinking', () => {
+    const think = (words) => ({ type: 'thinking', text: words });
+    const text = (words) => ({ type: 'text', text: words });
+    const look = (name) => ({ type: 'tool', name, summary: `Ran ${name}`, result: {}, failed: false });
+    const hear = (...events) => events.forEach((event) => sent[sent.length - 1].say(event));
+    const parts = (result, turn = 0) => result.current.turns[turn].parts;
+
+    it('pieces that follow one another are one part', () => {
+      const { result } = mount();
+      ask(result, 'One');
+      hear(think('Which '), think('pairs?'));
+      expect(parts(result)).toEqual([think('Which pairs?')]);
+      hear(think('\n\nThe rivers.'));
+      expect(parts(result)).toEqual([think('Which pairs?\n\nThe rivers.')]);
+    });
+
+    it('stands in its place before, between and after the look-ups', () => {
+      const { result } = mount();
+      ask(result, 'One');
+      hear(think('a'), look('one'), think('b'), think('c'), look('two'), think('d'), text('Done.'));
+      expect(parts(result)).toEqual([think('a'), look('one'), think('bc'), look('two'), think('d'), text('Done.')]);
+    });
+
+    it('parts two texts and is not joined to either', () => {
+      const { result } = mount();
+      ask(result, 'One');
+      hear(text('Let me see.'), think('Hm.'), text('Yes.'));
+      expect(parts(result)).toEqual([text('Let me see.'), think('Hm.'), text('Yes.')]);
+    });
+
+    it.each([
+      ['stopped', (result) => act(async () => result.current.stop())],
+      [
+        'failed',
+        async () => {
+          hear({ type: 'error', code: 'ASSISTANT_FAILED', message: 'It broke.' });
+          await sent[1].end();
+        },
+      ],
+      ['cut off', () => sent[1].fail(new ApiError({ status: 0, code: 'CUT_OFF', message: 'Cut.' }))],
+    ])('stays on a turn that %s before any text, and that turn is not remembered', async (_how, finish) => {
+      const { result } = mount();
+      ask(result, 'One');
+      hear({ type: 'done', stop: 'end', conversation: conversation(1) });
+      await sent[0].end();
+      ask(result, 'Two');
+      hear(think('First.'), look('one'), think('Second.'));
+      await finish(result);
+
+      expect(result.current.running).toBe(false);
+      expect(result.current.turns[1].failure).toMatch(NOT_REMEMBERED);
+      expect(parts(result, 1)).toEqual([think('First.'), look('one'), think('Second.')]);
+      ask(result, 'Three');
+      expect(sent[2].body.conversation).toEqual(conversation(1));
+    });
+
+    it('that was on its way when the turn was stopped is not added', async () => {
+      const { result } = mount();
+      ask(result, 'One');
+      hear(think('Early.'));
+      await act(async () => result.current.stop());
+      hear(think(' Late.'));
+      expect(parts(result)).toEqual([think('Early.')]);
+    });
+  });
+
   it('sends nothing blank, and no second turn while one runs', () => {
     const { result } = mount();
     ask(result, '  \n');
