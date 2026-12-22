@@ -1,0 +1,390 @@
+"""
+The search behind ``crossword search-area``: whole fills of the entries that run through one area of the grid.
+
+Plan page of 2026-12-22 (the assistant fills an area). The assistant calls it, steers it with ``keep`` and
+``without``, and chooses between what it finds. It uses none of the engines of ``fill``: it looks at the
+area's entries and the entries they cross, nothing further out.
+
+The search tries every word that fits, the entry with the fewest words first, sooner still when it has been
+left without a word before, and after each word drops from the crossing entries what no longer fits. No cap is
+put on the words tried for an entry, so running out of words is a proof: ``ended`` is then ``exhausted``, and
+with no fill found the grid as it stands, with the words kept and without those left out, cannot be filled at
+this minimum. ``timed_out`` proves nothing.
+
+Each fill goes through the live fill check (``check_fill``) at the same minimum. One the check refutes would
+leave a dead end elsewhere in the grid: it is dropped, counted in ``dropped``, and the search goes on.
+"""
+
+import json
+import time
+from collections import Counter
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Sequence, Set, Tuple
+
+import numpy as np
+
+from ..domain.fillability import check_fill
+from ..domain.letter_bitset import LetterBitsetIndex
+from ..domain.propagator import MinScore
+from ..domain.ranking import SCORE_STEP
+from ..domain.slot_model import Slot, SlotModel, fixed_from_grid, pattern
+from .conventions import ConventionHelper
+from .fill_area import ALTERNATIVES, Cell, open_cells
+from .fill_check import FillCheckError, entry_counts, entry_json, tightest_of
+from .grid import Grid
+from .review import LOWEST_SCORE
+
+SECONDS = 10.0
+
+# A word to hold: the row and column its entry starts at, counted from 0, its direction and the word.
+Kept = Tuple[int, int, str, str]
+
+_HELPER = ConventionHelper()
+
+
+def read_keep(text: str) -> List[Kept]:
+    """The words ``--keep`` names, in their grid form, or ``FillCheckError("INVALID_KEEP")``."""
+    found = []
+    for item in _json_list(text):
+        if not (
+            isinstance(item, list)
+            and len(item) == 4
+            and all(type(n) is int for n in item[:2])
+            and item[2] in ("across", "down")
+            and isinstance(item[3], str)
+            and _HELPER.normalize(item[3])[0]
+        ):
+            found = []
+            break
+        found.append((item[0], item[1], item[2], _HELPER.normalize(item[3])[0]))
+    if not found:
+        raise FillCheckError(
+            "INVALID_KEEP",
+            '--keep must be a JSON list of [row, col, direction, word], such as "[[8, 8, \\"across\\", \\"SKEWERS\\"]]"',
+        )
+    return found
+
+
+def read_without(text: str) -> List[str]:
+    """The words ``--without`` names, in their grid form, or ``FillCheckError("INVALID_WITHOUT")``."""
+    items = _json_list(text)
+    if not items or not all(isinstance(item, str) for item in items):
+        raise FillCheckError("INVALID_WITHOUT", '--without must be a JSON list of words, such as "[\\"ARONI\\", \\"SELES\\"]"')
+    return [_HELPER.normalize(item)[0] for item in items]
+
+
+def _json_list(text: str) -> list:
+    try:
+        found = json.loads(text)
+    except (ValueError, RecursionError):
+        return []
+    return found if isinstance(found, list) else []
+
+
+def search_area(
+    grid: Grid,
+    index: LetterBitsetIndex,
+    cells: Iterable[Cell],
+    *,
+    min_score: MinScore = 0,
+    count: int = ALTERNATIVES,
+    seconds: float = SECONDS,
+    keep: Sequence[Kept] = (),
+    without: Sequence[str] = (),
+    clock: Callable[[], float] = time.monotonic,
+) -> Dict[str, Any]:
+    """
+    Up to ``count`` fills of the entries through the area, as the object the command prints.
+
+    ``cells`` is the area (``open_cells``) and ``entries`` the open entries through it. Each is filled to its
+    end, so letters can land outside the area. A fill has ``words``, every entry its letters finish, in the
+    area or crossing it, and ``letters``, the cells to write. Every word is in the lists at ``min_score`` or
+    more, and none comes twice or is in the grid already. A word of ``keep`` is held as if it were in the
+    grid: it is accepted whatever its score, in a list or not, and is among ``words``.
+
+    Two fills have different words in ``differ_in``, the longest of the entries still open; of several as
+    long, the one with the most cells of the area, then the first in reading order, Across before Down.
+
+    ``ended`` says why the search is over:
+
+    - ``found``: ``count`` fills were found.
+    - ``exhausted``: every word was tried. After a fill or more, no other word of ``differ_in`` leads to one.
+    - ``timed_out``: ``seconds`` passed. There may be other fills.
+    - ``no_word``: nothing was searched, because the entries of ``no_word`` have no word to begin with.
+    - ``dead_end``: nothing was searched, because the check refutes the grid already, at ``dead_entry``.
+
+    ``tightest`` is the entry of the area with the fewest words before the search, and ``tried`` the words
+    written in.
+
+    Raises ``FillCheckError``: ``INVALID_AREA`` as ``open_cells`` does, and for an area no entry runs through;
+    ``INVALID_KEEP`` for a kept word that does not fit an entry of the area or is in the grid already.
+    """
+    started = clock()
+    area = open_cells(grid, cells)
+    model = SlotModel.from_grid(grid)
+    before = fixed_from_grid(grid)
+    inside = {row * model.size + col for row, col in area}
+    entries = [slot for slot in model.slots if inside.intersection(slot.cells)]
+    if not entries:
+        raise FillCheckError("INVALID_AREA", "No entry of three letters or more runs through the area")
+
+    fixed, kept = _with_kept(model, entries, before, keep)
+    answer: Dict[str, Any] = {
+        "success": True,
+        "cells": [list(cell) for cell in area],
+        "entries": [entry_json(model, slot.id, before) for slot in entries],
+        "fills": [],
+        "dropped": 0,
+        "ended": "no_word",
+        "no_word": [],
+        "dead_entry": None,
+        "differ_in": None,
+        "tightest": None,
+        "tried": 0,
+    }
+    stuck = _without_a_word(model, index, entries, before, fixed, kept, min_score, without)
+    if stuck:
+        answer["no_word"] = [entry_json(model, slot_id, fixed) for slot_id in stuck]
+        return answer
+    check = check_fill(model, index, fixed, min_score=min_score)
+    if check.first_emptied is not None:
+        answer["ended"], answer["dead_entry"] = "dead_end", entry_json(model, check.first_emptied, fixed)
+        return answer
+
+    starts = {(slot.row, slot.col, slot.direction) for slot in entries}
+    counts = entry_counts(model, index, check.word_masks)
+    answer["tightest"] = tightest_of([c for c in counts if (c["row"], c["col"], c["direction"]) in starts])
+
+    still_open = [slot for slot in entries if check.word_masks[slot.id] is not None]
+    differ = min(
+        still_open,
+        key=lambda slot: (-slot.length, -len(inside.intersection(slot.cells)), slot.row, slot.col, slot.direction != "across"),
+        default=None,
+    )
+    if differ is not None:
+        answer["differ_in"] = entry_json(model, differ.id, fixed)
+    search = _Search(model, index, fixed, still_open, check.word_masks, without, differ, lambda: clock() - started >= seconds)
+    for words in search.fills():
+        after = list(fixed)
+        for slot_id, word in words.items():
+            for cell, letter in zip(model.slots[slot_id].cells, word):
+                after[cell] = letter
+        if check_fill(model, index, tuple(after), min_score=min_score).refuted:
+            answer["dropped"] += 1
+            continue
+        answer["fills"].append(_fill_json(model, index, before, tuple(after)))
+        if len(answer["fills"]) == count:
+            break
+        if differ is not None:
+            search.ban(words[differ.id])
+    answer["tried"] = search.tried
+    if len(answer["fills"]) == count:
+        answer["ended"] = "found"
+    else:
+        answer["ended"] = "timed_out" if search.timed_out else "exhausted"
+    return answer
+
+
+def _with_kept(model: SlotModel, entries: List[Slot], before: tuple, keep: Sequence[Kept]) -> Tuple[tuple, Set[int]]:
+    """The letters with the kept words written in, and the ids of their entries."""
+    at = {(slot.row, slot.col, slot.direction): slot for slot in entries}
+    fixed = list(before)
+    held: Dict[int, str] = {}
+    in_grid = {pattern(model, slot.id, before) for slot in model.slots}
+    for row, col, direction, word in keep:
+        slot = at.get((row, col, direction))
+        if slot is None:
+            place = f"({row}, {col}) {direction}"
+            raise FillCheckError("INVALID_KEEP", f"No entry of the area starts at {place}, so {word} cannot be kept there")
+        if len(word) != slot.length or any(fixed[cell] not in ("", letter) for cell, letter in zip(slot.cells, word)):
+            shown = pattern(model, slot.id, tuple(fixed))
+            raise FillCheckError("INVALID_KEEP", f"{word} does not fit {shown}, the entry at ({row}, {col}) {direction}")
+        if word in in_grid or word in held.values():
+            raise FillCheckError("INVALID_KEEP", f"{word} is in the grid already")
+        held[slot.id] = word
+        for cell, letter in zip(slot.cells, word):
+            fixed[cell] = letter
+    return tuple(fixed), set(held)
+
+
+def _without_a_word(
+    model: SlotModel,
+    index: LetterBitsetIndex,
+    entries: List[Slot],
+    before: tuple,
+    fixed: tuple,
+    kept: Set[int],
+    min_score: MinScore,
+    without: Sequence[str],
+) -> List[int]:
+    """
+    The ids of the entries that have no word before any search: those of the area whose letters no word fits,
+    and any entry the kept words finish as letters that are no word, or as a word that is there already.
+    """
+    ids = {slot.id for slot in entries}
+    read = {slot.id: pattern(model, slot.id, fixed) for slot in model.slots}
+    times = Counter(read.values())
+    left_out = set(without)
+    stuck = []
+    for slot in model.slots:
+        finished_now = "?" not in read[slot.id] and "?" in pattern(model, slot.id, before)
+        if slot.id in kept or not (slot.id in ids or finished_now):
+            continue
+        floor = min_score(slot.length) if callable(min_score) else min_score
+        words = [word for word, _ in index.words(slot.length, index.mask(read[slot.id], floor))]
+        if all(word in left_out for word in words) or (finished_now and times[read[slot.id]] > 1):
+            stuck.append(slot.id)
+    return stuck
+
+
+def _fill_json(model: SlotModel, index: LetterBitsetIndex, before: tuple, after: tuple) -> Dict[str, Any]:
+    words = []
+    for slot in model.slots:
+        word = pattern(model, slot.id, after)
+        if "?" in word or word == pattern(model, slot.id, before):
+            continue
+        score = dict(index.find(word, min_score=LOWEST_SCORE)).get(word)
+        words.append({"row": slot.row, "col": slot.col, "direction": slot.direction, "word": word, "score": score})
+    letters = [
+        {"row": cell // model.size, "col": cell % model.size, "letter": letter}
+        for cell, letter in enumerate(after)
+        if letter != before[cell]
+    ]
+    return {"words": words, "letters": letters}
+
+
+def _as_int(mask: np.ndarray) -> int:
+    """A word mask of the index as one whole number: bit ``i`` is the word whose id is ``i``."""
+    return int.from_bytes(mask.astype("<u8").tobytes(), "little")
+
+
+def _ids(words: int) -> List[int]:
+    """The ids set in ``words``, lowest first."""
+    raw = np.frombuffer(words.to_bytes((words.bit_length() + 7) // 8, "little"), dtype=np.uint8)
+    return np.flatnonzero(np.unpackbits(raw, bitorder="little")).tolist()
+
+
+def _count(words: int) -> int:
+    return bin(words).count("1")  # int.bit_count needs Python 3.10
+
+
+class _Search:
+    """
+    A depth-first search over ``entries``, with the entries that cross them kept in step.
+
+    What an entry can still be is one whole number, a bit per word of its length; ``letters`` holds, for each
+    open cell two of them share, the letters still possible there. Taking letters away at a cell takes words
+    from both its entries, until nothing changes (``_settle``).
+    """
+
+    def __init__(self, model, index, fixed, entries, word_masks, without, differ, out_of_time):
+        self._entries = [slot.id for slot in entries]
+        self._differ = None if differ is None else differ.id
+        self._out_of_time = out_of_time
+        self._banned = 0
+        self._failed: Dict[int, int] = {}  # how often each entry was the one left without a word
+        self.tried = 0
+        self.timed_out = False
+
+        crossing = set(self._entries)
+        for slot in entries:
+            for cell in slot.cells:
+                if not fixed[cell]:
+                    crossing.update(other for other in (model.cell_across[cell], model.cell_down[cell]) if other != -1)
+        self._length = {slot_id: model.slots[slot_id].length for slot_id in sorted(crossing)}
+        self._words: Dict[int, List[Tuple[str, int]]] = {}
+        self._at: Dict[int, List[Dict[str, int]]] = {}
+        for length in set(self._length.values()):
+            self._words[length] = index.words(length, index.mask("?" * length, 0))
+            self._at[length] = [
+                {
+                    letter: _as_int(index.mask("?" * position + letter + "?" * (length - position - 1), 0))
+                    for letter in index.alphabet
+                }
+                for position in range(length)
+            ]
+        left_out: Dict[int, int] = {}
+        for word in without:
+            left_out[len(word)] = left_out.get(len(word), 0) | _as_int(index.mask(word, 0))
+        self._start = {
+            slot_id: _as_int(word_masks[slot_id]) & ~left_out.get(length, 0) for slot_id, length in self._length.items()
+        }
+
+        # For each entry, the open cells it shares with another: (cell, own position, the other, its position).
+        self._crossings: Dict[int, List[Tuple[int, int, int, int]]] = {slot_id: [] for slot_id in self._length}
+        self._letters: Dict[int, Tuple[str, ...]] = {}
+        for crossed in model.crossings:
+            across, down = crossed.across_id, crossed.down_id
+            if across in self._length and down in self._length and not fixed[crossed.cell]:
+                self._crossings[across].append((crossed.cell, crossed.across_pos, down, crossed.down_pos))
+                self._crossings[down].append((crossed.cell, crossed.down_pos, across, crossed.across_pos))
+                self._letters[crossed.cell] = index.alphabet
+
+    def ban(self, word: str) -> None:
+        """Take ``word`` out of the entry the fills differ in, for the rest of the search."""
+        length = len(word)
+        self._banned |= 1 << next(i for i, (text, _) in enumerate(self._words[length]) if text == word)
+
+    def fills(self) -> Iterator[Dict[int, str]]:
+        """Each fill, as the word of every entry searched, by the entry's id."""
+        can_be, letters = dict(self._start), dict(self._letters)
+        if self._settle(can_be, letters, set(can_be)):
+            yield from self._go(can_be, letters)
+
+    def _go(self, can_be: Dict[int, int], letters: Dict[int, Tuple[str, ...]]) -> Iterator[Dict[int, str]]:
+        if self._out_of_time():
+            self.timed_out = True
+            return
+        choices = [slot_id for slot_id in self._entries if can_be[slot_id] & (can_be[slot_id] - 1)]
+        if not choices:
+            yield {s: self._words[self._length[s]][can_be[s].bit_length() - 1][0] for s in self._entries}
+            return
+        slot_id = min(choices, key=lambda choice: _count(can_be[choice]) / (1 + self._failed.get(choice, 0)))
+        for word in self._in_order(slot_id, can_be, letters):
+            if self._differ is not None and not can_be[self._differ] & ~self._banned:
+                return
+            self.tried += 1
+            now, left = {**can_be, slot_id: 1 << word}, dict(letters)
+            changed = {slot_id}
+            if self._banned:
+                now[self._differ] &= ~self._banned
+                if not now[self._differ]:
+                    continue
+                changed.add(self._differ)
+            if self._settle(now, left, changed):
+                yield from self._go(now, left)
+            if self.timed_out:
+                return
+
+    def _in_order(self, slot_id: int, can_be: Dict[int, int], letters: Dict[int, Tuple[str, ...]]) -> List[int]:
+        """The entry's words, by score in steps of ten."""
+        words = self._words[self._length[slot_id]]
+        return sorted(_ids(can_be[slot_id]), key=lambda i: (-(words[i][1] // SCORE_STEP), words[i][0]))
+
+    def _settle(self, can_be: Dict[int, int], letters: Dict[int, Tuple[str, ...]], changed: Set[int]) -> bool:
+        """Take away what no longer fits, from the ``changed`` entries on; ``False`` when an entry has no word left."""
+        while changed:
+            slot_id = changed.pop()
+            words, length = can_be[slot_id], self._length[slot_id]
+            if not words:
+                self._failed[slot_id] = self._failed.get(slot_id, 0) + 1
+                return False
+            if not words & (words - 1):  # one word left: no other entry can be it
+                for other, other_length in self._length.items():
+                    if other_length == length and other != slot_id and can_be[other] & words:
+                        can_be[other] &= ~words
+                        changed.add(other)
+            at = self._at[length]
+            for cell, position, other, other_position in self._crossings[slot_id]:
+                was = letters[cell]
+                now = tuple(letter for letter in was if words & at[position][letter])
+                if len(now) == len(was):
+                    continue
+                letters[cell] = now
+                there = self._at[self._length[other]][other_position]
+                fits = 0
+                for letter in now:
+                    fits |= there[letter]
+                if can_be[other] & ~fits:
+                    can_be[other] &= fits
+                    changed.add(other)
+        return True
