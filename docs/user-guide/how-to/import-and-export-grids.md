@@ -88,6 +88,8 @@ What the yellow box can say:
 
 - `No clue:` the entry is printed as a number with nothing after it.
 - `Clue written for other letters:` the clue is printed as you wrote it, though the entry's letters have changed since.
+- `Clue contains its answer:` the clue is printed as you wrote it, though it holds its answer or a part of it
+  ([what counts](write-clues.md#check-what-is-still-missing)).
 - `Not printed, its entry is gone:` the clue belongs to an entry that is no longer in the grid.
 
 The `Clues` tool is where you fix them: [Write clues](write-clues.md).

@@ -154,7 +154,8 @@ Click **Clues**. Type a clue for each entry and press `Enter`, which takes you t
 stop at any time: the clues are saved with the grid.
 
 - If you change a word later, its clue shows `Written for` and the old letters. Rewrite the clue, or click `Keep` if it still fits.
-- Nothing warns you when a clue contains its own answer.
+- A clue that contains its own answer is marked `Contains its answer:`, and the line under the counts says how many
+  entries still need a clue. Some good clues are marked too: leave those as they are.
 
 ## 9. Print the puzzle and keep a copy
 
@@ -166,8 +167,9 @@ Click **Export** and take three files, one after the other. They go to your brow
 | `Solution (printable)` | The answers, on a page of their own |
 | `JSON (for reimport)` | Your backup: the grid, the clues and the theme list. **Import** reads it back |
 
-Open the first two in your browser and print them. If a yellow box in the panel names entries, their clue is missing or was written for
-other letters.
+Open the first two in your browser and print them. If a yellow box appears in the panel, read it: it names the entries
+whose clue is missing, was written for other letters or contains its answer, and any clue left out because its entry
+is gone.
 
 **You should see:** the page at the top of this guide, on one sheet of A4.
 

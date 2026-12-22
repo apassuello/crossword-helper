@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.24.0**
+**Version 3.25.0**
 
 ---
 
@@ -77,7 +77,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `fill` | Autofill a grid |
 | `pattern` | Search a wordlist for a pattern |
 | `number` | Auto-number a grid's cells |
-| `clues check` | Validate a grid file's clues and report each clue's status |
+| `clues check` | Validate a grid file's clues; report each clue's status, the entries with no clue and the clues that contain their answer or wait for letters |
 | `theme report` | Report on a grid file's theme set: each entry's grid form, length and status |
 | `theme fit` | List the theme set's entries that are not on the grid, each with the places it could go |
 | `theme find` | Search word lists for entries that hold a word, each labelled `exact`, `word` or `letters` |
@@ -477,22 +477,90 @@ top-to-bottom, left-to-right.
 crossword clues check GRID_FILE [--json-output] [--allow-nonstandard]
 ```
 
-Validates the `clues` map of a grid file (see [Grid File Format](#grid-file-format)) and reports each clue's
-status. With or without `--json-output` it prints the same single JSON object (one format; the flag is accepted
-for API compatibility).
+Validates the `clues` map of a grid file (see [Grid File Format](#grid-file-format)), reports each clue's status
+and runs the clue checks: which entries have no clue, which clues contain their answer and which clues wait for
+letters. It writes nothing. With or without `--json-output` it prints the same single JSON object (one format; the
+flag is accepted for API compatibility).
 
 | Outcome | Exit | Output |
 |---|---|---|
-| Every clue valid | `0` | `{"success": true, "statuses": {"<key>": "ok" \| "stale" \| "orphaned", ...}}`, one entry per clue |
+| Every clue valid | `0` | `{"success": true, "statuses": {"<key>": "ok" \| "stale" \| "orphaned", ...}, "unclued": ["<key>", ...], "contains_answer": {"<key>": ["<name>", ...], ...}, "not_compared": ["<key>", ...]}`; `statuses` has one entry per clue |
 | A clue rule fails | `1` | `{"success": false, "code": "INVALID_CLUES", "error": "<message>"}`; the first failure rejects the whole map |
 | The grid cannot be loaded | `1` | `{"success": false, "error": ...}` with no `code` |
-| No `clues` key in the file | `0` | `{"success": true, "statuses": {}}` |
+| No `clues` key in the file | `0` | `{"success": true, "statuses": {}, "unclued": [...], "contains_answer": {}, "not_compared": []}`, with every entry in `unclued` |
 
 Status is derived, never stored: `orphaned` when no entry of 2 or more letters starts at the key's cell in its
 direction; `stale` when the entry exists and its current letters differ from the clue's recorded `answer`
 (a `?` in `answer` matches only a `?`, so a clue written on a blank entry is `stale` once letters fill it);
 `ok` otherwise. The rules, messages and status table are in the clue-authoring spec
 (`docs/superpowers/specs/2026-10-31-clue-authoring-design.md`, sections 3.2 and 3.4).
+
+**[SPEC]** The clue checks add three keys. An entry here is a run of two squares or more, and its key is a clue's
+key (`"<row>,<col>,<across|down>"`).
+
+- `unclued`: the entries for which the map holds no clue. An empty entry counts.
+- `contains_answer`: the flagged clues only, each with the names of what in the clue gives the answer away (rule
+  below).
+- `not_compared`: the keys of the clues whose entry has an empty square.
+
+`unclued` and `not_compared` run across first, then down, each by row, then column.
+
+A clue is compared only when its entry has a letter in every square, and with the letters in the grid **now**, not
+with its recorded `answer`: a clue written for other letters is compared with the new word. A clue whose entry is
+gone is never compared and is in none of the three keys. A revealer is an entry like any other. The theme's title is
+not a clue and is not compared, and theme words are compared as other words are.
+
+**[SPEC]** When a clue contains its answer.
+
+- **Words of the clue.** A word is a run of letters. An apostrophe (`'` or `’`) between two letters stays inside it,
+  and a combining accent belongs to the letter before it. Everything else separates words, hyphens and digits
+  included. A word is read with its accents folded away (`fold_letters`), then in capitals (so ß reads SS), without
+  its apostrophes. A word that ends in an apostrophe and an S, small or capital, has a second reading without them:
+  `Baker's` reads BAKERS and BAKER. A word that still holds a letter outside A to Z matches nothing.
+- **Forms of a word.** The word itself, and what is left when it ends in S, ES, D, ED or ING and at least three
+  letters remain. After ED or ING, also that rest with an E added, and, when the rest is longer than three letters
+  and ends in a doubled letter, the rest without its last letter. After ES or ED, when the rest ends in I, also the
+  rest with that I turned into Y. So RUNNING has the forms RUNNING, RUNN, RUNNE and RUN, and CITIES has CITIES,
+  CITIE, CITI and CITY.
+
+A clue is flagged when one of these holds:
+
+1. **Run together.** Two or more words in a row, their first readings joined, spell the answer, which has four
+   letters or more. What stands between the words does not matter. The first such stretch is named as it stands in
+   the clue, and nothing else is.
+2. **Same word.** A reading of a word is the answer, at any length.
+3. **Another form.** The answer and a reading, both of three letters or more, have a form in common.
+4. **Shared part.** A form of the answer and a form of a reading, the answer and the reading both of three letters or
+   more: the longer of the two forms begins or ends with the shorter, and the shorter has four letters or more.
+
+Under rules 2 to 4 the words are named as typed, in clue order. The same word typed the same way is named once;
+`Rose` and `rose` are two names.
+
+| Answer | Clue | Names |
+|---|---|---|
+| ROSE | A rose by any other name | `rose` |
+| CAFE | Café stop | `Café` |
+| DRIVERSLICENSE | Driver's license, e.g. | `Driver's license` |
+| CITY | Paris or Rome, among cities | `cities` |
+| BAKERY | Baker's shop | `Baker's` |
+| REDROSE | Rose for a valentine | `Rose` |
+| ICE | Icing | none: without ING only two letters would remain |
+
+The rule reads letters, not sense, so some good clues are flagged: `here` in "Not here" for THERE, `Prose` in
+"Prose writer's bloom" for ROSE, `See` in "See 17-Across" for SEED. It also misses some: an answer of several words
+has no spaces in the grid (ICEAGE, clued "Age of mammoths"), and irregular forms are not known (GEESE, clued "More
+than one goose"; RAN, clued "Did run"). A clue that uses the answer of *another* entry is not flagged
+([record](../out-of-scope/clue-using-another-entrys-answer.md)).
+
+A 3x3 grid whose rows read `CAT`, `A.E` and `RUN`, with the clue "Cats, singly" at 1 Across, "Later" on the middle
+row and "Motor vehicle" at 1 Down:
+
+```bash
+python -m cli.src.cli clues check puzzle.json --allow-nonstandard
+```
+```json
+{"success": true, "statuses": {"0,0,across": "ok", "1,0,across": "ok", "0,0,down": "ok"}, "unclued": ["2,0,across", "0,1,down", "0,2,down"], "contains_answer": {"0,0,across": ["Cats"]}, "not_compared": ["1,0,across"]}
+```
 
 ---
 
@@ -939,7 +1007,9 @@ crossword export GRID_FILE -f/--format {html|json} -o/--output PATH [-t/--title 
 entry under Across and Down; with `--solution` it holds the heading, the grid and its letters, and no clues. The
 puzzle page is written whatever the state of its clues, and stderr names the entries to look at, one line for each
 case that occurs: `Warning: No clue: 3 Across, 12 Down.` (printed as a number alone), `Warning: Clue written for other
-letters: 5 Across.` (printed as written) and `Warning: Not printed, its entry is gone: the clue for CAT.` The page is
+letters: 5 Across.` (printed as written), `Warning: Clue contains its answer: 1 Across.` (printed as written; the
+rule is that of [`clues check`](#clues-check)) and `Warning: Not printed, its entry is gone: the clue for CAT.` The
+solution page has none of these lines. The page is
 ASCII, every other character being written as a reference. The web app's two printable exports are this command,
 through `POST /api/grid/export`.
 
@@ -1825,7 +1895,8 @@ Verified against a live `new` + `number` round trip.
 zero-based start cell of an entry and `across` or `down`; `text` is 1 to 200 characters; `answer` is the entry's
 letters when the clue was written (`A`–`Z`, `?` for an empty square). `fill` carries the input file's `clues`
 unchanged into its output and into any pause state; `new` and `import-nyt` write none. `crossword clues check`
-validates the map and reports each clue's status. Rules: clue-authoring spec section 3.
+validates the map, reports each clue's status and runs the [clue checks](#clues-check). Rules: clue-authoring spec
+section 3.
 
 **[SPEC]** Optional key `"theme": {...}`, the theme set the constructor is developing (milestone-1 spec,
 section 3, Decision 1); the interface writes `{"entries": [{"text": "TINAFEY"}, ...]}`. `fill` carries the input
@@ -1996,6 +2067,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.25.0** — `clues check` answers with `unclued`, `contains_answer` and `not_compared` beside `statuses`: the
+  entries with no clue, the clues that contain their answer and the clues whose entry has an empty square. The
+  printable puzzle of `export` names the clues that contain their answer on stderr.
 - **3.24.0** — `review` gives each entry `obscure` and answers with `obscure_crossings`, the squares where an obscure
   Across entry and an obscure Down entry cross. `--obscure-under N` (40 when absent) is the line under which a list's
   own score makes a word obscure.

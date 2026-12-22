@@ -2,9 +2,9 @@
 
 ## Goal
 
-Write a clue for each word in your grid, see which clues no longer match their word after you change the
-grid, and decide what to do with them. Clues are saved with the grid, undone with it and carried by the JSON
-export.
+Write a clue for each word in your grid, see which entries still need one and which clues hold their answer,
+see which clues no longer match their word after you change the grid, and decide what to do with them. Clues are
+saved with the grid, undone with it and carried by the JSON export.
 
 ## Prerequisites
 
@@ -56,6 +56,46 @@ clue, each `Keep` and each `Delete` is one undo step in the top bar's `Undo`. Ty
 step; while the cursor is in a field, `Cmd+Z` or `Ctrl+Z` undoes the text in the field. Click the grid first to
 undo the commit itself.
 
+## Check what is still missing
+
+Under the counts, the panel has a line such as
+`5 entries have no clue · 2 clues contain their answer · 1 clue waits for letters`. The heading, the counts and this
+line stay in view while the rows scroll.
+
+| Part | What it counts | Click |
+|---|---|---|
+| `N entries have no clue` | Entries with no clue, empty ones included | Selects the next one |
+| `N clues contain their answer` | Clues that give their word away | Selects the next one |
+| `N clues wait for letters` | Clues whose entry has an empty square, so there is no whole word to compare with yet | Not a button |
+
+A part that counts nothing is left out. With nothing to report, the line reads
+`Every entry has a clue, and none contains its answer.`
+
+A click selects the next such entry after the selected one, Across and then Down, and puts the cursor in its field.
+After the last one it starts again at the top.
+
+Under a clue that contains its answer, the row says `Contains its answer:` and the words of the clue that give it
+away, such as `Contains its answer: Rose`. Nothing is refused: the clue stays as you typed it, and you can save and
+export. A clue is compared with the letters its entry has now, even if it was written for others. When you commit a
+new text or change the letters, the mark goes at once, and the line catches up a moment later.
+
+A clue counts as containing its answer when it holds, capitals and accents aside:
+
+| What it holds | Answer and clue |
+|---|---|
+| The answer as a word | ROSE: "A rose by any other name" |
+| Words in a row that spell an answer of four letters or more | ICECREAM: "Ice-cream cone filler" |
+| Another form of the answer, with or without an ending such as `s`, `ed` or `ing` (words of three letters or more) | CAT: "Cats, singly" |
+| A longer word that begins or ends with the answer, or a shorter one that the answer begins or ends with, when the shorter has four letters or more | REDROSE: "Rose for a valentine" |
+
+The app compares letters, not meanings, so it flags some good clues, such as "Not here" for THERE. If the clue is
+fine, leave it: there is no button to clear the mark. It also misses some. The grid holds no spaces, so ICEAGE
+clued "Age of mammoths" passes; so do irregular forms, such as "More than one goose" for GEESE, and a clue that
+uses the answer of another entry.
+
+If the check cannot be made, the line reads `Clues not checked.` and no row is marked. The app asks again when you
+change a letter, a black square or a clue, or open the tool again.
+
 ## Handle stale clues
 
 A clue remembers the letters its entry had when you committed it. When the entry's letters later differ, the
@@ -94,21 +134,24 @@ If you undo the change, or an entry starts at that square again, the clue return
 ## While autofill runs
 
 The fields, `Keep` and `Delete` are disabled while an autofill run is going, and the grid shows
-`Editing is paused while autofill runs.` The row numbers still select entries.
+`Editing is paused while autofill runs.` The row numbers still select entries. There is no line under the counts
+and no mark until the run has ended and the app has checked again.
 
 ## Clues in files
 
 - The **JSON** export carries the clues, and the Import tool restores them, orphaned clues included. See
   [Import and export grids](import-and-export-grids.md).
-- The **printable puzzle** page lists the clues under Across and Down, and the panel names the entries whose clue is
-  missing or out of date. The printable solution and the text export have no clues.
+- The **printable puzzle** page lists the clues under Across and Down, and the Export panel names the entries whose
+  clue is missing, out of date or contains its answer, and the clues whose entry is gone. The printable solution and
+  the text export have no clues.
 - A grid that has no letters or black squares but has a clue counts as having content: New grid and Import ask
   `Replace the current grid? Unsaved changes are lost.` before replacing it.
 
 ## Final Result
 
 Each entry you wrote for shows its clue in the panel, no row reads `Written for` unless you chose to leave it,
-and the `Orphaned` section is empty or gone.
+and the `Orphaned` section is empty or gone. With every square filled and a clue for every entry, the line under the
+counts reads `Every entry has a clue, and none contains its answer.`, unless you chose to leave a flagged clue.
 
 ## Next Steps
 

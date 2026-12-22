@@ -407,7 +407,8 @@ class CLIAdapter:
 
         Returns:
             ``{"success": True, "content": <the page>, "warnings": [<sentence>, ...]}``, the
-            warnings naming the entries whose clue is missing or outdated, or
+            warnings naming the entries whose clue is missing, outdated or contains its
+            answer and the clues whose entry is gone, or
             ``{"success": False, "error": <the CLI's message>}`` when it exits non-zero
 
         Raises:

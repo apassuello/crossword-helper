@@ -203,6 +203,8 @@ How to use it: [Write clues](../how-to/write-clues.md).
 | Control | What it does |
 |---|---|
 | Heading line | `Clues`, then `N across · N down` (the number of entries), with ` · N stale` and ` · N orphaned` added when those counts are not zero |
+| Check line | Under the heading line, what is still to do, joined by `·`: `N entries have no clue` and `N clues contain their answer`, each a button that selects the next such entry after the selected one, in the panel's order and round to the top, and `N clues wait for letters` (entries with an empty square). A part that counts nothing is left out; with none left it reads `Every entry has a clue, and none contains its answer.`, and after a check that failed `Clues not checked.` The heading and this line stay in view while the rows scroll. No line while autofill runs, before the first answer, or with no entry in the grid |
+| `Contains its answer: …` | Under a clue that contains its answer, another form of it or a part of it: the words of the clue that do ([what counts](../how-to/write-clues.md#check-what-is-still-missing)). The clue is kept as typed, and nothing is refused |
 | `Across · N`, `Down · N` | One row per entry of two or more squares, in reading order of its first square. An empty group says `No across words yet.` or `No down words yet.` |
 | Number button | Selects the entry in the grid and focuses the row's field. Still works while autofill runs |
 | Field (`Write a clue…`) | Commits on leaving the field, on `Enter` (which moves to the next row), when you switch tool and when you reload or leave the page; `Escape` restores the committed text. Empty removes the clue; over 200 characters shows `At most 200 characters.` and commits nothing |
@@ -362,7 +364,7 @@ letters. The 40 cannot be changed on the screen.
 |---|---|
 | `Export Format` | `JSON (for reimport)` (carries your clues and your theme words), `Puzzle (printable)` (empty grid and clues), `Solution (printable)` (letters, no clues), `Text (simple)` (no clues) |
 | `Preview` | Shows the text or JSON in the panel (not available for HTML) |
-| `Export` | Downloads `crossword.json`, `crossword-puzzle.html`, `crossword-solution.html` or `crossword.txt`. After a puzzle page, a yellow box names the entries with a missing or outdated clue |
+| `Export` | Downloads `crossword.json`, `crossword-puzzle.html`, `crossword-solution.html` or `crossword.txt`. After a puzzle page, a yellow box names the entries with no clue, a clue written for other letters or a clue that contains its answer, and the clues whose entry is gone |
 
 ## Keyboard and mouse
 

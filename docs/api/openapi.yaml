@@ -157,8 +157,10 @@ paths:
         - Core Operations
       summary: Clue check
       description: |
-        Check a grid's clues against its current fill. The CLI is the only clue
-        validator; `clues` is passed through uninspected by the backend.
+        Check a grid's clues against its current fill: each clue's status, the
+        entries with no clue, the clues that contain their answer and the clues
+        whose entry has an empty square. The CLI is the only clue validator;
+        `clues` is passed through uninspected by the backend.
       operationId: checkClues
       requestBody:
         required: true
@@ -262,8 +264,9 @@ paths:
         With `format` `html`, a page to print, written by the CLI (`export
         --format html`): the puzzle (empty numbered grid and clues) or, with
         `solution`, the grid with its letters. The heading is the `title` of
-        `theme`. `warnings` names the entries whose clue is missing or
-        outdated; the page is written all the same.
+        `theme`. `warnings` names the entries with no clue, those whose clue was
+        written for other letters or contains its answer, and the clues left out
+        because their entry is gone; the page is written all the same.
 
         Otherwise the web app's grid file, written by the CLI (`export --format json`,
         #114): `size`, `grid`, `numbering` (keyed `"row,col"`) and `clues`
@@ -3424,6 +3427,30 @@ components:
           additionalProperties:
             type: string
           description: Map of "row,col,direction" to clue status
+        unclued:
+          type: array
+          items:
+            type: string
+          description: |
+            The entries of two squares or more with no clue, as "row,col,direction",
+            across first, then down, each by row, then column
+        contains_answer:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: |
+            The flagged clues only: "row,col,direction" to the words of the clue
+            that give its answer away, under the rule of `clues check`
+            (docs/specs/CLI_SPEC.md)
+        not_compared:
+          type: array
+          items:
+            type: string
+          description: |
+            The clues whose entry has an empty square, as "row,col,direction", in
+            the order of `unclued`
 
     ThemeReportResponse:
       type: object

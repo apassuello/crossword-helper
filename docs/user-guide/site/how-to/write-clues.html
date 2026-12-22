@@ -50,9 +50,9 @@
     <article class="g-article">
 <h1 id="write-clues">Write clues</h1>
 <h2 id="goal">Goal</h2>
-<p>Write a clue for each word in your grid, see which clues no longer match their word after you change the
-grid, and decide what to do with them. Clues are saved with the grid, undone with it and carried by the JSON
-export.</p>
+<p>Write a clue for each word in your grid, see which entries still need one and which clues hold their answer,
+see which clues no longer match their word after you change the grid, and decide what to do with them. Clues are
+saved with the grid, undone with it and carried by the JSON export.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>The app is running (<a href="install-on-macos.html">Install the app</a>).</li>
@@ -112,6 +112,77 @@ under it is highlighted.</p>
 clue, each <code>Keep</code> and each <code>Delete</code> is one undo step in the top bar's <code>Undo</code>. Typing inside a field is not a
 step; while the cursor is in a field, <code>Cmd+Z</code> or <code>Ctrl+Z</code> undoes the text in the field. Click the grid first to
 undo the commit itself.</p>
+<h2 id="check-what-is-still-missing">Check what is still missing</h2>
+<p>Under the counts, the panel has a line such as
+<code>5 entries have no clue · 2 clues contain their answer · 1 clue waits for letters</code>. The heading, the counts and this
+line stay in view while the rows scroll.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it counts</th>
+<th>Click</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>N entries have no clue</code></td>
+<td>Entries with no clue, empty ones included</td>
+<td>Selects the next one</td>
+</tr>
+<tr>
+<td><code>N clues contain their answer</code></td>
+<td>Clues that give their word away</td>
+<td>Selects the next one</td>
+</tr>
+<tr>
+<td><code>N clues wait for letters</code></td>
+<td>Clues whose entry has an empty square, so there is no whole word to compare with yet</td>
+<td>Not a button</td>
+</tr>
+</tbody>
+</table></div>
+<p>A part that counts nothing is left out. With nothing to report, the line reads
+<code>Every entry has a clue, and none contains its answer.</code></p>
+<p>A click selects the next such entry after the selected one, Across and then Down, and puts the cursor in its field.
+After the last one it starts again at the top.</p>
+<p>Under a clue that contains its answer, the row says <code>Contains its answer:</code> and the words of the clue that give it
+away, such as <code>Contains its answer: Rose</code>. Nothing is refused: the clue stays as you typed it, and you can save and
+export. A clue is compared with the letters its entry has now, even if it was written for others. When you commit a
+new text or change the letters, the mark goes at once, and the line catches up a moment later.</p>
+<p>A clue counts as containing its answer when it holds, capitals and accents aside:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>What it holds</th>
+<th>Answer and clue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The answer as a word</td>
+<td>ROSE: "A rose by any other name"</td>
+</tr>
+<tr>
+<td>Words in a row that spell an answer of four letters or more</td>
+<td>ICECREAM: "Ice-cream cone filler"</td>
+</tr>
+<tr>
+<td>Another form of the answer, with or without an ending such as <code>s</code>, <code>ed</code> or <code>ing</code> (words of three letters or more)</td>
+<td>CAT: "Cats, singly"</td>
+</tr>
+<tr>
+<td>A longer word that begins or ends with the answer, or a shorter one that the answer begins or ends with, when the shorter has four letters or more</td>
+<td>REDROSE: "Rose for a valentine"</td>
+</tr>
+</tbody>
+</table></div>
+<p>The app compares letters, not meanings, so it flags some good clues, such as "Not here" for THERE. If the clue is
+fine, leave it: there is no button to clear the mark. It also misses some. The grid holds no spaces, so ICEAGE
+clued "Age of mammoths" passes; so do irregular forms, such as "More than one goose" for GEESE, and a clue that
+uses the answer of another entry.</p>
+<p>If the check cannot be made, the line reads <code>Clues not checked.</code> and no row is marked. The app asks again when you
+change a letter, a black square or a clue, or open the tool again.</p>
 <h2 id="handle-stale-clues">Handle stale clues</h2>
 <p>A clue remembers the letters its entry had when you committed it. When the entry's letters later differ, the
 clue is <strong>stale</strong>: it may describe a word that is no longer there. Any change counts, including filling an
@@ -141,19 +212,22 @@ can be selected and copied, so you can paste it into a row of a new entry. Click
 <p>If you undo the change, or an entry starts at that square again, the clue returns to its row on its own.</p>
 <h2 id="while-autofill-runs">While autofill runs</h2>
 <p>The fields, <code>Keep</code> and <code>Delete</code> are disabled while an autofill run is going, and the grid shows
-<code>Editing is paused while autofill runs.</code> The row numbers still select entries.</p>
+<code>Editing is paused while autofill runs.</code> The row numbers still select entries. There is no line under the counts
+and no mark until the run has ended and the app has checked again.</p>
 <h2 id="clues-in-files">Clues in files</h2>
 <ul>
 <li>The <strong>JSON</strong> export carries the clues, and the Import tool restores them, orphaned clues included. See
   <a href="import-and-export-grids.html">Import and export grids</a>.</li>
-<li>The <strong>printable puzzle</strong> page lists the clues under Across and Down, and the panel names the entries whose clue is
-  missing or out of date. The printable solution and the text export have no clues.</li>
+<li>The <strong>printable puzzle</strong> page lists the clues under Across and Down, and the Export panel names the entries whose
+  clue is missing, out of date or contains its answer, and the clues whose entry is gone. The printable solution and
+  the text export have no clues.</li>
 <li>A grid that has no letters or black squares but has a clue counts as having content: New grid and Import ask
   <code>Replace the current grid? Unsaved changes are lost.</code> before replacing it.</li>
 </ul>
 <h2 id="final-result">Final Result</h2>
 <p>Each entry you wrote for shows its clue in the panel, no row reads <code>Written for</code> unless you chose to leave it,
-and the <code>Orphaned</code> section is empty or gone.</p>
+and the <code>Orphaned</code> section is empty or gone. With every square filled and a clue for every entry, the line under the
+counts reads <code>Every entry has a clue, and none contains its answer.</code>, unless you chose to leave a flagged clue.</p>
 <h2 id="next-steps">Next Steps</h2>
 <ul>
 <li>Every control of the panel: <a href="../reference/web-app.html">Web app reference</a>.</li>
@@ -165,7 +239,7 @@ and the <code>Orphaned</code> section is empty or gone.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#write-a-clue">Write a clue</a><ul><li><a href="#1-open-the-clues-tool">1. Open the Clues tool</a></li><li><a href="#2-write-and-commit">2. Write and commit</a></li><li><a href="#3-save-and-undo">3. Save and undo</a></li></ul></li><li><a href="#handle-stale-clues">Handle stale clues</a><ul><li><a href="#clues-written-before-the-entry-was-filled">Clues written before the entry was filled</a></li></ul></li><li><a href="#handle-orphaned-clues">Handle orphaned clues</a></li><li><a href="#while-autofill-runs">While autofill runs</a></li><li><a href="#clues-in-files">Clues in files</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#write-a-clue">Write a clue</a><ul><li><a href="#1-open-the-clues-tool">1. Open the Clues tool</a></li><li><a href="#2-write-and-commit">2. Write and commit</a></li><li><a href="#3-save-and-undo">3. Save and undo</a></li></ul></li><li><a href="#check-what-is-still-missing">Check what is still missing</a></li><li><a href="#handle-stale-clues">Handle stale clues</a><ul><li><a href="#clues-written-before-the-entry-was-filled">Clues written before the entry was filled</a></li></ul></li><li><a href="#handle-orphaned-clues">Handle orphaned clues</a></li><li><a href="#while-autofill-runs">While autofill runs</a></li><li><a href="#clues-in-files">Clues in files</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>
