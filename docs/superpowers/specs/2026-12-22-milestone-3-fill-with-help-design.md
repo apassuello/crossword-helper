@@ -1,7 +1,8 @@
 # Fill with help: the design of what milestone 3 still lacks
 
-**Version 0.1.0** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
-2026-12-22 ("scope is good, go on now", 14:37). No decision of section 9 is ruled.
+**Version 0.1.2** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
+2026-12-22 ("scope is good, go on now", 14:37) and ruled on decisions 1, 4, 5 and 7 of section 9 and on the order of
+section 8 (15:25, 15:26). The other decisions are Claude's defaults, which he has not ruled on.
 
 ---
 
@@ -18,8 +19,9 @@
 
 ## AI READING INSTRUCTION
 
-Read `[SPEC]` blocks for the rules. Read `[NOTE]` only for context. `[?]` holds what is not known. Sentences in quotation
-marks are the owner's words, with their time on 2026-12-22. Decisions are numbered within this document: cite one as
+Read `[SPEC]` blocks for the rules. Read `[NOTE]` only for context. `[?]` holds what is not known. Sentences in
+quotation marks are the owner's words, with their time on 2026-12-22. Decisions are numbered within this document:
+cite one as
 "Decision N (milestone-3 design)". Nothing here is built. Section 2 is a dated record of runs: rerun the named command
 before repeating a figure.
 
@@ -120,7 +122,7 @@ that: Nexus is his upload, and no scored list ships.
 words to take back, and the black squares of the [red-square design](2026-12-22-red-square-and-letters-design.md),
 step 2. This piece is for the area whose search ends with no fill, whatever the check says of the grid.
 
-**The ways out.** The search then goes on by itself, in the same request, and tries three ways out in this order:
+**The ways out.** The search then goes on by itself, in the same request, and tries the ways out in this order:
 
 1. **Take back a word.** Each finished entry that crosses the area and is not a marked theme word is taken back alone,
    as the check's own take-back does it (the squares no other finished entry holds).
@@ -128,6 +130,9 @@ step 2. This piece is for the area whose search ends with no fill, whatever the 
    tries follow (`add_squares`, `cli/src/core/grid_report.py`): the grid stays in one piece and no entry of one or two
    squares appears.
 3. **A lower minimum.** The minimum is lowered in steps, and the short-entry cut-off tried at 3 and 4 letters.
+4. **Take back a theme word**, only when no word of step 1 and no black square of step 2 frees the area. "It can be
+   offered but not systematically and not as a first recommendation" (15:25). Its card comes last and says that it is a
+   theme word. That "not systematically" means "only when steps 1 and 2 free nothing" is Claude's reading.
 
 A way out is kept when the search then finds a fill, and it carries that fill as its proof. Each way has its own clock
 and says when it ran out; none stops on a count. A way that was tried and frees nothing is said too: "no word to take
@@ -135,12 +140,13 @@ back frees this corner".
 
 **What he sees.** In the assistant's answer, after "No fill exists for this area at 50", a card for each way out that
 works: `Take back STORAGE`, `A black square at row 1, column 12`, `It fills at 45`. Pointing at a card draws the fill
-found with it. The first two have a button that does exactly what was tried, as one Undo step. The third has none: the
-minimum is his setting.
+found with it. A card that takes back a word or adds a black square has a button that does exactly what was tried, as
+one Undo step. The card of the minimum has none: the minimum is his setting.
 
-**The command.** An option of the area search, `--ways-out`, adds `ways_out` to its answer:
-`{"take_back": [...], "black_squares": [...], "minimum": {...}}`, each kept entry with its `fill`, each part with its
-`timed_out`. The assistant's tool passes it on; the model is told to say only what the result says.
+**The command.** An option of the area search, `--ways-out`, adds `ways_out` to its answer: <!-- docs-check: allow (forward reference: the option is not built) -->
+`{"take_back": [...], "black_squares": [...], "minimum": {...}, "take_back_theme": [...]}`, each kept entry with its
+`fill`, each part with its `timed_out`. The assistant's tool passes it on; the model is told to say only what the
+result says.
 
 **[NOTE]** This is the roadmap's "walkback that names the slots causing it" in the form the runs support: the entries
 named are those whose word, taken back, frees the area. The seventh slice of the
@@ -151,6 +157,11 @@ that names the entries that squeeze; no such answer is designed here, since the 
 ## 6. Piece 3: word verdicts, in their smallest form
 
 **[SPEC]**
+
+**Its place.** "sure. not something I asked for though so not a priority" (15:25): it is built last (section 8). Where
+it serves: the fills the search found at 50 on his lists still hold a few words a constructor may not want (SNEERAT,
+ENSEATS, SAIDAAH), and every later search, list and answer offers them again. It serves less on a list with scores of
+its own than on `comprehensive`, where the formula cannot tell ARONI from a good word.
 
 **One list of his.** `My verdicts`, a list file kept with his own lists, one line a word: `WORD;N`. Every command reads
 it before any ticked list, whether it is ticked or not, so it is step 1 of the rule of section 4. It belongs to the
@@ -177,9 +188,17 @@ the words a single answer leaves out.
 
 **[SPEC]**
 
-**(a) No word that nobody tried.** When the filter's time runs out, the list shows the words it tried and kept, and a
-line says how many it tried, how many would block and how many are not tried yet, with `Check more`, which goes on from
-where it stopped. `rank-words` stops filling the page with untried words; its `next` already says where to go on.
+**(a) No word that nobody tried.** "we can just show nothing, or the top N we've tried so far. It should be clearly
+indicated that there are many more. To avoid always seeing the same words, they should be tried "randomly" or ordered
+by score or something." (15:25) When the filter's time runs out, the list shows the words it tried and kept so far, best
+first, and nothing when it kept none. A line above them says how many were tried, how many would block and how many
+are not tried yet, and `Check more` goes on from where it stopped. `rank-words` stops filling the page with untried
+words.
+
+The words are tried by score, in the steps of ten the list already has, and in a shuffled order inside a step, so that
+two entries of the same shape, or the same entry on another day, do not always try the same words first. Today the
+order inside a step is the room a word leaves, which is the same every time. The shuffle is fixed while an entry stays
+selected, so that `Check more` goes on and does not start again. The words kept are still shown by score, then room.
 
 **(b) In a marked area, the words with a fill behind them.** When the selected entry runs through the rectangle he has
 drawn, the list opens with a block from the area search: the words of that entry for which a fill of the area exists,
@@ -205,12 +224,13 @@ that word allows and is worded so.
 | Order | Piece | Waits on |
 |---|---|---|
 | 1 | The score rule (section 4) | Nothing |
-| 2 | The walkback (section 5) | The area search on `main`; `add_squares` is there |
-| 3 | Verdicts (section 6) | Piece 1, whose function it extends |
-| 4 | Candidates (section 7): (a), then (b) and (c) | (a): nothing. (b), (c): the area search on `main` |
+| 2 | Candidates (a): no word that nobody tried (section 7) | Nothing |
+| 3 | The walkback (section 5) | The area search on `main`; `add_squares` is there |
+| 4 | Candidates (b) and (c) (section 7) | The area search on `main` |
+| 5 | Verdicts (section 6) | Piece 1, whose function it extends |
 
-The order is the one he approved. (a) of piece 4 is small, waits on nothing and changes what he sees at every click on
-an entry; moving it to second place is put to him with this document.
+Verdicts are last by his word of 15:25. (a) of the candidates is small, waits on nothing and changes what he sees at
+every click on an entry: put to him at 15:20 as a move to second place, "5. accepted" (15:26).
 
 Left out, each with its record:
 
@@ -225,23 +245,27 @@ for each follows his ruling on section 9.
 
 ## 9. What was decided, and what each choice beat
 
-**[SPEC]** Proposed by Claude. Decisions 1, 4, 5 and 7 change what he sees and are put to him; the others are taken
-unless he says otherwise.
+**[SPEC]** Proposed by Claude. Decisions 1, 4, 5 and 7 change what he sees and were put to him at 15:20. He ruled on
+4, 5 and 7 at 15:25 and on 1 at 15:26. The others are taken unless he says otherwise.
 
-1. **A list's own score beats the formula** (section 4). It beat keeping "the first list wins" with the order shown and
+1. **A list's own score beats the formula** (section 4). Ruled, 15:26: "1. accepted". It beat keeping "the first list
+wins" with the order shown and
    movable in the Lists tab, which leaves a fresh tick of `comprehensive` ahead of any list uploaded later; and the
    highest score winning, under which 16,536 of the 44,351 shared words take the formula's figure over Nexus's.
 2. **One function gives a word its score, for every command.** It beat changing the five places one by one.
 3. **The walkback is the search's own next step** and names ways out that were tried. It beat a new answer of the check
    that names the entries that squeeze, since the check does not see this dead end.
-4. **A marked theme word is never offered for taking back.** It beat offering every word that frees the area.
-5. **Verdicts belong to the install, in one list of his, and 0 is "never" in every list.** It beat verdicts kept in the
+4. **A marked theme word is offered for taking back last, and only when nothing else frees the area.** Ruled, 15:25:
+   "disagree. It can be offered but not systematically and not as a first recommendation", against Claude's proposal
+   that it never be offered. It also beat offering every word that frees the area in one list, as the check does today.
+5. **Verdicts belong to the install, in one list of his, and 0 is "never" in every list.** Ruled, 15:25: "sure", and
+   not a priority. It beat verdicts kept in the
    puzzle file, a field every command that writes a grid would have to carry; and a separate file of rejected words,
    read through a new option of each command.
 6. **Approve and change a score stay a line typed into that list.** It beat controls for them beside each word, left
    for when rejecting alone has been used.
-7. **The list shows only words that were tried.** It beat filling the page with untried words, as today, and showing
-   them greyed.
+7. **The list shows only words that were tried, says how many are not, and tries them in an order that varies.** Ruled,
+   15:25, in his words of section 7 (a). It beat filling the page with untried words, as today, and showing them greyed.
 8. **In a marked area the list's first block comes from the search.** It beat running the proof longer: with no time
    limit it keeps 164 words where the search finds four (section 2, lines 6 and 7).
 
@@ -262,3 +286,8 @@ unless he says otherwise.
 ## 11. Changelog
 
 - 2026-12-22, Claude: 0.1.0, first text, from the runs of that afternoon and his scope of 14:37.
+- 2026-12-22, Claude: 0.1.1, his answers of 15:25. A theme word can be offered for taking back, last (Decision 4,
+  section 5). The list tries its words in a varied order and shows the tried ones (Decision 7, section 7). Verdicts are
+  built last (Decision 5, sections 6 and 8).
+- 2026-12-22, Claude: 0.1.2, his answers of 15:26. Decision 1 is ruled, and the list without untried words is built
+  second (section 8).
