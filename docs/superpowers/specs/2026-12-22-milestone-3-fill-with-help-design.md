@@ -1,0 +1,264 @@
+# Fill with help: the design of what milestone 3 still lacks
+
+**Version 0.1.0** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
+2026-12-22 ("scope is good, go on now", 14:37). No decision of section 9 is ruled.
+
+---
+
+**What this document answers**
+
+- What did the owner ask for, and what do today's tools give, run?
+- Which list's score does a word get?
+- How is he led out of a dead end, the one the check does not see included?
+- How does a word he rejects stay out?
+- What does the list of words for an entry still lack?
+- In which order, on what does each piece wait, and what is left out?
+
+---
+
+## AI READING INSTRUCTION
+
+Read `[SPEC]` blocks for the rules. Read `[NOTE]` only for context. `[?]` holds what is not known. Sentences in quotation
+marks are the owner's words, with their time on 2026-12-22. Decisions are numbered within this document: cite one as
+"Decision N (milestone-3 design)". Nothing here is built. Section 2 is a dated record of runs: rerun the named command
+before repeating a figure.
+
+---
+
+## 1. What he asked for
+
+**[SPEC]**
+
+- "worker session 4 should finish the design then" (13:50, to the coordinating session, as it reported it). That "the
+  design" means the parts of [milestone 3](../../roadmap.md) with none is that session's reading.
+- "But let's drop autofill, I don't necessarily need it" (13:13). "I'd rather have robust, reliable and capable
+  suggestions in the other tabs and tools (search, the assistant, the grid verification, etc)" (13:14).
+- "The "choose an area" assistance should come from the assistant, who may use our tools to assess the viability of the
+  candidates it explores." (13:17)
+- "I already said we needed to make sure that all the tools use the same set of wordlists." (14:00) "I meant the lists
+  ticked in the Search tab" (14:01).
+- "You looked at what those processes output are expected to be and assumed we get that from them today" (13:13). So
+  every figure of section 2 was run, and what was not run is in section 10.
+
+The scope he approved, in his order: which list's score a word gets; the walkback from a dead end; word verdicts in
+their smallest form; what the candidates for an entry still lack. Not now: the review list's open lines and work on the
+fill algorithms (section 8).
+
+## 2. What today's tools give
+
+**[NOTE]** Run on 2026-12-22 between 14:40 and 15:10 on an invented 15x15 pattern with three theme rows, not on his
+grid. Lists: the nine recorded as ticked on 2026-12-21, his upload of Crossword Nexus first unless said. `check-fill`
+and `rank-words` are those of `main`. The area search is the command of the branch `feat/assistant-fills-an-area`, <!-- docs-check: allow (branch name, not a path) -->
+approved on 2026-12-22 ("Go with A, start building", 13:52, as the coordinating session reported it) and not merged.
+The letters of a square are the `check-fill` option of the red-square design's step 3, on a branch, not merged.
+
+| # | Asked | Answer |
+|---|---|---|
+| 1 | Which of the nine lists carry scores | One, Nexus (0 to 100). The other eight get the letter formula, under which no three-letter word scores over 36 and no four-letter word over 48. |
+| 2 | The words Nexus shares with the other eight | 44,351 of their 50,152. For 17,760 of them the formula and Nexus fall on different sides of 50. |
+| 3 | `check-fill --min-score 50` on the empty pattern, Nexus given first, then last | First: no dead end. Last: a dead end, a four-letter entry with no word. The same with two lists. |
+| 4 | With `comprehensive` alone: a second list given first that scores one of its words 1, then 0 | At a minimum of 30 the word leaves the ranked list. With no minimum it stays, also at 0. Given second, the list changes nothing. |
+| 5 | `rank-words --drop-blocking --min-score 50` on seven entries of the empty pattern | On five the four seconds ran out. Of the 40 words then shown, 26 to 39 are a dead end for `check-fill` once written in. On the two that finished, none is. |
+| 6 | The same filter with no time limit, one seven-letter entry | 164 of 3,179 words kept, in 188 s. |
+| 7 | The area search on that entry's corner at 50, asked for up to 40 fills | Four words of the entry have a fill behind them, and it proves there is no fifth, in 1.1 s. Of the first 60 words the filter kept in the run of the line above, it finds a fill behind 2. |
+| 8 | A corner with no fill at 50 | `check-fill` finds no dead end. The area search proves there is no fill, in 9 to 13 s against its limit of 10. |
+| 9 | Ways out of that corner, each tried by the area search | A fill exists at 45 (3.2 s). With every word allowed in entries of up to four letters, one exists at 50 (1.0 s); with up to three, the search ran out of time. Of the three black squares that keep the pattern valid, two free it (0.6 s and 4.0 s). |
+| 10 | Three words written into another corner, one of them wrong | `check-fill --take-back` names the wrong one. The area search agrees: the corner fills with that word taken back and with neither of the others (1.1 s for the three). |
+| 11 | The letters of a square, for each of the 20 empty squares of a corner with one word in | One letter in 19 of them; 16 s for the 20. |
+
+Line 5 corrects this lane's assessment of the same day, which put the dead words in the list down to a loose proof.
+Most were never tried: out of time, the filter fills the list with untried words (`drop_blocking`,
+`cli/src/domain/ranking.py`). The proof is loose as well, which lines 6 and 7 show, but that is the smaller part of what
+he sees.
+
+## 3. The end state
+
+**[SPEC]**
+
+| | Today | End state |
+|---|---|---|
+| A word's score | The score of the first ticked list that holds it. The order of his ticks decides, and nothing shows it | His verdict, then a list's own score, then the formula. The order of the ticks decides nothing between a scored list and an unscored one |
+| A dead end the check sees | The amber line, the red square, the words to take back | The same |
+| A dead end only a search sees | Nothing. The corner looks fine until he has tried it | The area search says that no fill exists, and names what frees the area: a word to take back, a black square, a lower minimum, each tried |
+| A word he does not want | Offered again by every list, search and answer | One click, and no tool offers or counts it again |
+| Words for an entry | Up to 40, some of them never tried | Only words that were tried; in a marked area, the words with a fill behind them |
+
+One tool carries three of the four pieces: the area search. The check answers for the whole grid in under a second and
+proves only the dead ends it can see. The search is exact inside an area of about a corner. This design gives the search
+the questions the check cannot answer and leaves the check where it is.
+
+## 4. Piece 1: which list's score a word gets
+
+**[SPEC]**
+
+**Rule.** A word's score is, in this order:
+
+1. his verdict on it (section 6);
+2. the score it has in the first ticked list, in the order of the ticks, that carries a score of its own for it;
+3. the letter formula, when no ticked list scores it.
+
+A word is in play when any ticked list holds it, as today. The rule has one home in the CLI, read by every command that
+loads lists. Today "the first list wins" is written in the list loader, in `cli/src/core/fill_index.py`, in
+`cli/src/core/review.py`, in `docs/api/openapi.yaml` and in `docs/specs/CLI_SPEC.md`: all five change together.
+
+**What he sees.** The Lists tab says of each list whether it has scores of its own or is scored by its letters. With
+one scored list ticked, the order of the ticks no longer matters.
+
+**What it does not change.** A fresh install has no scored list, so every score there stays the formula's. Words that
+only unscored lists hold keep the formula: 5,801 on his lists, 1,786 of them under 50. The short-entry cut-off beside
+the box stays his way to let short entries off the minimum.
+
+**[NOTE]** The record of the checks' minimum score names "a list whose scores everyone trusts becoming the default" as
+what would change its ruling ([record](../../out-of-scope/checks-minimum-score-without-the-box.md)). This rule is not
+that: Nexus is his upload, and no scored list ships.
+
+## 5. Piece 2: the walkback
+
+**[SPEC]**
+
+**Which dead end.** For a dead end the check sees, today's answers stand: the line under the grid, the red square, the
+words to take back, and the black squares of the [red-square design](2026-12-22-red-square-and-letters-design.md),
+step 2. This piece is for the area whose search ends with no fill, whatever the check says of the grid.
+
+**The ways out.** The search then goes on by itself, in the same request, and tries three ways out in this order:
+
+1. **Take back a word.** Each finished entry that crosses the area and is not a marked theme word is taken back alone,
+   as the check's own take-back does it (the squares no other finished entry holds).
+2. **A black square.** Each empty square of the area is tried black with its mirror, under the rule the assistant's
+   tries follow (`add_squares`, `cli/src/core/grid_report.py`): the grid stays in one piece and no entry of one or two
+   squares appears.
+3. **A lower minimum.** The minimum is lowered in steps, and the short-entry cut-off tried at 3 and 4 letters.
+
+A way out is kept when the search then finds a fill, and it carries that fill as its proof. Each way has its own clock
+and says when it ran out; none stops on a count. A way that was tried and frees nothing is said too: "no word to take
+back frees this corner".
+
+**What he sees.** In the assistant's answer, after "No fill exists for this area at 50", a card for each way out that
+works: `Take back STORAGE`, `A black square at row 1, column 12`, `It fills at 45`. Pointing at a card draws the fill
+found with it. The first two have a button that does exactly what was tried, as one Undo step. The third has none: the
+minimum is his setting.
+
+**The command.** An option of the area search, `--ways-out`, adds `ways_out` to its answer:
+`{"take_back": [...], "black_squares": [...], "minimum": {...}}`, each kept entry with its `fill`, each part with its
+`timed_out`. The assistant's tool passes it on; the model is told to say only what the result says.
+
+**[NOTE]** This is the roadmap's "walkback that names the slots causing it" in the form the runs support: the entries
+named are those whose word, taken back, frees the area. The seventh slice of the
+[assistant-while-building design](2026-12-21-assistant-while-building-design.md) expected a new answer of the check
+that names the entries that squeeze; no such answer is designed here, since the check does not see this dead end at all
+(section 2, line 8).
+
+## 6. Piece 3: word verdicts, in their smallest form
+
+**[SPEC]**
+
+**One list of his.** `My verdicts`, a list file kept with his own lists, one line a word: `WORD;N`. Every command reads
+it before any ticked list, whether it is ticked or not, so it is step 1 of the rule of section 4. It belongs to the
+install, not to a puzzle.
+
+**Reject.** A score of 0 is "never": the word is in no count, no list, no search and no answer, at any minimum and with
+no minimum. Today a 0 still counts when the checks run at any score (section 2, line 4). The rule holds for every list,
+so the 321 words Nexus scores 0 leave as well.
+
+**What he sees.** A small `never` control beside a word wherever the app proposes one: the words for an entry, the
+Review list, the words of an area's fill. One click writes the line and asks the list or the search again. The Lists
+tab shows `My verdicts` with a remove beside each line, which is the undo. A rejected word already in the grid stays
+there, since a finished entry is never judged, and the Review list marks it.
+
+**Approve, and change a score.** A line `WORD;N` with the score he wants, typed into `My verdicts` in the Lists tab.
+No control of its own in this form.
+
+**How it reaches every tool.** The backend puts the list first in what it hands each command, at the one place where
+the ticked lists become arguments, with a contract test on the arguments and one real run through the subprocess. The
+assistant's tools read the same lists, so it cannot propose a rejected word. The area search keeps its own option for
+the words a single answer leaves out.
+
+## 7. Piece 4: what the candidates still lack
+
+**[SPEC]**
+
+**(a) No word that nobody tried.** When the filter's time runs out, the list shows the words it tried and kept, and a
+line says how many it tried, how many would block and how many are not tried yet, with `Check more`, which goes on from
+where it stopped. `rank-words` stops filling the page with untried words; its `next` already says where to go on.
+
+**(b) In a marked area, the words with a fill behind them.** When the selected entry runs through the rectangle he has
+drawn, the list opens with a block from the area search: the words of that entry for which a fill of the area exists,
+best score first. When the search has tried everything, the block says that these are all of them. It needs no key and
+no model. The search takes the entry its fills must differ in (`--differ-in`), where today it picks the longest.
+
+**(c) Shared letters, and what a word leads to.** When the block is complete, a letter that all its words share at a
+square is shown in that square in grey. Pointing at a word of the block draws the fill found with it, which is one fill
+that word allows and is worded so.
+
+**[?]**
+
+- The letters a word forces elsewhere, in every fill and not in one: not designed. Asking the letters of a square for
+  each square of a corner took 16 s (section 2, line 11).
+- (b) outside a marked area. Which entries the search would take by itself around a selected entry is not designed and
+  was not run.
+- Whether trying the words in another order would let the filter of (a) keep more in its four seconds: not looked at.
+
+## 8. Order, what each piece waits on, and what is left out
+
+**[SPEC]**
+
+| Order | Piece | Waits on |
+|---|---|---|
+| 1 | The score rule (section 4) | Nothing |
+| 2 | The walkback (section 5) | The area search on `main`; `add_squares` is there |
+| 3 | Verdicts (section 6) | Piece 1, whose function it extends |
+| 4 | Candidates (section 7): (a), then (b) and (c) | (a): nothing. (b), (c): the area search on `main` |
+
+The order is the one he approved. (a) of piece 4 is small, waits on nothing and changes what he sees at every click on
+an entry; moving it to second place is put to him with this document.
+
+Left out, each with its record:
+
+- The review list's open lines, shared word parts and obscure entries that cross
+  ([record](../../out-of-scope/review-shared-parts-and-obscure-crossings.md)).
+- Work on the fill algorithms ([record](../../out-of-scope/work-on-the-fill-algorithms.md)), and Autofill reading the
+  letters of a square ([record](../../out-of-scope/autofill-reading-the-letters-a-square-can-hold.md)).
+- The area search for a constructor with no key, beyond the block of section 7 (b).
+
+Each piece updates the roadmap's milestone 3, the CLI reference and the user guide when it is built. A one-page plan
+for each follows his ruling on section 9.
+
+## 9. What was decided, and what each choice beat
+
+**[SPEC]** Proposed by Claude. Decisions 1, 4, 5 and 7 change what he sees and are put to him; the others are taken
+unless he says otherwise.
+
+1. **A list's own score beats the formula** (section 4). It beat keeping "the first list wins" with the order shown and
+   movable in the Lists tab, which leaves a fresh tick of `comprehensive` ahead of any list uploaded later; and the
+   highest score winning, under which 16,536 of the 44,351 shared words take the formula's figure over Nexus's.
+2. **One function gives a word its score, for every command.** It beat changing the five places one by one.
+3. **The walkback is the search's own next step** and names ways out that were tried. It beat a new answer of the check
+   that names the entries that squeeze, since the check does not see this dead end.
+4. **A marked theme word is never offered for taking back.** It beat offering every word that frees the area.
+5. **Verdicts belong to the install, in one list of his, and 0 is "never" in every list.** It beat verdicts kept in the
+   puzzle file, a field every command that writes a grid would have to carry; and a separate file of rejected words,
+   read through a new option of each command.
+6. **Approve and change a score stay a line typed into that list.** It beat controls for them beside each word, left
+   for when rejecting alone has been used.
+7. **The list shows only words that were tried.** It beat filling the page with untried words, as today, and showing
+   them greyed.
+8. **In a marked area the list's first block comes from the search.** It beat running the proof longer: with no time
+   limit it keeps 164 words where the search finds four (section 2, lines 6 and 7).
+
+## 10. Not verified
+
+**[?]**
+
+- His own grid, and the order of his ticks: every run is on the invented pattern with the lists recorded on 2026-12-21.
+- The rule of section 4 is not built. Its effect is read from runs with Nexus given first, which the rule equals for
+  every word Nexus holds.
+- The black squares of section 2, line 9 were filtered by a rule written for the run, not by `add_squares`.
+- The proof of "no fill" in line 8 sits at the search's time limit: once inside it, once past it with the lists' index
+  still to build.
+- Typing `WORD;N` into a list in the Lists tab: read in the code, not driven in a browser.
+- Areas larger than a corner, 21x21, and an area crossed by many finished words: not run for any way out.
+- Nothing was run with the assistant, and no paid request was made.
+
+## 11. Changelog
+
+- 2026-12-22, Claude: 0.1.0, first text, from the runs of that afternoon and his scope of 14:37.
