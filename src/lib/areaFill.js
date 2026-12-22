@@ -24,17 +24,21 @@ export function areaCellsOf(grid, area) {
  * The letters a fill of the assistant would write: `words` ({row, col, direction, word}, `row` and `col` of
  * the word's first square counted from 1) on the squares of `grid` that are empty, once each, as
  * `writeAreaLetters` takes them. Empty when every word is in the grid; `null` when one of them does not fit it.
+ * The squares of `emptied` ([row, col] pairs from 0) count as empty, whatever letter they hold.
  */
-export function lettersToWrite(grid, words) {
+export function lettersToWrite(grid, words, emptied = []) {
   if (!grid) return null;
+  const bare = new Set(emptied.map(([r, c]) => `${r}-${c}`));
   const letters = new Map();
   for (const { row, col, direction, word } of words) {
     for (let at = 0; at < word.length; at++) {
       const r = row - 1 + (direction === 'down' ? at : 0);
       const c = col - 1 + (direction === 'across' ? at : 0);
       const cell = grid[r]?.[c];
-      if (!cell || cell.isBlack || (cell.letter && cell.letter !== word[at])) return null;
-      if (!cell.letter) letters.set(`${r}-${c}`, { row: r, col: c, letter: word[at] });
+      if (!cell || cell.isBlack) return null;
+      const there = bare.has(`${r}-${c}`) ? '' : cell.letter;
+      if (there && there !== word[at]) return null;
+      if (!there) letters.set(`${r}-${c}`, { row: r, col: c, letter: word[at] });
     }
   }
   return [...letters.values()];

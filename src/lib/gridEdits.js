@@ -293,6 +293,20 @@ export function opensMarkedThemeWordEnd(grid, squares) {
   return squares.some(([r, c]) => endsMarkedThemeWord(grid, r, c));
 }
 
+/**
+ * Take a word back: `squares` ([row, col] pairs) become empty. With a theme lock on one of them nothing is written:
+ * the word stays whole until its owner unlocks it.
+ */
+export function writeTakenBack(grid, squares) {
+  if (holdsThemeLock(grid, squares)) return grid;
+  return withCells(grid, squares.map(([r, c]) => [r, c, written(grid[r][c], { letter: '' })]));
+}
+
+/** Whether any of `squares` ([row, col] pairs) has a theme lock. */
+export function holdsThemeLock(grid, squares) {
+  return squares.some(([r, c]) => grid[r][c].isThemeLocked);
+}
+
 /** Flip the theme lock on (row, col). A black cell is not written. */
 export function writeToggleThemeLock(grid, row, col) {
   const cell = grid[row][col];

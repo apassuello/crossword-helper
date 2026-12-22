@@ -3,7 +3,7 @@ import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
 import { lettersToWrite } from '../lib/areaFill';
 import { hasWhatItNeeds } from '../lib/assistantNeeds';
-import { writeTriedSquares } from '../lib/gridEdits';
+import { holdsThemeLock, writeTriedSquares } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
 import { fillCheckMessage, numberLabel } from './bench/FillCheckLine';
 import './AssistantView.scss';
@@ -245,6 +245,17 @@ function isAsSent(turn, { grid, lists, minScore, anyScoreUpTo }) {
 }
 
 /**
+ * Ends what a card draws on the grid when the card goes, since one taken away under the pointer is never left, and
+ * when the grid is no more the one searched (`asFound`), as after a letter typed with the pointer still on the card.
+ */
+function usePreviewWhile(asFound, onPreview) {
+  useEffect(() => () => onPreview?.(null), [onPreview]);
+  useEffect(() => {
+    if (!asFound) onPreview?.(null);
+  }, [asFound, onPreview]);
+}
+
+/**
  * The fills of a turn's last search that found any, a card each: every word it would finish, with its score, and one
  * button that writes its letters. Pointing at a card, or reaching its button, hands its letters to `onPreview`,
  * which draws them on the grid. Both only while the grid, the lists and the minimum are those the fills were found
@@ -253,13 +264,8 @@ function isAsSent(turn, { grid, lists, minScore, anyScoreUpTo }) {
 function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWrite, addDisabled }) {
   const searches = turn.parts.filter((part) => part.name === 'search_area' && !part.failed && part.result.fills.length > 0);
   const fills = searches[searches.length - 1]?.result.fills ?? [];
-  // A card taken away under the pointer is never left, so the preview ends with it.
-  useEffect(() => () => onPreview?.(null), [onPreview]);
   const asFound = isAsSent(turn, { grid, lists, minScore, anyScoreUpTo });
-  // Nor is one left when a letter is typed with the pointer still on it.
-  useEffect(() => {
-    if (!asFound) onPreview?.(null);
-  }, [asFound, onPreview]);
+  usePreviewWhile(asFound, onPreview);
   if (fills.length === 0) return null;
 
   const under = (score) => score !== null && score < (turn.minScore ?? 0);
@@ -317,11 +323,86 @@ function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWr
 }
 
 /**
+ * What a search says would free its area, in its order, each as a card needs it: `text`, the `fill` found with it, and
+ * the squares it empties or blackens, as [row, col] pairs from 0 (the result counts from 1).
+ */
+function waysOf({ ways_out: ways }) {
+  if (!ways) return [];
+  const fromZero = (squares) => squares.map(([row, col]) => [row - 1, col - 1]);
+  const takenBack = (isTheme) => ({ entry, cleared, fill }) => ({ text: `Take back ${entry.pattern}`, isTheme, emptied: fromZero(cleared), fill });
+  return [
+    ...ways.take_back.found.map(takenBack(false)),
+    ...ways.black_squares.found.map(({ squares, fill }) => {
+      const [[row, col]] = squares;
+      return { text: `A black square at row ${row}, column ${col}`, blacked: fromZero(squares), fill };
+    }),
+    ...ways.minimum.found.map(({ min_score: score, any_score_up_to: length, fill }) => ({
+      text: score ? `It fills at ${score}` : `It fills with any word in entries of up to ${length} letters`,
+      fill,
+    })),
+    ...(ways.take_back_theme?.found ?? []).map(takenBack(true)),
+  ];
+}
+
+/**
+ * The ways out of an area with no fill, a card each, for a turn's last search that found any. Pointing at a card draws
+ * its fill, as it does on `FoundFills`, with the squares the way empties or blackens. A word to take back and a black
+ * square have a button that makes that change and writes no letter. A lower minimum has none, the minimum being a
+ * setting, nor has a theme word, which stays protected until it is unmarked: a square with a theme lock is not emptied.
+ */
+function WaysOut({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onTakeBack, onChangeSquares, addDisabled }) {
+  const searches = turn.parts.filter((part) => part.name === 'search_area' && !part.failed).map((part) => waysOf(part.result));
+  const ways = searches.filter((found) => found.length > 0).pop() ?? [];
+  const asFound = isAsSent(turn, { grid, lists, minScore, anyScoreUpTo });
+  usePreviewWhile(asFound, onPreview);
+  if (ways.length === 0) return null;
+
+  const hide = () => onPreview?.(null);
+  const button = (label, name, act, locked = false) => (
+    <button
+      type="button"
+      aria-label={name}
+      title={locked ? 'One of its squares has a theme lock' : undefined}
+      disabled={addDisabled || !asFound || locked}
+      onClick={() => {
+        hide();
+        act();
+      }}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="assistant-fills">
+      <p className="assistant-note">
+        {asFound
+          ? 'Each of these leaves a fill for the area. Point at one to see it.'
+          : 'These were found with another grid, other word lists or another minimum score than now. Ask again to use one.'}
+      </p>
+      <ul aria-label="Ways out">
+        {ways.map(({ text, isTheme, emptied, blacked, fill }, at) => {
+          const show = () => asFound && onPreview?.(lettersToWrite(grid, fill.words, emptied), { emptied, blacked });
+          return (
+            <li key={at} aria-label={text} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+              <span className="assistant-fill-name">{text}</span>
+              {isTheme && <span className="assistant-way-theme">theme word</span>}
+              {emptied && !isTheme && button('Take back', text, () => onTakeBack(emptied), Boolean(grid) && holdsThemeLock(grid, emptied))}
+              {blacked && button('Add', `Add a black square at row ${blacked[0][0] + 1}, column ${blacked[0][1] + 1}`, () => onChangeSquares([], blacked))}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/**
  * The Assistant view of the theme panel (theme-assistant spec, section 5). `chat` is what `useAssistant`
  * returns; `onAdd` takes the text of one entry for the set, and `onChangeSquares` two lists of [row, col]
  * pairs, counted from 0: the squares to open, then those to blacken. `grid` is the document's. `area` is the
  * rectangle chosen on it, which App offers to choose while `onShown` last said true; `onPreviewFill` and
- * `onWriteFill` take the letters of a fill, `{row, col, letter}` counted from 0, and the first `null` for none.
+ * `onWriteFill` take the letters of a fill, `{row, col, letter}` counted from 0, and the first `null` for none, or
+ * with them the squares a way out empties and blackens. `onTakeBack` takes the squares to empty.
  */
 export default function AssistantView({
   chat,
@@ -337,6 +418,7 @@ export default function AssistantView({
   onShown,
   onPreviewFill,
   onWriteFill,
+  onTakeBack,
 }) {
   const { turns, running, cost, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore, anyScoreUpTo } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
@@ -470,6 +552,17 @@ export default function AssistantView({
                   anyScoreUpTo={anyScoreUpTo}
                   onPreview={onPreviewFill}
                   onWrite={onWriteFill}
+                  addDisabled={addDisabled}
+                />
+                <WaysOut
+                  turn={turn}
+                  grid={grid}
+                  lists={wordlists}
+                  minScore={minScore}
+                  anyScoreUpTo={anyScoreUpTo}
+                  onPreview={onPreviewFill}
+                  onTakeBack={onTakeBack}
+                  onChangeSquares={onChangeSquares}
                   addDisabled={addDisabled}
                 />
               </>

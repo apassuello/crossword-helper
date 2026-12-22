@@ -209,6 +209,16 @@
     color: var(--ink-3);
   }
 
+  .assistant-way-theme {
+    margin-left: 8px;
+    color: var(--ink-3);
+    font-size: 0.85rem;
+  }
+
+  .assistant-fill-name + button {
+    margin-left: 8px;
+  }
+
   .assistant-fill-score {
     margin-left: auto;
     color: var(--ink-3);
