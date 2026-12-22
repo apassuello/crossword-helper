@@ -73,10 +73,11 @@ class Turn:
         selected: Optional[str] = None,
         min_score: Optional[int] = None,
         any_score_up_to: Optional[int] = None,
+        area: Optional[Dict[str, int]] = None,
     ):
         self._messages = list(conversation)
         self._said = (message, size, theme, command)
-        self._grid = (size, theme, lists, grid, fill_lists, locked or [], selected, min_score, any_score_up_to)
+        self._grid = (size, theme, lists, grid, fill_lists, locked or [], selected, min_score, any_score_up_to, area)
         self._tools = Tools(size, theme, lists, grid, fill_lists, min_score=min_score, any_score_up_to=any_score_up_to)
         self._events: "queue.Queue[Dict[str, Any]]" = queue.Queue()
         self._stopped = threading.Event()

@@ -2,9 +2,9 @@
 
 A command is a message kept here, beside the notes: the view sends its id, and the turn puts its text
 before the constructor's own words. ``needs`` is what must be there for it to be sent: ``text`` in
-the message, a theme ``set`` that is not empty, an entry that is set aside not being in it, or a ``grid``
-with a letter or a black square in it. Each text sends the model to the note of its name, which the turn
-puts in the message unless the conversation already holds it.
+the message, a theme ``set`` that is not empty, an entry that is set aside not being in it, a ``grid``
+with a letter or a black square in it, or an ``area`` chosen on the grid. Each text sends the model to the
+note of its name, which the turn puts in the message unless the conversation already holds it.
 Decision 35: the text of Expand sets no limit on what the model may propose.
 """
 
@@ -54,6 +54,14 @@ COMMANDS: Dict[str, Dict[str, str]] = {
         "text": (
             "Look at the grid as it is now and propose the next few black squares, with the reason for each. If "
             "nothing fits any more, say what to change first. Follow the note black-squares."
+        ),
+    },
+    "fill-area": {
+        "label": "Fill this area",
+        "needs": "area",
+        "text": (
+            "Search the area chosen on the grid for fills, and say which one you would take and why, or what stands "
+            "in the way. Follow the note fill-area."
         ),
     },
 }

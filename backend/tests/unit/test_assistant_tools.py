@@ -51,6 +51,9 @@ class Adapter:
         self.any_score_up_to = any_score_up_to
         return self._answer((document, wordlist_paths, squares, remove))
 
+    def search_area(self, grid_data, wordlist_paths, cells, **options):
+        return self._answer((grid_data, wordlist_paths, cells, options))
+
 
 @pytest.fixture
 def adapter(monkeypatch):
@@ -89,7 +92,7 @@ def test_the_stand_in_scripts_canned_calls_are_as_the_tools_define_them(adapter)
     """The script is started by hand, so a change of a tool's input would otherwise break it unseen."""
     script = _stand_in_script()
     adapter.answer = {"success": True, "entries": [], "results": [], "total": 0, "truncated": False, **GRID_ANSWER}
-    adapter.answer.update(removed=[], added=[], refused=[], lengths=[])
+    adapter.answer.update(removed=[], added=[], refused=[], lengths=[], fills=[], no_word=[], dropped=0, ended="timed_out")
     calls = [call for turn in script.TURNS.values() for call in _calls_of(script, turn)]
     assert {name for name, _ in calls} == {tool["name"] for tool in TOOLS}
     for name, arguments in calls:
@@ -103,7 +106,7 @@ def test_the_stand_ins_move_opens_the_first_black_square_and_blacks_the_square_a
 
 
 def test_the_definitions_are_strict_and_leave_no_field_optional():
-    assert [tool["name"] for tool in TOOLS] == ["theme_report", "theme_find", "grid_report", "read_note"]
+    assert [tool["name"] for tool in TOOLS] == ["theme_report", "theme_find", "grid_report", "search_area", "read_note"]
     for tool in TOOLS:
         schema = tool["input_schema"]
         assert tool["strict"] is True
@@ -376,4 +379,155 @@ class TestGridReport:
     def test_a_square_not_as_defined_is_not_run(self, adapter, squares):
         with pytest.raises(InputError):
             _tools().run("grid_report", {"squares": squares, "open": []})
+        assert adapter.asked == []
+
+
+def _entry(number, direction, row, col, pattern, **more):
+    return {
+        "number": number,
+        "row": row,
+        "col": col,
+        "direction": direction,
+        "length": len(pattern),
+        "pattern": pattern,
+        **more,
+    }
+
+
+SEARCHED = {
+    "success": True,
+    "cells": [[0, 0], [0, 1]],
+    "entries": [_entry(1, "across", 0, 0, "???", cells=[[0, 0], [0, 1], [0, 2]])],
+    "fills": [
+        {
+            "words": [{"number": 1, "row": 0, "col": 0, "direction": "across", "word": "ABC", "score": 50}],
+            "letters": [{"row": 0, "col": 0, "letter": "A"}],
+        }
+    ],
+    "dropped": 0,
+    "ended": "exhausted",
+    "no_word": [],
+    "dead_entry": None,
+    "differ_in": _entry(1, "across", 0, 0, "???", cells=[[0, 0], [0, 1], [0, 2]]),
+    "tightest": {"number": 1, "row": 0, "col": 0, "direction": "across", "count": 7},
+    "tried": 12,
+}
+
+
+class TestSearchArea:
+    ASKED = {"top_left": {"row": 1, "col": 1}, "bottom_right": {"row": 2, "col": 2}, "keep": [], "without": []}
+
+    def _run(self, adapter, answer=None, tools=None, **asked):
+        adapter.answer = {**SEARCHED, **(answer or {})}
+        return (tools or _tools()).run("search_area", {**self.ASKED, **asked})
+
+    def test_the_rectangle_goes_to_the_command_as_its_squares_counted_from_zero(self, adapter):
+        run = self._run(adapter)
+        ((document, lists, cells, options),) = adapter.asked
+        assert (document, lists) == ({"size": 15, "grid": GRID}, FILL_LISTS)
+        assert cells == [[0, 0], [0, 1], [1, 0], [1, 1]]
+        assert options == {"keep": [], "without": [], "min_score": None, "any_score_up_to": None}
+        assert run["failed"] is False
+
+    def test_the_words_to_keep_and_to_leave_out_and_the_turns_minimum_go_with_it(self, adapter):
+        tools = Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50, any_score_up_to=3)
+        kept = {"row": 2, "col": 1, "direction": "down", "word": "SKEWERS"}
+        self._run(adapter, tools=tools, keep=[kept], without=["ARONI"])
+        assert adapter.asked[0][3] == {
+            "keep": [[1, 0, "down", "SKEWERS"]],
+            "without": ["ARONI"],
+            "min_score": 50,
+            "any_score_up_to": 3,
+        }
+
+    def test_the_model_gets_the_words_from_one_and_neither_cells_nor_letters(self, adapter):
+        """The letters are in the words already, and every token of a result is sent again with each later message."""
+        result = self._run(adapter)["result"]
+        assert result["fills"] == [
+            {"words": [{"number": 1, "row": 1, "col": 1, "direction": "across", "word": "ABC", "score": 50}]}
+        ]
+        assert result["entries"] == [_entry(1, "across", 1, 1, "???")]
+        assert result["differ_in"] == _entry(1, "across", 1, 1, "???")
+        assert "cells" not in result
+        assert result["counted"] == "words of any score"
+
+    FILL = SEARCHED["fills"][0]
+    SHORT, LONG = _entry(4, "down", 0, 3, "??"), _entry(22, "across", 5, 0, "????")
+
+    @pytest.mark.parametrize(
+        "answer, said",
+        [
+            ({"ended": "found", "fills": [FILL] * 3}, "3 fills found"),
+            ({}, "1 fill found, and none with another word at 1 Across: every word was tried"),
+            (
+                {"fills": [FILL] * 2, "dropped": 1},
+                "2 fills found, and none with another word at 1 Across: every word was tried. "
+                "1 more was left out, because the fill check found a dead end after it",
+            ),
+            ({"differ_in": None}, "1 fill found, and no other: every word was tried"),
+            ({"fills": []}, "no fill exists, counting words of any score: every word was tried"),
+            (
+                {"fills": [], "dropped": 2},
+                "no fill exists, counting words of any score: every word was tried. "
+                "2 were left out, because the fill check found a dead end after each",
+            ),
+            ({"ended": "timed_out"}, "1 fill found before the time ran out. There may be others"),
+            (
+                {"ended": "timed_out", "fills": []},
+                "no fill found before the time ran out. That proves nothing: there may be one",
+            ),
+            (
+                {"ended": "no_word", "fills": [], "no_word": [SHORT]},
+                "not searched, because no word fits 4 Down, counting words of any score",
+            ),
+            (
+                {"ended": "no_word", "fills": [], "no_word": [SHORT, LONG]},
+                "not searched, because no word fits 4 Down or 22 Across, " "counting words of any score",
+            ),
+            (
+                {"ended": "dead_end", "fills": [], "dead_entry": SHORT},
+                "not searched, because the grid is a dead end already, at 4 Down",
+            ),
+        ],
+    )
+    def test_how_it_ended_is_said_in_the_same_words_to_the_model_and_on_the_page(self, adapter, answer, said):
+        run = self._run(adapter, answer)
+        assert run["result"]["outcome"] == said
+        assert run["summary"] == f"Searched rows 1 to 2, columns 1 to 2: {said}"
+
+    def test_a_proof_with_words_kept_or_left_out_says_so(self, adapter):
+        kept = {"row": 1, "col": 1, "direction": "down", "word": "SKEWERS"}
+        said = "no fill exists, counting words of any score"
+        for asked, more in (
+            ({"keep": [kept]}, " and keeping SKEWERS"),
+            ({"without": ["ARONI", "SELES"]}, " and leaving out ARONI and SELES"),
+            ({"keep": [kept], "without": ["ARONI"]}, ", keeping SKEWERS and leaving out ARONI"),
+        ):
+            run = self._run(adapter, {"fills": []}, **asked)
+            assert run["result"]["outcome"] == f"{said}{more}: every word was tried"
+
+    def test_the_minimum_is_named_where_it_decides(self, adapter):
+        tools = Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50)
+        assert "counting words of 50 or more" in self._run(adapter, {"fills": []}, tools=tools)["summary"]
+
+    def test_a_refusal_of_the_command_is_a_failed_run_in_its_words(self, adapter):
+        adapter.answer = {"success": False, "code": "INVALID_KEEP", "error": "SKEWERS does not fit ???"}
+        run = _tools().run("search_area", self.ASKED)
+        assert (run["failed"], run["summary"]) == (True, "SKEWERS does not fit ???")
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"top_left": {"row": 0, "col": 1}},
+            {"bottom_right": {"row": 16, "col": 2}},
+            {"top_left": {"row": 3, "col": 1}},
+            {"top_left": {"row": 1, "col": 3}},
+            {"keep": [{"row": 0, "col": 1, "direction": "down", "word": "ABC"}]},
+            {"keep": [{"row": 1, "col": 1, "direction": "up", "word": "ABC"}]},
+            {"without": "ARONI"},
+        ],
+    )
+    def test_what_is_not_a_rectangle_of_the_grid_or_a_word_is_told_to_the_model_and_not_run(self, adapter, change):
+        with pytest.raises(InputError):
+            _tools().run("search_area", {**self.ASKED, **change})
         assert adapter.asked == []

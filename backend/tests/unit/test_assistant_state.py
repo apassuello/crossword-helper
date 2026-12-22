@@ -325,3 +325,20 @@ class TestWhenTheStateCannotBeRead:
         state = _read()
         assert state.text == "The grid could not be read: The look at the grid failed."
         assert "someone" not in state.text + caplog.text
+
+
+def test_the_area_chosen_on_the_grid_is_named_counted_from_one(adapter):
+    state = _read(area={"top": 0, "left": 1, "bottom": 2, "right": 4})
+    assert _line(state, "Area chosen") == "Area chosen on the grid: rows 1 to 3, columns 2 to 5."
+    assert state.summary.endswith("area rows 1 to 3, columns 2 to 5")
+
+
+def test_an_area_of_one_row_is_said_in_the_singular(adapter):
+    state = _read(area={"top": 3, "left": 0, "bottom": 3, "right": 0})
+    assert _line(state, "Area chosen") == "Area chosen on the grid: row 4, column 1."
+
+
+def test_without_an_area_the_state_says_so_and_the_page_does_not(adapter):
+    state = _read()
+    assert _line(state, "Area chosen") == "Area chosen on the grid: none."
+    assert "area" not in state.summary

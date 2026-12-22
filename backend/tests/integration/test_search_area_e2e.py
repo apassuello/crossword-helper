@@ -10,6 +10,7 @@ from unittest.mock import patch
 import pytest
 from click.testing import CliRunner
 
+from backend.assistant.tools import Tools
 from backend.core.cli_adapter import CLIAdapter
 
 # An open 3x3 fills four ways: ABC/DEF/GHI and JKL/MNO/PQR, each also read downwards.
@@ -67,3 +68,24 @@ def test_the_real_command_finds_the_fills(words):
 def test_a_refusal_of_the_real_command_comes_back_as_it_is(words):
     refused = CLIAdapter().search_area(GRID, [words], ALL_9, keep=[[0, 0, "across", "LONGER"]])
     assert (refused["success"], refused["code"]) == (False, "INVALID_KEEP")
+
+
+def test_the_assistants_tool_on_the_real_command(words):
+    tools = Tools(3, {"entries": []}, {words: "mine"}, GRID["grid"], [words], min_score=60)
+    corner = {"top_left": {"row": 1, "col": 1}, "bottom_right": {"row": 3, "col": 3}}
+    run = tools.run("search_area", {**corner, "keep": [], "without": []})
+    assert run["failed"] is False, run
+    assert run["summary"] == (
+        "Searched rows 1 to 3, columns 1 to 3: 2 fills found, and none with another word at 1 Across: every word was tried"
+    )
+    assert run["result"]["fills"][0]["words"][1] == {
+        "number": 4,
+        "row": 2,
+        "col": 1,
+        "direction": "across",
+        "word": "DEF",
+        "score": 90,
+    }
+    kept = {"row": 1, "col": 1, "direction": "across", "word": "LONGER"}
+    refused = tools.run("search_area", {**corner, "keep": [kept], "without": []})
+    assert (refused["failed"], refused["summary"]) == (True, "LONGER does not fit ???, the entry at 1 Across")

@@ -4,7 +4,7 @@
 import logging
 import subprocess
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from backend.core.cli_adapter import get_adapter
 from backend.core.wordlist_resolver import name_lists
@@ -103,6 +103,39 @@ TOOLS = [
         },
     ),
     _definition(
+        "search_area",
+        "Search the constructor's word lists for fills of one rectangle of the grid as it is now. Every entry through an "
+        "empty square of the rectangle gets a whole word, to its end, so a fill can write letters outside it. Returns at "
+        'most three fills, each with the word and score of every entry it finishes, and "outcome", which says how the '
+        "search ended and what that proves. No fill holds a word outside the lists, a word twice, or a dead end the fill "
+        "check can see. It stops after ten seconds. The constructor's grid does not change: the app shows each fill of "
+        "your last search as a card, with a button that writes it.",
+        {
+            "top_left": {**_SQUARE, "description": "The rectangle's top left square."},
+            "bottom_right": {**_SQUARE, "description": "Its bottom right square. Both are part of it."},
+            "keep": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "row": {"type": "integer", "description": "The row of the entry's first square, counted from 1."},
+                        "col": {"type": "integer", "description": "The column of that square, counted from 1."},
+                        "direction": {"type": "string", "enum": ["across", "down"], "description": "Which way it runs."},
+                        "word": {"type": "string", "description": "The word."},
+                    },
+                    "required": ["row", "col", "direction", "word"],
+                    "additionalProperties": False,
+                },
+                "description": "Words every fill must have, each in an entry through the rectangle. Empty keeps none.",
+            },
+            "without": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Words no fill may use. Empty leaves none out.",
+            },
+        },
+    ),
+    _definition(
         "read_note",
         "Read one of the notes on the craft of crosswords. The system prompt says when each is worth reading.",
         {"name": {"type": "string", "enum": list(NOTES), "description": "The note's name."}},
@@ -176,6 +209,8 @@ class Tools:
             result, summary = self._find(**arguments)
         elif name == "grid_report":
             result, summary = self._look(arguments["squares"], arguments["open"])
+        elif name == "search_area":
+            result, summary = self._search(**arguments)
         else:
             note = NOTES[arguments["name"]]
             result, summary = {"name": arguments["name"], "text": note["text"]}, f"Read the note: {arguments['name']}"
@@ -220,8 +255,7 @@ class Tools:
         return result, f"Searched for “{word}”{where}: {found}"
 
     def _look(self, squares: List[Dict[str, int]], opened: List[Dict[str, int]]):
-        if not all(1 <= square[name] <= self._size for square in [*squares, *opened] for name in ("row", "col")):
-            raise InputError(f"rows and columns run from 1 to {self._size}")
+        self._check_places([*squares, *opened])
         document = {"size": self._size, "grid": self._grid, "theme": self._theme}
         add, remove = ([[square["row"] - 1, square["col"] - 1] for square in asked] for asked in (squares, opened))
         result = _asked(
@@ -241,6 +275,91 @@ class Tools:
         if not squares and not opened:
             return report, "Looked at the grid"
         return report, _tried(len(result["removed"]), len(result["added"]), bool(opened))
+
+    def _check_places(self, places: List[Dict[str, Any]]) -> None:
+        if not all(1 <= place[name] <= self._size for place in places for name in ("row", "col")):
+            raise InputError(f"rows and columns run from 1 to {self._size}")
+
+    def _search(self, top_left: Dict[str, int], bottom_right: Dict[str, int], keep: List[Dict[str, Any]], without: List[str]):
+        self._check_places([top_left, bottom_right, *keep])
+        top, left, bottom, right = top_left["row"], top_left["col"], bottom_right["row"], bottom_right["col"]
+        if top > bottom or left > right:
+            raise InputError("'top_left' must be above and left of 'bottom_right', or the same square")
+        result = _asked(
+            lambda: get_adapter().search_area(
+                {"size": self._size, "grid": self._grid},
+                self._fill_lists,
+                [[row - 1, col - 1] for row in range(top, bottom + 1) for col in range(left, right + 1)],
+                keep=[[word["row"] - 1, word["col"] - 1, word["direction"], word["word"]] for word in keep],
+                without=without,
+                min_score=self._min_score,
+                any_score_up_to=self._any_score_up_to,
+            ),
+            "The search of the area",
+        )
+        if result.get("success") is not True:
+            return name_lists(result, self._lists), ""
+        counted = counted_words(self._min_score, self._any_score_up_to)
+        outcome = _outcome(result, counted, [word["word"] for word in keep], without)
+        # The words say every letter and every square already, and a result is sent again with each later message.
+        found = _without_keys(_from_one(result), ("cells", "letters"))
+        return (
+            {**found, "outcome": outcome, "counted": counted},
+            f"Searched {rectangle_in_words(top, left, bottom, right)}: {outcome}",
+        )
+
+
+def rectangle_in_words(top: int, left: int, bottom: int, right: int) -> str:
+    """A rectangle of squares, counted from 1, its edges included."""
+    rows = f"row {top}" if top == bottom else f"rows {top} to {bottom}"
+    return f"{rows}, {f'column {left}' if left == right else f'columns {left} to {right}'}"
+
+
+def _outcome(result: Dict[str, Any], counted: str, keep: List[str], without: List[str]) -> str:
+    """
+    How a search of an area ended and what that proves, the same words for the model and the page.
+
+    Only a search that tried every word proves that there is no fill, for these words and with those kept or
+    left out; one that ran out of time proves nothing.
+    """
+    ended, dropped = result["ended"], result["dropped"]
+    if ended == "no_word":
+        entries = " or ".join(_label(entry) for entry in result["no_word"])
+        return f"not searched, because no word fits {entries}, counting {counted}"
+    if ended == "dead_end":
+        return f"not searched, because the grid is a dead end already, at {_label(result['dead_entry'])}"
+    count = len(result["fills"])
+    fills = f"{count or 'no'} fill{'' if count == 1 else 's'} found"
+    if ended == "found":
+        return fills
+    if ended == "timed_out":
+        proves = "There may be others" if count else "That proves nothing: there may be one"
+        return f"{fills if count else 'no fill found'} before the time ran out. {proves}"
+    if count:
+        differ = result["differ_in"]
+        said = f"{fills}, and {f'none with another word at {_label(differ)}' if differ else 'no other'}"
+        left_out = f"{dropped} more {'was' if dropped == 1 else 'were'} left out"
+    else:
+        steered = [f"{what} {' and '.join(words)}" for what, words in (("keeping", keep), ("leaving out", without)) if words]
+        steps = [f"counting {counted}", *steered]
+        said = f"no fill exists, {', '.join(steps[:-1]) + ' and ' + steps[-1] if len(steps) > 1 else steps[0]}"
+        left_out = f"{dropped} {'was' if dropped == 1 else 'were'} left out"
+    said += ": every word was tried"
+    if dropped:
+        said += f". {left_out}, because the fill check found a dead end after {'it' if dropped == 1 else 'each'}"
+    return said
+
+
+def _label(entry: Dict[str, Any]) -> str:
+    return f"{entry['number']} {entry['direction'].capitalize()}"
+
+
+def _without_keys(value: Any, keys: Tuple[str, ...]) -> Any:
+    if isinstance(value, list):
+        return [_without_keys(item, keys) for item in value]
+    if isinstance(value, dict):
+        return {key: _without_keys(item, keys) for key, item in value.items() if key not in keys}
+    return value
 
 
 def counted_words(min_score: Optional[int], any_score_up_to: Optional[int]) -> str:

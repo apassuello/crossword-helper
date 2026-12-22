@@ -104,6 +104,17 @@ def test_only_json_is_read(client):
         {"any_score_up_to": 26},
         {"any_score_up_to": True},
         {"any_score_up_to": None},
+        {"area": None},
+        {"area": [0, 0, 1, 1]},
+        {"area": {"top": 0, "left": 0, "bottom": 1}},
+        {"area": {"top": 0, "left": 0, "bottom": 1, "right": 1, "note": "x"}},
+        {"area": {"top": 0, "left": 0, "bottom": 1, "right": "1"}},
+        {"area": {"top": 0, "left": 0, "bottom": 1, "right": True}},
+        {"area": {"top": -1, "left": 0, "bottom": 1, "right": 1}},
+        {"area": {"top": 0, "left": 0, "bottom": 15, "right": 1}},
+        {"area": {"top": 2, "left": 0, "bottom": 1, "right": 1}},
+        {"area": {"top": 0, "left": 2, "bottom": 1, "right": 1}},
+        {"command": "fill-area"},
     ],
 )
 def test_a_body_not_as_described(client, change):
@@ -125,6 +136,7 @@ def test_a_field_left_out(client, field):
         ({"command": "check", "theme": {"entries": [{"text": "Solar Eclipse", "aside": True}]}}, "Check"),
         ({"command": "placing-theme", "message": ""}, "Place theme"),
         ({"command": "black-squares"}, "Black squares"),
+        ({"command": "fill-area"}, "Fill this area"),
     ],
 )
 def test_a_refused_command_is_named(client, change, word):

@@ -149,7 +149,7 @@ def test_the_state_is_asked_once_with_the_turns_grid_marks_and_selection(client,
 def test_no_marks_and_no_selection_are_asked_as_none(client, model, states):
     model(lambda body: reply("Hi"))
     _events(client.post(URL, json=BODY))
-    ((*_, locked, selected, _, _),) = states
+    ((*_, locked, selected, _, _, _),) = states
     assert (locked, selected) == ([], None)
 
 
@@ -157,8 +157,16 @@ def test_no_marks_and_no_selection_are_asked_as_none(client, model, states):
 def test_the_state_counts_with_the_turns_minimum_score_and_cut_off(client, model, states, sent):
     model(lambda body: reply("Hi"))
     _events(client.post(URL, json={**BODY, **sent}))
-    ((*_, min_score, any_score_up_to),) = states
+    ((*_, min_score, any_score_up_to, _),) = states
     assert (min_score, any_score_up_to) == (sent.get("min_score"), sent.get("any_score_up_to"))
+
+
+@pytest.mark.parametrize("sent", [{}, {"area": {"top": 0, "left": 1, "bottom": 2, "right": 14}}])
+def test_the_state_names_the_turns_area(client, model, states, sent):
+    model(lambda body: reply("Hi"))
+    _events(client.post(URL, json={**BODY, **sent}))
+    ((*_, area),) = states
+    assert area == sent.get("area")
 
 
 def test_a_state_that_could_not_be_read_is_said_and_the_turn_goes_on(client, model, monkeypatch):
@@ -373,7 +381,7 @@ def test_every_request_of_a_turn_carries_the_same_tools_and_prompt(client, model
     stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
     _events(client.post(URL, json=BODY))
     one, two = stand_in.requests
-    assert [tool["name"] for tool in one["tools"]] == ["theme_report", "theme_find", "grid_report", "read_note"]
+    assert [tool["name"] for tool in one["tools"]] == ["theme_report", "theme_find", "grid_report", "search_area", "read_note"]
     assert (one["tools"], one["system"]) == (two["tools"], two["system"])
 
 
