@@ -3014,7 +3014,8 @@ def grid_report_command(
     those of an entry of the theme set (not one set aside), with its "text" as the set holds it and "locked",
     true when every square of it is in the file's "locked" list; "off_grid", the other entries of the set,
     and "aside", those set aside whether or not they are on the grid, both with "text" and "length". "off_list"
-    is the finished entries that are in no list and are not a theme entry. With --add or --remove it is the
+    is the finished entries that are in no list and are not a theme entry. "next" is the next step of the
+    construction, with "step", its name, and "text", the line to show for it. With --add or --remove it is the
     state of the grid after the try, with "removed", "added" and "refused" as above. A "locked" list the grid
     cannot hold, one of the wrong shape or naming a square outside it, is refused as INVALID_GRID; a lock on a
     square that holds no letter, empty or black, is ignored.
