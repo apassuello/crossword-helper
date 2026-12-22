@@ -29,8 +29,11 @@ const MORE = 'There may be others.';
 const NONE = 'No word of this entry has a fill of the marked area behind it.';
 const NONE_IN_TIME = 'No word found in ten seconds. There may be some.';
 const FAILED = 'The area could not be searched.';
+// Each differs from its plain sentence by a comma where that one goes on or ends, so neither holds the other.
+const ALL_ASIDE = 'These are all of them, theme words aside.';
+const NONE_ASIDE = 'No word of this entry, theme words aside, has a fill of the marked area behind it.';
 const ONE_FILL = 'One fill this word allows.';
-const SENTENCES = [ALL, MORE, NONE, NONE_IN_TIME, FAILED];
+const SENTENCES = [ALL, ALL_ASIDE, MORE, NONE, NONE_ASIDE, NONE_IN_TIME, FAILED];
 const LINE = '5 tried: 4 kept, 1 would block. 5 not tried yet.';
 const PAUSED = 'Editing is paused while autofill runs.';
 const SLOW = { timeout: 5000 };
@@ -202,6 +205,16 @@ function held() {
 }
 const asks = (pending, count) => waitFor(() => expect(pending).toHaveLength(count), SLOW);
 
+/** The saved grid each test opens; `over` adds to the document. */
+function corner(over) {
+  const blacks = {};
+  for (let i = 0; i < 5; i += 1) {
+    blacks[`${i},5`] = { isBlack: true };
+    blacks[`5,${i}`] = { isBlack: true };
+  }
+  return entryOf('A', 'Corner', 15, blacks, over);
+}
+
 const realSearchArea = api.searchArea;
 let search;
 let rank;
@@ -212,12 +225,7 @@ beforeEach(() => {
   global.localStorage.getItem.mockImplementation((k) => (store.has(k) ? store.get(k) : null));
   global.localStorage.setItem.mockImplementation((k, v) => { store.set(k, String(v)); });
   global.localStorage.removeItem.mockImplementation((k) => { store.delete(k); });
-  const blacks = {};
-  for (let i = 0; i < 5; i += 1) {
-    blacks[`${i},5`] = { isBlack: true };
-    blacks[`5,${i}`] = { isBlack: true };
-  }
-  storage.load.mockResolvedValue(entryOf('A', 'Corner', 15, blacks));
+  storage.load.mockResolvedValue(corner());
   api.getWordlists.mockResolvedValue({
     wordlists: [
       { key: 'comprehensive', name: 'Comprehensive Dictionary', category: 'core' },
@@ -603,7 +611,7 @@ describe('the block', () => {
     });
     await waitFor(() => expect(says(LINE)).toBe(LINE), SLOW);
     const text = panelNow().textContent;
-    const places = ['Words for 1 Across', BLOCK, 'STORE', ALL, LINE, 'STAGE'].map((part) => text.indexOf(part));
+    const places = ['Words for 1 Across', BLOCK, 'STORE', ALL_ASIDE, LINE, 'STAGE'].map((part) => text.indexOf(part));
     expect(places).not.toContain(-1);
     expect(places).toEqual([...places].sort((a, b) => a - b));
     expect(says(ONE_FILL)).toBeNull();
@@ -673,6 +681,74 @@ describe('the block', () => {
     expect(says('7 tried: 6 kept, 1 would block. 3 not tried yet.')).not.toBeNull();
     expect(blockWords()).toEqual(['STORE', 'STARE', 'STIRE']);
     expect(pending).toHaveLength(1);
+  }, LONG);
+});
+
+describe('with a theme set in the document', () => {
+  // One entry set aside and one not: the set counts. STARE is one of the block's words too.
+  const THEMED = { entries: [{ text: 'Tina Fey', aside: true }, { text: 'Stare' }] };
+  const WORDS_SHOWN = ['STORE', 'STARE', 'STIRE'];
+
+  /** The block for `reply`, in a document that holds `theme`: the list is asked with it, so it was opened. */
+  async function blockWith(theme, reply) {
+    storage.load.mockResolvedValue(corner({ theme }));
+    search.mockResolvedValue(reply);
+    const app = await searchOpen();
+    await choose(app.user, app.container);
+    if (theme.entries.some((entry) => !entry.aside)) {
+      await waitFor(() => expect(rank.mock.calls[rank.mock.calls.length - 1][0].theme).toEqual(theme), SLOW);
+    }
+    return app;
+  }
+
+  it.each([
+    ['all of the words', answer(), WORDS_SHOWN, ALL_ASIDE],
+    ['no word, searched to the end', noWords({ ended: 'exhausted' }), [], NONE_ASIDE],
+  ])('says that theme words are aside for %s', async (_what, reply, words, sentence) => {
+    await blockWith(THEMED, reply);
+    await waitFor(() => expect(sentences()).toEqual([sentence]), SLOW);
+    expect(blockWords()).toEqual(words);
+  }, LONG);
+
+  it.each([
+    [
+      'words that may not be all',
+      answer({ ended: 'found', differ_in_complete: false, shared_letters: [] }),
+      WORDS_SHOWN,
+      MORE,
+    ],
+    ['no word in the time', noWords({ ended: 'timed_out', differ_in_complete: false }), [], NONE_IN_TIME],
+  ])('says for %s what it says without a set', async (_what, reply, words, sentence) => {
+    await blockWith(THEMED, reply);
+    await waitFor(() => expect(sentences()).toEqual([sentence]), SLOW);
+    expect(blockWords()).toEqual(words);
+  }, LONG);
+
+  it('keeps the words, the shared letters and the request, which carries no theme', async () => {
+    const { container } = await blockWith(THEMED, answer());
+    await allShown();
+    await greyIs(container, SHARED_GREY);
+    expect(asked()).toMatchObject({ size: 15, wordlists: ['comprehensive'], differIn: [0, 0, 'across'] });
+    expect(asked().cells).toHaveLength(10);
+    expect(asked().theme ?? null).toBeNull();
+  }, LONG);
+
+  it.each([
+    ['no entry', { entries: [] }],
+    ['only an entry set aside', { entries: [{ text: 'Stare', aside: true }] }],
+  ])('of %s, says of all the words what it says without one', async (_what, theme) => {
+    await blockWith(theme, answer());
+    await waitFor(() => expect(sentences()).toEqual([ALL]), SLOW);
+    expect(blockWords()).toEqual(WORDS_SHOWN);
+  }, LONG);
+
+  it.each([
+    ['no entry', { entries: [] }],
+    ['only an entry set aside', { entries: [{ text: 'Stare', aside: true }] }],
+  ])('of %s, says of no word what it says without one', async (_what, theme) => {
+    await blockWith(theme, noWords({ ended: 'exhausted' }));
+    await waitFor(() => expect(sentences()).toEqual([NONE]), SLOW);
+    expect(blockWords()).toEqual([]);
   }, LONG);
 });
 
