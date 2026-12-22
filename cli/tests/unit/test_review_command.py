@@ -57,6 +57,8 @@ def entry(number, row, col, word, score, theme=False):
         "score": score,
         "in_lists": score is not None,
         "theme": theme,
+        # every list here is written WORD;SCORE (plan 1, point 8)
+        "scored_by": None if score is None else "list",
     }
 
 
