@@ -50,6 +50,9 @@ export function defaultName(size, date) {
   return `${size}×${size} ${formatStamp(date)}`;
 }
 
+// Nothing stored marks a name as automatic: it is recognised by the shape `defaultName` gives it.
+const AUTOMATIC_NAME = /^\S+×\S+ \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
+
 /** A usable stored entry: a non-null object with a string `id`. The one home for this rule. */
 function isEntry(e) {
   return e !== null && typeof e === 'object' && typeof e.id === 'string';
@@ -227,7 +230,10 @@ export function load(pred) {
 
 /**
  * Upsert `doc` by `doc.id` (stamped with a fresh ISO `savedAt`) at the front.
- * Name: `opts.name`, else the stored entry's, else the default name. When
+ * Name: `opts.name`, else the stored entry's, else the default name. An `opts.name` that differs
+ * from a stored entry's own name writes a new entry under a fresh id and leaves that entry as it
+ * was, unless its name is still the automatic one, which is renamed (Arthur, 2026-12-22, replacing
+ * the rename of novice-readiness spec 0.2.7 §3.4 G3); `forked` is then true too. When
  * `opts.expectedSavedAt` is a string and the stored entry's `savedAt` differs,
  * a new entry `<name> (copy)` (the chosen name) is written under a fresh id
  * instead (S4, P16) and `opts.replaceEntryId` is NOT applied, so the other entry
@@ -274,20 +280,25 @@ function writeEntry(doc, opts) {
   let id = doc.id;
   const name = opts.name ?? stored?.name ?? defaultName(doc.size, now);
   let finalName = name;
-  let forked = false;
+  let conflict = false;
+  let copy = false;
   if (typeof opts.expectedSavedAt === 'string' && stored && stored.savedAt !== opts.expectedSavedAt) {
-    forked = true;
+    conflict = true;
     id = mintDocId();
     finalName = `${name} (copy)`;
+  } else if (opts.name !== undefined && stored && opts.name !== stored.name && !AUTOMATIC_NAME.test(stored.name)) {
+    // A new name keeps the version it was saved from; the open grid goes on as the new entry.
+    copy = true;
+    id = mintDocId();
   }
 
-  const rest = entries.filter((e) => e.id !== id && (forked || e.id !== opts.replaceEntryId));
+  const rest = entries.filter((e) => e.id !== id && (conflict || e.id !== opts.replaceEntryId));
   // A throw here (quota exceeded, unserializable value) rejects the returned
   // promise — intentional; the machine's error path relies on it. The legacy
   // key is then left in place.
   localStorage.setItem(SAVE_KEY, JSON.stringify([{ ...doc, id, name: finalName, savedAt }, ...rest]));
   if (pending) dropLegacyKey();
-  return { savedAt, id, name: finalName, forked };
+  return { savedAt, id, name: finalName, forked: conflict || copy };
 }
 
 /**

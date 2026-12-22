@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import InlineConfirm from './InlineConfirm';
 
 // The name prompt under the TopBar Save button
-// (novice-readiness spec 0.2.7 §3.4 (G3)). Confirming renames the document's own
-// entry; a name already used by a DIFFERENT entry asks before replacing it
+// (novice-readiness spec 0.2.34 §3.4 (G3)). Confirming a new name saves a new entry and keeps
+// the old one (a default name is renamed); a name already used by a DIFFERENT entry asks before replacing it
 // (PD-6-G8). Match is trimmed and case-sensitive (PD-6-G3); an empty or blank name
 // cannot be confirmed (PD-6-G7). Presentational: the parent owns the write and
 // decides when the prompt closes.
