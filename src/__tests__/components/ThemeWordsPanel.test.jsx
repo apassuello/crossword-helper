@@ -2304,17 +2304,46 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
       await until(() => expect(guides()?.textContent).toBe('No guide gives a theme size for 21 wide.'));
     });
 
-    it('are not shown for an empty set, nor when the report failed', async () => {
+    it('are gone with the last entry, and stay gone past the wait of the report', async () => {
       const user = userEvent.setup();
-      renderPanel();
+      renderPanel({ initialSet: setOf('Tina Fey') });
+      await answered();
+      expect(guides()).not.toBeNull();
+      await press(user, 'Tina Fey', 'Remove');
+      expect(inSet()).toEqual([]);
+      expect(guides()).toBeNull();
       await sleep(700);
       expect(guides()).toBeNull();
-      reports = routeReport(() =>
-        HttpResponse.json({ error: { code: 'INTERNAL_ERROR', message: 'Theme report failed' } }, { status: 500 })
+    });
+
+    it('are gone, with the summary line, once the report for a changed set fails', async () => {
+      const user = userEvent.setup();
+      reports = routeReport((body, n) =>
+        n === 0
+          ? reportFor(body)
+          : HttpResponse.json({ error: { code: 'INTERNAL_ERROR', message: 'Theme report failed' } }, { status: 500 })
       );
-      await addText(user, 'Tina Fey');
+      renderPanel({ initialSet: setOf('Tina Fey') });
+      await answered();
+      expect(guides()).not.toBeNull();
+      await press(user, 'Tina Fey', 'Revealer');
       await until(() => expect(reportError()).not.toBeNull());
       expect(guides()).toBeNull();
+      expect(summary()).toBeNull();
+    });
+
+    it.each([
+      ['the fold', 15, GUIDES, 'DETAILS'],
+      ['the one line for a width without guides', 11, [], 'P'],
+    ])('stand between the summary line and the entries: %s', async (_name, gridSize, figures, tag) => {
+      reports = routeReport((body) => reportFor(body, { guides: figures }));
+      renderPanel({ initialSet: setOf('Tina Fey', 'Amy Poehler'), gridSize });
+      await answered();
+      const follows = (first, second) =>
+        Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(guides().tagName).toBe(tag);
+      expect(follows(summary(), guides())).toBe(true);
+      expect(follows(guides(), row('Tina Fey'))).toBe(true);
     });
   });
 
