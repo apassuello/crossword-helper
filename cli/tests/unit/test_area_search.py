@@ -67,12 +67,12 @@ class TestAFill:
     def test_every_entry_through_the_area_gets_a_word_with_its_score(self):
         found = search(OPEN_3, SQUARES, ALL_9, count=1)
         assert found["fills"][0]["words"] == [
-            {"row": 0, "col": 0, "direction": "across", "word": "ABC", "score": 90},
-            {"row": 1, "col": 0, "direction": "across", "word": "DEF", "score": 50},
-            {"row": 2, "col": 0, "direction": "across", "word": "GHI", "score": 50},
-            {"row": 0, "col": 0, "direction": "down", "word": "ADG", "score": 70},
-            {"row": 0, "col": 1, "direction": "down", "word": "BEH", "score": 50},
-            {"row": 0, "col": 2, "direction": "down", "word": "CFI", "score": 50},
+            {"number": 1, "row": 0, "col": 0, "direction": "across", "word": "ABC", "score": 90},
+            {"number": 4, "row": 1, "col": 0, "direction": "across", "word": "DEF", "score": 50},
+            {"number": 5, "row": 2, "col": 0, "direction": "across", "word": "GHI", "score": 50},
+            {"number": 1, "row": 0, "col": 0, "direction": "down", "word": "ADG", "score": 70},
+            {"number": 2, "row": 0, "col": 1, "direction": "down", "word": "BEH", "score": 50},
+            {"number": 3, "row": 0, "col": 2, "direction": "down", "word": "CFI", "score": 50},
         ]
         assert rows_of(found["fills"][0]) == ["ABC", "DEF", "GHI"]
         assert found["success"] is True and found["ended"] == "found" and found["dropped"] == 0
@@ -137,6 +137,11 @@ class TestTheMinimum:
         assert places(found["no_word"]) == [(0, 0, "across", "???"), (2, 0, "across", "???")]
         assert (found["fills"], found["tried"]) == ([], 0)
 
+    def test_an_entry_is_named_by_its_number_in_the_grid(self):
+        found = search(["Z..", "###", "Z.."], [("ABC", 50), ("JKL", 50)], [(0, 1), (2, 1)])
+        assert [entry["number"] for entry in found["no_word"]] == [1, 2]
+        assert [entry["number"] for entry in found["entries"]] == [1, 2]
+
     def test_an_entry_that_has_words_is_not_named(self):
         found = search(["Z..", "###", "..."], [("ABC", 50), ("JKL", 50)], [(0, 1), (2, 0)])
         assert places(found["no_word"]) == [(0, 0, "across", "Z??")]
@@ -166,12 +171,12 @@ class TestHowItEnds:
     def test_the_entry_with_the_fewest_words_is_named(self):
         words = [("ABC", 50), ("JKL", 50), ("ADG", 50), ("JMP", 50)]
         found = search(["...", "###", "J.."], words, [(0, 0), (2, 1)], count=1)
-        assert found["tightest"] == {"row": 2, "col": 0, "direction": "across", "count": 2}
+        assert found["tightest"] == {"number": 2, "row": 2, "col": 0, "direction": "across", "count": 2}
 
     def test_an_entry_outside_the_area_is_not_the_one_named(self):
         words = [("ABC", 50), ("JKL", 50), ("ADG", 50), ("JMP", 50)]
         found = search(["...", "###", "J.."], words, [(0, 0)], count=1)
-        assert found["tightest"] == {"row": 0, "col": 0, "direction": "across", "count": 4}
+        assert found["tightest"] == {"number": 1, "row": 0, "col": 0, "direction": "across", "count": 4}
 
     def test_the_clock_stops_the_search_and_the_fills_found_by_then_are_kept(self):
         def ended(seconds):
@@ -188,6 +193,7 @@ class TestHowItEnds:
         found = search(["...", "###", "Z.."], [("ABC", 50), ("JKL", 50)], [(0, 0)])
         assert (found["ended"], found["fills"], found["tried"]) == ("dead_end", [], 0)
         assert places([found["dead_entry"]]) == [(2, 0, "across", "Z??")]
+        assert found["dead_entry"]["number"] == 2
 
 
 class TestTheCheck:
@@ -219,7 +225,9 @@ class TestSteering:
     def test_a_kept_word_may_be_in_no_list(self):
         words = [("AXD", 50), ("BYE", 50), ("CZF", 50), ("DEF", 50)]
         found = search(["...", "XYZ", "..."], words, ALL_9, count=1, keep=[(0, 0, "across", "ABC")])
-        assert {"row": 0, "col": 0, "direction": "across", "word": "ABC", "score": None} in found["fills"][0]["words"]
+        assert {"number": 1, "row": 0, "col": 0, "direction": "across", "word": "ABC", "score": None} in found["fills"][0][
+            "words"
+        ]
 
     def test_a_kept_word_that_leaves_an_entry_without_a_word_names_the_entry(self):
         found = search(OPEN_3, SQUARES, ALL_9, keep=[(0, 0, "across", "ABZ")])
@@ -303,7 +311,7 @@ class TestReadingTheOptions:
     def test_without_is_a_list_of_words_in_their_grid_form(self):
         assert read_without('["ice cream", "Aroni"]') == ["ICECREAM", "ARONI"]
 
-    @pytest.mark.parametrize("text", ["nope", "{}", "[3]", '"ABC"'])
+    @pytest.mark.parametrize("text", ["nope", "{}", "[3]", '"ABC"', '["ABC", "..."]'])
     def test_any_other_without_is_refused(self, text):
         with pytest.raises(FillCheckError) as refusal:
             read_without(text)
