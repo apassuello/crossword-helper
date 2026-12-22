@@ -87,6 +87,16 @@ def test_a_later_page_and_the_trial_are_asked_for_when_wanted(client):
     assert seen["argv"].count("--drop-blocking") == 1
 
 
+def test_the_next_request_asks_from_next_and_not_tried_comes_back(client):
+    # Plan 2, points 3 and 5.
+    stopped = {**ANSWER, "total": 9, "words": [], "next": 5, "left_out": 3, "timed_out": True, "not_tried": 4}
+    resp, seen = _ask(client, {**BODY, "offset": 2, "drop_blocking": True}, answer=stopped)
+    assert resp.status_code == 200
+    assert resp.get_json() == stopped
+    assert _option(seen["argv"], "--offset") == "2"
+    assert seen["argv"].count("--drop-blocking") == 1
+
+
 @pytest.mark.parametrize(
     "change",
     [

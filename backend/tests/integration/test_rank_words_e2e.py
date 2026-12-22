@@ -56,6 +56,22 @@ def test_the_list_then_the_list_without_the_words_that_block_the_grid(ask):
     assert rest["words"] == plain["words"][2:]
 
 
+def test_the_words_not_tried_are_counted_and_next_goes_on_to_them(ask, tmp_path):
+    # Plan 2, points 3 and 5: 49 words for the one entry of row 0, 40 a page.
+    many = [f"{a}{b}A;50" for a in "BCDFGHJ" for b in "AEIOUYR"]
+    (tmp_path / "comprehensive.txt").write_text("\n".join(many) + "\n")
+    where = {"grid": [list("..."), list("###"), list("###")], "col": 0, "drop_blocking": True}
+
+    resp = ask(**where)
+    assert resp.status_code == 200, resp.get_json()
+    first = resp.get_json()
+    assert (len(first["words"]), first["next"], first.get("not_tried")) == (40, 40, 9)
+
+    rest = ask(**where, offset=first["next"]).get_json()
+    assert (len(rest["words"]), rest["next"], rest.get("not_tried")) == (9, None, 0)
+    assert len({w["word"] for w in first["words"] + rest["words"]}) == 49
+
+
 def test_a_word_of_the_theme_set_comes_back_marked(ask):
     # Under ABC and DEF row 2 takes GHI, from the list; named in the set, it is marked as theme.
     grid = [list("ABC"), list("DEF"), ["."] * 3]

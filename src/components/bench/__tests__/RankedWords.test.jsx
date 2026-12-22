@@ -20,8 +20,8 @@ describe('rankedWordsMessage', () => {
     [{ status: 'none' }, 'Select an entry to see the words that fit it.'],
     [{ status: 'short' }, 'The lists hold no words this short.'],
     [{ status: 'full' }, 'This entry is full. Clear it to see words.'],
-    [{ status: 'waiting' }, 'Looking for words…'],
-    [{ status: 'failed', message: 'Unknown wordlist(s): x' }, 'No list: Unknown wordlist(s): x'],
+    [{ status: 'waiting' }, 'Trying the words…'],
+    [{ status: 'failed', message: 'Unknown wordlist(s): x' }, 'The words could not be checked.'],
     [{ status: 'dead', deadEntry: { row: 1, col: 0, direction: 'across' } }, 'Free 4 Across first.'],
     [
       { status: 'dead', entry: { row: 1, col: 0, direction: 'across' }, deadEntry: { row: 1, col: 0, direction: 'across' } },
@@ -31,11 +31,9 @@ describe('rankedWordsMessage', () => {
       { status: 'dead', entry: { row: 1, col: 0, direction: 'down' }, deadEntry: { row: 1, col: 0, direction: 'across' } },
       'Free 4 Across first.',
     ],
-    [{ checking: true, leftOut: 2 }, 'Checking which words would block the grid…'],
     [{}, ''],
     [{ leftOut: 1 }, '1 word left out: it would block the grid.'],
     [{ leftOut: 6 }, '6 words left out: they would block the grid.'],
-    [{ leftOut: 6, timedOut: true }, '6 words left out: they would block the grid. Not every word below was checked.'],
     [{ words: [], leftOut: 3 }, 'Every word that fits would block the grid.'],
   ])('%j', (state, text) => {
     expect(line(state)).toBe(text);
@@ -78,7 +76,7 @@ describe('a click on a word whose check is done', () => {
     ['writes nothing while an autofill runs', true, 0],
   ])('%s', async (_name, editingPaused, calls) => {
     vi.spyOn(api, 'rankWords').mockResolvedValue({
-      success: true, refuted: false, dead_entry: null, total: 1, next: null, left_out: 1, timed_out: false,
+      success: true, refuted: false, dead_entry: null, total: 2, next: null, left_out: 1, timed_out: false, not_tried: 0,
       words: [{ word: 'CAT', score: 50, room: 3 }],
     });
     const onSelectWord = vi.fn();
@@ -99,7 +97,7 @@ describe('a word of the theme set', () => {
 
   it('is marked as theme, and shows no score when no list holds it', async () => {
     vi.spyOn(api, 'rankWords').mockResolvedValue({
-      success: true, refuted: false, dead_entry: null, total: 2, next: null, left_out: 0, timed_out: false,
+      success: true, refuted: false, dead_entry: null, total: 2, next: null, left_out: 0, timed_out: false, not_tried: 0,
       words: [{ word: 'FOG', score: null, room: 4, theme: true }, { word: 'CAT', score: 50, room: 3 }],
     });
     render(
@@ -133,14 +131,11 @@ describe('themeNote', () => {
 describe('a theme set the command left out', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('is said on its own line, beside the line that says the words are being checked', async () => {
-    vi.spyOn(api, 'rankWords').mockImplementation((q) =>
-      q.dropBlocking
-        ? new Promise(() => {})
-        : Promise.resolve({
-          success: true, refuted: false, dead_entry: null, total: 1, next: null,
-          words: [{ word: 'CAT', score: 50, room: 3 }], theme_refused: 'Invalid theme: x',
-        }));
+  it('is said on its own line, beside the line about the words', async () => {
+    vi.spyOn(api, 'rankWords').mockResolvedValue({
+      success: true, refuted: false, dead_entry: null, total: 2, next: null, left_out: 1, timed_out: false, not_tried: 0,
+      words: [{ word: 'CAT', score: 50, room: 3 }], theme_refused: 'Invalid theme: x',
+    });
     render(
       <RankedWords
         grid={grid} gridSize={3} wordlists={['comprehensive']} selectedCell={{ row: 0, col: 0, direction: 'across' }}
@@ -148,18 +143,19 @@ describe('a theme set the command left out', () => {
       />
     );
     expect(await screen.findByText('The theme set was left out: Invalid theme: x')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Checking which words would block the grid…');
+    expect(await screen.findByText('1 word left out: it would block the grid.')).toBe(screen.getByRole('status'));
   });
 });
 
 describe('a minimum score', () => {
   afterEach(() => { vi.restoreAllMocks(); });
   const cell = { row: 0, col: 0, direction: 'across' };
-  const answer = (words) => ({
-    success: true, refuted: false, dead_entry: null, total: words.length, next: null, left_out: 0, timed_out: false, words,
+  const answer = (words, extra = {}) => ({
+    success: true, refuted: false, dead_entry: null, total: words.length, next: null, left_out: 0, timed_out: false,
+    not_tried: 0, words, ...extra,
   });
-  const show = (minScore, words) => {
-    const spy = vi.spyOn(api, 'rankWords').mockResolvedValue(answer(words));
+  const show = (minScore, words, extra) => {
+    const spy = vi.spyOn(api, 'rankWords').mockResolvedValue(answer(words, extra));
     render(
       <RankedWords
         grid={grid} gridSize={3} wordlists={['comprehensive']} selectedCell={cell} minScore={minScore} onSelectWord={vi.fn()}
@@ -168,10 +164,10 @@ describe('a minimum score', () => {
     return spy;
   };
 
-  it('is sent to both questions, and the list says that words under it are not shown', async () => {
+  it('is sent with every question, and the list says that words under it are not shown', async () => {
     const spy = show(50, [{ word: 'CAT', score: 60, room: 3 }]);
     expect(await screen.findByText('Words under 50 are not shown.')).toBeInTheDocument();
-    expect(spy.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(spy.mock.calls.every((c) => c[0].minScore === 50)).toBe(true);
   });
 
@@ -200,7 +196,7 @@ describe('a minimum score', () => {
     expect(screen.queryByText(/are not shown/)).toBeNull();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
-    show(50, []);
+    show(50, [], { total: 3, left_out: 3 });
     await screen.findByText('Every word that fits would block the grid.');
     expect(screen.queryByText(/are not shown/)).toBeNull();
   });
@@ -209,8 +205,9 @@ describe('a minimum score', () => {
 describe('a short-entry cut-off', () => {
   afterEach(() => { vi.restoreAllMocks(); });
   const cell = { row: 0, col: 0, direction: 'across' }; // an entry of three letters
-  const answer = (words) => ({
-    success: true, refuted: false, dead_entry: null, total: words.length, next: null, left_out: 0, timed_out: false, words,
+  const answer = (words, extra = {}) => ({
+    success: true, refuted: false, dead_entry: null, total: words.length, next: null, left_out: 0, timed_out: false,
+    not_tried: 0, words, ...extra,
   });
   const show = (anyScoreUpTo) => {
     const spy = vi.spyOn(api, 'rankWords').mockResolvedValue(answer([{ word: 'CAT', score: 20, room: 3 }]));
@@ -223,10 +220,10 @@ describe('a short-entry cut-off', () => {
     return spy;
   };
 
-  it('is sent to both questions', async () => {
+  it('is sent with every question', async () => {
     const spy = show(4);
     await screen.findByRole('button', { name: /CAT/ });
-    expect(spy.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(spy.mock.calls.every((c) => c[0].anyScoreUpTo === 4)).toBe(true);
   });
 
