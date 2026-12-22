@@ -13,7 +13,7 @@ sources: [M1-S1, M1-S2, M1-S3, M1-S5, C-3, C-4, C-5, C-6, C-9]
 ## How much theme
 What the sources say beyond the figures of `guides`:
 - Berry gives no maximum, but says that fill suffers from more theme [M1-S1]. Salomon, for 15 wide: three 15s or four 10s is plenty [C-3].
-- Kurzban and Rosen, in both their books: 15% of all squares is the least, though some editors take less, and thematic answers should be as many as can be [M1-S3, M1-S2]. Their table starts at 15 wide.
+- Kurzban and Rosen, in both their books: 15% of all squares is the least, though some editors take less [M1-S3, M1-S2]. One asks for as many thematic answers as you can [M1-S2], the other for as many letters in them as possible [M1-S3]. Their table starts at 15 wide.
 - Universal's and the LA Times' figures are as Weyer relays them [M1-S5]. Salomon's for 21 wide are from two pieces of hers [C-4, C-5].
 
 ## Revealer

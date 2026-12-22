@@ -56,8 +56,8 @@ TOOLS = [
     _definition(
         "theme_report",
         "Check theme entries. Runs the report on the constructor's set with the candidates added after it, and returns "
-        "each entry's length and status, the entries grouped by length, and the theme's size beside what guides say for "
-        "the grid's width. Call it for every entry you propose: the "
+        "each entry's length and status, the entries grouped by length, and the theme's size, candidates counted in, beside "
+        "what guides say for the grid's width. Call it for every entry you propose: the "
         "constructor sees each candidate as a row and can add it from there.",
         {
             "candidates": {

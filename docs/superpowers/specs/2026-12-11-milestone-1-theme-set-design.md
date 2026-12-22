@@ -279,6 +279,8 @@ On screen the summary line of Decision 25 gains `N theme letters` after the leng
 it a fold, closed at first, reads `What the guides say for 15 wide` and lists each guide (the owner's choice,
 2026-12-22, over a list that is always open). For a width without guides it is one line, `No guide gives a theme
 size for 11 wide.` The figures hang on the size alone, so they stay while a changed set is checked.
+The fold, or the line, stands between the summary line and the entries. Neither shows when the set has no entry at
+all, nor while the last report has failed, when the summary line is gone too (Decision 25).
 
 **Decision 14: the backend passes it through.** The adapter gains one method that runs `theme report` on a
 temporary file. The route `POST /api/theme/report` checks its body as `_json_body`
