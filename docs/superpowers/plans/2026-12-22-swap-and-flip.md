@@ -102,7 +102,7 @@ A swap and a flip move squares that are already on the page; they read no word l
 ## Defaults, approved by the owner on 2026-12-22
 
 - A swap that would change a word you typed is refused; it does not clear that word.
-- A flip that would leave a finished word reading backwards is refused (point 7), so neither flip works on a full grid.
+- A flip that would leave a full entry reading backwards, marked or not, is refused (point 7), so neither works on a full grid.
 - Both moves sit in the Grid tool, which the Theme panel covers while it is open; `Mark as theme word` stands under the grid
   for that reason ([record](../../out-of-scope/theme-word-button-in-the-grid-tool.md)). A flip acts on the whole grid.
 - No check of the words' quality or of dead ends beforehand: the live fill check answers half a second later, as after any edit.
