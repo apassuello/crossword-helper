@@ -27,9 +27,10 @@
  * That second question also carries the squares written since the grid last had no dead end, and its
  * answer names the one whose letter made it: the red square
  * (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md, section 4). The page tells each
- * write of letters through `noteLetters`; every other edit breaks the chain by itself (lib/writtenSquares).
- * Unlike the rest of an answer, the red square stays on screen while the next letters wait for theirs,
- * which moves it or takes it off. An edit that is not a letter takes it off at once.
+ * write of letters through `noteLetters`; every other edit leaves a grid the chain does not know
+ * (lib/writtenSquares). Unlike the rest of an answer, the red square stays on screen while the next
+ * letters wait for theirs, which moves it or takes it off. A grid the chain does not know forgets both
+ * at once, the check switched off or not: a redo, or the next letter, must not bring them back.
  *
  * `status` is one of:
  *   'off'        not asked: switched off, an autofill is running, or there is no grid
@@ -49,7 +50,7 @@
  * for the grid on screen.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
 import { NOTHING_WRITTEN, afterLetters, noDeadEndAt, writtenFor } from '../lib/writtenSquares';
@@ -79,6 +80,14 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
   const noteLetters = useCallback((before, after) => {
     chainRef.current = afterLetters(chainRef.current, toCliStrings(before), toCliStrings(after));
   }, []);
+
+  const gridSig = useMemo(() => (grid ? JSON.stringify(toCliStrings(grid)) : null), [grid]);
+  // A layout effect: it runs before another key can add to the chain, and before the old red is painted.
+  useLayoutEffect(() => {
+    if (gridSig !== null && writtenFor(chainRef.current, JSON.parse(gridSig)) !== null) return;
+    chainRef.current = NOTHING_WRITTEN;
+    setRedSquare(null);
+  }, [gridSig]);
 
   const question = useMemo(() => {
     if (!enabled || !grid) return null;
@@ -170,10 +179,6 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
 
   let status = 'off';
   if (sig !== null) status = current ? current.status : 'waiting';
-  const redStands =
-    redSquare !== null &&
-    (status === 'waiting' || status === 'dead') &&
-    writtenFor(chainRef.current, question.payload.grid) !== null;
   return {
     status,
     entry,
@@ -181,7 +186,7 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
     takeBack: (current && current.takeBack) || NO_WORDS,
     counts: (current && current.counts) || NO_COUNTS,
     tightest: (current && current.tightest) || null,
-    redSquare: redStands ? redSquare : null,
+    redSquare: status === 'waiting' || status === 'dead' ? redSquare : null,
     noteLetters,
   };
 }
