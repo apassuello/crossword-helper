@@ -170,7 +170,34 @@ Settled before the tests of the CLI and tools half (Claude's defaults, 2026-12-2
     since on a dead grid nearly every place is a dead end for that one reason. An entry has no such key when the report does not count it (set aside, `duplicate`, too short, too long), when it stands in the grid, or when one of its places was not tried in time or cannot be judged (`edge_to_edge` above 0).
     When this look fails the report is given without it.
 
-**Touches:** a new `theme_try.py`, `theme_fit.py`, `grid_report.py`, `cli.py`, the adapter, `tools.py`, `loop.py` (the state for point 18), `prompt.py`, the note `placing-theme`, `AssistantView.jsx`, `App.jsx`.
+Settled before the tests of the page half (Claude's defaults, 2026-12-23).
+
+19. **The cards** are a component of their own, `src/components/PlaceCards.jsx`, shown under the answer once it has ended without a failure, before the tried squares. They come from the last `try_places` of the turn that did not fail;
+    when its `places` is empty there is nothing. A list with the label `Places tried`, a card for each place, in the order tried.
+20. **A card** says, each part in a line of its own and only when there is something to say:
+    - `HAIL · 23 Down`, from the result's `number`.
+    - `Adds 2 black squares: row 4, column 10 · row 12, column 6.` (`Adds 1 black square: …`)
+    - The words left, for each crossing entry `22 Across 3 (5 at any score)`; `22 Across 3` when both figures are the same; `22 Across 5 at any score` when `count` is `null`. Between two ` · `.
+    - For each crossing entry with `finished` and a `count` of 0: `Would finish 5 Across as letters that are in none of the lists.` when `count_any` is 0, else `Would finish 5 Across as a word under the minimum score.` That entry is not among the figures then.
+    - Not judged: `Not judged yet: 9 of the entries it crosses still run from edge to edge.` (`1 of the entries it crosses still runs from edge to edge.`) On a card with `edge_to_edge` 0 beside one above 0: `Not judged yet: it was tried together with SECONDWIND, which cannot be judged.`, the first such word.
+21. **Above the cards**, the verdict, none when anything is not judged:
+    - `The grid is a dead end with or without this: the words run out at 17 Across.`, from `before.dead_entry`, when `dead_end` and `before.dead_end` are both true. For several words `with or without these`.
+    - `Dead end: the grid can't be filled with the word here.`, for several `with these words here`, when only `dead_end` is.
+    - Either is followed by ` It holds with words of any score.` when `dead_end_any` is false.
+    - `No dead end found. Tightest crossing: 12 words.` otherwise, the lowest `count` of an entry still open on any card (`1 word`); without the second sentence when no crossing entry is open.
+    - When any card adds a black square, a line more: `The numbers are those the grid has with these words in.`
+22. **The button** stands under the cards: `Place` for one word, `Place all` for several. It is there for a dead end too: the choice is his. It is off while the assistant's other buttons that write are.
+23. **As sent.** The verdict, the button and the drawing are there only while the grid, the ticked lists, the minimum score and the short-entry cut-off are those the turn was sent with (`isAsSent`). Otherwise, in their place:
+    each card whose letters and black squares are all in the grid reads `in your grid`, and unless all do the sentence of point 7 stands above.
+24. **Drawing** goes through the view's `onPreviewFill(letters, { blacked })`, no second way in: a card draws its own word and black squares, the button all of them. A card takes the focus, with one Tab stop, and draws then too.
+    Leaving, a click on the button, any change of the grid and the cards going away clear it, as on the fills found.
+25. **The click** writes every letter with a theme lock, those that stood there already too, and the black squares, as one Undo step, through a pure writer in `gridEdits.js`. It is ignored while editing is paused or `Apply All` runs.
+    Each word joins the theme set as a word marked by hand does (`addMarkedWord`), so nothing changes there for one that is in it. The fill check is told of the letters. The message: `Placed HAIL.`, `Placed HAIL and FOG. Added 2 black squares.`, `Placed HAIL, FOG and SNOW.`
+26. **A proposed entry** with `places_in_grid` says so beside its status, `fits 4 places in the grid`, `fits 1 place in the grid` or `fits no place in the grid`, while the grid, lists and minimum are as sent.
+27. **An opened look-up line** (`ToolResult`) knows both tools: today it reads any it does not know as a list of `entries` and would break. `theme_places`: for each word `HAIL: 12 places, 2 dead ends, 3 not judged.` (parts of 0 left out; `HAIL: no place.`), then `Counted: words of 50 or more.`
+    `try_places`: for each place `HAIL at 23 Down`, then the same line; for an empty try `No place was tried.`
+
+**Touches:** a new `theme_try.py`, `theme_fit.py`, `grid_report.py`, `cli.py`, the adapter, `tools.py`, `loop.py` (the state for point 18), `prompt.py`, the note `placing-theme`, a new `PlaceCards.jsx`, `AssistantView.jsx`, `gridEdits.js`, `App.jsx`.
 
 ## D. Before the tick
 
