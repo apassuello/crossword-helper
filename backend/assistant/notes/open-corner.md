@@ -32,7 +32,6 @@ sources: [M1-S1, M1-S2]
 ## In the app
 - Nothing in the app sizes an area or shows the letters a square can still take. To work by letters, select an entry and read its list: the list headed "Words for" and the entry's number and direction in the Search panel gives the words that fit, best first, with the score and what the crossings would keep ("leaves N"). A click writes a word. Words that would block the grid are left out.
 - The counts in the squares, with `Fill check` on in the rail, give the words left of each open entry after every word. The `TIGHTEST` line in the rail names the one with the fewest.
-- `Choose an area` in the Autofill panel: drag a rectangle round the corner, `Fill this area`, then step through the fills in grey and `Accept` or `Discard`. It uses the `Min Score` of that panel.
 - `Undo` takes back the last edit. `Save grid`, under another name, keeps a state to come back to.
 
 ## What goes wrong
