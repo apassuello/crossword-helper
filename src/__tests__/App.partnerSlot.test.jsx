@@ -14,7 +14,7 @@ import { ToastProvider } from '../components/bench/Toast';
 import { api } from '../api/client';
 import storage from '../lib/storage';
 import { server } from './fixtures/apiMocks';
-import { deferred, routePlacements } from './themeWorkbench';
+import { deferred, reportFor, routePlacements, routeReport } from './themeWorkbench';
 
 vi.mock('react-hot-toast', () => ({
   default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), loading: vi.fn(), dismiss: vi.fn() }),
@@ -729,6 +729,114 @@ describe('an answer that comes late', () => {
     await change(user);
     await land();
     expectOut();
+  });
+});
+
+describe('a theme report that comes late', () => {
+  /**
+   * The page with `words` in the panel, and every report asked from now on held back: `held[i]()` lets
+   * the i-th one go. The panel and a mark send the same body, so they are told apart by when they ask:
+   * the panel 400 ms after the last change of the entries, so its own request is answered first.
+   */
+  const reportsHeld = async (words = SET) => {
+    let holding = false;
+    const held = [];
+    const asked = routeReport((body) => {
+      if (!holding) return reportFor(body);
+      const answer = deferred();
+      held.push(async () => {
+        await act(async () => answer.resolve(reportFor(body)));
+        await settle();
+      });
+      return answer.promise;
+    });
+    const user = await boot();
+    await openTheme(user, words);
+    await waitFor(() => expect(asked).toHaveLength(1), { timeout: 2000 });
+    await settle(600);
+    holding = true;
+    return { user, held };
+  };
+  /** Marks the word at the cursor; `count` reports are then held, and the panel adds none of its own. */
+  const mark = async (held, count) => {
+    markKey();
+    await waitFor(() => expect(held).toHaveLength(count));
+    await settle(600);
+    expect(held).toHaveLength(count);
+  };
+  const typeElsewhere = () => {
+    fireEvent.click(cell(7, 7));
+    press('A');
+  };
+  /** STARLIGHT and COMET typed, with their black squares, before either is marked; STARLIGHT then marked first. */
+  const markBoth = async (held) => {
+    typeStarlight();
+    fireEvent.click(cell(12, 5), { shiftKey: true });
+    fireEvent.click(cell(12, 0));
+    for (const key of 'COMET') press(key);
+    fireEvent.click(cell(3, 1));
+    await mark(held, 1);
+    fireEvent.click(cell(12, 1));
+    await mark(held, 2);
+    expect(locks()).toBe(14);
+  };
+  const aboutComet = [expect.objectContaining({ row: 12, col: 0, direction: 'across' })];
+  const setTexts = () => [...document.querySelectorAll('.theme-entry-text')].map((el) => el.textContent);
+
+  it('a letter typed elsewhere while it is out: no partner is asked for or lit, and the word stays marked', async () => {
+    const partner = routePartner();
+    const { held } = await reportsHeld();
+    typeStarlight();
+    await mark(held, 1);
+    expect(partner).toEqual([]);
+    typeElsewhere();
+
+    await held[0]();
+    expect(partner).toEqual([]);
+    expectOut();
+    expect(letters()).toBe('STARLIGHTA');
+    expect(locks()).toBe(9);
+  });
+
+  it('two words marked, the second one’s report first: the line is the second one’s, and the first is not asked about', async () => {
+    const partner = routePartner();
+    const { held } = await reportsHeld();
+    await markBoth(held);
+    expect(partner).toEqual([]);
+
+    await held[1]();
+    await findLine();
+    expect(line()?.textContent).toMatch(/^Faces COMET:/);
+    await held[0]();
+    expect(line()?.textContent).toMatch(/^Faces COMET:/);
+    expect(partner).toEqual(aboutComet);
+  });
+
+  it('two words marked, the reports in the order asked: the first one’s brings nothing, the line is the second one’s', async () => {
+    const partner = routePartner();
+    const { held } = await reportsHeld();
+    await markBoth(held);
+
+    await held[0]();
+    expect(partner).toEqual([]);
+    expectOut();
+    await held[1]();
+    await findLine();
+    expect(line()?.textContent).toMatch(/^Faces COMET:/);
+    expect(partner).toEqual(aboutComet);
+  });
+
+  it('a word new to the set joins it, and stays marked, though a letter was typed while the report was out', async () => {
+    routePartner();
+    const { held } = await reportsHeld(['ORBIT']);
+    typeStarlight();
+    await mark(held, 1);
+    typeElsewhere();
+    expect(setTexts()).toEqual(['ORBIT']);
+
+    await held[0]();
+    await waitFor(() => expect(setTexts()).toEqual(['ORBIT', 'STARLIGHT']));
+    expect(locks()).toBe(9);
   });
 });
 
