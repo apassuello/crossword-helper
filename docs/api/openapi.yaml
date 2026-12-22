@@ -3285,12 +3285,12 @@ components:
                 description: The button's text
               needs:
                 type: string
-                enum: [text, set, grid]
+                enum: [text, set, grid, area]
                 description: |
                   What a turn that sends the command must hold: `text`, a
                   `message` that is not blank; `set`, a theme set with an
                   entry that is not set aside; `grid`, a grid with a letter
-                  or a black square.
+                  or a black square; `area`, a rectangle of the grid.
 
     AssistantTurnRequest:
       type: object
@@ -3392,7 +3392,7 @@ components:
           description: For `text`, the next piece of the reply
         name:
           type: string
-          enum: [theme_report, theme_find, grid_report, read_note]
+          enum: [theme_report, theme_find, grid_report, read_note, search_area]
           description: For `tool`, the tool that ran
         summary:
           type: string

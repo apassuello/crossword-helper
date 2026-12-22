@@ -416,7 +416,7 @@ pending; reads <code>Pausing…</code> until the run pauses), <code>Cancel</code
 <code>Keep fill</code>, <code>Keep partial fill (N/M slots)</code>, <code>Reset</code> (after a run). The heading shows the number of empty slots (slots with some letters but not all still count as
 empty) and of theme words. The outcome messages are tabulated in <a href="../how-to/autofill-a-grid.html">Autofill a grid</a>.</p>
 <h3 id="fill-an-area">Fill an area</h3>
-<p>At the top of the Autofill tool; hidden from the start of a whole-grid autofill until its result is closed. It uses the
+<p>At the top of the Autofill tool (the assistant has <a href="#assistant">an area and a button of its own</a>); hidden from the start of a whole-grid autofill until its result is closed. It uses the
 tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use it: <a href="../how-to/fill-an-area.html">Fill an area</a>.</p>
 <div class="g-table"><table>
 <thead>
@@ -614,7 +614,8 @@ except <code>Find placements</code> and <code>×</code>. While <code>Apply All B
 <p><code>Set</code> and <code>Assistant</code> at the top of the panel switch between the controls above and an optional chat. It needs a key and a
 package of its own; without them it says what is missing.
 <a href="../how-to/use-the-theme-assistant.html">Use the theme assistant</a> has the steps, what is sent and what it costs. Each message
-sends the grid's state in words, the squares you have marked as theme words and the entry you have selected.</p>
+sends the grid's state in words, the squares you have marked as theme words, the entry you have selected and the area you
+have chosen.</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -642,6 +643,18 @@ sends the grid's state in words, the squares you have marked as theme words and 
 <tr>
 <td><code>Black squares</code></td>
 <td>Has the assistant read the state of the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid</td>
+</tr>
+<tr>
+<td><code>Choose an area</code>, <code>Choose another</code>, <code>Clear</code></td>
+<td>Above the buttons: lets you drag a rectangle on the grid (<code>Cancel</code> gives that up); forgets it. Apart from the area of the Autofill tool</td>
+</tr>
+<tr>
+<td><code>Fill this area</code></td>
+<td>Has the assistant search your ticked lists for whole fills of the chosen area and say which it would take, or what stands in the way. Not the button of the same name in the Autofill tool, which runs a fill and gives no advice</td>
+</tr>
+<tr>
+<td><code>Fill 1</code>, <code>Fill 2</code>, <code>Fill 3</code>, <code>Apply</code></td>
+<td>Under an answer that searched an area: a card for each fill of the last search that found any, with every word it finishes and its score. Pointing at a card shows its letters in grey on the grid; <code>Apply</code> writes them in one step that one <code>Undo</code> takes back. Off once the grid, the ticked lists or the minimum score have changed; a line says so</td>
 </tr>
 <tr>
 <td><code>Add to set</code></td>

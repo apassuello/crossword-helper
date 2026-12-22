@@ -4,7 +4,7 @@
 
 Get help with a puzzle from a chat with Claude, Anthropic's AI model: finding theme entries, choosing between them,
 deciding where they go in the grid, placing the black squares, and then the fill: where to start, what to do when
-nothing fits, and what to look at once the grid is full. The assistant is optional.
+nothing fits, whole fills for a corner you point at, and what to look at once the grid is full. The assistant is optional.
 Everything else in the app works without it.
 
 ## Before you decide
@@ -18,8 +18,8 @@ Everything else in the app works without it.
   those settings.*
 - **What is sent.** Your messages, your theme set with its title, what the assistant finds in your word lists, and your
   grid with every message: a description of it in words (how many black squares and words it has, where each theme word
-  stands, the entries with the fewest words left, its rows), the squares you have marked as theme words and the entry you
-  have selected. It goes to Anthropic, under your account. Nothing is sent until you press a button of the chat or `Send`.
+  stands, the entries with the fewest words left, its rows), the squares you have marked as theme words, the entry you
+  have selected and the area you have chosen. It goes to Anthropic, under your account. Nothing is sent until you press a button of the chat or `Send`.
 - **It proposes, and you decide.** Nothing goes into your set or your grid until you click. It can be wrong, also
   about what it has just counted, so check what matters to you.
 
@@ -108,7 +108,7 @@ the panel says what.
 ![The Assistant view with its six buttons, a message typed in the box](../images/assistant-ready.png)
 
 *The chat before the first message. `Expand` is on because something is typed. The others are grey until there is a set or a grid
-for them to work on. The picture was taken before the sentence at the top was reworded; it now reads `Your messages, your
+for them to work on. The picture was taken before `Choose an area` and `Fill this area` were added, and before the sentence at the top was reworded; it now reads `Your messages, your
 theme set and your grid, with every message, are sent to Anthropic.`*
 
 ## Use it, in the order of the work
@@ -197,6 +197,34 @@ square, or if a marked theme word ends at a square it would open (a try made bef
 in place of the button. A try does not open the black square at the end of a theme entry of your set,
 since the entry would no longer end there.
 
+### Fill a corner: `Fill this area`
+
+Click `Choose an area` above the buttons and drag a rectangle on the grid, then press `Fill this area`. The app searches the word
+lists you have ticked for words that fill every entry through the area, to its end, so letters can land outside the
+rectangle. The search runs on your computer, for ten seconds at most. The assistant reads what it finds, may search again
+without a word it dislikes, and says which fill it would take and why.
+
+Under the answer each fill is a card, three at most, with every word it finishes and the word's score. Point at a card to see its
+letters in grey on the grid. `Apply` writes them, and one `Undo` takes them back. No dead end was found after any of
+these fills, which is no promise that the rest of the grid can be filled. The first cards differ in the longest entry; when it has
+only one word that works, two cards can be one short word apart.
+
+The small line above the answer says how the search ended:
+
+| It says | It means |
+|---|---|
+| `3 fills found, the most one search gives. There may be others` | Ask for other fills, or name a word to keep or to leave out |
+| `… and no other exists …: every word was tried` | You see every fill there is with these word lists and this minimum score |
+| `no fill exists …: every word was tried` | The corner cannot be filled as it stands, with these lists and this minimum. Lower `Min Score`, tick another list, take back a word at its edge or add a black square |
+| `… before the time ran out` | Nothing is proved. Choose a smaller area, or name a word to keep |
+| `not searched, because …` | An entry has no word to begin with, or the grid is a dead end already. The line names the entry |
+
+You can also ask in your own words, for example "fill it again without LENAS". `Clear` forgets the area. Once you change
+the grid, the ticked lists or the minimum score, the cards can no longer be applied: ask again.
+
+The Autofill tool has a button of the same name, which needs no key and gives no advice:
+[Fill an area](fill-an-area.md).
+
 ### Ask in your own words
 
 Type a question and press `Enter` or `Send`. `Shift+Enter` starts a new line. The assistant remembers the
@@ -207,9 +235,10 @@ conversation is not saved with the grid: it is lost when you open another grid o
 
 - As of December 2026 it has been tried on 15×15 grids only, and nobody has taken its advice from an empty grid to a finished
   puzzle.
-- It helps with the theme, the black squares and the order and method of the fill, but it does not fill the grid
-  itself and does not write clues. It cannot list the words that fit an entry: it names the entry, and the list is in
+- It helps with the theme, the black squares and the fill, but it does not fill the whole grid and does not write clues.
+  It finds words for an area. For one entry it does not list the words that fit: it names the entry, and the list is in
   `Search` once you select it.
+- A large area may end with `before the time ran out` and no fill.
 
 ## When no answer comes
 

@@ -140,7 +140,7 @@ empty) and of theme words. The outcome messages are tabulated in [Autofill a gri
 
 ### Fill an area
 
-At the top of the Autofill tool; hidden from the start of a whole-grid autofill until its result is closed. It uses the
+At the top of the Autofill tool (the assistant has [an area and a button of its own](#assistant)); hidden from the start of a whole-grid autofill until its result is closed. It uses the
 tool's `Algorithm`, `Min Score` and Word Lists. How to use it: [Fill an area](../how-to/fill-an-area.md).
 
 | Control | What it does |
@@ -210,7 +210,8 @@ except `Find placements` and `×`. While `Apply All Best Placements` runs, it is
 `Set` and `Assistant` at the top of the panel switch between the controls above and an optional chat. It needs a key and a
 package of its own; without them it says what is missing.
 [Use the theme assistant](../how-to/use-the-theme-assistant.md) has the steps, what is sent and what it costs. Each message
-sends the grid's state in words, the squares you have marked as theme words and the entry you have selected.
+sends the grid's state in words, the squares you have marked as theme words, the entry you have selected and the area you
+have chosen.
 
 | Control | What it does |
 |---|---|
@@ -219,6 +220,9 @@ sends the grid's state in words, the squares you have marked as theme words and 
 | `Repair`, `Check`, `Prune` | Ask about the set: entries with no partner, entries that break the rule, which to keep |
 | `Place theme` | Asks where the entries of your set go in the grid, and why |
 | `Black squares` | Has the assistant read the state of the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid |
+| `Choose an area`, `Choose another`, `Clear` | Above the buttons: lets you drag a rectangle on the grid (`Cancel` gives that up); forgets it. Apart from the area of the Autofill tool |
+| `Fill this area` | Has the assistant search your ticked lists for whole fills of the chosen area and say which it would take, or what stands in the way. Not the button of the same name in the Autofill tool, which runs a fill and gives no advice |
+| `Fill 1`, `Fill 2`, `Fill 3`, `Apply` | Under an answer that searched an area: a card for each fill of the last search that found any, with every word it finishes and its score. Pointing at a card shows its letters in grey on the grid; `Apply` writes them in one step that one `Undo` takes back. Off once the grid, the ticked lists or the minimum score have changed; a line says so |
 | `Add to set` | Beside an entry the assistant checked: adds it to your set |
 | `Add these squares` | Under an answer that tried black squares: adds them with their mirror squares, whatever the `Symmetry` switch says. One `Undo` removes them all. A pair with a letter or a theme lock in the way is left out, and a message says so |
 | `Make these changes` | Under an answer that tried opening black squares, with or without new ones: the squares `To open` become empty and those `To black` are added, mirror squares included, in one step that one `Undo` takes back. Beside it: how many squares it opens and blacks. All of it goes in or none: with a letter or a theme lock on a square to black, or on its mirror square, or a marked theme word ending at a square to open, a line says so in place of the button |
