@@ -2157,6 +2157,8 @@ paths:
         The answer is a stream of unnamed `data: <json>` lines, with a comment
         line every 2 seconds while there is nothing to send. `state` is the
         first event, and a `usage` follows each finished request to Anthropic.
+        `thinking` is a piece of the model's own summary of its thinking, as it
+        arrives. It is not part of the reply's text, and nothing has checked it.
         `done` or `error` is the last event; a stream that ends with neither was cut off. `searching`
         is sent when the tool `search_area` starts its search, which can take up to a minute, before
         that call's `tool` event; a call refused before the search starts, such as for a rectangle
@@ -3653,10 +3655,14 @@ components:
       properties:
         type:
           type: string
-          enum: [state, text, searching, tool, usage, done, error]
+          enum: [state, text, thinking, searching, tool, usage, done, error]
         text:
           type: string
-          description: For `text`, the next piece of the reply
+          description: |
+            For `text`, the next piece of the reply. For `thinking`, the next
+            piece of the summary of the model's thinking; where one block of
+            thinking follows another with no tool or text between them, the
+            later block's first piece starts with an empty line
         name:
           type: string
           enum: [theme_report, theme_find, grid_report, read_note, search_area]

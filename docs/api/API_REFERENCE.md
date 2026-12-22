@@ -425,6 +425,7 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- The stream of `POST /assistant/turns` has a `thinking` event, `{type, text}`: the model's summary of its thinking.
 - Added `POST /assistant/next-step`, which relays the `next` of `crossword grid-report --state`. `/assistant/turns` takes
   `next` in place of `command`.
 - Added `POST /theme/partner`, which relays `crossword theme partner`. `/theme/apply-placement` takes `mirror_ends`,

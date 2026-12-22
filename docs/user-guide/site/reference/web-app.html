@@ -819,20 +819,24 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 <td>Under an answer whose search proved that the area has no fill: a card for each change that frees it, from the last search that found any. Pointing at a card, or reaching it with <code>Tab</code>, shows in grey a fill found with that change, and the squares it would empty or black. <code>Take back</code> empties the word's squares, <code>Add</code> blacks the square and its mirror square; each is one step that one <code>Undo</code> takes back, and writes no letter. A lower minimum and a theme word, marked <code>theme word</code>, have no button. Off once the grid, the ticked lists or the minimum score have changed, a line saying so, and while autofill or <code>Apply All Best Placements</code> runs; <code>Take back</code> and <code>Add</code> also when one of the squares they change has a theme lock, the mirror square of <code>Add</code> included</td>
 </tr>
 <tr>
+<td><code>Thinking, not checked:</code>, <code>What it considered</code></td>
+<td>Claude's own summary of its thinking, which nothing has checked. While an answer is being written it shows in grey as it arrives, and folds away when a small line of a look-up or the answer's text follows it. Once the answer has ended, <code>Stop</code> and a failure included, <code>What it considered</code> above the answer's small lines opens to all of it. An answer without thinking has no such line. Scrolled up to an earlier answer, you are not pulled down by the thinking alone</td>
+</tr>
+<tr>
 <td><code>Add to set</code></td>
 <td>Beside an entry the assistant checked: adds it to your set</td>
 </tr>
 <tr>
 <td><code>Add these squares</code></td>
-<td>Under an answer that tried black squares: adds them with their mirror squares, whatever the <code>Symmetry</code> switch says. One <code>Undo</code> removes them all. A pair with a letter or a theme lock in the way is left out, and a message says so</td>
+<td>Under an answer that tried black squares: adds them with their mirror squares, whatever the <code>Symmetry</code> switch says. One <code>Undo</code> removes them all. A pair with a letter or a theme lock in the way is left out, and a message says so. Pointing at the squares or the button, or reaching the button with <code>Tab</code>, draws them on the grid; nothing is written until you press it</td>
 </tr>
 <tr>
 <td><code>Make these changes</code></td>
-<td>Under an answer that tried opening black squares, with or without new ones: the squares <code>To open</code> become empty and those <code>To black</code> are added, mirror squares included, in one step that one <code>Undo</code> takes back. Beside it: how many squares it opens and blacks. All of it goes in or none: with a letter or a theme lock on a square to black, or on its mirror square, or a marked theme word ending at a square to open, a line says so in place of the button</td>
+<td>Under an answer that tried opening black squares, with or without new ones: the squares <code>To open</code> become empty and those <code>To black</code> are added, mirror squares included, in one step that one <code>Undo</code> takes back. Beside it: how many squares it opens and blacks. All of it goes in or none: with a letter or a theme lock on a square to black, or on its mirror square, or a marked theme word ending at a square to open, a line says so in place of the button. Pointing at the squares or the button, or reaching the button with <code>Tab</code>, draws the move: the squares to black in grey, those to open as empty squares</td>
 </tr>
 <tr>
 <td><code>With these changes:</code></td>
-<td>The line beside either button: what the fill check found in the grid the assistant tried. <code>No dead end found.</code>, or <code>a dead end</code> and the entry for which no word of your lists is left once every crossing is counted, the entry the line under the grid names after the click; with the box below the line under the grid ticked, <code>no word of 50 or more</code>. Shown only while the click would give that very grid with the word lists, the box, the figure and the cut-off of when the assistant looked; otherwise a line says that what the check found is not shown</td>
+<td>The line beside either button: what the fill check found in the grid the assistant tried. <code>No dead end found.</code>, or <code>a dead end</code> and the entry for which no word of your lists is left once every crossing is counted, the entry the line under the grid names after the click; with the box below the line under the grid ticked, <code>no word of 50 or more</code>. Under it, only when true: how many entries are under three letters (<code>2 entries under three letters.</code>) and <code>the grid is not in one piece.</code>, for the whole of the tried grid. Shown only while the click would give that very grid with the word lists, the box, the figure and the cut-off of when the assistant looked; otherwise a line says that what the check found is not shown</td>
 </tr>
 <tr>
 <td><code>Sent with it:</code></td>

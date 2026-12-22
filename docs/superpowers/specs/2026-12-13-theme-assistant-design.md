@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.23** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
+**Version 0.1.24** · Claude with Arthur Passuello · 2026-12-23 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat,
 which has its own place in the tool rail. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -164,6 +164,7 @@ at 17:33 and "D1 - 2" at 19:47. Both answers, and the options they chose among, 
 | 56 | The assistant finds whole fills for an area of the grid: the constructor points at one, a search limited to its entries runs, and the assistant steers it and says which fill it would take. Each fill is a card whose click writes it; the assistant writes nothing itself | "Go with A, start building", 2026-12-22 13:52, `worker-session-3`'s tab, to the plan page's one question, where an area's fills come from: "A", a small search limited to the area which the assistant calls | "B", no search: the assistant thinks of the words and a tool checks them on a copy of the grid (`docs/out-of-scope/assistant-fills-without-a-search.md`) |
 | 57 | When a search of an area tried every word and finds no fill, it goes on by itself, in the same answer, and tries what would free the area; the answer names each way that does, and each has a card. A theme word can be offered, not first. Where nothing of a kind frees the area, the answer names only what was tried; the lower minimums end at 0; and the page says that it is searching (sections 4.4, 4.6 and 5) | "By itself", 2026-12-22 17:45, `worker-session-4`'s tab, to the plan's one question, whether the search goes on to the ways out in the same answer. On a theme word as a way out, "disagree. It can be offered but not systematically and not as a first recommendation", 2026-12-22 15:25, `worker-session-4`'s tab. That a theme word is therefore tried only when no other word and no black square frees the area is Claude's reading, not his words. "go", 2026-12-22 19:46, `worker-session-3`'s tab, to the question put to him there: the assistant says only what was tried, with 0 as the last lower minimum, and a line `Searching, up to a minute…` shows while a search runs | A `Look for a way out` button, which costs a click and keeps the ways out of the assistant's first answer. At 19:46: trying words and squares farther out, which takes longer and is cut by the clocks more often; and sentences that say no word, or no black square, frees the area, which is more than was tried |
 | 58 | The assistant has its own entry in the tool rail, and a line at the top of its panel names the next step of the construction, with `Ask` to ask about it (sections 4.7 and 5). The assistant gives way to other tools and comes back as it was. This replaces the part of Decision 8 that made the chat a view of the theme panel, as Decisions 3 and 4 of the [assistant-while-building design](2026-12-21-assistant-while-building-design.md) say | "1a 2a 3a", 2026-12-22 21:03, `worker-session-1`'s tab, to the three questions of the [plan](../plans/2026-12-22-assistant-five-pieces.md): 1a, the assistant gives way to other tools and comes back as it was; 2a, the line stands at the top of the assistant's panel; 3a is not part of this decision. Claude's defaults and not his words: the order of the steps, 8 letters as a long theme word and what counts as the pattern being in (the plan's "Defaults (Claude's)"), and points 8 to 14 of the plan's section A, among them the place between `Theme` and `Review`, the panel covering the theme panel, the route, `next` in a turn and when the line is read | A second column beside the other tools (`docs/out-of-scope/assistant-in-a-second-column.md`); the line under the grid (`docs/out-of-scope/next-step-line-under-the-grid.md`); staying a view of the theme panel (`docs/out-of-scope/assistant-kept-in-the-theme-panel.md`) |
+| 59 | While an answer is being made, the page shows the model's own summary of its thinking as it arrives, under words that say it is not checked (sections 4.4, 4.5 and 5) | "1a 2a 3a", 2026-12-22 21:03, `worker-session-1`'s tab, of which "3a" answered the third question of the [plan](../plans/2026-12-22-assistant-five-pieces.md), what shows during the wait. Claude's defaults and not his words: how the summary folds, `What it considered` and the other particulars of the plan's section B | One short title at a time (`docs/out-of-scope/thinking-shown-as-titles.md`) |
 
 **[NOTE]**
 
@@ -421,7 +422,8 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
 
 1. Every length, pairing and "is it in the lists" fact the view shows as a fact comes from the CLI: from a
    tool result, from the state of Decision 51 (whose every line is the CLI's, and which says only what the CLI gave), or from `/api/theme/report` for the set strip, or, for the next-step line, from `/api/assistant/next-step`, which gives the CLI's line (Decision 58). The model's own text is shown as ordinary
-   text, and the system prompt forbids it from stating such a fact without a tool result behind it.
+   text, and the system prompt forbids it from stating such a fact without a tool result behind it. The summary of
+   its thinking is shown under `Thinking, not checked:` (Decision 59).
 2. Tools only read. The set changes only when the constructor presses "Add to set", and the grid only when they
    press "Add these squares" or, for a try that opens squares, "Make these changes" (Decision 50), "Apply" on a fill
    (Decision 56), or "Take back" or "Add" on a way out (Decision 57).
@@ -506,6 +508,7 @@ function of `src/api/`. Each object has a `type`.
 |---|---|---|
 | `state` | `summary`, `read` | The first event of every turn: the grid's state as it went with the message (Decision 51). `summary` is a line for the page. `read` is false when the state could not be read, and `summary` is then the sentence that went in its place |
 | `text` | `text` | A piece of the model's reply, in order |
+| `thinking` | `text` | A piece of the model's summary of its thinking, in its place among the other events; never part of the reply's text. A piece with no text sends no event. Blocks of thinking with neither a tool nor text between them are one stretch, and the first piece of a later block starts with an empty line (Decision 59) |
 | `searching` | nothing | `search_area` starts its search, which can take up to a minute. It comes before that call's `tool` event. A call the tool refuses before it searches (a rectangle outside the grid) sends none, and no other tool sends it |
 | `tool` | `name`, `summary`, `result`, `failed` | A tool ran. `summary` is one line built by the backend from the result. Reading a note is a tool like the others |
 | `usage` | `input`, `output`, `cache_write`, `cache_read`, `cost` | After each finished request of the turn: the tokens it used, by the four kinds the API counts, and its cost in dollars. A request that ended in `declined` or `cut` has one; a stopped turn has none for the request it cut off. See section 4.5 |
@@ -536,8 +539,11 @@ The loop is written by hand on the Messages API, with streaming, and uses no bet
    message with `next` carries the step's note in the same way (Decision 58).
 2. The conversation, the tool definitions and the system prompt go to the model, with `cache_control` asking for a
    cache that lasts `CACHE_TTL` (`backend/assistant/loop.py`, one hour; Decision 53). The system prompt, the
-   tool definitions and the notes index are identical from turn to turn.
-3. Text is passed on as `text` events while it arrives.
+   tool definitions and the notes index are identical from turn to turn. The request asks for adaptive thinking with a
+   summary (`THINKING` in `backend/assistant/loop.py`; Decision 59), which does not change what is billed (Anthropic's
+   documentation, "Thinking configuration").
+3. Text is passed on as `text` events while it arrives, and the summary of the thinking as `thinking` events. The thinking
+   blocks go back to the model as they came (section 4.1, rule 4).
 4. When the model stops to use tools, each tool input is checked against the tool's definition, then run.
    An input that fails the check is answered with an error result and not run. All results of one reply go
    back in one message, and step 2 repeats.
@@ -559,9 +565,9 @@ silent, or another failure with its status.
 A request that goes `SILENCE_SECONDS` (`backend/assistant/loop.py`; Decision 52) without a byte ends the turn. The SDK's
 own limit on a silent stream is more than twice as long. Before Anthropic accepts a request the SDK sends it again by itself, so that
 case takes longer; after it nothing is sent again. The limit began as Claude's default of 60 seconds, kept after the first real runs (the chat
-plan, "The grid stage on the real model"), and was doubled with the effort by Decision 52. After a look-up the API sends
-nothing until the whole reply is written, so the limit also bounds how long that reply can be, and a higher effort writes it
-more slowly.
+plan, "The grid stage on the real model"), and was doubled with the effort by Decision 52. After a look-up the reply's text
+is sent only once it is whole (the chat plan, "Found by step 4"), so the limit also bounds how long a text written with no
+thinking in between can be, and a higher effort writes it more slowly.
 
 By rule 4 of section 4.1, a turn that ends any other way than `end` returns no conversation, so the one the
 view holds stays as it was before the turn.
@@ -770,16 +776,26 @@ Top to bottom, the Assistant view then shows:
    line `Sent with it: ` and the `summary` of its turn's `state` event (Decision 51), or, for a grid the turn could not
    read, only the sentence that went in its place; the
    model's text as it arrives, which after a look-up is all at once (the chat plan, "Found by step 4");
-   while a turn runs and its last part is not text, a waiting line: "Thinking…" before the first part,
-   "Working on the answer. It will arrive in one piece." after a tool row. From a `searching` event until the `tool`
-   event that follows it, the line is "Searching, up to a minute…", which shows also when the last part is text. A tool
+   while a turn runs, the present stretch of thinking under "Thinking, not checked:", when the turn's last part is one
+   (Decision 59); it folds away when a tool row or text follows it, and a folded one is not shown until the turn ends.
+   While the last part is neither text nor a stretch with words in it, a waiting line: "Thinking…" before the first tool
+   row or text, "Working on the answer. It will arrive in one piece." after one. From a `searching` event until the `tool`
+   event that follows it, the line is "Searching, up to a minute…", which shows also when the last part is text, and
+   under a stretch. Once a turn has ended, well, stopped or failed, a closed line `What it considered`, above its tool rows
+   and text, opens to "Thinking, not checked:" and a paragraph for each stretch; a turn without thinking has none, and
+   earlier turns keep theirs. A piece of thinking scrolls the conversation to its end only when the end was in sight,
+   within 40 pixels, and a screen reader is not read each piece (`aria-live="off"`). A tool
    row per `tool` event, one line (`summary`) that opens to the result; candidate rows as section 4.6 describes them, each
    with the text, the length, the status and what it pairs with. Under an answer that ended well, the squares of its
    last `grid_report`, if it blacked or opened any, by row and column, with `Add these squares` (Decision 49), or "in
    your grid" once all are black. When that try opened squares, those are listed apart from the ones it blacked, the
    button reads `Make these changes` with the count of each beside it, and "in your grid" also needs the opened squares
    open (Decision 50). Beside either button, "With these changes:" and what the check found in the try; the entry it
-   names has the number of the tried grid. Under an answer that searched an area, the fills of its last search that found
+   names has the number of the tried grid. Pointing at the block of the proposed squares, or reaching its button with the
+   keyboard, draws them on the grid: the squares to black as those of a theme placement are, the squares to open as empty
+   ones. Only squares the click would change are drawn; leaving clears the drawing, and so does the click or an edit,
+   after which nothing is drawn until the block is pointed at again. When the button is off the block takes the focus in
+   its place, and with no button nothing is drawn. Nothing is written by pointing. Under an answer that searched an area, the fills of its last search that found
    any, a card each (Decision 56): every word the fill finishes with its entry and score, and `Apply`. Pointing at a card,
    or reaching its button, draws its letters on the grid; `Apply` writes them in one step. Both work only while the
    grid, the ticked lists and the minimum are those the turn was sent with; otherwise a line says to ask again. A card
@@ -839,11 +855,13 @@ empty square that is locked: a move that does so has no button from the start, w
 `Add these squares`, which leaves the locked square out and says so. An opened square is empty; opening takes no letter
 away.
 
-The line "With these changes:" is the try's `refuted` and `dead_entry`, not the model's text: "No dead end found.", or
+The line "With these changes:" about a dead end is the try's `refuted` and `dead_entry`, not the model's text: "No dead end found.", or
 "a dead end. Once every crossing is counted, no word of your lists is left for" the entry. It says what the check
 proves: the entry is the first one the proof empties, and words may still match that entry's own letters. The line under
 the grid says the same in a sentence of its own ("This grid can't be filled as it stands: the words run out at ...").
-The view shows the line only while
+Two more lines that start the same way follow it, each in a paragraph of its own and only when
+true of the whole tried grid: the number of the try's `short` entries ("2 entries under three letters.", "1 entry under
+three letters.") and, when its `connected` is false, "the grid is not in one piece.". The view shows these lines only while
 writing the try onto the grid as it is would give the rows the tool returned, and the lists ticked are those the turn
 was sent with: the verdict and the entry's number belong to that grid and those lists. Otherwise a line says that what
 the check found is not shown.
@@ -974,6 +992,10 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-23, Claude: 0.1.24, Decision 59. The request asks for a summary of the thinking, the stream has a `thinking`
+  event and the view shows it (sections 4.1, 4.4, 4.5 and 5). With it, section 5: the proposed black squares drawn on the
+  grid, and the two lines on short entries and a grid in pieces. His, on 2026-12-22 at 21:03: the summary, as it arrives.
+  Claude's and not the owner's words: the rest, as the plan's section B has it.
 - 2026-12-22, Claude: 0.1.23, Decision 58. The chat leaves the theme panel for its own place in the tool rail (section 5),
   and the next step of the construction comes with it: the route, `next` in a turn and the steps' notes (section 4.7),
   and the line with `Ask` (section 5); sections 4.1, 4.3, 4.5 and 4.6 follow. It replaces the part of Decision 8 that made

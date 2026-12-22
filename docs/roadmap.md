@@ -117,25 +117,27 @@ filled.
     ticked, and the page shows under each message what was sent with it; the
     buttons `Place theme` and `Black squares` send the usual requests. A black square it proposes has first been
     tried on a copy of the grid, and one click adds the tried squares with their mirror squares. It can also try opening black squares that are in the grid, so a move is
-    tried and made the same way, and the check's own verdict on the try is shown beside the button. The `grid-report`
-    command does the work ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md), Decisions 48 to 50).
+    tried and made the same way, and the check's own verdict on the try is shown beside the button, with the entries under
+    three letters and a grid in two pieces when the try has them. Pointing at the tried squares draws them on the grid.
+    The `grid-report` command does the work ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md),
+    Decisions 48 to 50).
     Also delivered with the state: a button's message carries its note, the effort is `high`, the conversation is
     cached for an hour, and the page shows what the conversation has cost so far (Decisions 51 to 53, same
     specification).
   - Open: tried with the real model on invented 15x15 grids only, and no grid has been taken from this advice to a
     full fill. Opening and moving squares is tried with a stand-in for the model only. The app looks for no move by
-    itself. The state in words, the note carried with a button and the cost line have had one request with the real
-    model, `Black squares` on an invented 15x15, and no more. Without the assistant the app gives, of this, only the line
-    that names the next step.
+    itself. The model's thinking and the drawing of the tried squares have been seen with one real answer; the line on a
+    grid in two pieces is held by tests only. Without the assistant the app gives, of this, only the line that names the
+    next step.
   - Next, in the optional assistant: the
     [design for the assistant while building the grid](superpowers/specs/2026-12-21-assistant-while-building-design.md)
     sets out slices of one pull request each (its section 5). Six belong here. The first, the grid's state sent with
     every message, is delivered above. So is the line that names the next step, at the top of the assistant's panel, which
     has its own place in the rail: the line needs no key, and `Ask` asks the assistant about it
     ([plan](superpowers/plans/2026-12-22-assistant-five-pieces.md), section A; Decision 58 of the theme-assistant
-    specification). Four remain: trying a place for an entry, with what it leaves each crossing; the model's
-    thinking shown while it works; the list of theme words not on the grid, as a tool; black squares rounded off. The owner
-    ruled the design's Decisions 1 to 5; the slices and their
+    specification). The model's thinking shown while it works and black squares rounded off are delivered too
+    (section B of the same plan). Two remain: trying a place for an entry, with what it leaves each crossing; and the list
+    of theme words not on the grid, as a tool. The owner ruled the design's Decisions 1 to 5; the slices and their
     order are Claude's proposal. Not ruled (its section 4): the model, and whether "all the word lists" meant the lists
     that are not ticked. What keeping the conversation costs and the effort are ruled since (Decisions 52 and 53 of the
     theme-assistant specification).
