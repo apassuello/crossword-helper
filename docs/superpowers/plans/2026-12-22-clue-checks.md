@@ -22,10 +22,11 @@ which already names the entries with no clue, gets one more sentence: `Clue cont
 
 ## When a clue contains its answer
 
-**Words of the clue.** A word is a run of letters; an apostrophe (`'` or `’`) between two letters stays inside it. Everything else
-separates, hyphens and digits included. A word is read folded (`fold_letters`), in capitals, without its apostrophes. A word that
-ends in `'s` has a second reading without it: `Baker's` reads BAKERS and BAKER. A word that still holds a letter outside A to Z
-matches nothing.
+**Words of the clue.** A word is a run of letters; an apostrophe (`'` or `’`) between two letters stays inside it, and a combining
+accent belongs to the letter before it. Everything else separates, hyphens and digits included. A word is read folded
+(`fold_letters`), then in capitals (so ß reads SS), without its apostrophes. A word that ends in an apostrophe and an S, small or
+capital, has a second reading without them: `Baker's` reads BAKERS and BAKER. A word that still holds a letter outside A to Z matches
+nothing.
 
 **Forms of a word.** The word itself, and what is left when it ends in S, ES, D, ED or ING and at least three letters remain. After
 ED or ING, also that rest with an E added, and, when the rest is longer than three letters and ends in a doubled letter, the rest
@@ -57,7 +58,7 @@ names.
 | CITY | Paris or Rome, among cities | cities | | SEED | See 17-Across | See |
 
 Named nothing: INA "Chef in a hat"; STREET "Tree-lined way"; OFFERS "Takes off"; ICEAGE "Age of mammoths"; PAINTTHETOWNRED "Go to
-town"; GEESE "More than one goose"; RAN "Did run".
+town"; GEESE "More than one goose"; RAN "Did run"; ICE "Icing" (only two letters remain).
 
 THERE, ROSE "Prose…" and SEED are flags on good clues. ICEAGE, PAINTTHETOWNRED, GEESE and RAN are misses: the grid holds no spaces, so
 the app cannot tell that ICEAGE is two words. Both kinds are accepted. A throwaway script gave every result above; on the tutorial's
@@ -88,14 +89,17 @@ own clues it flags none. It was not tried on published clues.
    - `2 clues contain their answer`, or `1 clue contains its answer` (a button);
    - `3 clues wait for letters`, or `1 clue waits for letters` (text): the clues whose entry has an empty square.
 
-   When all three are 0: `Every entry has a clue, and none contains its answer.` With no entry in the grid there is no line.
+   When all three are 0: `Every entry has a clue, and none contains its answer.` With no entry in the grid there is no line,
+   after a failed check either.
 7. A button selects the next such entry after the selected one, in the panel's order (Across, then Down), and puts the cursor in its
-   field. From the last one, or with nothing selected, it starts at the top. If the selected entry is the only one, it stays there.
+   field. From the last one, with nothing selected, or from a square in no entry, it starts at the top. If the selected entry is the
+   only one, it stays there. If none of its entries is left in the grid, it does nothing.
 8. The check runs when the panel opens and 300 ms after a letter, a black square or a **committed clue, its text included**, last
    changed. Until now a new text sent no check.
 9. An answer or a failure counts only for the document it was asked for, as today. Until a new answer comes, the line keeps the
    figures of the last one and its buttons go to the entries of the last one. The mark under a row shows only while the row's clue
-   text and letters are those the check was asked with: it goes at once when they change, and is back if they are put back.
+   text and letters are those the check was asked with: it goes at once when they change, and is back if they are put back. A text
+   being typed is not the clue's text until it is committed, and `Keep` changes neither.
 10. When a check fails, the line reads `Clues not checked.` and no row is marked, until the next answer, further edits included.
 11. During an autofill run, and before the first answer after the panel opens or a run ends, there is no line and no mark.
 

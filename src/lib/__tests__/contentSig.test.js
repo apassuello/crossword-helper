@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { snapshotContent } from '../history';
-import { contentSigOf, docSigOf, statusSigOf } from '../contentSig';
+import { contentSigOf, docSigOf } from '../contentSig';
 
 const cell = (patch = {}) => ({
   letter: '', isBlack: false, isThemeLocked: false, isAutofilled: false, ...patch,
@@ -117,43 +117,5 @@ describe('contentSigOf is unchanged by clues', () => {
       '{"size":2,"cells":[[["R",false,false,false],["O",false,false,false]],' +
         '[["",false,false,false],["",false,false,false]]]}'
     );
-  });
-});
-
-describe('statusSigOf', () => {
-  it('gives the same signature with no clue map as with {}', () => {
-    expect(statusSigOf(2, grid2())).toBe(statusSigOf(2, grid2(), {}));
-  });
-
-  it('is the same when only one clue text differs', () => {
-    const other = { '0,0,across': { text: 'Bloom', answer: 'RO' } };
-    expect(statusSigOf(2, grid2(), other)).toBe(statusSigOf(2, grid2(), SPEC_CLUES));
-  });
-
-  it('differs when one answer differs', () => {
-    const other = { '0,0,across': { text: 'Flower', answer: 'RA' } };
-    expect(statusSigOf(2, grid2(), other)).not.toBe(statusSigOf(2, grid2(), SPEC_CLUES));
-  });
-
-  it('differs when a key is added', () => {
-    const more = { ...SPEC_CLUES, '0,0,down': { text: 'x', answer: 'RA' } };
-    expect(statusSigOf(2, grid2(), more)).not.toBe(statusSigOf(2, grid2(), SPEC_CLUES));
-  });
-
-  it('differs when the same answers sit under different keys', () => {
-    const across = { '0,0,across': { text: 'x', answer: 'RO' } };
-    const down = { '0,0,down': { text: 'x', answer: 'RO' } };
-    expect(statusSigOf(2, grid2(), across)).not.toBe(statusSigOf(2, grid2(), down));
-  });
-
-  it('differs on a grid edit', () => {
-    const edited = grid2({ '1,1': { letter: 'X' } });
-    expect(statusSigOf(2, edited, SPEC_CLUES)).not.toBe(statusSigOf(2, grid2(), SPEC_CLUES));
-  });
-
-  it('is the same for another insertion order', () => {
-    const a = mapOf(['0,0,down', '1,0,across', '0,0,across']);
-    const b = mapOf(['1,0,across', '0,0,across', '0,0,down']);
-    expect(statusSigOf(2, grid2(), a)).toBe(statusSigOf(2, grid2(), b));
   });
 });
