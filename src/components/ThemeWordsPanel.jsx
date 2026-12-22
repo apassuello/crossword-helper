@@ -12,9 +12,6 @@ import './ThemeWordsPanel.scss';
 // "debounced" and gives no value.
 export const SUGGESTION_REFETCH_DEBOUNCE_MS = 400;
 
-// apply-placement's 400 body carries the conflict reasons in `details` (client.js
-// rule 5); `details` is polymorphic across endpoints, so guard the shape before
-// reading it as a conflicts array. First detail, plus a count of the rest.
 // novice-readiness spec 0.2.7 §3.8 (TH3, PD-6-G17): the reason Apply All gives for
 // one word whose apply request failed. "skipped due to conflicts" only for a real
 // conflicts array; status 0 (no response arrived) is "could not reach the server"; anything else is the

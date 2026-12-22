@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const keepFocus = (e) => e.preventDefault();
 
 /** The line under the grid that offers the theme entries that fit opposite the word just placed; none, no line. */
 export default function PartnerSlotLine({ slot, onPlace, onPreview, onHide }) {
   const [pointed, setPointed] = useState(null); // the word whose button is pointed at
+  const focusedRef = useRef(false); // one of the buttons has the keyboard focus
 
   // Buttons that go away send no leave or blur event.
   useEffect(() => setPointed(null), [slot]);
@@ -15,9 +16,24 @@ export default function PartnerSlotLine({ slot, onPlace, onPreview, onHide }) {
     return () => onPreview(null);
   }, [slot, entry, onPreview]);
 
-  if (!slot) return null;
-  return (
-    <div className="xw-partner-slot-line" role="group" aria-label="Partner slot">
+  useEffect(() => {
+    if (slot || !focusedRef.current) return;
+    focusedRef.current = false;
+    document.querySelector('.xw-grid-focus')?.focus();
+  }, [slot]);
+
+  const line = slot && (
+    <div
+      className="xw-partner-slot-line"
+      role="group"
+      aria-label="Partner slot"
+      onFocus={() => {
+        focusedRef.current = true;
+      }}
+      onBlur={() => {
+        focusedRef.current = false;
+      }}
+    >
       <span>Faces {slot.word}:</span>
       {slot.entries.map(({ word }) => (
         <button
@@ -46,4 +62,6 @@ export default function PartnerSlotLine({ slot, onPlace, onPreview, onHide }) {
       </button>
     </div>
   );
+  // A screen reader announces what comes into a live region that is on the page already.
+  return <div aria-live="polite">{line}</div>;
 }
