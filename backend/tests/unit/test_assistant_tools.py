@@ -1112,6 +1112,16 @@ class TestPlacesInTheGrid:
         assert [{k: v for k, v in row.items() if k != "places_in_grid"} for row in run["result"]["entries"]] == self.ROWS
         assert run["summary"] == "Checked 7 entries with your set"
 
+    @pytest.mark.parametrize("dead_end", [True, False], ids=["a dead end", "no dead end"])
+    def test_a_place_that_cannot_be_judged_leaves_its_entry_without_the_key(self, adapter, dead_end):
+        rows = [*self.ROWS[:2], _row(2, "Moon Rocks", "paired"), _row(3, "Star Trek", "orphan")]
+        adapter.answer = {**REPORT, "entries": copy.deepcopy(rows)}
+        unjudged = _fit_place(5, 0, "across", dead_end=dead_end, edge=1)
+        adapter.fit_answer = _fit(("Moon Rocks", 9, [*self.LIVE, unjudged]), ("Star Trek", 8, [self.LIVE[0], self.DEAD]))
+        run = self._counting().run("theme_report", {"candidates": ["Moon Rocks", "Star Trek"]})
+        given = {row["index"]: row["places_in_grid"] for row in run["result"]["entries"] if "places_in_grid" in row}
+        assert given == {3: 1}
+
     def test_with_no_candidates_there_is_no_look(self, adapter):
         adapter.answer = REPORT
         tools = self._counting()
