@@ -27,6 +27,8 @@ PRICE_CACHE_WRITE = {"5m": 5.0, "1h": 8.0}[CACHE_TTL]
 PRICE_CACHE_READ = 0.20
 # How hard the model thinks: Decision 52 (theme-assistant spec 0.1.17, section 1), with SILENCE_SECONDS below.
 EFFORT = "high"
+# "adaptive" is what the model does unasked; "summarized" has its thinking come back in words, at the same price.
+THINKING = {"type": "adaptive", "display": "summarized"}
 MAX_TOKENS = 16000
 MAX_TOOL_ROUNDS = 12
 
@@ -84,6 +86,8 @@ class Turn:
         self._events: "queue.Queue[Dict[str, Any]]" = queue.Queue()
         self._stopped = threading.Event()
         self._model_stream = None
+        # Whether the last thing shown is thinking, so that another block of it belongs to the same stretch.
+        self._in_stretch = False
 
     def stream(self) -> Iterator[str]:
         """The body of the answer. Closing it, as the server does when the browser goes, stops the turn."""
@@ -155,7 +159,7 @@ class Turn:
                 self._messages.append({"role": "user", "content": self._run_tools(reply["content"])})
 
     def _ask(self, client) -> Optional[Dict[str, Any]]:
-        """Send the conversation and pass the reply's text on; the whole reply, or None once the turn is stopped."""
+        """Send the conversation, pass the reply's thinking and text on; the whole reply, or None once the turn is stopped."""
         import anthropic
 
         if self._stopped.is_set():
@@ -163,6 +167,7 @@ class Turn:
         with client.messages.stream(
             model=MODEL,
             max_tokens=MAX_TOKENS,
+            thinking=THINKING,
             output_config={"effort": EFFORT},
             cache_control={"type": "ephemeral", "ttl": CACHE_TTL},
             system=SYSTEM,
@@ -176,7 +181,13 @@ class Turn:
                     return None
                 for event in model_stream:
                     if event.type == "text":
+                        self._in_stretch = False
                         self._events.put({"type": "text", "text": event.text})
+                    elif event.type == "thinking" and event.thinking:
+                        new_block = event.snapshot == event.thinking
+                        between = "\n\n" if self._in_stretch and new_block else ""
+                        self._in_stretch = True
+                        self._events.put({"type": "thinking", "text": between + event.thinking})
                 return model_stream.get_final_message().to_dict(mode="json")
             finally:
                 # The client keeps the connection for its next request: a stop that cut it there would
@@ -194,6 +205,7 @@ class Turn:
             except InputError as error:
                 said, failed = {"success": False, "error": str(error)}, True
             else:
+                self._in_stretch = False
                 self._events.put(event)
                 said, failed = event["result"], event["failed"]
             results.append(

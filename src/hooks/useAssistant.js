@@ -37,12 +37,12 @@ function selectedLabel(grid, selectedCell) {
   return length >= 2 && number ? numberLabel(number, selectedCell.direction || 'across') : undefined;
 }
 
-/** A turn's parts, in the order they came, with a piece of text added to the last text or begun after a tool run. */
-function withText(parts, text) {
+/** A turn's parts, in the order they came, with a piece of text or of thinking added to the last part if it is of that type, else begun. */
+function withPiece(parts, { type, text }) {
   const last = parts[parts.length - 1];
-  return last?.type === 'text'
-    ? [...parts.slice(0, -1), { type: 'text', text: last.text + text }]
-    : [...parts, { type: 'text', text }];
+  return last?.type === type
+    ? [...parts.slice(0, -1), { type, text: last.text + text }]
+    : [...parts, { type, text }];
 }
 
 /**
@@ -55,7 +55,7 @@ function withText(parts, text) {
  * unavailable, state }, `state` being the `state` event the turn's message came with ({ summary, read }), absent until
  * it arrives, `command` being the label of the command that sent the turn, if one did, `rows` the grid it was sent with, a string per row, `wordlists` the lists, `minScore`
  * the minimum score and `anyScoreUpTo` the short-entry cut-off (`null` for none) it was sent with (the returned ones are
- * those in force now), a part being a text or a `tool` event, and `unavailable` a refusal because the assistant cannot
+ * those in force now), a part being a text, a stretch of thinking or a `tool` event, and `unavailable` a refusal because the assistant cannot
  * run. `cost` is the dollars every `usage` event of the conversation has added up to, `null` before the first; it lives
  * and ends with the conversation. What goes back to the model is the conversation of the last turn that ended well,
  * untouched (section 4.1, rule 4).
@@ -111,7 +111,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
         },
         (event) => {
           if (turn.signal.aborted) return;
-          if (event.type === 'text') changeLast(({ parts }) => ({ parts: withText(parts, event.text) }));
+          if (event.type === 'text' || event.type === 'thinking') changeLast(({ parts }) => ({ parts: withPiece(parts, event) }));
           else if (event.type === 'searching') changeLast(() => ({ searching: true }));
           else if (event.type === 'tool') changeLast(({ parts }) => ({ parts: [...parts, event], searching: false }));
           else if (event.type === 'state') changeLast(() => ({ state: { summary: event.summary, read: event.read } }));

@@ -114,6 +114,15 @@
   }
 }
 
+.assistant-thinking {
+  color: var(--ink-3);
+  font-size: 0.85rem;
+
+  > summary + p {
+    margin-top: 8px;
+  }
+}
+
 .assistant-note-text {
   max-height: 320px;
   overflow-y: auto;
