@@ -11,9 +11,10 @@ import { render, fireEvent } from '@testing-library/react';
 import { ToolRail } from '../ToolRail';
 
 // clue-authoring spec 0.1.4 §5.1: the Clues tool sits between Autofill and Theme. The Review tool
-// (docs/specs/CLI_SPEC.md, `review`) comes after Theme.
-const TOOL_IDS = ['edit', 'search', 'autofill', 'clues', 'theme', 'review', 'lists', 'import', 'export'];
-const TOOL_LABELS = ['Grid', 'Search', 'Autofill', 'Clues', 'Theme', 'Review', 'Lists', 'Import', 'Export'];
+// (docs/specs/CLI_SPEC.md, `review`) comes after Theme. The assistant's own place is between Theme and
+// Review (plan of 2026-12-22, section A, point 8); its id is not decided there.
+const TOOL_IDS = ['edit', 'search', 'autofill', 'clues', 'theme', expect.any(String), 'review', 'lists', 'import', 'export'];
+const TOOL_LABELS = ['Grid', 'Search', 'Autofill', 'Clues', 'Theme', 'Assistant', 'Review', 'Lists', 'Import', 'Export'];
 
 function baseProps(overrides = {}) {
   return {
@@ -58,7 +59,9 @@ describe('ToolRail (mounted, controlled)', () => {
     const { container } = render(<ToolRail {...props} />);
     const buttons = Array.from(container.querySelectorAll('.xw-toolrail-top button'));
     buttons.forEach((b) => fireEvent.click(b));
-    expect(props.onSelectTool.mock.calls.map((c) => c[0])).toEqual(TOOL_IDS);
+    const ids = props.onSelectTool.mock.calls.map((c) => c[0]);
+    expect(ids).toEqual(TOOL_IDS);
+    expect(new Set(ids).size).toBe(ids.length);
     expect(props.onSelectTool.mock.calls.map((c) => c[0]).slice(2, 5)).toEqual([
       'autofill',
       'clues',

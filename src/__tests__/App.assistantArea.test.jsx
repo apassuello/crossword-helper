@@ -108,12 +108,12 @@ describe('the assistant fills an area', () => {
 
   it('the rectangle is off the grid while the assistant is closed, and the drag with it', async () => {
     const { user, container } = await areaChosen();
-    await user.click(button('Set'));
+    await user.click(button('Theme'));
     expect(outline(container)).toBeNull();
     await user.click(button('Assistant'));
     await user.click(await screen.findByRole('button', { name: 'Choose another' }, UNDER_LOAD));
     expect(container.querySelector('[data-area-sheet]')).not.toBeNull();
-    await user.click(button('Set'));
+    await user.click(button('Theme'));
     expect(container.querySelector('[data-area-sheet]')).toBeNull();
     await user.click(button('Assistant'));
     expect(await screen.findByRole('button', { name: 'Choose another' }, UNDER_LOAD)).toBeInTheDocument();

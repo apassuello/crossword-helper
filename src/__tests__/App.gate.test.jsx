@@ -8,8 +8,8 @@
  * Verify/Clean are not disabled for being offline, and verifyWords/cleanGrid
  * WERE called before Start so the post-await check is what blocks the write.
  *
- * CrosswordGrid, TopBar, PatternMatcher, ThemeWordsPanel and ImportPanel are wrapped
- * (real component rendered) only to capture the handler props App passes, so
+ * CrosswordGrid, TopBar, PatternMatcher, ThemeWordsPanel, AssistantView and ImportPanel are
+ * wrapped (real component rendered) only to capture the handler props App passes, so
  * the App-level write-time early returns can be called directly, past the
  * controls that are already disabled.
  */
@@ -17,6 +17,8 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from './fixtures/apiMocks';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
 import { api } from '../api/client';
@@ -67,6 +69,15 @@ vi.mock('../components/ThemeWordsPanel', async () => {
   const R = await import('react');
   const Wrapped = (props) => {
     if (props) captured.theme = props;
+    return R.createElement(actual.default, props);
+  };
+  return { ...actual, default: Wrapped };
+});
+vi.mock('../components/AssistantView', async () => {
+  const actual = await vi.importActual('../components/AssistantView');
+  const R = await import('react');
+  const Wrapped = (props) => {
+    if (props) captured.assistant = props;
     return R.createElement(actual.default, props);
   };
   return { ...actual, default: Wrapped };
@@ -519,12 +530,16 @@ describe('App: the black square where a marked theme word ends (#206)', () => {
   });
 
   it('a move made at the click that would open it changes nothing, and the message says why', async () => {
+    server.use(
+      http.get('*/api/assistant/status', () => HttpResponse.json({ available: true, missing: [], commands: [] }))
+    );
     const { user, container } = await boot();
     for (const [c, ch] of [[0, 'C'], [1, 'A'], [2, 'T']]) await call(captured.grid.onSetLetter, 0, c, ch);
     await call(captured.grid.onToggleBlack, 0, 3);
     await call(captured.grid.onToggleThemeWord, 0, 0, 'across');
-    await user.click(screen.getByRole('button', { name: 'Theme' }));
-    const changeSquares = captured.theme.assistantView(false).props.onChangeSquares;
+    await user.click(screen.getByRole('button', { name: 'Assistant' }));
+    await waitFor(() => expect(captured.assistant).toBeDefined());
+    const changeSquares = captured.assistant.onChangeSquares;
     const black = blackCount(container);
 
     await call(changeSquares, [[0, 3], [14, 11]], [[0, 4], [14, 10]]);

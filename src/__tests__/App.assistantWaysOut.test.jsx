@@ -387,7 +387,7 @@ describe('the cards of the ways out', () => {
     const { user, buttons } = await answered(EVERY_KIND);
     buttons().forEach((each) => expect(each).toBeEnabled());
 
-    await user.click(button('Set'));
+    await user.click(button('Theme'));
     await user.type(screen.getByLabelText('Add entries'), 'Moon River');
     await user.click(button('Add'));
     await waitFor(() => expect(button('Find placements')).toBeEnabled(), UNDER_LOAD);
