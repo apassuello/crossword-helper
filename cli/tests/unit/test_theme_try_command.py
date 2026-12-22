@@ -497,6 +497,24 @@ class TestRefusals:
         assert found["refused"] == [{"word": word, "row": row, "col": col, "direction": direction, "conflicts": [reason]}]
         assert found["error"].startswith(f"{word} cannot go {direction} from row {row + 1}, column {col + 1}: {reason}")
 
+    def test_the_rules_reasons_come_first_and_in_the_grid_already_last(self, tmp_path):
+        # Q and J stand where XYZ would put Y and Z, and row 2 reads XYZ.
+        found = refused(tmp_path, [across(0, 0, "XYZ")], rows=framed(5, ".QJ", "...", "XYZ"))
+        reasons = [
+            "Letter conflict at (1, 2): trying to place 'Y' but cell already contains 'Q'",
+            "Letter conflict at (1, 3): trying to place 'Z' but cell already contains 'J'",
+            "XYZ is in the grid already, at row 3, column 1, across",
+        ]
+        assert found["refused"] == [{"word": "XYZ", "row": 0, "col": 0, "direction": "across", "conflicts": reasons}]
+        assert found["error"] == f"XYZ cannot go across from row 1, column 1: {'; '.join(reasons)}."
+
+    @pytest.mark.parametrize("asked, other", [(0, 3), (2, 1)], ids=["the other below", "the other above"])
+    def test_a_word_at_the_place_asked_for_and_at_another_is_refused_for_the_other(self, tmp_path, asked, other):
+        found = refused(tmp_path, [across(asked, 0, "XYZ")], rows=framed(5, "XYZ", "...", "XYZ"))
+        reason = f"XYZ is in the grid already, at row {other}, column 1, across"
+        assert found["refused"] == [{"word": "XYZ", "row": asked, "col": 0, "direction": "across", "conflicts": [reason]}]
+        assert found["error"] == f"XYZ cannot go across from row {asked + 1}, column 1: {reason}."
+
     def test_a_word_that_is_in_the_grid_at_that_very_place_is_tried(self, tmp_path):
         found = answered(tmp_path, [across(0, 0, "ABC")], rows=framed(5, "ABC", "...", "..."))
         assert numbered(found) == [("ABC", 1, 0, 0, "across", 3)]
