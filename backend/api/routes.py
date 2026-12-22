@@ -22,6 +22,7 @@ from backend.api.validators import (
 )
 from backend.core.cli_adapter import CLI_STARTUP_BUDGET_SECONDS, get_adapter
 from backend.core.state_paths import PAUSE_FLAG_DIR, STATE_DIR, is_valid_task_id
+from backend.core.verdicts import hide_verdicts_path, with_verdicts
 from backend.core.wordlist_reader import read_wordlist_words
 from backend.core.wordlist_resolver import (
     get_default_wordlist_paths,
@@ -393,6 +394,7 @@ def run_cli_with_progress(task_id, cmd_args, timeout=300, temp_files=None, rewor
         stdout, stderr = process.communicate(timeout=timeout)
         stderr_thread.join(timeout=5)
         stderr = ""  # fully consumed by _pump_stderr into stderr_lines above
+        stdout = hide_verdicts_path(stdout)
 
         logger.info(f"[CLI DEBUG] Process exited with code {process.returncode}")
         logger.info(f"[CLI DEBUG] stdout length: {len(stdout)} chars")
@@ -473,6 +475,8 @@ def run_cli_with_progress(task_id, cmd_args, timeout=300, temp_files=None, rewor
                         message = parsed["error"]
                 except json.JSONDecodeError:
                     pass
+            # The lines of stderr can name the verdicts file as stdout can.
+            message = hide_verdicts_path(message)
             if reword is not None:
                 message = reword(message)
             send_progress(task_id, 0, message, "error")
@@ -560,7 +564,7 @@ def pattern_search_with_progress():
             data.get("algorithm", "regex"),
         ]
 
-        for wp in wordlist_paths:
+        for wp in with_verdicts(wordlist_paths):
             cmd_args.extend(["--wordlists", wp])
 
         # Start background task
@@ -692,7 +696,7 @@ def fill_with_progress():
             "--json-output",  # Enable progress reporting via stderr
         ]
 
-        for wp in wordlist_paths:
+        for wp in with_verdicts(wordlist_paths):
             cmd_args.extend(["--wordlists", wp])
 
         # Add theme entries flag if provided

@@ -1265,7 +1265,8 @@ paths:
         more, with its score in the named lists: entries in no list first,
         then by score, lowest first, then in reading order; an entry whose
         letters are those of an entry of `theme` (not set aside) comes after
-        all the others. Words of any score count; with several lists a word
+        all the others. Words of any score are listed; one of 0 or less ("never")
+        is marked `rejected`. With several lists a word
         takes its score from the first, in the order of `wordlists`, that
         carries a score of its own for it, else from the letter formula
         (`CLI_SPEC.md`, the score a word takes from several lists).
@@ -1801,7 +1802,10 @@ paths:
         `word`, each labelled. Searches the lists named in `wordlists`, then the
         phrase list `broda.owl` when the server has it (Decision 43,
         theme-assistant spec, section 3.5). Lists are named in the reply as they
-        were given in the request, and the phrase list is named `broda`.
+        were given in the request, the phrase list is named `broda`, and
+        `My verdicts`, searched before them when it exists, is named
+        `my_verdicts` (it is not among `searched`). A word whose score is 0 or
+        less ("never") is in no row and not in `total`.
       operationId: themeFind
       requestBody:
         required: true
@@ -2695,7 +2699,12 @@ paths:
       tags:
         - Wordlist Management
       summary: List wordlists
-      description: List all available wordlists with metadata and categories
+      description: |
+        List all available wordlists with metadata and categories. `My verdicts`
+        (`custom/my_verdicts`, see `/wordlists/verdicts`) is not listed: it is not
+        a list to tick. When that file exists, every endpoint that runs a command
+        with word lists gives it to the command first, so its scores beat those of
+        the named lists and a word it scores 0 is never offered.
       operationId: listWordlists
       parameters:
         - name: category
@@ -2758,7 +2767,8 @@ paths:
       description: >-
         Create a new wordlist with words and metadata. A name with no category
         prefix is created under `custom/<name>`; the response `name` is the key
-        to use for later PUT and DELETE.
+        to use for later PUT and DELETE. A name that leads to `My verdicts` is
+        refused with 400, here and on PUT, DELETE and import.
       operationId: createWordlist
       parameters:
         - name: name
@@ -2847,6 +2857,8 @@ paths:
                 properties:
                   message:
                     type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           description: Wordlist not found
           content:
@@ -2869,6 +2881,8 @@ paths:
           schema:
             type: string
       responses:
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '200':
           description: Wordlist deleted
           content:
@@ -2886,6 +2900,111 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
+
+  /wordlists/verdicts:
+    get:
+      tags:
+        - Wordlist Management
+      summary: The lines of My verdicts
+      description: |
+        `My verdicts` is the user's own list, `data/wordlists/custom/my_verdicts.txt`
+        (or the file `CROSSWORD_VERDICTS_FILE` names), one `WORD;N` a line. The
+        lines are those `crossword parse-wordlist` reads, in file order; an empty
+        array when there is no file.
+      operationId: getVerdicts
+      responses:
+        '200':
+          description: The file's lines
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerdictsResponse'
+        '500':
+          description: The file could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerdictError'
+    post:
+      tags:
+        - Wordlist Management
+      summary: Reject, approve or rescore a word
+      description: |
+        Writes `WORD;N` for the word, normalised as `crossword normalize` does it
+        (`aroni` and `A roni` are both `ARONI`), creating the file if it is absent.
+        A line already there for the word is replaced in its place (further lines
+        for it are removed), a new one goes last, and every other line stays as
+        written. A score of 0 means "never". The reply is that of `GET`.
+      operationId: setVerdict
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [word, score]
+              properties:
+                word:
+                  type: string
+                  description: 3 to 21 letters once normalised
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+      responses:
+        '200':
+          description: The file's lines after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerdictsResponse'
+        '400':
+          description: No object, or a `word` or `score` that is not as above. The file is not changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerdictError'
+        '500':
+          description: The file could not be changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerdictError'
+
+  /wordlists/verdicts/{word}:
+    delete:
+      tags:
+        - Wordlist Management
+      summary: Remove a word's verdict
+      description: |
+        Removes every line of the word, normalised as for `POST`. Succeeds when
+        there is none, and when there is no file.
+      operationId: removeVerdict
+      parameters:
+        - name: word
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The lines left
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerdictsResponse'
+        '400':
+          description: Not a word of 3 to 21 letters once normalised. The file is not changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerdictError'
+        '500':
+          description: The file could not be changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerdictError'
 
   /wordlists/search:
     post:
@@ -4912,9 +5031,39 @@ components:
         validation:
           $ref: '#/components/schemas/ValidationResult'
 
+    VerdictsResponse:
+      type: object
+      required: [success, verdicts]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        verdicts:
+          type: array
+          items:
+            type: object
+            required: [word, score]
+            properties:
+              word:
+                type: string
+              score:
+                type: integer
+                nullable: true
+                description: null for a line without a score
+
+    VerdictError:
+      type: object
+      required: [success, error]
+      properties:
+        success:
+          type: boolean
+          enum: [false]
+        error:
+          type: string
+
     ReviewEntry:
       type: object
-      required: [number, direction, row, col, word, score, scored_by, in_lists, theme, obscure]
+      required: [number, direction, row, col, word, score, scored_by, in_lists, theme, obscure, rejected]
       properties:
         number:
           type: integer
@@ -4953,6 +5102,10 @@ components:
           description: >-
             Not a theme entry, and either no list holds the word or its score is a list's own and
             under 40; a score by the letters only never makes a word obscure
+        rejected:
+          type: boolean
+          description: >-
+            The word's score is 0 or less, so it is "never" offered; true of a theme word too
 
   responses:
     BadRequest:

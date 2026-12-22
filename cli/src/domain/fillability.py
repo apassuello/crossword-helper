@@ -25,16 +25,15 @@ initial_state and refine), so it would silently omit every off-list fixed
 slot whenever a caller's propagate ran with not_equals=False -- and
 assess's own contract carries no not_equals parameter to guarantee which
 way that goes. off_list_fixed must be correct regardless, so this module
-walks model.slots itself, mirroring _fixed_word_removals' own per-slot
-predicate (pattern(model, slot.id, fixed), then index.mask(text, 0), score
-floor 0 always -- never the caller's min_score) but independently, over
-`fixed` alone rather than over propagate's own narrowed word_masks.
+walks model.slots itself, over `fixed` alone rather than over propagate's
+own narrowed word_masks, asking index.score_of of each fixed slot's text:
+any score, never the caller's min_score, and a "never" word (Decision 5
+(milestone-3 design)) is in the lists.
 
 A fixed slot's text containing a letter outside index.alphabet is off-list,
 not an error: index.mask "degrades to an all-zero array... never an
-exception" (letter_bitset.py), so its count is 0 and it lands in
-off_list_fixed like any other off-list word -- no guard is added here, and
-none should be.
+exception" (letter_bitset.py), so it lands in off_list_fixed like any other
+off-list word -- no guard is added here, and none should be.
 
 Not built: any graduated signal on top of refuted (analyze_constraints'
 "critical" threshold and StateEvaluator's penalty ladder go past what any
@@ -145,28 +144,26 @@ def assess(
 
 def _off_list_fixed(model: SlotModel, index: LetterBitsetIndex, fixed: tuple[str, ...]) -> tuple[int, ...]:
     """
-    Every fixed slot whose word is not in the index (decision 19), decided
-    at score floor 0 regardless of whatever min_score the caller passed to
-    assess -- membership is a fact about the word list, not something a
-    score floor should gate (mirrors _fixed_word_removals' own docstring
-    rationale).
+    Every fixed slot whose word is not in the lists (decision 19), a
+    "never" word being in them, decided at any score, whatever min_score the
+    caller passed to assess -- membership is a fact about the word list, not
+    something a score floor should gate.
 
     A slot is fixed here by the same test initial_state uses: no '?' left
     in pattern(model, slot.id, fixed). This never reads propagate's own
     word_masks or Result -- see module docstring for why not_equals makes
     that the wrong source.
 
-    index.mask never raises on a letter outside index.alphabet -- it
-    degrades to an all-zero array, so a fixed slot whose text uses a letter
-    no word in the list uses is reported here as off-list, not as an
-    error.
+    index.score_of never raises on a letter outside index.alphabet, so a
+    fixed slot whose text uses a letter no word in the list uses is reported
+    here as off-list, not as an error.
     """
     off_list = []
     for slot in model.slots:
         text = pattern(model, slot.id, fixed)
         if "?" in text:
             continue  # open, not fixed
-        if index.count(index.mask(text, 0)) == 0:
+        if index.score_of(text) is None:
             off_list.append(slot.id)
     return tuple(off_list)
 

@@ -39,7 +39,6 @@ from .fill_area import ALTERNATIVES, Cell, open_cells
 from .fill_check import FillCheckError, entry_counts, entry_json, score_floor, squares_to_try, tightest_of
 from .grid import EMPTY_CELL, Grid
 from .numbering import GridNumbering
-from .review import LOWEST_SCORE
 
 SECONDS = 10.0
 WAY_SECONDS = 12.0
@@ -485,7 +484,7 @@ def _fill_json(
         word = pattern(model, slot.id, after)
         if "?" in word or word == pattern(model, slot.id, before):
             continue
-        score = dict(index.find(word, min_score=LOWEST_SCORE)).get(word)
+        score = index.score_of(word)
         start = {"number": numbers[slot.row, slot.col], "row": slot.row, "col": slot.col, "direction": slot.direction}
         words.append({**start, "word": word, "score": score})
     letters = [

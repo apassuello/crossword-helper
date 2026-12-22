@@ -19,20 +19,29 @@ capped path is not: WordTrie._search_trie exits early in dict-insertion
 traversal order and find_pattern only sorts and slices afterwards. See the
 differential tests in cli/tests/unit/test_letter_bitset.py for the
 equivalence contract this claims.
+
+A "never" word of the WordList (Decision 5 (milestone-3 design)) has no id:
+no mask, count or find holds it. The index keeps it with its score in
+``never``, for score_of and has_own_score to answer about a word a grid
+already has written.
 """
 
 from __future__ import annotations
 
+from collections import defaultdict
 from pathlib import Path
-from typing import AbstractSet, Optional
+from typing import AbstractSet, Mapping, Optional
 
 import numpy as np
 
 from ..fill.word_list import ScoredWord, WordList
-from .wordorder import canonical_words
+from .wordorder import canonical_key, canonical_words
 
 _CHUNK_BITS = 64
 _FULL_CHUNK_MASK = np.uint64(0xFFFFFFFFFFFFFFFF)
+
+# Scores are stored as int32 in the index.
+LOWEST_SCORE = int(np.iinfo(np.int32).min)
 
 
 class LetterBitsetIndex:
@@ -49,8 +58,10 @@ class LetterBitsetIndex:
         scores: dict[int, np.ndarray],
         bits: dict[int, np.ndarray],
         own: Optional[dict[int, np.ndarray]] = None,
+        never: Optional[dict[str, int]] = None,
     ) -> None:
         self._own = own or {}
+        self.never = never or {}
         self.alphabet = alphabet
         self.letter_index = letter_index
         self._words = words
@@ -97,7 +108,78 @@ class LetterBitsetIndex:
             for length, words in words_by_length.items():
                 own[length] = np.array([word.text in own_scored for word in words], dtype=bool)
 
-        return cls(alphabet, letter_index, words_by_length, scores, bits, own)
+        return cls(alphabet, letter_index, words_by_length, scores, bits, own, dict(word_list.never))
+
+    def with_first_list(self, entries: Mapping[str, Optional[int]]) -> "LetterBitsetIndex":
+        """
+        What a build of all the lists gives, when this index is of the lists that follow ``entries``
+        (``WordList.read_entries`` of the first list given). This index is not changed, and must be one
+        built with own_scored.
+
+        A score of ``entries`` beats the other lists' (``merge_lists``), and one of 0 or less makes the word
+        "never". A word without a score keeps what the other lists give it, "never" included; new to
+        them, it gets the letter formula's figure. Only the lengths concerned are unpacked and packed
+        again, which takes far less than a build of a large list.
+        """
+        by_length: dict[int, dict[str, Optional[int]]] = defaultdict(dict)
+        for word, score in entries.items():
+            by_length[len(word)][word] = score
+
+        never = dict(self.never)
+        changes: dict[int, tuple[list[int], list[ScoredWord], set[str]]] = {}
+        for length, listed in by_length.items():
+            ids = {word.text: i for i, word in enumerate(self._words.get(length, ())) if word.text in listed}
+            new = {w: s for w, s in listed.items() if s is not None or (w not in ids and w not in self.never)}
+            for word in new:
+                never.pop(word, None)
+            added = WordList(list(new.items()))
+            never.update(added.never)
+            dropped = [ids[word] for word in new if word in ids]
+            if dropped or added.words:
+                changes[length] = (dropped, added.words, {w for w, s in new.items() if s is not None})
+
+        letters = {letter for _, added_words, _ in changes.values() for word in added_words for letter in word.text}
+        alphabet = tuple(sorted(letters | set(self.alphabet)))
+        letter_index = {letter: position for position, letter in enumerate(alphabet)}
+        words, scores, own = dict(self._words), dict(self._scores), dict(self._own)
+        bits = dict(self._bits)
+        if alphabet != self.alphabet:
+            kept_rows = [letter_index[letter] for letter in self.alphabet]
+            for length, old in self._bits.items():
+                bits[length] = np.zeros((length, len(alphabet), old.shape[-1]), dtype=np.uint64)
+                bits[length][:, kept_rows, :] = old
+
+        for length, (dropped, added_words, scored) in changes.items():
+            held = words.get(length, ())
+            keep = np.ones(len(held), dtype=bool)
+            keep[dropped] = False
+            merged = [word for word, kept in zip(held, keep) if kept] + added_words
+            if not merged:
+                for arrays in (words, scores, bits, own):
+                    arrays.pop(length, None)
+                continue
+            order = sorted(range(len(merged)), key=lambda i: canonical_key(merged[i]))
+            added_bits = _unpack_bits(_pack_bits(tuple(added_words), length, letter_index), len(added_words))
+            flat = added_bits
+            own_flags = np.array([word.text in scored for word in added_words], dtype=bool)
+            if held:
+                flat = np.concatenate([_unpack_bits(bits[length], len(held))[:, :, keep], added_bits], axis=-1)
+                own_flags = np.concatenate([own[length][keep], own_flags])
+            words[length] = tuple(merged[i] for i in order)
+            scores[length] = np.array([word.score for word in words[length]], dtype=np.int32)
+            bits[length] = _repack_bits(flat[:, :, order])
+            own[length] = own_flags[order]
+
+        # A build's alphabet has the letters of the words it holds and no other.
+        used = np.zeros(len(alphabet), dtype=bool)
+        for packed in bits.values():
+            used |= packed.any(axis=(0, 2))
+        if not used.all():
+            alphabet = tuple(letter for letter, in_use in zip(alphabet, used) if in_use)
+            letter_index = {letter: position for position, letter in enumerate(alphabet)}
+            bits = {length: np.ascontiguousarray(packed[:, used, :]) for length, packed in bits.items()}
+
+        return type(self)(alphabet, letter_index, words, scores, bits, own, never)
 
     def find(self, pattern: str, min_score: int = 30, max_results: int | None = None) -> list[tuple[str, int]]:
         """
@@ -143,14 +225,27 @@ class LetterBitsetIndex:
         _, mask = resolved
         return bool(np.any(mask))
 
+    def score_of(self, word: str) -> Optional[int]:
+        """
+        The score the lists give word, a "never" word's included, or None when none holds it.
+
+        Decision 1 (milestone-3 design): the score of the first list given that carries one of its own for
+        the word, else the letter formula's figure. word is upper-case and has no wildcard.
+        """
+        ids = _ids_from_mask(self.mask(word, LOWEST_SCORE))
+        return int(self._scores[len(word)][ids[0]]) if ids else self.never.get(word)
+
     def has_own_score(self, word: str) -> bool:
         """
         True when word's score is a list's own; False when it is the letter formula's figure, and
         for a word the index does not hold.
 
-        Only an index built with from_word_list's own_scored can answer for a word it holds.
+        Only an index built with from_word_list's own_scored can answer for a word it holds. A "never"
+        word's score is always a list's own.
         """
-        ids = _ids_from_mask(self.mask(word, int(np.iinfo(np.int32).min)))
+        if word in self.never:
+            return True
+        ids = _ids_from_mask(self.mask(word, LOWEST_SCORE))
         return bool(ids) and bool(self._own[len(word)][ids[0]])
 
     def mask(self, pattern: str, min_score: int = 0) -> np.ndarray:
@@ -244,7 +339,8 @@ class LetterBitsetIndex:
         Writes, per length L present, bits_{L} (uint64), scores_{L}
         (int32), and texts_{L} (a NumPy U array of that length's words in
         canonical order), plus a single alphabet array. An index built with
-        own_scored also writes own_{L} (bool, in the same order). No pickled Python
+        own_scored also writes own_{L} (bool, in the same order). "never" words, when
+        there are any, are never_texts and never_scores. No pickled Python
         objects: letter_index is recoverable from alphabet the same way
         from_word_list derives it, and each length L is recoverable from
         the key names themselves, so neither is stored as its own array.
@@ -260,6 +356,9 @@ class LetterBitsetIndex:
             arrays[f"texts_{length}"] = np.array([word.text for word in self._words[length]], dtype=f"U{length}")
             if length in self._own:
                 arrays[f"own_{length}"] = self._own[length]
+        if self.never:
+            arrays["never_texts"] = np.array(list(self.never), dtype="U21")
+            arrays["never_scores"] = np.array(list(self.never.values()), dtype=np.int64)
 
         with open(path, "wb") as handle:
             np.savez(handle, **arrays)
@@ -274,7 +373,7 @@ class LetterBitsetIndex:
         and the set of lengths present is read off which bits_{L} keys the
         archive has, not a separately stored list. The round trip is exact:
         every find, mask, count, letters_at and words result the saved
-        index gave is reproduced by the loaded one.
+        index gave is reproduced by the loaded one, "never" words included.
         """
         with np.load(path) as data:
             alphabet = tuple(data["alphabet"].tolist())
@@ -295,8 +394,11 @@ class LetterBitsetIndex:
                     ScoredWord(text=text, score=int(score), length=length)
                     for text, score in zip(texts, scores[length].tolist())
                 )
+            never: dict[str, int] = {}
+            if "never_texts" in data.files:
+                never = dict(zip(data["never_texts"].tolist(), data["never_scores"].tolist()))
 
-        return cls(alphabet, letter_index, words, scores, bits, own)
+        return cls(alphabet, letter_index, words, scores, bits, own, never)
 
     def _eligible_mask(self, pattern: str, min_score: int) -> tuple[int, np.ndarray] | None:
         """
@@ -345,6 +447,18 @@ def _pack_bits(words: tuple[ScoredWord, ...], length: int, letter_index: dict[st
         for position, letter in enumerate(word.text):
             bits[position, letter_index[letter], chunk] |= bit_value
     return bits
+
+
+def _unpack_bits(bits: np.ndarray, num_words: int) -> np.ndarray:
+    """_pack_bits's array as one 0 or 1 per (position, letter, word id)."""
+    as_bytes = bits.astype("<u8", copy=False).view(np.uint8)
+    return np.unpackbits(as_bytes, axis=-1, count=num_words, bitorder="little")
+
+
+def _repack_bits(flat: np.ndarray) -> np.ndarray:
+    """The reverse of _unpack_bits, the last chunk's spare bits zero as _pack_bits leaves them."""
+    padded = np.pad(flat, ((0, 0), (0, 0), (0, -flat.shape[-1] % _CHUNK_BITS)))
+    return np.packbits(padded, axis=-1, bitorder="little").view("<u8").astype(np.uint64)
 
 
 def _prefix_mask(n_eligible: int, num_chunks: int) -> np.ndarray:

@@ -6,6 +6,7 @@ Provides commands for creating, filling, validating, and exporting crossword gri
 
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
@@ -182,12 +183,20 @@ def _read_grid_json_or_exit(grid_file: str):
 
 
 def _validation_words(word_list: WordList) -> set:
-    """Words `fill` treats as valid: exactly those in the loaded list, no directory read.
+    """Words `fill` treats as valid: exactly the words in play of the loaded list, no directory read.
 
-    Non-empty whenever `word_list` is, which IterativeRepair._is_valid_word relies on
+    Non-empty whenever `word_list.words` is, which IterativeRepair._is_valid_word relies on
     (an empty set flags every word).
     """
     return {w.text for w in word_list.words}
+
+
+def _never_written(word_list: WordList, written: set) -> set:
+    """Decision 5 (milestone-3 design): a "never" word the grid already has ``written`` stays, and is valid there.
+
+    ``written`` is of the grid as it was given: a word a fill would complete is not accepted by it.
+    """
+    return word_list.never.keys() & written
 
 
 def _fail_fill(message: str, json_output: bool, hint: Optional[str] = None):
@@ -216,9 +225,10 @@ def _load_wordlist_words(wordlist_files) -> list:
 
     Each file is read by `WordList.read_entries` and the files are put together by
     `merge_lists`, which holds the rule for a word's score (Decision 1 (milestone-3 design)).
-    The score is None when no file scores the word (WordList computes one). Consumers:
-    `_execute_resume` and `_area_solver`, which pass the result straight to `WordList`, and
-    `_fill_check_index`, which calls it for one file at a time to say which file it cannot read.
+    A "never" word is among the pairs: `WordList` sets it apart. The score is None when no file
+    scores the word (WordList computes one). Consumers: `_execute_resume` and `_area_solver`, which
+    pass the result straight to `WordList`, and `_fill_check_index`, which calls it for one file at a
+    time to say which file it cannot read.
     """
     return merge_lists(_read_wordlist_file(wordlist_file) for wordlist_file in wordlist_files)
 
@@ -1186,6 +1196,9 @@ def fill(
                 # spec 0.2.12 section 4 (L11)): a theme CAFÉ must equal the list's CAFE.
                 theme_words = {WordList.canonical_word(line) for line in f if line.strip() and not line.startswith("#")}
 
+            # IterativeRepair takes a theme word as valid wherever it stands, a "never" one included.
+            theme_words.difference_update(word_list.never)
+
             if not json_output:
                 click.echo(f"  ⭐ Loaded {len(theme_words)} theme words (will be prioritized)")
 
@@ -1281,7 +1294,7 @@ def fill(
         # Validate against the lists this run loaded (-w), not every file on disk: a word
         # outside the user's chosen list is reported invalid when placed. Theme words and
         # theme entries are added separately inside IterativeRepair.
-        all_valid_words = _validation_words(word_list)
+        all_valid_words = _validation_words(word_list) | _never_written(word_list, grid.get_filled_words())
 
         # Set up pause/resume wiring (DD1). `pause_controller` itself was already built
         # above, before wordlist loading — NOT rebuilt here, so the finally block's
@@ -2734,6 +2747,11 @@ def theme_short_entries(grid_file: str, squares: str, json_output: bool):
     click.echo(json.dumps({"success": True, "short_entries": found}))
 
 
+# Up to this size the first list is applied on top of the saved index of the others, so that a change of it builds
+# no index again (a word rejected goes into such a list). Some thousands of lines of WORD;N.
+SHORT_LIST_BYTES = 64 * 1024
+
+
 def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitsetIndex:
     """
     The index ``check-fill`` and ``rank-words`` read: the lists in the order given, read by
@@ -2743,7 +2761,9 @@ def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitse
     without one, and the check says so.
 
     The lists are read only when no current index of them is saved (``saved_index``,
-    ``src.core.fill_index``); ``index_dir`` of ``None`` is that module's default folder.
+    ``src.core.fill_index``); ``index_dir`` of ``None`` is that module's default folder. A first list of
+    ``SHORT_LIST_BYTES`` at most, given before others, is read at every call: the saved index is that of the
+    others, and ``with_first_list`` puts the first on top, which gives what a build of them all gives.
 
     Raises ``FillCheckError``: ``NO_WORDLIST`` for no list, ``INVALID_WORDLIST`` for a list that
     cannot be read or whose words use more letters than the index holds.
@@ -2751,23 +2771,29 @@ def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitse
     if not wordlists:
         raise FillCheckError("NO_WORDLIST", "No word list given: pass at least one with -w")
 
+    def read(wordlist_file: str) -> dict:
+        try:
+            return dict(_load_wordlist_words([wordlist_file]))
+        except OSError as e:
+            raise FillCheckError("INVALID_WORDLIST", f"Cannot read {wordlist_file}: {e.strerror or e}") from None
+        except UnicodeDecodeError:
+            raise FillCheckError("INVALID_WORDLIST", f"{wordlist_file} is not UTF-8 text") from None
+
+    first, saved_lists = None, wordlists
+    head = wordlists[0]
+    if len(wordlists) > 1 and os.path.isfile(head) and os.path.getsize(head) <= SHORT_LIST_BYTES:
+        first, saved_lists = read(head), wordlists[1:]
+
     def build() -> LetterBitsetIndex:
-        lists = []
-        for wordlist_file in wordlists:
-            try:
-                lists.append(dict(_load_wordlist_words([wordlist_file])))
-            except OSError as e:
-                raise FillCheckError("INVALID_WORDLIST", f"Cannot read {wordlist_file}: {e.strerror or e}") from None
-            except UnicodeDecodeError:
-                raise FillCheckError("INVALID_WORDLIST", f"{wordlist_file} is not UTF-8 text") from None
-        words = merge_lists(lists)
+        words = merge_lists([read(wordlist_file) for wordlist_file in saved_lists])
         own_scored = {word for word, score in words if score is not None}
         try:
             return LetterBitsetIndex.from_word_list(WordList(words), own_scored=own_scored)
         except ValueError as e:  # more than 64 distinct letters
             raise FillCheckError("INVALID_WORDLIST", str(e)) from None
 
-    return saved_index(wordlists, build, Path(index_dir) if index_dir else None)
+    index = saved_index(saved_lists, build, Path(index_dir) if index_dir else None)
+    return index if first is None else index.with_first_list(first)
 
 
 @cli.command("check-fill")
@@ -2788,7 +2814,8 @@ def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitse
     type=click.IntRange(min=0),
     default=0,
     show_default=True,
-    help="Count only the words of this score or more; 0 is every word. A word already in the grid counts whatever its score.",
+    help="Count only the words of this score or more; 0 is every word but those scored 0 or less. "
+    "A word already in the grid counts whatever its score.",
 )
 @click.option(
     "--any-score-up-to",
@@ -2949,7 +2976,8 @@ def check_fill_command(
     type=click.IntRange(min=0),
     default=0,
     show_default=True,
-    help="Count only the words of this score or more; 0 is every word. A word already in the grid counts whatever its score.",
+    help="Count only the words of this score or more; 0 is every word but those scored 0 or less. "
+    "A word already in the grid counts whatever its score.",
 )
 @click.option(
     "--any-score-up-to",
@@ -2989,7 +3017,7 @@ def grid_report_command(
     words still possible once every crossing is taken into account (null when the grid is a dead end). A
     finished entry adds "in_lists" and "theme": whether the word is in the lists, and whether its letters are
     those of an entry of the file's theme set, one that is set aside not counting. "fits", "left" and the dead
-    end count the words of --min-score or more (every word at 0, the default), except in an entry of
+    end count the words of --min-score or more (every word in play at 0, the default), except in an entry of
     --any-score-up-to letters or fewer, where every word counts; "in_lists" is at any score.
 
     "rows" is the grid, a string per row. "counts", "usual_limits" and "over_limits" are the words, black
@@ -3080,7 +3108,8 @@ def grid_report_command(
     type=click.IntRange(min=0),
     default=0,
     show_default=True,
-    help="Count only the words of this score or more; 0 is every word. A word already in the grid counts whatever its score.",
+    help="Count only the words of this score or more; 0 is every word but those scored 0 or less. "
+    "A word already in the grid counts whatever its score.",
 )
 @click.option(
     "--any-score-up-to",
@@ -3120,7 +3149,7 @@ def rank_words_command(
     Milestone 3 core plan (docs/superpowers/plans/2026-12-17-milestone-3-core.md). The order is the
     word's score in steps of ten, then "room": the fewest words any crossing entry would still have with
     the word in place (null when every crossing entry is finished). Only the words of --min-score or more are
-    listed and counted (every word at 0, the default; every word too in an entry of --any-score-up-to letters
+    listed and counted (every word in play at 0, the default; every word too in an entry of --any-score-up-to letters
     or fewer), and a word already in the grid is not listed.
 
     --drop-blocking tries the words in the ranked order and leaves out those that would make the grid
@@ -3174,10 +3203,10 @@ def rank_words_command(
     click.echo(json.dumps(answer))
 
 
-def _area_solver(wordlists: tuple, algorithm: str, timeout: int, min_score: int, beam_width: int):
+def _area_solver(wordlists: tuple, algorithm: str, timeout: int, min_score: int, beam_width: int, written: set):
     """
     The fill ``area_fills`` runs for each starting word: a whole-grid ``fill`` by the engine ``algorithm``
-    names, answering with the complete grid or ``None``.
+    names, answering with the complete grid or ``None``. ``written`` is the words the grid already has whole.
 
     The lists are read and their pattern matcher built at the first call and kept for the later ones:
     that reading is most of a ``fill`` run's time with a large list, and a grid that gets no starting
@@ -3195,7 +3224,7 @@ def _area_solver(wordlists: tuple, algorithm: str, timeout: int, min_score: int,
             word_list = WordList(_load_wordlist_words(wordlists))
             use_trie = algorithm in ["trie", "beam", "repair", "hybrid"]  # as in fill
             matcher = TriePatternMatcher(word_list) if use_trie else PatternMatcher(word_list)
-            loaded.append((word_list, matcher, _validation_words(word_list)))
+            loaded.append((word_list, matcher, _validation_words(word_list) | _never_written(word_list, written)))
         word_list, matcher, valid_words = loaded[0]
         engine = _new_autofill(
             algorithm,
@@ -3332,7 +3361,7 @@ def fill_area_command(
         grid = read_fill_check_grid(grid_file)
         area = read_cells(cells)
         index = _fill_check_index(wordlists, index_dir)
-        solver = _area_solver(wordlists, algorithm, timeout, min_score, beam_width)
+        solver = _area_solver(wordlists, algorithm, timeout, min_score, beam_width, grid.get_filled_words())
         answer = area_fills(
             grid, index, area, solver, count=count, tries=tries, min_score=min_score, started=started, on_found=report
         )
@@ -3396,7 +3425,8 @@ def _theme_words(document: dict, size: int) -> tuple:
     type=click.IntRange(min=0),
     default=0,
     show_default=True,
-    help="Use only the words of this score or more; 0 is every word. A word already in the grid counts whatever its score.",
+    help="Use only the words of this score or more; 0 is every word but those scored 0 or less. "
+    "A word already in the grid counts whatever its score.",
 )
 @click.option(
     "--any-score-up-to",

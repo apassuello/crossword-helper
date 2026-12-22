@@ -105,8 +105,10 @@ def candidate_index(word_list: WordList, extra_words: Iterable[str] = ()) -> Let
     """
     extras = list(extra_words)
     if extras:
+        never = word_list.never
         word_list = WordList([(w.text, w.score) for w in word_list.words])
         word_list.add_words(extras)
+        word_list.never = never
     return LetterBitsetIndex.from_word_list(word_list)
 
 

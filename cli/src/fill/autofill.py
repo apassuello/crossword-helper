@@ -281,6 +281,9 @@ class Autofill:
         """
         # Restore state into this instance (grid, used_words, iterations, ...)
         self.state_manager.restore_to_autofill(self, resume_state)
+        # A state saved before a word was rejected still holds it (Decision 5 (milestone-3 design)).
+        never = self.word_list.never
+        self.domains = {slot: {word for word in words if word not in never} for slot, words in self.domains.items()}
         # A state saved before fresh fills seeded used_words from the grid, or a
         # degenerate envelope, lists only the words the search itself placed.
         self.used_words |= self.grid.get_filled_words()

@@ -10,6 +10,8 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from backend.core.verdicts import VERDICTS_NAME
+
 logger = logging.getLogger(__name__)
 
 
@@ -116,10 +118,14 @@ def name_lists(answer: Dict[str, Any], lists: Dict[str, str]) -> Dict[str, Any]:
     Theme-assistant spec, section 4.6. A search also gets ``searched``, the names of the lists
     searched. A refusal can hold paths in its message.
 
+    The adapter puts ``My verdicts`` before the lists and gives its path as its name, which a row or a
+    message therefore already holds; it is not among ``searched``.
+
     Args:
         answer: The object ``CLIAdapter.theme_find`` returned
         lists: What ``theme_search_lists`` gave for that search
     """
+    names = {**lists, VERDICTS_NAME: VERDICTS_NAME}
     if answer.get("success") is not True:
         error = str(answer.get("error", ""))
         for path, name in lists.items():
@@ -128,7 +134,7 @@ def name_lists(answer: Dict[str, Any], lists: Dict[str, str]) -> Dict[str, Any]:
 
     results = []
     for row in answer["results"]:
-        results.append({**row, "list": lists[row["list"]], "lists": [lists[path] for path in row["lists"]]})
+        results.append({**row, "list": names[row["list"]], "lists": [names[path] for path in row["lists"]]})
     return {**answer, "results": results, "searched": list(lists.values())}
 
 

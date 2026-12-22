@@ -14,6 +14,11 @@ from collections import defaultdict
 from ..fill.word_list import ScoredWord, WordList
 
 
+def canonical_key(word: ScoredWord) -> tuple[int, str]:
+    """The sort key of canonical order: score descending, then text ascending."""
+    return (-word.score, word.text)
+
+
 def canonical_words(word_list: WordList) -> dict[int, tuple[ScoredWord, ...]]:
     """
     Group and order a WordList's words by length for canonical id assignment.
@@ -36,4 +41,4 @@ def canonical_words(word_list: WordList) -> dict[int, tuple[ScoredWord, ...]]:
     for word in word_list.words:
         by_length[word.length].append(word)
 
-    return {length: tuple(sorted(words, key=lambda w: (-w.score, w.text))) for length, words in by_length.items()}
+    return {length: tuple(sorted(words, key=canonical_key)) for length, words in by_length.items()}

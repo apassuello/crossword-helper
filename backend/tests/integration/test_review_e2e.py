@@ -33,7 +33,14 @@ def _place(number, row, col):
 def _entry(number, row, col, word, score, theme=False):
     # every list here is written WORD;SCORE (plan 1, point 8)
     scored_by = None if score is None else "list"
-    found = {"word": word, "score": score, "in_lists": score is not None, "theme": theme, "scored_by": scored_by}
+    found = {
+        "word": word,
+        "score": score,
+        "in_lists": score is not None,
+        "theme": theme,
+        "scored_by": scored_by,
+        "rejected": False,
+    }
     return {**_place(number, row, col), **found}
 
 

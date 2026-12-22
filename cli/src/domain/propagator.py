@@ -527,7 +527,7 @@ def _fixed_word_removals(
     A fixed slot's text is pattern(model, slot.id, fixed) with no wildcard
     left in it, by definition of fixed (spec section 3) -- resolving it
     through index.mask(text, 0) at a score floor of 0 answers "is this
-    word in the index at all", independent of whatever min_score policy
+    word among the index's words" (a "never" one is not), independent of whatever min_score policy
     the caller's own masks were built with: the word is already committed
     as this slot's answer, so its presence in the dictionary is a fact
     about the word list, not something a score floor should gate. An

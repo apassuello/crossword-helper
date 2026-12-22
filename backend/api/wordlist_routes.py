@@ -2,11 +2,12 @@
 Flask API routes for wordlist management.
 
 This module provides endpoints for listing, viewing, creating, updating,
-and analyzing wordlists.
+and analyzing wordlists, and for ``My verdicts``, which is changed through its own routes alone.
 """
 
 import logging
 import os
+import re
 import subprocess
 import tempfile
 import threading
@@ -15,6 +16,7 @@ from typing import Dict, Optional, Tuple
 from flask import Blueprint, jsonify, request
 
 from backend.core.cli_adapter import get_adapter
+from backend.core.verdicts import VERDICTS_NAME, is_verdicts, verdicts_path, write_verdict
 from backend.data.wordlist_manager import WordListManager
 
 wordlist_api = Blueprint("wordlist_api", __name__)
@@ -109,6 +111,13 @@ def _builtin_refusal(name: str, operation: str):
     )
 
 
+def _verdicts_refusal(name: str):
+    """400 response when the list ``name`` leads to is ``My verdicts``, else None."""
+    if is_verdicts(wordlist_manager.path_for(name)):
+        return _bad_path(f'"{VERDICTS_NAME}" is not a word list; change it through /api/wordlists/verdicts')
+    return None
+
+
 def _scored_words(filepath: str) -> Optional[int]:
     """How many words of the list file have a score of their own, or None when the count failed.
 
@@ -147,12 +156,13 @@ def list_wordlists():
     }
 
     Each list has "scored": how many of its words have a score of their own, or null
-    when ``crossword list-scores`` failed.
+    when ``crossword list-scores`` failed. ``My verdicts`` is not listed: it is not a list to tick.
     """
     try:
         category = request.args.get("category")
 
-        wordlists = wordlist_manager.list_all(category=category)
+        listed = wordlist_manager.list_all(category=category)
+        wordlists = [wordlist for wordlist in listed if not is_verdicts(wordlist["filepath"])]
         for wordlist in wordlists:
             wordlist["scored"] = _scored_words(wordlist["filepath"])
         categories = wordlist_manager.get_categories()
@@ -164,6 +174,75 @@ def list_wordlists():
         )
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+def _verdict_refused(error: str, status: int = 400):
+    return jsonify({"success": False, "error": error}), status
+
+
+def _verdict_word(word) -> Optional[str]:
+    """``word`` as ``crossword normalize`` writes it, or None when no list could hold it."""
+    if not isinstance(word, str):
+        return None
+    try:
+        normalized = get_adapter().normalize(word)["normalized"]
+    except (OSError, ValueError):  # empty, or not a value a command line can carry
+        return None
+    return normalized if re.fullmatch("[A-Z]{3,21}", normalized) else None
+
+
+def _verdicts_reply():
+    """The file's lines as ``crossword parse-wordlist`` reads them; none when there is no file."""
+    path = verdicts_path()
+    words = get_adapter().parse_wordlist(path)["words"] if os.path.isfile(path) else []
+    return jsonify({"success": True, "verdicts": words}), 200
+
+
+def _change_verdict(word: Optional[str], score: Optional[int]):
+    """Write the word's line, or with no score remove it, and answer with the lines."""
+    if word is None:
+        return _verdict_refused("'word' must be a word of 3 to 21 letters, A to Z")
+    try:
+        write_verdict(word, None if score is None else f"{word};{score}")
+        return _verdicts_reply()
+    except Exception:
+        # The message of a failure holds the file's path.
+        logger.exception("Changing %s failed", VERDICTS_NAME)
+        return _verdict_refused(f"{VERDICTS_NAME} could not be changed", 500)
+
+
+@wordlist_api.route("/wordlists/verdicts", methods=["GET"])
+def get_verdicts():
+    """GET /api/wordlists/verdicts - the lines of ``My verdicts``, in file order."""
+    try:
+        return _verdicts_reply()
+    except Exception:
+        logger.exception("Reading %s failed", VERDICTS_NAME)
+        return _verdict_refused(f"{VERDICTS_NAME} could not be read", 500)
+
+
+@wordlist_api.route("/wordlists/verdicts", methods=["POST"])
+def set_verdict():
+    """
+    POST /api/wordlists/verdicts - ``{"word": "aroni", "score": 0}`` writes ``ARONI;0``.
+
+    The score is a whole number from 0 to 100, 0 meaning "never" (Decision 5 (milestone-3 design)). A line
+    already there for the word is replaced; the answer is that of GET.
+    """
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _verdict_refused("The body must be a JSON object")
+    score = data.get("score")
+    # bool is an int to Python and not a score.
+    if type(score) is not int or not 0 <= score <= 100:
+        return _verdict_refused("'score' must be a whole number from 0 to 100")
+    return _change_verdict(_verdict_word(data.get("word")), score)
+
+
+@wordlist_api.route("/wordlists/verdicts/<word>", methods=["DELETE"])
+def remove_verdict(word):
+    """DELETE /api/wordlists/verdicts/<word> - remove the word's line; none there is a success too."""
+    return _change_verdict(_verdict_word(word), None)
 
 
 @wordlist_api.route("/wordlists/<path:name>", methods=["GET"])
@@ -254,6 +333,10 @@ def create_wordlist(name):
         if existing.exists() and _is_builtin(name):
             return _builtin_refusal(name, "overwritten")
 
+        refusal = _verdicts_refusal(name)
+        if refusal:
+            return refusal
+
         # Create wordlist
         wordlist_manager.add_words(name, data["words"], create=True)
 
@@ -303,6 +386,10 @@ def update_wordlist(name):
         problem = _path_problem(name)
         if problem:
             return _bad_path(problem)
+
+        refusal = _verdicts_refusal(name)
+        if refusal:
+            return refusal
 
         # Word-level updates rewrite the underlying file — refuse for
         # built-in lists (metadata-only updates remain allowed).
@@ -364,6 +451,10 @@ def delete_wordlist(name):
         problem = _path_problem(name)
         if problem:
             return _bad_path(problem)
+
+        refusal = _verdicts_refusal(name)
+        if refusal:
+            return refusal
 
         filepath = wordlist_manager.path_for(name)
 
@@ -514,6 +605,9 @@ def import_wordlist():
             return _bad_path(problem)
         if _is_builtin(name_with_category):
             return _builtin_refusal(name_with_category, "overwritten")
+        refusal = _verdicts_refusal(name_with_category)
+        if refusal:
+            return refusal
 
         parsed = _parse_content(data["content"])
         words = parsed["words"]

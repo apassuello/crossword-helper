@@ -20,8 +20,8 @@ UNCOMMON_LETTERS = set("JQXZ")  # Difficult letters
 # Layout of the .pkl written by WordList.to_cache. Bump it whenever what a load
 # produces changes; from_cache refuses any other value. "1.0" was the pre-fold layout;
 # 2 pickled ScoredWord instances, which tied a cache to the import root that wrote it
-# (#43); 3 holds builtins only.
-CACHE_VERSION = 3
+# (#43); 3 holds builtins only; 4 keeps the "never" words apart from the words.
+CACHE_VERSION = 4
 
 
 class _BuiltinsOnlyUnpickler(pickle.Unpickler):
@@ -68,7 +68,8 @@ def merge_lists(lists: Iterable[Dict[str, Optional[int]]]) -> List[Tuple[str, Op
 
     Decision 1 (milestone-3 design): a word's score is the one it has in the first list, in the
     order given, that carries a score of its own for it. A word no list scores keeps None, which
-    ``WordList`` turns into the letter formula's figure. A word is in play when any list holds it.
+    ``WordList`` turns into the letter formula's figure. A word is in play when any list holds it,
+    unless the score it takes here makes it "never" (``is_never``).
     Decision 2 (milestone-3 design): this function is the rule's one home.
 
     Args:
@@ -86,6 +87,17 @@ def merge_lists(lists: Iterable[Dict[str, Optional[int]]]) -> List[Tuple[str, Op
     return list(merged.items())
 
 
+def is_never(score: Optional[int]) -> bool:
+    """
+    Decision 5 (milestone-3 design): a word whose score under ``merge_lists``' rule is 0 or less is
+    "never": no command counts it, lists it, searches with it or proposes it.
+
+    Asked of the score the rule gives, not of one list's line: an earlier list can score the word higher.
+    A word no list scores has the letter formula's figure, which is at least 1.
+    """
+    return score is not None and score <= 0
+
+
 class WordList:
     """
     Manages word lists with scoring for crossword fill.
@@ -94,6 +106,9 @@ class WordList:
     - Letter frequency (common letters score higher)
     - Word length (longer words score higher)
     - Letter diversity (repeated letters score lower)
+
+    ``words`` and its indices hold the words in play. A "never" word (``is_never``) is kept apart in
+    ``never``, with its score: a grid can already hold it.
     """
 
     def __init__(self, words: List[Union[str, Tuple[str, Optional[int]]]] = None, progress_callback=None):
@@ -104,10 +119,12 @@ class WordList:
             words: List of words to include (folded to A-Z, uppercased and validated).
                 Entries may be plain strings or (word, score) tuples; a tuple's
                 score (e.g. from a scored wordlist file) overrides the computed
-                letter-frequency score.
+                letter-frequency score. A word given a score of 0 or less goes to
+                ``never``, not to ``words``.
             progress_callback: Optional callback(current, total) for progress updates
         """
         self.words: List[ScoredWord] = []
+        self.never: Dict[str, int] = {}
         self._length_index: Dict[int, List[ScoredWord]] = {}
         self._first_letter_index: Dict[str, List[ScoredWord]] = {}
 
@@ -126,7 +143,7 @@ class WordList:
         """
         total = len(words)
         # Start with existing words to prevent duplicates
-        seen = {sw.text for sw in self.words}
+        seen = {sw.text for sw in self.words} | set(self.never)
 
         for idx, item in enumerate(words):
             if isinstance(item, tuple):
@@ -143,6 +160,10 @@ class WordList:
             if word in seen:
                 continue
             seen.add(word)
+
+            if is_never(file_score):
+                self.never[word] = file_score
+                continue
 
             # Score and add (file-supplied score wins over computed score)
             score = file_score if file_score is not None else self._score_word(word)
@@ -467,6 +488,7 @@ class WordList:
         position = {id(w): i for i, w in enumerate(self.words)}
         cache_data = {
             "words": [(w.text, w.score) for w in self.words],
+            "never": dict(self.never),
             "length_index": {k: [position[id(w)] for w in ws] for k, ws in self._length_index.items()},
             "first_letter_index": {k: [position[id(w)] for w in ws] for k, ws in self._first_letter_index.items()},
             "version": CACHE_VERSION,
@@ -525,6 +547,7 @@ class WordList:
             # Create instance and restore state
             instance = cls()
             instance.words = [ScoredWord(text=t, score=s, length=len(t)) for t, s in cache_data["words"]]
+            instance.never = dict(cache_data.get("never", {}))
             instance._length_index = {k: [instance.words[i] for i in ids] for k, ids in cache_data["length_index"].items()}
             instance._first_letter_index = {
                 k: [instance.words[i] for i in ids] for k, ids in cache_data["first_letter_index"].items()
