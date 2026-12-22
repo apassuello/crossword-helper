@@ -304,7 +304,8 @@ found; `complete` carries the answer of `/grid/fill-area`, and `error` the comma
 **[SPEC]**
 `POST /grid/review` takes `{grid, size, wordlists, theme}` (all but `grid` optional; `theme` is read only with `size`, and without it the CLI refuses the set as `INVALID_THEME`) and relays `crossword review`:
 the grid's finished entries, those in no list first, then by score, lowest first, with the theme set's entries last,
-and the words it repeats. Words of any score count, and nothing is written. The editor asks when its `Review` tool
+the words it repeats, and `obscure_crossings`, the squares where two obscure entries cross. The route takes no line for
+"obscure", so the command's default of 40 holds. Words of any score count, and nothing is written. The editor asks when its `Review` tool
 opens and on `Review again`, never on an edit. The reply status codes and bodies are defined by `openapi.yaml`'s
 `/grid/review` entry.
 

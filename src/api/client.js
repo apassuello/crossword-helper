@@ -256,8 +256,8 @@ export const api = {
     return post('/api/grid/verify-words', clean({ grid, size, wordlists }));
   },
 
-  // The review (docs/specs/CLI_SPEC.md, `review`): the finished entries, worst first, and the
-  // repeated words. `theme`, the document's set, marks its entries; it is left out when there is none.
+  // The review (docs/specs/CLI_SPEC.md, `review`): the finished entries, worst first, the repeated words
+  // and the obscure crossings. `theme`, the document's set, marks its entries; it is left out when there is none.
   reviewGrid({ grid, size, wordlists, theme }) {
     return post('/api/grid/review', clean({ grid, size, wordlists, theme }));
   },

@@ -1388,15 +1388,17 @@ class CLIAdapter:
 
     def review(self, document: Dict[str, Any], wordlist_paths: Iterable[str]) -> Dict[str, Any]:
         """
-        The grid's finished entries, worst first, and the words it repeats, via ``crossword review``.
+        The grid's finished entries, worst first, the words it repeats and the squares where two obscure
+        entries cross, via ``crossword review``.
 
         ``docs/specs/CLI_SPEC.md``, ``review``. ``document`` (``size``, ``grid`` and, when the grid has a theme
         set, ``theme``) is written to a temp file as given. Exit 0 and exit 1 both carry one JSON object, so
         both are returned parsed; the timeout and the exits are as in ``check_fill``, whose saved index
-        this reads.
+        this reads. No ``--obscure-under`` is passed, so the command's default holds.
 
         Returns:
-            ``{"success": True, "open", "entries", "repeats"}``, or ``{"success": False, "code", "error"}``.
+            ``{"success": True, "open", "entries", "repeats", "obscure_crossings"}``, or
+            ``{"success": False, "code", "error"}``.
 
         Raises:
             FillCheckOutputError: If stdout is not one JSON object. Its message carries none of the CLI's output.

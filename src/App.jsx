@@ -1586,7 +1586,7 @@ function App() {
 
           {currentTool === 'review' && (
             <div className="xw-inspector">
-              {/* docs/specs/CLI_SPEC.md, `review`: a click selects the entry and gives the grid the keyboard. */}
+              {/* docs/specs/CLI_SPEC.md, `review`: a click selects the entry, or the square of a crossing, and gives the grid the keyboard. */}
               <ReviewList
                 grid={grid}
                 gridSize={gridSize}

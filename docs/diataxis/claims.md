@@ -466,6 +466,17 @@ Run on a Mac, in Firefox, against the running app with the real backend, on thro
 | W-30 | web-app, add-theme-words, set-up-the-grid | A move that was done withdraws the `Keep fill` or `Keep partial fill` offer of an autofill that ended or is paused, and `Undo` does not bring it back | `the offer of an autofill after a move (point 11)` in src/__tests__/App.repairMoves.test.jsx (plan point 11) | verified (tests) | not seen on screen: the code was not in the running app then; the tests of the file passed, run 2026-12-22 |
 | W-32 | web-app | While autofill or `Apply All` runs, `Add to set`, `Add these squares`, `Make these changes`, `Apply`, `Take back` and `Add` are off | `addDisabled` App.jsx, handed to `Candidates`, `TriedSquares`, `FoundFills`, `WaysOut` AssistantView.jsx | verified (code) | 2026-12-22: `App.assistantPlace.test.jsx` passes for the buttons it presses; the others are read in the code; not seen on screen |
 
+### The review's obscure crossings (2026-12-22)
+
+The command was run on scratch lists and grids; the panel was run in its component tests and seen in Firefox, on a grid where `ESNE` and `ANOA`, both in no ticked list, cross.
+
+| ID | Page | Claim | Proof | Status | Evidence |
+|---|---|---|---|---|---|
+| V-46 | check-and-clean-a-grid, web-app | `Review` shows, under `Repeated` and above the finished entries, one line for each square where two obscure entries cross, `X (n Across) and Y (n Down) cross at row r, column c. A solver who knows neither cannot get that square.`, rows and columns from 1; with no such square there is no line | `crossingLine` and `crossings` ReviewList.jsx; `_obscure_crossings` cli/src/core/review.py | verified | 2026-12-22: `ReviewList.obscure.test.jsx` passed; in Firefox the line read `ESNE (15 Across) and ANOA (3 Down) cross at row 2, column 3. A solver who knows neither cannot get that square.`, under `Review again` and above `Worst first` (no repeated word in that grid) |
+| V-47 | check-and-clean-a-grid, web-app | A click on a crossing's line selects that square, in the Across direction, ready for typing | the crossing button's `onClick` ReviewList.jsx; `onSelectEntry` of the `review` block App.jsx | verified | `ReviewList.obscure.test.jsx` checks the row and column handed on; in Firefox, 2026-12-22, a click on the line selected the shared `N`, with its Across entry lit; that the grid then has the keyboard is read from the code |
+| V-48 | check-and-clean-a-grid, web-app | A finished entry is obscure when no ticked list holds its word, or a list's own score for it is under 40; a theme-set entry never is, nor a word scored only by its letters; an unfinished entry takes part in no crossing | `_obscure` and `review` cli/src/core/review.py | verified | 2026-12-22, `review` on scratch lists, `ESNE` across `ANOA`: both in no list gave one crossing; with `ESNE` in the theme set, or `ANOA` unfinished, none; plain lines `ESNE`, `ANOA` gave `obscure: false` for both; `ESNE;40` gave `false`, `ANOA;30` `true` |
+| V-49 | check-and-clean-a-grid, web-app | The 40 cannot be changed on the screen | `--obscure-under` default in `review_command` cli.py; `CLIAdapter.review` passes no option | verified (code) | |
+
 ## Rows of `tutorials/themed-crossword.md`
 
 | ID | Page | Claim | Proof | Status | Evidence |

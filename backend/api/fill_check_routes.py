@@ -346,13 +346,13 @@ def fill_area_with_progress():
 
 @fill_check_api.route("/grid/review", methods=["POST"])
 def review():
-    """POST /api/grid/review - the grid's finished entries, worst first, and the words it repeats.
+    """POST /api/grid/review - the grid's finished entries, worst first, its repeated words and its obscure crossings.
 
     ``docs/specs/CLI_SPEC.md``, ``review``. Reads ``grid``, ``size``, ``theme`` (the theme set, when the
     document has one: an entry whose letters are those of an entry of the set is a theme entry, listed
     last) and ``wordlists`` (absent: ``["comprehensive"]``, as for ``check-fill``). 200 carries the
-    command's answer unchanged: ``{"success": true, "open", "entries", "repeats"}``. The grid and the set
-    are the command's to judge; its refusal is a 400 with the command's own code.
+    command's answer unchanged: ``{"success": true, "open", "entries", "repeats", "obscure_crossings"}``.
+    The grid and the set are the command's to judge; its refusal is a 400 with the command's own code.
     """
     try:
         data = _json_body()

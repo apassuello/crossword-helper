@@ -217,14 +217,15 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
   - Open: after a search that ran out of time no way out is tried. Never tried: two changes at once, a word that does
     not cross the area, a black square outside it. The assistant may propose such a square, but cannot search the area
     with it in the grid. Not run at 21x21, nor on an area crossed by many finished words.
-- [ ] Review list: every entry with its score, worst first; duplicates; obscure entries that cross.
+- [x] Review list: every entry with its score, worst first; duplicates; obscure entries that cross.
   - Delivered: the `Review` tool of the rail lists the finished entries, those in no ticked list first, then by
     score, lowest first, theme entries last, and above them each word the grid uses twice; a click selects the
     entry. It is asked for when the tool opens and on `Review again`, never by an edit, which greys it. The
     `review` command does the work ([CLI reference](specs/CLI_SPEC.md)).
-  - Open: obscure entries that cross, built after the rule for which list's score a word gets
-    ([milestone-3 design](superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md), section 8).
-    Shared word parts moved to Future Considerations on 2026-12-22.
+  - Delivered: above the finished entries, a line for each square where two obscure entries cross; a click selects the
+    square. An entry is obscure when no ticked list holds its word, or a list's own score for it is under 40; a theme
+    entry never is ([milestone-3 design](superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md),
+    section 8). Shared word parts moved to Future Considerations on 2026-12-22.
 
 ### Milestone 4: Ready to submit
 
