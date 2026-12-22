@@ -8,4 +8,9 @@ research sketch.
 construction-workflow spec (`docs/superpowers/specs/2026-12-08-construction-workflow-design.md`, section 1)
 lists it as out of scope.
 
-**Came up.** 2026-12-08.
+**2026-12-22: a hint is not this.** The approved fill check will name a black square that would free a dead end
+([red-square design](../superpowers/specs/2026-12-22-red-square-and-letters-design.md), section 5), at the owner's words of
+2026-12-21, 21:45: "Hence the important of being able to suggest relevant black squares". That helps at a dead end; the two
+stages stay separate.
+
+**Came up.** 2026-12-08, 2026-12-22 (the hint, which is built without it).
