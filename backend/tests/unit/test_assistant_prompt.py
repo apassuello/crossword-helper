@@ -129,6 +129,25 @@ def test_a_note_that_looks_at_the_grid_reads_the_state_first(name):
 RESULT_KEYS = {"dead_entry", "differ_in", "in_lists", "theme_size", "too_long", "too_short", "usual_limits"}
 
 
+def _said(name):
+    """The note's text with its line breaks taken as spaces, so that a quoted line is found across them."""
+    return " ".join(NOTES[name]["text"].split())
+
+
+def test_no_note_quotes_a_line_the_word_list_no_longer_shows():
+    """Plan 2 of milestone 3, "From the branch's one review", item 1: the notes are read to the model at run time."""
+    gone = ("Checking which words would block the grid", "Not every word below was checked")
+    quoted = [(name, line) for name in NOTES for line in gone if line in _said(name)]
+    assert not quoted, f"notes quote a line the screen no longer shows: {quoted}"
+
+
+@pytest.mark.parametrize("name", ["fill-order", "open-corner"])
+def test_a_note_that_sends_to_the_word_list_says_what_it_shows_now(name):
+    """The same item: these two notes send the constructor to the list headed "Words for"."""
+    missing = [shown for shown in ("Check more", "Trying the words…") if shown not in _said(name)]
+    assert not missing, f"the note {name} does not name {missing}"
+
+
 def test_a_note_names_no_tool_that_does_not_exist():
     """Every lowercase snake_case word in backticks, in any note, is a tool in ``TOOLS`` or a result key of ``RESULT_KEYS``.
 
