@@ -401,6 +401,15 @@ export const api = {
     return get('/api/assistant/status');
   },
 
+  // The next step of the construction as `{ step, text, note }`, `note` null for the one step the assistant is not
+  // asked about. It comes from the CLI, so it needs no key and sends nothing to Anthropic.
+  nextStep({ grid, size, theme, wordlists, minScore, anyScoreUpTo }) {
+    return post(
+      '/api/assistant/next-step',
+      clean({ grid, size, theme, wordlists, min_score: minScore, any_score_up_to: anyScoreUpTo })
+    );
+  },
+
   // ---- constraints ----
   getConstraints({ grid, wordlists }) {
     return post('/api/constraints', { grid, wordlists: wordlists || ['comprehensive'] });

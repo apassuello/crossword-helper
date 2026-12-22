@@ -154,8 +154,8 @@ function ThemeGuides({ size, guides }) {
  * Decisions 19 to 26, 31 and 33 (milestone-1 spec, section 6): the theme workbench above the placement
  * block. App holds the document's set and passes it, with `docEpoch` and one function per operation
  * (Decision 32: all required; the panel has no list of its own). `docEpoch` changes exactly when App
- * replaces the document. `assistantView` is called with whether the set's controls are disabled, and what
- * it gives is shown in place of all of it under the button Assistant (theme-assistant spec, section 5).
+ * replaces the document. `covered`: the assistant's panel lies over this one, which is hidden and not
+ * unmounted, so that text typed here and a running Apply All go on.
  * `wordlists` is the ticked lists, for the list of the words not on the grid (`ThemeFitList`).
  */
 function ThemeWordsPanel({
@@ -181,9 +181,8 @@ function ThemeWordsPanel({
   onBatchEnd,
   onClose,
   editingPaused = false,
-  assistantView = null,
+  covered = false,
 }) {
-  const [view, setView] = useState('set'); // set, assistant
   const entries = (themeSet && themeSet.entries) || [];
   const [addText, setAddText] = useState('');
 
@@ -722,25 +721,13 @@ function ThemeWordsPanel({
   });
 
   return (
-    <div className="theme-words-panel">
+    <div className="theme-words-panel" hidden={covered}>
       <div className="panel-header">
         <h2>Theme</h2>
         <button className="close-btn" onClick={onClose}>×</button>
       </div>
 
-      <div className="theme-views" role="group" aria-label="View">
-        <button type="button" aria-pressed={view === 'set'} onClick={() => setView('set')}>
-          Set
-        </button>
-        <button type="button" aria-pressed={view === 'assistant'} onClick={() => setView('assistant')}>
-          Assistant
-        </button>
-      </div>
-
-      {view === 'assistant' && assistantView?.(setControlsDisabled)}
-
-      {/* Hidden, not unmounted: text typed here and a running Apply All go on */}
-      <div className="panel-content" hidden={view !== 'set'}>
+      <div className="panel-content">
         {/* Decision 19 (milestone-1 spec, section 6): the workbench, top to bottom */}
         <div className="theme-workbench">
           <div className="theme-field">

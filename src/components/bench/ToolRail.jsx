@@ -10,7 +10,8 @@
 //
 // Implements Decision 3 (clue-authoring spec 0.1.4, section 1): the `clues` tool sits between
 // Autofill and Theme and opens the Clues panel (section 5.1). The `review` tool comes after Theme and
-// opens the review list (docs/specs/CLI_SPEC.md, `review`).
+// opens the review list (docs/specs/CLI_SPEC.md, `review`). The `assistant` tool, between the two, opens the
+// assistant's own panel (docs/superpowers/plans/2026-12-22-assistant-five-pieces.md, section A).
 //
 // Prop reconciliation vs. the bundle's { tool, onTool, stats, symmetry,
 // onToggleSym, heatmap, onToggleHeatmap } (see plan Task 6 brief):
@@ -39,6 +40,7 @@ const TOOLS = [
   { id: 'autofill', label: 'Autofill' },
   { id: 'clues', label: 'Clues' },
   { id: 'theme', label: 'Theme' },
+  { id: 'assistant', label: 'Assistant' },
   { id: 'review', label: 'Review' },
   { id: 'lists', label: 'Lists' },
   { id: 'import', label: 'Import' },
@@ -76,6 +78,12 @@ const ICONS = {
     <g>
       <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" strokeWidth="1.4" />
       <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+    </g>
+  ),
+  assistant: (
+    <g>
+      <path d="M2.5 3 h11 v7.5 h-6 L4.5 13.5 v-3 h-2 z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <line x1="5" y1="6.8" x2="11" y2="6.8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
     </g>
   ),
   review: (

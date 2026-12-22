@@ -19,6 +19,21 @@
   }
 }
 
+.assistant-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--card-edge);
+
+  p {
+    flex: 1;
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
 .assistant-start-over {
   align-self: flex-end;
   margin: 8px 20px 0;
