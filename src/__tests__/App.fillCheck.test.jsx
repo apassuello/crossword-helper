@@ -104,7 +104,7 @@ describe('the live fill check in the App', () => {
     expect(asked.size).toBe(15);
     expect(asked.wordlists).toEqual(['comprehensive']);
     expect('takeBack' in asked).toBe(false);
-    expect(again).toEqual({ ...asked, takeBack: true, written: [[0, 0, '']] });
+    expect(again).toEqual({ ...asked, takeBack: true, freeSquares: true, written: [[0, 0, '']] });
     expect(line(container).textContent).toBe("This grid can't be filled as it stands: the words run out at 1 Across.");
   });
 
