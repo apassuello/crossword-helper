@@ -1,26 +1,22 @@
 """
-Grid placement conflict validation.
+Writing a theme word into a grid: what forbids it, and the black squares it brings.
 
-Single implementation of the applier's conflict check — cell/intersection
-conflicts, a letter abutting either end of the word (the entry would run on),
-180-degree rotational-symmetry boundary-black conflicts, and new blacks that
-strand a letter (existing or the word's own) in a 1-2 cell entry — shared
-by the apply-placement route (backend/api/theme_routes.py) and ThemePlacer's
-candidate filtering (backend/core/theme_placer.py). Neither of those modules
-duplicates this logic; both call in here instead (issue #15).
-
-Deliberately does not import from theme_routes.py or theme_placer.py, so both
-of them can import this module without creating an import cycle.
+The one conflict check of theme placement: cell and crossing conflicts, a letter
+against either end of the word (the entry would run on), black squares whose
+180-degree twin falls on a letter, and new black squares that leave a letter
+(an existing one or the word's own) in an entry of one or two squares. The
+suggester (``theme_suggest``) and the apply-placement route both call it, so a
+suggested place is never one the apply step refuses (issue #15).
 
 `check_placement` and `validate_placement` are read-only. The one write step —
 letters with `isThemeLocked`, then the boundary and twin black squares — is
-`apply_checked_placement`, the single mutation shared by the apply-placement
-route and ThemePlacer's joint-plan search (TH4).
+`apply_checked_placement`, shared by that route and the suggester's joint-plan
+search (TH4).
 """
 
 from typing import Dict, List, Tuple
 
-from cli.src.core.stranding import empty_short_entries, stranded_runs
+from .stranding import empty_short_entries, stranded_runs
 
 Cell = Tuple[int, int]
 
@@ -162,8 +158,8 @@ def check_placement(grid: List[List], placement: Dict) -> Tuple[List[str], List[
         # 'black' twin already exists — nothing to add
 
     # New blacks must not strand a letter in a 1-2 cell entry; empty stubs are
-    # allowed (owner ruling, 2026-10-29). The rule lives CLI-side in
-    # cli/src/core/stranding.py, shared with BlackSquareSuggester (#110). The
+    # allowed (owner ruling, 2026-10-29). The rule lives in
+    # stranding.py, shared with BlackSquareSuggester (#110). The
     # word's own cells count as letters: they are filled once the placement is
     # applied.
     for (br, bc), run in stranded_runs(

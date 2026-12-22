@@ -14,9 +14,9 @@ from backend.api.errors import handle_error
 from backend.api.fill_check_routes import _named_lists, _reply, score_problem
 from backend.api.grid_file_routes import _json_body
 from backend.core.cli_adapter import FillCheckOutputError, ThemeFindOutputError, ThemeReportOutputError, get_adapter
-from backend.core.placement_validation import apply_checked_placement, short_entries_left
-from backend.core.theme_placer import ThemePlacer
 from backend.core.wordlist_resolver import name_lists, theme_search_lists
+from cli.src.core.theme_place import apply_checked_placement, short_entries_left
+from cli.src.core.theme_suggest import ThemePlacer
 
 logger = logging.getLogger(__name__)
 
@@ -202,7 +202,7 @@ def apply_placement():
         # Single source of truth for conflict detection (cell/intersection
         # conflicts and 180-degree rotational-symmetry boundary conflicts) and
         # for the write step (theme-locked letters, boundary + twin blacks) —
-        # see backend/core/placement_validation.py. ThemePlacer's suggestions
+        # see cli/src/core/theme_place.py. ThemePlacer's suggestions
         # and joint plan use the same function, so no candidate reaches this
         # endpoint that this check would reject.
         conflicts, added_blacks = apply_checked_placement(grid, placement)

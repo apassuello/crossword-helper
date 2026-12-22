@@ -1,5 +1,5 @@
 """
-Unit tests for backend.core.placement_validation (issue #15).
+Unit tests for cli.src.core.theme_place (issue #15).
 
 This module is the single implementation of the applier's conflict check —
 cell/intersection conflicts and 180-degree rotational-symmetry boundary-black
@@ -9,7 +9,7 @@ call it; these tests pin the contract they both depend on.
 
 import copy
 
-from backend.core.placement_validation import apply_checked_placement, check_placement, validate_placement
+from cli.src.core.theme_place import apply_checked_placement, check_placement, validate_placement
 
 
 def _empty_grid(size=15):
@@ -205,7 +205,7 @@ class TestBlackSquareStubs:
         assert validate_placement(grid, self.PLACEMENT) == []
 
     def test_suggester_never_strands_an_existing_letter(self):
-        from backend.core.theme_placer import ThemePlacer
+        from cli.src.core.theme_suggest import ThemePlacer
 
         grid = [["." for _ in range(15)] for _ in range(15)]
         grid[7][3] = "N"
