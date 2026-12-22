@@ -868,6 +868,8 @@ class CLIAdapter:
         min_score: Optional[int] = None,
         any_score_up_to: Optional[int] = None,
         ways_out: bool = False,
+        differ_in: Optional[Sequence[Any]] = None,
+        count: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         Search for whole fills of the entries through one area of the grid, via ``crossword search-area``.
@@ -884,6 +886,9 @@ class CLIAdapter:
             min_score: Use only the words of that score or more (``None``: every word)
             any_score_up_to: Entries of that many letters or fewer take every word (``None``: none does)
             ways_out: When no fill exists, also try what would free the area
+            differ_in: The entry the fills differ in, ``[row, col, direction]`` with its start counted from 0
+                (``None``: the longest)
+            count: Most fills to look for (``None``: the command's default)
 
         Returns:
             The CLI's parsed JSON, or ``{"success": False, "code", "error"}``.
@@ -897,6 +902,10 @@ class CLIAdapter:
             options += ["--keep", json.dumps(list(keep))]
         if without:
             options += ["--without", json.dumps(list(without))]
+        if differ_in is not None:
+            options += ["--differ-in", json.dumps(list(differ_in))]
+        if count is not None:
+            options += ["--count", str(count)]
         options += _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
         if not ways_out:
             return self._ask_about_grid("search-area", grid_data, wordlist_paths, options)

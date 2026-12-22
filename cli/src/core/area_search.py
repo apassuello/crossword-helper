@@ -11,8 +11,9 @@ put on the words tried for an entry, so running out of words is a proof: ``ended
 ``fills`` holds every fill there is at this minimum, with the words kept and without those left out. With none,
 the grid as it stands cannot be filled. ``timed_out`` proves nothing.
 
-To show fills that are not near copies, it first looks for one with each word the longest entry can have. When
-those run out before ``count``, it goes on with the fills that differ elsewhere.
+To show fills that are not near copies, it first looks for one with each word that one entry can have: the entry
+asked for, or the longest. When those run out before ``count``, it goes on with the fills that differ elsewhere.
+Every word of that entry has then been tried, so those found are all it can have.
 
 Each fill goes through the live fill check (``check_fill``) at the same minimum. One the check refutes would
 leave a dead end elsewhere in the grid: it is dropped, counted in ``dropped``, and the search goes on.
@@ -24,7 +25,7 @@ square, a lower minimum, and searches the area again: a way out is a change with
 import json
 import time
 from collections import Counter
-from typing import Any, Callable, Container, Dict, Iterable, Iterator, List, Sequence, Set, Tuple
+from typing import Any, Callable, Container, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
@@ -50,6 +51,9 @@ CUT_OFFS = (3, 4)
 
 # A word to hold: the row and column its entry starts at, counted from 0, its direction and the word.
 Kept = Tuple[int, int, str, str]
+
+# An entry: the row and column it starts at, counted from 0, and its direction.
+Place = Tuple[int, int, str]
 
 # A change to try: what the answer says of it, the grid with it made, and the words that count then.
 Trial = Tuple[Dict[str, Any], Grid, MinScore]
@@ -89,6 +93,17 @@ def read_without(text: str) -> List[str]:
     return words
 
 
+def read_differ_in(text: str) -> Place:
+    """The entry ``--differ-in`` names, or ``FillCheckError("INVALID_DIFFER_IN")``."""
+    place = _json_list(text)
+    if [type(value) for value in place] != [int, int, str] or place[2] not in ("across", "down"):
+        raise FillCheckError(
+            "INVALID_DIFFER_IN",
+            '--differ-in must be a JSON list of a row, a column and a direction, such as "[5, 0, \\"across\\"]"',
+        )
+    return tuple(place)
+
+
 def _json_list(text: str) -> list:
     try:
         found = json.loads(text)
@@ -107,6 +122,7 @@ def search_area(
     seconds: float = SECONDS,
     keep: Sequence[Kept] = (),
     without: Sequence[str] = (),
+    differ_in: Optional[Place] = None,
     clock: Callable[[], float] = time.monotonic,
 ) -> Dict[str, Any]:
     """
@@ -119,8 +135,13 @@ def search_area(
     held as if it were in the grid: it is accepted whatever its score, in a list or not, and is among ``words``.
 
     The fills have different words in ``differ_in`` as long as it has another word that leads to one; those that
-    differ elsewhere only come after. It is the longest of the entries still open; of several as long, the one
-    with the most cells of the area, then the first in reading order, Across before Down.
+    differ elsewhere only come after. It is the entry asked for, or the longest of the entries still open; of several
+    as long, the one with the most cells of the area, then the first in reading order, Across before Down.
+
+    ``differ_in_words`` are the words that entry has over ``fills``, best score first, each with the first ``fill`` that
+    holds it. ``differ_in_complete`` is true when every word the entry could take was tried, so that these are all of
+    them, whatever stopped the search after that. Only then can ``shared_letters`` hold anything: the letters all of
+    these words have in the same empty square.
 
     ``ended`` says why the search is over:
 
@@ -136,7 +157,7 @@ def search_area(
 
     Raises ``FillCheckError``: ``INVALID_AREA`` as ``open_cells`` does, and for an area no entry runs through;
     ``INVALID_KEEP`` for a kept word that does not fit an entry of the area, is in the grid already or is
-    in ``without`` too.
+    in ``without`` too; ``INVALID_DIFFER_IN`` for a ``differ_in`` that is no entry of the area still to fill.
     """
     started = clock()
     area = open_cells(grid, cells)
@@ -149,6 +170,7 @@ def search_area(
 
     numbers = GridNumbering.auto_number(grid)
     fixed, kept = _with_kept(model, entries, numbers, before, keep, without)
+    asked_for = None if differ_in is None else _open_entry(model, entries, fixed, differ_in)
 
     def named(slot_id: int, letters: tuple) -> Dict[str, Any]:
         return _numbered(model, numbers, slot_id, letters)
@@ -163,6 +185,9 @@ def search_area(
         "no_word": [],
         "dead_entry": None,
         "differ_in": None,
+        "differ_in_words": [],
+        "differ_in_complete": False,
+        "shared_letters": [],
         "tightest": None,
         "tried": 0,
     }
@@ -186,7 +211,7 @@ def search_area(
         answer["tightest"] = {"number": numbers[tightest["row"], tightest["col"]], **tightest}
 
     still_open = [slot for slot in entries if check.word_masks[slot.id] is not None]
-    differ = min(
+    differ = asked_for or min(
         still_open,
         key=lambda slot: (-slot.length, -len(inside.intersection(slot.cells)), slot.row, slot.col, slot.direction != "across"),
         default=None,
@@ -216,6 +241,11 @@ def search_area(
         answer["ended"] = "found"
     else:
         answer["ended"] = "timed_out" if search.timed_out else "exhausted"
+    if differ is not None:
+        answer["differ_in_words"] = _words_in(differ, answer["fills"])
+        answer["differ_in_complete"] = search.differ_tried
+        if search.differ_tried:
+            answer["shared_letters"] = _shared_letters(model, differ, before, answer["differ_in_words"])
     return answer
 
 
@@ -356,6 +386,33 @@ def _numbered(model: SlotModel, numbers: Dict[Cell, int], slot_id: int, letters:
     return {"number": numbers[entry["row"], entry["col"]], **entry}
 
 
+def _open_entry(model: SlotModel, entries: List[Slot], fixed: tuple, place: Place) -> Slot:
+    for slot in entries:
+        if (slot.row, slot.col, slot.direction) == place and "?" in pattern(model, slot.id, fixed):
+            return slot
+    raise FillCheckError("INVALID_DIFFER_IN", f"No open entry of the area starts there and runs {place[2]}")
+
+
+def _words_in(slot: Slot, fills: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The words ``slot`` has over the fills, once each, best score first and by the alphabet among equals."""
+    found: Dict[str, Dict[str, Any]] = {}
+    for at, fill in enumerate(fills):
+        for word in fill["words"]:
+            if (word["row"], word["col"], word["direction"]) == (slot.row, slot.col, slot.direction):
+                found.setdefault(word["word"], {"word": word["word"], "score": word["score"], "fill": at})
+    return sorted(found.values(), key=lambda word: (-word["score"], word["word"]))
+
+
+def _shared_letters(model: SlotModel, slot: Slot, before: tuple, words: List[Dict[str, Any]]) -> List[list]:
+    """``[row, col, letter]`` for each empty square of ``slot`` where all the words have the same letter."""
+    shared = []
+    for position, cell in enumerate(slot.cells):
+        letters = {word["word"][position] for word in words}
+        if not before[cell] and len(letters) == 1:
+            shared.append([*divmod(cell, model.size), letters.pop()])
+    return shared
+
+
 def _with_kept(
     model: SlotModel,
     entries: List[Slot],
@@ -471,6 +528,7 @@ class _Search:
         self._failed: Dict[int, int] = {}  # how often each entry was the one left without a word
         self.tried = 0
         self.timed_out = False
+        self.differ_tried = False  # whether every word of the entry the fills differ in was tried
 
         crossing = set(self._entries)
         for slot in entries:
@@ -524,6 +582,7 @@ class _Search:
         found yet has one of the words banned: the second search looks among those only, and bans nothing.
         """
         yield from self._from_the_start()
+        self.differ_tried = not self.timed_out
         if self._banned:
             self._start[self._differ], self._banned, self._differ = self._banned, 0, None
             yield from self._from_the_start()

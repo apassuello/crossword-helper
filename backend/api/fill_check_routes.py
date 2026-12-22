@@ -10,6 +10,9 @@ decides both; this module resolves the list names, passes the grid through and h
 And one request: fill this area a few ways (``fill-area``, item B of
 ``docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md``), as one reply or as a task whose
 alternatives arrive on the progress stream one at a time.
+
+And a third question, about an area marked on the grid: which words of this entry have a fill of the area behind
+them (``search-area``, section 7 of the milestone 3 design)?
 """
 
 import json
@@ -241,6 +244,13 @@ def rank_words():
 FILL_ALGORITHMS = ("regex", "trie", "beam", "repair", "hybrid")
 
 
+# The most fills, so the most words of one entry, that a search of a marked area looks for.
+AREA_WORDS = 40
+
+
+CELLS_WANTED = "'cells' must be a list of [row, col] pairs of integers"
+
+
 def _is_cell_list(cells):
     return (
         isinstance(cells, list)
@@ -258,7 +268,7 @@ def _area_asked(data):
 
     cells = data.get("cells")
     if not _is_cell_list(cells):
-        return None, handle_error("INVALID_REQUEST", "'cells' must be a list of [row, col] pairs of integers", 400)
+        return None, handle_error("INVALID_REQUEST", CELLS_WANTED, 400)
     min_score = data.get("min_score")
     if "min_score" in data and not _is_int(min_score):
         return None, handle_error("INVALID_REQUEST", "'min_score' must be an integer", 400)
@@ -342,6 +352,66 @@ def fill_area_with_progress():
     except Exception:
         logger.exception("Area fill could not be started")
         return handle_error("INTERNAL_ERROR", "Area fill could not be started", 500)
+
+
+def _differ_in_problem(data):
+    """What is wrong with the body's ``differ_in``, or None: absent, or ``[row, col, direction]``. Whether an open
+    entry of the area starts there is the command's to judge."""
+    if "differ_in" not in data:
+        return None
+    place = data["differ_in"]
+    if (
+        not isinstance(place, list)
+        or [type(value) for value in place] != [int, int, str]
+        or place[2] not in ("across", "down")
+    ):
+        return "'differ_in' must be an array of a row, a column and 'across' or 'down'"
+    return None
+
+
+@fill_check_api.route("/fill/search-area", methods=["POST"])
+def search_area():
+    """POST /api/fill/search-area - the words of one entry that have a fill of a marked area behind them.
+
+    Reads ``grid``, ``size``, ``wordlists``, ``min_score`` and ``any_score_up_to`` as ``check-fill`` does, ``cells``
+    (the area, as ``[row, col]`` pairs counted from 0) and ``differ_in`` (absent: the longest entry of the area; the
+    entry as ``[row, col, direction]``, its first square counted from 0). It asks for ``AREA_WORDS`` fills and for no
+    way out. 200 carries the command's answer unchanged: ``differ_in_words`` are the words, ``differ_in_complete`` says
+    whether they are all of them, and ``shared_letters`` are the letters they have in common.
+    """
+    try:
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
+
+        names, paths, refusal = _named_lists(data)
+        if refusal:
+            return refusal
+
+        if not _is_cell_list(data.get("cells")):
+            return handle_error("INVALID_REQUEST", CELLS_WANTED, 400)
+        problem = _differ_in_problem(data) or score_problem(data)
+        if problem:
+            return handle_error("INVALID_REQUEST", problem, 400)
+
+        answer = cli_adapter.search_area(
+            _document(data),
+            paths,
+            data["cells"],
+            min_score=data.get("min_score"),
+            any_score_up_to=data.get("any_score_up_to"),
+            differ_in=data.get("differ_in"),
+            count=AREA_WORDS,
+        )
+        return _reply(answer, names, paths)
+
+    except FillCheckOutputError:
+        return handle_error("INTERNAL_ERROR", "Area search returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Area search timed out", 504)
+    except Exception:
+        logger.exception("Area search failed")
+        return handle_error("INTERNAL_ERROR", "Area search failed", 500)
 
 
 @fill_check_api.route("/grid/review", methods=["POST"])
