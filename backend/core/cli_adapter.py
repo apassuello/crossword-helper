@@ -559,6 +559,7 @@ class CLIAdapter:
         min_score: Optional[int] = None,
         any_score_up_to: Optional[int] = None,
         written: Optional[List[List[Any]]] = None,
+        free_squares: bool = False,
     ) -> Dict[str, Any]:
         """
         Check whether a grid can still be filled, via ``crossword check-fill``.
@@ -582,11 +583,14 @@ class CLIAdapter:
                 (``None``: the command's default, none)
             written: The squares written since the grid last had no dead end, as ``[row, col, letter before]``
                 (``--written``), to be told which one made it (``None``: not asked)
+            free_squares: Also ask for the squares that would free the grid if they were black
+                (``--free-squares``)
 
         Returns:
             The CLI's parsed JSON: ``{"success": True, "refuted", "entry", "counts", "tightest"}``, with
-            ``take_back`` and ``take_back_timed_out`` when ``take_back`` was asked, and ``went_dead_at`` and
-            ``went_dead_timed_out`` when ``written`` was given, or
+            ``take_back`` and ``take_back_timed_out`` when ``take_back`` was asked, ``went_dead_at`` and
+            ``went_dead_timed_out`` when ``written`` was given, and ``free_squares`` and
+            ``free_squares_timed_out`` when ``free_squares`` was asked, or
             ``{"success": False, "code", "error"}``. A refusal's message can hold a list path.
 
         Raises:
@@ -597,6 +601,7 @@ class CLIAdapter:
         options = (
             (["--take-back"] if take_back else [])
             + ([] if written is None else ["--written", json.dumps(written)])
+            + (["--free-squares"] if free_squares else [])
             + _min_score_option(min_score)
             + _any_score_up_to_option(any_score_up_to)
         )
