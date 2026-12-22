@@ -7,6 +7,7 @@ code, which come from separate contexts. The defaults at the end are Claude's; t
 
 An entry is a run of two squares or more, across or down. A **marked** word is one whose squares are all locked as theme
 squares (`themeWordAt` answers `marked`); it is **finished** when every square also holds a letter.
+An entry of two squares is never marked, locked or not (`themeWordAt` answers `short`).
 
 **Swap**
 
@@ -14,13 +15,13 @@ squares (`themeWordAt` answers `marked`); it is **finished** when every square a
    or down, in reading order (row, column, across before down). None are offered when the selected entry is not itself
    marked and finished.
 2. A swap writes each word into the other's squares, first letter to first square. Both stay marked. No black square and no
-   other letter changes.
+   other letter changes. A square whose letter changes loses its autofill mark and its red, as when you type in it.
 3. A letter that changes also changes the entry that crosses it there. The swap is refused, and nothing changes, when such
    a crossing entry holds a letter on a square that is not locked, or is itself a marked, finished word other than the two.
    The refusal names every such entry once, in reading order. A crossing that holds only letters of other locked squares
    does not stop it, nor does one where the new letter is the old one.
 4. Two words that cross each other can be swapped only when the shared square would get the same letter from both; if not,
-   the refusal names the two.
+   the refusal names the two, in reading order, and no other entry.
 5. The clue of each word goes with it to the other place, text and `answer` unchanged. With a clue on one only, it moves and
    leaves none behind. Every other clue stays as it is.
 
@@ -34,7 +35,9 @@ squares (`themeWordAt` answers `marked`); it is **finished** when every square a
    squares or more, is full of letters, and would read differently backwards. The refusal names every such entry once, in
    reading order.
 8. The clue of an entry goes with its entry to its new first square, text and `answer` unchanged. A clue without an entry
-   moves with its square; should an entry's clue land on the same key, the entry's clue is the one kept.
+   moves with its square; should an entry's clue land on the same key, the entry's clue is the one kept. Two things follow and
+   are meant: a clue on an unfinished entry that is turned round shows as stale, since its letters now read the other way; and
+   a clue without an entry can land on the first square of an entry that has none, and is that entry's clue from then on.
 9. The same flip twice gives back the squares and the clues of point 8's entries, error marks apart.
 
 **Both**
@@ -77,12 +80,16 @@ On screen, in the Grid tool (`src/components/bench/GridPanel.jsx`), under a head
 
 - Buttons `Flip top to bottom` and `Flip left to right`. Then the toast `Flipped top to bottom.` or
   `Flipped left to right.`
-- One line about the swap: `To swap two theme words, select a marked one on the grid.` when the selected entry is not
-  marked and finished; `No other marked theme word has 5 letters.` when nothing is offered; else
-  `Swap START (1 Across) with:` and one button for each word offered, `COMET (9 Across)`. Then the toast `Swapped START and COMET.`
+- One line about the swap: `To swap two theme words, select a marked one on the grid.` when nothing is selected or the
+  selected entry is not marked and finished; `No other marked theme word has 5 letters.` when nothing is offered; else
+  `Swap START (1 Across) with:` and one button for each word offered, `COMET (9 Across)`. Then the toast
+  `Swapped START and COMET.`, the selected word first.
 - A refused swap: `Not swapped: it would change a letter in 1 Down. Clear or unmark that word first.` With more than one:
-  `… in 1 Down and 3 Down. Clear or unmark those words first.` At most three are named, then `and 2 more`:
-  `… in 1 Down, 2 Down, 3 Down and 2 more.`
+  `… in 1 Down and 3 Down. Clear or unmark those words first.` Three read `… in 1 Down, 2 Down and 3 Down.` At most three are
+  named, then `and 2 more`: `… in 1 Down, 2 Down, 3 Down and 2 more.` The second sentence follows in every case.
+- A swap refused by point 4 (the two words cross and disagree) has a text of its own, since clearing either word would leave
+  nothing to swap:
+  `Not swapped: START (1 Across) and TRUST (4 Down) cross, and the square they share would need two different letters.`
 - A refused flip: `Not flipped: START (1 Across) and COMET (9 Across) would read backwards. Left to right keeps Down words only.`
   or `Top to bottom keeps Across words only.` Named as above, three at most.
 - All these buttons are disabled while an autofill runs or Apply All places words.
@@ -92,9 +99,12 @@ On screen, in the Grid tool (`src/components/bench/GridPanel.jsx`), under a head
 A swap and a flip move squares that are already on the page; they read no word list and judge no word. The other undoable edits
 (black squares, marks, writing a word) live in `src/lib/gridEdits.js` for the same reason.
 
-## Defaults taken
+## Defaults, approved by the owner on 2026-12-22
 
 - A swap that would change a word you typed is refused; it does not clear that word.
+- A flip that would leave a finished word reading backwards is refused (point 7), so neither flip works on a full grid.
+- Both moves sit in the Grid tool, which the Theme panel covers while it is open; `Mark as theme word` stands under the grid
+  for that reason ([record](../../out-of-scope/theme-word-button-in-the-grid-tool.md)). A flip acts on the whole grid.
 - No check of the words' quality or of dead ends beforehand: the live fill check answers half a second later, as after any edit.
 - Shifting an entry and turning the grid along its diagonal (across becomes down) are not in the roadmap line, so not here. The
   diagonal turn is the one flip that would work on a full grid.
