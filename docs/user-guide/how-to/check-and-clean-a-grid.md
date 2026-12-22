@@ -54,8 +54,9 @@ crossed a removed word until you verify again.
 ### 4. Review the finished entries
 
 Click `Review` in the left rail. Its panel lists the grid's finished entries, worst first: those that are in none of
-the lists ticked in Autofill's Word Lists, marked `in no list`, then the others by their score in the list, lowest
-first. An entry of your theme set comes last, marked `theme`, since a theme word is often in no list on purpose. Above
+the lists ticked in Autofill's Word Lists, marked `in no list`, then the others by their score, lowest
+first ([which list's score a word gets](use-your-own-word-lists.md#4-which-lists-score-a-word-gets)). An entry of
+your theme set comes last, marked `theme`, since a theme word is often in no list on purpose. Above
 them, under `Repeated`, is each word the grid uses more than once, with its entries. Click an entry to select it on the
 grid, ready for typing.
 

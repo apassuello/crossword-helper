@@ -26,7 +26,8 @@ one of three ways. Most call `CLIAdapter`, which shells out to the CLI via `subp
 themselves, through `run_cli_with_progress` in `backend/api/routes.py`, not through the adapter
 (the last takes its argv from the adapter's `fill_area_argv`). The rest do their
 work in the Flask process: `/grid/verify-words`, `/grid/clean` and `/wordlists/*` against the
-wordlist files on disk; `/grid/suggest-black-square`, `/grid/apply-black-squares`,
+wordlist files on disk (`GET /wordlists` also asks `crossword list-scores`, through `CLIAdapter`, for each list's
+`scored`); `/grid/suggest-black-square`, `/grid/apply-black-squares`,
 `/grid/validate` and the edit merge in `/fill/resume` with code in `backend/core/` or the CLI's
 own classes (ARCHITECTURE.md lists these as known deviations); and the pause/resume routes
 (`/fill/pause`, `/fill/cancel`, `/fill/resume`, `/fill/state/{task_id}`, `/fill/states`,

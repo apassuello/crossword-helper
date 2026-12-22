@@ -17,7 +17,8 @@ grid impossible to finish.
 The list uses the ticked word lists, the shipped `Comprehensive Dictionary` by default. The ticks are lower in the
 same panel, under `Pattern Search`, and are the same ones as in Autofill. To use your own, see
 [Use your own word lists](use-your-own-word-lists.md). A list with scores of its own gives a better order: the
-shipped one has none, and the app guesses them from how common the letters are.
+shipped one has none, and the app guesses them from how common the letters are. Your list's scores are used even
+with the shipped list still ticked ([which list's score a word gets](use-your-own-word-lists.md#4-which-lists-score-a-word-gets)).
 
 ### 2. Select the entry
 
@@ -27,7 +28,7 @@ letters and the entries crossing it appear under it.
 
 ### 3. Read the list
 
-Each row shows the word, its score in its list, and a figure such as `leaves 12`: of all the entries crossing
+Each row shows the word, its score, and a figure such as `leaves 12`: of all the entries crossing
 this one, the one left with the fewest words would still have 12. The order is by score in steps of ten (the
 90s, then the 80s), and inside a step the words that leave the most room come first. A word that is already in
 the grid is not listed.

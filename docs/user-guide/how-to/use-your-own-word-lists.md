@@ -62,7 +62,35 @@ Your list is ticked as soon as it is stored. The app has one set of ticks, which
   none is ticked), so the words of a ticked list count as valid
   ([Check and clean a grid](check-and-clean-a-grid.md)).
 
-### 4. Change or remove a custom list
+### 4. Which list's score a word gets
+
+A list can give a word a score (`ZEBRA;80`) or only name it (`ZEBRA`). In the **Lists** tool each list says which
+kind it is:
+
+| The list says | It means |
+|---|---|
+| `scores of its own` | At least one word in the list has a score |
+| `scored by its letters` | No word has one: each word takes another ticked list's score, or one the app works out from its letters |
+
+A list that says neither could not be counted.
+
+Ticking a list never takes a word away, but it can change a word's score, up or down, and so move the word above
+or below `Min Score`. When several ticked lists hold the same word:
+
+- The first list you ticked that **gives the word a score** decides it.
+- A list that only names the word is passed over, even if you ticked it first. This goes word by word: a list that
+  says `scores of its own` may still hold some words without one.
+- If no ticked list gives the word a score, the app works one out from its letters.
+
+For example, `Comprehensive Dictionary` is ticked from the start and has no scores. You upload a list holding
+`ZEBRA;80`: ZEBRA scores 80, although the dictionary was ticked first. Now tick a second list holding `ZEBRA;40`:
+ZEBRA stays at 80, because your first list was ticked before it. To make the second one decide, untick the first
+list and tick it again.
+
+What counts is the order in which you ticked the lists, not the order they appear in on screen, and the app does not
+show it. A list you tick goes to the end of the order, and the app remembers the order when you reload the page.
+
+### 5. Change or remove a custom list
 
 Select the list in the **Lists** tool. `Add Words` opens a box (`Enter words (one per line)`) that you submit with
 `Add Words to List`, and `Show Stats` shows its size and letter statistics. The delete button asks, in a browser

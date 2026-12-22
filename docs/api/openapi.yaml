@@ -885,7 +885,7 @@ paths:
       description: |
         Relays `crossword rank-words`: the words of the named lists still
         possible for the entry running `direction` through the cell (`row`,
-        `col`), in the order of the list's score in steps of ten, then `room`.
+        `col`), in the order of the word's score in steps of ten, then `room`.
         Every word of the lists counts unless `min_score` is given: then only the
         words of that score or more are listed and counted. A word already in the
         grid is not listed.
@@ -999,7 +999,9 @@ paths:
                         score:
                           type: integer
                           nullable: true
-                          description: The word's score in its list; null for a theme word no list holds
+                          description: >-
+                            The word's score, taken from several lists as `POST /grid/review` says;
+                            null for a theme word no list holds
                         theme:
                           type: boolean
                           enum: [true]
@@ -1182,9 +1184,12 @@ paths:
         then by score, lowest first, then in reading order; an entry whose
         letters are those of an entry of `theme` (not set aside) comes after
         all the others. Words of any score count; with several lists a word
-        takes its score from the first that holds it. `repeats` has each word
-        in more than one entry. Nothing is written. If `wordlists` is omitted,
-        the default wordlist (`comprehensive`) alone is used.
+        takes its score from the first, in the order of `wordlists`, that
+        carries a score of its own for it, else from the letter formula
+        (`CLI_SPEC.md`, the score a word takes from several lists).
+        `scored_by` says which. `repeats` has each word in more than one
+        entry. Nothing is written. If `wordlists` is omitted, the default
+        wordlist (`comprehensive`) alone is used.
       operationId: reviewGrid
       requestBody:
         required: true
@@ -1232,7 +1237,7 @@ paths:
                     type: array
                     items:
                       type: object
-                      required: [number, direction, row, col, word, score, in_lists, theme]
+                      required: [number, direction, row, col, word, score, scored_by, in_lists, theme]
                       properties:
                         number:
                           type: integer
@@ -1250,7 +1255,17 @@ paths:
                         score:
                           type: integer
                           nullable: true
-                          description: The word's score in the first list that holds it; null when none does
+                          description: >-
+                            The score in the first list, in the order of `wordlists`, that carries
+                            one of its own for the word, else the letter formula's; null when no
+                            list holds the word
+                        scored_by:
+                          type: string
+                          nullable: true
+                          enum: [list, letters, null]
+                          description: >-
+                            `list` when the score is a list's own, `letters` when it is the letter
+                            formula's; null when no list holds the word
                         in_lists:
                           type: boolean
                         theme:
@@ -3005,10 +3020,14 @@ components:
                 type: string
               score:
                 type: integer
-                description: Word quality score (0-100)
+                description: >-
+                  Word quality score: that of the first list, in the order of `wordlists`,
+                  that carries one of its own for the word, else the letter formula's
               source:
                 type: string
-                description: Source wordlist
+                description: >-
+                  The first list, in the order of `wordlists`, that holds the word; its
+                  score may come from a later one
         meta:
           type: object
           properties:
@@ -4177,6 +4196,12 @@ components:
                 type: string
               word_count:
                 type: integer
+              scored:
+                type: integer
+                nullable: true
+                description: >-
+                  How many words of the list have a score of their own, from `crossword
+                  list-scores`; null when that count failed
               metadata:
                 $ref: '#/components/schemas/WordlistMetadata'
         categories:

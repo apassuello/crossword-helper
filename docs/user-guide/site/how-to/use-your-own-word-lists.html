@@ -97,7 +97,43 @@ for this page.</em></p>
   none is ticked), so the words of a ticked list count as valid
   (<a href="check-and-clean-a-grid.html">Check and clean a grid</a>).</li>
 </ul>
-<h3 id="4-change-or-remove-a-custom-list">4. Change or remove a custom list</h3>
+<h3 id="4-which-lists-score-a-word-gets">4. Which list's score a word gets</h3>
+<p>A list can give a word a score (<code>ZEBRA;80</code>) or only name it (<code>ZEBRA</code>). In the <strong>Lists</strong> tool each list says which
+kind it is:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>The list says</th>
+<th>It means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scores of its own</code></td>
+<td>At least one word in the list has a score</td>
+</tr>
+<tr>
+<td><code>scored by its letters</code></td>
+<td>No word has one: each word takes another ticked list's score, or one the app works out from its letters</td>
+</tr>
+</tbody>
+</table></div>
+<p>A list that says neither could not be counted.</p>
+<p>Ticking a list never takes a word away, but it can change a word's score, up or down, and so move the word above
+or below <code>Min Score</code>. When several ticked lists hold the same word:</p>
+<ul>
+<li>The first list you ticked that <strong>gives the word a score</strong> decides it.</li>
+<li>A list that only names the word is passed over, even if you ticked it first. This goes word by word: a list that
+  says <code>scores of its own</code> may still hold some words without one.</li>
+<li>If no ticked list gives the word a score, the app works one out from its letters.</li>
+</ul>
+<p>For example, <code>Comprehensive Dictionary</code> is ticked from the start and has no scores. You upload a list holding
+<code>ZEBRA;80</code>: ZEBRA scores 80, although the dictionary was ticked first. Now tick a second list holding <code>ZEBRA;40</code>:
+ZEBRA stays at 80, because your first list was ticked before it. To make the second one decide, untick the first
+list and tick it again.</p>
+<p>What counts is the order in which you ticked the lists, not the order they appear in on screen, and the app does not
+show it. A list you tick goes to the end of the order, and the app remembers the order when you reload the page.</p>
+<h3 id="5-change-or-remove-a-custom-list">5. Change or remove a custom list</h3>
 <p>Select the list in the <strong>Lists</strong> tool. <code>Add Words</code> opens a box (<code>Enter words (one per line)</code>) that you submit with
 <code>Add Words to List</code>, and <code>Show Stats</code> shows its size and letter statistics. The delete button asks, in a browser
 dialog, <code>Delete wordlist "custom/&lt;name&gt;"? This cannot be undone.</code></p>
@@ -117,7 +153,7 @@ returns them with your list's file name shown as the source.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-prepare-the-file">1. Prepare the file</a></li><li><a href="#2-upload-it-in-the-app">2. Upload it in the app</a></li><li><a href="#3-use-it">3. Use it</a></li><li><a href="#4-change-or-remove-a-custom-list">4. Change or remove a custom list</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-prepare-the-file">1. Prepare the file</a></li><li><a href="#2-upload-it-in-the-app">2. Upload it in the app</a></li><li><a href="#3-use-it">3. Use it</a></li><li><a href="#4-which-lists-score-a-word-gets">4. Which list's score a word gets</a></li><li><a href="#5-change-or-remove-a-custom-list">5. Change or remove a custom list</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

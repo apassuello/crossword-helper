@@ -358,7 +358,7 @@ entry, words of any score, or of the minimum while the box below the line under 
 <tr>
 <td>Results</td>
 <td></td>
-<td><code>Results (N)</code>; each shows word, score, source (the list's file name) and length. A search returns at most 50 words. Clicking a result writes it into the grid from the selected square in the selected direction</td>
+<td><code>Results (N)</code>; each shows word, score, source (the file name of the first ticked list that holds the word; the score can come <a href="../how-to/use-your-own-word-lists.html#4-which-lists-score-a-word-gets">from another</a>) and length. A search returns at most 50 words. Clicking a result writes it into the grid from the selected square in the selected direction</td>
 </tr>
 </tbody>
 </table></div>
@@ -699,7 +699,8 @@ with a message, and what you typed comes back to the box. If Anthropic has not t
 twice more, so the message can take about six minutes.</p>
 <h2 id="review-tool">Review tool</h2>
 <p>The finished entries of the grid, worst first, and the words it uses more than once. The words are scored by the lists
-ticked in the Autofill tool's Word Lists, as <code>Verify words</code> scores them, and words of any score count. See
+ticked in the Autofill tool's Word Lists, the same lists <code>Verify words</code> uses, and words of any score count
+(<a href="../how-to/use-your-own-word-lists.html#4-which-lists-score-a-word-gets">which list's score a word gets</a>). See
 <a href="../how-to/check-and-clean-a-grid.html#4-review-the-finished-entries">Check and clean a grid</a>.</p>
 <div class="g-table"><table>
 <thead>
@@ -750,7 +751,11 @@ ticked in the Autofill tool's Word Lists, as <code>Verify words</code> scores th
 </tr>
 <tr>
 <td>Tick beside a list name</td>
-<td>One set of ticks for the whole app, the same as in Search and Autofill. Ticking a list does not open it</td>
+<td>One set of ticks for the whole app, the same as in Search and Autofill. Ticking a list does not open it. The order of ticking decides <a href="../how-to/use-your-own-word-lists.html#4-which-lists-score-a-word-gets">which list's score a word gets</a></td>
+</tr>
+<tr>
+<td><code>scores of its own</code>, <code>scored by its letters</code></td>
+<td>On the line under a list's name, after its difficulty badge when it has one: at least one of its words has a score in the file (<code>scores of its own</code>), or none has (<code>scored by its letters</code>). Neither when the app could not count the list</td>
 </tr>
 <tr>
 <td><code>Show Stats</code>, <code>Add Words</code>, delete</td>
