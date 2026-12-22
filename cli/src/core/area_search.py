@@ -366,9 +366,9 @@ class _Search:
             slot_id = changed.pop()
             words, length = can_be[slot_id], self._length[slot_id]
             if not words:
-                self._failed[slot_id] = self._failed.get(slot_id, 0) + 1
-                return False
-            if not words & (words - 1):  # one word left: no other entry can be it
+                return self._fail(slot_id)
+            only = None if words & (words - 1) else self._words[length][words.bit_length() - 1][0]
+            if only is not None:  # one word left: no other entry can be it
                 for other, other_length in self._length.items():
                     if other_length == length and other != slot_id and can_be[other] & words:
                         can_be[other] &= ~words
@@ -376,7 +376,10 @@ class _Search:
             at = self._at[length]
             for cell, position, other, other_position in self._crossings[slot_id]:
                 was = letters[cell]
-                now = tuple(letter for letter in was if words & at[position][letter])
+                if only is not None:
+                    now: Tuple[str, ...] = (only[position],)
+                else:
+                    now = tuple(letter for letter in was if words & at[position][letter])
                 if len(now) == len(was):
                     continue
                 letters[cell] = now
@@ -386,5 +389,11 @@ class _Search:
                     fits |= there[letter]
                 if can_be[other] & ~fits:
                     can_be[other] &= fits
+                    if not can_be[other]:
+                        return self._fail(other)
                     changed.add(other)
         return True
+
+    def _fail(self, slot_id: int) -> bool:
+        self._failed[slot_id] = self._failed.get(slot_id, 0) + 1
+        return False
