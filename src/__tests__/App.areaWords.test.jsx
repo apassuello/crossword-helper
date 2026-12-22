@@ -35,7 +35,7 @@ const LINE = '5 tried: 4 kept, 1 would block. 5 not tried yet.';
 const PAUSED = 'Editing is paused while autofill runs.';
 const SLOW = { timeout: 5000 };
 const LONG = 30000;
-const LISTED = /STAGE|STARE|STORE|STIRE|SPICE|SPADE/;
+const LISTED = /^(STAGE|STARE|STORE|STIRE|SPICE|SPADE)/;
 
 // ---------- the answers ----------
 
@@ -122,7 +122,7 @@ const panelNow = () => screen.getByRole('region', { name: 'Words for the selecte
 const blockList = () => within(panelNow()).queryByRole('list', { name: BLOCK });
 const blockButtons = () => (blockList() ? within(blockList()).queryAllByRole('button') : []);
 const blockWords = () => blockButtons().map((b) => b.textContent.match(LISTED)?.[0] ?? b.textContent);
-const blockWord = (word) => within(blockList()).getByRole('button', { name: new RegExp(word) });
+const blockWord = (word) => within(blockList()).getByRole('button', { name: new RegExp(`^${word}`) });
 const listWords = () =>
   within(panelNow())
     .queryAllByRole('button')
