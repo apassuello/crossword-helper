@@ -139,7 +139,7 @@ it). Decisions 1 to 5 are the recommended options of those questions.
 **[?]**
 
 Three matters were not ruled when this was written; two have been ruled since, as Decisions 52 and 53 of the
-theme-assistant specification ("5a 7a", 2026-12-21 19:13): the one-hour cache, and effort `high`.
+theme-assistant specification ("5a 7a", 2026-12-21 19:13): effort `high`, and the one-hour cache.
 
 - **What the conversation costs to keep.** Ruled since: Decision 53, the one-hour cache. The option he was shown as recommended, the page replacing old looks by one
   line, was withdrawn the same hour for the reason in section 2. Claude's default in its place: the cache that lasts an
