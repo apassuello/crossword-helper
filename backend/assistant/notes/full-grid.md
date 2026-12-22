@@ -17,7 +17,7 @@ sources: [M1-S1, M1-S2]
 
 ## In the app
 - `Verify words` in the bar above the grid checks every word against the ticked lists and flags those in no list; a word that is in a list passes at any score. It does not rank entries and does not look for repeats. A theme word may be in no list on purpose.
-- A replacement: the list in the Search panel shows words only for an entry with an empty square, and says "This entry is full. Clear it to see words." for a full one. Clear the entry, select it, and read the list headed "Words for" and the entry's number and direction: it gives the words that fit as the grid stands, best first, with the score and what the crossings keep ("leaves N"). A click writes one.
+- A replacement: the list in the Search panel shows words only for an entry with an empty square, and says "This entry is full. Clear it to see words." for a full one. Clear the entry, select it, and read the list headed "Words for" and the entry's number and direction: it gives words that fit as the grid stands and did not block it when tried, best first, with the score and what the crossings keep ("leaves N"). A click writes one; `Check more` tries the words not tried yet.
 - `Undo` takes back the last edit. `Save grid`, under another name, keeps the fill that passes before a change. The grid on screen is then the new one; the one under the old name stays as it was.
 
 ## What goes wrong
