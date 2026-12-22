@@ -100,7 +100,24 @@ Settled before the page half's tests (Claude's defaults, 2026-12-22):
 7. Beside the check's verdict, only when true: `With these changes: 2 entries under three letters.` and `With these changes: the grid is not in one piece.` They speak of the whole tried grid, whatever was there before.
    Both follow the verdict's rule: shown only while a click would give the grid that was tried.
 
-**Touches:** `loop.py` (one request setting, one event), `useAssistant.js`, `AssistantView.jsx` with its styles, `App.jsx`. No CLI change.
+Settled before the tests (Claude's defaults, 2026-12-22):
+
+8. **The request** carries `thinking={"type": "adaptive", "display": "summarized"}`; nothing else in it changes. A piece with no text sends no event.
+   Several blocks of thinking with neither a look-up nor text between them are one stretch, with an empty line between two blocks: the first piece of the later block starts with `\n\n`.
+9. **In `turns`** a stretch is a part `{"type": "thinking", "text"}`, in its place among the texts and the look-ups. Pieces that follow one another are one part.
+10. **While the answer runs** only the present stretch is shown, the last part of the turn. It folds when the look-up's line or the answer's text arrives, and a folded one is not shown until the answer ends.
+    With a stretch on screen the waiting line is gone, except `Searching, up to a minute…`, which stands under it. A stretch of blanks only is no stretch: the waiting line shows.
+    `Working on the answer. It will arrive in one piece.` still means that a look-up or a text has come; thinking alone leaves `Thinking…`.
+11. **Once it has ended**, well, stopped or failed, `What it considered` stands closed above the turn's look-ups and text, and opens to `Thinking, not checked:` and a paragraph for each stretch. A turn without thinking has no such line. Earlier turns keep theirs.
+12. **A piece of thinking scrolls the conversation** (`.assistant-conversation`) to its end only when the end was in sight, within 40 pixels, so that an earlier answer can be read during the wait. The rest scrolls as today.
+    A screen reader is not read each piece: the stretch is `aria-live="off"`.
+13. **Drawing** uses the view's `onPreviewFill(letters, { emptied, blacked })`, as the ways out do: no letters, the squares to open as `emptied`, those to black as `blacked`, as `[row, col]` from 0. `onPreviewFill(null)` clears.
+    Only squares the click would change are drawn. The whole block of the proposal answers to the pointer. When its button is there but off, the block takes the focus in its place, with one Tab stop. The click clears the drawing too.
+    After an edit nothing is drawn until the proposal is pointed at again.
+14. **On the grid** (`CrosswordGrid`), a black square named in `previewEmptied` is drawn as an open, empty one. The cell itself is not changed.
+15. **The two lines** come from the look's `short` (its number of items) and `connected` (false), each in a paragraph of its own under the verdict, the short entries first. One is `1 entry under three letters.` They show for added squares as for moved ones, and never without the verdict.
+
+**Touches:** `loop.py` (one request setting, one event), `useAssistant.js`, `AssistantView.jsx` with its styles, `CrosswordGrid.jsx` (one line). No CLI change.
 
 ## C. Places
 
