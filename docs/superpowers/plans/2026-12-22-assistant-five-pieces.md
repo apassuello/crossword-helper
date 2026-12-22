@@ -58,9 +58,9 @@ For A to C: a subagent writes the tests from this page alone, seen to fail; the 
 3. The words of the table:
    - **Theme word:** an entry `theme report` calls `orphan`, `paired` or `centre`, as `theme fit` counts them. One set aside, repeated, too short or too long is none.
    - **Long:** 8 letters or more. When the set has no such word, every theme word is long. Row 3 counts the long ones only.
-   - **Pattern in:** no open entry runs from edge to edge, or the black squares are at the usual maximum of the size.
+   - **Pattern in:** no open entry runs from edge to edge, or the black squares are at the usual maximum of the size or above it.
    - **On the grid:** a finished entry reads the word, marked or not.
-4. Rows 2 and 7 name words in the set's order, by their letters on the grid; row 7 names three at most, then `and 2 more`: `Next: 5 theme words still to place: HAIL, FOG, SNOW and 2 more.` One of anything is said in the singular: `1 entry under three letters`, `1 theme word still to place: HAIL.`, `1 word left`.
+4. Rows 2 and 7 name words in the set's order, by their letters on the grid; row 7 names three at most, then `and 2 more`: `Next: 5 theme words still to place: HAIL, FOG, SNOW and 2 more.` One of anything is said in the singular: `1 entry under three letters`, `1 theme word still to place: HAIL.`, `1 word left`. Of several, row 9 says ` 2 words are in none of your lists.`
 5. Rows 6 and 8 count words as the box under the grid does (minimum score, short entries). Row 9 counts the finished entries in no ticked list whose letters are no entry of the set, set aside or not.
 6. The line follows an edit within about a second and sends nothing to Anthropic. When the state cannot be read there is no line and no error.
 7. `Ask` sends the message `The app names this next step: "Next: ...". What should I do? Follow the note <note>.` with that note, as a command does, and whatever the set or the grid holds. Row 1 has no `Ask`: the idea of a theme is his.
