@@ -178,14 +178,17 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
       dead removed; letters every candidate shares shown; what a choice would force elsewhere shown.
   - Delivered: selecting an entry lists the words that fit it at the top of the Search panel, by the list's
     score in steps of ten and then by the room each word leaves its crossing entries; a click puts the word
-    in. The words that would block the grid then leave the list, and a line says how many; when time runs
-    out, it says that not every word was checked. The theme set's words that fit come first, marked `theme`,
+    in. The words that would block the grid are left out, and a line says how many. The theme set's words
+    that fit come first, marked `theme`,
     when the app finds no dead end with the word written in; a set it cannot read is left out, and a line says so.
     The `rank-words` command does the work ([plan](superpowers/plans/2026-12-17-milestone-3-core.md)).
     With the box beside the line under the grid ticked, the list and its `leaves N` count only the words of the
     Autofill tool's `Min Score` or more, and the theme set's words come first whatever their own score.
-  - Open: the letters every candidate shares; what a choice would force elsewhere; at 21x21 the search for
-    the words that would block can run out of time, and the list then holds words nobody checked.
+  - Delivered too: the list holds only words that were tried (Decision 7 of the
+    [milestone-3 design](superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md)). When the time for
+    the trials runs out, a line says how many were tried, kept, would block and are not tried yet, and
+    `Check more` goes on from there.
+  - Open: the letters every candidate shares; what a choice would force elsewhere.
 - [x] Autofill in small leaps: one region on request, several alternatives, accept or reject
       ([ADR-0004](adr/0004-autofill-is-a-helper-inside-stages.md)).
   - Delivered: in the Autofill tool, `Choose an area` and a drag mark a rectangle, and up to three fills of it

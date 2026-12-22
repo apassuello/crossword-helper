@@ -124,22 +124,26 @@ entry, words of any score, or of the minimum while the box below the line under 
 
 | What it shows | When |
 |---|---|
-| `Words for 23 Across` and up to 40 words, each with its score and `leaves N` (the fewest words any crossing entry would still have; nothing when every crossing entry is finished) | An entry with an empty square is selected. Clicking a word writes it into the entry |
+| `Words for 23 Across` and the words kept, each with its score and `leaves N` (the fewest words any crossing entry would still have; nothing when every crossing entry is finished) | An entry with an empty square is selected. Only words that were tried and kept are listed, each go adding at most 40. Clicking a word writes it into the entry |
 | `THEME` beside a word, first in the list | A word of the theme set that fits the entry, when the app finds no dead end with it written in and every crossing entry keeps a word. `leaves N` is counted with the word written in; no score when no ticked list holds the word. A click writes it without marking it |
 | `The theme set was left out: …` | The theme set could not be read, for the reason given; the words are ranked as with no set |
 | `Not every theme word was tried in time: those not tried are not put first.` | The trials of the set's words ran out of time |
-| `Checking which words would block the grid…` | The words are shown, and are being tried one by one. Those not yet tried are greyed out and cannot be clicked |
-| `N words left out: they would block the grid.` | Words were taken off the list, since no fill could follow them |
-| `Not every word below was checked.` | The trials ran out of time, or could not be run. The words can be clicked |
-| `Every word that fits would block the grid.` | No word is left |
-| `Show more` | There are further words |
+| `Trying the words…` | The words are being tried one by one. Before the first answer none is shown; after `Check more`, those already listed stay |
+| `81 tried: 1 kept, 80 would block. 3,098 not tried yet.`, or `74 tried, all would block. 2,139 not tried yet.` when none is kept (the figures are examples) | The app stopped before trying every word: after about four seconds, or with 40 words kept |
+| `3 words left out: they would block the grid.`, or `1 word left out: it would block the grid.` | Every word that fits was tried, and those after which no fill could follow are left out. No line when none is |
+| `Every word that fits would block the grid.` | Every word was tried and none is left |
+| `No word fits this entry.` | There is no word to try |
+| `Check more` | Words are not tried yet: it tries the next ones and adds those kept. After a failed request, it asks again |
 | `Words under 50 are not shown.` | The box below the line under the grid is ticked at 50, and the entry is longer than the cut-off beside it. `Theme words are shown whatever their score.` is added when a theme word under 50 is listed |
 | `Free 23 Across first.`, or `This grid can't be filled as it stands: the words run out at 23 Across.` when that is the selected entry | The grid can no longer be filled as it stands; with the box ticked the sentence names the score, as the line under the grid does |
 | `This entry is full. Clear it to see words.` | Every square of the entry has a letter |
 | `The lists hold no words this short.` | The selected entry has fewer than three squares |
-| `No list:` and a reason | The request failed |
+| `The words could not be checked.` | The request failed. After the first one no word is shown; after a later one, those listed stay |
 
-While autofill runs, the list stays as it was and its words cannot be clicked.
+The list starts again from the first word when you select another entry or change the grid, the ticked word lists,
+the box below the line under the grid or its figure, the cut-off beside it, or the theme set (a change of the set's title alone does not count).
+
+While autofill runs, the list stays as it was, its words cannot be clicked and `Check more` is not shown.
 
 The second part, `Pattern Search`, searches by a pattern you type:
 

@@ -66,8 +66,9 @@ shipped one has none, and the app guesses them from how common the letters are. 
 with the shipped list still ticked (<a href="use-your-own-word-lists.html#4-which-lists-score-a-word-gets">which list's score a word gets</a>).</p>
 <h3 id="2-select-the-entry">2. Select the entry</h3>
 <p>Click <strong>Search</strong> in the left rail, then click any square of the entry. Press <code>Enter</code> to turn from across to
-down. The panel's first heading names the entry, for example <code>Words for 23 Across</code>, and the words that fit its
-letters and the entries crossing it appear under it.</p>
+down. The panel's first heading names the entry, for example <code>Words for 23 Across</code>. The app then tries the words
+that fit its letters and the entries crossing it, and lists under the heading those it keeps. No word shows
+before it has been tried.</p>
 <h3 id="3-read-the-list">3. Read the list</h3>
 <p>Each row shows the word, its score, and a figure such as <code>leaves 12</code>: of all the entries crossing
 this one, the one left with the fewest words would still have 12. The order is by score in steps of ten (the
@@ -87,12 +88,51 @@ use <code>Place</code> in the Theme tool, which writes and marks it at once.</p>
 <p>A line that starts <code>The theme set was left out:</code> means the set could not be read: the words are ranked as if there
 were none, and the rest of the line says what is wrong with it. <code>Not every theme word was tried in time</code> means that
 some words of the set were not tried, and so are not put first.</p>
-<p>While the line reads <code>Checking which words would block the grid…</code>, the app tries the words in the grid one by
-one. Until that is done they are greyed out and cannot be clicked, about four seconds at most on an open grid. Those
-after which the grid could no longer be filled then leave the list, and the line says how many:</p>
-<p><code>6 words left out: they would block the grid.</code></p>
+<p>While the line reads <code>Trying the words…</code>, the app tries the words in the grid one by one, in the order above,
+and drops those after which the grid could no longer be filled. It stops when it has kept forty, when it has
+tried them all, or after about four seconds. The line above the list then says how far it got:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>The line reads, for example</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>81 tried: 1 kept, 80 would block. 3,098 not tried yet.</code></td>
+<td>One word is listed and 80 were dropped. The others have not been tried</td>
+</tr>
+<tr>
+<td><code>74 tried, all would block. 2,139 not tried yet.</code></td>
+<td>No word is listed. One of those not tried may still do</td>
+</tr>
+<tr>
+<td><code>3 words left out: they would block the grid.</code></td>
+<td>Every word that fits has been tried. For a single one: <code>1 word left out: it would block the grid.</code></td>
+</tr>
+<tr>
+<td>Nothing</td>
+<td>Every word that fits has been tried, and all are listed</td>
+</tr>
+<tr>
+<td><code>Every word that fits would block the grid.</code></td>
+<td>Every word has been tried and none is left</td>
+</tr>
+<tr>
+<td><code>No word fits this entry.</code></td>
+<td>There is no word to try</td>
+</tr>
+</tbody>
+</table></div>
 <p>A word that stays is one no dead end was found for. It is not a promise that the grid can be finished with it.</p>
-<p>Forty words are shown. <code>Show more</code> adds the next ones, greyed out until they are checked in turn.</p>
+<p>While words are not tried yet, a <code>Check more</code> button shows under the list. It goes on from where the app stopped:
+the words it keeps are added under those already listed, and the line adds up the words tried, kept and dropped.
+<code>not tried yet</code> is what is left. While it works, the line reads <code>Trying the words…</code> again, the words listed stay
+and the button is hidden.</p>
+<p>What is listed stays while you move inside the entry. The list starts again from the first word when you select
+another entry or change the grid, the ticked word lists, the <code>Count only words of 50 or more</code> box or its figure,
+the cut-off beside it, or the theme set. A change of the set's title alone does not count.</p>
 <h3 id="4-put-a-word-in">4. Put a word in</h3>
 <p>Click a word. It is written into the entry from its first square, wherever in the entry your selection is.
 <code>Undo</code> takes it back.</p>
@@ -104,8 +144,9 @@ after which the grid could no longer be filled then leave the list, and the line
   see <a href="catch-a-dead-end.html">Catch a dead end while you fill by hand</a>. When the stuck entry is the one you
   selected, the line reads <code>This grid can't be filled as it stands: the words run out at 23 Across.</code></li>
 <li><code>Every word that fits would block the grid.</code> means the same for this entry: change a word that crosses it.</li>
-<li><code>Not every word below was checked.</code> appears when the trials took more than about four seconds, or the
-  request for them failed. Words of the list fit the entry but were not tried. They can be clicked.</li>
+<li>On some entries one go keeps only a few words, or none: click <code>Check more</code>.</li>
+<li><code>The words could not be checked.</code> means the request failed. Click <code>Check more</code> to try again. If it was the
+  first try, no word is listed; after a later one, the words already listed stay.</li>
 <li>The first list after ticking a large word list is slower, because the word list is prepared and saved.</li>
 </ul>
 <h2 id="next-steps">Next Steps</h2>

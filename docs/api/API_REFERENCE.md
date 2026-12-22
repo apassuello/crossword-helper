@@ -283,8 +283,8 @@ any_score_up_to}` (`wordlists`, `offset`, `drop_blocking`, `theme`, `min_score` 
 relays `crossword rank-words`: the words that fit the entry running `direction` through the cell, best first, forty to
 a page; `min_score` and `any_score_up_to` are read as by `/grid/check-fill`. With `theme`, the set's words that fit
 and leave no dead end come first, marked `theme: true`; a set the CLI refuses is left out, and `theme_refused`
-says why. The editor asks twice for each page: once for the
-list, then with `drop_blocking: true` for the same page without the words that would block the grid. The reply
+says why. The editor asks once for each page, with `drop_blocking: true`: only words that were tried and kept
+come back, `not_tried` counts the words from `next` on, and `Check more` asks again from `next`. The reply
 status codes and bodies are defined by `openapi.yaml`'s `/grid/rank-words` entry.
 
 **[SPEC]**
