@@ -14,6 +14,9 @@ from typing import Optional
 import click
 from click.core import ParameterSource
 
+from .core.area_search import SECONDS as SEARCH_SECONDS
+from .core.area_search import read_keep, read_without
+from .core.area_search import search_area as search_grid_area
 from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, validate_clues
 from .core.fill_area import ALTERNATIVES, TRIES, area_fills, read_cells
 from .core.fill_check import FillCheckError
@@ -3169,6 +3172,129 @@ def fill_area_command(
         solver = _area_solver(wordlists, algorithm, timeout, min_score, beam_width)
         answer = area_fills(
             grid, index, area, solver, count=count, tries=tries, min_score=min_score, started=started, on_found=report
+        )
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps(answer))
+
+
+@cli.command("search-area")
+@click.argument("grid_file")
+@click.option(
+    "--wordlists",
+    "-w",
+    multiple=True,
+    help="Word list file whose words may fill the area (repeat for more; they are read together).",
+)
+@click.option(
+    "--cells",
+    required=True,
+    help='The area: a JSON list of [row, col] pairs, counted from 0, such as "[[10, 0], [10, 1]]". The entries '
+    "through its empty cells are filled.",
+)
+@click.option(
+    "--keep",
+    default=None,
+    help='Words to hold in every fill, as a JSON list of [row, col, direction, word], such as "[[8, 8, \\"across\\", '
+    '\\"SKEWERS\\"]]". The place is where the entry starts, counted from 0.',
+)
+@click.option("--without", default=None, help='Words to leave out, as a JSON list, such as "[\\"ARONI\\", \\"SELES\\"]".')
+@click.option("--count", type=click.IntRange(min=1), default=ALTERNATIVES, show_default=True, help="Most fills to look for.")
+@click.option(
+    "--seconds",
+    type=click.IntRange(min=0),
+    default=int(SEARCH_SECONDS),
+    show_default=True,
+    help="Most seconds to search, once the lists are read.",
+)
+@click.option(
+    "--min-score",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Use only the words of this score or more; 0 is every word. A word already in the grid counts whatever its score.",
+)
+@click.option(
+    "--any-score-up-to",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Entries of N letters or fewer take every word, whatever --min-score says; 0 is none.",
+)
+@click.option(
+    "--index-dir",
+    default=None,
+    help="Folder for the saved index of the lists, the one check-fill uses.",
+)
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def search_area_command(
+    grid_file: str,
+    wordlists: tuple,
+    cells: str,
+    keep: Optional[str],
+    without: Optional[str],
+    count: int,
+    seconds: int,
+    min_score: int,
+    any_score_up_to: int,
+    index_dir: Optional[str],
+    json_output: bool,
+):
+    """
+    Search for whole fills of the entries through one area of the grid. Changes no grid and no list.
+
+    Every open entry through an empty cell of --cells gets a word, to its end, so letters can land outside the
+    area. Every entry the letters finish is a word of the lists of --min-score or more (any word in an entry of
+    --any-score-up-to letters or fewer), no word comes twice, and each fill has been through check-fill at the
+    same minimum: one with a dead end is left out and counted in "dropped". It is not fill-area, which runs a
+    fill of the whole grid for each alternative.
+
+    "fills" has --count fills at most, each with "words" (row, col, direction, word and score of every entry
+    its letters finish) and "letters" (row, col and letter of every cell to write). Two fills have different
+    words in "differ_in", the longest entry the search had to fill.
+
+    "ended" says why the search is over. "found": --count fills were found. "exhausted": every word was tried,
+    so with no fill none exists at this minimum, and with some no other word of "differ_in" leads to one.
+    "timed_out": --seconds passed, which proves nothing. "no_word": nothing was searched, because the entries
+    in "no_word" have no word to begin with. "dead_end": nothing was searched, because check-fill finds the
+    grid a dead end as it stands, at "dead_entry".
+
+    "entries" are the entries through the area, "cells" its empty cells, "tightest" the entry of the area with
+    the fewest words before the search and "tried" the number of words written in.
+
+    --keep holds a word as if it were in the grid, whatever its score and in a list or not. --without leaves
+    words out of every entry the search fills. What "exhausted" proves is then with those words held or left out.
+
+    One JSON object is printed: {"success": true, "cells", "entries", "fills", "dropped", "ended", "no_word",
+    "dead_entry", "differ_in", "tightest", "tried"} with exit 0, or {"success": false, "code", "error"} with
+    exit 1, the code being INVALID_GRID, INVALID_AREA, INVALID_KEEP, INVALID_WITHOUT, INVALID_WORDLIST or
+    NO_WORDLIST.
+
+    \b
+    Example:
+        crossword search-area puzzle.json -w data/wordlists/comprehensive.txt --cells "[[12, 0], [12, 1]]" --min-score 30
+    """
+    try:
+        grid = read_fill_check_grid(grid_file)
+        area = read_cells(cells)
+        held = [] if keep is None else read_keep(keep)
+        left_out = [] if without is None else read_without(without)
+        answer = search_grid_area(
+            grid,
+            _fill_check_index(wordlists, index_dir),
+            area,
+            min_score=score_floor(min_score, any_score_up_to),
+            count=count,
+            seconds=seconds,
+            keep=held,
+            without=left_out,
         )
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
