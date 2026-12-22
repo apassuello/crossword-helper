@@ -277,6 +277,7 @@ function App() {
     minScore: checkMinScore,
     anyScoreUpTo: checkAnyScoreUpTo,
     enabled: fillCheckEnabled && !editingPaused,
+    docEpoch,
   });
   const focusedCell = selectedCell && grid?.[selectedCell.row]?.[selectedCell.col];
   const onEmptySquare = Boolean(focusedCell) && !focusedCell.isBlack && !focusedCell.letter;
