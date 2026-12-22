@@ -44,7 +44,7 @@ SECONDS = 10.0
 WAY_SECONDS = 12.0
 TRIAL_SECONDS = 5.0
 
-# What a lower minimum is tried as: the minimum less this much at a time, and every word in entries this short.
+# What a lower minimum is tried as: the minimum less this much at a time and 0 last, and every word in entries this short.
 LOWER_BY = 5
 CUT_OFFS = (3, 4)
 
@@ -243,12 +243,14 @@ def ways_out(
       ``theme_words``. Its squares are emptied but for those another finished entry holds (``own_cells``).
     - ``black_squares``: a square of the area black with its mirror, as ``squares_to_try`` allows it. The kept words
       count as written in the grid there, since a black square in one would leave nothing to keep.
-    - ``minimum``: the highest lower minimum that fills, then the lowest cut-off that does at the minimum asked for.
+    - ``minimum``: the highest lower minimum that fills, 0 (every word) being the last one tried, then the lowest
+      cut-off that does at the minimum asked for.
     - ``take_back_theme``: as ``take_back``, for ``theme_words``. ``None``, not tried, when either of the first two
       found a way: a theme word is the last thing to give up.
 
     A search is cut after ``trial_seconds`` and a part after ``way_seconds``, and ``timed_out`` is true when one was.
-    So a part that found nothing proves that nothing of its kind frees the area only when it did not time out.
+    A part that found nothing proves something only when it did not time out, and only of what it tried: never a word
+    that does not cross the area, a square outside it, or a square whose mirror holds a letter.
     """
     cells = list(cells)
     area = open_cells(grid, cells)
@@ -321,10 +323,8 @@ def ways_out(
             if _entries_through(there, _cell_ids(there, (cell for cell in area if not changed.is_black(*cell)))):
                 yield {"squares": squares(dict.fromkeys((square, mirror)))}, changed, asked_for
 
-    lower: List[Trial] = [
-        ({"min_score": score}, grid, score_floor(score, any_score_up_to))
-        for score in range(min_score - LOWER_BY, 0, -LOWER_BY)
-    ]
+    figures = [*range(min_score - LOWER_BY, 0, -LOWER_BY), 0] if min_score > 0 else []
+    lower: List[Trial] = [({"min_score": score}, grid, score_floor(score, any_score_up_to)) for score in figures]
     let_off: List[Trial] = [
         ({"any_score_up_to": length}, grid, score_floor(min_score, length))
         for length in CUT_OFFS
