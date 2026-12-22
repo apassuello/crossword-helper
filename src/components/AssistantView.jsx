@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
 import { lettersToWrite } from '../lib/areaFill';
@@ -75,6 +75,20 @@ function ToolRun({ run }) {
   );
 }
 
+const isStretch = (part) => part?.type === 'thinking' && part.text.trim() !== '';
+
+/** The model's own summary of its thinking, a paragraph for each stretch. */
+function Thinking({ stretches }) {
+  return (
+    <>
+      <p>Thinking, not checked:</p>
+      {stretches.map(({ text }, at) => (
+        <p key={at}>{text.trim()}</p>
+      ))}
+    </>
+  );
+}
+
 /** The entries of a report after those of the set it was asked with (theme-assistant spec, section 4.6). */
 function Candidates({ report, setLength, inSet, onAdd, addDisabled }) {
   const candidates = report.entries.slice(setLength);
@@ -124,8 +138,14 @@ const countOf = (count) => `${count} square${count === 1 ? '' : 's'}`;
  * only while the click would give the very grid that was tried, with the word lists, the minimum score and the
  * short-entry cut-off the turn was sent with: the result's numbers and verdict are that grid's and those lists' at that score. A dead end is said as what the check
  * proves: the entry named is the first one its proof empties, and words may still match that entry's own letters.
+ *
+ * Pointing at the block, or reaching its button, hands `onPreview` the squares the click would change. With the
+ * button off the block takes the focus itself.
  */
-function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, onChange, addDisabled }) {
+function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onChange, addDisabled }) {
+  // An edit ends the drawing, and so does the block going away under the pointer.
+  useEffect(() => () => onPreview?.(null), [grid, onPreview]);
+
   const looks = turn.parts.filter((part) => part.name === 'grid_report' && !part.failed);
   const result = looks[looks.length - 1]?.result ?? {};
   const opened = result.removed ?? [];
@@ -167,12 +187,38 @@ function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, onChange, add
         wholeLists ? 'your lists' : `${turn.minScore} or more`
       } is left for ${numberLabel(dead.number, dead.direction)}.`
     : fillCheckMessage({ status: 'clear' }, null, turn.minScore ?? null, turn.anyScoreUpTo ?? 0);
+  const shorts = result.short?.length ?? 0;
+  const findings = [
+    found,
+    ...(shorts > 0 ? [`${shorts} ${shorts === 1 ? 'entry' : 'entries'} under three letters.`] : []),
+    ...(result.connected === false ? ['the grid is not in one piece.'] : []),
+  ];
+
+  const changed = (squares) => fromZero(squares).filter(([r, c]) => grid?.[r]?.[c]?.isBlack !== after?.[r]?.[c]?.isBlack);
+  const show = () => onPreview?.([], { emptied: changed(opened), blacked: changed(blacked) });
+  const hide = () => onPreview?.(null);
+  const pointing = fits && {
+    role: 'group',
+    'aria-label': 'Proposed black squares',
+    tabIndex: addDisabled ? 0 : undefined,
+    onMouseEnter: show,
+    onMouseLeave: hide,
+    onFocus: show,
+    onBlur: hide,
+  };
   return (
-    <div className="assistant-squares">
+    <div className="assistant-squares" {...pointing}>
       {places}
       {fits ? (
         <>
-          <button type="button" disabled={addDisabled} onClick={() => onChange(fromZero(opened), fromZero(blacked))}>
+          <button
+            type="button"
+            disabled={addDisabled}
+            onClick={() => {
+              hide();
+              onChange(fromZero(opened), fromZero(blacked));
+            }}
+          >
             {moves ? 'Make these changes' : 'Add these squares'}
           </button>
           {moves && (
@@ -183,9 +229,11 @@ function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, onChange, add
             </span>
           )}
           {asTried ? (
-            <p className="assistant-squares-check" data-dead={Boolean(dead)}>
-              {`With these changes: ${found}`}
-            </p>
+            findings.map((finding, at) => (
+              <p key={finding} className="assistant-squares-check" data-dead={at === 0 && Boolean(dead)}>
+                {`With these changes: ${finding}`}
+              </p>
+            ))
           ) : (
             <p className="assistant-note">
               What the check found in this try is not shown: the click would not give the grid that was tried, with the
@@ -454,6 +502,8 @@ export default function AssistantView({
   const { turns, running, cost, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore, anyScoreUpTo } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
+  // Whether the conversation's end was in sight when it was last scrolled.
+  const atEndRef = useRef(true);
   const inputRef = useRef(null);
   const { line, current } = useNextStep({ grid, themeSet, wordlists, minScore, anyScoreUpTo, enabled: !editingPaused });
 
@@ -476,9 +526,18 @@ export default function AssistantView({
     if (unavailable) readStatus();
   }, [unavailable, readStatus]);
 
-  useEffect(() => {
+  // Before the browser paints: a scroll event between the longer conversation and its scroll would find the end out of sight.
+  useLayoutEffect(() => {
+    const last = turns[turns.length - 1];
+    const isThinking = !last?.failure && last?.parts[last.parts.length - 1]?.type === 'thinking';
+    // Thinking arrives for a minute, and an earlier answer can be read meanwhile.
+    if (isThinking && !atEndRef.current) return;
     endRef.current?.scrollIntoView({ block: 'end' });
+    atEndRef.current = true;
   }, [turns, status]);
+  const onScroll = ({ currentTarget: box }) => {
+    atEndRef.current = box.scrollHeight - box.scrollTop - box.clientHeight <= 40;
+  };
 
   // The button pressed goes away with the press, and the keyboard would be left nowhere.
   const thenType = (act) => () => {
@@ -543,85 +602,102 @@ export default function AssistantView({
       {cost !== null && cost !== undefined && (
         <p className="assistant-cost">{`This conversation so far: ${costOf(cost)}`}</p>
       )}
-      <div className="assistant-conversation" role="log" aria-label="Conversation">
+      <div className="assistant-conversation" role="log" aria-label="Conversation" onScroll={onScroll}>
         {turns.length === 0 && (
           <p className="assistant-note">
             Your messages, your theme set and your grid, with every message, are sent to Anthropic.
           </p>
         )}
-        {turns.map((turn, index) => (
-          <div key={index} className="assistant-turn">
-            <p className="assistant-message">
-              {turn.command && <span className="assistant-command">{turn.command}</span>}
-              {turn.message}
-            </p>
-            {turn.state && (
-              // The grid's state is what the model was given with this message; a grid it could not read says so alone.
-              <p className="assistant-state">{turn.state.read ? `Sent with it: ${turn.state.summary}` : turn.state.summary}</p>
-            )}
-            {turn.parts.map((part, at) =>
-              part.type === 'text' ? (
-                <p key={at} className="assistant-reply">
-                  {part.text}
+        {turns.map((turn, index) => {
+          const isRunning = running && index === turns.length - 1;
+          const last = turn.parts[turn.parts.length - 1];
+          const stretches = turn.parts.filter(isStretch);
+          const present = isRunning && !turn.failure && isStretch(last);
+          return (
+            <div key={index} className="assistant-turn">
+              <p className="assistant-message">
+                {turn.command && <span className="assistant-command">{turn.command}</span>}
+                {turn.message}
+              </p>
+              {turn.state && (
+                // The grid's state is what the model was given with this message; a grid it could not read says so alone.
+                <p className="assistant-state">{turn.state.read ? `Sent with it: ${turn.state.summary}` : turn.state.summary}</p>
+              )}
+              {(!isRunning || turn.failure) && stretches.length > 0 && (
+                <details className="assistant-tool assistant-thinking">
+                  <summary>What it considered</summary>
+                  <Thinking stretches={stretches} />
+                </details>
+              )}
+              {turn.parts.map((part, at) =>
+                part.type === 'thinking' ? null : part.type === 'text' ? (
+                  <p key={at} className="assistant-reply">
+                    {part.text}
+                  </p>
+                ) : (
+                  <React.Fragment key={at}>
+                    <ToolRun run={part} />
+                    {part.name === 'theme_report' && !part.failed && (
+                      <Candidates
+                        report={part.result}
+                        setLength={turn.setLength}
+                        inSet={inSet}
+                        onAdd={onAdd}
+                        addDisabled={addDisabled}
+                      />
+                    )}
+                  </React.Fragment>
+                )
+              )}
+              {present && (
+                <div className="assistant-thinking" aria-live="off">
+                  <Thinking stretches={[last]} />
+                </div>
+              )}
+              {isRunning && !turn.failure && (turn.searching || (!present && last?.type !== 'text')) && (
+                // After a look-up the reply comes whole, not as it is written, and more look-ups may come before it.
+                <p className="assistant-note">
+                  {turn.searching
+                    ? 'Searching, up to a minute…'
+                    : turn.parts.some((part) => part.type !== 'thinking')
+                      ? 'Working on the answer. It will arrive in one piece.'
+                      : 'Thinking…'}
                 </p>
-              ) : (
-                <React.Fragment key={at}>
-                  <ToolRun run={part} />
-                  {part.name === 'theme_report' && !part.failed && (
-                    <Candidates
-                      report={part.result}
-                      setLength={turn.setLength}
-                      inSet={inSet}
-                      onAdd={onAdd}
-                      addDisabled={addDisabled}
-                    />
-                  )}
-                </React.Fragment>
-              )
-            )}
-            {running && index === turns.length - 1 && !turn.failure && (turn.searching || turn.parts[turn.parts.length - 1]?.type !== 'text') && (
-              // After a look-up the reply comes whole, not as it is written, and more look-ups may come before it.
-              <p className="assistant-note">
-                {turn.searching
-                  ? 'Searching, up to a minute…'
-                  : turn.parts.length > 0
-                    ? 'Working on the answer. It will arrive in one piece.'
-                    : 'Thinking…'}
-              </p>
-            )}
-            {!turn.failure && !(running && index === turns.length - 1) && (
-              <>
-                <TriedSquares turn={turn} grid={grid} lists={wordlists} minScore={minScore} anyScoreUpTo={anyScoreUpTo} onChange={onChangeSquares} addDisabled={addDisabled} />
-                <FoundFills
-                  turn={turn}
-                  grid={grid}
-                  lists={wordlists}
-                  minScore={minScore}
-                  anyScoreUpTo={anyScoreUpTo}
-                  onPreview={onPreviewFill}
-                  onWrite={onWriteFill}
-                  addDisabled={addDisabled}
-                />
-                <WaysOut
-                  turn={turn}
-                  grid={grid}
-                  lists={wordlists}
-                  minScore={minScore}
-                  anyScoreUpTo={anyScoreUpTo}
-                  onPreview={onPreviewFill}
-                  onTakeBack={onTakeBack}
-                  onChangeSquares={onChangeSquares}
-                  addDisabled={addDisabled}
-                />
-              </>
-            )}
-            {turn.failure && (
-              <p className="assistant-failure" role="alert">
-                {turn.failure}
-              </p>
-            )}
-          </div>
-        ))}
+              )}
+              {!turn.failure && !isRunning && (
+                <>
+                  <TriedSquares turn={turn} grid={grid} lists={wordlists} minScore={minScore} anyScoreUpTo={anyScoreUpTo} onPreview={onPreviewFill} onChange={onChangeSquares} addDisabled={addDisabled} />
+                  <FoundFills
+                    turn={turn}
+                    grid={grid}
+                    lists={wordlists}
+                    minScore={minScore}
+                    anyScoreUpTo={anyScoreUpTo}
+                    onPreview={onPreviewFill}
+                    onWrite={onWriteFill}
+                    addDisabled={addDisabled}
+                  />
+                  <WaysOut
+                    turn={turn}
+                    grid={grid}
+                    lists={wordlists}
+                    minScore={minScore}
+                    anyScoreUpTo={anyScoreUpTo}
+                    onPreview={onPreviewFill}
+                    onTakeBack={onTakeBack}
+                    onChangeSquares={onChangeSquares}
+                    addDisabled={addDisabled}
+                  />
+                </>
+              )}
+              {turn.failure && (
+                <p className="assistant-failure" role="alert">
+                  {turn.failure}
+                </p>
+              )}
+            </div>
+          );
+        })}
         <div ref={endRef} />
       </div>
       <ChosenArea area={area} choosing={choosingArea} onChoosing={onChoosingArea} onClear={onClearArea} />

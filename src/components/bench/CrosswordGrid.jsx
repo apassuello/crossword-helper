@@ -451,9 +451,10 @@ function CrosswordGrid({
               const wentDead = redSquare?.row === r && redSquare?.col === c && !cell.isBlack;
               const greyLetter = blackened ? undefined : placementPreview?.letters.get(key) ?? previewLetters?.get(key);
               const letter = previewEmptied?.has(key) ? '' : cell.letter;
+              const inked = cell.isBlack && !previewEmptied?.has(key);
 
               let fill = 'transparent';
-              if (cell.isBlack) fill = 'var(--ink)';
+              if (inked) fill = 'var(--ink)';
               else if (isFocus) fill = 'var(--accent-15)';
               else if (isHi) fill = 'var(--accent-06)';
               else if (tension > 0.6) fill = 'rgba(220, 80, 60, 0.14)';
@@ -468,7 +469,7 @@ function CrosswordGrid({
                       width={CELL_PX - 1}
                       height={CELL_PX - 1}
                       fill={fill}
-                      filter={cell.isBlack ? 'url(#blacksq-shadow)' : undefined}
+                      filter={inked ? 'url(#blacksq-shadow)' : undefined}
                     />
                   )}
                   {/* Amber: the live fill check found this entry impossible as the grid stands
@@ -561,7 +562,8 @@ function CrosswordGrid({
                       {cell.number}
                     </text>
                   )}
-                  {/* Letter; not drawn while a preview would take it back (previewEmptied, "row-col" keys) */}
+                  {/* Letter; not drawn while a preview would take it back (previewEmptied, "row-col" keys, which
+                      also draws a black square as an open one) */}
                   {letter && !cell.isBlack && (
                     <text
                       x={x + CELL_PX / 2}
