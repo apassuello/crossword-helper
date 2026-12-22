@@ -13,6 +13,7 @@ from .theme_place import (
     _cell_state,
     apply_checked_placement,
     closeness_to_parallel_entries,
+    is_placeable,
     short_entries_left,
 )
 from .theme_report import INVALID_THEME_CODE
@@ -35,8 +36,9 @@ def suggest(document: Dict[str, Any], grid: Grid, max_suggestions: int = 3) -> L
     Places for each entry of ``document``'s theme set that can go on ``grid``, at most ``max_suggestions`` each.
 
     The entries are those ``theme fit`` lists: one set aside, repeated, under three letters or longer than the grid
-    is left out. An entry that is on the grid already is in the list too, its own place first. The set's centre
-    entry gets the centre place first where the grid leaves it open.
+    is left out. An entry that is on the grid already is in the list too, its own place first. One with a letter
+    outside A to Z is in the list with no place. The set's centre entry gets the centre place first where the grid
+    leaves it open and no entry is given up for it.
 
     Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses, and for more than
     ``MAX_THEME_WORDS`` entries.
@@ -136,7 +138,8 @@ class ThemePlacer:
             List of dicts, one per word, each containing top suggestions.
             Plan members (see _plan_placements) come first, in plan order,
             each led by its plan placement; the words the plan leaves out
-            follow with their independent best.
+            follow with their independent best. Last come the words the apply
+            step takes nowhere (is_placeable), with no suggestion.
         """
         # Initialize grid from existing if provided
         if existing_grid:
@@ -151,8 +154,11 @@ class ThemePlacer:
                         normalized_row.append(cell)
                 self.grid.append(normalized_row)
 
+        refused = [w.upper() for w in theme_words if not is_placeable(w)]
+
         # Sort words by length (longest first)
-        words_sorted = sorted([(w.upper(), len(w)) for w in theme_words], key=lambda x: x[1], reverse=True)
+        placeable = [(w.upper(), len(w)) for w in theme_words if is_placeable(w)]
+        words_sorted = sorted(placeable, key=lambda x: x[1], reverse=True)
 
         # Every word is judged against the grid exactly as the user has it:
         # nothing is committed to self.grid between words. A candidate must
@@ -212,7 +218,7 @@ class ThemePlacer:
                 )
             results.append({"word": word, "length": word_len, "suggestions": suggestions})
 
-        return results
+        return results + [{"word": word, "length": len(word), "suggestions": []} for word in refused]
 
     def _facing_places(self, placement: Dict, others: List[Dict], centre: Optional[str]) -> Dict[Tuple[int, int, str], str]:
         """The places that face an entry of ``others`` with which ``placement``'s word can pair, each with that word.
