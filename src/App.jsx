@@ -62,6 +62,7 @@ import GridHintLine from './components/bench/GridHintLine';
 import FillCheckLine from './components/bench/FillCheckLine';
 import ThemeWordButton from './components/bench/ThemeWordButton';
 import GridPanel from './components/bench/GridPanel';
+import { flipRefusal, swapRefusal } from './components/bench/RepairMoves';
 import { IMPORT_MIN_SIZE, IMPORT_MAX_SIZE } from './lib/gridSizes';
 import PatternMatcher from './components/PatternMatcher';
 import AutofillPanel from './components/bench/AutofillPanel';
@@ -73,6 +74,7 @@ import AssistantView from './components/AssistantView';
 import CluesPanel from './components/CluesPanel';
 import { contentSigOf, docSigOf } from './lib/contentSig';
 import { applyCommit, applyKeep, applyDelete, parseClueKey } from './lib/clues';
+import { flipGrid, swapThemeWords } from './lib/gridMoves';
 import './styles/App.scss';
 
 // Which lists decide whether an entry is "valid". Verify paints cells red from
@@ -867,6 +869,41 @@ function App() {
     if (status === 'open') addMarkedWord(word);
   }, [editGrid, addMarkedWord, pushToast]);
 
+  // The repair moves (docs/superpowers/plans/2026-12-22-swap-and-flip.md, point 10). `edit` records the step with
+  // the clues as they were; the moved clues follow in the same tick, so one Undo brings both back.
+  const applyRepairMove = useCallback((move, edit, done, refusal) => {
+    if (editingPausedRef.current || batchOpenRef.current || !gridRef.current) return;
+    const before = gridRef.current;
+    const cluesBefore = cluesRef.current;
+    const { clues: movedClues, blocked } = move(before, cluesBefore);
+    if (blocked.length > 0) {
+      pushToast({ kind: 'info', key: 'repair-move', message: refusal(blocked, before) });
+      return;
+    }
+    edit((prev) => move(prev, cluesBefore).grid);
+    cluesRef.current = movedClues;
+    setClues(movedClues);
+    pushToast({ kind: 'info', key: 'repair-move', message: done });
+  }, [pushToast]);
+
+  const swapWords = useCallback((selected, other) => {
+    applyRepairMove(
+      (grid, clues) => swapThemeWords(grid, clues, selected, other),
+      editLetters,
+      `Swapped ${selected.word} and ${other.word}.`,
+      (blocked, grid) => swapRefusal(blocked, grid, selected)
+    );
+  }, [applyRepairMove, editLetters]);
+
+  const flipWholeGrid = useCallback((axis) => {
+    applyRepairMove(
+      (grid, clues) => flipGrid(grid, clues, axis),
+      editGrid,
+      axis === 'top-bottom' ? 'Flipped top to bottom.' : 'Flipped left to right.',
+      (blocked, grid) => flipRefusal(blocked, grid, axis)
+    );
+  }, [applyRepairMove, editGrid]);
+
   const setLetter = useCallback((row, col, letter) => {
     if (editingPausedRef.current) return;
     const grid = gridRef.current;
@@ -1359,7 +1396,10 @@ function App() {
                 selectedCell={selectedCell}
                 symmetryEnabled={symmetryEnabled}
                 editingPaused={editingPaused}
+                repairPaused={editingPaused || batchOpen}
                 onToggleBlack={toggleBlackSquare}
+                onSwapThemeWords={swapWords}
+                onFlipGrid={flipWholeGrid}
                 onNewGrid={createNewGrid}
                 onOpenBegin={beginOpen}
                 onOpenSaved={openSavedEntry}
