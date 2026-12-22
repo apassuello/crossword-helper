@@ -57,19 +57,23 @@ take_back (same plan, "Words to take back") names the placed words whose
 removal alone lifts the proof. It is one more propagate per placed word, so
 it stops at a number found or at a time on the clock, never at a count of
 trials: how long a trial takes depends on the list.
+
+went_dead_at (docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md,
+section 4) names the square whose letter turned the grid dead, on the same
+clock rule.
 """
 
 from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Collection, Sequence
 
 import numpy as np
 
 from .letter_bitset import LetterBitsetIndex
 from .propagator import MinScore, Result, initial_state, propagate
-from .slot_model import SlotModel, pattern
+from .slot_model import Crossing, Slot, SlotModel, pattern
 
 
 @dataclass(frozen=True, eq=False)  # decision 16's family rule; __eq__ below
@@ -319,3 +323,78 @@ def take_back(
             if len(found) == limit:
                 break
     return TakeBack(slots=tuple(found), timed_out=False)
+
+
+@dataclass(frozen=True)  # an int and a bool only: no array, so decision 16 does not apply
+class WentDead:
+    cell: int | None  # the square whose letter turned the grid dead; None: none of those written did
+    timed_out: bool  # True: the clock stopped the walk before it had an answer
+
+
+def went_dead_at(
+    model: SlotModel,
+    index: LetterBitsetIndex,
+    fixed: tuple[str, ...],
+    written: Sequence[tuple[int, str]],
+    min_score: MinScore = 0,
+    *,
+    budget_seconds: float = 2.0,
+    clock: Callable[[], float] = time.monotonic,
+) -> WentDead:
+    """
+    The square whose letter turned the grid dead, for a grid check_fill refuted.
+
+    ``written`` holds the squares written since the grid last had no dead end, in
+    the order of their last write, each with the letter it held then ("" for none).
+    They are put back one at a time from the last one, and the square that first
+    leaves no dead end is the answer. With all of them put back and a dead end still
+    there, it was there before them: None.
+
+    An entry finished in ``fixed`` is not judged on the way, as it is not judged in
+    ``fixed`` itself. Without that, putting one letter of a finished word back makes
+    it half typed, a word in no list is then a dead end of its own, and the walk goes
+    past the square that did it. Such an entry leaves the model once a letter is off
+    it, and not before: while whole, it keeps its word from the other entries.
+
+    The clock is read before each trial, as in take_back.
+    """
+    finished = [slot.id for slot in model.slots if "?" not in pattern(model, slot.id, fixed)]
+    letters = list(fixed)
+    start = clock()
+    for cell, before in reversed(written):
+        if clock() - start >= budget_seconds:
+            return WentDead(cell=None, timed_out=True)
+        letters[cell] = before
+        now = tuple(letters)
+        broken = {slot_id for slot_id in finished if "?" in pattern(model, slot_id, now)}
+        if not propagate(_without_slots(model, broken), index, now, min_score=min_score).wiped:
+            return WentDead(cell=cell, timed_out=False)
+    return WentDead(cell=None, timed_out=False)
+
+
+def _without_slots(model: SlotModel, dropped: Collection[int]) -> SlotModel:
+    """``model`` with the entries of ``dropped`` left out and the others renumbered: a square of a dropped entry
+    belongs to the entry that crosses it alone."""
+    if not dropped:
+        return model
+    new_id = {slot.id: i for i, slot in enumerate(slot for slot in model.slots if slot.id not in dropped)}
+    across = tuple(new_id.get(slot_id, -1) for slot_id in model.cell_across)
+    down = tuple(new_id.get(slot_id, -1) for slot_id in model.cell_down)
+    blacks = set(model.blacks)
+    return SlotModel(
+        size=model.size,
+        blacks=model.blacks,
+        slots=tuple(
+            Slot(new_id[slot.id], slot.direction, slot.row, slot.col, slot.length, slot.cells)
+            for slot in model.slots
+            if slot.id in new_id
+        ),
+        crossings=tuple(
+            Crossing(c.cell, new_id[c.across_id], c.across_pos, new_id[c.down_id], c.down_pos)
+            for c in model.crossings
+            if c.across_id in new_id and c.down_id in new_id
+        ),
+        cell_across=across,
+        cell_down=down,
+        unslotted=tuple(cell for cell in range(model.size**2) if cell not in blacks and across[cell] == down[cell] == -1),
+    )

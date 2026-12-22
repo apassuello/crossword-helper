@@ -33,7 +33,16 @@ import inspect
 
 import numpy as np
 import pytest
-from src.domain.fillability import FillabilityReport, FillCheck, TakeBack, assess, check_fill, take_back
+from src.domain.fillability import (
+    FillabilityReport,
+    FillCheck,
+    TakeBack,
+    WentDead,
+    assess,
+    check_fill,
+    take_back,
+    went_dead_at,
+)
 from src.domain.letter_bitset import LetterBitsetIndex
 from src.domain.propagator import initial_state, propagate
 from src.domain.slot_model import SlotModel, pattern
@@ -596,3 +605,107 @@ class TestTakeBack:
         fixed = tuple(fixed)
         assert check_fill(stack_model, index, fixed, min_score=20).first_emptied == 2
         assert take_back(stack_model, index, fixed, 2, min_score=20).slots == ()
+
+
+def _lettered(size: int, rows: dict) -> tuple:
+    """A size x size grid's letters: ``rows`` maps a row to its text, '.' for no letter."""
+    return tuple(rows.get(row, "." * size)[col].replace(".", "") for row in range(size) for col in range(size))
+
+
+def _index(*words: str) -> LetterBitsetIndex:
+    return LetterBitsetIndex.from_word_list(WordList([(word, 50) for word in words]))
+
+
+def _hook(down_col: int) -> SlotModel:
+    """A 4x4 with two entries: row 0 across (cells 0-3) and column ``down_col`` down, three long."""
+    white = {0, 1, 2, 3, down_col, 4 + down_col, 8 + down_col}
+    model = SlotModel.from_blacks(4, [cell for cell in range(16) if cell not in white])
+    assert [(slot.direction, slot.length) for slot in model.slots] == [("across", 4), ("down", 3)]
+    return model
+
+
+ROW_0 = [(0, ""), (1, ""), (2, ""), (3, "")]  # row 0 typed from its first square, empty before
+
+
+class TestWentDeadAt:
+    """went_dead_at (the red square, docs/superpowers/specs/2026-12-22-red-square-and-letters-design.md,
+    section 4): the last letters written are taken off one at a time, and the square whose removal
+    first leaves no dead end is the one named. An entry finished in the grid as it stands is never
+    judged on the way."""
+
+    # BLOR is in no list. B starts a word and BL starts none, so BLOR half typed is a dead end of its own.
+    # Only SQA has a Q in its middle.
+    BLOR = ("BEST", "SQA", "OAT")
+
+    def test_a_letter_typed_alone_is_the_one_named(self):
+        model, index = _hook(2), _index(*self.BLOR)
+        fixed = _lettered(4, {0: "BL.."})
+        assert check_fill(model, index, fixed).refuted
+        assert went_dead_at(model, index, fixed, [(1, "")]) == WentDead(cell=1, timed_out=False)
+
+    def test_a_killing_letter_under_a_finished_word_in_no_list_is_named(self):
+        model, index = _hook(2), _index(*self.BLOR)
+        assert not check_fill(model, index, _lettered(4, {0: "BLOR"})).refuted
+        fixed = _lettered(4, {0: "BLOR", 1: "..Q."})
+        assert check_fill(model, index, fixed).refuted
+        assert went_dead_at(model, index, fixed, [*ROW_0, (6, "")]).cell == 6
+
+    def test_a_word_in_no_list_over_a_letter_names_the_square_that_meets_it(self):
+        model, index = _hook(2), _index(*self.BLOR)
+        assert not check_fill(model, index, _lettered(4, {1: "..Q."})).refuted
+        fixed = _lettered(4, {0: "BLOR", 1: "..Q."})
+        # The fixture shows the difference: with the finished word judged once a letter is off it, the
+        # first grid with no dead end is "B...", and the square named would be the L.
+        judged = [check_fill(model, index, _lettered(4, {0: row, 1: "..Q."})).refuted for row in ("BLO.", "BL..", "B...")]
+        assert judged == [True, True, False]
+        assert went_dead_at(model, index, fixed, ROW_0).cell == 2
+
+    def test_a_word_of_the_lists_over_a_letter_that_kills_its_last_crossing_names_its_last_square(self):
+        model, index = _hook(3), _index("BEST", "TOPS", "SQA", "TAR")
+        assert not check_fill(model, index, _lettered(4, {1: "...Q"})).refuted
+        fixed = _lettered(4, {0: "BEST", 1: "...Q"})
+        assert check_fill(model, index, fixed).refuted
+        assert went_dead_at(model, index, fixed, ROW_0).cell == 3
+
+    def test_a_finished_word_still_whole_keeps_its_word_from_the_other_entries(self, fix_g_model):
+        # SPA is placed. The S below it leaves SPA alone, which is used: the dead end. The T came later.
+        index = _index("SPA", "TON", "TEN")
+        fixed = _lettered(5, {0: "SPA..", 2: "S....", 4: "T...."})
+        assert not check_fill(fix_g_model, index, _lettered(5, {0: "SPA..", 4: "T...."})).refuted
+        assert check_fill(fix_g_model, index, fixed).refuted
+        assert went_dead_at(fix_g_model, index, fixed, [(10, ""), (20, "")]).cell == 10
+
+    def test_a_dead_end_that_was_there_before_the_letters_names_none(self, fix_g_model):
+        index = _index("TON", "TEN", "SPA")
+        fixed = _lettered(5, {0: "Z....", 2: "T...."})
+        assert check_fill(fix_g_model, index, fixed).refuted
+        assert went_dead_at(fix_g_model, index, fixed, [(10, "")]) == WentDead(cell=None, timed_out=False)
+        assert went_dead_at(fix_g_model, index, fixed, []) == WentDead(cell=None, timed_out=False)
+
+    def test_a_square_goes_back_to_the_letter_it_held_not_to_none(self, fix_g_model):
+        index = _index("TON", "TEN", "SPA")
+        # TX. was dead already, and Q went in over the X.
+        assert went_dead_at(fix_g_model, index, _lettered(5, {0: "TQ..."}), [(1, "X")]).cell is None
+        assert went_dead_at(fix_g_model, index, _lettered(5, {0: "TQ..."}), [(1, "E")]).cell == 1
+
+    def test_a_letter_erased_from_a_finished_word_in_no_list_is_the_square_named(self, fix_g_model):
+        index = _index("TON", "TEN", "SPA")
+        assert not check_fill(fix_g_model, index, _lettered(5, {0: "TXN.."})).refuted
+        fixed = _lettered(5, {0: "TX..."})
+        assert check_fill(fix_g_model, index, fixed).refuted
+        assert went_dead_at(fix_g_model, index, fixed, [(2, "N")]).cell == 2
+
+    def test_when_the_time_is_up_it_names_none_and_says_it_stopped(self):
+        model, index = _hook(2), _index(*self.BLOR)
+        fixed = _lettered(4, {0: "BLOR", 1: "..Q."})
+        in_time = iter([0.0, 0.5, 1.9])  # the start, then one reading before each trial: R, then O
+        assert went_dead_at(model, index, fixed, ROW_0, clock=lambda: next(in_time)) == WentDead(cell=2, timed_out=False)
+        late = iter([0.0, 0.5, 2.0])
+        assert went_dead_at(model, index, fixed, ROW_0, clock=lambda: next(late)) == WentDead(cell=None, timed_out=True)
+
+    def test_min_score_is_the_floor_of_every_trial(self, fix_g_model):
+        index = LetterBitsetIndex.from_word_list(WordList([("TON", 50), ("TEN", 50), ("NET", 50), ("SPA", 10)]))
+        fixed = _lettered(5, {0: "S....", 2: "T...."})
+        # At 50 no word starts with S. A trial at 0 would let SPA in and stop at the T, written last.
+        assert check_fill(fix_g_model, index, fixed, min_score=50).refuted
+        assert went_dead_at(fix_g_model, index, fixed, [(0, ""), (10, "")], min_score=50).cell == 0

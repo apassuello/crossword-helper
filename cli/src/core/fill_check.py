@@ -15,9 +15,9 @@ replace them.
 """
 
 import json
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
-from ..domain.fillability import check_fill, take_back
+from ..domain.fillability import check_fill, take_back, went_dead_at
 from ..domain.letter_bitset import LetterBitsetIndex
 from ..domain.propagator import MinScore
 from ..domain.slot_model import SlotModel, fixed_from_grid, pattern
@@ -81,7 +81,41 @@ def score_floor(min_score: int, any_score_up_to: int = 0) -> MinScore:
     return lambda length: 0 if length <= any_score_up_to else min_score
 
 
-def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False, min_score: MinScore = 0) -> Dict[str, Any]:
+Written = List[Tuple[int, int, str]]
+
+
+def read_written(text: str, grid: Grid) -> Written:
+    """
+    The squares ``--written`` names, or ``FillCheckError("INVALID_SQUARE")``: a JSON list of ``[row, col, before]``,
+    ``before`` the letter the square held, or ``""``. A square outside ``grid`` or a black one is refused.
+    """
+    try:
+        written = json.loads(text)
+    except (ValueError, RecursionError):
+        written = None
+    if not isinstance(written, list) or not all(
+        isinstance(square, list)
+        and [type(value) for value in square] == [int, int, str]
+        and (square[2] == "" or (len(square[2]) == 1 and square[2].isascii() and square[2].isalpha()))
+        for square in written
+    ):
+        message = '--written must be a JSON list of [row, col, letter before], such as \'[[0, 4, ""], [0, 5, "Q"]]\''
+        raise FillCheckError("INVALID_SQUARE", message)
+    for row, col, _ in written:
+        if not (0 <= row < grid.size and 0 <= col < grid.size):
+            raise FillCheckError("INVALID_SQUARE", f"Square ({row}, {col}) is outside the {grid.size}x{grid.size} grid")
+        if grid.is_black(row, col):
+            raise FillCheckError("INVALID_SQUARE", f"Square ({row}, {col}) is black and holds no letter")
+    return [(row, col, before.upper()) for row, col, before in written]
+
+
+def check(
+    grid: Grid,
+    index: LetterBitsetIndex,
+    with_take_back: bool = False,
+    min_score: MinScore = 0,
+    written: Optional[Written] = None,
+) -> Dict[str, Any]:
     """
     The check's answer for ``grid`` against ``index``, as the object the command prints.
 
@@ -101,7 +135,12 @@ def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False, mi
     starts at a refuted grid, and this is where that is kept: when nothing is refuted it is not
     called, and the list is empty.
 
-    ``min_score`` holds for the proof, the counts and the take-back search alike; it is a number or, as
+    ``written`` (``read_written``) adds two keys more. ``went_dead_at`` is the square, as ``row`` and
+    ``col``, whose letter turned the grid dead: ``went_dead_at`` in ``src.domain.fillability`` walks
+    back through the squares given. It is ``None`` when nothing is refuted or the dead end was there
+    before them. ``went_dead_timed_out`` is true when that walk stopped on its clock.
+
+    ``min_score`` holds for the proof, the counts, the take-back search and the walk alike; it is a number or, as
     ``score_floor`` builds it, a function of the entry's length.
     """
     model = SlotModel.from_grid(grid)
@@ -125,6 +164,16 @@ def check(grid: Grid, index: LetterBitsetIndex, with_take_back: bool = False, mi
             timed_out = bool(found.timed_out)
         answer["take_back"] = words
         answer["take_back_timed_out"] = timed_out
+    if written is not None:
+        square = None
+        stopped = False
+        if result.refuted:
+            cells = [(row * model.size + col, before) for row, col, before in written]
+            walk = went_dead_at(model, index, fixed, cells, min_score=min_score)
+            square = None if walk.cell is None else {"row": walk.cell // model.size, "col": walk.cell % model.size}
+            stopped = walk.timed_out
+        answer["went_dead_at"] = square
+        answer["went_dead_timed_out"] = stopped
     return answer
 
 
