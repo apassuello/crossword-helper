@@ -145,14 +145,32 @@ of 1 or 2 squares.
 The entry marked `Centre` is never one of a pair, and of three entries of one length two face each other.
 
 To put an entry somewhere else, type it there with a black square at each open end, click `Find
-placements`, and apply the first suggestion: a word that is already on the grid keeps its place. To exchange two
-placed words of one length, see step 10.
+placements`, and apply the first suggestion: a word that is already on the grid keeps its place. Or type it there and
+mark it (step 8): marking adds the black squares at its open ends. To exchange two placed words of one length, see
+step 10.
 Point at a suggestion to see it on the grid before you place it: the word's squares are coloured, its letters are grey,
 and the black squares it would add are dark grey. Nothing is written until you click, and moving off the suggestion
 clears it. Reaching `✓ Apply This Placement` with the Tab key shows the same. Click `✓ Apply This Placement` to place
 and lock that word.
 
 ![Diagram: placing COMET writes and locks its letters and adds a black square at its open end](../images/diagram-theme-placement.svg)
+
+**The place that faces it.** After one theme word goes in, by `✓ Apply This Placement`, by `Place` in the list of
+step 9 or by marking a word you typed (step 8), the app looks at the place that faces it: where a half turn of the grid
+puts it. When entries of your set fit there, that place is lit on the grid, and a line under the grid reads, for
+example, `Faces STARLIGHT:`, followed by one button for each of those entries.
+
+- Point at a button, or reach it with the Tab key, to see the word on the grid, with the black squares it would add.
+- Click it to place and lock the word. One `Undo` takes it back. The message is `Applied "MOONBEAMS" to grid!`, with
+  `(added N black squares)` when there are some. It does not name the entries shorter than 3 letters that those black
+  squares can leave; `VIOLATIONS`, on the left, lists them.
+- A click on a lit square only moves the cursor there, so you can still type in it.
+- `×` at the end of the line puts the light out. So does any change of the grid's letters, black squares or locks, or
+  of the set's entries and their marks, another grid, and the start of autofill or of `Apply All Best Placements`. An
+  `Undo` does not bring the line back.
+
+Nothing is shown when no entry of the set fits the place, when the word faces itself (a word in the middle of the
+grid), or after `Apply All Best Placements`.
 
 To place everything at once, click `Apply All Best Placements`. The first suggestions are chosen to go together: as
 many words as the app finds room for, with a row or column between parallel entries where the grid allows it. The message starts with
@@ -188,18 +206,39 @@ If you change the grid so a suggestion no longer fits, the suggestions are refre
 
 ### 8. Mark a word you typed yourself
 
-Select the word in the grid, in the direction it runs, and click `Mark as theme word` under the grid, or press `Cmd+L`
-(`Ctrl+L` on Linux). Every square of the word is locked, and the word joins the set if it is not there. `Tina Fey`
-in the set is the same word as `TINAFEY` in the grid, so it is not added twice; an entry you had set aside comes
-back.
+Type the word in the grid, then press `Cmd+L` (`Ctrl+L` on Linux), or click `Mark as theme word` under the grid; press
+it again to unmark. You need not click back onto the word, also when it ends at a black square: the square directly
+after a letter, empty or black, counts as that letter's square, and marking does not move the cursor. For a word already
+in the grid, select one of its letters, in the direction it runs. Every square of the word is locked, and the word joins
+the set if it is not there. `Tina Fey` in the set is the same word as `TINAFEY` in the grid, so it is not added twice;
+an entry you had set aside comes back.
 
-The word must be finished and have three letters or more. Otherwise nothing is marked, and a message says why.
+**A word that stops short of its entry.** When the row or column goes on past your letters with an empty square, your
+run of letters is taken as the word. The app adds a black square at each open end, with its mirror square, whether
+`Symmetry` is on or off, and says how many: `Marked BRAINSTORM as a theme word (added 2 black squares).` For example,
+type `BRAINSTORM` from column 1 of row 3 on an empty 15×15 grid: the black squares go to row 3, column 11 and row 13,
+column 5. One `Undo` takes back the locks and the black squares together, and your letters stay. When a black square
+cannot go there, nothing changes and the message gives the reason, as after `✓ Apply This Placement`.
 
-On a marked word the button reads `Unmark theme word`, and it or `Cmd+L` unlocks the word. The letters stay, and so
-do the locks of a marked word that crosses it. The word also stays in the set: `Remove` takes it off.
+**A word that already fills its entry**, from a black square or the edge to the next, is marked as it is. With
+`Symmetry` on, when a black square at one of its ends has no black square opposite, the app adds that mirror square too:
+`Marked HOUSE as a theme word (added 1 black square).` When it cannot, for example because the mirror square holds a
+letter, the word is marked all the same, and the message says why:
+`Marked HOUSE as a theme word. No black square added: Boundary black square at (1, 6) requires a symmetric black square
+at (15, 10), but that cell contains 'A'`. With `Symmetry` off, no black square is added.
 
-`Undo` reverses the locks, not the change to the set. Marking is off while autofill or `Apply All Best Placements`
-runs.
+The black squares that marking adds can leave an empty entry of 1 or 2 squares. Marking does not name them:
+`VIOLATIONS`, on the left, lists them. Black them out as in step 6.
+
+A run of one or two letters is not marked: `A theme word needs three letters or more.` On any other empty square of an
+unfinished entry, the message is `Finish the word first, then mark it as a theme word.`
+
+On a marked word the button reads `Unmark theme word`, and it or `Cmd+L` unlocks the word. The letters and the black
+squares stay, and so do the locks of a marked word that crosses it. The word also stays in the set: `Remove` takes it
+off.
+
+`Undo` reverses the locks, and the black squares that came with them, not the change to the set. Marking is off while
+autofill or `Apply All Best Placements` runs. If you change the grid before the app has answered, nothing is marked.
 
 ### 9. Place the short words once the black squares are in
 

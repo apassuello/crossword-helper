@@ -77,13 +77,15 @@ filled.
   - Delivered too: the `theme suggest`, `theme place` and `theme short-entries` commands do the work and the routes
     call them. The request carries the grid and the set with its marks, so the entry marked `Centre` is offered the
     centre place first and two entries of one length are offered places that face each other.
-- [ ] A placed entry's partner slot follows; theme entries are protected from edits.
+- [x] A placed entry's partner slot follows; theme entries are protected from edits.
   - Delivered: a placed theme letter is locked, and typing, Backspace, Delete and the black-square toggle
     leave a locked cell as it is and say why. A word typed by hand is marked as a theme word with `Cmd+L` or a
     button under the grid: the whole word is locked and joins the theme set. The same action unmarks it. The
     black square at either end of a marked word stays black, so the word cannot grow: `Space`, Shift-click and the
     assistant's `Make these changes` all leave it, and each says why (#206).
-  - Open: the partner slot.
+  - Delivered too: after one theme word goes in, the place a half turn puts it on is lit and a line under the grid
+    offers the entries of the set that fit there; a click places one. The `theme partner` command does the work
+    ([CLI reference](specs/CLI_SPEC.md)).
   - Ruled out, 2026-12-19: leaving out placements by the proof
     ([why](out-of-scope/theme-placements-left-out-by-the-fill-proof.md)).
 - [x] The theme set's short entries placed once the black squares are in.
@@ -99,11 +101,14 @@ filled.
   - Set aside, 2026-12-22: a word is placed one click at a time
     ([why](out-of-scope/theme-short-entries-placed-in-one-go.md)); the area fill does not
     try the set's words first ([why](out-of-scope/area-fill-trying-the-theme-set-first.md)).
-- [ ] Forced blocks: the blocks that the ends of theme entries force, with their partners.
+- [x] Forced blocks: the blocks that the ends of theme entries force, with their partners.
   - Delivered: applying a suggested placement writes the black squares at the entry's ends and their
     mirror squares (`apply_checked_placement` in `cli/src/core/theme_place.py`). Pointing at the
     suggestion shows the entry and those squares on the grid first.
-  - Open: the same for an entry typed by hand.
+  - Delivered too: marking a typed word that stops short of its entry writes the same squares. With `Symmetry` on,
+    marking a whole entry adds the mirror square that a black square at its end lacks, and where it cannot the word is
+    marked all the same, with the reason. The `theme place` command, with `--mirror-ends` for the second case, does the
+    work ([CLI reference](specs/CLI_SPEC.md)).
 - [ ] Know-how for the first steps: where theme entries go, how to start and continue the black squares, what to change when
       nothing fits.
   - Delivered, in the optional assistant: every message carries the grid's state in words (counts against the usual

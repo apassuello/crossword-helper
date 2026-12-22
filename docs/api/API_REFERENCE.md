@@ -43,8 +43,8 @@ Endpoints are grouped into these categories (see `tags` in `openapi.yaml` for th
 membership of each):
 - Core Operations — pattern search, grid numbering, entry normalization, autofill
 - Grid Helpers — black square suggestions, grid validation, word verification/cleanup
-- Theme Management — placement suggestion, application, the short entries it leaves, the theme report, the theme search
-  and the places for the entries not yet on the grid
+- Theme Management — placement suggestion, application, the place that faces a word, the short entries it leaves, the
+  theme report, the theme search and the places for the entries not yet on the grid
 - Pause/Resume — pause, cancel, resume, and inspect saved autofill state
 - Progress Tracking — SSE streaming and manual progress-tracker endpoints
 - Wordlist Management — CRUD + search + import for wordlists
@@ -405,6 +405,8 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- Added `POST /theme/partner`, which relays `crossword theme partner`. `/theme/apply-placement` takes `mirror_ends`,
+  the command's `--mirror-ends`.
 - Removed `POST /theme/validate`. `/theme/suggest-placements` takes `grid`, `size` and `theme` in place of
   `theme_words`, `grid_size` and `existing_grid`; it, `/theme/apply-placement` and `/theme/short-entries` relay the
   CLI's `theme suggest`, `theme place` and `theme short-entries`.

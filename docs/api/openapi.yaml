@@ -1437,7 +1437,9 @@ paths:
         letters, marked as theme-locked, and the black squares it adds. Theme-locked
         cells cannot be modified by autofill. A placement that conflicts with the grid is
         a 400 with `applied: false` and every reason in `conflicts`. A `word` that is not
-        letters A to Z is a 400 with the code `INVALID_WORD`.
+        letters A to Z is a 400 with the code `INVALID_WORD`. A black square that stands at
+        an end of the word already is left without its 180-degree twin, unless
+        `mirror_ends` is true (the command's `--mirror-ends`).
       operationId: applyThemePlacement
       requestBody:
         required: true
@@ -1453,6 +1455,12 @@ paths:
                   $ref: '#/components/schemas/Grid'
                 placement:
                   $ref: '#/components/schemas/ThemePlacement'
+                mirror_ends:
+                  type: boolean
+                  default: false
+                  description: >-
+                    The black squares that stand at the word's ends already get their
+                    180-degree twins too. A twin that cannot become black is a conflict.
       responses:
         '200':
           description: Theme word applied
@@ -1469,7 +1477,8 @@ paths:
                     type: array
                     description: >-
                       [row, col] of each black square the apply added: the word's boundary
-                      squares and their 180-degree twins. Empty when none were needed.
+                      squares and their 180-degree twins, and with `mirror_ends` the twins
+                      of the black squares already at its ends. Empty when none were needed.
                     items:
                       type: array
                       items:
@@ -1477,9 +1486,131 @@ paths:
                       minItems: 2
                       maxItems: 2
         '400':
-          $ref: '#/components/responses/BadRequest'
+          description: |
+            A placement that conflicts with the grid: `error`, `conflicts` and
+            `applied: false`. A missing or wrongly typed field is `{"error": "<message>"}`;
+            a `mirror_ends` that is not true or false gives
+            `{"error": "Invalid placement data"}`. A refusal of the command without
+            `conflicts` carries the command's code, `INVALID_WORD` among them.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
+
+  /theme/partner:
+    post:
+      tags:
+        - Theme Management
+      summary: The place that faces a word, and the theme entries that fit there
+      description: |
+        Relays `crossword theme partner`. The word is the whole entry of three letters
+        or more that starts at (`row`, `col`) in `direction`. `place` is where a half
+        turn of the grid puts it, and `entries` are the entries of the set that
+        `crossword theme place` accepts there. The CLI reference
+        (`docs/specs/CLI_SPEC.md`, `theme partner`) says which entries are listed.
+        Nothing is written.
+      operationId: themePartner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grid, size, theme, row, col, direction]
+              properties:
+                grid:
+                  type: array
+                  description: Rows of cells, `#` black, `.` empty, else a letter
+                  items:
+                    type: array
+                    items:
+                      type: string
+                size:
+                  type: integer
+                  description: The grid's side
+                theme:
+                  type: object
+                  description: The theme set, as in a grid file
+                row:
+                  type: integer
+                  description: Row of the word's first letter, counted from 0
+                col:
+                  type: integer
+                  description: Column of the word's first letter, counted from 0
+                direction:
+                  type: string
+                  enum: [across, down]
+      responses:
+        '200':
+          description: The command's answer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  word:
+                    type: string
+                  place:
+                    type: object
+                    nullable: true
+                    description: null when the word faces itself
+                    properties:
+                      row:
+                        type: integer
+                      col:
+                        type: integer
+                      direction:
+                        type: string
+                        enum: [across, down]
+                      length:
+                        type: integer
+                  entries:
+                    type: array
+                    description: In the set's order
+                    items:
+                      type: object
+                      properties:
+                        word:
+                          type: string
+                          description: The entry's grid form
+                        black_squares:
+                          type: array
+                          description: "[row, col] of each square that placing it there would make black"
+                          items:
+                            type: array
+                            items:
+                              type: integer
+                            minItems: 2
+                            maxItems: 2
+        '400':
+          description: |
+            Code `INVALID_REQUEST` for a missing or wrongly typed field; `NO_WORD`,
+            `INVALID_GRID` or `INVALID_THEME` when the command refuses, with its message;
+            plus the content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: |
+            Timeout. Code `TIMEOUT`, message `Finding the partner timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Internal error. Code `INTERNAL_ERROR`. Message
+            `Theme partner returned unreadable output` when the CLI output is
+            not one JSON object, otherwise `Finding the partner failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /theme/short-entries:
     post:

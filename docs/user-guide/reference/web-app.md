@@ -53,10 +53,36 @@ The button under the grid acts on the selected word, in the selected direction.
 
 | Control | What it does |
 |---|---|
-| `Mark as theme word` | Locks every square of the word and adds the word to the theme set, unless an entry with the same grid form is there; one set aside comes back. A word with an empty square, or under three letters, is not marked, and a message says why |
-| `Unmark theme word` | Shown when every square of a word of three letters or more is locked. Unlocks them, except those of a marked word that crosses. The letters stay, and the word stays in the theme set |
+| `Mark as theme word` | Locks every square of the word and adds the word to the theme set, unless an entry with the same grid form is there; one set aside comes back. The word is a whole entry, or a run of three or more letters with an empty square beside it in the entry, which gets a black square at each open end, with its mirror square |
+| `Unmark theme word` | Shown when every square of a word or run of three or more letters is locked. Unlocks them, except those of a marked word that crosses. The letters and the black squares stay, and the word stays in the theme set |
 
-The button is greyed out with no selection, on a black square, and while autofill or `Apply All Best Placements` runs.
+The square directly after a letter, in the selected direction, empty or black, counts as that letter's square: the
+button's text, what it does and its messages are those of the letter. So after typing a word, `Cmd+L` marks it and,
+pressed again, unmarks it. Marking does not move the cursor. The button is greyed out with no selection, on a black
+square that does not follow a letter, and while autofill or `Apply All Best Placements` runs.
+
+| Message | Meaning |
+|---|---|
+| `Marked BRAINSTORM as a theme word (added 2 black squares).` | The word is locked and black squares came with it: at the open ends of a run, or, with `Symmetry` on, the mirror squares that the black squares at a whole word's ends lacked. One `Undo` takes back locks and black squares |
+| `Marked HOUSE as a theme word. No black square added: …` | A whole word: its mirror squares could not be added, for the reason given. The word is marked all the same |
+| A reason on its own, as after `✓ Apply This Placement` | A run whose black squares cannot go there. Nothing changes |
+| `A theme word needs three letters or more.` | The run or entry has one or two letters |
+| `Finish the word first, then mark it as a theme word.` | The selected square is empty, in an unfinished entry, and does not follow a letter directly |
+
+## Partner slot
+
+After one theme word goes in (`✓ Apply This Placement`, `Place` in `List where they fit`, or `Mark as theme word`, not
+`Apply All Best Placements`), the app shows the entries of the set that fit the place that faces it, where a half turn
+of the grid puts the word. When none fits, or the word faces itself, nothing is shown.
+
+| On screen | What it does |
+|---|---|
+| Lit squares on the grid | The facing place. Clicking one moves the cursor as anywhere else |
+| `Faces STARLIGHT:` and a button per entry, under the grid | The entries of the set that fit, in the set's order. Pointing at a button, or reaching it with Tab, draws the word and the black squares it would add. A click places and locks it, one `Undo` step |
+| `×` (`Hide the partner slot`) | Puts the line and the light out |
+
+Any change of the grid's letters, black squares or locks, of the set's entries or their marks, or another grid puts them
+out too, as does the start of autofill or of `Apply All Best Placements`. `Undo` does not bring them back.
 
 ## Fill check
 
