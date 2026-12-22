@@ -140,6 +140,18 @@
 <td>Toggles the selected square between black and white. Turning a square black erases its letter, and with Symmetry on the mirror square's letter too (<code>Undo</code> restores them). Disabled with no selection or when the square cannot be changed (theme-locked, or the black square at either end of a marked theme word, or with Symmetry on that square's black mirror square)</td>
 </tr>
 <tr>
+<td><code>Repair moves</code> &gt; <code>Flip top to bottom</code>, <code>Flip left to right</code></td>
+<td>Turns the whole grid over: top to bottom, or mirrored from left to right. Letters, black squares and theme marks move, and clues go with their entries. Says <code>Flipped top to bottom.</code> or <code>Flipped left to right.</code> Refused when a full entry of three letters or more would read differently backwards: <code>Not flipped: START (1 Across) and COMET (9 Across) would read backwards. Left to right keeps Down words only.</code> (or <code>Top to bottom keeps Across words only.</code>); at most three entries are named, then <code>and N more</code></td>
+</tr>
+<tr>
+<td><code>Repair moves</code> &gt; the line about the swap</td>
+<td><code>To swap two theme words, select a marked one on the grid.</code> until the selected word, in the selected direction, is marked and complete. Then <code>Swap START (1 Across) with:</code> and a button for each other marked, complete word with as many letters, across or down, or <code>No other marked theme word has 5 letters.</code> A click makes the two change places, both still marked, with their clues, and says <code>Swapped START and COMET.</code></td>
+</tr>
+<tr>
+<td>A refused swap</td>
+<td><code>Not swapped: it would change a letter in 1 Down. Clear that word's other letters first (unmark it if it is a theme word).</code> More than one: <code>Not swapped: it would change a letter in 1 Down and 3 Down. Clear those words' other letters first (unmark them if they are theme words).</code> At most three are named, then <code>and N more</code>. For two words that cross each other: <code>Not swapped: START (1 Across) and TRUST (4 Down) cross, and the square they share would need two different letters.</code></td>
+</tr>
+<tr>
 <td><code>New grid</code>: <code>11×11</code>, <code>15×15</code>, <code>21×21</code></td>
 <td>Starts an empty grid of that size. Asks <code>Replace the current grid? Unsaved changes are lost.</code> (<code>Replace</code>) if the grid has letters, black squares, clues or a theme set (entries, or a title)</td>
 </tr>
@@ -150,6 +162,9 @@
 </tbody>
 </table></div>
 <p>The app opens with an empty 15×15 grid.</p>
+<p>A flip or a swap is one <code>Undo</code> step, grid and clues together, and its buttons are disabled while autofill or
+<code>Apply All Best Placements</code> runs. A move that was done withdraws the <code>Keep fill</code> or <code>Keep partial fill</code> offer of an
+autofill that ended or is paused, and <code>Undo</code> does not bring the offer back, so keep the fill first.</p>
 <h2 id="theme-word-button">Theme word button</h2>
 <p>The button under the grid acts on the selected word, in the selected direction.</p>
 <div class="g-table"><table>

@@ -145,7 +145,8 @@ of 1 or 2 squares.
 The entry marked `Centre` is never one of a pair, and of three entries of one length two face each other.
 
 To put an entry somewhere else, type it there with a black square at each open end, click `Find
-placements`, and apply the first suggestion: a word that is already on the grid keeps its place.
+placements`, and apply the first suggestion: a word that is already on the grid keeps its place. To exchange two
+placed words of one length, see step 10.
 Point at a suggestion to see it on the grid before you place it: the word's squares are coloured, its letters are grey,
 and the black squares it would add are dark grey. Nothing is written until you click, and moving off the suggestion
 clears it. Reaching `✓ Apply This Placement` with the Tab key shows the same. Click `✓ Apply This Placement` to place
@@ -227,6 +228,25 @@ back. Any change of the grid, of the set's entries, of the ticked word lists or 
 `List where they fit` again for the next word. While the app works, the line reads `Looking for places…`.
 
 The same words come first in the Search tool: see [Pick a word for an entry](pick-a-word-for-an-entry.md).
+
+### 10. Swap two theme words
+
+When a theme word sits in the wrong place, and another of the same length would suit that place, make the two
+change places. Both must be marked and complete.
+
+1. Keep an autofill result you want first: a swap withdraws the offer ([Grid tool](../reference/web-app.md#grid-tool)).
+2. Select one of the two words on the grid, in the direction it runs.
+3. Open the **Grid** tool. Under `Repair moves`, `Swap START (1 Across) with:` lists the words it can change places
+   with. Click one.
+
+Both words stay marked, their clues go with them, and one `Undo` takes the swap back.
+
+A swap also changes the letters of the entries that cross the two words. It is refused, and nothing changes, when
+that would alter a letter in an entry that holds letters you have not locked, or in another marked word. The message
+names those entries and says what to clear; the letters of the two theme words stay. In a stack of theme words, where
+a crossing entry lies wholly inside the stack, such a swap cannot be made. Two words that cross each other can be
+swapped only when their shared square keeps one letter for both. All the messages are in the
+[Web app reference](../reference/web-app.md#grid-tool).
 
 ## Final Result
 

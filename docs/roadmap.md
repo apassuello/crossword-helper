@@ -156,7 +156,12 @@ filled.
     the grid changes, each against the usual maximum for the grid's size where the size has one, and in the
     warning colour when over (`GridValidator.limit_counts`). A word is an entry of three letters or more.
     A warning line appears when one of the three goes over its maximum (`GridValidator.limit_warnings`).
-- [ ] Repair moves: swap two theme entries of equal length, flip the grid.
+- [x] Repair moves: swap two theme entries of equal length, flip the grid.
+  - Delivered: under `Repair moves` in the Grid tool, the selected marked theme word changes places with another of its
+    length, and the grid is mirrored top to bottom or left to right. Clues go with their entries, and one Undo takes a
+    move back. A swap that would change a letter of a typed or marked word is refused, and so is a flip that would turn
+    a full entry backwards; the message names the entries. Neither flip works on a full grid, since each keeps words
+    readable in one direction only ([plan](superpowers/plans/2026-12-22-swap-and-flip.md)).
 
 ### Milestone 3: Fill with help
 
