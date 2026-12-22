@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.17.0**
+**Version 3.18.0**
 
 ---
 
@@ -81,6 +81,9 @@ Run `pip install -r requirements.txt` from the repo root.
 | `theme report` | Report on a grid file's theme set: each entry's grid form, length and status |
 | `theme fit` | List the theme set's entries that are not on the grid, each with the places it could go |
 | `theme find` | Search word lists for entries that hold a word, each labelled `exact`, `word` or `letters` |
+| `theme suggest` | Suggest places for the entries of a grid file's theme set |
+| `theme place` | Say what writing one word into the grid changes: its letters and black squares |
+| `theme short-entries` | List the empty entries of one or two squares beside given black squares |
 | `normalize` | Normalize a clue entry (spaces, punctuation) |
 | `show` | Print a grid to the terminal |
 | `export` | Export a grid to a printable page (puzzle or solution), or to the web app's grid file (JSON) |
@@ -622,6 +625,164 @@ the same order. Scores are not compared across lists, so a lower score in an ear
 
 ```bash
 python -m cli.src.cli theme find cat -w one.txt -w two.txt --at start --max-results 20
+```
+
+---
+
+### `theme suggest`
+
+**[SPEC]**
+```bash
+crossword theme suggest GRID_FILE [--max-suggestions N] [--json-output]
+```
+
+Suggests places for the entries of a grid file's theme set and changes no file. It reads the file's `size`, `grid`
+and `theme`. With or without `--json-output` it prints the same single JSON object.
+
+| Argument | Meaning |
+|---|---|
+| `GRID_FILE` | A grid file (see [Grid File Format](#grid-file-format)) |
+| `--max-suggestions N` | The most places given for each entry, from 1. Default 3 |
+
+- **Which entries.** Those `theme report` gives the status `orphan`, `paired` or `centre`: one that is set aside,
+  repeated, under three letters or longer than the grid is left out. An entry that is on the grid already is in the
+  list too.
+- **Which places.** Every across and down place that `theme place` would accept on the grid as it is.
+- **Order of one entry's places.** For the entry marked `centre`, a centre place comes first. A centre place faces
+  itself across a half turn of the grid: centred in the middle row, or in the middle column. It exists only when the
+  grid size and the word's length are both odd. After that, places are ordered by what they cost the grid, worst
+  first: a parallel entry on the very next line, entries left under three letters, running down, parallel entries
+  within three lines. Then by score.
+- **The first place of each entry** is chosen together with the others, so that they go in when applied in the order
+  of the list. The search is bounded, so on a crowded grid it can miss a better set. Among the sets it follows, the
+  one that wins has, in this order: the most entries placed; the centre entry in a centre place; the fewest parallel
+  entries on the next line; the fewest entries under three letters; the most pairs that face each other; the fewest
+  entries running down; parallel entries furthest apart; the highest total score. So the first place of the entry
+  marked `centre` is another one where its centre place would leave another entry out.
+- **On the grid already.** Such an entry keeps its place as its first suggestion, as long as `theme place` still
+  accepts it there.
+- **Pairs.** Two entries of one length face each other when a half turn of the grid puts one's place on the other's,
+  both running the same way. The entry marked `centre` is never one of a pair.
+
+`suggestions` has one `{"word", "length", "suggestions"}` object per entry: first those that have a place in the
+joint choice (entries on the grid, then the centre entry, then the longest), then the rest. An entry with no place
+has `"suggestions": []`. A place is `{"word", "row", "col", "direction", "score", "reasoning",
+"added_black_squares"}`, rows and columns counted from 0. `score` is a number from 0 to 100 and can end in `.5`.
+`added_black_squares` are the squares `theme place` would make black. `reasoning` is a list of reasons joined by
+commas, among them:
+
+| Reason | When |
+|---|---|
+| `Centre entry` | A centre place of the entry marked `centre`. It is the first reason |
+| `Centered placement (symmetric)` | Another place centred along its row or column, on the middle line or beside it |
+| `Mirrors WORD` | The first place of an entry that faces the first place of `WORD`, an entry of the same length |
+| `Intersects N letters` | `N` letters of the word are in the grid already |
+| `Leaves 2 entries shorter than 3 letters` | The place leaves empty entries of one or two squares (`1 entry` for one). It is the last reason |
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The set was read | `0` | `{"success": true, "suggestions"}`; a file with no `theme` gives `[]` |
+| The file cannot be read, is not a JSON object or holds no usable grid | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
+| The set is one `theme report` refuses, or has more than 50 entries that would be listed | `1` | The same, with the code `INVALID_THEME`; for 51 the message is `Invalid theme words: Too many theme words: 51 (maximum 50)` |
+| There is no `GRID_FILE` argument, `--max-suggestions` is under 1, or an option is unknown | `2` | Click's own message, and no JSON |
+
+With `puzzle.json` holding an empty 9×9 grid and `"theme": {"entries": [{"text": "Comet", "centre": true},
+{"text": "Orbit"}, {"text": "Venus"}]}` (the output is one line; it is wrapped here):
+```bash
+python -m cli.src.cli theme suggest puzzle.json --max-suggestions 1
+```
+```json
+{"success": true, "suggestions": [
+  {"word": "COMET", "length": 5, "suggestions": [{"word": "COMET", "row": 4, "col": 2, "direction": "across",
+    "score": 100, "reasoning": "Centre entry, Good horizontal position, Leaves 2 entries shorter than 3 letters",
+    "added_black_squares": [[4, 1], [4, 7]]}]},
+  {"word": "ORBIT", "length": 5, "suggestions": [{"word": "ORBIT", "row": 0, "col": 4, "direction": "across",
+    "score": 84.0, "reasoning": "Mirrors VENUS", "added_black_squares": [[0, 3], [8, 5]]}]},
+  {"word": "VENUS", "length": 5, "suggestions": [{"word": "VENUS", "row": 8, "col": 0, "direction": "across",
+    "score": 89.0, "reasoning": "Mirrors ORBIT", "added_black_squares": [[8, 5], [0, 3]]}]}]}
+```
+
+---
+
+### `theme place`
+
+**[SPEC]**
+```bash
+crossword theme place GRID_FILE --word WORD --row R --col C --direction {across|down} [--json-output]
+```
+
+Says what writing a word into the grid changes, and changes no file. It reads the file's `size` and `grid`.
+With or without `--json-output` it prints the same single JSON object.
+
+| Argument | Meaning |
+|---|---|
+| `GRID_FILE` | A grid file (see [Grid File Format](#grid-file-format)) |
+| `--word WORD` | Required. Letters A to Z only; lower case is read as upper case |
+| `--row R`, `--col C` | Required. Where the first letter goes, counted from 0 |
+| `--direction` | Required. `across` or `down` |
+
+`letters` has every letter of the word as `[row, col, letter]`, one that is in the grid already included.
+`black_squares` has the squares that become black, as `[row, col]`: the open square before the word and the one
+after it, then the half-turn mirror of each that is not black yet. For a word that is in the grid already they are
+the ones its ends still miss.
+
+The word is refused, with every reason in `conflicts`, when a square of it is black, outside the grid or holds
+another letter; when a letter stands against one of its ends, so that the entry would run on; when a mirror square
+holds a letter or is one of the word's own squares; or when a new black square would leave a letter in an entry of
+one or two squares. An empty entry that short is allowed: `theme short-entries` lists them.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The word can go there | `0` | `{"success": true, "letters", "black_squares"}` |
+| The word cannot go there | `1` | `{"success": false, "code": "PLACEMENT_CONFLICT", "error": "Placement conflicts detected", "conflicts": ["<reason>", ...]}` |
+| `--word` is not letters A to Z | `1` | `{"success": false, "code": "INVALID_WORD", "error": "<message>"}` |
+| The file cannot be read, is not a JSON object or holds no usable grid | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
+| A required option or the `GRID_FILE` argument is not given, `--row` or `--col` is not a whole number, or `--direction` is something else | `2` | Click's own message, and no JSON |
+
+The messages in `conflicts` count rows and columns from 1, as the web app's grid does.
+
+With `puzzle.json` holding an empty 7×7 grid:
+```bash
+python -m cli.src.cli theme place puzzle.json --word COMET --row 2 --col 0 --direction across
+```
+```json
+{"success": true, "letters": [[2, 0, "C"], [2, 1, "O"], [2, 2, "M"], [2, 3, "E"], [2, 4, "T"]], "black_squares": [[2, 5], [4, 1]]}
+```
+
+---
+
+### `theme short-entries`
+
+**[SPEC]**
+```bash
+crossword theme short-entries GRID_FILE --squares "[[row, col], ...]" [--json-output]
+```
+
+Lists the empty entries of one or two squares beside the given black squares, and changes no file. Placing a theme
+word can leave such entries, and `validate` rejects a grid that has them. It reads the file's `size` and `grid`.
+With or without `--json-output` it prints the same single JSON object.
+
+| Argument | Meaning |
+|---|---|
+| `GRID_FILE` | A grid file (see [Grid File Format](#grid-file-format)) |
+| `--squares` | Required. A JSON list, not empty, of `[row, col]` pairs counted from 0. A square that is not black in the grid, or is outside it, is ignored |
+
+`short_entries` has one list per entry, of its squares as `[row, col]`.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The squares were read | `0` | `{"success": true, "short_entries"}`, `[]` when there are none |
+| `--squares` is not a JSON list of pairs of whole numbers, or is `[]` | `1` | `{"success": false, "code": "INVALID_SQUARE", "error": "<message>"}` |
+| The file cannot be read, is not a JSON object or holds no usable grid | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
+| `--squares` or the `GRID_FILE` argument is not given | `2` | Click's own message, and no JSON |
+
+With `puzzle.json` holding the 7×7 grid of the `theme place` example with `COMET` written in and its two black
+squares:
+```bash
+python -m cli.src.cli theme short-entries puzzle.json --squares "[[2, 5], [4, 1]]"
+```
+```json
+{"success": true, "short_entries": [[[0, 5], [1, 5]], [[2, 6]], [[4, 0]], [[5, 1], [6, 1]]]}
 ```
 
 ---
@@ -1384,7 +1545,8 @@ file's `theme` unchanged into its output and into any pause state and never insp
 **[SPEC]** Four optional keys join the `theme` object (milestone-1 spec, section 4, Decision 9, and section 6,
 Decision 29): `centre`, `revealer` and `aside` on an entry, each `true` or `false` (an absent key means `false`;
 at most one entry holds `centre: true`), and `title` on the `theme` object, a string that is not an entry.
-`crossword theme report` reads all four, and `export --format html` reads `title` for the page's heading. `fill` and
+`crossword theme report` reads all four, `theme suggest` gives the `centre` entry a centre place first, and `export
+--format html` reads `title` for the page's heading. `fill` and
 the pause states carry the whole `theme` object, and `import-grid` and `export` check only that `theme` is an object.
 
 **[SPEC]** Optional key `"locked": [[row, col], ...]` (zero-based cells). On a
@@ -1525,6 +1687,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.18.0** — Added `theme suggest`, `theme place` and `theme short-entries`: the placement of theme words, which the
+  web backend did itself before. The entry marked `centre` is offered a centre place first, and two entries of one
+  length are offered places that face each other. None of the three changes a file.
 - **3.17.0** — `theme report` answers with `theme_size` too: how many entries can go on the grid, how many letters they
   have, and what published guides say of a theme's size for that width.
 - **3.16.0** — Added `search-area`: whole fills of the entries through one area, each passed by the fill check, or a proof

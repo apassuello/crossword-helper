@@ -26,7 +26,7 @@ one of three ways. Most call `CLIAdapter`, which shells out to the CLI via `subp
 themselves, through `run_cli_with_progress` in `backend/api/routes.py`, not through the adapter
 (the last takes its argv from the adapter's `fill_area_argv`). The rest do their
 work in the Flask process: `/grid/verify-words`, `/grid/clean` and `/wordlists/*` against the
-wordlist files on disk; `/theme/*`, `/grid/suggest-black-square`, `/grid/apply-black-squares`,
+wordlist files on disk; `/grid/suggest-black-square`, `/grid/apply-black-squares`,
 `/grid/validate` and the edit merge in `/fill/resume` with code in `backend/core/` or the CLI's
 own classes (ARCHITECTURE.md lists these as known deviations); and the pause/resume routes
 (`/fill/pause`, `/fill/cancel`, `/fill/resume`, `/fill/state/{task_id}`, `/fill/states`,
@@ -42,7 +42,8 @@ Endpoints are grouped into these categories (see `tags` in `openapi.yaml` for th
 membership of each):
 - Core Operations — pattern search, grid numbering, entry normalization, autofill
 - Grid Helpers — black square suggestions, grid validation, word verification/cleanup
-- Theme Management — theme word validation, placement suggestion, application, the theme report
+- Theme Management — placement suggestion, application, the short entries it leaves, the theme report, the theme search
+  and the places for the entries not yet on the grid
 - Pause/Resume — pause, cancel, resume, and inspect saved autofill state
 - Progress Tracking — SSE streaming and manual progress-tracker endpoints
 - Wordlist Management — CRUD + search + import for wordlists
@@ -403,6 +404,9 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- Removed `POST /theme/validate`. `/theme/suggest-placements` takes `grid`, `size` and `theme` in place of
+  `theme_words`, `grid_size` and `existing_grid`; it, `/theme/apply-placement` and `/theme/short-entries` relay the
+  CLI's `theme suggest`, `theme place` and `theme short-entries`.
 - Audit S7 (`docs/dev/audit/ledger.md`): the overview names every route that does work in the
   Flask process, not only the wordlist ones, and the two `with-progress` routes that shell out
   without the adapter; `openapi.yaml`'s `AutofillRequest` and `GridRequest` match the routes.

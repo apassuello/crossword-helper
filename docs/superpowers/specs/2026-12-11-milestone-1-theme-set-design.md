@@ -699,7 +699,7 @@ troubleshooting, the README's line and the claims register are rewritten for the
 did and nothing does afterwards, on purpose: refusing a whole list for one entry that is too short or too
 long (the entry now has a status); the warning for an entry longer than four fifths of the grid; the warning
 for a skipped line (no line is skipped); the limit of 50 words at load (it stays at placement).
-`validate_theme_words` and `MAX_THEME_WORDS` stay: the placement routes use them.
+`validate_theme_words` and `MAX_THEME_WORDS` stay: the placement routes use them. <!-- docs-check: allow (dated design record: placement moved to cli/src/core on 2026-12-22) -->
 
 **Decision 32: the panel takes the set from `App` only.** The set and the functions that change it are required
 props. The panel's own list, used when no set is passed, goes, and the tests that render the panel without a

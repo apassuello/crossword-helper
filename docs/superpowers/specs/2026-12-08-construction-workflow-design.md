@@ -168,7 +168,7 @@ routes that stream progress start the CLI themselves instead of going through th
 |---|---|---|
 | 1 Target and constraints | A new grid at 11, 15 or 21 | Interface, which builds the blank grid itself; the CLI has a `new` command the app does not call |
 | 2 Theme and theme entries | Load a finished list from a file. Normalising an entry (Tina Fey to TINAFEY) exists in the CLI and has a route, but the interface does not use it | `backend/api/theme_routes.py` (the list upload); `backend/api/routes.py` (the normalising route); `cli/src/core/conventions.py` |
-| 3 Placing theme entries | Scored suggestions with a reason; apply one or all; lock a square; placed entries are kept through autofill | `backend/core/theme_placer.py`, `backend/core/placement_validation.py` |
+| 3 Placing theme entries | Scored suggestions with a reason; apply one or all; lock a square; placed entries are kept through autofill | `backend/core/theme_placer.py`, `backend/core/placement_validation.py` <!-- docs-check: allow (dated design record: placement moved to cli/src/core on 2026-12-22) --> |
 | 4 Black squares | Toggle a block, mirrored by 180-degree symmetry; autofill may add blocks when stuck | Interface; the CLI's fill |
 | 5 Testing the grid | Nothing in the interface. The CLI counts the words that fit each slot (`analyze`), behind a route the interface does not use. A proof that no fill exists is in `cli/src/domain/fillability.py`; its one caller is `preflight` in `cli/src/fill/locked_letters.py`, which runs before an autofill, except on a resume or an adaptive run | CLI |
 | 6 Filling | Whole-grid autofill with progress and cancel; a search for words by letter pattern | CLI; the backend starts the run, relays progress and handles cancel |
@@ -323,7 +323,7 @@ No tool document in the research describes finding a theme. The tools help aroun
 | Option | Call | Documented in | Where |
 |---|---|---|---|
 | Ranked placements, each with a reason | Assist: it is a ranking | Exists in the backend | M2 (moved into the CLI) |
-| Place one entry and its partner's slot follows | Automate: geometry | Placement suggestions score symmetry (`backend/core/theme_placer.py`) | M2 |
+| Place one entry and its partner's slot follows | Automate: geometry | Placement suggestions score symmetry (`backend/core/theme_placer.py`) | M2 <!-- docs-check: allow (dated design record: placement moved to cli/src/core on 2026-12-22) --> |
 | Reject placements for which no fill can exist | Automate: a proof | None as a proof; Crossword Compiler fills around the placed theme words and sends the constructor back to another pattern when that fails | M2 |
 | Protect theme entries from edits; clear everything but the theme | Automate | CrossFire; Exet (prefilled cells survive a clear); locking exists | M2 |
 | Repair moves: swap two entries of equal length, shift an entry, flip or transpose the grid | Automate the move, assist the choice | Crosserville (flip), PuzzleMe (transpose); swapping and shifting are practices by hand | M2 |
@@ -447,7 +447,7 @@ except that each follows the project rule: logic in the CLI, then the adapter, a
 | Entry normalising (`cli/src/core/conventions.py`) | `[EXISTING]` | Turns a phrase into a grid entry; gains an interface | 1 |
 | Theme helpers | `[NEW]` | Candidates by pattern, alternates by length, size against guidelines | 1 |
 | Grid document | `[EXTENDED]` | Carries the theme set; every CLI writer must carry a new field | 1 |
-| Theme placement (`backend/core/theme_placer.py`, `backend/core/placement_validation.py`) | `[EXTENDED]` | Moves into the CLI; rejects placements proven unfillable | 2 |
+| Theme placement (`backend/core/theme_placer.py`, `backend/core/placement_validation.py`) | `[EXTENDED]` | Moves into the CLI; rejects placements proven unfillable | 2 <!-- docs-check: allow (dated design record: placement moved to cli/src/core on 2026-12-22) --> |
 | Fillability proof (`cli/src/domain/fillability.py`) | `[EXTENDED]` | Gains callers beyond the autofill pre-flight: a live signal on edits | 2 |
 | Option counts (`cli/src/core/constraint_analyzer.py`) | `[EXTENDED]` | Reaches the interface, drawn on the grid | 2 |
 | Forced blocks | `[NEW]` | Places the blocks that theme-entry ends force | 2 |
