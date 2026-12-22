@@ -2056,6 +2056,103 @@ paths:
               schema:
                 $ref: '#/components/schemas/AssistantStatus'
 
+  /assistant/next-step:
+    post:
+      tags:
+        - Theme Assistant
+      summary: The next step of the construction
+      description: |
+        The line at the top of the assistant's panel: `next` of
+        `crossword grid-report --state`, with the note the assistant follows for
+        that step. Nothing is sent to Anthropic, so it answers whether or not
+        the assistant can run.
+      operationId: assistantNextStep
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - grid
+              properties:
+                grid:
+                  type: array
+                  description: The current grid, as `/grid/check-fill` takes it
+                  items:
+                    type: array
+                    items:
+                      type: string
+                size:
+                  type: integer
+                  description: The grid's side; any size the CLI's grid reader accepts
+                theme:
+                  type: object
+                  description: The current theme set, as `/theme/report` takes it; absent when there is none
+                wordlists:
+                  type: array
+                  description: List names, as `GET /wordlists` gives them
+                  items:
+                    type: string
+                  default: [comprehensive]
+                min_score:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Count only the words of this score or more; absent counts every word
+                any_score_up_to:
+                  type: integer
+                  minimum: 0
+                  maximum: 25
+                  description: With `min_score`, the entries of this many letters or fewer count every word; absent or 0, none
+      responses:
+        '200':
+          description: The step
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [step, text, note]
+                properties:
+                  step:
+                    type: string
+                    enum: [theme, partner, place, squares, mend, dead_end, words, fill, review]
+                    description: The step's name; the CLI reference (`grid-report`) says when each applies
+                  text:
+                    type: string
+                    description: The whole line to show
+                    example: 'Next: black squares. 12 in, 38 is the usual maximum.'
+                  note:
+                    type: string
+                    nullable: true
+                    description: The assistant's note for the step; null for `theme`, which it is not asked about
+                    example: black-squares
+        '400':
+          description: |
+            Bad request. From the CLI, with its message: `INVALID_GRID`,
+            `INVALID_THEME` and `INVALID_WORDLIST` (the list is named, never its
+            path). From the backend, without running the CLI: `NO_WORDLIST` for
+            an empty `wordlists`, `INVALID_REQUEST` when `wordlists`, `min_score`
+            or `any_score_up_to` is not as described, `UNKNOWN_WORDLIST` with
+            `details.unknown_wordlists`; plus the content-type, JSON and
+            empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: The CLI took too long. Code `TIMEOUT`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal error. Code `INTERNAL_ERROR`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /assistant/turns:
     post:
       tags:
@@ -3471,7 +3568,7 @@ components:
           type: string
           description: |
             The constructor's message, not blank. It may be absent or blank
-            only beside a `command` that needs a set, a grid or an area.
+            only beside `next`, or a `command` that needs a set, a grid or an area.
         command:
           type: string
           enum: [expand, repair, check, prune, placing-theme, black-squares, fill-area]
@@ -3479,6 +3576,21 @@ components:
             The `id` of a preset command of `/assistant/status`. Its text is
             put before the message. A command sent without what it `needs`
             is refused with `INVALID_REQUEST`.
+        next:
+          type: object
+          description: |
+            The step of `/assistant/next-step` the constructor asks about, in
+            place of `command`: the two together are refused with
+            `INVALID_REQUEST`. The model is given the line and the step's note,
+            and it needs nothing of the set or the grid
+          required: [step, text]
+          properties:
+            step:
+              type: string
+              enum: [partner, place, squares, mend, dead_end, words, fill, review]
+            text:
+              type: string
+              description: The line as it was shown, not blank
         size:
           type: integer
           description: The grid's size
