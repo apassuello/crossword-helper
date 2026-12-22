@@ -6,7 +6,7 @@ It counts the words the minimum-score box counts: Decision 55 (theme-assistant s
 
 from typing import Any, Dict, List, NamedTuple, Optional
 
-from backend.assistant.tools import _asked, _from_one, counted_words
+from backend.assistant.tools import _asked, _from_one, _label, counted_words, rectangle_in_words
 from backend.core.cli_adapter import get_adapter
 from backend.core.wordlist_resolver import name_lists
 
@@ -29,15 +29,17 @@ def read_state(
     selected: Optional[str],
     min_score: Optional[int] = None,
     any_score_up_to: Optional[int] = None,
+    area: Optional[Dict[str, int]] = None,
 ) -> GridState:
     """
     Ask the CLI once for the compact state of the turn's grid and put it in words.
 
     ``locked`` is the marked squares counted from 0, ``selected`` the label of the entry the constructor has selected, as the
-    app shows it. The check counts as the look at the grid does (``Tools``), with the turn's ``min_score`` and
-    ``any_score_up_to``, and the lines name them. Nothing here judges the grid: every fact is the CLI's, and the lines only
-    say them. A refusal, a failed command and a timeout give one sentence in place of the state, so that the turn goes on
-    without the grid; the CLI's message goes through ``name_lists`` first, since it can hold a list path.
+    app shows it, and ``area`` the rectangle chosen on the grid, its edges counted from 0. The check counts as the look at
+    the grid does (``Tools``), with the turn's ``min_score`` and ``any_score_up_to``, and the lines name them. Nothing here
+    judges the grid: every fact is the CLI's, and the lines only say them. A refusal, a failed command and a timeout give one
+    sentence in place of the state, so that the turn goes on without the grid; the CLI's message goes through ``name_lists``
+    first, since it can hold a list path.
     """
     document = {"size": size, "grid": grid, "theme": theme, "locked": locked}
     found = _asked(
@@ -51,19 +53,16 @@ def read_state(
     state = _from_one(found)
     # Two ticked names can lead to one file: it is one list, under the name `lists` keeps for it.
     names = list(dict.fromkeys(lists[path] for path in fill_lists))
-    text = _text(state, selected, names, counted_words(min_score, any_score_up_to))
+    chosen = rectangle_in_words(*(area[edge] + 1 for edge in ("top", "left", "bottom", "right"))) if area else None
+    text = _text(state, selected, chosen, names, counted_words(min_score, any_score_up_to))
     # The page's line names a minimum only when there is one, as the line under the grid does.
     counted = f" with {counted_words(min_score, any_score_up_to)}" if min_score else ""
-    return GridState(text, _summary(state, selected, counted), True)
+    return GridState(text, _summary(state, selected, chosen, counted), True)
 
 
 def _place(entry: Dict[str, Any]) -> str:
     """An entry as the model reads it: its label, then where it is, counted from 1."""
     return f"{_label(entry)} (row {entry['row']}, column {entry['col']}, {entry['length']} letters)"
-
-
-def _label(entry: Dict[str, Any]) -> str:
-    return f"{entry['number']} {entry['direction'].capitalize()}"
 
 
 def _span(entry: Dict[str, Any]) -> str:
@@ -78,7 +77,7 @@ def _named(words: List[Dict[str, Any]]) -> str:
     return ", ".join(f"{word['text']} ({word['length']} letters)" for word in words)
 
 
-def _text(state: Dict[str, Any], selected: Optional[str], names: List[str], counted: str) -> str:
+def _text(state: Dict[str, Any], selected: Optional[str], chosen: Optional[str], names: List[str], counted: str) -> str:
     counts, theme = state["counts"], state["theme"]
     size = state["size"]
     lines = [
@@ -129,6 +128,7 @@ def _text(state: Dict[str, Any], selected: Optional[str], names: List[str], coun
     lines.append(f"Finished entries in no ticked list that are not theme words: {stray or 'none'}.")
 
     lines.append(f"Selected entry: {selected or 'none'}.")
+    lines.append(f"Area chosen on the grid: {chosen or 'none'}.")
     lines.append(f"Word lists ticked: {len(names)} ({', '.join(names)}).")
     lines += ["Rows:", *state["rows"]]
     return "\n".join(lines)
@@ -140,7 +140,7 @@ def _maximum(state: Dict[str, Any], key: str) -> str:
     return "" if maximum is None else f" of {maximum}"
 
 
-def _summary(state: Dict[str, Any], selected: Optional[str], counted: str) -> str:
+def _summary(state: Dict[str, Any], selected: Optional[str], chosen: Optional[str], counted: str) -> str:
     """The line the page shows under the constructor's message: what the state says in short. ``counted`` ends the
     check's part."""
     theme = state["theme"]
@@ -154,4 +154,6 @@ def _summary(state: Dict[str, Any], selected: Optional[str], counted: str) -> st
     parts.append(verdict + counted)
     if selected:
         parts.append(f"selected {selected}")
+    if chosen:
+        parts.append(f"area {chosen}")
     return " · ".join(parts)

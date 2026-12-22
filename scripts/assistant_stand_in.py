@@ -4,14 +4,15 @@ Start the backend with a stand-in for the Anthropic API, to try the theme assist
 
 The replies are canned, a word at a time; the tools they call are the real ones. A message that holds
 "move" has the grid looked at and its first black square moved one square to the right in a try, one that
-holds "black squares" has the grid looked at and three squares of its first rows tried, one that holds "note"
-has a note opened, one that holds "entries" has the word lists searched and two entries proposed, one that
-holds "slow" gets an answer that falls silent, to be stopped or to be ended by the app, one that holds
-"fail" gets the API's "overloaded", and any other is repeated. The turn of Black squares holds "black
-squares" and that of any other command button "note". A reply that follows a look-up comes as the API's did
-(chat plan, "Found by step 4"): a silence, then its whole text at once. When the app ends a reply early, the
-time is printed. Needs requirements-assistant.txt. PORT overrides 5000, for this script and for the dev
-server alike.
+holds "black squares" has the grid looked at and three squares of its first rows tried, one that holds "area"
+has the area chosen on the grid searched for fills (its first three rows and four columns with none chosen),
+one that holds "note" has a note opened, one that holds "entries" has the word lists searched and two entries
+proposed, one that holds "slow" gets an answer that falls silent, to be stopped or to be ended by the app, one
+that holds "fail" gets the API's "overloaded", and any other is repeated. The turn of Black squares holds "black
+squares", that of Fill this area "area" and that of any other command button "note". A reply that follows a
+look-up comes as the API's did (chat plan, "Found by step 4"): a silence, then its whole text at once. When the
+app ends a reply early, the time is printed. Needs requirements-assistant.txt. PORT overrides 5000, for this
+script and for the dev server alike.
 
 Usage:
     python scripts/assistant_stand_in.py        # then, in another terminal: npm run dev
@@ -45,8 +46,19 @@ def _move(looked):
     return [("grid_report", {"squares": [], "open": []})]
 
 
+def _fill(state):
+    """The search of the turn "area": the rectangle the grid's state names, sent with the message."""
+    chosen = re.search(r"Area chosen on the grid: rows? (\d+)(?: to (\d+))?, columns? (\d+)(?: to (\d+))?", str(state))
+    top, bottom, left, right = chosen.groups() if chosen else (1, 3, 1, 4)
+    corners = {
+        "top_left": {"row": int(top), "col": int(left)},
+        "bottom_right": {"row": int(bottom or top), "col": int(right or left)},
+    }
+    return [("search_area", {**corners, "keep": [], "without": []})]
+
+
 # A turn is the rounds of one answer: the text of each and its tool calls, or a function that makes the calls
-# from the result of the round before.
+# from the result of the round before, or in the first round from the grid's state.
 TURNS = {
     "move": [
         (["Let me look at your grid."], [("grid_report", {"squares": [], "open": []})]),
@@ -60,6 +72,10 @@ TURNS = {
             [("grid_report", {"squares": [{"row": row, "col": 5} for row in (1, 2, 3)], "open": []})],
         ),
         (["This is the stand-in, not Claude. The squares it tried are below."], []),
+    ],
+    "area": [
+        (["Let me search that area."], _fill),
+        (["This is the stand-in, not Claude. The fills it found are below."], []),
     ],
     "note": [
         (["Let me open the note on that."], [("read_note", {"name": "expand"})]),
@@ -87,7 +103,8 @@ def answer(body):
     rounds_before = (len(messages) - 1 - asked_at) // 2
     (text,), tools = turn[rounds_before]
     if callable(tools):
-        tools = tools(json.loads(messages[-1]["content"][-1]["content"]))
+        given = messages[-1]["content"][-1]
+        tools = tools(json.loads(given["content"]) if rounds_before else given["text"])
     if rounds_before:
         return reply(text, tools=tools, pause=SECONDS_BEFORE_A_WHOLE_REPLY)
     return reply(*re.findall(r"\S+\s*", text), tools=tools, pause=SECONDS_PER_WORD)

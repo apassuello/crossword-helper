@@ -69,6 +69,7 @@ def assistant_turn():
         selected=data.get("selected"),
         min_score=data.get("min_score"),
         any_score_up_to=data.get("any_score_up_to"),
+        area=data.get("area"),
     )
     return Response(
         turn.stream(),
@@ -110,6 +111,10 @@ def _problem(data):
             return f"{command['label']} needs a theme set that is not empty"
     if "locked" in data and not _are_squares(data["locked"]):
         return "'locked' must be an array of [row, col] pairs of whole numbers"
+    if "area" in data and not _is_area(data["area"], data["size"]):
+        return "'area' must be a rectangle of the grid: 'top', 'left', 'bottom' and 'right', counted from 0"
+    if command and command["needs"] == "area" and "area" not in data:
+        return f"{command['label']} needs an area chosen on the grid"
     if "selected" in data and not (isinstance(data["selected"], str) and _ENTRY_LABEL.fullmatch(data["selected"])):
         return "'selected' must be an entry's number and direction, such as '59 Across'"
     if not isinstance(data.get("conversation", []), list):
@@ -118,6 +123,14 @@ def _problem(data):
     if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
         return "'wordlists' must be an array of list names"
     return score_problem(data)
+
+
+def _is_area(value, size):
+    """Whether ``value`` is a rectangle of squares of a grid of ``size``, its edges included."""
+    edges = ("top", "left", "bottom", "right")
+    if not isinstance(value, dict) or set(value) != set(edges) or not all(type(value[edge]) is int for edge in edges):
+        return False
+    return 0 <= value["top"] <= value["bottom"] < size and 0 <= value["left"] <= value["right"] < size
 
 
 def _are_squares(value):

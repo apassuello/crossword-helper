@@ -112,6 +112,12 @@ def test_the_rules_on_trying_squares_are_kept_word_for_word():
     assert "Propose to open or to move no square that a try has not opened in this answer" in SYSTEM
 
 
+def test_the_prompt_says_what_an_ended_search_proves_and_what_it_does_not():
+    assert '"outcome" says how the search ended' in SYSTEM
+    assert "never that there is no fill" in SYSTEM
+    assert "Name no word for the grid that search_area has not returned" in SYSTEM
+
+
 @pytest.mark.parametrize("name", ["black-squares", "placing-theme"])
 def test_a_note_that_looks_at_the_grid_reads_the_state_first(name):
     text = NOTES[name]["text"]

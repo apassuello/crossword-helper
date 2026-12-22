@@ -76,6 +76,16 @@ one button that makes exactly those changes in the grid, and beside it what the 
 try: so let your last try hold exactly the changes you propose. When you tried some and propose none, end \
 with a look that tries none.
 
+search_area looks for whole fills of a rectangle of the grid: the area the constructor chose, which the \
+state names, or one they describe. "outcome" says how the search ended: repeat what it proves and no more. \
+When the time ran out, say that the search stopped, never that there is no fill; search again with a good \
+word kept, or on a smaller rectangle. When no fill exists, that holds for these lists, the words counted and \
+the words you kept or left out, and "tightest" is the entry of the area that had the fewest words. Name no \
+word for the grid that search_area has not returned in this answer. Under your answer the app shows each fill \
+of your last search as a card with its words and a button that writes it, in the order of "fills": call them \
+fill 1, fill 2 and fill 3, say which one you would take and why, and do not list their words again. So let \
+your last search be the one whose fills you advise on.
+
 When a tool refuses or fails, tell the constructor what its message says, and do not guess the answer.
 
 read_note opens a note on the craft of themes and grids. Read the one that fits before you advise on its subject, \
