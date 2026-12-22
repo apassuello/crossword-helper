@@ -160,8 +160,8 @@ class TestAPartner:
     @pytest.mark.parametrize(
         "entries, text",
         [
-            (["Snowstorm", "Second wind"], "Next: a partner for SNOWSTORM, 9 letters."),
-            (["Second wind", "Snowstorm"], "Next: a partner for SECONDWIND, 10 letters."),
+            (["Sunshine", "Second wind"], "Next: a partner for SUNSHINE, 8 letters."),
+            (["Second wind", "Sunshine"], "Next: a partner for SECONDWIND, 10 letters."),
         ],
         ids=["the shorter first", "the longer first"],
     )
@@ -172,10 +172,10 @@ class TestAPartner:
         assert found["next"] == line("partner", text)
 
     def test_short_orphans_and_paired_long_words_are_passed_over(self, tmp_path):
-        found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=theme("Fog", "Silver moon", "Nightshade", "Snowstorm"))
+        found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=theme("Fog", "Silver moon", "Nightshade", "Sunshine"))
         assert statuses(tmp_path) == ["orphan", "paired", "paired", "orphan"]
         assert found["refuted"] is True
-        assert found["next"] == line("partner", "Next: a partner for SNOWSTORM, 9 letters.")
+        assert found["next"] == line("partner", "Next: a partner for SUNSHINE, 8 letters.")
 
     def test_eight_letters_are_long_and_seven_are_not(self, tmp_path):
         found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=theme("Rainbow", "Sunshine"))
@@ -222,6 +222,129 @@ class TestAPartner:
         assert on_grid(found) == ["Second wind"]
         assert off_grid(found) == ["Sunshine", "Daylight"]  # row 3 applies too
         assert found["next"] == line("partner", "Next: a partner for SECONDWIND, 10 letters.")
+
+
+class TestTheMiddleOne:
+    """Point 3 of the plan: the one long orphan of odd length that may stand in the centre needs no partner."""
+
+    PAIR = ["Silver moon", "Nightshade"]  # ten letters each
+    NINE = "Snowstorm"
+    FIFTEEN = "Once in a blue moon"
+    ASK_NINE = line("partner", "Next: a partner for SNOWSTORM, 9 letters.")
+
+    @pytest.mark.parametrize(
+        "size, entries, kinds, long_words",
+        [
+            (15, [FIFTEEN, *PAIR], ["orphan", "paired", "paired"], 3),
+            (15, ["Fog", *PAIR, NINE], ["orphan", "paired", "paired", "orphan"], 3),
+            (9, [NINE, "Sunshine", "Daylight"], ["orphan", "paired", "paired"], 3),
+        ],
+        ids=["fifteen letters, first in the set", "beside a short odd orphan", "a grid of side 9"],
+    )
+    def test_it_is_asked_for_no_partner(self, tmp_path, size, entries, kinds, long_words):
+        found = state_of(tmp_path, rows=["." * size] * size, words=NO_FILL, theme=theme(*entries))
+        assert statuses(tmp_path) == kinds
+        assert off_grid(found) == entries
+        assert (found["counts"]["black_squares"], found["refuted"]) == (0, True)
+        assert found["next"] == line("place", f"Next: place the theme. 0 of {long_words} on the grid.")
+
+    def test_on_the_grid_with_the_others_the_line_is_the_black_squares(self, tmp_path):
+        rows = blank_but(15, 4, "SILVERMOON#")
+        rows[7] = "ONCEINABLUEMOON"
+        rows[10] = "....#NIGHTSHADE"
+        entries = [self.FIFTEEN, *self.PAIR]
+        found = state_of(tmp_path, rows=rows, words=NO_FILL, theme=theme(*entries))
+        assert statuses(tmp_path) == ["orphan", "paired", "paired"]
+        assert (on_grid(found), off_grid(found)) == (entries, [])
+        assert (found["counts"]["black_squares"], found["rows"][0]) == (2, "." * 15)  # the pattern is not in
+        assert found["next"] == line("squares", "Next: black squares. 2 in, 38 is the usual maximum.")
+
+    @pytest.mark.parametrize(
+        "entries", [[NINE, "Second wind"], ["Second wind", NINE]], ids=["the odd one first", "the even one first"]
+    )
+    def test_of_an_odd_and_an_even_orphan_the_even_one_is_asked_for(self, tmp_path, entries):
+        found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=theme(*entries))
+        assert statuses(tmp_path) == ["orphan", "orphan"]
+        assert off_grid(found) == entries
+        assert found["next"] == line("partner", "Next: a partner for SECONDWIND, 10 letters.")
+
+    @pytest.mark.parametrize(
+        "entries, lengths, text",
+        [
+            ([NINE, FIFTEEN], [9, 15], "Next: a partner for SNOWSTORM, 9 letters."),
+            ([FIFTEEN, NINE], [15, 9], "Next: a partner for ONCEINABLUEMOON, 15 letters."),
+        ],
+        ids=["the shorter first", "the longer first"],
+    )
+    def test_of_two_odd_orphans_neither_is_the_middle_one(self, tmp_path, entries, lengths, text):
+        found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=theme(*entries))
+        assert statuses(tmp_path) == ["orphan", "orphan"]
+        assert [word["length"] for word in found["theme"]["off_grid"]] == lengths
+        assert found["next"] == line("partner", text)
+
+    @pytest.mark.parametrize(
+        "entries, kinds",
+        [
+            ([centre(FIFTEEN), *PAIR, NINE], ["centre", "paired", "paired", "orphan"]),
+            ([*PAIR, NINE, centre("Fog")], ["paired", "paired", "orphan", "centre"]),
+        ],
+        ids=["a long centre word", "a short centre word"],
+    )
+    def test_with_a_theme_word_marked_centre_it_is_asked_for(self, tmp_path, entries, kinds):
+        found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=theme(*entries))
+        assert statuses(tmp_path) == kinds
+        assert found["refuted"] is True
+        assert found["next"] == self.ASK_NINE
+
+    def test_on_a_grid_of_even_side_it_is_asked_for(self, tmp_path):
+        found = state_of(tmp_path, rows=["." * 14] * 14, words=NO_FILL, theme=theme(*self.PAIR, self.NINE))
+        assert statuses(tmp_path) == ["paired", "paired", "orphan"]
+        assert (found["size"], found["counts"]["black_squares"], found["refuted"]) == (14, 0, True)
+        assert found["next"] == self.ASK_NINE
+
+    @pytest.mark.parametrize(
+        "entries, kinds",
+        [
+            ([NINE], ["orphan"]),
+            (["Fog", NINE], ["orphan", "orphan"]),
+            ([NINE, aside("Silver moon")], ["orphan", "aside"]),
+            ([NINE, "SNOWSTORM"], ["orphan", "duplicate"]),
+            ([NINE, "It's a Wonderful Life"], ["orphan", "too_long"]),
+        ],
+        ids=["alone", "beside a short word", "beside one set aside", "beside its repeat", "beside one too long"],
+    )
+    def test_a_sets_only_long_word_is_asked_for_a_partner(self, tmp_path, entries, kinds):
+        found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=theme(*entries))
+        assert statuses(tmp_path) == kinds
+        assert found["refuted"] is True
+        assert found["next"] == self.ASK_NINE
+
+    def test_among_short_words_only_it_is_asked_for_no_partner(self, tmp_path):
+        found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=theme("Hail", "Snow", "Fog"))
+        assert statuses(tmp_path) == ["paired", "paired", "orphan"]
+        assert found["refuted"] is True
+        assert found["next"] == line("place", "Next: place the theme. 0 of 3 on the grid.")
+
+    def test_among_short_words_only_the_even_orphan_is_still_asked_for(self, tmp_path):
+        found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=theme("Fog", "Hail"))
+        assert statuses(tmp_path) == ["orphan", "orphan"]
+        assert found["refuted"] is True
+        assert found["next"] == line("partner", "Next: a partner for HAIL, 4 letters.")
+
+    @pytest.mark.parametrize(
+        "marked, status",
+        [
+            ({"text": FIFTEEN, "centre": True, "aside": True}, "aside"),
+            (centre("It's a Wonderful Life"), "too_long"),
+            (centre("SILVERMOON"), "duplicate"),
+        ],
+        ids=["set aside", "too long", "repeated"],
+    )
+    def test_a_centre_mark_on_an_entry_that_is_no_theme_word_does_not_count(self, tmp_path, marked, status):
+        found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=theme(*self.PAIR, self.NINE, marked))
+        assert statuses(tmp_path) == ["paired", "paired", "orphan", status]
+        assert found["refuted"] is True
+        assert found["next"] == line("place", "Next: place the theme. 0 of 3 on the grid.")
 
 
 class TestPlaceTheTheme:
