@@ -194,13 +194,30 @@ where keeping it would leave an entry out, put parallel entries on neighbouring 
 of 1 or 2 squares.
 The entry marked <code>Centre</code> is never one of a pair, and of three entries of one length two face each other.</p>
 <p>To put an entry somewhere else, type it there with a black square at each open end, click <code>Find
-placements</code>, and apply the first suggestion: a word that is already on the grid keeps its place. To exchange two
-placed words of one length, see step 10.
+placements</code>, and apply the first suggestion: a word that is already on the grid keeps its place. Or type it there and
+mark it (step 8): marking adds the black squares at its open ends. To exchange two placed words of one length, see
+step 10.
 Point at a suggestion to see it on the grid before you place it: the word's squares are coloured, its letters are grey,
 and the black squares it would add are dark grey. Nothing is written until you click, and moving off the suggestion
 clears it. Reaching <code>✓ Apply This Placement</code> with the Tab key shows the same. Click <code>✓ Apply This Placement</code> to place
 and lock that word.</p>
 <figure class="g-figure is-diagram"><a href="../../images/diagram-theme-placement.svg"><img alt="Diagram: placing COMET writes and locks its letters and adds a black square at its open end" src="../../images/diagram-theme-placement.svg" width="720" height="300" loading="lazy"></a></figure>
+<p><strong>The place that faces it.</strong> After one theme word goes in, by <code>✓ Apply This Placement</code>, by <code>Place</code> in the list of
+step 9 or by marking a word you typed (step 8), the app looks at the place that faces it: where a half turn of the grid
+puts it. When entries of your set fit there, that place is lit on the grid, and a line under the grid reads, for
+example, <code>Faces STARLIGHT:</code>, followed by one button for each of those entries.</p>
+<ul>
+<li>Point at a button, or reach it with the Tab key, to see the word on the grid, with the black squares it would add.</li>
+<li>Click it to place and lock the word. One <code>Undo</code> takes it back. The message is <code>Applied "MOONBEAMS" to grid!</code>, with
+  <code>(added N black squares)</code> when there are some. It does not name the entries shorter than 3 letters that those black
+  squares can leave; <code>VIOLATIONS</code>, on the left, lists them.</li>
+<li>A click on a lit square only moves the cursor there, so you can still type in it.</li>
+<li><code>×</code> at the end of the line puts the light out. So does any change of the grid's letters, black squares or locks, or
+  of the set's entries and their marks, another grid, and the start of autofill or of <code>Apply All Best Placements</code>. An
+  <code>Undo</code> does not bring the line back.</li>
+</ul>
+<p>Nothing is shown when no entry of the set fits the place, when the word faces itself (a word in the middle of the
+grid), or after <code>Apply All Best Placements</code>.</p>
 <p>To place everything at once, click <code>Apply All Best Placements</code>. The first suggestions are chosen to go together: as
 many words as the app finds room for, with a row or column between parallel entries where the grid allows it. The message starts with
 how many went in, as <code>Placed 3 of 5 theme words</code>. It is green only when every word went in and no entry shorter
@@ -225,15 +242,33 @@ there shows a message that says so. To open it, unmark the word first.</p>
 <p>To lock a single square, right-click it. The same action unlocks it.</p>
 <p>If you change the grid so a suggestion no longer fits, the suggestions are refreshed for the changed grid.</p>
 <h3 id="8-mark-a-word-you-typed-yourself">8. Mark a word you typed yourself</h3>
-<p>Select the word in the grid, in the direction it runs, and click <code>Mark as theme word</code> under the grid, or press <code>Cmd+L</code>
-(<code>Ctrl+L</code> on Linux). Every square of the word is locked, and the word joins the set if it is not there. <code>Tina Fey</code>
-in the set is the same word as <code>TINAFEY</code> in the grid, so it is not added twice; an entry you had set aside comes
-back.</p>
-<p>The word must be finished and have three letters or more. Otherwise nothing is marked, and a message says why.</p>
-<p>On a marked word the button reads <code>Unmark theme word</code>, and it or <code>Cmd+L</code> unlocks the word. The letters stay, and so
-do the locks of a marked word that crosses it. The word also stays in the set: <code>Remove</code> takes it off.</p>
-<p><code>Undo</code> reverses the locks, not the change to the set. Marking is off while autofill or <code>Apply All Best Placements</code>
-runs.</p>
+<p>Type the word in the grid, then press <code>Cmd+L</code> (<code>Ctrl+L</code> on Linux), or click <code>Mark as theme word</code> under the grid; press
+it again to unmark. You need not click back onto the word, also when it ends at a black square: the square directly
+after a letter, empty or black, counts as that letter's square, and marking does not move the cursor. For a word already
+in the grid, select one of its letters, in the direction it runs. Every square of the word is locked, and the word joins
+the set if it is not there. <code>Tina Fey</code> in the set is the same word as <code>TINAFEY</code> in the grid, so it is not added twice;
+an entry you had set aside comes back.</p>
+<p><strong>A word that stops short of its entry.</strong> When the row or column goes on past your letters with an empty square, your
+run of letters is taken as the word. The app adds a black square at each open end, with its mirror square, whether
+<code>Symmetry</code> is on or off, and says how many: <code>Marked BRAINSTORM as a theme word (added 2 black squares).</code> For example,
+type <code>BRAINSTORM</code> from column 1 of row 3 on an empty 15×15 grid: the black squares go to row 3, column 11 and row 13,
+column 5. One <code>Undo</code> takes back the locks and the black squares together, and your letters stay. When a black square
+cannot go there, nothing changes and the message gives the reason, as after <code>✓ Apply This Placement</code>.</p>
+<p><strong>A word that already fills its entry</strong>, from a black square or the edge to the next, is marked as it is. With
+<code>Symmetry</code> on, when a black square at one of its ends has no black square opposite, the app adds that mirror square too:
+<code>Marked HOUSE as a theme word (added 1 black square).</code> When it cannot, for example because the mirror square holds a
+letter, the word is marked all the same, and the message says why:
+<code>Marked HOUSE as a theme word. No black square added: Boundary black square at (1, 6) requires a symmetric black square
+at (15, 10), but that cell contains 'A'</code>. With <code>Symmetry</code> off, no black square is added.</p>
+<p>The black squares that marking adds can leave an empty entry of 1 or 2 squares. Marking does not name them:
+<code>VIOLATIONS</code>, on the left, lists them. Black them out as in step 6.</p>
+<p>A run of one or two letters is not marked: <code>A theme word needs three letters or more.</code> On any other empty square of an
+unfinished entry, the message is <code>Finish the word first, then mark it as a theme word.</code></p>
+<p>On a marked word the button reads <code>Unmark theme word</code>, and it or <code>Cmd+L</code> unlocks the word. The letters and the black
+squares stay, and so do the locks of a marked word that crosses it. The word also stays in the set: <code>Remove</code> takes it
+off.</p>
+<p><code>Undo</code> reverses the locks, and the black squares that came with them, not the change to the set. Marking is off while
+autofill or <code>Apply All Best Placements</code> runs. If you change the grid before the app has answered, nothing is marked.</p>
 <h3 id="9-place-the-short-words-once-the-black-squares-are-in">9. Place the short words once the black squares are in</h3>
 <p><code>Find placements</code> places the theme before the black squares, and can add some. For the short words of the set, wait
 until the black squares are in, then click <code>List where they fit</code> at the foot of the Theme tool. For each entry of the

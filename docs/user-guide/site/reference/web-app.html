@@ -177,15 +177,76 @@ autofill that ended or is paused, and <code>Undo</code> does not bring the offer
 <tbody>
 <tr>
 <td><code>Mark as theme word</code></td>
-<td>Locks every square of the word and adds the word to the theme set, unless an entry with the same grid form is there; one set aside comes back. A word with an empty square, or under three letters, is not marked, and a message says why</td>
+<td>Locks every square of the word and adds the word to the theme set, unless an entry with the same grid form is there; one set aside comes back. The word is a whole entry, or a run of three or more letters with an empty square beside it in the entry, which gets a black square at each open end, with its mirror square</td>
 </tr>
 <tr>
 <td><code>Unmark theme word</code></td>
-<td>Shown when every square of a word of three letters or more is locked. Unlocks them, except those of a marked word that crosses. The letters stay, and the word stays in the theme set</td>
+<td>Shown when every square of a word or run of three or more letters is locked. Unlocks them, except those of a marked word that crosses. The letters and the black squares stay, and the word stays in the theme set</td>
 </tr>
 </tbody>
 </table></div>
-<p>The button is greyed out with no selection, on a black square, and while autofill or <code>Apply All Best Placements</code> runs.</p>
+<p>The square directly after a letter, in the selected direction, empty or black, counts as that letter's square: the
+button's text, what it does and its messages are those of the letter. So after typing a word, <code>Cmd+L</code> marks it and,
+pressed again, unmarks it. Marking does not move the cursor. The button is greyed out with no selection, on a black
+square that does not follow a letter, and while autofill or <code>Apply All Best Placements</code> runs.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Marked BRAINSTORM as a theme word (added 2 black squares).</code></td>
+<td>The word is locked and black squares came with it: at the open ends of a run, or, with <code>Symmetry</code> on, the mirror squares that the black squares at a whole word's ends lacked. One <code>Undo</code> takes back locks and black squares</td>
+</tr>
+<tr>
+<td><code>Marked HOUSE as a theme word. No black square added: …</code></td>
+<td>A whole word: its mirror squares could not be added, for the reason given. The word is marked all the same</td>
+</tr>
+<tr>
+<td>A reason on its own, as after <code>✓ Apply This Placement</code></td>
+<td>A run whose black squares cannot go there. Nothing changes</td>
+</tr>
+<tr>
+<td><code>A theme word needs three letters or more.</code></td>
+<td>The run or entry has one or two letters</td>
+</tr>
+<tr>
+<td><code>Finish the word first, then mark it as a theme word.</code></td>
+<td>The selected square is empty, in an unfinished entry, and does not follow a letter directly</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="partner-slot">Partner slot</h2>
+<p>After one theme word goes in (<code>✓ Apply This Placement</code>, <code>Place</code> in <code>List where they fit</code>, or <code>Mark as theme word</code>, not
+<code>Apply All Best Placements</code>), the app shows the entries of the set that fit the place that faces it, where a half turn
+of the grid puts the word. When none fits, or the word faces itself, nothing is shown.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>On screen</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lit squares on the grid</td>
+<td>The facing place. Clicking one moves the cursor as anywhere else</td>
+</tr>
+<tr>
+<td><code>Faces STARLIGHT:</code> and a button per entry, under the grid</td>
+<td>The entries of the set that fit, in the set's order. Pointing at a button, or reaching it with Tab, draws the word and the black squares it would add. A click places and locks it, one <code>Undo</code> step</td>
+</tr>
+<tr>
+<td><code>×</code> (<code>Hide the partner slot</code>)</td>
+<td>Puts the line and the light out</td>
+</tr>
+</tbody>
+</table></div>
+<p>Any change of the grid's letters, black squares or locks, of the set's entries or their marks, or another grid puts them
+out too, as does the start of autofill or of <code>Apply All Best Placements</code>. <code>Undo</code> does not bring them back.</p>
 <h2 id="fill-check">Fill check</h2>
 <p>About half a second after you stop editing (a letter or a black square), the app checks whether the grid, as it
 stands, can still be filled from the word lists ticked in Autofill's Word Lists (the shipped
@@ -900,7 +961,7 @@ ticked in the Autofill tool's Word Lists, the same lists <code>Verify words</cod
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a><ul><li><a href="#assistant">Assistant</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
+    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a><ul><li><a href="#assistant">Assistant</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

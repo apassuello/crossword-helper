@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.19.0**
+**Version 3.20.0**
 
 ---
 
@@ -83,6 +83,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `theme find` | Search word lists for entries that hold a word, each labelled `exact`, `word` or `letters` |
 | `theme suggest` | Suggest places for the entries of a grid file's theme set |
 | `theme place` | Say what writing one word into the grid changes: its letters and black squares |
+| `theme partner` | Say which place faces a word of the grid, and which entries of the theme set fit there |
 | `theme short-entries` | List the empty entries of one or two squares beside given black squares |
 | `normalize` | Normalize a clue entry (spaces, punctuation) |
 | `show` | Print a grid to the terminal |
@@ -736,7 +737,7 @@ python -m cli.src.cli theme suggest puzzle.json --max-suggestions 1
 
 **[SPEC]**
 ```bash
-crossword theme place GRID_FILE --word WORD --row R --col C --direction {across|down} [--json-output]
+crossword theme place GRID_FILE --word WORD --row R --col C --direction {across|down} [--mirror-ends] [--json-output]
 ```
 
 Says what writing a word into the grid changes, and changes no file. It reads the file's `size` and `grid`.
@@ -748,11 +749,17 @@ With or without `--json-output` it prints the same single JSON object.
 | `--word WORD` | Required. Letters A to Z only; lower case is read as upper case |
 | `--row R`, `--col C` | Required. Where the first letter goes, counted from 0 |
 | `--direction` | Required. `across` or `down` |
+| `--mirror-ends` | A black square that stands at an end of the word already asks for its mirror square too |
 
 `letters` has every letter of the word as `[row, col, letter]`, one that is in the grid already included.
 `black_squares` has the squares that become black, as `[row, col]`: the open square before the word and the one
 after it, then the half-turn mirror of each that is not black yet. For a word that is in the grid already they are
 the ones its ends still miss.
+
+A black square that stands at an end of the word already is left alone, mirror and all. With `--mirror-ends` its
+mirror square is asked for as that of an added one is: it is in `black_squares` when it is not black yet, and a mirror
+square that cannot become black refuses the word, for the reasons below. A mirror square that is black, or is the
+square at the word's other end, or is the end's own square, adds nothing, and nor does the edge of the grid.
 
 The word is refused, with every reason in `conflicts`, when a square of it is black, outside the grid or holds
 another letter; when a letter stands against one of its ends, so that the entry would run on; when a mirror square
@@ -775,6 +782,67 @@ python -m cli.src.cli theme place puzzle.json --word COMET --row 2 --col 0 --dir
 ```
 ```json
 {"success": true, "letters": [[2, 0, "C"], [2, 1, "O"], [2, 2, "M"], [2, 3, "E"], [2, 4, "T"]], "black_squares": [[2, 5], [4, 1]]}
+```
+
+With `house.json` holding a 7×7 grid where `HOUSE` is written from row 0, column 0, and only the square after it,
+`[0, 5]`, is black:
+```bash
+python -m cli.src.cli theme place house.json --word HOUSE --row 0 --col 0 --direction across --mirror-ends
+```
+```json
+{"success": true, "letters": [[0, 0, "H"], [0, 1, "O"], [0, 2, "U"], [0, 3, "S"], [0, 4, "E"]], "black_squares": [[6, 1]]}
+```
+
+Without `--mirror-ends` the same command answers `"black_squares": []`. With a letter `A` at `[6, 1]` it refuses:
+```json
+{"success": false, "code": "PLACEMENT_CONFLICT", "error": "Placement conflicts detected", "conflicts": ["Boundary black square at (1, 6) requires a symmetric black square at (7, 2), but that cell contains 'A'"]}
+```
+
+---
+
+### `theme partner`
+
+**[SPEC]**
+```bash
+crossword theme partner GRID_FILE --row R --col C --direction {across|down} [--json-output]
+```
+
+Says which place a half turn of the grid puts a word on, and which entries of the theme set fit there. It reads the
+file's `size`, `grid` and `theme` and changes no file. With or without `--json-output` it prints the same single JSON
+object.
+
+| Argument | Meaning |
+|---|---|
+| `GRID_FILE` | A grid file (see [Grid File Format](#grid-file-format)) |
+| `--row R`, `--col C` | Required. Where the word starts, counted from 0 |
+| `--direction` | Required. `across` or `down` |
+
+The word asked about is the whole entry that starts there, in that direction: from a black square or the edge to the
+next one, every square a letter, three letters or more. It need not be in the set or locked.
+
+- `word` is its letters.
+- `place` is where a half turn of the grid puts its squares: `{"row", "col", "direction", "length"}`, the first square
+  given, the same direction. It is `null` for a word that faces itself, and `entries` is then `[]`.
+- `entries` has the entries of the set, in the set's order, that fit at `place`, each as `{"word", "black_squares"}`:
+  its grid form, and the squares `theme place` would make black there. An entry is listed when `theme report` gives it
+  the status `orphan` or `paired`, it has the word's length, no whole entry of the grid reads it, and `theme place`
+  accepts it at `place`.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| A word starts there | `0` | `{"success": true, "word", "place", "entries"}`; a file with no `theme` gives `"entries": []` |
+| No whole word of three letters or more starts there | `1` | `{"success": false, "code": "NO_WORD", "error": "<message>"}`; the message counts rows and columns from 0 |
+| The file cannot be read, is not a JSON object or holds no usable grid | `1` | The same, with the code `INVALID_GRID` |
+| The set is one `theme report` refuses | `1` | The same, with the code `INVALID_THEME` |
+| A required option or the `GRID_FILE` argument is not given, `--row` or `--col` is not a whole number, or `--direction` is something else | `2` | Click's own message, and no JSON |
+
+With `puzzle.json` holding a 9×9 grid where `COMET` is written from row 2, column 0, the square `[2, 5]` is black, and
+the set is `"theme": {"entries": [{"text": "Comet"}, {"text": "Orbit"}, {"text": "Venus"}]}`:
+```bash
+python -m cli.src.cli theme partner puzzle.json --row 2 --col 0 --direction across
+```
+```json
+{"success": true, "word": "COMET", "place": {"row": 6, "col": 4, "direction": "across", "length": 5}, "entries": [{"word": "ORBIT", "black_squares": [[6, 3]]}, {"word": "VENUS", "black_squares": [[6, 3]]}]}
 ```
 
 ---
@@ -1776,6 +1844,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.20.0** — Added `theme partner`: the place that faces a word of the grid, and the entries of the theme set that fit
+  there. `theme place` takes `--mirror-ends`, which asks for the mirror squares of the black squares that stand at the
+  word's ends already; without it the answer is as before.
 - **3.19.0** — With several `-w`, a word takes its score from the first list that carries a score of its own for it;
   a list that only names the word no longer gives it the letter-frequency figure ahead of a later list's score. The
   saved index's `INDEX_VERSION` is `2`, so an index saved before is rebuilt. `review` answers with `scored_by`. Added
