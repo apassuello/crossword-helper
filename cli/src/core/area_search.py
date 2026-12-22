@@ -8,8 +8,11 @@ area's entries and the entries they cross, nothing further out.
 The search tries every word that fits, the entry with the fewest words first, sooner still when it has been
 left without a word before, and after each word drops from the crossing entries what no longer fits. No cap is
 put on the words tried for an entry, so running out of words is a proof: ``ended`` is then ``exhausted``, and
-with no fill found the grid as it stands, with the words kept and without those left out, cannot be filled at
-this minimum. ``timed_out`` proves nothing.
+``fills`` holds every fill there is at this minimum, with the words kept and without those left out. With none,
+the grid as it stands cannot be filled. ``timed_out`` proves nothing.
+
+To show fills that are not near copies, it first looks for one with each word the longest entry can have. When
+those run out before ``count``, it goes on with the fills that differ elsewhere.
 
 Each fill goes through the live fill check (``check_fill``) at the same minimum. One the check refutes would
 leave a dead end elsewhere in the grid: it is dropped, counted in ``dropped``, and the search goes on.
@@ -103,13 +106,14 @@ def search_area(
     the lists at ``min_score`` or more, and none comes twice or is in the grid already. A word of ``keep`` is
     held as if it were in the grid: it is accepted whatever its score, in a list or not, and is among ``words``.
 
-    Two fills have different words in ``differ_in``, the longest of the entries still open; of several as
-    long, the one with the most cells of the area, then the first in reading order, Across before Down.
+    The fills have different words in ``differ_in`` as long as it has another word that leads to one; those that
+    differ elsewhere only come after. It is the longest of the entries still open; of several as long, the one
+    with the most cells of the area, then the first in reading order, Across before Down.
 
     ``ended`` says why the search is over:
 
     - ``found``: ``count`` fills were found.
-    - ``exhausted``: every word was tried. After a fill or more, no other word of ``differ_in`` leads to one.
+    - ``exhausted``: every word was tried, and there is no fill but those of ``fills``.
     - ``timed_out``: ``seconds`` passed. There may be other fills.
     - ``no_word``: nothing was searched, because the entries of ``no_word`` have no word to begin with.
     - ``dead_end``: nothing was searched, because the check refutes the grid already, at ``dead_entry``.
@@ -173,7 +177,12 @@ def search_area(
     if differ is not None:
         answer["differ_in"] = named(differ.id, fixed)
     search = _Search(model, index, fixed, still_open, check.word_masks, without, differ, lambda: clock() - started >= seconds)
+    seen = set()
     for words in search.fills():
+        fill = tuple(sorted(words.items()))
+        if fill in seen:
+            continue
+        seen.add(fill)
         after = list(fixed)
         for slot_id, word in words.items():
             for cell, letter in zip(model.slots[slot_id].cells, word):
@@ -184,8 +193,7 @@ def search_area(
         answer["fills"].append(_fill_json(model, index, numbers, before, tuple(after)))
         if len(answer["fills"]) == count:
             break
-        if differ is not None:
-            search.ban(words[differ.id])
+        search.ban(words)
     answer["tried"] = search.tried
     if len(answer["fills"]) == count:
         answer["ended"] = "found"
@@ -337,13 +345,25 @@ class _Search:
                 self._crossings[down].append((crossed.cell, crossed.down_pos, across, crossed.across_pos))
                 self._letters[crossed.cell] = index.alphabet
 
-    def ban(self, word: str) -> None:
-        """Take ``word`` out of the entry the fills differ in, for the rest of the search."""
-        length = len(word)
-        self._banned |= 1 << next(i for i, (text, _) in enumerate(self._words[length]) if text == word)
+    def ban(self, fill: Dict[int, str]) -> None:
+        """Take the word that ``fill`` has in the entry the fills differ in out of it, until no other word is left."""
+        if self._differ is not None:
+            word = fill[self._differ]
+            self._banned |= 1 << next(i for i, (text, _) in enumerate(self._words[len(word)]) if text == word)
 
     def fills(self) -> Iterator[Dict[int, str]]:
-        """Each fill, as the word of every entry searched, by the entry's id."""
+        """
+        Each fill, as the word of every entry searched, by the entry's id. A fill can come twice.
+
+        When the search is over, every word left in the entry the fills differ in has been tried, so a fill not
+        found yet has one of the words banned: the second search looks among those only, and bans nothing.
+        """
+        yield from self._from_the_start()
+        if self._banned:
+            self._start[self._differ], self._banned, self._differ = self._banned, 0, None
+            yield from self._from_the_start()
+
+    def _from_the_start(self) -> Iterator[Dict[int, str]]:
         can_be, letters = dict(self._start), dict(self._letters)
         if self._settle(can_be, letters, set(can_be)):
             yield from self._go(can_be, letters)

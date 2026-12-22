@@ -126,7 +126,7 @@ def test_a_note_that_looks_at_the_grid_reads_the_state_first(name):
 
 
 # Keys that a tool's result holds and that a note names in backticks. They are not tools.
-RESULT_KEYS = {"dead_entry", "in_lists", "too_long", "too_short", "usual_limits"}
+RESULT_KEYS = {"dead_entry", "differ_in", "in_lists", "too_long", "too_short", "usual_limits"}
 
 
 def test_a_note_names_no_tool_that_does_not_exist():

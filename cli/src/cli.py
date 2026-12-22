@@ -3257,11 +3257,12 @@ def search_area_command(
     fill of the whole grid for each alternative.
 
     "fills" has --count fills at most, each with "words" (number, row, col, direction, word and score of every
-    entry its letters finish) and "letters" (row, col and letter of every cell to write). Two fills have different
-    words in "differ_in", the longest entry the search had to fill.
+    entry its letters finish) and "letters" (row, col and letter of every cell to write). They have different
+    words in "differ_in", the longest entry the search had to fill, as long as it has another; then they differ
+    elsewhere.
 
     "ended" says why the search is over. "found": --count fills were found. "exhausted": every word was tried,
-    so with no fill none exists at this minimum, and with some no other word of "differ_in" leads to one.
+    so "fills" holds every fill there is at this minimum, and with none the grid cannot be filled.
     "timed_out": --seconds passed, which proves nothing. "no_word": nothing was searched, because the entries
     in "no_word" have no word to begin with. "dead_end": nothing was searched, because check-fill finds the
     grid a dead end as it stands, at "dead_entry".
