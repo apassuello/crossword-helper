@@ -48,18 +48,19 @@ force for the grid's size.
 - [x] Theme workbench: hold more candidates than needed, see each one's normalised form and length, see which
       pair by length and which are orphans, prune, and hand the set to placement. The set is saved with the grid.
 - [x] Revealer, title and an optional unpaired centre entry, kept with the set.
-- [ ] Theme helpers: candidates by pattern from the word lists, alternates of a needed length, the theme's size
-      against the guidelines. Extent open.
+- [x] Theme helpers: candidates by pattern from the word lists, alternates of a needed length, the theme's size
+      against the guidelines.
   - Delivered: `theme find` searches the word lists for entries that hold a word, at the start, at the end or
     anywhere, and `--length` keeps the entries of a needed length; fixed-length patterns stay with the
     `pattern` command. The optional theme assistant is a chat beside the set: a proposal the model has run
     through the CLI's theme report shows as a row with its length and its partners, and a click adds it to
     the set. The buttons Check, Expand, Repair and Prune send the usual requests, and the assistant has
-    notes on a theme's size and on its freshness
+    notes on a theme's size and on its freshness, each seen at work with the real model on 2026-12-22
     ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md),
-    [plan of the chat](superpowers/plans/2026-12-17-theme-assistant-chat-plan.md)).
-  - Open: the theme's size against the guidelines. The notes on size and freshness have not been seen at work with
-    the real model (2026-12-19).
+    [plan of the chat](superpowers/plans/2026-12-17-theme-assistant-chat-plan.md)). The Set view counts the
+    theme's letters and shows what published guides ask for at the grid's width, 15 and 21 among them, with no
+    verdict, since the guides differ (Decision 34 of the
+    [milestone-1 specification](superpowers/specs/2026-12-11-milestone-1-theme-set-design.md)).
 
 ### Milestone 2: A grid you can trust
 
