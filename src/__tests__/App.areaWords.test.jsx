@@ -195,7 +195,8 @@ const askedSoon = (what) => waitFor(() => what(asked()), SLOW);
 function held() {
   const pending = [];
   search.mockImplementation(
-    (question) => new Promise((resolve, reject) => pending.push({ question, resolve, reject }))
+    (question, options) =>
+      new Promise((resolve, reject) => pending.push({ question, signal: options?.signal, resolve, reject }))
   );
   return pending;
 }
@@ -446,6 +447,125 @@ describe('the question the block asks', () => {
     await quiet();
     expect(search).toHaveBeenCalledTimes(calls);
     expect(grey(container)).toEqual({});
+  }, LONG);
+});
+
+describe('a search nobody needs any more', () => {
+  const dropped = (signal) => waitFor(() => expect(signal?.aborted).toBe(true), SLOW);
+  const MIN_BOX = () => screen.getByRole('checkbox', { name: 'Count only words of 30 or more' });
+
+  /** The Search tool with one question on its way. */
+  async function asking(pending, before) {
+    const app = await searchOpen();
+    if (before) await before(app);
+    await choose(app.user, app.container);
+    await asks(pending, 1);
+    return app;
+  }
+
+  it('is not dropped while its question stands, nor by moving inside the entry', async () => {
+    const pending = held();
+    const { user, container } = await asking(pending);
+    const { signal } = pending[0];
+    expect(signal?.aborted).toBe(false);
+
+    await user.click(square(container, 0, 4));
+    await user.click(square(container, 0, 0));
+    await quiet();
+    expect(signal.aborted).toBe(false);
+
+    await act(async () => pending[0].resolve(answer()));
+    await allShown();
+    await user.click(square(container, 0, 3));
+    await quiet();
+    expect(signal.aborted).toBe(false);
+    expect(pending).toHaveLength(1);
+  }, LONG);
+
+  it.each([
+    ['another entry', async ({ user, container }) => user.click(square(container, 1, 2))],
+    [
+      'a letter',
+      async ({ user, container }) => {
+        await user.click(square(container, 0, 1));
+        await user.keyboard('Z');
+      },
+    ],
+    ['a tick of the minimum', async ({ user }) => user.click(MIN_BOX())],
+    [
+      'the short-entry cut-off',
+      async ({ user }) => user.selectOptions(screen.getByRole('combobox', { name: /except in entries of up to/ }), '4'),
+      async ({ user }) => user.click(MIN_BOX()),
+    ],
+    [
+      'a new rectangle',
+      async ({ user, container }) => {
+        await user.click(within(marked()).getByRole('button', { name: 'Choose another' }));
+        drag(container, [0, 0], [1, 3]);
+      },
+    ],
+  ])('is dropped for %s, and the new question has a signal of its own', async (_what, change, before) => {
+    const pending = held();
+    const app = await asking(pending, before);
+    expect(pending[0].signal?.aborted).toBe(false);
+
+    await change(app);
+    await asks(pending, 2);
+    await dropped(pending[0].signal);
+    expect(pending[1].signal).not.toBe(pending[0].signal);
+    await quiet();
+    expect(pending[1].signal.aborted).toBe(false);
+  }, LONG);
+
+  it.each([
+    ['Clear the area', async ({ user }) => user.click(within(marked()).getByRole('button', { name: 'Clear the area' }))],
+    ['an entry outside the area', async ({ user, container }) => user.click(square(container, 7, 2))],
+    ['leaving for the Grid tool', async ({ user }) => openTool(user, 'Grid')],
+    ['leaving for Autofill, where the rectangle stays', async ({ user }) => openAutofill(user)],
+  ])('is dropped by %s', async (_what, leave) => {
+    const pending = held();
+    const app = await asking(pending);
+    expect(pending[0].signal?.aborted).toBe(false);
+
+    await leave(app);
+    await dropped(pending[0].signal);
+    await quiet();
+    expect(pending).toHaveLength(1);
+  }, LONG);
+
+  it.each([
+    ['the entry changed', 1, async ({ user, container }) => user.click(square(container, 1, 2)), null],
+    [
+      'the area was cleared',
+      0,
+      async ({ user }) => user.click(within(marked()).getByRole('button', { name: 'Clear the area' })),
+      async ({ user, container }) => choose(user, container),
+    ],
+    ['the Search tool was left', 0, async ({ user }) => openTool(user, 'Grid'), async ({ user }) => openSearch(user)],
+  ])('shows no failure when it rejects with an AbortError after %s', async (_what, row, drop, back) => {
+    const pending = [];
+    // As fetch does: the promise rejects when its signal is aborted.
+    search.mockImplementation(
+      (question, options) =>
+        new Promise((resolve, reject) => {
+          pending.push({ question, signal: options?.signal, resolve });
+          options?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('This operation was aborted', 'AbortError')));
+        })
+    );
+    const app = await asking(pending);
+
+    await drop(app);
+    await dropped(pending[0].signal);
+    await act(async () => {});
+    expect(screen.queryByText(FAILED)).toBeNull();
+    if (back) await back(app);
+    expect(screen.queryByText(FAILED)).toBeNull();
+
+    await asks(pending, 2);
+    await act(async () => pending[1].resolve(oneWord('SPADE', row)));
+    await shown(['SPADE']);
+    expect(says(FAILED)).toBeNull();
   }, LONG);
 });
 
