@@ -6,15 +6,15 @@ sources: [M1-S1, M1-S2, M1-S3, M1-S5, C-3, C-4, C-5, C-6, C-9]
 # How much theme, a revealer, a title
 
 ## Procedure
-1. Call `theme_report` with no candidates; read each entry's `length`. It gives no total of theme letters: add the lengths of entries not marked `aside`, `duplicate`, `too_short` or `too_long`, and say the sum is your own. The report holds no positions, so your sum counts a shared square twice.
-2. Give each source's figure for the grid's width, naming the source; pick none. Where none gives one, say so.
+1. Call `theme_report` with no candidates. Its `theme_size` holds `entries` and `letters`, the count of the entries that can go on the grid and of their letters: those marked `aside`, `duplicate`, `too_short` or `too_long` are left out. Add nothing up yourself. The report holds no positions, so a square that two entries share counts twice.
+2. Beside that count, give what each of the `guides` in `theme_size` says for the grid's width, naming the source; pick none. When `guides` is empty, no source gives a figure for that width: say so, and scale none from another width. The constructor sees the same figures in the Set view.
 3. Whether the set is enough, or a revealer or title is wanted, is your reading; the constructor decides. Name the entry, the rule and the reason. Change nothing. Entry lengths are in `expand`.
 
 ## How much theme
-- 15 wide. Berry: at least three entries and 39 to 40 letters in all; no maximum, but fill suffers [M1-S1]. Salomon: three or four entries, 40 to 45 squares, sometimes 39 [C-5]; three 15s or four 10s is plenty [C-3]. The two books ask 15% of all squares, some editors taking less; their table has 34 squares and three answers [M1-S3, M1-S2]. Weyer relays Universal: mostly four or five answers [M1-S5].
-- No size named. Weyer relays the LA Times asking at least 40 squares [M1-S5].
-- 21 wide. Salomon: at least 80 squares; most editors would probably like nearer 90; over 100 with very long entries [C-5]. Five entries may do if all run 16 to 21 letters; eight at least if most run 9 to 12; six or seven with several pairs of 15 or more [C-4]. Weyer relays Universal: mostly six to nine answers [M1-S5]. The books' table: 66 squares, six answers [M1-S3, M1-S2].
-- 11 wide. No source gives a count for it. The books' 15% is a share of all squares, but their table starts at 15 wide. Say so; scale none.
+What the sources say beyond the figures of `guides`:
+- Berry gives no maximum, but says that fill suffers from more theme [M1-S1]. Salomon, for 15 wide: three 15s or four 10s is plenty [C-3].
+- Kurzban and Rosen, in both their books: 15% of all squares is the least, though some editors take less, and thematic answers should be as many as can be [M1-S3, M1-S2]. Their table starts at 15 wide.
+- Universal's and the LA Times' figures are as Weyer relays them [M1-S5]. Salomon's for 21 wide are from two pieces of hers [C-4, C-5].
 
 ## Revealer
 - Placement. Dodge: towards the bottom right [C-9]. Weyer: usually last; an unmatched odd-length entry, a revealer too, may be centred in the middle row [C-6]. Salomon: in untitled 15-wide puzzles a short helper entry often sits in the SE corner, usually with no matching entry in the NW [C-5]. Berry, for a theme on words that go before a key word: recommends the key word in the grid, preferably at a prominent spot, such as the middle entry or the last of the Acrosses [M1-S1].
@@ -27,4 +27,4 @@ sources: [M1-S1, M1-S2, M1-S3, M1-S5, C-3, C-4, C-5, C-6, C-9]
 - Weyer relays the LA Times: no titles on dailies, so the theme has to be plain by itself or tied by a revealing entry; Universal: asks that the reason for the theme be given by a title, by a revealer, or by both [M1-S5].
 
 ## What goes wrong
-- Giving one source's figure as the standard, or your sum as the report's.
+- Giving one source's figure as the standard, or saying that the set passes or fails: the sources differ.
