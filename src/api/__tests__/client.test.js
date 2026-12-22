@@ -357,6 +357,18 @@ describe('api client', () => {
     expect(absent).toEqual(sent);
   });
 
+  it('searchArea hands the signal of its second argument to fetch, and keeps it out of the body', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, fills: [] }));
+    const { signal } = new AbortController();
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'], cells: [[0, 0]] };
+
+    await api.searchArea(question, { signal });
+
+    const [, opts] = fetchMock.mock.calls[0];
+    expect(opts.signal).toBe(signal);
+    expect(JSON.parse(opts.body)).toEqual(question);
+  });
+
   it('import 400 "No valid words found" surfaces skipped count and reasons as details', async () => {
     fetchMock.mockResolvedValue(
       res({ error: 'No valid words found', skipped: 3, reasons: { 'too short': 3 } }, 400)
