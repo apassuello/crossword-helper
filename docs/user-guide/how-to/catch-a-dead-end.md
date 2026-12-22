@@ -88,7 +88,7 @@ The line under the grid reads `No dead end found.`, and no entry is amber.
   list is slower, because the list is prepared and saved; type another letter and it is checked again.
 - A word that is in none of your lists (a theme word, a name) turns amber, with a red letter, while you type it: at that
   letter no word of the lists fits any more. Both go when you type its last letter, unless one of its letters leaves a
-  crossing entry stuck.
+  crossing entry stuck. When the letters before the last one still fit a word of the lists, the word never turns amber.
 - Red and amber speak of the grid with the black squares it has now. A new black square can free it.
 - After a reload the amber comes back and the red does not.
 - A finished entry is never amber, even when it is not a word. Use

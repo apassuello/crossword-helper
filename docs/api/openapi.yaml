@@ -785,7 +785,8 @@ paths:
           description: |
             Bad request. From the CLI, with its message: `INVALID_GRID` (a grid
             its reader refuses), `INVALID_SQUARE` (a square of `written` that is
-            outside the grid or black) and `INVALID_WORDLIST` (a list that cannot be
+            outside the grid or black, or whose letter before is not one of
+            A to Z or empty) and `INVALID_WORDLIST` (a list that cannot be
             read; the list is named, never its path). From the backend, without
             running the CLI: `NO_WORDLIST` for an empty `wordlists`,
             `INVALID_REQUEST` when `wordlists` is not an array of strings or

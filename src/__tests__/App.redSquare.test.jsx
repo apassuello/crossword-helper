@@ -113,4 +113,31 @@ describe('the red square in the App', () => {
     await waitFor(() => expect(lastWritten()).toBeUndefined(), SLOW);
     expect(red(container)).toHaveLength(0);
   });
+
+  it('a letter typed right after an undo does not bring the old red square back', async () => {
+    const { user, container } = await setup();
+    await user.click(cells(container)[0]);
+    await user.keyboard('Q');
+    await waitFor(() => expect(red(container)).toHaveLength(1), SLOW);
+    await user.click(screen.getByRole('button', { name: /undo/i }));
+    await user.click(cells(container)[30]);
+    await user.keyboard('A');
+    expect(red(container)).toHaveLength(0);
+    await waitFor(() => expect(lastWritten()).toEqual([[2, 0, '']]), SLOW);
+  });
+
+  it('a redo reddens nothing', async () => {
+    const { user, container } = await setup();
+    await user.click(cells(container)[0]);
+    await user.keyboard('QX');
+    await waitFor(() => expect(red(container)).toHaveLength(1), SLOW);
+    await user.click(screen.getByRole('button', { name: /undo/i }));
+    await waitFor(() => expect(amber(container)).toHaveLength(15), SLOW);
+    const asked = checkSpy.mock.calls.length;
+    await user.click(screen.getByRole('button', { name: /redo/i }));
+    await waitFor(() => expect(checkSpy.mock.calls.slice(asked).some(([q]) => q.takeBack)).toBe(true), SLOW);
+    await waitFor(() => expect(amber(container)).toHaveLength(15), SLOW);
+    expect(lastWritten()).toBeUndefined();
+    expect(red(container)).toHaveLength(0);
+  });
 });

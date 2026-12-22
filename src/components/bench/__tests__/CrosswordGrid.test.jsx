@@ -386,6 +386,13 @@ describe('CrosswordGrid red square (redSquare) rendering', () => {
     expect(container.querySelectorAll('[data-dead-end="true"]')).toHaveLength(2);
   });
 
+  it('draws none on a black square', () => {
+    const grid = createEmptyGrid(5);
+    grid[1][1] = { ...grid[1][1], isBlack: true };
+    const { container } = render(<CrosswordGrid {...baseProps({ grid, redSquare: { row: 1, col: 1 } })} />);
+    expect(container.querySelectorAll('[data-went-dead="true"]')).toHaveLength(0);
+  });
+
   it('draws none without the prop', () => {
     const { container } = render(<CrosswordGrid {...baseProps()} />);
     expect(container.querySelectorAll('[data-went-dead="true"]')).toHaveLength(0);

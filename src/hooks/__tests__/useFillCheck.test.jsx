@@ -291,11 +291,16 @@ describe('useFillCheck', () => {
     const TWO = typed(withLetter(ROWS, 2, 0, 'Q'), 0, 0, 'S');
     const deadAt = (row, col) => ({ ...DEAD_WITH_WORDS, went_dead_at: { row, col }, went_dead_timed_out: false });
 
-    /** `answer(question)` gives each reply; the empty grid has no dead end and has been checked. */
+    /**
+     * `answer(question)` gives each reply; the empty grid has no dead end and has been checked. As the
+     * command does, a reply names a square only when the question carries the squares written.
+     */
     const start = async (answer) => {
-      const checkFill = vi.spyOn(api, 'checkFill').mockImplementation(async (question) =>
-        question.grid.flat().some((ch) => /[A-Z]/.test(ch)) ? answer(question) : CLEAR
-      );
+      const checkFill = vi.spyOn(api, 'checkFill').mockImplementation(async (question) => {
+        if (!question.grid.flat().some((ch) => /[A-Z]/.test(ch))) return CLEAR;
+        const { went_dead_at: square, ...reply } = await answer(question);
+        return question.written ? { ...reply, went_dead_at: square } : reply;
+      });
       const view = renderHook((p) => useFillCheck(p), { initialProps: props({ grid: EMPTY }) });
       await wait(FILL_CHECK_WAIT_MS);
       expect(view.result.current.status).toBe('clear');
@@ -363,6 +368,55 @@ describe('useFillCheck', () => {
       await wait(FILL_CHECK_WAIT_MS);
       expect('written' in checkFill.mock.calls.at(-1)[0]).toBe(false);
       expect(result.current.status).toBe('dead');
+      expect(result.current.redSquare).toBeNull();
+    });
+
+    const BLACKENED = withLetter(withLetter(ROWS, 2, 0, 'Q'), 1, 1, '#');
+
+    it.each([['on', true], ['off', false]])(
+      'does not come back at the next letter after an edit that is not one, made with the check switched %s',
+      async (_, enabled) => {
+        const { result, checkFill, write, rerender } = await start(() => deadAt(2, 0));
+        write(EMPTY, ONE);
+        await wait(FILL_CHECK_WAIT_MS);
+        expect(result.current.redSquare).toEqual({ row: 2, col: 0 });
+        rerender(props({ grid: gridFromRows(BLACKENED), enabled }));
+        write(gridFromRows(BLACKENED), typed(BLACKENED, 0, 0, 'S'));
+        expect(result.current.status).toBe('waiting');
+        expect(result.current.redSquare).toBeNull();
+        await wait(FILL_CHECK_WAIT_MS);
+        expect(checkFill.mock.calls.at(-1)[0].written).toEqual([[0, 0, '']]);
+      }
+    );
+
+    it.each([['on', true], ['off', false]])(
+      'a redo of letters asks for no square, with the check switched %s at the undo',
+      async (_, enabled) => {
+        const { result, checkFill, write, rerender } = await start(() => deadAt(2, 0));
+        write(EMPTY, ONE);
+        write(ONE, TWO);
+        await wait(FILL_CHECK_WAIT_MS);
+        expect(result.current.redSquare).toEqual({ row: 2, col: 0 });
+        rerender(props({ grid: ONE, enabled }));
+        rerender(props({ grid: TWO }));
+        expect(result.current.redSquare).toBeNull();
+        await wait(FILL_CHECK_WAIT_MS);
+        expect(result.current.status).toBe('dead');
+        expect('written' in checkFill.mock.calls.at(-1)[0]).toBe(false);
+      }
+    );
+
+    it('a square named after a newer letter is dropped', async () => {
+      const late = d();
+      const { result, write } = await start(({ takeBack }) => (takeBack ? late.p : DEAD));
+      write(EMPTY, ONE);
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(result.current.status).toBe('dead');
+      write(ONE, TWO);
+      await act(async () => {
+        late.resolve(deadAt(2, 0));
+      });
+      expect(result.current.status).toBe('waiting');
       expect(result.current.redSquare).toBeNull();
     });
 
