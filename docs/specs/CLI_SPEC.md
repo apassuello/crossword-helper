@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.16.0**
+**Version 3.17.0**
 
 ---
 
@@ -482,7 +482,7 @@ section 6, Decision 29.
 
 | Outcome | Exit | Output |
 |---|---|---|
-| Report | `0` | `{"success": true, "size", "title", "entries", "lengths", "orphans", "centre"}`; `title` is `null` when the `theme` has none; `centre` is `null` when no entry is marked, else `{"index", "fits"}`; a file with no `theme`, or one with no entries, gives `[]` for `entries`, `lengths` and `orphans` |
+| Report | `0` | `{"success": true, "size", "title", "entries", "lengths", "orphans", "centre", "theme_size"}`; `title` is `null` when the `theme` has none; `centre` is `null` when no entry is marked, else `{"index", "fits"}`; a file with no `theme`, or one with no entries, gives `[]` for `entries`, `lengths` and `orphans` |
 | Refused, no `code` | `1` | `{"success": false, "error": "<message>"}`: the file cannot be read, is not JSON, is not a JSON object, has no `size`, or has a `size` that is not an integer from 3 to 25 |
 | Refused, `INVALID_THEME` | `1` | `{"success": false, "code": "INVALID_THEME", "error": "<message>"}`: `theme` is not an object (`null` included), `title` is not a string, `entries` is not a list, an entry has no string `text` or a `centre`, `revealer` or `aside` that is not `true` or `false`, or more than one entry is marked `centre` |
 | The path does not exist | `2` | Click's own message, and no JSON |
@@ -496,6 +496,12 @@ its `length`) and `paired`. Only `orphan` and `paired` entries are counted. `len
 "indexes"}` object per length among the counted entries, shortest first; `orphans` lists the indexes of the
 `orphan` entries. Pairs are by length and assume half-turn symmetry. `centre.fits` is `true` when the marked
 entry's status is `centre` and both `size` and its `length` are odd.
+
+`theme_size` is `{"entries", "letters", "guides"}` (section 4, Decision 34): how many entries can go on the grid
+(status `orphan`, `paired` or `centre`) and how many letters they have, a square that two of them share counted
+twice, since the report knows no positions. `guides` lists what each published guide says of a theme's size for a
+grid of that `size`, as `{"source", "says"}`; it is `[]` for a size none names. There is no verdict: the guides
+differ.
 
 ```bash
 python -m cli.src.cli theme report puzzle.json
@@ -1519,6 +1525,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.17.0** — `theme report` answers with `theme_size` too: how many entries can go on the grid, how many letters they
+  have, and what published guides say of a theme's size for that width.
 - **3.16.0** — Added `search-area`: whole fills of the entries through one area, each passed by the fill check, or a proof
   that there are none. `--keep` holds words, `--without` leaves words out. It writes nothing.
 - **3.15.0** — `check-fill` takes `--free-squares`, the squares of the dead entry that would free the grid if they were black

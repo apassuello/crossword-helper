@@ -26,6 +26,7 @@ import { createEmptyGrid, emptyGrid15x15 } from '../fixtures/gridFixtures';
 import { http, HttpResponse } from 'msw';
 import { mockApiEndpoint, server } from '../fixtures/apiMocks';
 import {
+  GUIDES,
   deferred,
   setOf,
   reportFor,
@@ -1773,16 +1774,16 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
       expect(aside.querySelector('.theme-entry-length').textContent.replace(/\D/g, '')).toBe('10');
       expect(aside.querySelector('.theme-entry-status')).toBeNull();
       // seven entries are not set aside; the report's lengths, shortest first; one orphan
-      expect(summary().textContent).toBe('7 in the set · 1×7, 2×10 · 1 without a partner');
+      expect(summary().textContent).toBe('7 in the set · 1×7, 2×10 · 38 theme letters · 1 without a partner');
     });
 
-    it('after the answer: centre, does not fit; a summary with no lengths and no orphan keeps only its count', async () => {
+    it('after the answer: centre, does not fit; a summary with no lengths and no orphan keeps its count and its letters', async () => {
       reports = routeReport((body) => reportFor(body, { fits: false }));
       renderPanel({ initialSet: { entries: [{ text: 'Conan OBrien', centre: true }] } });
       await answered();
       const r = document.querySelector('.theme-set .theme-entry');
       expect(statusOf(r)).toBe('centre, does not fit');
-      expect(summary().textContent).toBe('1 in the set');
+      expect(summary().textContent).toBe('1 in the set · 11 theme letters');
     });
   });
 
@@ -1887,7 +1888,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     expect(factCells()).toHaveLength(0);
     expect(summary().textContent).toBe('Checking…');
     gateB.resolve();
-    await until(() => expect(summary().textContent).toBe('2 in the set · 1×7, 1×10 · 2 without a partner'));
+    await until(() => expect(summary().textContent).toBe('2 in the set · 1×7, 1×10 · 17 theme letters · 2 without a partner'));
     expect(Array.from(document.querySelectorAll('.theme-set .theme-entry')).map(statusOf)).toEqual([
       'no partner',
       'no partner',
@@ -2244,12 +2245,77 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     await until(() => expect(summary()?.textContent).toBe('0 in the set'));
   });
 
-  it('has entries of lengths 7, 10 and 10, one without a partner: the summary reads 3 in the set · 1×7, 2×10 · 1 without a partner', async () => {
+  it('has entries of lengths 7, 10 and 10, one without a partner: the summary reads 3 in the set · 1×7, 2×10 · 27 theme letters · 1 without a partner', async () => {
     reports = routeReport((body) =>
       reportFor(body, { statuses: { 'Amy Poehler': 'paired', 'Seth Meyers': 'paired' } })
     );
     renderPanel({ initialSet: setOf('Tina Fey', 'Amy Poehler', 'Seth Meyers') });
-    await until(() => expect(summary()?.textContent).toBe('3 in the set · 1×7, 2×10 · 1 without a partner'));
+    await until(() => expect(summary()?.textContent).toBe('3 in the set · 1×7, 2×10 · 27 theme letters · 1 without a partner'));
+  });
+
+  describe("the guides' figures beside the theme's size (Decision 34)", () => {
+    const guides = () => document.querySelector('.theme-guides');
+    const guideLines = () => Array.from(guides().querySelectorAll('li')).map((li) => li.textContent);
+
+    it('are folded under the summary line, and one click shows what each guide says for this width', async () => {
+      const user = userEvent.setup();
+      renderPanel({ initialSet: setOf('Tina Fey') });
+      await answered();
+      expect(guides().open).toBe(false);
+      await user.click(screen.getByText('What the guides say for 15 wide'));
+      expect(guides().open).toBe(true);
+      expect(guideLines()).toEqual([
+        'Berry: at least 3 entries, at least 39 to 40 letters',
+        'Universal: mostly 4 or 5 entries',
+      ]);
+    });
+
+    it('stay on screen and open while a changed set is checked, so the rows do not jump', async () => {
+      const user = userEvent.setup();
+      renderPanel({ initialSet: setOf('Tina Fey') });
+      await answered();
+      await user.click(screen.getByText('What the guides say for 15 wide'));
+      await press(user, 'Tina Fey', 'Revealer');
+      expect(summary().textContent).toBe('Checking…');
+      expect(guides().open).toBe(true);
+      await answered();
+      expect(guides().open).toBe(true);
+    });
+
+    it('for a width no guide names, one line says so and there is nothing to open', async () => {
+      reports = routeReport((body) => reportFor(body, { guides: [] }));
+      renderPanel({ initialSet: setOf('Tina Fey'), gridSize: 11 });
+      await answered();
+      expect(guides().textContent).toBe('No guide gives a theme size for 11 wide.');
+      expect(guides().tagName).not.toBe('DETAILS');
+    });
+
+    it('are not shown for another width than the one on screen', async () => {
+      const gate = deferred();
+      reports = routeReport(async (body, n) => {
+        if (n > 0) await gate.promise;
+        return reportFor(body, { guides: body.size === 15 ? GUIDES : [] });
+      });
+      const { rerender } = renderPanel({ initialSet: setOf('Tina Fey') });
+      await answered();
+      rerender(ui(GRID, { gridSize: 21 }));
+      expect(guides()).toBeNull();
+      gate.resolve();
+      await until(() => expect(guides()?.textContent).toBe('No guide gives a theme size for 21 wide.'));
+    });
+
+    it('are not shown for an empty set, nor when the report failed', async () => {
+      const user = userEvent.setup();
+      renderPanel();
+      await sleep(700);
+      expect(guides()).toBeNull();
+      reports = routeReport(() =>
+        HttpResponse.json({ error: { code: 'INTERNAL_ERROR', message: 'Theme report failed' } }, { status: 500 })
+      );
+      await addText(user, 'Tina Fey');
+      await until(() => expect(reportError()).not.toBeNull());
+      expect(guides()).toBeNull();
+    });
   });
 
   describe('gets a failed report or placement request with an empty message', () => {

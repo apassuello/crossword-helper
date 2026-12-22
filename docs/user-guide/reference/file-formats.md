@@ -74,7 +74,8 @@ key it read in `theme` goes with it.
 
 The command `python -m cli.src.cli theme report GRID_FILE` reads the `size` and `theme` of a grid file and prints,
 as JSON, each entry's text beside its grid form, its length and a status, the lengths found, the entries with no
-partner of their length and whether the `centre` entry fits; it changes no file. It refuses a file whose `title`
+partner of their length, whether the `centre` entry fits, and the theme's size beside what published guides say for
+that width; it changes no file. It refuses a file whose `title`
 is not a string, whose `entries` is not a list, or whose marks are not `true` or `false`, or with more than one
 `centre` entry.
 

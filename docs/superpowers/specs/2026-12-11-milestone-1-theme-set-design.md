@@ -1,6 +1,6 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.4.5** · Claude with Arthur Passuello · 2026-12-16 · status: proposed by Claude, except where the
+**Version 0.5.0** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
 owner's words are quoted; the choices of sections 3 and 4, the numbers of section 5 with its two
 warning-only rules, and the choices A to M of section 6, are ruled by him.
 Covers slices 1 to 4. Each later slice is added here, and reviewed, before its tasks are written.
@@ -55,7 +55,7 @@ Proposed by Claude and revised once after a simplicity review; the owner approve
 | 2 Workbench, CLI | Normalised form, length, pairs by length, orphans, centre entry, revealer and title | Section 4 |
 | 3 Profile | One set of limits per size, read by the CLI's standards check and the backend's grid check | Section 5 |
 | 4 Workbench, interface | Type, paste or load candidates, prune, mark, hand the set to placement | Section 6 |
-| 5 Theme helpers | Candidates by pattern, alternates of a needed length, theme size against the profile | Not yet |
+| 5 Theme helpers | Candidates by pattern, alternates of a needed length, theme size beside the guides' figures | The [theme-assistant spec](2026-12-13-theme-assistant-design.md); the size in Decision 34, section 4 |
 
 Slice 1 is first because every later slice reads or writes the document field it adds. Slice 2 reads that
 field and writes nothing; this sentence changed on 2026-12-12 with the first choice of section 4, which the
@@ -190,6 +190,7 @@ the three before slice 4.
 | `lengths` | Decision 11 |
 | `orphans` | Decision 11 |
 | `centre` | Decision 12 |
+| `theme_size` | Decision 34 |
 
 The fields of an entry:
 
@@ -264,6 +265,20 @@ Rows 2 to 6 print `{"success": false, "error": message}`; rows 7 to 11 print
 
 Decision 29 (section 6) adds a fourth check to row 10, after `revealer`: `aside`, true or false, refused with
 `Invalid theme: "aside" must be true or false`.
+
+**Decision 34: the theme's size beside the guides' figures.** `theme_size` is
+`{"entries": n, "letters": m, "guides": [...]}`. `entries` and `letters` count the entries whose status is `orphan`,
+`paired` or `centre`, and their letters. The report reads no positions (Decision 8), so a square that two entries
+share counts twice. `guides` has one `{"source", "says"}` per guide that gives a figure for a grid of that `size`,
+in a fixed order, and is `[]` for a width none names: no figure is scaled from another width. `says` is text,
+because nothing is computed from it. The report gives no verdict, for the guides differ; that is the design's
+"Automate the count, assist the verdict". The figures live in `_GUIDES` (`cli/src/core/theme_report.py`), with
+their sources, and nowhere else: the panel shows them and the assistant's `size` note sends the model to them.
+
+On screen the summary line of Decision 25 gains `N theme letters` after the lengths, left out when it is 0. Under
+it a fold, closed at first, reads `What the guides say for 15 wide` and lists each guide (the owner's choice A,
+2026-12-22, over a list that is always open). For a width without guides it is one line, `No guide gives a theme
+size for 11 wide.` The figures hang on the size alone, so they stay while a changed set is checked.
 
 **Decision 14: the backend passes it through.** The adapter gains one method that runs `theme report` on a
 temporary file. The route `POST /api/theme/report` checks its body as `_json_body`
@@ -558,7 +573,7 @@ show their texts alone and the summary line reads `Checking…`. When the reques
 a timeout, a server error or no connection, one line above the list gives the message, the rows keep their
 texts alone, and "Find placements" is disabled; the next change asks again. The summary line gives the
 number of entries not set aside, then the report's `lengths`, shortest first, as `1×7, 2×10`, then the number of orphans as
-`K without a partner`.
+`K without a partner`. Decision 34 (section 4) puts the theme letters between the two, and the guides' figures below.
 
 **Decision 26: handing the set to placement.** The placeable list is the grid forms of the entries whose status is
 `paired`, `orphan` or `centre`, in the order of `entries`; a centre entry that does not fit is in it. "Find
@@ -775,6 +790,8 @@ shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sectio
 
 ## 7. Changelog
 
+- **0.5.0** (2026-12-22, Claude). Decision 34, section 4: the theme's size beside the guides' figures, in the report
+  and in the Set view; pointers in Decisions 10 and 25. The owner's "yes" to the plan, with the figures folded.
 - **0.4.5** (2026-12-16, Claude). Section 6.6: the owner's rulings K, L and M on defaults of 0.4.1 and 0.4.4, and two
   changes of style. No other behaviour changes.
 - **0.4.4** (2026-12-16, Claude). Section 6.2's `[?]` block, from the branch review: the set's controls are disabled

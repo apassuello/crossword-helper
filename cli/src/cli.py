@@ -2405,10 +2405,11 @@ def theme():
 def theme_report(grid_file: str, json_output: bool):
     """
     Report on a grid file's theme set: each entry's grid form, length and status, the lengths, the
-    entries without a partner and the centre entry. Changes no file.
+    entries without a partner, the centre entry, and the theme's size beside what the guides say
+    for the grid's width. Changes no file.
 
-    Implements Decisions 8 to 13 (milestone-1 spec, section 4) and Decision 29 (section 6): an entry
-    may hold "aside", and the status "aside" is reported. Reads the keys "size" and "theme"
+    Implements Decisions 8 to 13 and 34 (milestone-1 spec, section 4) and Decision 29 (section 6): an
+    entry may hold "aside", and the status "aside" is reported. Reads the keys "size" and "theme"
     and no other, so a saved or exported grid file is valid input, and so is a file that holds only
     those two. With or without --json-output the same single JSON object is printed (Decision 8), so
     the flag is accepted and unused: {"success": true, ...} with exit 0, or {"success": false,

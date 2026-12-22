@@ -51,11 +51,16 @@ is `ÆONFLUX`. Spaces, punctuation and digits are dropped too: `The 39 Steps` is
 correct one, `Remove` it and add it again. The new entry goes to the end of the list and has no marks, so put
 them on again.
 
-The summary line reads, for example, `4 in the set · 2×5, 1×8, 1×9 · 2 without a partner`: how many entries are in
-the set, how many of each length (`2×5` is two entries of five letters), and how many have no partner. Entries
-set aside are not counted. The lengths count only entries that read `pairs` or `no partner`. A part with nothing
-to say is left out. Until the app has checked the entries, the line reads `Checking…` and the rows show their
-texts alone.
+The summary line reads, for example, `4 in the set · 2×5, 1×8, 1×9 · 27 theme letters · 2 without a partner`: how many
+entries are in the set, how many of each length (`2×5` is two entries of five letters), how many letters the theme
+has, and how many entries have no partner. Entries set aside are not counted. The lengths count only entries that
+read `pairs` or `no partner`; the theme letters count those and the centre entry. A part with nothing to say is left
+out. Until the app has checked the entries, the line reads `Checking…` and the rows show their texts alone.
+
+Under it, click `What the guides say for 15 wide` to compare your theme's size with what published guides and
+newspapers ask for, in entries and in letters or squares. The app does not say whether your theme is big
+enough, because the guides differ. Two entries that cross share a square, which the theme letters count twice. For a
+grid 21 wide there are other figures; for 11 wide the line reads `No guide gives a theme size for 11 wide.`
 
 The status says what the entry can do in the grid:
 

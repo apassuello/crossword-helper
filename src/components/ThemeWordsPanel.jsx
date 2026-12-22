@@ -122,7 +122,8 @@ const placeableOf = (report) =>
 const countLines = (text) => String(text).split('\n').filter((line) => line.trim() !== '').length;
 
 // Decision 25 (milestone-1 spec, section 6): the summary line of a report that has answered, with the
-// ` · ` joins and the left-out parts of the 0.4 defaults (section 6.2).
+// ` · ` joins and the left-out parts of the 0.4 defaults (section 6.2). Decision 34 (section 4) adds the
+// theme letters.
 function summaryOf(report) {
   const inSet = report.entries.filter((e) => !e.aside).length;
   const parts = [`${inSet} in the set`];
@@ -130,9 +131,27 @@ function summaryOf(report) {
     .sort((a, b) => a.length - b.length)
     .map((l) => `${l.indexes.length}×${l.length}`);
   if (lengths.length > 0) parts.push(lengths.join(', '));
+  if (report.theme_size.letters > 0) parts.push(`${report.theme_size.letters} theme letters`);
   const orphans = (report.orphans || []).length;
   if (orphans > 0) parts.push(`${orphans} without a partner`);
   return parts.join(' · ');
+}
+
+// Decision 34 (milestone-1 spec, section 4): the figures as the CLI gives them, side by side, with no verdict.
+function ThemeGuides({ size, guides }) {
+  if (guides.length === 0) return <p className="theme-guides">No guide gives a theme size for {size} wide.</p>;
+  return (
+    <details className="theme-guides">
+      <summary>What the guides say for {size} wide</summary>
+      <ul>
+        {guides.map(({ source, says }) => (
+          <li key={source}>
+            <strong>{source}</strong>: {says}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
 }
 
 /**
@@ -189,6 +208,10 @@ function ThemeWordsPanel({
   const shownReport = reportState && reportState.key === reportKey ? reportState : null;
   const report = shownReport && shownReport.report ? shownReport.report : null;
   const reportError = shownReport && shownReport.error ? shownReport.error : null;
+  // The guides hang on the size alone, so those of the last report stay while a changed set is checked:
+  // the rows below them would jump otherwise.
+  const lastReport = reportState && reportState.report;
+  const guides = lastReport && lastReport.size === gridSize ? lastReport.theme_size.guides : null;
 
   // Decision 26 (milestone-1 spec, section 6): the placeable list, known only from a report for what is
   // on screen. Between a change of the entries and that report's answer it is `null` (ruling K,
@@ -796,6 +819,7 @@ function ThemeWordsPanel({
           {entries.length > 0 && !reportError && (
             <div className="theme-summary">{report ? summaryOf(report) : 'Checking…'}</div>
           )}
+          {entries.length > 0 && guides && <ThemeGuides size={gridSize} guides={guides} />}
 
           {inSetRows.length > 0 && <ul className="theme-set">{inSetRows}</ul>}
           {asideRows.length > 0 && (

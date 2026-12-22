@@ -35,9 +35,15 @@ const gridForm = (text) => String(text).toUpperCase().replace(/[^A-Z]/g, '');
  * does not name is `aside` when set aside, `centre` when marked centre, else `orphan`. `fits` is
  * the report's `centre.fits`. As the CLI does, `lengths` and `orphans` list only entries whose
  * status is `orphan` or `paired` (orphans: `orphan` alone), so a test that names a status gets
- * a report that agrees with it.
+ * a report that agrees with it. `theme_size` counts the entries whose status is `orphan`, `paired` or
+ * `centre` and their letters; `guides` is the list a test gives, by default GUIDES.
  */
-export function reportFor(body, { statuses = {}, fits = true } = {}) {
+export const GUIDES = [
+  { source: 'Berry', says: 'at least 3 entries, at least 39 to 40 letters' },
+  { source: 'Universal', says: 'mostly 4 or 5 entries' },
+];
+
+export function reportFor(body, { statuses = {}, fits = true, guides = GUIDES } = {}) {
   const theme = body.theme || {};
   const entries = (theme.entries || []).map((e, index) => {
     const aside = e.aside === true;
@@ -61,6 +67,7 @@ export function reportFor(body, { statuses = {}, fits = true } = {}) {
     .filter((e) => e.status === 'orphan' || e.status === 'paired')
     .forEach((e) => byLength.set(e.length, [...(byLength.get(e.length) || []), e.index]));
   const centred = entries.find((e) => e.centre);
+  const counted = entries.filter((e) => ['orphan', 'paired', 'centre'].includes(e.status));
   return {
     success: true,
     size: body.size,
@@ -71,6 +78,7 @@ export function reportFor(body, { statuses = {}, fits = true } = {}) {
       .map(([length, indexes]) => ({ length, indexes })),
     orphans: entries.filter((e) => e.status === 'orphan').map((e) => e.index),
     centre: centred ? { index: centred.index, fits } : null,
+    theme_size: { entries: counted.length, letters: counted.reduce((sum, e) => sum + e.length, 0), guides },
   };
 }
 

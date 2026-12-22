@@ -186,6 +186,20 @@
       color: #444;
     }
 
+    .theme-guides {
+      margin: 0 0 8px;
+      font-size: 0.85rem;
+      color: #666;
+
+      > summary {
+        cursor: pointer;
+      }
+
+      li {
+        padding: 2px 0 2px 14px;
+      }
+    }
+
     ul {
       margin: 0;
       padding: 0;

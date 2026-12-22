@@ -1,7 +1,8 @@
 """The theme report: what ``theme report`` says about a theme set, and what it refuses.
 
 Implements Decisions 8 to 13 (milestone-1 spec, section 4) and Decision 29 (milestone-1 spec, section 6),
-which adds the ``aside`` mark, status and entry field. The report reads two keys of a parsed
+which adds the ``aside`` mark, status and entry field, and Decision 34 (milestone-1 spec, section 4), the theme's
+size beside the guides' figures. The report reads two keys of a parsed
 grid file, ``size`` and ``theme``, and no other (Decision 8), so a file that holds only those two is
 valid input. There is no Click here: ``cli.py``'s ``theme report`` reads the file and prints what
 this module returns or raises.
@@ -11,7 +12,7 @@ A refusal is a ``ThemeReportError``. Its ``code`` is ``None`` for rows 4 to 6 of
 messages of rows 4, 6 and 7 are ``grid_file``'s, shared and not retyped.
 """
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .conventions import ConventionHelper
 from .grid_file import GridFileError, check_document_object, check_size, check_theme
@@ -21,6 +22,33 @@ INVALID_THEME_CODE = "INVALID_THEME"
 
 # Decision 10 (milestone-1 spec, section 4): the length below which the grid has no slot.
 MIN_ENTRY_LENGTH = 3
+
+# Decision 34 (milestone-1 spec, section 4): what each guide asks of a theme, by the grid's width. As text, since
+# nothing is computed from it: the guides differ, and the report gives no verdict. Rows of `docs/resources/SOURCES.md`:
+# Berry M1-S1; Kurzban and Rosen M1-S2 and M1-S3, one table in two books by the same authors; Salomon C-4 and C-5;
+# Universal and the LA Times as Weyer relays them, M1-S5.
+_FIFTEEN_PERCENT = "at least {entries} entries, {squares} squares (15% of the grid)"
+_GUIDES: Dict[int, List[Tuple[str, str]]] = {
+    15: [
+        ("Berry", "at least 3 entries, at least 39 to 40 letters"),
+        ("Salomon", "3 or 4 entries, 40 to 45 squares, sometimes 39"),
+        ("Kurzban and Rosen", _FIFTEEN_PERCENT.format(entries=3, squares=34)),
+        ("Universal", "mostly 4 or 5 entries"),
+        ("LA Times", "4 or more entries is ideal, three 15s may do; at least 40 squares (names no grid size)"),
+    ],
+    17: [("Kurzban and Rosen", _FIFTEEN_PERCENT.format(entries=4, squares=43))],
+    19: [("Kurzban and Rosen", _FIFTEEN_PERCENT.format(entries=5, squares=54))],
+    21: [
+        (
+            "Salomon",
+            "at least 80 squares, nearer 90 preferred, over 100 with very long entries; "
+            "at least 8 entries of 9 to 12 letters, 6 or 7 with several pairs of 15 or more, 5 if all run 16 to 21",
+        ),
+        ("Kurzban and Rosen", _FIFTEEN_PERCENT.format(entries=6, squares=66)),
+        ("Universal", "mostly 6 to 9 entries"),
+    ],
+    23: [("Kurzban and Rosen", _FIFTEEN_PERCENT.format(entries=6, squares=79))],
+}
 
 
 class ThemeReportError(ValueError):
@@ -134,6 +162,11 @@ def _statuses(size: int, forms: List[str], centres: List[bool], asides: List[boo
     ]
 
 
+def guides_for(size: int) -> List[Dict[str, str]]:
+    """Decision 34 (milestone-1 spec, section 4): the guides that give a figure for this width; none is scaled."""
+    return [{"source": source, "says": says} for source, says in _GUIDES.get(size, [])]
+
+
 def build_report(data: Any) -> Dict[str, Any]:
     """
     Decisions 10 to 12 (milestone-1 spec, section 4): the report on a parsed grid file. Decision 29
@@ -142,7 +175,9 @@ def build_report(data: Any) -> Dict[str, Any]:
 
     Returns the object ``theme report`` prints on success, ``success`` included. Decision 11: pairs are
     by length and the report assumes half-turn symmetry. Decision 12: ``centre`` is None when no entry
-    is marked, else ``{"index", "fits"}``.
+    is marked, else ``{"index", "fits"}``. Decision 34: ``theme_size`` counts the entries that can go on the
+    grid (``orphan``, ``paired``, ``centre``) and their letters. The report knows no positions, so a square that
+    two entries share counts twice.
 
     Raises:
         ThemeReportError: the file is refused (Decision 13, rows 4 to 11).
@@ -185,6 +220,8 @@ def build_report(data: Any) -> Dict[str, Any]:
             fits = entry["status"] == "centre" and size % 2 == 1 and entry["length"] % 2 == 1
             centre = {"index": entry["index"], "fits": fits}
 
+    counted = [entry for entry in entries if entry["status"] in ("orphan", "paired", "centre")]
+
     return {
         "success": True,
         "size": size,
@@ -193,4 +230,9 @@ def build_report(data: Any) -> Dict[str, Any]:
         "lengths": [{"length": n, "indexes": by_length[n]} for n in sorted(by_length)],
         "orphans": orphans,
         "centre": centre,
+        "theme_size": {
+            "entries": len(counted),
+            "letters": sum(entry["length"] for entry in counted),
+            "guides": guides_for(size),
+        },
     }

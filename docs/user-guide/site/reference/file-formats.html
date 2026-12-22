@@ -132,7 +132,8 @@ that the app read stays as it was. With no entry and no title the app writes no 
 key it read in <code>theme</code> goes with it.</p>
 <p>The command <code>python -m cli.src.cli theme report GRID_FILE</code> reads the <code>size</code> and <code>theme</code> of a grid file and prints,
 as JSON, each entry's text beside its grid form, its length and a status, the lengths found, the entries with no
-partner of their length and whether the <code>centre</code> entry fits; it changes no file. It refuses a file whose <code>title</code>
+partner of their length, whether the <code>centre</code> entry fits, and the theme's size beside what published guides say for
+that width; it changes no file. It refuses a file whose <code>title</code>
 is not a string, whose <code>entries</code> is not a list, or whose marks are not <code>true</code> or <code>false</code>, or with more than one
 <code>centre</code> entry.</p>
 <p>Nothing reads <code>theme</code> while the CLI fills a grid: <code>fill</code> writes it back unchanged to every file it saves,
