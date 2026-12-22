@@ -64,6 +64,20 @@ def test_the_commands_answer_reaches_the_browser_unchanged(client):
     assert seen["argv"][0] == "review"
 
 
+def test_obscure_flags_and_crossings_reach_the_browser_unchanged(client):
+    """Plan 6 of milestone 3, points 3, 4 and 11."""
+    place = {"number": 1, "row": 0, "col": 0, "scored_by": None, "score": None, "in_lists": False, "theme": False}
+    across = {**place, "direction": "across", "word": "SEA", "obscure": True}
+    down = {**place, "direction": "down", "word": "SAT", "obscure": True}
+    crossing = {"row": 0, "col": 0, "letter": "S", "across": across, "down": down}
+    answer = {**ANSWER, "open": 0, "entries": [down, across], "obscure_crossings": [crossing]}
+    patched, _ = _answering(answer)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3})
+    assert resp.status_code == 200
+    assert resp.get_json() == answer
+
+
 def test_the_command_reads_the_grid_size_and_theme_sent_and_nothing_else(client):
     patched, seen = _answering(ANSWER)
     with patched:

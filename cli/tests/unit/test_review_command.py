@@ -68,14 +68,16 @@ class TestTheReview:
             "success": True,
             "open": 1,
             "entries": [
-                entry(3, 2, 0, "ZZQ", None),
-                entry(8, 6, 4, "TAR", 10),
-                entry(1, 0, 0, "SEA", 35),
-                entry(5, 4, 0, "SEA", 35),
-                entry(2, 0, 4, "EAR", 40),
-                entry(4, 2, 4, "PEA", 40),
-                entry(7, 6, 0, "OAK", None, theme=True),
+                {**entry(3, 2, 0, "ZZQ", None), "obscure": True},
+                {**entry(8, 6, 4, "TAR", 10), "obscure": True},
+                {**entry(1, 0, 0, "SEA", 35), "obscure": True},
+                {**entry(5, 4, 0, "SEA", 35), "obscure": True},
+                {**entry(2, 0, 4, "EAR", 40), "obscure": False},
+                {**entry(4, 2, 4, "PEA", 40), "obscure": False},
+                {**entry(7, 6, 0, "OAK", None, theme=True), "obscure": False},
             ],
+            # the black rows leave no Down entry, so nothing crosses
+            "obscure_crossings": [],
             "repeats": [
                 {
                     "word": "SEA",
@@ -119,7 +121,8 @@ class TestTheReview:
 
     def test_an_empty_grid_has_only_open_entries(self, tmp_path):
         rows = square("...#...", "#######", "...#...")
-        assert review(tmp_path, rows=rows) == {"success": True, "open": 4, "entries": [], "repeats": []}
+        expected = {"success": True, "open": 4, "entries": [], "repeats": [], "obscure_crossings": []}
+        assert review(tmp_path, rows=rows) == expected
 
     def test_a_word_in_three_entries_is_one_repeat_listing_all_three(self, tmp_path):
         rows = square("SEA#SEA", "#######", "SEA#...")
