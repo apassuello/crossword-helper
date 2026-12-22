@@ -36,6 +36,18 @@ THEME = {
     ],
 }
 
+# Decision 34: the guides' figures for a grid 15 wide, transcribed too.
+GUIDES_15 = [
+    {"source": "Berry", "says": "at least 3 entries, at least 39 to 40 letters"},
+    {"source": "Salomon", "says": "3 or 4 entries, 40 to 45 squares, sometimes 39"},
+    {"source": "Kurzban and Rosen", "says": "at least 3 entries, 34 squares (15% of the grid)"},
+    {"source": "Universal", "says": "mostly 4 or 5 entries"},
+    {
+        "source": "LA Times",
+        "says": "4 or more entries is ideal, three 15s may do; at least 40 squares (names no grid size)",
+    },
+]
+
 EXPECTED = {
     "success": True,
     "size": 15,
@@ -115,6 +127,7 @@ EXPECTED = {
     "lengths": [{"length": 7, "indexes": [0]}, {"length": 10, "indexes": [1, 2]}],
     "orphans": [0],
     "centre": {"index": 3, "fits": True},
+    "theme_size": {"entries": 4, "letters": 34, "guides": GUIDES_15},
 }
 
 # Task 7's example (milestone-1 spec, Decision 29), transcribed from the plan's table. Not computed.
@@ -198,10 +211,20 @@ ASIDE_EXPECTED = {
     "lengths": [{"length": 7, "indexes": [0]}, {"length": 10, "indexes": [1, 5]}],
     "orphans": [0],
     "centre": None,
+    "theme_size": {"entries": 3, "letters": 27, "guides": GUIDES_15},
 }
 
 # Decision 10 and the paragraph under Decision 13: a report on an empty set.
-EMPTY_REPORT = {"success": True, "size": 15, "title": None, "entries": [], "lengths": [], "orphans": [], "centre": None}
+EMPTY_REPORT = {
+    "success": True,
+    "size": 15,
+    "title": None,
+    "entries": [],
+    "lengths": [],
+    "orphans": [],
+    "centre": None,
+    "theme_size": {"entries": 0, "letters": 0, "guides": GUIDES_15},
+}
 
 
 @pytest.fixture

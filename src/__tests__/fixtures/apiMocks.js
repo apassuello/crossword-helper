@@ -373,6 +373,11 @@ export const handlers = [
             fits: centred.status === 'centre' && body.size % 2 === 1 && centred.length % 2 === 1,
           }
         : null,
+      theme_size: {
+        entries: entries.filter((e) => e.status !== 'aside').length,
+        letters: entries.filter((e) => e.status !== 'aside').reduce((sum, e) => sum + e.length, 0),
+        guides: [],
+      },
     });
   }),
 

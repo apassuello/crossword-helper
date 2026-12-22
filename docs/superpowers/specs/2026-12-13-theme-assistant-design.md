@@ -829,7 +829,7 @@ and its three items stand as follows.
 |---|---|
 | Candidates by pattern | `theme find` searches around a word. Fixed-length patterns stay with the `pattern` command, which exists |
 | Alternates of a needed length | `theme find --length`, and the Repair command |
-| Theme size against the profile | Not in this document. The counts come from `theme report`; the limits come with the venue profile of slice 3, and the check that compares them is specified with that slice |
+| Theme size against the profile | Not in this document. Decision 34 of the milestone-1 spec (section 4): `theme report` gives the count and the guides' figures side by side, with no check that compares them |
 
 Also changed when the stage that needs it is built: `docs/api/openapi.yaml` and `docs/api/API_REFERENCE.md`
 (the `theme find` route with stage 1, the assistant's routes as section 6 places them); the README's

@@ -3254,6 +3254,26 @@ components:
               type: integer
             fits:
               type: boolean
+        theme_size:
+          type: object
+          description: The theme's size beside the guides' figures, with no verdict
+          properties:
+            entries:
+              type: integer
+              description: How many entries can go on the grid (status `orphan`, `paired` or `centre`)
+            letters:
+              type: integer
+              description: The letters of those entries; a square that two of them share counts twice
+            guides:
+              type: array
+              description: What each guide says for a grid of this size; empty when none names it
+              items:
+                type: object
+                properties:
+                  source:
+                    type: string
+                  says:
+                    type: string
 
     AssistantStatus:
       type: object

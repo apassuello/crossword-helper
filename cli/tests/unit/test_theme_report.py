@@ -1,5 +1,5 @@
 """
-Tests for ``crossword theme report`` (milestone-1 spec, section 4, Decisions 8 to 13, and
+Tests for ``crossword theme report`` (milestone-1 spec, section 4, Decisions 8 to 13 and 34, and
 section 6, Decision 29, which adds the status and the field ``aside``).
 
 Decision 8 says the output is the same with or without ``--json-output``, so every row runs in both
@@ -20,6 +20,7 @@ the same message ("The messages of rows 2, 3, 4 and 6 are the ones `import-grid`
 
 import functools
 import json
+from unittest.mock import ANY
 
 import pytest
 from click.testing import CliRunner
@@ -74,7 +75,11 @@ def lengths_of(*pairs):
 
 
 def report(size=15, title=None, entries=(), lengths=(), orphans=(), centre=None):
-    """The expected success object of Decision 10, every key present."""
+    """
+    The expected success object of Decision 10, every key present. Decision 34's count is made from the statuses
+    the test wrote; its guides have tests of their own.
+    """
+    counted = [entry for entry in entries if entry["status"] in ("orphan", "paired", "centre")]
     return {
         "success": True,
         "size": size,
@@ -83,6 +88,11 @@ def report(size=15, title=None, entries=(), lengths=(), orphans=(), centre=None)
         "lengths": list(lengths),
         "orphans": list(orphans),
         "centre": centre,
+        "theme_size": {
+            "entries": len(counted),
+            "letters": sum(entry["length"] for entry in counted),
+            "guides": ANY,
+        },
     }
 
 
@@ -260,6 +270,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
         "lengths": [{"length": 7, "indexes": [0]}, {"length": 10, "indexes": [1, 2]}],
         "orphans": [0],
         "centre": {"index": 3, "fits": True},
+        "theme_size": {"entries": 4, "letters": 34, "guides": ANY},
     }
     assert_report(tmp_path, doc, mode, expected)
 
@@ -347,6 +358,7 @@ def test_aside_worked_example_of_task_7(tmp_path, mode):
         "lengths": [{"length": 7, "indexes": [0]}, {"length": 10, "indexes": [1, 5]}],
         "orphans": [0],
         "centre": None,
+        "theme_size": {"entries": 3, "letters": 27, "guides": ANY},
     }
     assert_report(tmp_path, theme_doc(aside_example_entries()), mode, expected)
 
@@ -1123,3 +1135,74 @@ def test_an_empty_set_has_empty_lists_a_null_centre_and_a_null_title(tmp_path, m
 
 def test_an_empty_set_echoes_the_size(tmp_path, mode):
     assert_report(tmp_path, {"size": 21}, mode, report(size=21))
+
+
+# --- Decision 34: the theme's size beside the guides' figures -----------------
+
+
+def theme_size(tmp_path, mode, entries, size=15):
+    result = run_report(write_json(tmp_path, theme_doc(entries, size=size)), mode)
+    assert result.exit_code == 0, result.output
+    return json.loads(result.stdout)["theme_size"]
+
+
+def test_theme_size_counts_the_entries_that_can_go_on_the_grid_and_their_letters(tmp_path, mode):
+    entries = [
+        {"text": "Tina Fey"},  # 7, no partner
+        {"text": "Amy Poehler"},  # 10, paired
+        {"text": "Seth Meyers", "revealer": True},  # 10, paired: a revealer counts as any other
+        {"text": "Conan OBrien", "centre": True},  # 11, the centre
+        {"text": "Jon Stewart", "aside": True},
+        {"text": "tina fey"},  # a duplicate
+        {"text": "Al"},  # too short
+        {"text": "Supercalifragilistic"},  # too long at 15
+    ]
+    size = theme_size(tmp_path, mode, entries)
+    assert (size["entries"], size["letters"]) == (4, 38)
+
+
+def test_theme_size_of_a_centre_entry_that_does_not_fit_still_counts(tmp_path, mode):
+    size = theme_size(tmp_path, mode, [{"text": "Amy Poehler", "centre": True}])
+    assert (size["entries"], size["letters"]) == (1, 10)
+
+
+def test_theme_size_of_an_empty_set_is_zero_and_still_has_the_guides(tmp_path, mode):
+    size = theme_size(tmp_path, mode, [])
+    assert (size["entries"], size["letters"]) == (0, 0)
+    assert len(size["guides"]) == 5
+
+
+def test_the_guides_for_15_wide(tmp_path, mode):
+    assert theme_size(tmp_path, mode, [])["guides"] == [
+        {"source": "Berry", "says": "at least 3 entries, at least 39 to 40 letters"},
+        {"source": "Salomon", "says": "3 or 4 entries, 40 to 45 squares, sometimes 39"},
+        {"source": "Kurzban and Rosen", "says": "at least 3 entries, 34 squares (15% of the grid)"},
+        {"source": "Universal", "says": "mostly 4 or 5 entries"},
+        {
+            "source": "LA Times",
+            "says": "4 or more entries is ideal, three 15s may do; at least 40 squares (names no grid size)",
+        },
+    ]
+
+
+def test_the_guides_for_21_wide(tmp_path, mode):
+    assert theme_size(tmp_path, mode, [], size=21)["guides"] == [
+        {
+            "source": "Salomon",
+            "says": "at least 80 squares, nearer 90 preferred, over 100 with very long entries; "
+            "at least 8 entries of 9 to 12 letters, 6 or 7 with several pairs of 15 or more, 5 if all run 16 to 21",
+        },
+        {"source": "Kurzban and Rosen", "says": "at least 6 entries, 66 squares (15% of the grid)"},
+        {"source": "Universal", "says": "mostly 6 to 9 entries"},
+    ]
+
+
+@pytest.mark.parametrize("size, entries, squares", [(17, 4, 43), (19, 5, 54), (23, 6, 79)])
+def test_the_guides_for_a_width_only_the_books_table_has(tmp_path, mode, size, entries, squares):
+    says = f"at least {entries} entries, {squares} squares (15% of the grid)"
+    assert theme_size(tmp_path, mode, [], size=size)["guides"] == [{"source": "Kurzban and Rosen", "says": says}]
+
+
+@pytest.mark.parametrize("size", [3, 11, 14, 16, 25])
+def test_a_width_no_guide_names_has_no_guides_and_nothing_is_scaled(tmp_path, mode, size):
+    assert theme_size(tmp_path, mode, [], size=size)["guides"] == []
