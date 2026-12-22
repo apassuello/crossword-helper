@@ -118,9 +118,10 @@ describe('the grid', () => {
     expect(document.activeElement).toBe(focusEl(container));
   });
 
-  it('a word with empty squares is not marked: a message says to finish it', async () => {
+  it('on an empty square of an unfinished word nothing is marked: a message says to finish it', async () => {
     const { container } = await boot();
     typeRow(container, 0, 'ABC');
+    fireEvent.click(cells(container)[5]);
     pressMark(container);
     expect(await screen.findByText(UNFINISHED)).toBeInTheDocument();
     expect(locks(container)).toBe(0);
