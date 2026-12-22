@@ -48,6 +48,10 @@ def test_the_list_with_its_places_then_the_same_at_a_minimum_score(ask):
     at_50 = ask(min_score=50).get_json()["entries"][0]["places"]
     assert [(crossing["count"], crossing["count_any"]) for crossing in at_50[0]["crossings"]] == [(1, 2)] * 3
 
+    # Every entry of the 3x3 has three letters: with the cut-off at 3, every one counts every word again.
+    cut_off = ask(min_score=50, any_score_up_to=3).get_json()["entries"][0]["places"]
+    assert [(crossing["count"], crossing["count_any"]) for crossing in cut_off[0]["crossings"]] == [(2, 2)] * 3
+
 
 def test_a_theme_set_the_command_refuses_is_a_400_with_its_code(ask):
     resp = ask(theme={"entries": [{"text": "XYZ", "aside": "yes"}]})

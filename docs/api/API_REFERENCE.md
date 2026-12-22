@@ -247,11 +247,12 @@ bodies are defined by `openapi.yaml`'s `/theme/find` entry.
 ## Theme Fit
 
 **[SPEC]**
-`POST /theme/fit` takes `{grid, size, theme, wordlists, min_score}` (all but `grid` optional; no `theme` lists nothing) and relays
+`POST /theme/fit` takes `{grid, size, theme, wordlists, min_score, any_score_up_to}` (all but `grid` optional; no `theme` lists nothing; the two scores read as for `POST /grid/check-fill`) and relays
 `crossword theme fit` over the named lists: each entry of the set that is not on the grid, with every open entry of
 its length whose letters agree, the proof's verdict on the grid with the word written in, and what each crossing entry
 would keep. The CLI judges the grid and the set; nothing is written. The editor asks when `List where they fit` is
-clicked, and a change of the grid, the set's entries or the lists drops the answer. The reply status codes and bodies are
+clicked, with the minimum score and the short-entry cut-off the checks are asked with, and a change of the grid, the set's entries,
+the lists or either score drops the answer. The reply status codes and bodies are
 defined by `openapi.yaml`'s `/theme/fit` entry.
 
 ---

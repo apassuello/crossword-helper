@@ -60,6 +60,13 @@ def test_the_minimum_score_is_passed_only_when_one_is_given(adapter):
     assert with_it["argv"][with_it["argv"].index("--min-score") + 1] == "50"
 
 
+def test_the_short_entry_cut_off_is_passed_only_when_one_is_given(adapter):
+    _, without = _call(adapter, min_score=50)
+    _, with_it = _call(adapter, min_score=50, any_score_up_to=3)
+    assert "--any-score-up-to" not in without["argv"]
+    assert with_it["argv"][with_it["argv"].index("--any-score-up-to") + 1] == "3"
+
+
 def test_the_file_is_gone_after_the_call(adapter):
     _, seen = _call(adapter)
     assert not Path(seen["argv"][2]).exists()

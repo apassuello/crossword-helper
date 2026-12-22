@@ -506,7 +506,7 @@ python -m cli.src.cli theme report puzzle.json
 
 **[SPEC]**
 ```bash
-crossword theme fit GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--index-dir DIR] [--json-output]
+crossword theme fit GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--any-score-up-to L] [--index-dir DIR] [--json-output]
 ```
 
 Lists the entries of a grid file's theme set that are not on the grid, each with the places it could go, and writes
@@ -532,6 +532,8 @@ the same single JSON object.
   is tried again with words of any score: `dead_end_any` and each crossing's `count_any`. At 0 they repeat `dead_end`
   and `count`. A finished entry that reads a word of the lists under `N` counts `0` and has `count_any` `1`, which
   tells it from letters in no list.
+- **`--any-score-up-to L`.** As in `check-fill`: wherever `--min-score` is read above, an entry of `L` letters or
+  fewer counts every word. `dead_end_any`, `count_any` and `refuted_any` stay at any score. `0`, the default, is none.
 - **The grid as it stands.** `refuted` and `dead_entry` are `check-fill`'s answer before any word, at `--min-score`,
   and `refuted_any` the same at any score: on a grid that is already a dead end nearly every place is flagged for that
   reason.
@@ -1431,7 +1433,7 @@ invocation) was not re-verified for this rewrite — see
 - **3.12.0** — `check-fill`, `rank-words` and `grid-report` take `--min-score N`: only the words of that score or more
   count, for the proof, the counts, the ranked words and the take-back search. The default, `0`, is every word, as
   before. A word already in the grid counts whatever its score. `--any-score-up-to L` makes the entries of `L` letters
-  or fewer count every word, whatever the minimum.
+  or fewer count every word, whatever the minimum. `theme fit` takes `--any-score-up-to L` beside its `--min-score`.
 - **3.11.0** — `grid-report` takes `--state`: the compact state of the grid, with the three open entries that have the fewest
   words left, where each theme word stands (and whether its squares are locked), the finished entries of no list, and
   the usual maximums of the size as numbers.

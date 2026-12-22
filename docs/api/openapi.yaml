@@ -1573,7 +1573,9 @@ paths:
 
         With `min_score`, `dead_end`, `count` and `room` are about the words of
         that score or more, and `dead_end_any` and `count_any` about words of
-        any score. Without it the two repeat each other. If `wordlists` is
+        any score. Without it the two repeat each other. `any_score_up_to`
+        makes the entries of that many letters or fewer count every word
+        wherever `min_score` is read, as in `POST /grid/check-fill`. If `wordlists` is
         omitted, the default wordlist (`comprehensive`) alone is used.
       operationId: themeFit
       requestBody:
@@ -1606,7 +1608,13 @@ paths:
                 min_score:
                   type: integer
                   minimum: 0
+                  maximum: 100
                   description: Count and flag with the words of this score or more; absent counts every word
+                any_score_up_to:
+                  type: integer
+                  minimum: 0
+                  maximum: 25
+                  description: With `min_score`, the entries of this many letters or fewer count every word; absent or 0, none
       responses:
         '200':
           description: The grid and the set were read

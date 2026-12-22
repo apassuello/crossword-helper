@@ -1455,6 +1455,8 @@ function App() {
           // function per operation, each applied to the set App holds.
           themeSet={themeSet}
           wordlists={validationWordlists(autofillWordlists)}
+          minScore={checkMinScore}
+          anyScoreUpTo={checkAnyScoreUpTo}
           docEpoch={docEpoch}
           onAddLines={addThemeEntries}
           onRemoveEntry={(index) => setThemeSet((prev) => removeThemeEntry(prev, index))}

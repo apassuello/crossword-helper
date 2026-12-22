@@ -2489,6 +2489,13 @@ def theme_find(word: str, wordlists: tuple, at: str, lengths: tuple, max_results
     help="Count and flag with the words of this score or more; the any-score figures are given beside them.",
 )
 @click.option(
+    "--any-score-up-to",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Entries of N letters or fewer count every word, whatever --min-score says; 0 is none.",
+)
+@click.option(
     "--index-dir",
     default=None,
     help="Folder for the saved index of the lists, the one check-fill uses.",
@@ -2499,7 +2506,14 @@ def theme_find(word: str, wordlists: tuple, at: str, lengths: tuple, max_results
     default=False,
     help="Output JSON format (accepted for API compatibility; output is always JSON)",
 )
-def theme_fit(grid_file: str, wordlists: tuple, min_score: int, index_dir: Optional[str], json_output: bool):
+def theme_fit(
+    grid_file: str,
+    wordlists: tuple,
+    min_score: int,
+    any_score_up_to: int,
+    index_dir: Optional[str],
+    json_output: bool,
+):
     """
     List the theme entries that are not on the grid, each with the places it could go. Changes no file.
 
@@ -2525,6 +2539,9 @@ def theme_fit(grid_file: str, wordlists: tuple, min_score: int, index_dir: Optio
     "count_any". At 0 those repeat "dead_end" and "count". A finished entry that reads a word of the lists
     under --min-score counts 0 and has "count_any" 1, which tells it from letters in no list.
 
+    With --any-score-up-to N, as in check-fill, an entry of N letters or fewer counts every word wherever
+    --min-score is read above; "dead_end_any", "count_any" and "refuted_any" stay at any score.
+
     "refuted" and "dead_entry" are check-fill's answer on the grid as it stands, before any word, at
     --min-score, and "refuted_any" the same at any score: on a grid that is already a dead end nearly every
     place is flagged for that one reason.
@@ -2540,7 +2557,12 @@ def theme_fit(grid_file: str, wordlists: tuple, min_score: int, index_dir: Optio
     try:
         document = read_document(grid_file)
         grid = grid_of(document)
-        answer = fit_theme_entries(document, grid, _fill_check_index(wordlists, index_dir), min_score=min_score)
+        answer = fit_theme_entries(
+            document,
+            grid,
+            _fill_check_index(wordlists, index_dir),
+            min_score=score_floor(min_score, any_score_up_to),
+        )
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)

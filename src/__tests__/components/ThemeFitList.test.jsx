@@ -93,6 +93,13 @@ describe('asking for the list', () => {
     expect({ ...sent, grid: null }).toEqual({ grid: null, size: 5, theme: THEME, wordlists: ['one', 'two'] });
   });
 
+  it('sends the minimum score and the short-entry cut-off the checks are asked with, when there are', async () => {
+    await shown(ANSWER, { minScore: 50, anyScoreUpTo: 3 });
+    const sent = api.themeFit.mock.calls[0][0];
+    expect(sent.minScore).toBe(50);
+    expect(sent.anyScoreUpTo).toBe(3);
+  });
+
   it('asks nothing until the button is pressed, and the button is off without an entry in the set', () => {
     vi.spyOn(api, 'themeFit');
     render(list({ themeSet: setOf() }));
@@ -107,6 +114,18 @@ describe('asking for the list', () => {
     expect(words).toEqual(['RAIN (4 letters) · no place', 'CLOUD (5 letters) · 3 places']);
     expect(screen.getByText('No open entry of the grid takes it as the grid stands.')).toBeTruthy();
     expect(screen.getByText('Not every place was checked.')).toBeTruthy();
+  });
+
+  it('names the words it counted when it counted at a minimum, as the line under the grid does', async () => {
+    await shown(ANSWER, { minScore: 50, anyScoreUpTo: 3 });
+    expect(document.querySelector('.theme-fit-score').textContent).toBe(
+      'Counted with words of 50 or more (any score in entries of up to 3 letters).'
+    );
+  });
+
+  it('says nothing of a score when it counted every word', async () => {
+    await shown();
+    expect(document.querySelector('.theme-fit-score')).toBeNull();
   });
 
   it('a request that fails is a line with its message, and the button stays', async () => {
@@ -194,6 +213,16 @@ describe('what drops the list', () => {
     view.rerender(list());
     expect(document.querySelector('.theme-fit-counts')).not.toBeNull();
     view.rerender(list({ wordlists: ['one'] }));
+    expect(document.querySelector('.theme-fit-counts')).toBeNull();
+  });
+
+  it('a change of the minimum score, and a change of the short-entry cut-off', async () => {
+    const view = await shown(ANSWER, { minScore: 50, anyScoreUpTo: null });
+    view.rerender(list({ minScore: 60, anyScoreUpTo: null }));
+    expect(document.querySelector('.theme-fit-counts')).toBeNull();
+    view.rerender(list({ minScore: 50, anyScoreUpTo: null }));
+    expect(document.querySelector('.theme-fit-counts')).not.toBeNull();
+    view.rerender(list({ minScore: 50, anyScoreUpTo: 3 }));
     expect(document.querySelector('.theme-fit-counts')).toBeNull();
   });
 

@@ -195,8 +195,12 @@ the word would complete a crossing entry as letters that no ticked list holds sa
 letters that are in none of the lists.` Such places stay in the list and can be placed. `No dead end found` is not a
 promise that the grid fills.
 
+The list counts the words the line under the grid counts. With the box beside that line ticked, it judges and counts
+at that minimum and says so above the places, as `Counted with words of 50 or more.`; a figure at any score that
+differs is given beside its count, as `46 Across 12 (283 at any score)`.
+
 Point at a place, or reach its `Place` with the Tab key, to see the word on the grid. `Place` writes it and marks it as a theme word, and one `Undo` takes it
-back. Any change of the grid, of the set's entries or of the ticked word lists clears the list, placing a word among them: click
+back. Any change of the grid, of the set's entries, of the ticked word lists or of the minimum score clears the list, placing a word among them: click
 `List where they fit` again for the next word. While the app works, the line reads `Looking for places…`.
 
 The same words come first in the Search tool: see [Pick a word for an entry](pick-a-word-for-an-entry.md).

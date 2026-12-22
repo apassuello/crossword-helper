@@ -58,3 +58,20 @@ describe('the lists App gives the Theme panel', () => {
     expect(probe.props.wordlists).toEqual(['core/crosswordese', 'custom/mine']);
   });
 });
+
+describe('the score App gives the Theme panel', () => {
+  // The pair the checks are asked with: nothing while the box beside the line under the grid is off.
+  const stored = (values) => global.localStorage.getItem.mockImplementation((key) => (key in values ? values[key] : null));
+
+  it('is none while the box is off, whatever the figure and the cut-off', async () => {
+    stored({ crossword_min_score: '50', crossword_any_score_up_to: '4' });
+    await openThemePanel();
+    expect([probe.props.minScore, probe.props.anyScoreUpTo]).toEqual([null, null]);
+  });
+
+  it('is the figure and the cut-off while the box is on', async () => {
+    stored({ crossword_min_score: '50', crossword_checks_at_min_score: 'true', crossword_any_score_up_to: '4' });
+    await openThemePanel();
+    expect([probe.props.minScore, probe.props.anyScoreUpTo]).toEqual([50, 4]);
+  });
+});

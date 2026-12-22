@@ -149,6 +149,9 @@ function ThemeWordsPanel({
   docId,
   themeSet,
   wordlists,
+  // The minimum score and short-entry cut-off the checks are asked with (null: none), for ThemeFitList.
+  minScore = null,
+  anyScoreUpTo = null,
   docEpoch,
   onAddLines,
   onRemoveEntry,
@@ -898,6 +901,8 @@ function ThemeWordsPanel({
           gridSize={gridSize}
           themeSet={themeSet}
           wordlists={wordlists}
+          minScore={minScore}
+          anyScoreUpTo={anyScoreUpTo}
           docId={docId}
           onApplyPlacement={onApplyPlacement}
           onPreviewPlacement={onPreviewPlacement}

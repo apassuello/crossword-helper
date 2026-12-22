@@ -11,7 +11,7 @@ import subprocess
 from flask import Blueprint, jsonify, request
 
 from backend.api.errors import handle_error
-from backend.api.fill_check_routes import _is_int, _named_lists, _reply
+from backend.api.fill_check_routes import _named_lists, _reply, score_problem
 from backend.api.grid_file_routes import _json_body
 from backend.core.cli_adapter import FillCheckOutputError, ThemeFindOutputError, ThemeReportOutputError, get_adapter
 from backend.core.placement_validation import apply_checked_placement, short_entries_left
@@ -355,8 +355,10 @@ def theme_fit():
     """POST /api/theme/fit - the theme entries that are not on the grid, each with the places it could go.
 
     Reads ``grid``, ``size`` and ``theme``, ``wordlists`` as ``check-fill`` does (absent:
-    ``["comprehensive"]``) and ``min_score`` (absent: every word counts; a whole number of 0 or more
-    counts and flags with the words of that score or more, the any-score figures beside them). 200
+    ``["comprehensive"]``), ``min_score`` (absent: every word counts; a whole number from 0 to 100
+    counts and flags with the words of that score or more, the any-score figures beside them) and
+    ``any_score_up_to`` (absent or 0: none; a whole number from 0 to 25 makes the entries of that many
+    letters or fewer count every word), both read as ``check-fill`` reads them. 200
     carries the answer of ``crossword theme fit`` unchanged. The grid and the set are not checked here:
     the command judges them, and its refusal is a 400 with the command's own code.
     """
@@ -369,14 +371,15 @@ def theme_fit():
         if refusal:
             return refusal
 
-        min_score = None
-        if "min_score" in data:
-            min_score = data["min_score"]
-            if not _is_int(min_score) or min_score < 0:
-                return handle_error("INVALID_REQUEST", "'min_score' must be a whole number of 0 or more", 400)
+        problem = score_problem(data)
+        if problem:
+            return handle_error("INVALID_REQUEST", problem, 400)
 
         document = {key: data[key] for key in ("size", "grid", "theme") if key in data}
-        return _reply(cli_adapter.theme_fit(document, paths, min_score=min_score), names, paths)
+        answer = cli_adapter.theme_fit(
+            document, paths, min_score=data.get("min_score"), any_score_up_to=data.get("any_score_up_to")
+        )
+        return _reply(answer, names, paths)
 
     except FillCheckOutputError:
         return handle_error("INTERNAL_ERROR", "Theme fit returned unreadable output", 500)
