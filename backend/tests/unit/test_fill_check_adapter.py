@@ -69,6 +69,14 @@ def test_the_words_to_take_back_are_asked_for_only_when_wanted(adapter):
     assert seen["argv"].count("--take-back") == 1
 
 
+def test_the_squares_that_would_free_the_grid_are_asked_for_only_when_wanted(adapter):
+    for kwargs in ({}, {"free_squares": False}):
+        _, seen = _call(adapter, **kwargs)
+        assert "--free-squares" not in seen["argv"]
+    _, seen = _call(adapter, free_squares=True)
+    assert seen["argv"].count("--free-squares") == 1
+
+
 def test_the_squares_written_are_sent_only_when_given_an_empty_list_too(adapter):
     _, seen = _call(adapter)
     assert "--written" not in seen["argv"]

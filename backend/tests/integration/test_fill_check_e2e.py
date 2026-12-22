@@ -196,6 +196,50 @@ def test_a_written_square_the_command_refuses_is_a_400_with_its_code(client, own
     assert resp.get_json()["error"]["code"] == "INVALID_SQUARE"
 
 
+# Rows 0 and 6 across, joined by column 3 down, as in test_check_fill_command.py. The Z fits no word of seven;
+# black at (0, 0) and (6, 6) leaves CRAZED, ANGLING and BADGER.
+JOINED_ROWS = [list(row) for row in ["....Z..", *["###.###"] * 5, "......."]]
+JOINED_WORDS = "ANGLING;50\nCRAZED;50\nBADGER;50\n"
+
+
+def test_argv_contract_real_click_parser_accepts_the_free_squares_flag(tmp_path):
+    from cli.src.cli import cli
+
+    words = tmp_path / "words.txt"
+    words.write_text(JOINED_WORDS)
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["argv"] = list(args)
+        seen["result"] = CliRunner().invoke(cli, list(args))
+        return seen["result"].stdout, "", seen["result"].exit_code
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        answer = CLIAdapter().check_fill({"size": 7, "grid": JOINED_ROWS}, [str(words)], free_squares=True)
+
+    assert "--free-squares" in seen["argv"]
+    assert seen["result"].exit_code == 0, seen["result"].output
+    assert answer["free_squares"] == [{"row": 0, "col": 0}]
+
+
+def test_the_three_hints_at_a_dead_end_reach_the_browser_in_one_answer(client, own_lists):
+    # What the page asks after a dead end.
+    (own_lists / "comprehensive.txt").write_text(JOINED_WORDS)
+    body = {"grid": JOINED_ROWS, "size": 7, "wordlists": ["comprehensive"], "take_back": True, "free_squares": True}
+    resp = _post(client, {**body, "written": [[0, 4, ""]]})
+    assert resp.status_code == 200
+    answer = resp.get_json()
+    assert answer["entry"]["pattern"] == "????Z??"
+    assert {key: answer[key] for key in answer if key not in ("success", "refuted", "entry", *NO_COUNTS)} == {
+        "take_back": [],
+        "take_back_timed_out": False,
+        "went_dead_at": None,
+        "went_dead_timed_out": False,
+        "free_squares": [{"row": 0, "col": 0}],
+        "free_squares_timed_out": False,
+    }
+
+
 def test_without_take_back_the_same_grid_names_the_entry_alone(client, own_lists):
     resp = _post(client, {"grid": _with(ARISE_PLACED), "size": 5, "wordlists": ["comprehensive"]})
     assert resp.status_code == 200

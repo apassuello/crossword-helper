@@ -113,6 +113,36 @@ def test_take_back_that_is_not_a_boolean_is_refused(client, take_back):
     assert "argv" not in seen
 
 
+def test_free_squares_true_asks_the_command_for_them_and_relays_them(client):
+    with_squares = {**REFUTED, "free_squares": [{"row": 0, "col": 1}], "free_squares_timed_out": False}
+    patched, seen = _answering(with_squares)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "free_squares": True})
+    assert resp.status_code == 200
+    assert resp.get_json() == with_squares
+    assert seen["argv"].count("--free-squares") == 1
+    assert seen["document"] == {"size": 3, "grid": GRID}
+
+
+@pytest.mark.parametrize("body", [{}, {"free_squares": False}], ids=["absent", "false"])
+def test_without_free_squares_the_command_is_not_asked_for_them(client, body):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "take_back": True, **body})
+    assert resp.status_code == 200
+    assert "--free-squares" not in seen["argv"]
+
+
+@pytest.mark.parametrize("free_squares", ["true", 1, 0, None, []])
+def test_free_squares_that_is_not_a_boolean_is_refused(client, free_squares):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "free_squares": free_squares})
+    assert resp.status_code == 400
+    assert _error(resp)[0] == "INVALID_REQUEST"
+    assert "argv" not in seen
+
+
 def test_written_reaches_the_command_and_its_square_the_browser(client):
     with_square = {**REFUTED, "went_dead_at": {"row": 0, "col": 1}, "went_dead_timed_out": False}
     patched, seen = _answering(with_square)
