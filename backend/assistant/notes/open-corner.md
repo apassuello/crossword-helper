@@ -31,7 +31,7 @@ sources: [M1-S1, M1-S2]
 
 ## In the app
 - Nothing in the app sizes an area.
-- With `Fill check` on in the rail and no dead end, a line under the grid gives the letters the selected empty square can hold: "This square can hold: A E I O". A letter left out would block the grid or, at an entry's last empty square, finish no word of the lists. With "can hold at least" the time ran out, and letters may be missing.
+- With `Fill check` on in the rail and no dead end, a line under the grid gives the letters the selected empty square can hold: "This square can hold: A E I O". A letter left out would block the grid or, at an entry's last empty square, finish no word of the lists. "No letter fits here." is a dead end that the line above it did not find. With "can hold at least" the time ran out, and letters may be missing.
 - To work by words, select an entry and read its list: the list headed "Words for" and the entry's number and direction in the Search panel gives the words that fit, best first, with the score and what the crossings would keep ("leaves N"). A click writes a word. Once the list stops saying "Checking which words would block the grid…", words that would block the grid are left out, unless it says "Not every word below was checked.": the check ran out of time or failed, and some of the words that stay were never checked.
 - The counts in the squares, with `Fill check` on in the rail, give the words left of each open entry after every word. The `TIGHTEST` line in the rail names the one with the fewest.
 - `Undo` takes back the last edit.
