@@ -243,10 +243,18 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved, be
   const save = useCallback(() => runSaveRef.current({}, false).then(() => undefined), []);
 
   // Explicit named save (§3.4 G3/G4): never rejects; true saved, false failed.
+  // A submit while one is pending gets the pending one's result: a second save requested with
+  // the old id would make a second copy under the new name, since the fork lands after it is queued.
+  const namedPendingRef = useRef(null);
   const saveNamed = useCallback((name, opts = {}) => {
+    if (namedPendingRef.current) return namedPendingRef.current;
     const extra = { name };
     if (opts.replaceEntryId !== undefined) extra.replaceEntryId = opts.replaceEntryId;
-    return runSaveRef.current(extra, true);
+    const pending = runSaveRef.current(extra, true).finally(() => {
+      namedPendingRef.current = null;
+    });
+    namedPendingRef.current = pending;
+    return pending;
   }, []);
 
   const adoptSavedAt = useCallback((at) => {
