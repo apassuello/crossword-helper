@@ -226,11 +226,23 @@ characteristic runtime.
 
 ## 8. Theme Word Support
 
-### Theme Placement (`backend/core/theme_placer.py`)
-- Ranks a word's places first by what they cost the grid, worst first: a parallel entry on the next line, entries left under three letters, running down, and how near the parallel entries are within three lines (`ThemePlacer._try`); then by score
-- Chooses the words' first suggestions together, longest word first after those already on the grid: as many words as it finds room for, then the least cost, then the highest score, keeping a bounded number of partial plans after each word (`_plan_placements`). A word already on the grid keeps its place
-- Multi-factor scoring: symmetry (+20), intersections (+10 each, at most +20), position preference (center bias), length consideration (no penalty for the edge; no spacing term: every word is ranked on the grid as it is)
-- Generates 3 ranked suggestions per word
+### Theme Placement (`cli/src/core/theme_suggest.py`, `cli/src/core/theme_place.py`)
+The commands are `theme suggest`, `theme place` and `theme short-entries`; the web routes under `/theme` call them.
+- **The one rule for writing a word** is `check_placement` in `theme_place.py`: it refuses cell and crossing conflicts, a letter against either end, a black square whose 180° twin falls on a letter, and a black square that would cut a letter down to an entry of one or two squares. `apply_checked_placement` writes the letters and the black squares. The suggester tries every candidate with it, so it offers no place that `theme place` refuses on the same grid
+- **Entries**: those `listed_entries` gives (not set aside, repeated, under three letters or longer than the grid), at most `MAX_THEME_WORDS`
+- **One word's places** (`ThemePlacer.suggest_placements`): every across and down place on the grid as it is. For the entry marked `centre`, a place that a half turn of the grid puts on itself ranks first. Then by what a place costs the grid, worst first: a parallel entry on the next line, entries left under three letters, running down, and how near the parallel entries are within three lines (`ThemePlacer._try`); then by score
+- **Score**: a centred position (+20), intersections (+10 each, at most +20), position preference (center bias), a bonus for a long word that is centred, and a small bonus that spreads words over the grid, chosen by each word's rank by length; the reported score is capped at 100
+- **The first suggestions are chosen together** (`_plan_placements`). Words are taken in this order: those already on the grid, then the centre entry, then the longest first. Each brings its best `PLAN_CANDIDATES_PER_WORD` places, plus the places that face an entry it can pair with, and after each word only a bounded number of partial plans is kept, so a better plan can be missed. A plan is worth, compared in this order:
+  1. the most words placed
+  2. the centre entry in a centre place
+  3. the fewest parallel entries on the next line
+  4. the fewest entries under three letters
+  5. the most pairs: two entries of one length, the centre entry excepted, whose places a half turn puts on each other
+  6. the fewest words running down
+  7. parallel entries furthest apart
+  8. the highest total score
+- **A word already on the grid keeps its place**, unless that place no longer passes the check
+- **Result**: the plan's words first, in that order, then the rest; up to `--max-suggestions` places each (default 3). A first suggestion that faces another one has the reason `Mirrors WORD`
 - Locked theme words survive autofill clearing
 
 ### Black Square Suggestion ("Cheater Squares") (`backend/core/black_square_suggester.py`)

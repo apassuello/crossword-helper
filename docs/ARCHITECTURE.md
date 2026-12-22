@@ -1,6 +1,6 @@
 # Crossword Helper — Architecture
 
-**Version 2.1.0**
+**Version 2.2.0**
 
 ## AI READING INSTRUCTION
 Read `[SPEC]` and `[BUG]` blocks for authoritative facts.
@@ -61,8 +61,6 @@ output into HTTP responses. Everything else in this document exists to support t
 **[NOTE]**
 Known deviations from that rule (audit S7-4, `docs/dev/audit/ledger.md`); logic here runs in the
 Flask process, so a fix made only in `cli/` does not reach it:
-- `/theme/*`: `ThemePlacer` (`backend/core/theme_placer.py`) and `apply_checked_placement`
-  (`backend/core/placement_validation.py`). Tracked as #18.
 - `/grid/suggest-black-square`, `/grid/apply-black-squares`: `backend/core/black_square_suggester.py`.
 - `/grid/validate`: imports the CLI's `GridValidator` in-process rather than through the adapter.
 - `/fill/resume`: `EditMerger` (`backend/core/edit_merger.py`) runs its own arc-consistency pass.
@@ -363,6 +361,8 @@ speculative content with no bearing on the current architecture.
 
 ## Changelog
 
+- **2.2.0** — `/theme/*` is no longer a known deviation: theme placement lives in `cli/src/core/theme_suggest.py` and
+  `cli/src/core/theme_place.py`, and the routes call the CLI through the adapter.
 - **2.1.0** — Audit S7 (`docs/dev/audit/ledger.md`): resume continues in place only for a CSP state, and a pause saves a position only for one; pause checkpoints rewritten from the current code (#26, #28 closed); theme entries apply to beam, repair and hybrid only; the in-process backend routes listed as known deviations; hand-written blueprint count replaced by the command that gives it.
 - **2.0.0** — Rewritten to HADS format. Removed: test-count/coverage header line, the entire
   "Testing Architecture" section (fabricated per-file test counts, several cited test files do

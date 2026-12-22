@@ -97,8 +97,8 @@ summary line, each entry with its grid form, length and status, and the heading 
 - **Remove.** Deletes the entry at once, with no question. `Undo` and `Redo` do not change the set, so a removed
   entry stays removed. Use `Set aside` for an entry you may want again.
 
-The marks are kept with the set. They do not change where `Find placements` suggests a word: it gets the words
-alone. While autofill runs, the title, the box, the buttons of the set and the apply buttons are greyed out;
+The marks are kept with the set. `Centre` changes where `Find placements` suggests an entry to go (step 6);
+`Revealer` does not. While autofill runs, the title, the box, the buttons of the set and the apply buttons are greyed out;
 `Find placements` is not.
 
 The set is saved with the grid. A change to it marks the grid as having unsaved changes, and the next save keeps
@@ -118,8 +118,9 @@ short, too long or a repeat, nothing is found, and `Find placements` is needed l
 that had none need `Find placements`.
 
 After a change to the entries, the suggestions are hidden for a moment while the app checks them again. They come
-back if the entries that placement takes are the same as before. If you added, removed, set aside or brought back
-one that placement takes, they are dropped and `Find placements` shows again. A change to the title alone leaves
+back if the entries that placement takes, and the centre mark among them, are the same as before. If you added,
+removed, set aside or brought back one that placement takes, or changed which of them is marked `Centre`, they are
+dropped and `Find placements` shows again. A `Revealer` mark does not drop them. A change to the title alone leaves
 them as they are.
 
 ### 6. Place the words
@@ -128,7 +129,22 @@ The `Placement Suggestions` section lists each word with its candidate positions
 `Row r, Col c (direction)` (counted from 1, like the labels on the grid), a score out of 100 and a short reason.
 The best places leave room between parallel entries, run across, and leave no empty entry of 1 or 2 squares beside
 the black squares they add; a place that does leave some comes after the others like it and says so (`Leaves 2 entries shorter than 3
-letters`). To put an entry somewhere else, type it there with a black square at each open end, click `Find
+letters`). The middle place of the `Centre` entry is the exception, below.
+
+**The centre entry.** The entry marked `Centre` is offered the middle first: centred in the middle row, or in the
+middle column. The reason of such a place starts with `Centre entry`. This holds also when the place leaves one or two
+empty squares at each edge, which the reason then says. When the entry cannot go in the middle, for example because a square there is
+black, or its length or the grid size is even, the entry is ranked like any other. Getting every entry in comes
+first, so on a crowded grid the first suggestion can be another place.
+
+**Pairs.** Two entries of one length are suggested facing each other: a half turn of the grid puts one's place on the
+other's. The first suggestion of each then has the reason `Mirrors` and the other entry, as `Mirrors SECONDWIND`. An
+entry that is already on the grid counts, so its partner is offered the place that faces it. The app gives the pair up
+where keeping it would leave an entry out, put parallel entries on neighbouring rows or columns, or leave more entries
+of 1 or 2 squares.
+The entry marked `Centre` is never one of a pair, and of three entries of one length two face each other.
+
+To put an entry somewhere else, type it there with a black square at each open end, click `Find
 placements`, and apply the first suggestion: a word that is already on the grid keeps its place.
 Point at a suggestion to see it on the grid before you place it: the word's squares are coloured, its letters are grey,
 and the black squares it would add are dark grey. Nothing is written until you click, and moving off the suggestion

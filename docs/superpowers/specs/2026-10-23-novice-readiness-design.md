@@ -62,7 +62,7 @@ are sections of `docs/dev/qa/2026-10-22-fresh-install-run.md`; its evidence file
   - **Theme suggestions (#19, #20, 2026-10-23):** #20 and the panel half of #19 are must-haves (§3.8):
     Apply All reports each word's real failure, and suggestions are fetched again whenever the grid
     changes. The backend half of #19 (the suggester's working grid and the validator gap in
-    `backend/core/theme_placer.py`) stays stretch. **What it beat:** promoting both in full (the
+    `backend/core/theme_placer.py`) stays stretch. **What it beat:** promoting both in full (the <!-- docs-check: allow (dated design record: placement moved to cli/src/core on 2026-12-22) -->
     backend half is the least certain part and sits outside the CLI); keeping both stretch (a novice
     is told the wrong cause and offered placements that fail).
   - **Undo and redo (U1, 2026-10-25):** a must-have (§3.9): "The undo should be there". Defaults
@@ -1183,7 +1183,7 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   it the search keeps the best plan found so far, so "most words" holds within that budget.
 - 0.2.17 (2026-10-25): §4 item 4 gains a maximum of 50 theme words (Greptile P1 on PR #89: the plan search
   recurses once per submitted word, so about 1,000 words raised `RecursionError` and the suggest route
-  answered 500). Ruled: cap the list in `validate_theme_words`, which all three theme routes call. Beat:
+  answered 500). Ruled: cap the list in `validate_theme_words`, which all three theme routes call. Beat: <!-- docs-check: allow (dated design record: placement moved to cli/src/core on 2026-12-22) -->
   rewriting the search to be iterative (more change to a pushed search than the crash needs). Ruled
   in the PR #89 review follow-up; 0.2.16 is unchanged.
 - 0.2.18 (2026-10-25): undo and redo become a must-have, §3.9 (owner: "The undo should be there"; the three

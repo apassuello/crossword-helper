@@ -156,8 +156,8 @@ summary line, each entry with its grid form, length and status, and the heading 
 <li><strong>Remove.</strong> Deletes the entry at once, with no question. <code>Undo</code> and <code>Redo</code> do not change the set, so a removed
   entry stays removed. Use <code>Set aside</code> for an entry you may want again.</li>
 </ul>
-<p>The marks are kept with the set. They do not change where <code>Find placements</code> suggests a word: it gets the words
-alone. While autofill runs, the title, the box, the buttons of the set and the apply buttons are greyed out;
+<p>The marks are kept with the set. <code>Centre</code> changes where <code>Find placements</code> suggests an entry to go (step 6);
+<code>Revealer</code> does not. While autofill runs, the title, the box, the buttons of the set and the apply buttons are greyed out;
 <code>Find placements</code> is not.</p>
 <p>The set is saved with the grid. A change to it marks the grid as having unsaved changes, and the next save keeps
 it, title and marks included. When you open the saved grid, the Theme tool shows the set again. A new grid starts
@@ -172,15 +172,28 @@ you open it, provided at least one entry is one that <code>Find placements</code
 short, too long or a repeat, nothing is found, and <code>Find placements</code> is needed later. Entries you add to a grid
 that had none need <code>Find placements</code>.</p>
 <p>After a change to the entries, the suggestions are hidden for a moment while the app checks them again. They come
-back if the entries that placement takes are the same as before. If you added, removed, set aside or brought back
-one that placement takes, they are dropped and <code>Find placements</code> shows again. A change to the title alone leaves
+back if the entries that placement takes, and the centre mark among them, are the same as before. If you added,
+removed, set aside or brought back one that placement takes, or changed which of them is marked <code>Centre</code>, they are
+dropped and <code>Find placements</code> shows again. A <code>Revealer</code> mark does not drop them. A change to the title alone leaves
 them as they are.</p>
 <h3 id="6-place-the-words">6. Place the words</h3>
 <p>The <code>Placement Suggestions</code> section lists each word with its candidate positions. Each suggestion shows
 <code>Row r, Col c (direction)</code> (counted from 1, like the labels on the grid), a score out of 100 and a short reason.
 The best places leave room between parallel entries, run across, and leave no empty entry of 1 or 2 squares beside
 the black squares they add; a place that does leave some comes after the others like it and says so (<code>Leaves 2 entries shorter than 3
-letters</code>). To put an entry somewhere else, type it there with a black square at each open end, click <code>Find
+letters</code>). The middle place of the <code>Centre</code> entry is the exception, below.</p>
+<p><strong>The centre entry.</strong> The entry marked <code>Centre</code> is offered the middle first: centred in the middle row, or in the
+middle column. The reason of such a place starts with <code>Centre entry</code>. This holds also when the place leaves one or two
+empty squares at each edge, which the reason then says. When the entry cannot go in the middle, for example because a square there is
+black, or its length or the grid size is even, the entry is ranked like any other. Getting every entry in comes
+first, so on a crowded grid the first suggestion can be another place.</p>
+<p><strong>Pairs.</strong> Two entries of one length are suggested facing each other: a half turn of the grid puts one's place on the
+other's. The first suggestion of each then has the reason <code>Mirrors</code> and the other entry, as <code>Mirrors SECONDWIND</code>. An
+entry that is already on the grid counts, so its partner is offered the place that faces it. The app gives the pair up
+where keeping it would leave an entry out, put parallel entries on neighbouring rows or columns, or leave more entries
+of 1 or 2 squares.
+The entry marked <code>Centre</code> is never one of a pair, and of three entries of one length two face each other.</p>
+<p>To put an entry somewhere else, type it there with a black square at each open end, click <code>Find
 placements</code>, and apply the first suggestion: a word that is already on the grid keeps its place.
 Point at a suggestion to see it on the grid before you place it: the word's squares are coloured, its letters are grey,
 and the black squares it would add are dark grey. Nothing is written until you click, and moving off the suggestion

@@ -69,13 +69,14 @@ Stages: placing theme entries; black squares; testing the grid.
 Afterwards you can place the theme and build the blocks while the app shows at once what can no longer be
 filled.
 
-- [ ] Placement suggestions moved into the CLI, where the project rule puts crossword logic. Today they live in
-      the backend.
+- [x] Placement suggestions moved into the CLI, where the project rule puts crossword logic.
   - Delivered, after a dry run of one 15x15 on 2026-12-18: places that leave entries under three letters rank
     last, parallel entries are kept apart where they fit and spread over the grid, theme entries run across
     by preference, and "Apply All Best Placements" says how many went in, what it skipped and what
     it left ([plan](superpowers/plans/2026-12-18-counts-area-fill-placement.md), part C).
-  - Open: the request does not carry the set's pairs or its centre entry.
+  - Delivered too: the `theme suggest`, `theme place` and `theme short-entries` commands do the work and the routes
+    call them. The request carries the grid and the set with its marks, so the entry marked `Centre` is offered the
+    centre place first and two entries of one length are offered places that face each other.
 - [ ] A placed entry's partner slot follows; theme entries are protected from edits.
   - Delivered: a placed theme letter is locked, and typing, Backspace, Delete and the black-square toggle
     leave a locked cell as it is and say why. A word typed by hand is marked as a theme word with `Cmd+L` or a
@@ -100,7 +101,7 @@ filled.
     try the set's words first ([why](out-of-scope/area-fill-trying-the-theme-set-first.md)).
 - [ ] Forced blocks: the blocks that the ends of theme entries force, with their partners.
   - Delivered: applying a suggested placement writes the black squares at the entry's ends and their
-    mirror squares (`apply_checked_placement` in `backend/core/placement_validation.py`). Pointing at the
+    mirror squares (`apply_checked_placement` in `cli/src/core/theme_place.py`). Pointing at the
     suggestion shows the entry and those squares on the grid first.
   - Open: the same for an entry typed by hand.
 - [ ] Know-how for the first steps: where theme entries go, how to start and continue the black squares, what to change when
