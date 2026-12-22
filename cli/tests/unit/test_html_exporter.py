@@ -6,12 +6,16 @@ was never .format()-ed, leaving literal '{title}' and invalid '{{...}}' CSS
 in the exported HTML.
 """
 
+import json
 import re
 
 import pytest
+from click.testing import CliRunner
 from src.core.grid import Grid
 from src.core.numbering import GridNumbering
 from src.export.html_exporter import HTMLExporter, clue_warnings
+
+from cli.src.cli import cli
 
 CLUES = {"0,0,across": {"text": "Feline", "answer": "CAT"}, "0,0,down": {"text": "Letter <3> & on", "answer": "C??????????"}}
 
@@ -191,3 +195,65 @@ class TestClueWarnings:
             "Clue written for other letters: 1 Across.",
             "Not printed, its entry is gone: the clue for AXE.",
         ]
+
+
+class TestContainsAnswerWarning:
+    """Plan 2026-12-22-clue-checks, point 5."""
+
+    # CAT / O#O / WEB: 1 Across CAT, 3 Across WEB, 1 Down COW, 2 Down TOB.
+    ROWS = [["C", "A", "T"], ["O", "#", "O"], ["W", "E", "B"]]
+    CLEAN = {
+        "0,0,across": {"text": "Feline", "answer": "CAT"},
+        "2,0,across": {"text": "Spider home", "answer": "WEB"},
+        "0,0,down": {"text": "Farm animal", "answer": "COW"},
+        "0,2,down": {"text": "Short bus", "answer": "TOB"},
+    }
+
+    @pytest.fixture
+    def full(self):
+        return Grid.from_dict({"size": 3, "grid": self.ROWS}, strict_size=False)
+
+    def test_the_flagged_entries_are_named_across_first_in_number_order(self, full):
+        flagged = {
+            "0,2,down": {"text": "A tob", "answer": "TOB"},
+            "2,0,across": {"text": "Web page", "answer": "WEB"},
+            "0,0,across": {"text": "A cat", "answer": "CAT"},
+        }
+
+        assert clue_warnings(full, {**self.CLEAN, **flagged}) == ["Clue contains its answer: 1 Across, 3 Across, 2 Down."]
+
+    def test_no_sentence_until_a_clue_contains_its_answer(self, full):
+        assert clue_warnings(full, self.CLEAN) == []
+
+        flagged = {**self.CLEAN, "0,0,down": {"text": "One cow", "answer": "COW"}}
+
+        assert clue_warnings(full, flagged) == ["Clue contains its answer: 1 Down."]
+
+    def test_it_comes_after_other_letters_and_before_gone_entries(self, full):
+        clues = {
+            "0,1,down": {"text": "Axe", "answer": "AXE"},
+            "2,0,across": {"text": "Web page", "answer": "WEB"},
+            "0,0,across": {"text": "A cat", "answer": "COW"},
+            "0,0,down": {"text": "Farm animal", "answer": "COW"},
+        }
+
+        assert clue_warnings(full, clues) == [
+            "No clue: 2 Down.",
+            "Clue written for other letters: 1 Across.",
+            "Clue contains its answer: 1 Across, 3 Across.",
+            "Not printed, its entry is gone: the clue for AXE.",
+        ]
+
+    def test_the_command_prints_it_for_the_puzzle_page_and_not_for_the_solution(self, tmp_path):
+        path = tmp_path / "in.json"
+        flagged = {**self.CLEAN, "0,0,across": {"text": "A cat", "answer": "CAT"}}
+        path.write_text(json.dumps({"size": 3, "grid": self.ROWS, "clues": flagged}))
+        args = ["export", str(path), "--allow-nonstandard", "-o"]
+
+        puzzle = CliRunner().invoke(cli, [*args, str(tmp_path / "puzzle.html")])
+        solution = CliRunner().invoke(cli, [*args, str(tmp_path / "solution.html"), "--solution"])
+
+        assert (puzzle.exit_code, solution.exit_code) == (0, 0), puzzle.output + solution.output
+        assert "Warning: Clue contains its answer: 1 Across." in puzzle.output
+        assert "contains its answer" not in solution.output
+        assert "contains its answer" not in (tmp_path / "solution.html").read_text()

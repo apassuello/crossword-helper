@@ -36,6 +36,17 @@ def _grid5():
     return grid
 
 
+# _grid5's entries: across first, then down.
+ENTRIES5 = [f"{at},across" for at in ("0,0", "1,0", "2,0", "2,3", "3,0", "4,0")] + [
+    f"{at},down" for at in ("0,0", "0,1", "0,2", "0,3", "0,4", "3,2")
+]
+
+
+def _checks(clued=(), not_compared=()):
+    unclued = [key for key in ENTRIES5 if key not in clued]
+    return {"unclued": unclued, "contains_answer": {}, "not_compared": list(not_compared)}
+
+
 def _post(client, body):
     return client.post(URL, data=json.dumps(body), content_type="application/json")
 
@@ -63,7 +74,11 @@ def test_argv_contract_real_click_parser_accepts_the_adapters_arguments(tmp_path
     result = CliRunner().invoke(cli, argv)
 
     assert result.exit_code == 0, result.output
-    assert json.loads(result.output) == {"success": True, "statuses": {"0,0,across": "ok"}}
+    assert json.loads(result.output) == {
+        "success": True,
+        "statuses": {"0,0,across": "ok"},
+        **_checks(["0,0,across"], ["0,0,across"]),
+    }
 
 
 def test_statuses_ok_stale_and_orphaned_reach_the_browser(client):
@@ -77,6 +92,25 @@ def test_statuses_ok_stale_and_orphaned_reach_the_browser(client):
     assert resp.get_json() == {
         "success": True,
         "statuses": {"0,0,across": "ok", "1,0,across": "stale", "2,2,across": "orphaned"},
+        **_checks(["0,0,across", "1,0,across"], ["0,0,across", "1,0,across"]),
+    }
+
+
+def test_the_three_new_keys_reach_the_browser(client):
+    grid = _grid5()
+    grid[0] = list("ROSES")
+    clues = {
+        "0,0,across": {"text": "A rose, twice", "answer": "ROSES"},
+        "1,0,across": {"text": "Later", "answer": "?????"},
+    }
+    resp = _post(client, {"size": 5, "grid": grid, "clues": clues})
+    assert resp.status_code == 200
+    assert resp.get_json() == {
+        "success": True,
+        "statuses": {"0,0,across": "ok", "1,0,across": "ok"},
+        "unclued": [key for key in ENTRIES5 if key not in clues],
+        "contains_answer": {"0,0,across": ["rose"]},
+        "not_compared": ["1,0,across"],
     }
 
 
@@ -99,13 +133,13 @@ def test_null_clues_is_a_400_invalid_clues(client):
 def test_empty_clues_object_is_a_200_with_no_statuses(client):
     resp = _post(client, {"size": 5, "grid": _grid5(), "clues": {}})
     assert resp.status_code == 200
-    assert resp.get_json() == {"success": True, "statuses": {}}
+    assert resp.get_json() == {"success": True, "statuses": {}, **_checks()}
 
 
 def test_missing_clues_key_is_a_200_with_no_statuses(client):
     resp = _post(client, {"size": 5, "grid": _grid5()})
     assert resp.status_code == 200
-    assert resp.get_json() == {"success": True, "statuses": {}}
+    assert resp.get_json() == {"success": True, "statuses": {}, **_checks()}
 
 
 def test_grid_the_cli_cannot_load_is_a_400_invalid_grid_with_the_cli_text(client):

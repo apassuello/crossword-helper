@@ -43,6 +43,20 @@ def _row(word, size=11):
     return list(word) + ["."] * (size - len(word))
 
 
+def _checks(unclued, not_compared=()):
+    """The three keys every success adds, for rows where no clue contains its answer."""
+    return {"unclued": list(unclued), "contains_answer": {}, "not_compared": list(not_compared)}
+
+
+def _keys(across, down):
+    """ "0,0 1,0" per direction, as clue keys: across first, then down."""
+    return [f"{at},across" for at in across.split()] + [f"{at},down" for at in down.split()]
+
+
+ACROSS_11 = [f"{r},0,across" for r in range(11)]
+DOWN_11 = [f"0,{c},down" for c in range(11)]
+
+
 # --- valid clues: exit 0, one status per clue key ----------------------------
 
 
@@ -68,6 +82,7 @@ def test_valid_ok_stale_orphaned_each_reported_for_its_key(tmp_path, mode):
             "1,0,across": "stale",
             "0,1,across": "orphaned",
         },
+        **_checks(ACROSS_11[2:] + DOWN_11[1:], ["0,0,across", "1,0,across", "0,0,down"]),
     }
 
 
@@ -91,6 +106,7 @@ def test_valid_orphan_keyed_inside_grid_is_orphaned_not_an_error(tmp_path, mode)
     assert json.loads(result.stdout) == {
         "success": True,
         "statuses": {"5,5,down": "orphaned"},
+        **_checks(ACROSS_11 + DOWN_11),
     }
 
 
@@ -105,6 +121,7 @@ def test_valid_stale_when_cell_letter_differs(tmp_path, mode):
     assert json.loads(result.stdout) == {
         "success": True,
         "statuses": {"0,0,across": "stale"},
+        **_checks(ACROSS_11[1:] + DOWN_11, ["0,0,across"]),
     }
 
 
@@ -216,14 +233,14 @@ def test_first_failure_wins_in_key_order(tmp_path, mode):
 def test_no_clues_key_gives_empty_statuses(tmp_path, mode):
     result = _check(tmp_path, _grid_doc(), mode)
     assert result.exit_code == 0, result.output
-    assert json.loads(result.stdout) == {"success": True, "statuses": {}}
+    assert json.loads(result.stdout) == {"success": True, "statuses": {}, **_checks(ACROSS_11 + DOWN_11)}
 
 
 @pytest.mark.parametrize("mode", MODES, ids=MODE_IDS)
 def test_empty_clues_object_gives_empty_statuses(tmp_path, mode):
     result = _check(tmp_path, _grid_doc(clues={}), mode)
     assert result.exit_code == 0, result.output
-    assert json.loads(result.stdout) == {"success": True, "statuses": {}}
+    assert json.loads(result.stdout) == {"success": True, "statuses": {}, **_checks(ACROSS_11 + DOWN_11)}
 
 
 # --- unloadable grid ---------------------------------------------------------
@@ -244,9 +261,34 @@ def test_unloadable_grid_gives_json_error_without_code(tmp_path, mode):
 # --- 4x4 with --allow-nonstandard --------------------------------------------
 
 
+# By hand, per fixture index: (entries with no clue, clues whose entry has an empty square).
+_ACROSS_CLUED = _keys("1,0 2,0 3,0", "0,0 0,1 0,2 0,3")
+_DOWN_CLUED = _keys("0,0 1,0 2,0 3,0", "0,1 0,2 0,3")
+CHECKS_4X4 = {
+    0: _checks(_ACROSS_CLUED),
+    1: _checks(_ACROSS_CLUED),
+    2: _checks(_ACROSS_CLUED, ["0,0,across"]),
+    3: _checks(_ACROSS_CLUED),
+    4: _checks(_keys("1,0 2,0 3,0", "0,0 0,1 0,3 1,2")),
+    5: _checks(_keys("1,0 2,0 3,0", "0,0 0,1 0,3 1,2")),
+    6: _checks(_keys("0,1 1,0 2,0 3,0", "0,1 0,2 0,3 1,0")),
+    7: _checks(_keys("0,2 1,0 2,0 3,0", "0,0 0,2 0,3 1,1")),
+    8: _checks(_DOWN_CLUED),
+    9: _checks(_DOWN_CLUED),
+    10: _checks(_DOWN_CLUED, ["0,0,down"]),
+    11: _checks(_DOWN_CLUED),
+    12: _checks(_keys("0,0 1,0 2,1 3,0", "0,1 0,2 0,3")),
+    13: _checks(_keys("0,0 1,0 2,1 3,0", "0,1 0,2 0,3")),
+    14: _checks(_keys("0,1 1,0 2,0 3,0", "0,1 0,2 0,3 1,0")),
+    15: _checks(_keys("0,0 1,1 2,0 3,0", "0,1 0,2 0,3 2,0")),
+}
+
+
 def _fixture_cases():
     cases = json.loads(FIXTURE.read_text())["cases"]
-    return [pytest.param(c, id=f"{i}-{c['status']}-{c['key']}") for i, c in enumerate(cases) if len(c["grid"]) == 4]
+    return [
+        pytest.param(c, CHECKS_4X4[i], id=f"{i}-{c['status']}-{c['key']}") for i, c in enumerate(cases) if len(c["grid"]) == 4
+    ]
 
 
 def test_fixture_has_four_by_four_cases_covering_every_status():
@@ -255,8 +297,8 @@ def test_fixture_has_four_by_four_cases_covering_every_status():
 
 
 @pytest.mark.parametrize("mode", MODES, ids=MODE_IDS)
-@pytest.mark.parametrize("case", _fixture_cases())
-def test_nonstandard_4x4_with_flag_returns_fixture_status(tmp_path, mode, case):
+@pytest.mark.parametrize("case, checks", _fixture_cases())
+def test_nonstandard_4x4_with_flag_returns_fixture_status(tmp_path, mode, case, checks):
     doc = {
         "size": 4,
         "grid": case["grid"],
@@ -267,4 +309,5 @@ def test_nonstandard_4x4_with_flag_returns_fixture_status(tmp_path, mode, case):
     assert json.loads(result.stdout) == {
         "success": True,
         "statuses": {case["key"]: case["status"]},
+        **checks,
     }
