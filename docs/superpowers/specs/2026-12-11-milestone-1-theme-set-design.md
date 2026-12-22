@@ -276,7 +276,7 @@ because nothing is computed from it. The report gives no verdict, for the guides
 their sources, and nowhere else: the panel shows them and the assistant's `size` note sends the model to them.
 
 On screen the summary line of Decision 25 gains `N theme letters` after the lengths, left out when it is 0. Under
-it a fold, closed at first, reads `What the guides say for 15 wide` and lists each guide (the owner's choice A,
+it a fold, closed at first, reads `What the guides say for 15 wide` and lists each guide (the owner's choice,
 2026-12-22, over a list that is always open). For a width without guides it is one line, `No guide gives a theme
 size for 11 wide.` The figures hang on the size alone, so they stay while a changed set is checked.
 
@@ -712,8 +712,8 @@ everything Decisions 1 to 5 say of the CLI writers and the backend.
 
 **[NOTE]**
 
-- The theme's size against the venue profile, candidates by pattern and alternates of a needed length:
-  the theme assistant (slice 5).
+- Candidates by pattern and alternates of a needed length: the theme assistant (slice 5). The theme's size came
+  later, beside the guides' figures and not against the venue profile (Decision 34, section 4).
 - The Assistant view, the panel's two view buttons and its resizable width: the theme assistant. Its "Add to
   set" calls the function that Decision 20's Add calls, with one line.
 - Reordering entries, editing an entry's text in place, and undo for the theme set.
