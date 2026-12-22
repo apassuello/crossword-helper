@@ -11,13 +11,14 @@ answer and its other forms only, hardly ever wrong, but silent on REDROSE clued 
 
 ## What you see
 
-In the Clues panel, a second line under the heading; both stay in view while the rows scroll (today the heading scrolls away):
+In the Clues panel, a line under the counts (`38 across · 38 down`). Heading, counts and line stay in view while the rows scroll;
+today they scroll away. That is tried in the browser, not in a test.
 
     5 entries have no clue · 2 clues contain their answer
 
-Each half is a button to the next such entry. Under a flagged clue, in the warning colour: `Contains its answer: Rose`. The clue
-stays as typed; no commit, save or export is refused. Export of the printable puzzle, which already names the entries with no clue,
-gets one more sentence: `Clue contains its answer: 5 Across, 12 Down.`
+Each half is a button to the next such entry. Under a flagged clue, in the warning colour: `Contains its answer: Rose`, several
+names joined by a comma and a space. The clue stays as typed; no commit, save or export is refused. Export of the printable puzzle,
+which already names the entries with no clue, gets one more sentence: `Clue contains its answer: 5 Across, 12 Down.`
 
 ## When a clue contains its answer
 
@@ -40,7 +41,8 @@ The clue is flagged when one of these holds:
 4. **Shared part.** A form of the answer and a form of a reading, again both words of three letters or more: the longer begins or ends
    with the shorter, and the shorter has four letters or more.
 
-For 2 to 4 the words are named as typed, in clue order, each spelling once.
+For 2 to 4 the words are named as typed, in clue order. The same word typed the same way is named once; `Rose` and `rose` are two
+names.
 
 | Answer | Clue | Named | | Answer | Clue | Named |
 |---|---|---|---|---|---|---|
@@ -84,17 +86,18 @@ own clues it flags none. It was not tried on published clues.
 6. The line has up to three parts, joined by ` · `; a part that is 0 is left out:
    - `5 entries have no clue`, or `1 entry has no clue` (a button);
    - `2 clues contain their answer`, or `1 clue contains its answer` (a button);
-   - `3 clues wait for letters`, or `1 clue waits for letters` (text): the clues that are not compared.
+   - `3 clues wait for letters`, or `1 clue waits for letters` (text): the clues whose entry has an empty square.
 
    When all three are 0: `Every entry has a clue, and none contains its answer.` With no entry in the grid there is no line.
 7. A button selects the next such entry after the selected one, in the panel's order (Across, then Down), and puts the cursor in its
    field. From the last one, or with nothing selected, it starts at the top. If the selected entry is the only one, it stays there.
 8. The check runs when the panel opens and 300 ms after a letter, a black square or a **committed clue, its text included**, last
    changed. Until now a new text sent no check.
-9. An answer counts only for the document it was asked for, as today. Until a new one comes the line keeps its last figures, and the
-   mark under a row goes at once when that row's clue or letters change.
-10. When a check fails, the line reads `Clues not checked.` and no row is marked, until the next answer.
-11. Before the first answer after the panel opens, and during an autofill run, there is no line and no mark.
+9. An answer or a failure counts only for the document it was asked for, as today. Until a new answer comes, the line keeps the
+   figures of the last one and its buttons go to the entries of the last one. The mark under a row shows only while the row's clue
+   text and letters are those the check was asked with: it goes at once when they change, and is back if they are put back.
+10. When a check fails, the line reads `Clues not checked.` and no row is marked, until the next answer, further edits included.
+11. During an autofill run, and before the first answer after the panel opens or a run ends, there is no line and no mark.
 
 ## Names
 
@@ -103,9 +106,13 @@ own clues it flags none. It was not tried on published clues.
 - `answer_in_clue(answer, text)`: `answer` in capitals A to Z, `text` the clue. Answers the list of names, `[]` for none.
 - `clue_checks(grid, clues)`: `clues` validated. Answers `{"unclued", "contains_answer", "not_compared"}` as in point 4.
 
-`useClueReconcile({ grid, gridSize, clues, active })` answers `{ statuses, checks }`. `statuses` is what the hook answers today. `checks`
-is `null` for point 11 and with no grid, `{ failed: true }` for point 10, else `{ unclued, containsAnswer, notCompared }` from the last
-answer, `containsAnswer` without the rows whose clue text or letters have changed since it was asked for.
+`useClueReconcile({ grid, gridSize, clues, active })` answers `{ statuses, checks }`.
+
+- `statuses` follows today's rule, with `docSigOf` in place of `statusSigOf`: after any change, a clue's text included, it is the
+  browser's own until the next answer.
+- `checks` is `null` for point 11, with no grid, and for an answer without `unclued`; `{ failed: true }` for point 10; else
+  `{ unclued, containsAnswer, notCompared, marks }`. The first three are the last answer's, whole: the line and the buttons read them.
+  `marks` is `containsAnswer` without the rows that point 9 leaves unmarked: the rows read it.
 
 `CluesPanel` takes it as the prop `checks`; absent or `null` means no line and no mark. A key in `checks` that is no longer an entry is
 not a stop for a button.
@@ -115,7 +122,7 @@ The adapter, the route and `api.checkClues` pass the CLI's answer on as it is.
 ## Existing tests that change
 
 - `useClueReconcile.test.jsx`: the answer is read through `.statuses`; "a text-only change sends nothing" becomes one request after
-  300 ms. The hook compares by `docSigOf`; `statusSigOf` loses its only reader and goes, with its tests in `contentSig.test.js`.
+  300 ms. `statusSigOf` loses its only reader and goes, with its tests in `contentSig.test.js`.
 - `test_clues_command.py`, `test_clues_check_e2e.py`: answers compared whole gain the three keys.
 
 Any other test that turns red is a question, not a test to edit.
@@ -131,4 +138,4 @@ Any other test that turns red is a question, not a test to edit.
 
 One branch, one pull request: a fresh review of this page; tests by one agent, from this page; code by another; one review of the
 branch; a try in a real browser. The shared documents come last, after the open merges: `openapi.yaml`, `CLI_SPEC.md`, the clue spec's
-sections 3.6, 4.1 and 5.6, write-clues, import-and-export, the web-app reference, step 8 of the themed tutorial, the roadmap.
+sections 3.6, 4.1, 5.2, 5.6 and 6.2, write-clues, import-and-export, the web-app reference, step 8 of the themed tutorial, the roadmap.
