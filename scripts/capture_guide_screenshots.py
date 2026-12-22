@@ -542,6 +542,8 @@ def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> N
     page.wait_for_timeout(500)
     dismiss_toasts(page)
     wait_hot_toasts_gone(page)
+    # Find placements scrolls the panel to the suggestions; the caption starts at the summary line
+    page.locator(".theme-summary").first.evaluate("el => el.scrollIntoView({block: 'start'})")
     s.whole_panel("theme-suggestions")
     button(page, "Apply All Best Placements", exact=False).click()
     page.wait_for_timeout(2500)
