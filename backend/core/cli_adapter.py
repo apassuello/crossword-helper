@@ -633,7 +633,11 @@ class CLIAdapter:
         return self._ask_about_grid("grid-report", document, wordlist_paths, options)
 
     def theme_fit(
-        self, document: Dict[str, Any], wordlist_paths: Iterable[str], min_score: Optional[int] = None
+        self,
+        document: Dict[str, Any],
+        wordlist_paths: Iterable[str],
+        min_score: Optional[int] = None,
+        any_score_up_to: Optional[int] = None,
     ) -> Dict[str, Any]:
         """
         List the theme entries that are not on the grid, each with its places, via ``crossword theme fit``.
@@ -645,6 +649,8 @@ class CLIAdapter:
             document: The JSON object to read (``size``, ``grid`` and, when there is a set, ``theme``)
             wordlist_paths: The list files whose words may fill the grid
             min_score: Count and flag with the words of this score or more (``None``: the command's default)
+            any_score_up_to: Entries of this many letters or fewer count every word, whatever ``min_score``
+                (``None``: the command's default, none)
 
         Returns:
             The CLI's parsed JSON, or ``{"success": False, "code", "error"}``. A refusal's message can hold
@@ -654,7 +660,7 @@ class CLIAdapter:
             FillCheckOutputError: If stdout is not one JSON object.
             subprocess.TimeoutExpired: If command times out
         """
-        options = [] if min_score is None else ["--min-score", str(min_score)]
+        options = _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
         return self._ask_about_grid("theme fit", document, wordlist_paths, options, timeout=THEME_FIT_TIMEOUT)
 
     def grid_state(self, document: Dict[str, Any], wordlist_paths: Iterable[str]) -> Dict[str, Any]:

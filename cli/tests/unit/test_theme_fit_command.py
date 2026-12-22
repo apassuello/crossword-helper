@@ -285,6 +285,39 @@ class TestTheMinimumScore:
         assert result.exit_code == 2
 
 
+# test_min_score_in_checks.py's grid: row 0 reads ABC? (four letters), column 3 ?HL (three), one open cell.
+MIXED = ["ABC.", "EFGH", "IJKL", "MNO#"]
+MIXED_WORDS = ["ABCD;50", "ABCX;20", "DHL;20", "XHL;50"]
+
+
+class TestAnyScoreUpTo:
+    """``--any-score-up-to N``: as ``check-fill``'s, entries of N letters or fewer count every word."""
+
+    def test_with_every_entry_short_the_answer_is_that_of_no_minimum(self, files):
+        grid = files(words=LISTED + WEAK, entries=["XYZ"])
+        assert answer(run(*grid, "--min-score", "50", "--any-score-up-to", "3")) == answer(run(*grid))
+
+    def test_zero_is_none_and_is_the_default(self, files):
+        grid = files(words=LISTED + WEAK, entries=["XYZ"])
+        assert answer(run(*grid, "--min-score", "50", "--any-score-up-to", "0")) == answer(run(*grid, "--min-score", "50"))
+
+    def test_the_grid_as_it_stands_is_judged_at_the_cut_off(self, files):
+        grid = files(rows=MIXED, words=MIXED_WORDS, entries=["XHL"])
+        assert answer(run(*grid, "--min-score", "50"))["refuted"] is True
+        assert answer(run(*grid, "--min-score", "50", "--any-score-up-to", "3"))["refuted"] is False
+
+    def test_a_longer_crossing_entry_still_counts_only_words_of_the_minimum(self, files):
+        # XHL down column 3 finishes row 0 as ABCX, a four-letter word at 20: no word at 50, one at any score.
+        grid = files(rows=MIXED, words=MIXED_WORDS, entries=["XHL"])
+        place = answer(run(*grid, "--min-score", "50", "--any-score-up-to", "3"))["entries"][0]["places"][0]
+        assert (place["row"], place["col"], place["direction"]) == (0, 3, "down")
+        assert [(c["row"], c["col"], c["count"], c["count_any"]) for c in place["crossings"]] == [(0, 0, 0, 1)]
+
+    def test_a_cut_off_below_zero_is_refused(self, files):
+        result = run(*files(entries=["XYZ"]), "--any-score-up-to", "-1")
+        assert result.exit_code == 2
+
+
 class TestTheClock:
     """``fit`` reads its clock once to start and once before each trial; out of time, the rest are not tried."""
 

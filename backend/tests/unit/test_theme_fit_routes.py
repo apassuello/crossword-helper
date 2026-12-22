@@ -50,7 +50,7 @@ def test_the_command_gets_the_size_the_grid_and_the_theme_and_nothing_else(clien
     document, paths = asked.call_args.args
     assert document == {"size": 3, "grid": GRID, "theme": THEME}
     assert paths == ["/lists/one.txt", "/lists/two.txt"]
-    assert asked.call_args.kwargs == {"min_score": None}
+    assert asked.call_args.kwargs == {"min_score": None, "any_score_up_to": None}
 
 
 def test_a_body_without_a_theme_set_is_passed_on_without_one(client):
@@ -60,12 +60,25 @@ def test_a_body_without_a_theme_set_is_passed_on_without_one(client):
 
 def test_the_minimum_score_is_passed_on(client):
     _, asked = post(client, min_score=50)
-    assert asked.call_args.kwargs == {"min_score": 50}
+    assert asked.call_args.kwargs == {"min_score": 50, "any_score_up_to": None}
 
 
-@pytest.mark.parametrize("min_score", [-1, "50", 1.5, True, None])
-def test_a_minimum_score_that_is_not_a_whole_number_of_0_or_more_is_refused_here(client, min_score):
+def test_the_short_entry_cut_off_is_passed_on(client):
+    _, asked = post(client, min_score=50, any_score_up_to=3)
+    assert asked.call_args.kwargs == {"min_score": 50, "any_score_up_to": 3}
+
+
+@pytest.mark.parametrize("min_score", [-1, 101, "50", 1.5, True, None])
+def test_a_minimum_score_that_is_not_a_whole_number_from_0_to_100_is_refused_here(client, min_score):
     resp, asked = post(client, min_score=min_score)
+    assert resp.status_code == 400
+    assert resp.get_json()["error"]["code"] == "INVALID_REQUEST"
+    assert not asked.called
+
+
+@pytest.mark.parametrize("any_score_up_to", [-1, 26, "3", 1.5, True, None])
+def test_a_cut_off_that_is_not_a_whole_number_from_0_to_25_is_refused_here(client, any_score_up_to):
+    resp, asked = post(client, any_score_up_to=any_score_up_to)
     assert resp.status_code == 400
     assert resp.get_json()["error"]["code"] == "INVALID_REQUEST"
     assert not asked.called

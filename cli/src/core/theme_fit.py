@@ -17,6 +17,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from ..domain.fillability import check_fill
 from ..domain.letter_bitset import LetterBitsetIndex
+from ..domain.propagator import MinScore
 from ..domain.ranking import Placement, placement
 from ..domain.slot_model import SlotModel, fixed_from_grid, pattern
 from .fill_check import FillCheckError, entry_json
@@ -37,7 +38,7 @@ def fit(
     grid: Grid,
     index: LetterBitsetIndex,
     *,
-    min_score: int = 0,
+    min_score: MinScore = 0,
     budget_seconds: float = BUDGET_SECONDS,
     clock: Callable[[], float] = time.monotonic,
 ) -> Dict[str, Any]:
@@ -62,8 +63,10 @@ def fit(
     more, and each place is tried a second time with words of any score: ``dead_end_any`` and each
     crossing's ``count_any``. At 0 they repeat ``dead_end`` and ``count``. A finished entry that reads a
     word of the lists under ``min_score`` counts 0 and has ``count_any`` 1, which tells it from letters in
-    no list. A proof that refutes gives no figures: ``count`` or ``count_any`` is then ``None``, and
-    ``crossings`` is empty when neither proof gave any.
+    no list. ``min_score`` may be a function of the entry's length, as ``score_floor`` gives for the
+    short-entry cut-off; the any-score figures are then tried as for a minimum above 0. A proof that refutes
+    gives no figures: ``count`` or ``count_any`` is then ``None``, and ``crossings`` is empty when neither
+    proof gave any.
 
     Places are ordered: those with no dead end first, the most ``room`` first; then those not tried; the
     dead ends last. Nothing is left out.
@@ -105,14 +108,15 @@ def fit(
         trials.extend(places)
         entries.append({**named, "places": places})
 
+    every_word = min_score == 0  # a function is never 0: score_floor gives one only for a minimum above 0
     as_it_stands = check_fill(model, index, fixed, min_score=min_score)
-    refuted_any = as_it_stands.refuted if min_score == 0 else check_fill(model, index, fixed, min_score=0).refuted
+    refuted_any = as_it_stands.refuted if every_word else check_fill(model, index, fixed, min_score=0).refuted
     dead_entry = None if as_it_stands.first_emptied is None else entry_json(model, as_it_stands.first_emptied, fixed)
 
     start = clock()
     timed_out = False
 
-    def tried(place: Dict[str, Any], score: int) -> Optional[Placement]:
+    def tried(place: Dict[str, Any], score: MinScore) -> Optional[Placement]:
         nonlocal timed_out
         if timed_out or clock() - start >= budget_seconds:
             timed_out = True
@@ -121,12 +125,12 @@ def fit(
 
     for place in trials:
         place["at"] = tried(place, min_score)
-    if min_score == 0:
+    if every_word:
         for place in trials:
             place["any"] = place["at"]
     for entry in entries:
         entry["places"].sort(key=lambda place: _rank(model, place))
-        if min_score > 0:
+        if not every_word:
             for place in entry["places"]:
                 place["any"] = tried(place, 0)
         entry["places"] = [_place_json(model, fixed, place) for place in entry["places"]]
