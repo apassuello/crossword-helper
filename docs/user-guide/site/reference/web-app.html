@@ -858,8 +858,9 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 with a message, and what you typed comes back to the box. If Anthropic has not taken the request yet, the app first sends it
 twice more, so the message can take about six minutes.</p>
 <h2 id="review-tool">Review tool</h2>
-<p>The finished entries of the grid, worst first, and the words it uses more than once. The words are scored by the lists
-ticked in the Autofill tool's Word Lists, the same lists <code>Verify words</code> uses, and words of any score count
+<p>The finished entries of the grid, worst first, the words it uses more than once and the squares where two obscure
+entries cross. The words are scored by the lists ticked in the Autofill tool's Word Lists, the same lists
+<code>Verify words</code> uses, and words of any score count
 (<a href="../how-to/use-your-own-word-lists.html#4-which-lists-score-a-word-gets">which list's score a word gets</a>). See
 <a href="../how-to/check-and-clean-a-grid.html#4-review-the-finished-entries">Check and clean a grid</a>.</p>
 <div class="g-table"><table>
@@ -883,6 +884,10 @@ ticked in the Autofill tool's Word Lists, the same lists <code>Verify words</cod
 <td>Each word that is in more than one entry, with a button for each of its entries. Shown only when there is one</td>
 </tr>
 <tr>
+<td>A line for each obscure crossing</td>
+<td>Under <code>Repeated</code> and above <code>Worst first</code>, one for each square where two obscure entries cross, such as <code>ESNE (12 Across) and ANOA (5 Down) cross at row 3, column 5. A solver who knows neither cannot get that square.</code> Rows and columns count from 1. A click selects that square on the grid, in the Across direction, ready for typing. With no such square there is no line</td>
+</tr>
+<tr>
 <td><code>Worst first</code></td>
 <td>Each finished entry of three letters or more: its place, the word, and its score, or <code>in no list</code>. Those in no list come first, then by score, lowest first; an entry of your theme set comes last and is marked <code>theme</code></td>
 </tr>
@@ -892,6 +897,9 @@ ticked in the Autofill tool's Word Lists, the same lists <code>Verify words</cod
 </tr>
 </tbody>
 </table></div>
+<p>A finished entry is obscure when no ticked list holds its word, or when the score it shows comes from a ticked list and
+is under 40. An entry of your theme set is never obscure, and neither is a word that is scored only by its
+letters. The 40 cannot be changed on the screen.</p>
 <h2 id="lists-tool">Lists tool</h2>
 <div class="g-table"><table>
 <thead>

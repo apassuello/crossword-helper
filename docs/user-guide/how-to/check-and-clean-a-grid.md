@@ -60,6 +60,13 @@ your theme set comes last, marked `theme`, since a theme word is often in no lis
 them, under `Repeated`, is each word the grid uses more than once, with its entries. Click an entry to select it on the
 grid, ready for typing.
 
+Between `Repeated` and the entries, the panel has one line for each square where two obscure entries cross, such as
+`ESNE (12 Across) and ANOA (5 Down) cross at row 3, column 5. A solver who knows neither cannot get that square.` Rows
+and columns count from 1. Click the line to select that square. With no such square there is no line. An entry is
+obscure when no ticked list holds its word, or when the score it shows comes from a ticked list and is under 40; an
+entry of your theme set is never obscure, and neither is a word that is scored only by its letters. The 40 cannot be
+changed on the screen.
+
 Every word counts, whatever minimum score the fill used: a low score is shown, not left out.
 
 The panel asks for the review when it opens and when you click `Review again`. An edit, or a change of the ticked lists

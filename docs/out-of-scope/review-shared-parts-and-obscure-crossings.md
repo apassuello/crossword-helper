@@ -18,6 +18,9 @@ words by their letters, so 'obscure' can't be read from it yet", he answered "ag
 reported it). It is the sixth piece of the
 [milestone-3 design](../superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md), section 8.
 
+**Built, 2026-12-22.** `crossword review` names each square where two obscure entries cross, and the `Review` tool shows
+a line for each ([CLI reference](../specs/CLI_SPEC.md#review), `review`).
+
 **Shared word parts stay out**, and left milestone 3 for the roadmap's Future Considerations by the same answer, to
 "Words that share a part: Move after the goal. It only matters for an editor."
 

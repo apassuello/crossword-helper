@@ -318,8 +318,9 @@ twice more, so the message can take about six minutes.
 
 ## Review tool
 
-The finished entries of the grid, worst first, and the words it uses more than once. The words are scored by the lists
-ticked in the Autofill tool's Word Lists, the same lists `Verify words` uses, and words of any score count
+The finished entries of the grid, worst first, the words it uses more than once and the squares where two obscure
+entries cross. The words are scored by the lists ticked in the Autofill tool's Word Lists, the same lists
+`Verify words` uses, and words of any score count
 ([which list's score a word gets](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets)). See
 [Check and clean a grid](../how-to/check-and-clean-a-grid.md#4-review-the-finished-entries).
 
@@ -328,8 +329,13 @@ ticked in the Autofill tool's Word Lists, the same lists `Verify words` uses, an
 | The first line | How many entries are still open, or `Every entry is finished.`. After an edit, or a change of the ticked lists or the theme set: `The grid has changed since this review.`, and the lists below are greyed |
 | `Review again` | Asks for the review of the grid as it is now. The panel asks once by itself, when it opens; an edit never does |
 | `Repeated` | Each word that is in more than one entry, with a button for each of its entries. Shown only when there is one |
+| A line for each obscure crossing | Under `Repeated` and above `Worst first`, one for each square where two obscure entries cross, such as `ESNE (12 Across) and ANOA (5 Down) cross at row 3, column 5. A solver who knows neither cannot get that square.` Rows and columns count from 1. A click selects that square on the grid, in the Across direction, ready for typing. With no such square there is no line |
 | `Worst first` | Each finished entry of three letters or more: its place, the word, and its score, or `in no list`. Those in no list come first, then by score, lowest first; an entry of your theme set comes last and is marked `theme` |
 | An entry or a place | Selects that entry on the grid, ready for typing |
+
+A finished entry is obscure when no ticked list holds its word, or when the score it shows comes from a ticked list and
+is under 40. An entry of your theme set is never obscure, and neither is a word that is scored only by its
+letters. The 40 cannot be changed on the screen.
 
 ## Lists tool
 

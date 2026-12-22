@@ -1,6 +1,7 @@
 /**
  * useReview — the review of the grid (`crossword review`, docs/specs/CLI_SPEC.md): its finished entries,
- * worst first, and the words it repeats, from POST /api/grid/review.
+ * worst first, the words it repeats and the squares where two obscure entries cross, from
+ * POST /api/grid/review.
  *
  * The review is asked for when the panel opens and again only when `again` is called. An edit does not
  * ask: a list worked through entry by entry must not move while the constructor edits, the rule of his

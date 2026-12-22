@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.23.0**
+**Version 3.24.0**
 
 ---
 
@@ -95,7 +95,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `rank-words` | List the words that fit one entry, best first; leave out those that would block the grid |
 | `fill-area` | Fill one area of the grid a few ways, to choose from; write nothing |
 | `search-area` | Find whole fills of the entries through one area, or prove that there are none and, if asked, say what would free it; write nothing |
-| `review` | List a grid's finished entries, worst first, and the words it repeats; write nothing |
+| `review` | List a grid's finished entries, worst first, its repeated words and its obscure crossings; write nothing |
 | `build-cache` | Pre-build a binary wordlist cache (`.pkl`) |
 | `pause` | Request a running `fill --task-id` to pause |
 | `resume` | Continue a paused fill from saved state |
@@ -1461,13 +1461,17 @@ python -m cli.src.cli search-area puzzle.json -w data/wordlists/comprehensive.tx
 
 **[SPEC]**
 ```bash
-crossword review GRID_FILE -w/--wordlists PATH [...] [--index-dir DIR] [--json-output]
+crossword review GRID_FILE -w/--wordlists PATH [...] [--index-dir DIR] [--obscure-under N] [--json-output]
 ```
 
-The last look over a grid: its finished entries, the weakest first, and the words it uses twice. It writes nothing and
-works on a grid that is not full, listing what is finished and counting what is open. The grid, the lists and the saved
-index are read as by `check-fill`, the theme set as by `grid-report`. With or without `--json-output` it prints the same
-single JSON object.
+The last look over a grid: its finished entries, the weakest first, the words it uses twice and the squares where two
+obscure entries cross. It writes nothing and works on a grid that is not full, listing what is finished and counting what
+is open. The grid, the lists and the saved index are read as by `check-fill`, the theme set as by `grid-report`. With or
+without `--json-output` it prints the same single JSON object.
+
+| Option | Type | Default | Notes |
+|---|---|---|---|
+| `--obscure-under` | Integer | `40` | A word whose score is a list's own and under this is obscure |
 
 - **Which entries.** Every finished entry of three letters or more, with `number`, `direction`, `row` and `col` counted
   from 0, and `word`. `open` is how many entries are not finished.
@@ -1477,24 +1481,45 @@ single JSON object.
   `score` and `scored_by` are `null` and `in_lists` is `false`.
 - **Theme.** `theme` is `true` when the entry's letters are those of an entry of the file's theme set that is not set
   aside. A set with only a title, or none, marks nothing.
+- **Obscure.** `obscure` says whether a solver may well not know the word. An entry whose `theme` is `true` is never
+  obscure. Any other entry is obscure when no `-w` holds its word, or when its score is a list's own (`scored_by` is
+  `"list"`) and under `--obscure-under`; a score equal to it is not under it. A score by the letters only never makes a
+  word obscure, since the letter formula cannot tell a word a solver knows from one a solver does not (Decision 9
+  (milestone-3 design)).
 - **Order.** Entries in no list first, then by score, lowest first, then in reading order (row, column, Across before
   Down); a theme entry comes after all the others, in the same order among themselves, since a theme word is often in
   no list on purpose. This rule is Claude's default for the review (2026-12-21), told to the owner and not ruled by him.
 - **`repeats`.** Each word that is in more than one entry, with those entries in reading order, the words in the reading
   order of their first entry. It is the detector the repair solver clears repeats with (`repeated_words`,
   `cli/src/fill/repeats.py`).
+- **`obscure_crossings`.** Each square where an obscure Across entry and an obscure Down entry cross, in reading order of
+  the squares (row, then column), since a solver who knows neither word cannot get that square. An entry that is not
+  finished takes part in none. With no such square it is `[]`.
+
+**[SPEC]** What is obscure was ruled by the owner (2026-12-22, 17:45; Decision 9 (milestone-3 design)):
+
+- The line is 40 ("Under 40"). It beat 50, which flags many short crossings once short entries are let off the minimum
+  score, and a line that follows the Min Score box, under which the review's answer changes with a setting of the fill.
+- An entry that no ticked list holds is obscure, unless it is a marked theme word ("Yes, except theme words"). It beat
+  leaving such entries out, under which two words that are in no list and cross stay unflagged. The command reads a
+  marked theme word as an entry whose `theme` is `true`.
+
+The line of 40 is not a setting on the screen: the web app passes no `--obscure-under`.
 
 | Outcome | Exit | Output |
 |---|---|---|
-| The grid was read | `0` | `{"success": true, "open", "entries", "repeats"}` |
+| The grid was read | `0` | `{"success": true, "open", "entries", "repeats", "obscure_crossings"}` |
 | The grid, the set or a list is refused, or no `-w` is given | `1` | `{"success": false, "code", "error"}`, the code being `INVALID_GRID`, `INVALID_THEME`, `INVALID_WORDLIST` or `NO_WORDLIST` |
 
-An item of `entries` is `{"number", "direction", "row", "col", "word", "score", "scored_by", "in_lists", "theme"}`;
-an item of `repeats` is `{"word", "entries"}`, each entry `{"number", "direction", "row", "col"}`.
+An item of `entries` is `{"number", "direction", "row", "col", "word", "score", "scored_by", "in_lists", "theme",
+"obscure"}`; an item of `repeats` is `{"word", "entries"}`, each entry `{"number", "direction", "row", "col"}`; an item
+of `obscure_crossings` is `{"row", "col", "letter", "across", "down"}`, where `row` and `col` are those of the shared
+square, counted from 0, and `across` and `down` are the two entries as in `entries`.
 
 The web app shows it as the `Review` tool of the rail (the owner, 2026-12-21: "D2 - A", a `Review` tool in the rail, over
 a list inside the Grid panel and one that opens from `Verify words`). The list is asked for when the tool opens and by
-`Review again`, never by an edit: an edit greys it until it is asked again.
+`Review again`, never by an edit: an edit greys it until it is asked again. Above the finished entries it shows one line
+for each item of `obscure_crossings`, with rows and columns counted from 1; a click on the line selects the square.
 
 A grid with `CAT`, `EEL` and `ZZQ` finished, against `plain.txt` holding `CAT` and `EEL`, and `scored.txt` holding
 `CAT;80` and `STARE;20`:
@@ -1503,7 +1528,17 @@ A grid with `CAT`, `EEL` and `ZZQ` finished, against `plain.txt` holding `CAT` a
 python -m cli.src.cli review puzzle.json -w plain.txt -w scored.txt
 ```
 ```json
-{"success": true, "open": 0, "entries": [{"number": 3, "direction": "across", "row": 4, "col": 0, "word": "ZZQ", "score": null, "scored_by": null, "in_lists": false, "theme": false}, {"number": 2, "direction": "across", "row": 2, "col": 0, "word": "EEL", "score": 1, "scored_by": "letters", "in_lists": true, "theme": false}, {"number": 1, "direction": "across", "row": 0, "col": 0, "word": "CAT", "score": 80, "scored_by": "list", "in_lists": true, "theme": false}], "repeats": []}
+{"success": true, "open": 0, "entries": [{"number": 3, "direction": "across", "row": 4, "col": 0, "word": "ZZQ", "score": null, "scored_by": null, "in_lists": false, "theme": false, "obscure": true}, {"number": 2, "direction": "across", "row": 2, "col": 0, "word": "EEL", "score": 1, "scored_by": "letters", "in_lists": true, "theme": false, "obscure": false}, {"number": 1, "direction": "across", "row": 0, "col": 0, "word": "CAT", "score": 80, "scored_by": "list", "in_lists": true, "theme": false, "obscure": false}], "repeats": [], "obscure_crossings": []}
+```
+
+A 4x4 grid whose rows read `##A#`, `ESNE`, `##O#` and `##A#`, so that `ESNE` across and `ANOA` down share their `N`,
+against `crossing.txt` holding `ESNE;35`, `ANOA;30` and `AREA;90`:
+
+```bash
+python -m cli.src.cli review crossing.json -w crossing.txt
+```
+```json
+{"success": true, "open": 0, "entries": [{"number": 1, "direction": "down", "row": 0, "col": 2, "word": "ANOA", "score": 30, "scored_by": "list", "in_lists": true, "theme": false, "obscure": true}, {"number": 2, "direction": "across", "row": 1, "col": 0, "word": "ESNE", "score": 35, "scored_by": "list", "in_lists": true, "theme": false, "obscure": true}], "repeats": [], "obscure_crossings": [{"row": 1, "col": 2, "letter": "N", "across": {"number": 2, "direction": "across", "row": 1, "col": 0, "word": "ESNE", "score": 35, "scored_by": "list", "in_lists": true, "theme": false, "obscure": true}, "down": {"number": 1, "direction": "down", "row": 0, "col": 2, "word": "ANOA", "score": 30, "scored_by": "list", "in_lists": true, "theme": false, "obscure": true}}]}
 ```
 
 ---
@@ -1961,6 +1996,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.24.0** — `review` gives each entry `obscure` and answers with `obscure_crossings`, the squares where an obscure
+  Across entry and an obscure Down entry cross. `--obscure-under N` (40 when absent) is the line under which a list's
+  own score makes a word obscure.
 - **3.23.0** — `grid-report --state` answers with `next` too: the next step of the construction, by name and as the line
   to show for it. The report without `--state` is as before.
 - **3.22.0** — `rank-words --drop-blocking` lists only words it tried: when its time runs out, the page is no longer
