@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.21** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
+**Version 0.1.22** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat in the
 theme panel. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -162,6 +162,7 @@ at 17:33 and "D1 - 2" at 19:47. Both answers, and the options they chose among, 
 |---|---|---|---|
 | 54 | The assistant's scope widens, in words, from the theme and the start of the grid (Decisions 2 and 48) to the order and the method of the fill: where to start, how to work an open corner, what to do at a dead end, what to look at on a full grid. The fill's know-how reaches him first as four notes the assistant reads, `fill-order`, `open-corner`, `fill-dead-end` and `full-grid`, written now, and the notes send him to the app's own list of the words that fit the selected entry for the words themselves. The assistant names no word to enter and changes nothing in the grid. No command button for the four notes on the first day | "I would lean toward A for 1", 2026-12-21 17:33; "D1 - 2", 2026-12-21 19:47, which chose option 2 of the design's D1: notes that send him to the app's own word list | Waiting for the seventh slice of the assistant design to write the know-how (the alternative, as that design records it). For D1: notes alone (option 1); option 2 plus a read-only words tool (option 3, which a small paid try is to decide later); two tools, the words for an entry and a pattern search, with more data per message (option 4) |
 | 56 | The assistant finds whole fills for an area of the grid: the constructor points at one, a search limited to its entries runs, and the assistant steers it and says which fill it would take. Each fill is a card whose click writes it; the assistant writes nothing itself | "Go with A, start building", 2026-12-22 13:52, `worker-session-3`'s tab, to the plan page's one question, where an area's fills come from: "A", a small search limited to the area which the assistant calls | "B", no search: the assistant thinks of the words and a tool checks them on a copy of the grid (`docs/out-of-scope/assistant-fills-without-a-search.md`) |
+| 57 | When a search of an area tried every word and finds no fill, it goes on by itself, in the same answer, and tries what would free the area; the answer names each way that does, and each has a card. A theme word can be offered, not first. Where nothing of a kind frees the area, the answer names only what was tried; the lower minimums end at 0; and the page says that it is searching (sections 4.4, 4.6 and 5) | "By itself", 2026-12-22 17:45, `worker-session-4`'s tab, to the plan's one question, whether the search goes on to the ways out in the same answer. On a theme word as a way out, "disagree. It can be offered but not systematically and not as a first recommendation", 2026-12-22 15:25, `worker-session-4`'s tab. That a theme word is therefore tried only when no other word and no black square frees the area is Claude's reading, not his words. "go", 2026-12-22 19:46, `worker-session-3`'s tab, to the question put to him there: the assistant says only what was tried, with 0 as the last lower minimum, and a line `Searching, up to a minute…` shows while a search runs | A `Look for a way out` button, which costs a click and keeps the ways out of the assistant's first answer. At 19:46: trying words and squares farther out, which takes longer and is cut by the clocks more often; and sentences that say no word, or no black square, frees the area, which is more than was tried |
 
 **[NOTE]**
 
@@ -421,8 +422,8 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
    tool result, from the state of Decision 51 (whose every line is the CLI's, and which says only what the CLI gave), or from `/api/theme/report` for the set strip. The model's own text is shown as ordinary
    text, and the system prompt forbids it from stating such a fact without a tool result behind it.
 2. Tools only read. The set changes only when the constructor presses "Add to set", and the grid only when they
-   press "Add these squares" or, for a try that opens squares, "Make these changes" (Decision 50), or "Apply" on a fill
-   (Decision 56).
+   press "Add these squares" or, for a try that opens squares, "Make these changes" (Decision 50), "Apply" on a fill
+   (Decision 56), or "Take back" or "Add" on a way out (Decision 57).
 3. The backend chooses the list files. The model never names a path and never sees one: results name lists
    by the names the constructor knows.
 4. The view holds the conversation and sends it with every turn. The backend keeps no conversation. It adds
@@ -503,6 +504,7 @@ function of `src/api/`. Each object has a `type`.
 |---|---|---|
 | `state` | `summary`, `read` | The first event of every turn: the grid's state as it went with the message (Decision 51). `summary` is a line for the page. `read` is false when the state could not be read, and `summary` is then the sentence that went in its place |
 | `text` | `text` | A piece of the model's reply, in order |
+| `searching` | nothing | `search_area` starts its search, which can take up to a minute. It comes before that call's `tool` event. A call the tool refuses before it searches (a rectangle outside the grid) sends none, and no other tool sends it |
 | `tool` | `name`, `summary`, `result`, `failed` | A tool ran. `summary` is one line built by the backend from the result. Reading a note is a tool like the others |
 | `usage` | `input`, `output`, `cache_write`, `cache_read`, `cost` | After each finished request of the turn: the tokens it used, by the four kinds the API counts, and its cost in dollars. A request that ended in `declined` or `cut` has one; a stopped turn has none for the request it cut off. See section 4.5 |
 | `done` | `stop`, and `conversation` when `stop` is `end` | The turn ended: `end`, `declined`, `cut` (the reply hit its length limit) or `limit` (too many tool rounds) |
@@ -591,7 +593,7 @@ the theme set, and refuses a pair that both lists name. `grid_report` still give
 squares. The system prompt describes the state, and says that the one in the newest message is the grid as it stands and
 one in an earlier message may no longer be true, since the constructor edits the grid between messages; that a report of
 an earlier answer may no longer be true either; to propose no square, and no opening, that the
-tool has not tried in the same answer; to say of a try only what its own result says; and to let its last try hold exactly
+tool has not tried in the same answer (a black square found in a search's `ways_out` counts as tried, below); to say of a try only what its own result says; and to let its last try hold exactly
 the changes it proposes, or none, since those are the ones the view offers.
 
 A fifth, `search_area`, takes a rectangle, `top_left` and `bottom_right` as `row` and `col` counted from 1, words to
@@ -607,6 +609,34 @@ in the longest open entry and then for any other, so three fills can be near cop
 The system prompt says to repeat what `outcome` proves and no more, and to name no word for the grid that the tool has
 not returned in the same answer. It still sends the constructor to the app's own list for the words of one entry
 (Decision 54).
+
+The tool always asks `search-area` with `--ways-out`, and sends the set with the grid, so that a theme word is told from
+another (Decision 57). That call gets 90 seconds in the adapter, where a search without ways out gets 60. What `ways_out` holds, when it
+is `null` and what a part with nothing found proves are in the [CLI reference](../../specs/CLI_SPEC.md), `search-area`.
+The result passes it on with every place counted from 1, the pairs of `cleared` and `squares` included, and without
+`cells` and `letters`, as for the rest of the result. After a search that tried every word and found no fill, `outcome`
+goes on with what each part says, in the parts' order. The minimum is lowered five at a time and 0, which counts every
+word, is tried last.
+
+| The part | Says |
+|---|---|
+| Found something | `Taking back STORAGE frees it.`; `A black square at row 1, column 12 frees it.`, the place being the area's own square; `It fills at 45.` (`It fills at 0.` for a fill found only at 0); `It fills with any word in entries of up to 4 letters.`; `Taking back the theme word ONCEINABLUEMOON frees it.` Several of one part are one sentence (`Taking back STORAGE or ASTI frees it.`), but the two kinds of lower minimum are two |
+| Found nothing, tried to the end | `No word crossing the area, theme words aside, frees it when taken back.`; `No black square inside the area frees it without erasing a letter.`; `No lower minimum frees it.`; `No theme word crossing the area frees it when taken back.` |
+| Found nothing, out of time | `No word taken back was found that frees it: not every way was tried.`; `No black square was found that frees it: not every way was tried.`; `No lower minimum was found that frees it: not every way was tried.`; `No theme word taken back was found that frees it: not every way was tried.` |
+| Had nothing to try, or is the theme part and was not tried | Nothing |
+
+The sentences of a part that found nothing name what was tried, since that is not every change there is. A word that
+does not cross the area, a square outside it, or a square whose mirror holds a letter can each free an area of which
+these sentences are true.
+
+The system prompt says that each way was tried alone and that its fill is its proof, for the area and not for the rest
+of the grid; that a part with nothing found proves something only when it had something to try and did not run out of
+time, and then no more than its sentence in `outcome` says; that words that do not cross the area, black squares outside
+it and a square whose mirror holds a letter were not tried, so that it never says that no word or no black square would
+help, nor that a way found is the only one; that such a square, tried with `grid_report`, may not free the area, which
+only a search with it in the grid would show; that a theme word is never put first; that a black square found there is
+proposed without `grid_report`, saying so when its two squares take the grid past the usual number; to say which way it
+would take and why; and neither to search again for a way that was tried nor to list the words of a fill.
 
 What a tool tells the model follows three rules, each from a fault seen in real answers or in review (2026-12-22). A
 fact the model must not overstate is in the result itself: with one fill found, two wordings that left the question
@@ -695,8 +725,9 @@ Top to bottom, the Assistant view shows:
    read, only the sentence that went in its place; the
    model's text as it arrives, which after a look-up is all at once (the chat plan, "Found by step 4");
    while a turn runs and its last part is not text, a waiting line: "Thinking…" before the first part,
-   "Working on the answer. It will arrive in one piece." after a tool row; a tool row per `tool`
-   event, one line (`summary`) that opens to the result; candidate rows as section 4.6 describes them, each
+   "Working on the answer. It will arrive in one piece." after a tool row. From a `searching` event until the `tool`
+   event that follows it, the line is "Searching, up to a minute…", which shows also when the last part is text. A tool
+   row per `tool` event, one line (`summary`) that opens to the result; candidate rows as section 4.6 describes them, each
    with the text, the length, the status and what it pairs with. Under an answer that ended well, the squares of its
    last `grid_report`, if it blacked or opened any, by row and column, with `Add these squares` (Decision 49), or "in
    your grid" once all are black. When that try opened squares, those are listed apart from the ones it blacked, the
@@ -707,6 +738,17 @@ Top to bottom, the Assistant view shows:
    or reaching its button, draws its letters on the grid; `Apply` writes them in one step. Both work only while the
    grid, the ticked lists and the minimum are those the turn was sent with; otherwise a line says to ask again. A card
    whose letters are all in the grid reads "in your grid".
+
+   Under an answer whose search found ways out, after those cards, a list named `Ways out` holds the ways of its last
+   search that found any, a card each, in the order of the parts (Decision 57): `Take back STORAGE`, `A black square at
+   row 1, column 12`, `It fills at 45` (`It fills at 0` for a fill found only at 0), `It fills with any word in
+   entries of up to 4 letters`. A theme word's card comes last and says `theme word`. Pointing at a card, or reaching its button, draws its fill in grey; a square the way
+   empties shows the fill's letter or nothing, and the squares it blackens are drawn as those of a theme placement are.
+   `Take back` empties the `cleared` squares and `Add` blackens the `squares`, each in one Undo step that writes no
+   letter. A lower minimum has no button, the minimum being the constructor's setting, nor has a theme word, which stays
+   protected until the constructor unmarks it. A button is off once the grid, the ticked lists or the minimum differ from those the
+   turn was sent with, and while the controls of the theme set are off. `Take back` and `Add` are off too when one of the
+   squares they change has a theme lock, the mirror square of `Add` included.
 
    Above the conversation, once the first `usage` event of the conversation has come, a line `This conversation so far: `
    and the sum of the `cost` of every `usage` event of the conversation, as `about $` and the sum with two decimals, or
@@ -883,6 +925,14 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-22, Claude: 0.1.22, Decision 57. The tool `search_area` asks for the ways out, sends the theme set, and its
+  `outcome` names them (section 4.6); the cards of the ways out and their buttons (section 5); section 4.1 rule 2 and the
+  sentence on untried squares (section 4.6) follow. With it, the `searching` event and the waiting line while a search
+  runs (sections 4.4 and 5). His, on 2026-12-22 at 19:46 ("go"): the sentences of a part that frees nothing name what was
+  tried, the lower minimums end at 0, and the line while a search runs. Put to him then as defaults: the card at 0, and
+  that a theme lock puts `Add` off as it does `Take back`. Claude's and not the owner's: that a theme word is tried only
+  when no other word and no black square frees the area, the other sentences, and the cards' wording. The four kinds,
+  their order and their time limits are the plan he approved on 2026-12-22 at 17:45, or a default of its builder.
 - 2026-12-22, Claude: 0.1.21. Section 4.6: three rules for what a tool tells the model, each from a fault seen in real
   answers or in review. No decision changes.
 - 2026-12-22, Claude: 0.1.20, Decision 56. The tool `search_area`, the turn's `area`, the note `fill-area` and the command

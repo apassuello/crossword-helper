@@ -1,9 +1,10 @@
 # Fill with help: the design of what milestone 3 still lacks
 
-**Version 0.1.6** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
+**Version 0.1.7** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
 2026-12-22 ("scope is good, go on now", 14:37) and ruled on decisions 1, 4, 5 and 7 of section 9 and on the order of
 section 8 (15:25, 15:26), and at 17:07 brought the review's check on obscure crossings back in as a sixth piece (section 8).
 At 17:45 he approved the one-page plans of the six pieces and ruled on decisions 3, 7 (its order of trying) and 9.
+At 19:46 he ruled Decision 10.
 Decisions 2, 6 and 8 are Claude's defaults, which he has not ruled on.
 
 ---
@@ -24,8 +25,10 @@ Decisions 2, 6 and 8 are Claude's defaults, which he has not ruled on.
 Read `[SPEC]` blocks for the rules. Read `[NOTE]` only for context. `[?]` holds what is not known. Sentences in
 quotation marks are the owner's words, with their time on 2026-12-22. Decisions are numbered within this document:
 cite one as
-"Decision N (milestone-3 design)". Nothing here is built. Section 2 is a dated record of runs: rerun the named command
-before repeating a figure.
+"Decision N (milestone-3 design)". Section 5 describes what is built; the exact form of its command is in the
+[CLI reference](../../specs/CLI_SPEC.md), `search-area`. Whether another piece is built, see the
+[roadmap](../../roadmap.md). Section 2 is a dated record of runs: rerun the named command before repeating a figure,
+and the "Today" column of section 3 is the state on 2026-12-22 before any of this.
 
 ---
 
@@ -127,27 +130,30 @@ step 2. This piece is for the area whose search ends with no fill, whatever the 
 
 **The ways out.** The search then goes on by itself, in the same request, and tries the ways out in this order:
 
-1. **Take back a word.** Each finished entry that crosses the area and is not a marked theme word is taken back alone,
-   as the check's own take-back does it (the squares no other finished entry holds).
+1. **Take back a word.** Each finished entry that crosses the area and is not a word of the theme set is taken back
+   alone, as the check's own take-back does it (the squares no other finished entry holds).
 2. **A black square.** Each empty square of the area is tried black with its mirror, under the rule the check's own
    freeing squares follow (`squares_to_try`, `cli/src/core/fill_check.py`): neither square holds a letter, the grid
    stays in one piece and no entry of one or two squares appears.
-3. **A lower minimum.** The minimum is lowered in steps, and the short-entry cut-off tried at 3 and 4 letters.
+3. **A lower minimum.** The minimum is lowered five at a time, down to 0, which counts every word, and the short-entry
+   cut-off is tried at 3 and 4 letters.
 4. **Take back a theme word**, only when no word of step 1 and no black square of step 2 frees the area. "It can be
    offered but not systematically and not as a first recommendation" (15:25). Its card comes last and says that it is a
    theme word. That "not systematically" means "only when steps 1 and 2 free nothing" is Claude's reading.
 
-A way out is kept when the search then finds a fill, and it carries that fill as its proof. Each way has its own clock
-and says when it ran out; none stops on a count. A way that was tried and frees nothing is said too: "no word to take
-back frees this corner".
+A way out is kept when the search then finds a fill, and it carries that fill as its proof. Each of the four kinds has
+a clock, and each search inside it a shorter one; the answer says when one ran out; none stops on a count. A kind that
+was tried and frees nothing is said too, in a sentence that names what was tried: "No word crossing the area, theme
+words aside, frees it when taken back." (Decision 10).
 
-**What he sees.** In the assistant's answer, after "No fill exists for this area at 50", a card for each way out that
-works: `Take back STORAGE`, `A black square at row 1, column 12`, `It fills at 45`. Pointing at a card draws the fill
-found with it. A card that takes back a word or adds a black square has a button that does exactly what was tried, as
+**What he sees.** While the assistant searches, its answer says `Searching, up to a minute…`. Then, after the line that
+says no fill exists, there is a card for each way out that works: `Take back STORAGE`,
+`A black square at row 1, column 12`, `It fills at 45`. Pointing at a card draws the fill found with it. A card that
+takes back a word or adds a black square has a button that does exactly what was tried, as
 one Undo step. The card of the minimum has none: the minimum is his setting.
 
-**The command.** An option of the area search, `--ways-out`, adds `ways_out` to its answer: <!-- docs-check: allow (forward reference: the option is not built) -->
-four parts, `take_back`, `black_squares`, `minimum` and `take_back_theme`, each with the ways it `found`, each of <!-- docs-check: allow (forward reference: the keys are not built) -->
+**The command.** An option of the area search, `--ways-out`, adds `ways_out` to its answer:
+four parts, `take_back`, `black_squares`, `minimum` and `take_back_theme`, each with the ways it `found`, each of
 those with its `fill`, the number it `tried` and its `timed_out`. A trial has its own time limit inside its part's, and
 carries the words the request keeps or leaves out. The command reads the theme set from the grid's document. The assistant's tool passes it on; the model is told to say only what the
 result says.
@@ -304,6 +310,10 @@ wins" with the order shown and
    until then; and reading "obscure" from every score, under which the letter formula would flag PRETTY (32). The line
    of 40 beat 50, which flags many short crossings once short entries are let off the minimum, and a line that follows
    the checks' minimum, under which the review's answer changes with a setting of the fill.
+10. **The walkback says only what was tried, its lower minimums end at 0, and a line shows while the search runs.**
+    Ruled, 19:46: "go", to that proposal. It beat trying words and squares farther out, which takes longer and is cut by
+    the clocks more often; and sentences that say no
+    word, or no black square, frees the area, which is more than was tried.
 
 ## 10. Not verified
 
@@ -340,3 +350,7 @@ wins" with the order shown and
   squares of the walkback follow `squares_to_try`, not `add_squares`, which checks neither rule named (section 5). The
   verdicts' list is added in the adapter, not where the ticked lists are resolved (section 6). The ways out are four
   parts with a count and a time flag each (section 5). The area search is on `main` (section 8).
+- 2026-12-22, Claude: 0.1.7, the walkback is built. Section 5 says what it does where the text differed: the words left
+  to the theme part are those of the theme set, the minimum's steps, the clocks, the sentence for a kind that frees
+  nothing. The reading instruction no longer says that nothing is built. His answer of 19:46 is added as
+  Decision 10: the sentences name what was tried, the lower minimums end at 0, and a line shows while the search runs.

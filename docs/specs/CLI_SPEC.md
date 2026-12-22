@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.20.0**
+**Version 3.21.0**
 
 ---
 
@@ -94,7 +94,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `grid-report` | Describe the grid entry by entry, and what squares blacked or opened in it would make of it |
 | `rank-words` | List the words that fit one entry, best first; leave out those that would block the grid |
 | `fill-area` | Fill one area of the grid a few ways, to choose from; write nothing |
-| `search-area` | Find whole fills of the entries through one area, or prove that there are none; write nothing |
+| `search-area` | Find whole fills of the entries through one area, or prove that there are none and, if asked, say what would free it; write nothing |
 | `review` | List a grid's finished entries, worst first, and the words it repeats; write nothing |
 | `build-cache` | Pre-build a binary wordlist cache (`.pkl`) |
 | `pause` | Request a running `fill --task-id` to pause |
@@ -1283,7 +1283,9 @@ counts the fills run.
 ```bash
 crossword search-area GRID_FILE -w/--wordlists PATH [...] --cells JSON
                       [--keep JSON] [--without JSON] [--count N] [--seconds N]
-                      [--min-score N] [--any-score-up-to N] [--index-dir DIR] [--json-output]
+                      [--min-score N] [--any-score-up-to N]
+                      [--ways-out] [--way-seconds N] [--trial-seconds N]
+                      [--index-dir DIR] [--json-output]
 ```
 
 Finds fills of one area, or proves that there are none, and changes no grid and no list. The grid, the lists and the saved
@@ -1293,6 +1295,8 @@ index are read as by `check-fill`, and `--min-score` and `--any-score-up-to` mea
 
 It is not `fill-area`: it runs none of `fill`'s engines and looks at the area's entries and those they cross, nothing
 further out. `fill-area` runs a fill of the whole grid for each alternative and keeps the area's cells only.
+
+With `--ways-out` it goes on, after a proof that there is no fill, to say what would free the area (below).
 
 - **The area.** The empty cells among `--cells`, as for `fill-area`. `entries` are the open entries through them. Each gets
   a word to its end, so letters can land outside the area.
@@ -1323,7 +1327,7 @@ further out. `fill-area` runs a fill of the whole grid for each alternative and 
 
 | Outcome | Exit | Output |
 |---|---|---|
-| The area was read | `0` | `{"success": true, "cells", "entries", "fills", "dropped", "ended", "no_word", "dead_entry", "differ_in", "tightest", "tried"}` |
+| The area was read | `0` | `{"success": true, "cells", "entries", "fills", "dropped", "ended", "no_word", "dead_entry", "differ_in", "tightest", "tried"}`, plus `ways_out` with `--ways-out` |
 | `--cells` is not a list of pairs, names a cell outside the grid, holds no empty cell, or lies in no entry of three letters or more | `1` | `{"success": false, "code": "INVALID_AREA", "error": "<message>"}` |
 | `--keep` is not such a list, or a word of it does not fit an entry of the area, is in the grid already or is in `--without` too | `1` | The same with `INVALID_KEEP` |
 | `--without` is not a list of words | `1` | The same with `INVALID_WITHOUT` |
@@ -1333,6 +1337,85 @@ An item of `fills` is `{"words", "letters"}`: `{"number", "row", "col", "directi
 letters finish (`score` is `null` for a kept word in no list), and `{"row", "col", "letter"}` for every cell to write.
 `entries`, `no_word`, `dead_entry` and `differ_in` have the form of `check-fill`'s `entry` with the entry's `number`.
 `tightest` is the entry of the area with the fewest words before the search, and `tried` counts the words written in.
+
+**Ways out (`--ways-out`).** When every word was tried and there is no fill, the command makes one change at a time
+and searches the area again for one fill. A change that leads to a fill is a way out, and the fill is its proof.
+
+| Option | Default | Means |
+|---|---|---|
+| `--ways-out` | off | Add `ways_out` to the answer |
+| `--way-seconds N` | 12 | Most seconds for each of the four parts of `ways_out`; 0 or more |
+| `--trial-seconds N` | 5 | Most seconds for the search after one change; 0 or more |
+
+- **When it is there.** Without `--ways-out` the answer has no `ways_out` key. With it, `ways_out` is `null` unless
+  `ended` is `exhausted` and `fills` is empty. After `found`, `timed_out`, `no_word`, `dead_end`, `kept_dead_end`, or
+  `exhausted` with a fill, no change is tried. `--seconds` and `--count` rule the first search only.
+- **One trial.** A change is tried alone, never two together. The search after it takes the same `--cells`, read on the
+  changed grid, the same `--keep` and `--without`, the same proof of `check-fill`, and, unless the change is a lower
+  minimum, the same `--min-score` and `--any-score-up-to`. A square emptied inside `--cells` is filled like the rest of
+  the area; outside them it gets a letter only from an entry of the area that runs through it.
+
+`ways_out` has four parts, tried in this order:
+
+| Part | What is tried | A way holds, beside its `fill` |
+|---|---|---|
+| `take_back` | Each finished entry that shares a square with an open entry of the area, and is not a word of the theme set, is taken back alone: its squares that no other finished entry holds are emptied, as by `check-fill --take-back`. In reading order (the row, then the column, of the first square), Across before Down | `entry`, with the keys of an item of `entries`; `cleared`, the `[row, col]` of each emptied square, in the order of the word's letters |
+| `black_squares` | Each empty square of the area black with its mirror (half a turn). Left out: a square where it or its mirror holds a letter or is covered by a word of `--keep`, where an entry of one or two squares would appear, where the white squares would no longer hang together, or where no entry would be left through the area. Two squares of the area that mirror each other are one change. In the order of `squares_to_try` | `squares`: the area's own square and then its mirror; one pair for the centre square |
+| `minimum` | `--min-score N` lowered five at a time, `N-5`, `N-10` and on while above 0, and then 0, which counts every word of the lists, up to the first that fills; with `N` of 5 or less, 0 is the only figure tried. Then, at `N`, `--any-score-up-to` 3 and then 4, each only when above the value asked for, up to the first that fills. With `--min-score` 0 or absent nothing is tried | `min_score` (0 for a fill found only at 0), or `any_score_up_to`. `found` has at most one of each |
+| `take_back_theme` | As `take_back`, for the words of the theme set. `null`, not tried, when `take_back` or `black_squares` found a way, whether or not their time ran out | As `take_back` |
+
+The theme set is the file's `theme`, read as by `theme report`. An entry set aside is not a theme word, and a set that
+`theme report` refuses gives no theme word; the answer does not say so.
+
+Each part is `{"found", "tried", "timed_out"}`:
+
+- `found` lists the ways that led to a fill, in the order tried. A way's `fill` is `{"words", "letters"}`, as an item of
+  `fills`, with the entry numbers of the changed grid: a new black square can move them.
+- `tried` counts the changes searched, those cut short included. A change left out as above is not counted. A black
+  square that closes off, as a finished entry, a word kept elsewhere counts, and finds nothing: no fill has a word
+  twice.
+- `timed_out` is `true` when `--trial-seconds` cut a search, or `--way-seconds` the part. A part's time covers its
+  searches: each gets `--trial-seconds` or what is left of `--way-seconds`, whichever is less. When the part's time is
+  up, the changes left are not tried, and the ways found before stay in `found`. With `--way-seconds 0` a part that has
+  something to try is `{"found": [], "tried": 0, "timed_out": true}`.
+
+**What a part with nothing found proves.** With `found` empty, `tried` above 0 and `timed_out` `false`, only that none
+of the changes tried frees the area, each having been searched to its end. That is not every change there is. Never
+tried: a word that does not cross an open entry of the area, a square outside the area, a square whose mirror holds a
+letter, two changes together, or other lists. `take_back` does not speak of theme words. `minimum` goes down to 0, so
+with nothing found there no lower minimum and no other cut-off frees the area, with these lists and the grid as it
+stands. With `tried` 0 nothing was tried and the part proves nothing. With `timed_out` `true` it proves nothing either.
+
+One answer's `ways_out`. The grid is 7×7 with the rows `A......`, `C#.#.#.`, `E#.#.#.`, `##.#.#.` and three rows of
+black squares; the list holds `SWIM;45`, and `ACE`, `ASSISTS`, `SOAP`, `SIGN`, `SUN`, `SEA`, `PLANETS`, `ARCH`,
+`EDGE` and `PIN`, each with the score 60; `--cells` is rows 0 to 3 by columns 1 to 6, and `--min-score` is 50.
+`words` and `letters` are cut after their first item, shown as `…`:
+
+```json
+"ways_out": {
+  "take_back": {"found": [{"entry": {"number": 1, "row": 0, "col": 0, "direction": "down", "length": 3, "pattern": "ACE",
+                                     "cells": [[0, 0], [1, 0], [2, 0]]},
+                           "cleared": [[0, 0], [1, 0], [2, 0]],
+                           "fill": {"words": [{"number": 1, "row": 0, "col": 0, "direction": "across", "word": "PLANETS", "score": 60}, …],
+                                    "letters": [{"row": 0, "col": 0, "letter": "P"}, …]}}],
+                "tried": 1, "timed_out": false},
+  "black_squares": {"found": [{"squares": [[3, 2], [3, 4]],
+                               "fill": {"words": [{"number": 1, "row": 0, "col": 0, "direction": "across", "word": "ASSISTS", "score": 60}, …],
+                                        "letters": [{"row": 0, "col": 1, "letter": "S"}, …]}},
+                              {"squares": [[3, 6], [3, 0]],
+                               "fill": {"words": [{"number": 1, "row": 0, "col": 0, "direction": "across", "word": "ASSISTS", "score": 60}, …],
+                                        "letters": [{"row": 0, "col": 1, "letter": "S"}, …]}}],
+                    "tried": 2, "timed_out": false},
+  "minimum": {"found": [{"min_score": 45,
+                         "fill": {"words": [{"number": 1, "row": 0, "col": 0, "direction": "across", "word": "ASSISTS", "score": 60}, …],
+                                  "letters": [{"row": 0, "col": 1, "letter": "S"}, …]}},
+                        {"any_score_up_to": 4,
+                         "fill": {"words": [{"number": 1, "row": 0, "col": 0, "direction": "across", "word": "ASSISTS", "score": 60}, …],
+                                  "letters": [{"row": 0, "col": 1, "letter": "S"}, …]}}],
+              "tried": 3, "timed_out": false},
+  "take_back_theme": null
+}
+```
 
 ```bash
 python -m cli.src.cli search-area puzzle.json -w data/wordlists/comprehensive.txt --cells "[[12, 0], [12, 1]]" --min-score 30
@@ -1844,6 +1927,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.21.0** — `search-area` takes `--ways-out`: when every word was tried and no fill exists, it tries what would free
+  the area, one change at a time, and answers with `ways_out`. `--way-seconds` and `--trial-seconds` limit that. Without
+  `--ways-out` the answer is as before. The lower minimums tried end at 0, which counts every word.
 - **3.20.0** — Added `theme partner`: the place that faces a word of the grid, and the entries of the theme set that fit
   there. `theme place` takes `--mirror-ends`, which asks for the mirror squares of the black squares that stand at the
   word's ends already; without it the answer is as before.

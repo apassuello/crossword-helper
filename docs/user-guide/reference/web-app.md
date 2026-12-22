@@ -255,8 +255,9 @@ have chosen.
 | `Place theme` | Asks where the entries of your set go in the grid, and why |
 | `Black squares` | Has the assistant read the state of the grid and propose the next few black squares, or say what to change when nothing fits. Needs a letter or a black square in the grid |
 | `Choose an area`, `Choose another`, `Clear` | Above the buttons: lets you drag a rectangle on the grid (`Cancel` gives that up); forgets it. It is the same area as the Autofill tool's |
-| `Fill this area` | Has the assistant search your ticked lists for whole fills of the chosen area and say which it would take, or what stands in the way. Not the button of the same name in the Autofill tool, which runs a fill and gives no advice |
+| `Fill this area` | Has the assistant search your ticked lists for whole fills of the chosen area and say which it would take, or what stands in the way and, when no fill exists, what would free the area. Not the button of the same name in the Autofill tool, which runs a fill and gives no advice |
 | `Fill 1`, `Fill 2`, `Fill 3`, `Apply` | Under an answer that searched an area: a card for each fill of the last search that found any, with every word it finishes and its score. Pointing at a card shows its letters in grey on the grid; `Apply` writes them in one step that one `Undo` takes back. Off once the grid, the ticked lists or the minimum score have changed; a line says so |
+| Cards of the ways out, such as `Take back STORAGE` or `It fills at 45`, with `Take back` or `Add` | Under an answer whose search proved that the area has no fill: a card for each change that frees it, from the last search that found any. Pointing at a card shows in grey a fill found with that change, and the squares it would empty or black. `Take back` empties the word's squares, `Add` blacks the square and its mirror square; each is one step that one `Undo` takes back, and writes no letter. A lower minimum and a theme word, marked `theme word`, have no button. Off once the grid, the ticked lists or the minimum score have changed, a line saying so, and while autofill or `Apply All Best Placements` runs; `Take back` and `Add` also when one of the squares they change has a theme lock, the mirror square of `Add` included |
 | `Add to set` | Beside an entry the assistant checked: adds it to your set |
 | `Add these squares` | Under an answer that tried black squares: adds them with their mirror squares, whatever the `Symmetry` switch says. One `Undo` removes them all. A pair with a letter or a theme lock in the way is left out, and a message says so |
 | `Make these changes` | Under an answer that tried opening black squares, with or without new ones: the squares `To open` become empty and those `To black` are added, mirror squares included, in one step that one `Undo` takes back. Beside it: how many squares it opens and blacks. All of it goes in or none: with a letter or a theme lock on a square to black, or on its mirror square, or a marked theme word ending at a square to open, a line says so in place of the button |
@@ -266,7 +267,7 @@ have chosen.
 | `Stop`, `New conversation` | End the answer being written; clear the chat and start again |
 | `Retry` | Shows in place of the chat when the app's backend cannot be reached: looks for it again |
 
-A button that is off says why when the pointer rests on it. An answer that hears nothing from Anthropic for two minutes ends
+A button above the message box that is off for want of something says why when the pointer rests on it. An answer that hears nothing from Anthropic for two minutes ends
 with a message, and what you typed comes back to the box. If Anthropic has not taken the request yet, the app first sends it
 twice more, so the message can take about six minutes.
 

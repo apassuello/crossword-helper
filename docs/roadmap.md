@@ -199,10 +199,17 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
     no algorithm is best everywhere; not tried at 21x21. The assistant's search can run out of time on a wide area, and
     has been tried with the real model on one invented pattern only.
 - [ ] Word verdicts that last: reject a word for good, approve one, change a score.
-- [ ] A guided walkback from a dead end that names the slots causing it.
-  - Next: the last slice of the
-    [assistant design](superpowers/specs/2026-12-21-assistant-while-building-design.md) takes the assistant into the
-    fill (its Decision 5). Naming the entries that squeeze a dead end is a new answer of the CLI, built with it.
+- [x] A guided walkback from a dead end that names the slots causing it
+      ([milestone-3 design](superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md), section 5: the entries
+      named are those whose word, taken back, frees the area).
+  - Delivered, in the optional assistant: when `Fill this area` ends with no fill, the search goes on by itself and tries
+    what would free the area, one change at a time: a finished word taken back, a black square with its mirror, a lower
+    minimum score, and a theme word only when no other word and no black square does it. Each way that works is a card
+    that shows its fill on the grid; a word and a black square have a button that makes the change as one undo step.
+    `search-area --ways-out` does the work ([CLI reference](specs/CLI_SPEC.md)).
+  - Open: after a search that ran out of time no way out is tried. Never tried: two changes at once, a word that does
+    not cross the area, a black square outside it. The assistant may propose such a square, but cannot search the area
+    with it in the grid. Not run at 21x21, nor on an area crossed by many finished words.
 - [ ] Review list: every entry with its score, worst first; duplicates; obscure entries that cross.
   - Delivered: the `Review` tool of the rail lists the finished entries, those in no ticked list first, then by
     score, lowest first, theme entries last, and above them each word the grid uses twice; a click selects the
