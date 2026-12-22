@@ -156,4 +156,5 @@ asked for the grid the check has just answered, and an answer for a square or a 
 6. **A theme word in no list, typed by hand, reddens partway** and is freed at its last letter, as the amber does. It beat a
    check that reads the theme set ([record](../../out-of-scope/fill-check-reading-the-theme-set.md)).
 
-Autofill and `Choose an area` are not covered: his decision, "at the end".
+Autofill does not read these letters: dropped by him on 2026-12-22
+([record](../../out-of-scope/autofill-reading-the-letters-a-square-can-hold.md)). `Choose an area` is not covered here.
