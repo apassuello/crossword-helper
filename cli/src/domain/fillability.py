@@ -264,6 +264,12 @@ class TakeBack:
     timed_out: bool  # True: the clock stopped the search before every placed word was tried
 
 
+def own_cells(model: SlotModel, slot: Slot, placed: Collection[int]) -> list[int]:
+    """The cells of a placed slot that no other slot of `placed` (slot ids) holds: those taking its word back clears."""
+    other = model.cell_down if slot.direction == "across" else model.cell_across
+    return [cell for cell in slot.cells if other[cell] not in placed]
+
+
 def take_back(
     model: SlotModel,
     index: LetterBitsetIndex,
@@ -311,14 +317,13 @@ def take_back(
     found: list[int] = []
     start = clock()
     for slot in sorted(placed, key=lambda slot: (distance(slot), slot.id)):
-        other = model.cell_down if slot.direction == "across" else model.cell_across
-        own_cells = [cell for cell in slot.cells if other[cell] not in placed_ids]
-        if not own_cells:
+        cleared = own_cells(model, slot, placed_ids)
+        if not cleared:
             continue
         if clock() - start >= budget_seconds:
             return TakeBack(slots=tuple(found), timed_out=True)
         without = list(fixed)
-        for cell in own_cells:
+        for cell in cleared:
             without[cell] = ""
         if not propagate(model, index, tuple(without), min_score=min_score).wiped:
             found.append(slot.id)

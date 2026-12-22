@@ -15,8 +15,9 @@ import click
 from click.core import ParameterSource
 
 from .core.area_search import SECONDS as SEARCH_SECONDS
-from .core.area_search import read_keep, read_without
+from .core.area_search import TRIAL_SECONDS, WAY_SECONDS, read_keep, read_without
 from .core.area_search import search_area as search_grid_area
+from .core.area_search import ways_out as ways_out_of_area
 from .core.clues import CluesError, carry_clues, clue_statuses, engine_carry, validate_clues
 from .core.fill_area import ALTERNATIVES, TRIES, area_fills, read_cells
 from .core.fill_check import FillCheckError
@@ -3144,12 +3145,7 @@ def rank_words_command(
     try:
         document = read_document(grid_file)
         grid = grid_of(document)
-        theme_words, theme_refused = [], None
-        if "theme" in document:
-            try:
-                theme_words = [entry["normalized"] for entry in listed_theme_entries(document, grid.size)]
-            except FillCheckError as e:
-                theme_refused = str(e)
+        theme_words, theme_refused = _theme_words(document, grid.size)
         index = _fill_check_index(wordlists, index_dir)
         answer = ranked(
             grid,
@@ -3340,6 +3336,19 @@ def fill_area_command(
     click.echo(json.dumps(answer))
 
 
+def _theme_words(document: dict, size: int) -> tuple:
+    """
+    The words of the document's theme set that can go on the grid, and ``None``; for a set ``theme report``
+    refuses, no word and the refusal's message.
+    """
+    if "theme" not in document:
+        return [], None
+    try:
+        return [entry["normalized"] for entry in listed_theme_entries(document, size)], None
+    except FillCheckError as e:
+        return [], str(e)
+
+
 @cli.command("search-area")
 @click.argument("grid_file")
 @click.option(
@@ -3384,6 +3393,26 @@ def fill_area_command(
     help="Entries of N letters or fewer take every word, whatever --min-score says; 0 is none.",
 )
 @click.option(
+    "--ways-out",
+    is_flag=True,
+    default=False,
+    help="When every word was tried and no fill exists, go on and try what would free the area.",
+)
+@click.option(
+    "--way-seconds",
+    type=click.IntRange(min=0),
+    default=int(WAY_SECONDS),
+    show_default=True,
+    help="With --ways-out, most seconds for each of its parts.",
+)
+@click.option(
+    "--trial-seconds",
+    type=click.IntRange(min=0),
+    default=int(TRIAL_SECONDS),
+    show_default=True,
+    help="With --ways-out, most seconds to search the area again after one change.",
+)
+@click.option(
     "--index-dir",
     default=None,
     help="Folder for the saved index of the lists, the one check-fill uses.",
@@ -3404,6 +3433,9 @@ def search_area_command(
     seconds: int,
     min_score: int,
     any_score_up_to: int,
+    ways_out: bool,
+    way_seconds: int,
+    trial_seconds: int,
     index_dir: Optional[str],
     json_output: bool,
 ):
@@ -3434,23 +3466,37 @@ def search_area_command(
     --keep holds a word as if it were in the grid, whatever its score and in a list or not. --without leaves
     words out of every entry a fill finishes. What "exhausted" proves is then with those words held or left out.
 
+    --ways-out adds "ways_out". When every word was tried and "fills" is empty, the command makes one change at a
+    time and searches the area again for one fill, with the same --keep and --without; after any other end nothing
+    is tried and "ways_out" is null. Its parts, in the order tried: "take_back", a finished word that crosses the
+    entries of the area ("entry", and "cleared", the squares that empties: not those of another finished entry);
+    "black_squares", a square of the area black with its mirror ("squares"); "minimum", the highest lower
+    "min_score", five at a time, and the lowest "any_score_up_to", 3 or 4; "take_back_theme", a word of the
+    document's theme set, null when one of the first two found a way.
+
+    Each part has "found", every change that led to a fill, with that "fill"; "tried", how many were searched; and
+    "timed_out", true when --trial-seconds cut a search or --way-seconds the part. Only a part with nothing found
+    and "timed_out" false proves that no change of its kind frees the area.
+
     One JSON object is printed: {"success": true, "cells", "entries", "fills", "dropped", "ended", "no_word",
-    "dead_entry", "differ_in", "tightest", "tried"} with exit 0, or {"success": false, "code", "error"} with
-    exit 1, the code being INVALID_GRID, INVALID_AREA, INVALID_KEEP, INVALID_WITHOUT, INVALID_WORDLIST or
-    NO_WORDLIST.
+    "dead_entry", "differ_in", "tightest", "tried"} with exit 0, "ways_out" in it too with --ways-out, or
+    {"success": false, "code", "error"} with exit 1, the code being INVALID_GRID, INVALID_AREA, INVALID_KEEP,
+    INVALID_WITHOUT, INVALID_WORDLIST or NO_WORDLIST.
 
     \b
     Example:
         crossword search-area puzzle.json -w data/wordlists/comprehensive.txt --cells "[[12, 0], [12, 1]]" --min-score 30
     """
     try:
-        grid = read_fill_check_grid(grid_file)
+        document = read_document(grid_file)
+        grid = grid_of(document)
         area = read_cells(cells)
         held = [] if keep is None else read_keep(keep)
         left_out = [] if without is None else read_without(without)
+        index = _fill_check_index(wordlists, index_dir)
         answer = search_grid_area(
             grid,
-            _fill_check_index(wordlists, index_dir),
+            index,
             area,
             min_score=score_floor(min_score, any_score_up_to),
             count=count,
@@ -3458,6 +3504,21 @@ def search_area_command(
             keep=held,
             without=left_out,
         )
+        if ways_out:
+            answer["ways_out"] = None
+            if answer["ended"] == "exhausted" and not answer["fills"]:
+                answer["ways_out"] = ways_out_of_area(
+                    grid,
+                    index,
+                    area,
+                    min_score=min_score,
+                    any_score_up_to=any_score_up_to,
+                    keep=held,
+                    without=left_out,
+                    theme_words=_theme_words(document, grid.size)[0],
+                    way_seconds=way_seconds,
+                    trial_seconds=trial_seconds,
+                )
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)
