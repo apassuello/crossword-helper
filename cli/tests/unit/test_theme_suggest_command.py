@@ -73,6 +73,17 @@ def test_the_grid_is_read_as_it_is(suggest):
     assert places == {"CAT": [(2, 0, "across")], "ZEBRA": []}
 
 
+def test_the_entry_marked_centre_gets_the_centre_place_first(suggest):
+    _, answer = suggest(["ENTERTAINMENT", "CONSIDERATION", {"text": "Rainbow", "centre": True}], size=15)
+    first = {found["word"]: found["suggestions"][0] for found in answer["suggestions"]}["RAINBOW"]
+    assert (first["row"], first["col"], first["direction"]) == (7, 4, "across")
+
+
+def test_a_centre_mark_on_an_entry_set_aside_says_nothing(suggest):
+    plain = suggest(["ENTERTAINMENT", "CONSIDERATION"], size=15)
+    assert suggest(["ENTERTAINMENT", "CONSIDERATION", {"text": "Rainbow", "centre": True, "aside": True}], size=15) == plain
+
+
 FIFTY = [a + b + "X" for a in string.ascii_uppercase for b in "AB"][:50]
 
 

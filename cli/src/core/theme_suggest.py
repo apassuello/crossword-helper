@@ -7,7 +7,7 @@ Each word's places are ranked on the grid as it is, and one place per word is ch
 from typing import Any, Dict, List, Optional, Tuple
 
 from .fill_check import FillCheckError
-from .grid import Grid
+from .grid import Grid, mirror_square
 from .theme_fit import listed_entries
 from .theme_place import (
     _cell_state,
@@ -35,16 +35,30 @@ def suggest(document: Dict[str, Any], grid: Grid, max_suggestions: int = 3) -> L
     Places for each entry of ``document``'s theme set that can go on ``grid``, at most ``max_suggestions`` each.
 
     The entries are those ``theme fit`` lists: one set aside, repeated, under three letters or longer than the grid
-    is left out. An entry that is on the grid already is in the list too, its own place first.
+    is left out. An entry that is on the grid already is in the list too, its own place first. The set's centre
+    entry gets the centre place first where the grid leaves it open.
 
     Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses, and for more than
     ``MAX_THEME_WORDS`` entries.
     """
-    words = [entry["normalized"] for entry in listed_entries(document, grid.size)]
+    entries = listed_entries(document, grid.size)
+    words = [entry["normalized"] for entry in entries]
     if len(words) > MAX_THEME_WORDS:
         message = f"Invalid theme words: Too many theme words: {len(words)} (maximum {MAX_THEME_WORDS})"
         raise FillCheckError(INVALID_THEME_CODE, message)
-    return ThemePlacer(grid.size).suggest_placements(words, grid.to_dict()["grid"], max_suggestions)
+    centre = next((entry["normalized"] for entry in entries if entry["status"] == "centre"), None)
+    return ThemePlacer(grid.size).suggest_placements(words, grid.to_dict()["grid"], max_suggestions, centre=centre)
+
+
+def _facing_place(size: int, placement: Dict) -> Tuple[int, int, str]:
+    """The place, (row, col, direction), that a half turn of the grid puts ``placement`` on."""
+    down, last = placement["direction"] == "down", len(placement["word"]) - 1
+    row, col = mirror_square(size, placement["row"] + last * down, placement["col"] + last * (not down))
+    return row, col, placement["direction"]
+
+
+def _place(placement: Dict) -> Tuple[int, int, str]:
+    return placement["row"], placement["col"], placement["direction"]
 
 
 class ThemePlacementSuggestion:
@@ -105,6 +119,7 @@ class ThemePlacer:
         theme_words: List[str],
         existing_grid: Optional[List[List]] = None,
         max_suggestions_per_word: int = 3,
+        centre: Optional[str] = None,
     ) -> List[Dict]:
         """
         Suggest placements for all theme words.
@@ -113,6 +128,8 @@ class ThemePlacer:
             theme_words: List of theme words to place
             existing_grid: Optional existing grid content (list of lists)
             max_suggestions_per_word: Number of suggestions to return per word
+            centre: The word meant for the centre of the grid, if there is one. Its centre place, the one that
+                faces itself across a half turn, ranks first whatever it costs (owner's ruling of 2026-12-22)
 
         Returns:
             List of dicts, one per word, each containing top suggestions.
@@ -150,13 +167,18 @@ class ThemePlacer:
                 _, cost, p["added_black_squares"] = tried
                 p["short_entries"] = cost[1]
                 p["on_grid"] = self._count_intersections(p, word) == len(word)
+                p["at_centre"] = word == centre and _facing_place(self.grid_size, p) == _place(p)
                 scored.append((cost, (p, self._score_placement_with_diversity(p, word, idx))))
             # stable: ties keep scan order
-            scored.sort(key=lambda x: (x[0], -x[1][1]))
+            scored.sort(key=lambda x: (not x[1][0]["at_centre"], x[0], -x[1][1]))
             ranked.append([item for _, item in scored])
 
-        # Words already on the grid come first, so that no other word takes a square their places need.
-        plan_order = sorted(range(len(ranked)), key=lambda i: not any(p["on_grid"] for p, _ in ranked[i]))
+        # Words already on the grid come first, then the centre entry, so that no other word takes a square
+        # their places need.
+        def held(i: int, mark: str) -> bool:
+            return any(p[mark] for p, _ in ranked[i])
+
+        plan_order = sorted(range(len(ranked)), key=lambda i: (not held(i, "on_grid"), not held(i, "at_centre")))
         plan = dict(zip(plan_order, self._plan_placements([ranked[i] for i in plan_order])))
 
         members = [i for i in plan_order if plan[i] is not None]
@@ -193,8 +215,9 @@ class ThemePlacer:
     def _plan_placements(self, ranked: List[List[Tuple[Dict, int]]]) -> List[Optional[Tuple[Dict, int]]]:
         """
         Choose one placement per word (or none) so the most words are placed
-        when applied in turn; among those plans, the one that costs the grid
-        least, then the one with the highest total score. Only the best
+        when applied in turn; among those plans, the one with the centre entry
+        in its place, then the one that costs the grid least, then the one with
+        the highest total score. Only the best
         _PLAN_WIDTH partial plans are followed, so on a crowded grid a better
         plan can be missed.
 
@@ -204,8 +227,9 @@ class ThemePlacer:
         PLAN_CANDIDATES_PER_WORD by rank, or only its own place when the word is
         already on the grid. The sort is stable, so the result is deterministic.
         """
-        # A partial plan: its worth (words placed, then each cost negated, then score), grid and choices.
-        plans: List[Tuple[Tuple, List[List], List[Optional[Tuple[Dict, int]]]]] = [((0, 0, 0, 0, 0, 0), self.grid, [])]
+        # A partial plan: its worth (words placed, centre entry in its place, then each cost negated, then
+        # score), grid and choices.
+        plans: List[Tuple[Tuple, List[List], List[Optional[Tuple[Dict, int]]]]] = [((0,) * 7, self.grid, [])]
         for candidates in ranked:
             own_place = [c for c in candidates if c[0]["on_grid"]]
             extended = []
@@ -216,7 +240,7 @@ class ThemePlacer:
                     if tried is None:
                         continue
                     trial, cost, _ = tried
-                    gain = (1, *(-c for c in cost), item[1])
+                    gain = (1, int(item[0]["at_centre"]), *(-c for c in cost), item[1])
                     extended.append((tuple(w + g for w, g in zip(worth, gain)), trial, chosen + [item]))
                 # A word already on the grid is left out only where its place no longer fits: left out, it
                 # would be offered another one, and "Apply All" would put it in twice.
@@ -452,7 +476,9 @@ class ThemePlacer:
         word_len = len(word)
 
         # Check what contributed to score
-        if self._is_centered(row, col, word_len, direction):
+        if placement["at_centre"]:
+            reasons.append("Centre entry")
+        elif self._is_centered(row, col, word_len, direction):
             reasons.append("Centered placement (symmetric)")
 
         intersections = self._count_intersections(placement, word)
