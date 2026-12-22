@@ -473,7 +473,7 @@ class CLIAdapter:
 
         Returns:
             The CLI's parsed JSON: ``{"success": True, "size", "title", "entries",
-            "lengths", "orphans", "centre"}`` or ``{"success": False, ["code"],
+            "lengths", "orphans", "centre", "theme_size"}`` or ``{"success": False, ["code"],
             "error"}``, for exit 0 and exit 1 alike
 
         Raises:
