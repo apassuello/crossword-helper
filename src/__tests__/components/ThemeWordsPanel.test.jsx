@@ -33,6 +33,7 @@ import {
   textsOf,
   routeReport,
   routePlacements,
+  askedWords,
   suggestionsFor,
   refusedPlacement,
 } from '../themeWorkbench';
@@ -422,8 +423,8 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
 
     expect(suggestSpy).toHaveBeenCalledTimes(2);
     const args = suggestSpy.mock.calls[1][0];
-    expect(args.themeWords).toEqual(WORDS);
-    expect(args.existingGrid[0][0]).toBe('X');
+    expect(textsOf(args)).toEqual(WORDS);
+    expect(args.grid[0][0]).toBe('X');
     expect(screen.getByText('Second list')).toBeInTheDocument();
     expect(screen.queryByText('First list')).not.toBeInTheDocument();
   });
@@ -437,7 +438,7 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
     expect(suggestSpy).toHaveBeenCalledTimes(1);
     await advance(100);
     expect(suggestSpy).toHaveBeenCalledTimes(2);
-    expect(suggestSpy.mock.calls[1][0].existingGrid[0][0]).toBe('Y');
+    expect(suggestSpy.mock.calls[1][0].grid[0][0]).toBe('Y');
   });
 
   it('a black square added refetches once', async () => {
@@ -445,7 +446,7 @@ describe('ThemeWordsPanel refetch on grid change (Task 6.13, TH2b)', () => {
     rerender(panel(gridWith((g) => { g[3][3].isBlack = true; })));
     await advance(SUGGESTION_REFETCH_DEBOUNCE_MS);
     expect(suggestSpy).toHaveBeenCalledTimes(2);
-    expect(suggestSpy.mock.calls[1][0].existingGrid[3][3]).toBe('#');
+    expect(suggestSpy.mock.calls[1][0].grid[3][3]).toBe('#');
   });
 
   it('only isError / number / isThemeLocked / isHighlighted / isAutofilled changes do not refetch', async () => {
@@ -1941,7 +1942,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     });
   });
 
-  it('presses "Find placements": one placement request holding the placeable list of Decision 26, in the order of the entries', async () => {
+  it('presses "Find placements": one placement request holding the grid, its size and the set with its marks', async () => {
     const user = userEvent.setup();
     reports = routeReport((body) =>
       reportFor(body, {
@@ -1954,6 +1955,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
         fits: false,
       })
     );
+    placements = routePlacements(() => ({ suggestions: suggestionsFor(['CONANOBRIEN', 'TINAFEY', 'AMYPOEHLER']) }));
     renderPanel();
     // Entries typed in an order that is neither alphabetical nor by length. Conan OBrien is marked
     // centre (it does not fit), Seth Meyers is set aside, and four more are not placeable.
@@ -1966,11 +1968,59 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     await until(() => expect(findBtn()).toBeEnabled());
     await user.click(findBtn());
     await until(() => expect(placements).toHaveLength(1));
-    expect(placements[0].body.theme_words).toEqual(['CONANOBRIEN', 'TINAFEY', 'AMYPOEHLER']);
-    expect(placements[0].body.grid_size).toBe(15);
+    expect(placements[0].body).toEqual({
+      size: 15,
+      grid: Array.from({ length: 15 }, () => Array(15).fill('.')),
+      theme: {
+        entries: [
+          { text: 'Conan OBrien', centre: true },
+          { text: 'Seth Meyers', aside: true },
+          { text: LONG },
+          { text: 'Tina Fey' },
+          { text: 'Amy Poehler' },
+          { text: 'tina fey' },
+          { text: 'Al' },
+        ],
+      },
+      max_suggestions: 3,
+    });
     await until(() => expect(suggestionWords()).toEqual(['CONANOBRIEN', 'TINAFEY', 'AMYPOEHLER']));
     expect(toast.success).toHaveBeenCalledWith('Found placement suggestions for 3 words!');
     await sleep(700);
+    expect(placements).toHaveLength(1);
+  });
+
+  it('drops the suggestions when the centre mark moves, since it says where an entry goes, and asks with the new mark', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await addText(user, 'Tina Fey\nAmy Poehler');
+    await answered();
+    await until(() => expect(findBtn()).toBeEnabled());
+    await user.click(findBtn());
+    await until(() => expect(suggestionWords()).toEqual(['TINAFEY', 'AMYPOEHLER']));
+
+    await press(user, 'Tina Fey', 'Centre');
+    await answered();
+    await until(() => expect(findBtn()).toBeEnabled()); // offered again: no list is showing
+    expect(suggestionWords()).toEqual([]);
+    expect(placements).toHaveLength(1); // nothing is asked unasked
+
+    await user.click(findBtn());
+    await until(() => expect(placements).toHaveLength(2));
+    expect(placements[1].body.theme.entries).toEqual([{ text: 'Tina Fey', centre: true }, { text: 'Amy Poehler' }]);
+  });
+
+  it('keeps the suggestions when only the revealer mark changes', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await addText(user, 'Tina Fey\nAmy Poehler');
+    await answered();
+    await until(() => expect(findBtn()).toBeEnabled());
+    await user.click(findBtn());
+    await until(() => expect(suggestionWords()).toEqual(['TINAFEY', 'AMYPOEHLER']));
+    await press(user, 'Tina Fey', 'Revealer');
+    await answered();
+    await until(() => expect(suggestionWords()).toEqual(['TINAFEY', 'AMYPOEHLER']));
     expect(placements).toHaveLength(1);
   });
 
@@ -2057,7 +2107,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
 
     it('gets a refusal from the placement route: the refetch on a grid change shows its message as a line and no toast', async () => {
       placements = routePlacements((body, n) =>
-        n === 0 ? { suggestions: suggestionsFor(body.theme_words) } : refusedPlacement()
+        n === 0 ? { suggestions: suggestionsFor(askedWords(body)) } : refusedPlacement()
       );
       const { rerender } = renderPanel({ initialSet: setOf('Tina Fey') });
       await until(() => expect(suggestionWords()).toEqual(['TINAFEY']));
@@ -2170,7 +2220,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     const gateR = deferred();
     placements = routePlacements(async (body) => {
       await gateP.promise;
-      return { suggestions: suggestionsFor(body.theme_words) };
+      return { suggestions: suggestionsFor(askedWords(body)) };
     });
     reports = routeReport(async (body, n) => {
       if (n === 1) await gateR.promise;
@@ -2203,7 +2253,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     const gateR = deferred();
     placements = routePlacements(async (body) => {
       await gateP.promise;
-      return { suggestions: suggestionsFor(body.theme_words) };
+      return { suggestions: suggestionsFor(askedWords(body)) };
     });
     reports = routeReport(async (body, n) => {
       if (n === 1) await gateR.promise;
@@ -2215,7 +2265,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     await until(() => expect(findBtn()).toBeEnabled());
     await user.click(findBtn());
     await until(() => expect(placements).toHaveLength(1)); // asked for TINAFEY, AMYPOEHLER; held
-    expect(placements[0].body.theme_words).toEqual(['TINAFEY', 'AMYPOEHLER']);
+    expect(textsOf(placements[0].body)).toEqual(['Tina Fey', LONG, 'Amy Poehler']);
     await press(user, LONG, 'Set aside');
     await until(() => expect(reports).toHaveLength(2)); // the report for the change is held
     gateP.resolve(); // the placement answer arrives while the report is awaited
@@ -2380,7 +2430,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
       expect(placements).toHaveLength(0);
       await user.click(findBtn());
       await until(() => expect(placements).toHaveLength(1));
-      expect(placements[0].body.theme_words).toEqual(['TINAFEY']);
+      expect(textsOf(placements[0].body)).toEqual([LONG, 'Tina Fey']);
     });
 
     it('opens a document whose first report gives no placeable entry, then adds one: a first report that fails: no placement request', async () => {
@@ -2424,10 +2474,10 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
   it('a replaced document (docEpoch changes) that holds a set gets one unasked fetch for the new set', async () => {
     renderPanel({ initialSet: setOf('Tina Fey') });
     await until(() => expect(placements).toHaveLength(1));
-    expect(placements[0].body.theme_words).toEqual(['TINAFEY']);
+    expect(askedWords(placements[0].body)).toEqual(['TINAFEY']);
     act(() => hostSeen.replaceDocument(setOf('Amy Poehler')));
     await until(() => expect(placements).toHaveLength(2));
-    expect(placements[1].body.theme_words).toEqual(['AMYPOEHLER']);
+    expect(askedWords(placements[1].body)).toEqual(['AMYPOEHLER']);
     await until(() => expect(suggestionWords()).toEqual(['AMYPOEHLER']));
     await sleep(700);
     expect(placements).toHaveLength(2);

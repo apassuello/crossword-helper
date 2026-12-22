@@ -362,20 +362,9 @@ export const api = {
   },
 
   // ---- theme ----
-  themeValidate({ themeWords, gridSize }) {
-    return post('/api/theme/validate', clean({ theme_words: themeWords, grid_size: gridSize }));
-  },
-
-  themeSuggestPlacements({ themeWords, gridSize, existingGrid, maxSuggestions = 3 }) {
-    return post(
-      '/api/theme/suggest-placements',
-      clean({
-        theme_words: themeWords,
-        grid_size: gridSize,
-        existing_grid: existingGrid,
-        max_suggestions: maxSuggestions,
-      })
-    );
+  // Places for the entries of the set that can go on the grid (`crossword theme suggest`).
+  themeSuggestPlacements({ grid, size, theme, maxSuggestions = 3 }) {
+    return post('/api/theme/suggest-placements', { grid, size, theme, max_suggestions: maxSuggestions });
   },
 
   themeApplyPlacement({ grid, placement }) {

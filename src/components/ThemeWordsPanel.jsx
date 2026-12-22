@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { api } from '../api/client';
+import { toCliStrings } from '../api/gridCodec';
 import toast from 'react-hot-toast';
+import { themeForCommands } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
 import ThemeFitList from './ThemeFitList';
 import './ThemeWordsPanel.scss';
@@ -112,10 +114,12 @@ function statusText(entry, report) {
   return STATUS_TEXT[entry.status] ?? entry.status;
 }
 
-// Decision 26 (milestone-1 spec, section 6): the grid forms of the entries that are paired, orphans or
-// the centre, in the order of `entries`.
+// Decision 26 (milestone-1 spec, section 6): the entries that are paired, orphans or the centre, in the order
+// of `entries`, each as its grid form and whether it is the centre: what the suggestions depend on.
 const placeableOf = (report) =>
-  report.entries.filter((e) => PLACEABLE_STATUSES.includes(e.status)).map((e) => e.normalized);
+  report.entries
+    .filter((e) => PLACEABLE_STATUSES.includes(e.status))
+    .map((e) => ({ word: e.normalized, centre: e.status === 'centre' }));
 
 // Decision 20 (milestone-1 spec, section 6): a line that is not empty once the blanks at its ends are
 // removed is one entry. The set's own `addThemeLines` applies the same rule; this counts for the message.
@@ -318,44 +322,20 @@ function ThemeWordsPanel({
   };
 
   // `silent` is the unasked fetch and the grid-change refetch (PD-6-G16): no loading overlay, no success toast.
-  const analyzePlacements = async (words, { silent = false } = {}) => {
+  const analyzePlacements = async (entries, { silent = false } = {}) => {
     // novice-readiness spec 0.2.8 §3.8 (G#77-ThemeWordsPanel.jsx:133): the signature
     // comes from the grid this request sends, not from a ref read after an await.
     const requestSig = gridSigOf(grid, gridSize);
     const token = ++requestTokenRef.current;
-    const requestKey = JSON.stringify(words);
+    const requestKey = JSON.stringify(entries);
     setPlacementFailure(null);
     if (!silent) setLoading(true);
 
-    // Convert frontend grid format to backend format if needed
-    const convertGrid = (frontendGrid) => {
-      if (!frontendGrid) return null;
-
-      // If grid is already in the right format (array of arrays of strings), use it
-      if (Array.isArray(frontendGrid) && Array.isArray(frontendGrid[0])) {
-        if (typeof frontendGrid[0][0] === 'string') {
-          return frontendGrid;
-        }
-
-        // Convert from object format to string format
-        return frontendGrid.map(row =>
-          row.map(cell => {
-            if (!cell) return '.';
-            if (cell === '#' || cell.isBlack) return '#';
-            if (cell.letter) return cell.letter;
-            return '.';
-          })
-        );
-      }
-      return frontendGrid;
-    };
-
     try {
       const data = await api.themeSuggestPlacements({
-        themeWords: words,
-        gridSize: gridSize,
-        existingGrid: convertGrid(grid),
-        maxSuggestions: 3
+        grid: toCliStrings(grid),
+        size: gridSize,
+        theme: themeForCommands(themeSetRef.current),
       });
 
       // A response that is not for the latest request, or (refetch) not for the

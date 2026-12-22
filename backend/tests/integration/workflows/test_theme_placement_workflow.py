@@ -34,12 +34,12 @@ class TestThemePlacementWorkflow:
         """
         grid = create_empty_grid(15)
 
-        theme_words = ["BIRTHDAY", "CELEBRATION", "PARTY"]
+        theme = {"entries": [{"text": "Birthday"}, {"text": "Celebration"}, {"text": "Party"}]}
 
         # Step 1: Get placement suggestions
         response = client.post(
             "/api/theme/suggest-placements",
-            data=json.dumps({"grid": grid, "size": 15, "theme_words": theme_words}),
+            data=json.dumps({"grid": [["."] * 15 for _ in range(15)], "size": 15, "theme": theme}),
             content_type="application/json",
         )
 

@@ -20,7 +20,7 @@ import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
 import { api } from '../api/client';
 import { SAVE_KEY } from '../lib/storage';
-import { routeReport, routePlacements, suggestionsFor, holdFileReads, textsOf } from './themeWorkbench';
+import { routeReport, routePlacements, askedWords, suggestionsFor, holdFileReads, textsOf } from './themeWorkbench';
 import { cells, letters, focusEl, entryOf, saveGrid, undoBtn, redoBtn, DIRTY } from './appClues';
 import { importFile } from './appCluesImport';
 import { captureDownloads, readBlob, deferred } from './importExportHelpers';
@@ -49,8 +49,8 @@ const savedEntry = (id) => stored().find((e) => e.id === id);
 let reports;
 let placements;
 let routeLog;
-// Every `theme_words` a placement request carried.
-const suggestCalls = () => placements.map((c) => c.body.theme_words);
+// The words every placement request asked about.
+const suggestCalls = () => placements.map((c) => askedWords(c.body));
 // While set, a placement request for a list holding LIZLEMON waits for it.
 let holdLiz;
 
@@ -76,8 +76,8 @@ beforeEach(() => {
   // asked about.
   reports = routeReport(undefined, routeLog);
   placements = routePlacements(async (body) => {
-    if (holdLiz && body.theme_words.includes('LIZLEMON')) await holdLiz.promise;
-    return { suggestions: suggestionsFor(body.theme_words) };
+    if (holdLiz && askedWords(body).includes('LIZLEMON')) await holdLiz.promise;
+    return { suggestions: suggestionsFor(askedWords(body)) };
   }, routeLog);
 });
 afterEach(() => {

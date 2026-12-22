@@ -1,5 +1,5 @@
 """
-CLIAdapter.theme_place and CLIAdapter.theme_short_entries: the argv they build and how they read each exit.
+CLIAdapter.theme_suggest, .theme_place and .theme_short_entries: the argv they build and how they read each exit.
 
 ``_run_command`` is patched. The argv is fed to the real click parser by
 backend/tests/integration/test_theme_placement_conflicts.py, whose routes run the real commands.
@@ -34,6 +34,14 @@ def _call(method, *args, stdout='{"success": true}', returncode=0):
 
     with patch.object(CLIAdapter, "_run_command", side_effect=fake):
         return method(*args), seen
+
+
+def test_suggest_runs_theme_suggest_on_a_file_holding_the_document_as_given(adapter):
+    document = {**DOCUMENT, "size": 5, "theme": {"entries": [{"text": "CAT", "centre": True}]}}
+    _, seen = _call(adapter.theme_suggest, document, 3)
+    assert seen["argv"][:2] == ["theme", "suggest"]
+    assert seen["argv"][3:] == ["--json-output", "--max-suggestions", "3"]
+    assert seen["document"] == document
 
 
 def test_place_runs_theme_place_on_a_file_holding_the_document(adapter):

@@ -281,16 +281,6 @@ export const handlers = [
     });
   }),
 
-  // Validate theme words
-  http.post(`${API_BASE}/theme/validate`, async ({ request }) => {
-    const body = await request.json();
-    return HttpResponse.json({
-      valid_words: body.words || [],
-      invalid_words: [],
-      warnings: [],
-    });
-  }),
-
   // Apply theme placement
   http.post(`${API_BASE}/theme/apply-placement`, async ({ request }) => {
     const body = await request.json();

@@ -1,8 +1,16 @@
 """
-Unit tests for ThemePlacer.
+Unit tests for cli.src.core.theme_suggest: where each theme word could go, and the joint plan.
+
+``crossword theme suggest`` itself, and what it reads of the theme set, is test_theme_suggest_command.py.
 """
 
-from cli.src.core.theme_place import validate_placement
+import json
+from pathlib import Path
+
+import pytest
+
+import cli.src.core.theme_suggest as theme_suggest
+from cli.src.core.theme_place import apply_checked_placement, validate_placement
 from cli.src.core.theme_suggest import ThemePlacer
 
 
@@ -16,45 +24,6 @@ class TestThemePlacer:
         assert len(placer.grid) == 15
         assert len(placer.grid[0]) == 15
         assert placer.placed_words == []
-
-    def test_validate_theme_words(self):
-        """Test theme word validation."""
-        placer = ThemePlacer(15)
-
-        # Valid words
-        result = placer.validate_theme_words(["HELLO", "WORLD"])
-        assert result["valid"] is True
-        assert len(result["errors"]) == 0
-
-        # Too long word
-        result = placer.validate_theme_words(["THISWORDISTOOLONGFORTHEGRID"])
-        assert result["valid"] is False
-        assert len(result["errors"]) == 1
-        assert "Too long" in result["errors"][0]
-
-        # Too short word
-        result = placer.validate_theme_words(["HI"])
-        assert result["valid"] is False
-        assert "Too short" in result["errors"][0]
-
-        # Non-alphabetic
-        result = placer.validate_theme_words(["HELLO123"])
-        assert result["valid"] is False
-        assert "non-alphabetic" in result["errors"][0]
-
-    def test_validate_theme_words_warns_above_four_fifths_of_the_grid(self):
-        """A word longer than 0.8 of the grid is valid but warned about; one of exactly 0.8 is not."""
-        placer = ThemePlacer(10)
-
-        result = placer.validate_theme_words(["ABCDEFGHI"])
-        assert result["valid"] is True
-        assert result["errors"] == []
-        assert result["warnings"] == ["ABCDEFGHI: Very long (9 letters), may be hard to place"]
-
-        result = placer.validate_theme_words(["ABCDEFGH"])
-        assert result["valid"] is True
-        assert result["errors"] == []
-        assert result["warnings"] == []
 
     def test_single_word_placement(self):
         """Test placement suggestions for a single word."""
@@ -278,77 +247,56 @@ class TestThemePlacer:
 # form a joint plan checked with the apply step's own conflict check + blacks.
 # ---------------------------------------------------------------------------
 
-import json  # noqa: E402
-from pathlib import Path  # noqa: E402
-
-import pytest  # noqa: E402
-
 REPO_ROOT = Path(__file__).resolve().parents[3]
 EXAMPLE_11 = ["OBSERVATION", "MIRRORIMAGE", "PERFORMANCE"]
-
-
-@pytest.fixture
-def client():
-    from backend.app import app
-
-    app.config["TESTING"] = True
-    with app.test_client() as c:
-        yield c
 
 
 def _example_11_grid():
     return json.loads((REPO_ROOT / "data" / "grids" / "example_11x11.json").read_text())["grid"]
 
 
-def _suggest_via_route(client, words, grid):
-    resp = client.post(
-        "/api/theme/suggest-placements",
-        json={"theme_words": words, "grid_size": len(grid), "existing_grid": grid},
+def _suggest(words, grid, **options):
+    return ThemePlacer(len(grid)).suggest_placements(words, existing_grid=grid, **options)
+
+
+def _applied(grid, word, s):
+    """The grid with ``word`` put at suggestion ``s``, or None when the apply step refuses it."""
+    trial = [row[:] for row in grid]
+    conflicts, _ = apply_checked_placement(
+        trial, {"word": word, "row": s["row"], "col": s["col"], "direction": s["direction"]}
     )
-    assert resp.status_code == 200, resp.get_json()
-    return resp.get_json()["suggestions"]
+    return None if conflicts else trial
 
 
-def _apply_firsts_in_order(client, grid, results):
-    """Apply each listed word's suggestions[0] through the apply route, in
-    response order, feeding each reply's grid forward. Returns [(word, ok)]."""
+def _apply_firsts_in_order(grid, results):
+    """Apply each listed word's suggestions[0] in order, on the grid the earlier ones leave. Returns [(word, ok)]."""
     outcome = []
-    current = grid
     for entry in results:
-        s = entry["suggestions"][0]
-        resp = client.post(
-            "/api/theme/apply-placement",
-            json={
-                "grid": current,
-                "placement": {"word": entry["word"], "row": s["row"], "col": s["col"], "direction": s["direction"]},
-            },
-        )
-        ok = resp.status_code == 200
-        if ok:
-            current = resp.get_json()["grid"]
-        outcome.append((entry["word"], ok))
+        after = _applied(grid, entry["word"], entry["suggestions"][0])
+        outcome.append((entry["word"], after is not None))
+        grid = after or grid
     return outcome
 
 
 class TestTH4JointPlan:
-    def test_row1_every_word_lists_a_suggestion(self, client):
-        results = _suggest_via_route(client, EXAMPLE_11, _example_11_grid())
+    def test_row1_every_word_lists_a_suggestion(self):
+        results = _suggest(EXAMPLE_11, _example_11_grid())
         assert [r["word"] for r in results if not r["suggestions"]] == []
 
-    def test_row2_apply_all_places_two_and_third_is_rejected(self, client):
+    def test_row2_apply_all_places_two_and_third_is_rejected(self):
         grid = _example_11_grid()
-        results = _suggest_via_route(client, EXAMPLE_11, grid)
-        outcome = _apply_firsts_in_order(client, grid, [r for r in results if r["suggestions"]])
+        results = _suggest(EXAMPLE_11, grid)
+        outcome = _apply_firsts_in_order(grid, [r for r in results if r["suggestions"]])
         assert [ok for _, ok in outcome] == [True, True, False], outcome
 
-    def test_row3_reversed_input_still_places_two(self, client):
+    def test_row3_reversed_input_still_places_two(self):
         grid = _example_11_grid()
-        results = _suggest_via_route(client, list(reversed(EXAMPLE_11)), grid)
+        results = _suggest(list(reversed(EXAMPLE_11)), grid)
         assert [r["word"] for r in results if not r["suggestions"]] == []
-        outcome = _apply_firsts_in_order(client, grid, results)
+        outcome = _apply_firsts_in_order(grid, results)
         assert [ok for _, ok in outcome] == [True, True, False], outcome
 
-    def test_row4_plan_honours_blacks_the_apply_step_writes(self, client):
+    def test_row4_plan_honours_blacks_the_apply_step_writes(self):
         # 7x7, every cell black except: row 1 "C . . . E . #" and col 5 rows 0-3,
         # plus a row-6 slot for OWL and a 'Z' at (5,6).
         # CRANE's only placement is row 1 cols 0-4; its right boundary (1,5) is
@@ -366,34 +314,24 @@ class TestTH4JointPlan:
         for c in (0, 1, 2):
             g[6][c] = "."
         g[5][6] = "Z"
-        results = _suggest_via_route(client, ["CRANE", "DOGS", "OWL"], g)
+        results = _suggest(["CRANE", "DOGS", "OWL"], g)
         assert [r["word"] for r in results if not r["suggestions"]] == []
-        outcome = _apply_firsts_in_order(client, g, results)
+        outcome = _apply_firsts_in_order(g, results)
         assert [ok for _, ok in outcome] == [True, True, False], outcome
         assert {w for w, ok in outcome if not ok} <= {"CRANE", "DOGS"}
 
-    def test_row5_word_that_fits_nowhere_gets_no_suggestions_and_no_warning(self, client):
+    def test_row5_word_that_fits_nowhere_gets_no_suggestions_and_no_warning(self):
         g = [["#"] * 5 for _ in range(5)]
         for c in (0, 1, 2):
             g[2][c] = "."
-        results = _suggest_via_route(client, ["ZEBRA", "CAT"], g)
+        results = _suggest(["ZEBRA", "CAT"], g)
         by_word = {r["word"]: r["suggestions"] for r in results}
         assert by_word["ZEBRA"] == []
         assert len(by_word["CAT"]) >= 1
         assert "WARNING" not in json.dumps(results)
 
-    def test_row5_dict_format_grid_is_read_like_string_format(self, client):
-        g = [[{"letter": "", "isBlack": True} for _ in range(5)] for _ in range(5)]
-        for c in (0, 1, 2):
-            g[2][c] = {"letter": "", "isBlack": False}
-        results = _suggest_via_route(client, ["ZEBRA", "CAT"], g)
-        by_word = {r["word"]: r["suggestions"] for r in results}
-        assert by_word["ZEBRA"] == []
-        assert len(by_word["CAT"]) >= 1
-        assert "WARNING" not in json.dumps(results)
-
-    def test_scores_stay_clamped_and_no_duplicate_placements(self, client):
-        results = _suggest_via_route(client, EXAMPLE_11, _example_11_grid())
+    def test_scores_stay_clamped_and_no_duplicate_placements(self):
+        results = _suggest(EXAMPLE_11, _example_11_grid())
         for r in results:
             keys = [(s["row"], s["col"], s["direction"]) for s in r["suggestions"]]
             assert len(keys) == len(set(keys))
@@ -419,25 +357,23 @@ CAPPED_WORDS = ["MYNBIQP", "MZJPLSG", "QEJEYDT", "ZIRWZTE", "JDXCVKP", "RDLNKTU"
 class TestPlanWidth:
     def test_a_narrow_plan_search_still_returns_a_valid_plan_and_suggests_every_fitting_word(self, monkeypatch):
         """Spec 0.2.16 section 4 item 4: the search is bounded, and what it keeps is a plan that applies."""
-        import cli.src.core.theme_suggest as theme_placer
-
         calls = {"n": 0}
-        real = theme_placer.apply_checked_placement
+        real = theme_suggest.apply_checked_placement
 
         def spy(grid, placement):
             calls["n"] += 1
             return real(grid, placement)
 
-        monkeypatch.setattr(theme_placer, "apply_checked_placement", spy)
+        monkeypatch.setattr(theme_suggest, "apply_checked_placement", spy)
 
         # (i) the width bounds the work: one partial plan kept per word costs at
         # most that word's candidates.
         ThemePlacer(7).suggest_placements(CAPPED_WORDS)
         wider_calls = calls["n"]
-        monkeypatch.setattr(theme_placer, "_PLAN_WIDTH", 1)
+        monkeypatch.setattr(theme_suggest, "_PLAN_WIDTH", 1)
         calls["n"] = 0
         results = ThemePlacer(7).suggest_placements(CAPPED_WORDS)
-        assert calls["n"] <= len(CAPPED_WORDS) * theme_placer.PLAN_CANDIDATES_PER_WORD
+        assert calls["n"] <= len(CAPPED_WORDS) * theme_suggest.PLAN_CANDIDATES_PER_WORD
         assert calls["n"] < wider_calls, (calls["n"], wider_calls)
 
         # (iii) every word fits somewhere on an empty 7x7, so every word is suggested.
@@ -456,81 +392,9 @@ class TestPlanWidth:
         assert applied >= 4, applied
 
 
-# ---------------------------------------------------------------------------
-# Spec 0.2.17 section 4 item 4: a theme list over MAX_THEME_WORDS is refused.
-# The plan search recurses one frame per word, so an unbounded list raised
-# RecursionError (HTTP 500) on the suggest route.
-# ---------------------------------------------------------------------------
-
-
-def _distinct_words(n):
-    import itertools
-    import string
-
-    return ["".join(t) for t in itertools.islice(itertools.product(string.ascii_uppercase, repeat=3), n)]
-
-
-class TestMaxThemeWords:
-    def test_over_the_cap_is_invalid_and_names_both_numbers(self):
-        from cli.src.core.theme_suggest import MAX_THEME_WORDS
-
-        words = _distinct_words(1100)
-        result = ThemePlacer(7).validate_theme_words(words)
-        assert result["valid"] is False
-        assert f"Too many theme words: 1100 (maximum {MAX_THEME_WORDS})" in result["errors"]
-
-    def test_exactly_the_cap_is_valid_and_gets_suggestions(self):
-        from cli.src.core.theme_suggest import MAX_THEME_WORDS
-
-        words = _distinct_words(MAX_THEME_WORDS)
-        placer = ThemePlacer(7)
-        assert placer.validate_theme_words(words)["valid"] is True
-        results = placer.suggest_placements(words)
-        assert len(results) == MAX_THEME_WORDS
-
-    def test_one_over_the_cap_is_invalid(self):
-        from cli.src.core.theme_suggest import MAX_THEME_WORDS
-
-        result = ThemePlacer(7).validate_theme_words(_distinct_words(MAX_THEME_WORDS + 1))
-        assert result["valid"] is False
-
-    def test_suggest_route_returns_400_with_the_cap_error_not_500(self, client):
-        resp = client.post("/api/theme/suggest-placements", json={"theme_words": _distinct_words(1100), "grid_size": 7})
-        assert resp.status_code == 400, resp.get_data(as_text=True)[:200]
-        assert any("Too many theme words" in e for e in resp.get_json()["validation"]["errors"])
-
-    def test_suggest_route_message_ends_with_the_first_reason_only(self, client):
-        # 51 entries of which one is too short: two reasons, so "the first" is told apart from "all"
-        words = _distinct_words(50) + ["AB"]
-        resp = client.post("/api/theme/suggest-placements", json={"theme_words": words, "grid_size": 7})
-        assert resp.status_code == 400, resp.get_data(as_text=True)[:200]
-        body = resp.get_json()
-        assert body["error"] == "Invalid theme words: Too many theme words: 51 (maximum 50)"
-        assert body["validation"]["errors"] == [
-            "Too many theme words: 51 (maximum 50)",
-            "AB: Too short (minimum 3 letters)",
-        ]
-
-    def test_suggest_route_message_for_one_short_entry_gives_its_own_reason(self, client):
-        resp = client.post("/api/theme/suggest-placements", json={"theme_words": ["CAT", "AB"], "grid_size": 7})
-        assert resp.status_code == 400, resp.get_data(as_text=True)[:200]
-        body = resp.get_json()
-        assert body["error"] == "Invalid theme words: AB: Too short (minimum 3 letters)"
-        assert body["validation"]["errors"] == ["AB: Too short (minimum 3 letters)"]
-
-    def test_validate_route_reports_the_cap_error(self, client):
-        resp = client.post("/api/theme/validate", json={"theme_words": _distinct_words(1100), "grid_size": 7})
-        assert resp.status_code == 200
-        body = resp.get_json()
-        assert body["valid"] is False
-        assert any("Too many theme words" in e for e in body["errors"])
-
-
 def test_suggestions_never_abut_an_existing_letter():
     """Regression: a letter next to a word was treated like a black square, so
     CAT was suggested at row 3 cols 0-2 against an S at col 3 (reads CATS...)."""
-    from cli.src.core.theme_suggest import ThemePlacer
-
     grid = [["." for _ in range(7)] for _ in range(7)]
     grid[3][3] = "S"
     results = ThemePlacer(7).suggest_placements(["CAT"], existing_grid=grid, max_suggestions_per_word=500)
@@ -582,66 +446,53 @@ def _side_by_side(a, b):
     return any(len({(r + sign * dr, c + sign * dc) for r, c in cells_a} & cells_b) >= 2 for sign in (1, -1))
 
 
-def _applied(client, grid, word, s):
-    resp = client.post(
-        "/api/theme/apply-placement",
-        json={"grid": grid, "placement": {"word": word, "row": s["row"], "col": s["col"], "direction": s["direction"]}},
-    )
-    return resp.get_json()["grid"] if resp.status_code == 200 else None
-
-
 class TestSuggestionsNameTheBlackSquaresTheyAdd:
     """The panel draws a suggestion on the grid before it is applied, from `added_black_squares`."""
 
-    def _by_place(self, client, grid):
+    def _by_place(self, grid):
         # 500: every position, so each one below is in the list whatever its rank.
-        resp = client.post(
-            "/api/theme/suggest-placements",
-            json={"theme_words": ["CAT"], "grid_size": 5, "existing_grid": grid, "max_suggestions": 500},
-        )
-        assert resp.status_code == 200, resp.get_json()
-        return {(s["row"], s["col"], s["direction"]): s for s in resp.get_json()["suggestions"][0]["suggestions"]}
+        found = _suggest(["CAT"], grid, max_suggestions_per_word=500)[0]["suggestions"]
+        return {(s["row"], s["col"], s["direction"]): s for s in found}
 
-    def test_the_open_ends_and_their_mirror_squares(self, client):
-        by_place = self._by_place(client, [["."] * 5 for _ in range(5)])
+    def test_the_open_ends_and_their_mirror_squares(self):
+        by_place = self._by_place([["."] * 5 for _ in range(5)])
         assert sorted(by_place[(0, 1, "across")]["added_black_squares"]) == [[0, 0], [0, 4], [4, 0], [4, 4]]
         assert sorted(by_place[(0, 0, "across")]["added_black_squares"]) == [[0, 3], [4, 1]]
         assert sorted(by_place[(0, 0, "down")]["added_black_squares"]) == [[1, 4], [3, 0]]
 
-    def test_a_square_that_is_already_black_is_not_added(self, client):
+    def test_a_square_that_is_already_black_is_not_added(self):
         grid = [["."] * 5 for _ in range(5)]
         grid[4][1] = "#"
-        assert self._by_place(client, grid)[(0, 0, "across")]["added_black_squares"] == [[0, 3]]
+        assert self._by_place(grid)[(0, 0, "across")]["added_black_squares"] == [[0, 3]]
 
     @pytest.mark.parametrize("black", [None, (4, 1)])
-    def test_they_are_the_squares_the_apply_route_then_adds(self, client, black):
+    def test_they_are_the_squares_the_apply_step_then_adds(self, black):
         grid = [["."] * 5 for _ in range(5)]
         if black:
             grid[black[0]][black[1]] = "#"
-        for (row, col, direction), s in self._by_place(client, grid).items():
-            reply = client.post(
-                "/api/theme/apply-placement",
-                json={"grid": grid, "placement": {"word": "CAT", "row": row, "col": col, "direction": direction}},
-            ).get_json()
-            assert s["added_black_squares"] == reply["added_black_squares"], (row, col, direction)
+        for (row, col, direction), s in self._by_place(grid).items():
+            _, added = apply_checked_placement(
+                [cells[:] for cells in grid], {"word": "CAT", "row": row, "col": col, "direction": direction}
+            )
+            assert s["added_black_squares"] == added, (row, col, direction)
 
 
 class TestShortEntriesRankLast:
-    def test_the_dry_run_theme_gets_no_suggestion_that_leaves_a_short_entry(self, client):
+    def test_the_dry_run_theme_gets_no_suggestion_that_leaves_a_short_entry(self):
         empty = [["."] * 15 for _ in range(15)]
-        results = _suggest_via_route(client, DRY_RUN_THEME, empty)
+        results = _suggest(DRY_RUN_THEME, empty)
         assert sorted(r["word"] for r in results) == sorted(DRY_RUN_THEME)
         for r in results:
             assert len(r["suggestions"]) == 3
-            assert [_short_runs(_applied(client, empty, r["word"], s)) for s in r["suggestions"]] == [0, 0, 0], r
+            assert [_short_runs(_applied(empty, r["word"], s)) for s in r["suggestions"]] == [0, 0, 0], r
 
-    def test_a_position_that_leaves_short_entries_is_kept_and_listed_after_those_that_leave_fewer(self, client):
+    def test_a_position_that_leaves_short_entries_is_kept_and_listed_after_those_that_leave_fewer(self):
         # On an empty 5x5 CAT leaves none in the middle of an outer row, two from a corner, four in the centre.
         empty = [["."] * 5 for _ in range(5)]
         suggestions = ThemePlacer(5).suggest_placements(["CAT"], existing_grid=empty, max_suggestions_per_word=500)[0][
             "suggestions"
         ]
-        left = [_short_runs(_applied(client, empty, "CAT", s)) for s in suggestions]
+        left = [_short_runs(_applied(empty, "CAT", s)) for s in suggestions]
         assert left == sorted(left)
         by_place = {(s["row"], s["col"], s["direction"]): n for s, n in zip(suggestions, left)}
         assert [by_place[p] for p in ((0, 1, "across"), (0, 0, "across"), (2, 1, "across"))] == [0, 2, 4]
@@ -672,11 +523,11 @@ class TestShortEntriesRankLast:
 
 
 class TestPlanKeepsParallelEntriesApart:
-    def test_the_dry_run_theme_goes_in_whole_with_no_short_entry_and_none_side_by_side(self, client):
+    def test_the_dry_run_theme_goes_in_whole_with_no_short_entry_and_none_side_by_side(self):
         grid = [["."] * 15 for _ in range(15)]
         placed = []
-        for r in _suggest_via_route(client, DRY_RUN_THEME, grid):
-            after = _applied(client, grid, r["word"], r["suggestions"][0])
+        for r in _suggest(DRY_RUN_THEME, grid):
+            after = _applied(grid, r["word"], r["suggestions"][0])
             assert after is not None, r["word"]
             grid = after
             placed.append((r["word"], r["suggestions"][0]))
@@ -688,100 +539,100 @@ class TestPlanKeepsParallelEntriesApart:
     def _open_rows(*rows):
         return [["."] * 5 if r in rows else ["#"] * 5 for r in range(5)]
 
-    def test_neighbouring_rows_are_left_for_a_free_one(self, client):
-        results = _suggest_via_route(client, ["ABCDE", "FGHIJ"], self._open_rows(1, 2, 4))
+    def test_neighbouring_rows_are_left_for_a_free_one(self):
+        results = _suggest(["ABCDE", "FGHIJ"], self._open_rows(1, 2, 4))
         rows = {r["suggestions"][0]["row"] for r in results}
         assert 4 in rows and len(rows) == 2
 
-    def test_neighbouring_rows_are_used_when_nothing_else_fits(self, client):
-        results = _suggest_via_route(client, ["ABCDE", "FGHIJ"], self._open_rows(1, 2))
+    def test_neighbouring_rows_are_used_when_nothing_else_fits(self):
+        results = _suggest(["ABCDE", "FGHIJ"], self._open_rows(1, 2))
         assert {r["suggestions"][0]["row"] for r in results} == {1, 2}
 
-    def test_an_entry_already_on_the_grid_counts_too(self, client):
+    def test_an_entry_already_on_the_grid_counts_too(self):
         grid = self._open_rows(1, 2, 4)
         grid[2] = list("KLMNO")
-        assert _suggest_via_route(client, ["ABCDE"], grid)[0]["suggestions"][0]["row"] == 4
+        assert _suggest(["ABCDE"], grid)[0]["suggestions"][0]["row"] == 4
 
-    def test_a_crossing_entry_is_not_side_by_side(self, client):
+    def test_a_crossing_entry_is_not_side_by_side(self):
         # 7x7: ABDCEFG fits in row 0, clear of everything, or in row 3, the better place, through the C of
         # the down entry PCT, whose P and T are the only letters on the next rows.
         grid = [["."] * 7 if r in (0, 3) else ["#"] * 7 for r in range(7)]
         for r, letter in ((2, "P"), (3, "C"), (4, "T")):
             grid[r][3] = letter
-        suggestions = _suggest_via_route(client, ["ABDCEFG"], grid)[0]["suggestions"]
+        suggestions = _suggest(["ABDCEFG"], grid)[0]["suggestions"]
         assert [(s["row"], s["direction"]) for s in suggestions] == [(3, "across"), (0, "across")]
 
-    def test_three_full_width_entries_go_across_and_are_spread_over_the_grid(self, client):
+    def test_three_full_width_entries_go_across_and_are_spread_over_the_grid(self):
         # The owner's own theme, 2026-12-19: three 15s went into the three middle rows. None leaves a short
         # entry, so only the distance tells the places apart. These three can cross, and did.
         grid = [["."] * 15 for _ in range(15)]
-        results = _suggest_via_route(client, ["SCRATCHANDSNIFF", "PEERASSESSMENTS", "DOUBLEEXPOSURES"], grid)
+        results = _suggest(["SCRATCHANDSNIFF", "PEERASSESSMENTS", "DOUBLEEXPOSURES"], grid)
         firsts = [r["suggestions"][0] for r in results]
         assert sorted((s["row"], s["direction"]) for s in firsts) == [(3, "across"), (7, "across"), (11, "across")]
 
-    def test_a_word_that_fits_only_downwards_still_goes_in(self, client):
+    def test_a_word_that_fits_only_downwards_still_goes_in(self):
         # Row 0 and column 2 are open: ABCDE across puts its C where CXYZW starts downwards.
         grid = [["."] * 5] + [["#", "#", ".", "#", "#"] for _ in range(4)]
-        results = _suggest_via_route(client, ["ABCDE", "CXYZW"], grid)
+        results = _suggest(["ABCDE", "CXYZW"], grid)
         assert {r["word"]: r["suggestions"][0]["direction"] for r in results} == {"ABCDE": "across", "CXYZW": "down"}
 
-    def test_a_place_downwards_is_taken_before_one_against_a_parallel_entry(self, client):
+    def test_a_place_downwards_is_taken_before_one_against_a_parallel_entry(self):
         # ABCDE fits across row 2, against the entry in row 1, or down column 0 through its B.
         grid = self._open_rows(1, 2)
         grid[1] = list("BLMNO")
         for r in (0, 3, 4):
             grid[r][0] = "."
-        first = _suggest_via_route(client, ["ABCDE"], grid)[0]["suggestions"][0]
+        first = _suggest(["ABCDE"], grid)[0]["suggestions"][0]
         assert (first["row"], first["col"], first["direction"]) == (0, 0, "down")
 
-    def test_every_suggestion_keeps_off_the_rows_beside_an_entry_on_the_grid(self, client):
+    def test_every_suggestion_keeps_off_the_rows_beside_an_entry_on_the_grid(self):
         grid = [["."] * 15 for _ in range(15)]
         grid[7] = list("ABSOLUTEMONARCH")
-        suggestions = _suggest_via_route(client, ["BEYONDTHEPALEST"], grid)[0]["suggestions"]
+        suggestions = _suggest(["BEYONDTHEPALEST"], grid)[0]["suggestions"]
         across = [s["row"] for s in suggestions if s["direction"] == "across"]
         assert across and not {6, 8} & set(across)
 
 
 class TestAWordAlreadyOnTheGrid:
     @pytest.mark.parametrize("row, beside", [(0, None), (4, 5)])
-    def test_its_own_place_comes_first_wherever_it_is(self, client, row, beside):
+    def test_its_own_place_comes_first_wherever_it_is(self, row, beside):
         """Otherwise Apply All would put the word in a second time, at a place that ranks better."""
         grid = [["."] * 15 for _ in range(15)]
         if beside is not None:
             grid[beside][:11] = list("CANDLELIGHT")
         grid[row][:10] = list("MAKEAWISH#")
         for words in (["MAKEAWISH"], ["MAKEAWISH", "PARTYHATS"]):
-            by_word = {r["word"]: r["suggestions"][0] for r in _suggest_via_route(client, words, grid)}
+            by_word = {r["word"]: r["suggestions"][0] for r in _suggest(words, grid)}
             first = by_word["MAKEAWISH"]
             assert (first["row"], first["col"], first["direction"]) == (row, 0, "across")
 
-    def test_it_keeps_its_place_when_longer_words_want_the_squares_around_it(self, client):
+    def test_it_keeps_its_place_when_longer_words_want_the_squares_around_it(self):
         # CCC is typed in the last row without black squares. The longer words are placed around it: the
         # plan once gave them the squares its ends need, and offered CCC a second place.
         grid = [["."] * 11 for _ in range(11)]
         grid[10][6:9] = list("CCC")
         words = ["ACEBDCBC", "EBCEAC", "DBC", "CCEADBDBA", "AAF", "CCC"]
-        results = _suggest_via_route(client, words, grid)
+        results = _suggest(words, grid)
         first = next(r["suggestions"][0] for r in results if r["word"] == "CCC")
         assert (first["row"], first["col"], first["direction"]) == (10, 6, "across")
-        assert [ok for _, ok in _apply_firsts_in_order(client, grid, results)] == [True] * 6
+        assert [ok for _, ok in _apply_firsts_in_order(grid, results)] == [True] * 6
 
-    def test_it_is_not_given_up_for_another_word_that_needs_its_end_square(self, client):
+    def test_it_is_not_given_up_for_another_word_that_needs_its_end_square(self):
         # CAT is typed down column 3 and ends at row 3, the only row ABCDEFG fits in: one of the two goes in.
         grid = [["#"] * 7 for _ in range(7)]
         for r, letter in enumerate("CAT"):
             grid[r][3] = letter
         grid[3] = ["."] * 7
         grid[6][:3] = ["."] * 3  # a second place for CAT
-        results = _suggest_via_route(client, ["ABCDEFG", "CAT"], grid)
+        results = _suggest(["ABCDEFG", "CAT"], grid)
         first = next(r["suggestions"][0] for r in results if r["word"] == "CAT")
         assert (first["row"], first["col"], first["direction"]) == (0, 3, "down")
-        assert _apply_firsts_in_order(client, grid, results) == [("CAT", True), ("ABCDEFG", False)]
+        assert _apply_firsts_in_order(grid, results) == [("CAT", True), ("ABCDEFG", False)]
 
 
-def test_the_plan_counts_the_short_entries_each_word_leaves_beside_the_ones_before_it(client):
+def test_the_plan_counts_the_short_entries_each_word_leaves_beside_the_ones_before_it():
     # Each of these leaves none when placed alone on an empty 13x13; together they left two.
     grid = [["."] * 13 for _ in range(13)]
-    for r in _suggest_via_route(client, ["AHCBBE", "EFGHDC", "CGDAAA"], grid):
-        grid = _applied(client, grid, r["word"], r["suggestions"][0])
+    for r in _suggest(["AHCBBE", "EFGHDC", "CGDAAA"], grid):
+        grid = _applied(grid, r["word"], r["suggestions"][0])
     assert _short_runs(grid) == 0
