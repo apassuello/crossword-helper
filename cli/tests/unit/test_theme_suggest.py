@@ -701,6 +701,27 @@ class TestTheCentreEntry:
         assert "Centre entry" in suggestions[0]["reasoning"]
         assert "Centre entry" not in _suggest(["RAINBOW"], _empty(15))[0]["suggestions"][0]["reasoning"]
 
+    def test_its_centre_place_comes_first_though_more_than_sixty_places_cost_less(self):
+        results = _suggest(["TEAPOT", "ELEPHANT", "MARIGOLDS"], _empty(15), centre="MARIGOLDS")
+        assert _firsts(results)["MARIGOLDS"] == (7, 3, "across")
+
+    def test_no_entry_is_given_up_for_its_centre_place(self):
+        results = _suggest(["IDZ", "FLJCF", "IQF", "IUWJO", "KPPDA"], _empty(5), centre="IQF")
+        placed = _apply_firsts_in_order(_empty(5), [r for r in results if r["suggestions"]])
+        assert [ok for _, ok in placed] == [True] * 5, placed
+
+    def test_it_is_listed_before_the_entries_not_on_the_grid_yet(self):
+        results = _suggest(["PINEAPPLE", "TEAPOTS", "SNOWFLAKE", "PEBBLE"], _empty(11), centre="TEAPOTS")
+        assert [r["word"] for r in results][0] == "TEAPOTS"
+
+
+def _all_applied(size, results):
+    grid = _empty(size)
+    for r in results:
+        grid = _applied(grid, r["word"], r["suggestions"][0])
+        assert grid is not None, r["word"]
+    return grid
+
 
 def _facing(size, word, place):
     """The place a half turn of the grid puts ``word`` at ``place`` on, worked out square by square."""
@@ -748,11 +769,15 @@ class TestThePairs:
         assert firsts["MAKEAWISH"] == place
         assert firsts["PARTYHATS"] == _facing(15, "MAKEAWISH", place)
 
-    def test_the_centre_entry_is_no_partner_of_an_entry_of_its_length(self):
-        # A middle column is open too: without the rule RAINBOW and KITCHEN could count as facing each other.
-        firsts = _firsts(_suggest(["RAINBOW", "KITCHEN"], _empty(15), centre="RAINBOW"))
-        assert firsts["RAINBOW"] == (7, 4, "across")
-        assert _pairs(15, firsts, ["RAINBOW", "KITCHEN"]) == set()
+    @pytest.mark.parametrize(
+        "words", [["PORCUPINES", "TEAPOT", "COMETS"], ["PORCUPINES", "COMETS", "TEAPOT"]], ids=["centre-first", "centre-last"]
+    )
+    def test_the_centre_entry_is_never_one_of_a_pair(self, words):
+        results = _suggest(words, _empty(11), centre="TEAPOT")
+        firsts = _firsts(results)
+        assert sorted(firsts) == sorted(words)
+        assert _pairs(11, firsts, words) == set()
+        assert "Mirrors" not in json.dumps(results)
 
     def test_rows_that_touch_are_left_for_free_ones_though_they_face_each_other(self):
         # 7x7, row 3 taken: rows 2 and 4 face each other and both touch it. Row 0 is free, and row 6 is shut.
@@ -770,3 +795,23 @@ class TestThePairs:
 
     def test_an_entry_without_a_partner_names_none(self):
         assert "Mirrors" not in json.dumps(_suggest(["BLACKBOARD", "RAINBOW"], _empty(15)))
+
+    def test_entries_under_three_letters_outweigh_a_pair(self):
+        results = _suggest(["BLUEBERRY", "MARIGOLD", "PEBBLE", "ELEPHANT"], _empty(9))
+        assert len(results) == 4
+        assert _short_runs(_all_applied(9, results)) == 0
+
+    def test_mirrors_stands_only_on_the_two_that_face_each_other(self):
+        words = ["BLACKBOARD", "WATERFALLS", "STRAWBERRY"]
+        results = _suggest(words, _empty(15))
+        assert _pairs(15, _firsts(results), words) == {frozenset(("WATERFALLS", "STRAWBERRY"))}
+        named = {r["word"]: [w for w in words if f"Mirrors {w}" in r["suggestions"][0]["reasoning"]] for r in results}
+        assert named == {"BLACKBOARD": [], "WATERFALLS": ["STRAWBERRY"], "STRAWBERRY": ["WATERFALLS"]}
+
+
+@pytest.mark.parametrize("marked", [{}, {"centre": "ZŒUVREX"}], ids=["unmarked", "centre"])
+def test_a_word_with_a_letter_outside_a_to_z_gets_no_place_and_changes_no_other(marked):
+    without = _suggest(["ORBITAL", "MOONBEAM"], _empty(15))
+    assert all(r["suggestions"] for r in without)
+    results = _suggest(["ZŒUVREX", "ORBITAL", "MOONBEAM"], _empty(15), **marked)
+    assert results == [*without, {"word": "ZŒUVREX", "length": 7, "suggestions": []}]

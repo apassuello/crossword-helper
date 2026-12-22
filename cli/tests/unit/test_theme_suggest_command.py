@@ -59,6 +59,15 @@ def test_a_file_with_no_entry_gets_an_empty_list(suggest, entries):
     assert suggest(entries) == (0, {"success": True, "suggestions": []})
 
 
+@pytest.mark.parametrize("centre", [False, True], ids=["unmarked", "centre"])
+def test_an_entry_theme_place_would_refuse_gets_no_place_and_changes_no_other(suggest, centre):
+    _, without = suggest(["Orbital", "Moonbeam"], size=15)
+    assert all(found["suggestions"] for found in without["suggestions"])
+    code, answer = suggest([{"text": "Zœuvrex", "centre": centre}, "Orbital", "Moonbeam"], size=15)
+    refused = {"word": "ZŒUVREX", "length": 7, "suggestions": []}
+    assert (code, answer["suggestions"]) == (0, [*without["suggestions"], refused])
+
+
 def test_max_suggestions_limits_the_places_of_each_word(suggest):
     _, answer = suggest(["TINAFEY", "LIZLEMON"], "--max-suggestions", "1")
     assert [len(found["suggestions"]) for found in answer["suggestions"]] == [1, 1]
