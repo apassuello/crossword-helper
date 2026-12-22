@@ -1,7 +1,8 @@
 /**
  * The ways out of an area with no fill, in the real App: the assistant's answer has a card for each way that works,
- * pointing at one draws its fill in grey, and a word to take back or a black square goes into the grid with a
- * button, as one undo step. Real App, real hooks; the backend is msw's, its search results written by hand.
+ * pointing at one or reaching it with the keyboard draws its fill in grey, and a word to take back or a black
+ * square goes into the grid with a button, as one undo step. A smaller grid takes the cards away. Real App, real
+ * hooks; the backend is msw's, its search results written by hand.
  */
 import { transferableAbortController } from 'node:util';
 import React from 'react';
@@ -166,8 +167,11 @@ function drawn(container) {
   return found;
 }
 
-/** The App with `typed` in its grid and the squares of `locked` theme locked, and the assistant open. */
-async function opened({ typed = TYPED, locked = [] } = {}) {
+/**
+ * The App with `typed` in its grid and the squares of `locked` theme locked, and the assistant open. The tool
+ * `under` is chosen first: its panel stays on the page below the assistant's.
+ */
+async function opened({ typed = TYPED, locked = [], under } = {}) {
   const user = userEvent.setup();
   const { container } = render(<App />, { wrapper: ToastProvider });
   await waitFor(() => expect(squaresOf(container)).toHaveLength(225), UNDER_LOAD);
@@ -181,6 +185,7 @@ async function opened({ typed = TYPED, locked = [] } = {}) {
   }
   locked.forEach((key) => fireEvent.contextMenu(square(key)));
   expect(drawn(container)).toEqual(typed);
+  if (under) await user.click(button(under));
   await user.click(button('Theme'));
   await user.click(button('Assistant'));
   return { user, container };
@@ -395,6 +400,158 @@ describe('the cards of the ways out', () => {
     const now = within(list).getAllByRole('button');
     expect(now).toHaveLength(3);
     now.forEach((each) => expect(each).toBeDisabled());
+  });
+});
+
+/** Shift+Tab until `target` has the focus: the cards stand before the message box. */
+async function tabBackTo(user, target) {
+  for (let press = 0; press < 40 && document.activeElement !== target; press += 1) await user.tab({ shift: true });
+  expect(target).toHaveFocus();
+}
+
+/** Shift+Tab from the message box until the focus is before `list`: the stops on the way that were in it. */
+async function stopsIn(user, list) {
+  await user.click(screen.getByRole('textbox', { name: 'Message' }));
+  const stops = [];
+  for (let press = 0; press < 40; press += 1) {
+    await user.tab({ shift: true });
+    const at = document.activeElement;
+    if (list.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_PRECEDING) return stops;
+    if (list.contains(at)) stops.push(at);
+  }
+  throw new Error('Shift+Tab did not get back past the list');
+}
+
+describe('the cards of the ways out, with the keyboard', () => {
+  const TIE = { '8,0': 'T', '8,1': 'I', '8,2': 'E' };
+  // What STORAGE's card and the black square's draw over the typed grid.
+  const downs = { '0,1': '(O)', '0,2': '(O)', '1,1': '(W)', '2,1': '(E)', '1,2': '(A)', '2,2': '(K)' };
+  const STORAGE_DRAWN = { ...STORAGE_OUT, ...downs };
+  const BLACK_DRAWN = { ...TYPED, '0,11': '+#', '14,3': '+#', '6,0': '(D)', '6,1': '(O)', '6,2': '(G)' };
+
+  it.each([
+    [
+      'a lower minimum',
+      ways({ minimum: [AT_45] }),
+      {},
+      { ...TYPED, '10,0': '(P)', '10,1': '(E)', '10,2': '(A)' },
+    ],
+    ['a cut-off', ways({ minimum: [UP_TO_4] }), {}, { ...TYPED, '12,0': '(E)', '12,1': '(L)', '12,2': '(M)' }],
+    [
+      'a theme word',
+      ways({ theme: [THEME_WORD] }),
+      { typed: TIE, locked: Object.keys(TIE) },
+      { '8,0': '(T)', '8,1': '(O)', '8,2': '(E)' },
+    ],
+    [
+      'a word to take back whose button a theme lock turns off',
+      ways({ takeBack: [STORAGE] }),
+      { locked: ['0,3'] },
+      STORAGE_DRAWN,
+    ],
+    [
+      'a black square whose button a theme lock turns off',
+      ways({ black: [BLACK] }),
+      { locked: ['14,3'] },
+      BLACK_DRAWN,
+    ],
+  ])('reach the card itself of %s, which draws its fill until the focus leaves', async (_what, waysOut, grid, shown) => {
+    const { user, container, cards } = await answered(waysOut, grid);
+    const resting = grid.typed ?? TYPED;
+    expect(cards()).toHaveLength(1);
+    await user.hover(cards()[0]);
+    expect(drawn(container)).toEqual(shown);
+    await user.unhover(cards()[0]);
+    expect(drawn(container)).toEqual(resting);
+
+    await tabBackTo(user, cards()[0]);
+    expect(drawn(container)).toEqual(shown);
+    await user.tab();
+    expect(cards()[0]).not.toHaveFocus();
+    expect(drawn(container)).toEqual(resting);
+  });
+
+  it('stop once on a card whose button can be pressed, on that button, which draws its fill', async () => {
+    const { user, container, list, card } = await answered(EVERY_KIND);
+    const take = (name) => within(list).getByRole('button', { name });
+
+    await tabBackTo(user, take(NAMES.storage));
+    expect(drawn(container)).toEqual(STORAGE_DRAWN);
+    await user.tab();
+    expect(take(NAMES.cat)).toHaveFocus();
+    expect(drawn(container)).toEqual({ ...TYPED, '4,1': '(U)', '4,2': '(B)' });
+    await user.tab();
+    expect(take(ADD)).toHaveFocus();
+    expect(drawn(container)).toEqual(BLACK_DRAWN);
+
+    // Back over the same stops: the first card is not one, so the focus leaves the list and draws nothing.
+    await user.tab({ shift: true });
+    await user.tab({ shift: true });
+    expect(take(NAMES.storage)).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(card(NAMES.storage)).not.toHaveFocus();
+    expect(list).not.toContainElement(document.activeElement);
+    expect(drawn(container)).toEqual(TYPED);
+  });
+
+  it('stop on no card once the grid is no longer the one searched', async () => {
+    // The black square's button is off for a theme lock, so its card is a stop too while the grid is the one searched.
+    const { user, container, list, card } = await answered(EVERY_KIND, { locked: ['14,3'] });
+    const itself = [NAMES.black, NAMES.at45, NAMES.upTo4].map(card);
+    expect(await stopsIn(user, list)).toEqual(expect.arrayContaining(itself));
+
+    await user.click(within(list).getByRole('button', { name: NAMES.storage }));
+    expect(drawn(container)).toEqual(STORAGE_OUT);
+    expect(await stopsIn(user, list)).toEqual([]);
+  });
+});
+
+describe('a smaller grid in place of the one searched', () => {
+  // Cards that name squares an 11x11 does not have: BLACK in row 15, and a word to take back in row 14.
+  const OWL = takenBack(14, 1, 'OWL', [[14, 1], [14, 2], [14, 3]], fill(word(14, 1, 'across', 'AXE')));
+  const WITH_OWL = { ...TYPED, '13,0': 'O', '13,1': 'W', '13,2': 'L' };
+  const ELEVEN = {
+    id: 'eleven',
+    name: 'Eleven',
+    savedAt: '2026-12-01T10:00:00.000Z',
+    size: 11,
+    grid: Array.from({ length: 11 }, () =>
+      Array.from({ length: 11 }, () => ({
+        letter: '',
+        isBlack: false,
+        isThemeLocked: false,
+        number: null,
+        isError: false,
+        isAutofilled: false,
+      }))
+    ),
+    numbering: {},
+    symmetryEnabled: true,
+  };
+
+  it.each([
+    ['made new', async (user) => user.click(button('11×11'))],
+    [
+      'opened from the saved ones',
+      async (user) => {
+        storage.list.mockResolvedValue([ELEVEN]);
+        await user.click(button('Open saved'));
+        const row = (await screen.findByText('Eleven', {}, UNDER_LOAD)).closest('li');
+        await user.click(within(row).getByRole('button', { name: 'Open' }));
+      },
+    ],
+  ])('is shown, and the cards are gone, when it is %s', async (_how, bring) => {
+    const grid = { typed: WITH_OWL, under: 'Grid' };
+    const { user, container, card } = await answered(ways({ takeBack: [OWL], black: [BLACK] }), grid);
+    expect(card('Take back OWL')).toBeInTheDocument();
+    expect(card(NAMES.black)).toBeInTheDocument();
+
+    await bring(user);
+    await user.click(button('Replace'));
+    // A page that broke has no square left, and fails on the count below at once.
+    await waitFor(() => expect(squaresOf(container).length).not.toBe(225), UNDER_LOAD);
+    expect(squaresOf(container)).toHaveLength(121);
+    expect(screen.queryByRole('list', { name: 'Ways out' })).toBeNull();
   });
 });
 
