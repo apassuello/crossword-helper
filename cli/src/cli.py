@@ -46,6 +46,8 @@ from .core.theme_place import place as place_theme_word
 from .core.theme_place import short_entries_left
 from .core.theme_report import ThemeReportError, build_report
 from .core.theme_suggest import suggest as suggest_theme_places
+from .core.theme_try import PlacesRefused, read_places
+from .core.theme_try import try_places as try_theme_places
 from .core.validator import GridValidator
 from .domain.letter_bitset import LetterBitsetIndex
 from .export.html_exporter import DEFAULT_TITLE, HTMLExporter, clue_warnings
@@ -2535,6 +2537,9 @@ def theme_fit(
     its letters are a word of the lists and 0 when they are not: the proof does not judge a finished entry,
     the 0 says it. Places that hold come first, the most room first, then those not tried, then the dead ends.
 
+    "edge_to_edge" is how many of the crossing entries would still be open and run from edge to edge. Few words
+    are that long, so above 0 the figures and the dead end say little of the place.
+
     These figures are not rank-words' "room", which stops at the crossing itself: here every consequence
     of the word is followed, so a count can be lower, and a word that no list holds gets a true figure.
 
@@ -2675,6 +2680,100 @@ def theme_place(grid_file: str, word: str, row: int, col: int, direction: str, m
         sys.exit(1)
 
     click.echo(json.dumps({"success": True, **found}))
+
+
+@theme.command("try")
+@click.argument("grid_file")
+@click.option(
+    "--places",
+    required=True,
+    help='The words to try, as a JSON list of [row, col, direction, word], such as "[[2, 5, \\"down\\", '
+    '\\"HAIL\\"]]". The place is that of the first letter, counted from 0.',
+)
+@click.option(
+    "--wordlists",
+    "-w",
+    multiple=True,
+    help="Word list file whose words may fill the grid (repeat for more; they are read together).",
+)
+@click.option(
+    "--min-score",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Count and flag with the words of this score or more; the any-score figures are given beside them.",
+)
+@click.option(
+    "--any-score-up-to",
+    type=click.IntRange(min=0),
+    default=0,
+    show_default=True,
+    help="Entries of N letters or fewer count every word, whatever --min-score says; 0 is none.",
+)
+@click.option(
+    "--index-dir",
+    default=None,
+    help="Folder for the saved index of the lists, the one check-fill uses.",
+)
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def theme_try(
+    grid_file: str,
+    places: str,
+    wordlists: tuple,
+    min_score: int,
+    any_score_up_to: int,
+    index_dir: Optional[str],
+    json_output: bool,
+):
+    """
+    Try words at places of the grid, all together, and say what they leave. Changes no file.
+
+    The words are written into one copy of the grid in the order given, each with the black squares theme
+    place adds, and every figure is that of the grid with all of them in. "places" has each word with its
+    "number", "row", "col", "direction" and "length", its "black_squares", and "crossings": every entry that
+    crosses it and had an empty square before, except the other words tried, with "count", "count_any" and
+    "finished" as in theme fit. The entries and their numbers are those of the tried grid.
+
+    "dead_end" is check-fill's proof on that grid at --min-score, and "dead_entry" the entry the words run out
+    at; "dead_end_any" is the proof at any score. "before" has "dead_end" and "dead_entry" for the grid as it
+    stands. With --any-score-up-to N, as in check-fill, an entry of N letters or fewer counts every word.
+
+    "edge_to_edge" is how many of the entries that cross a word are still open and run from edge to edge. Few
+    words are that long, so while any place has one nothing is judged: "dead_end", "dead_end_any" and
+    "dead_entry" are null and every "crossings" is empty.
+
+    If one place is refused, all are. It is refused for a reason of theme place, or because a finished entry
+    elsewhere reads the word. The places after it are tried without it, so that every reason is told at once.
+
+    One JSON object is printed: {"success": true, "places", "dead_end", "dead_end_any", "dead_entry",
+    "before"} with exit 0, or {"success": false, "code", "error"} with exit 1, the code being INVALID_GRID,
+    INVALID_PLACES, INVALID_WORDLIST, NO_WORDLIST or PLACEMENT_CONFLICT, the last with "refused", each such
+    place with its "conflicts".
+
+    \b
+    Example:
+        crossword theme try puzzle.json --places '[[2, 0, "across", "COMET"]]' -w data/wordlists/comprehensive.txt
+    """
+    try:
+        asked = read_places(places)
+        grid = grid_of(read_document(grid_file))
+        answer = try_theme_places(
+            grid, _fill_check_index(wordlists, index_dir), asked, min_score=score_floor(min_score, any_score_up_to)
+        )
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+    except PlacesRefused as e:
+        refusal = {"success": False, "code": "PLACEMENT_CONFLICT", "error": str(e), "refused": e.refused}
+        click.echo(json.dumps(refusal))
+        sys.exit(1)
+
+    click.echo(json.dumps(answer))
 
 
 @theme.command("partner")
@@ -3049,7 +3148,8 @@ def grid_report_command(
     those of an entry of the theme set (not one set aside), with its "text" as the set holds it and "locked",
     true when every square of it is in the file's "locked" list; "off_grid", the other entries of the set,
     and "aside", those set aside whether or not they are on the grid, both with "text" and "length". "off_list"
-    is the finished entries that are in no list and are not a theme entry. "next" is the next step of the
+    is the finished entries that are in no list and are not a theme entry. "pattern_in" is true when no open entry
+    runs from edge to edge, or the black squares are at the usual maximum or above it. "next" is the next step of the
     construction, with "step", its name, and "text", the line to show for it. With --add or --remove it is the
     state of the grid after the try, with "removed", "added" and "refused" as above. A "locked" list the grid
     cannot hold, one of the wrong shape or naming a square outside it, is refused as INVALID_GRID; a lock on a

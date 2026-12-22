@@ -13,12 +13,12 @@ is wrong for a word no list holds, which a theme entry often is.
 """
 
 import time
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from ..domain.fillability import check_fill
 from ..domain.letter_bitset import LetterBitsetIndex
 from ..domain.propagator import MinScore
-from ..domain.ranking import Placement, placement
+from ..domain.ranking import Placement, crossing_ids, placement
 from ..domain.slot_model import SlotModel, fixed_from_grid, pattern
 from .fill_check import FillCheckError, entry_json
 from .grid import Grid
@@ -57,7 +57,8 @@ def fit(
     ``crossings`` has every crossing entry that was open before the word, with ``count``, the words it would
     still have, and ``room`` is the lowest ``count``. An entry the word finishes has ``finished`` true and
     counts 1 when its letters are a word of the lists and 0 when they are not; the proof does not flag
-    that, the 0 says it.
+    that, the 0 says it. ``edge_to_edge`` is ``count_edge_to_edge`` with the word written in: above 0, a dead end and the
+    figures say little of the place, since few words are as long as the grid is wide.
 
     With ``min_score`` above 0, ``dead_end``, ``count`` and ``room`` are about the words of that score or
     more, and each place is tried a second time with words of any score: ``dead_end_any`` and each
@@ -162,6 +163,16 @@ def listed_entries(document: Dict[str, Any], size: int) -> List[Dict[str, Any]]:
     return [entry for entry in report["entries"] if entry["status"] in _LISTED]
 
 
+def count_edge_to_edge(model: SlotModel, slot_id: int, fixed: Sequence[Any]) -> int:
+    """
+    How many of the entries that cross ``slot_id`` are open and run from edge to edge.
+
+    ``fixed`` has a truth value for each cell of the grid: whether a letter stands there.
+    """
+    crossing = [model.slots[other] for other in crossing_ids(model, slot_id)]
+    return sum(slot.length == model.size and not all(fixed[cell] for cell in slot.cells) for slot in crossing)
+
+
 def _room(found: Optional[Placement]) -> Optional[int]:
     if found is None or found.dead_end:
         return None
@@ -179,6 +190,7 @@ def _place_json(model: SlotModel, fixed: tuple, place: Dict[str, Any]) -> Dict[s
     at, any_score = place["at"], place["any"]
     slot = model.slots[place["slot"]]
     written = set(slot.cells)
+    after = [bool(letter) or cell in written for cell, letter in enumerate(fixed)]
     counts = {} if at is None or at.dead_end else dict(at.crossings)
     counts_any = {} if any_score is None or any_score.dead_end else dict(any_score.crossings)
     crossings = []
@@ -191,7 +203,7 @@ def _place_json(model: SlotModel, fixed: tuple, place: Dict[str, Any]) -> Dict[s
                 "direction": crossing.direction,
                 "count": counts.get(other),
                 "count_any": counts_any.get(other),
-                "finished": all(fixed[cell] or cell in written for cell in crossing.cells),
+                "finished": all(after[cell] for cell in crossing.cells),
             }
         )
     return {
@@ -202,4 +214,5 @@ def _place_json(model: SlotModel, fixed: tuple, place: Dict[str, Any]) -> Dict[s
         "dead_end_any": None if any_score is None else any_score.dead_end,
         "room": _room(at),
         "crossings": crossings,
+        "edge_to_edge": count_edge_to_edge(model, place["slot"], after),
     }

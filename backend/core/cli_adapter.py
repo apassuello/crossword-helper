@@ -749,6 +749,38 @@ class CLIAdapter:
             options.append("--mirror-ends")
         return self._ask_about_grid("theme place", document, (), options)
 
+    def theme_try(
+        self,
+        document: Dict[str, Any],
+        wordlist_paths: Iterable[str],
+        places: List[List[Any]],
+        min_score: Optional[int] = None,
+        any_score_up_to: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """
+        What several words written together leave of a grid, via ``crossword theme try``.
+
+        The exits and the timeout are as in ``check_fill``, whose saved index this reads.
+
+        Args:
+            document: The JSON object to read (``size`` and ``grid``)
+            wordlist_paths: The list files whose words may fill the grid
+            places: The words, as ``[row, col, direction, word]`` counted from 0, in the order they go in
+            min_score: Count and flag with the words of this score or more (``None``: the command's default)
+            any_score_up_to: Entries of this many letters or fewer count every word, whatever ``min_score``
+                (``None``: the command's default, none)
+
+        Returns:
+            The CLI's parsed JSON, or ``{"success": False, "code", "error"}``, with ``refused`` when the code is
+            ``PLACEMENT_CONFLICT``. A refusal's message can hold a list path.
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object.
+            subprocess.TimeoutExpired: If command times out
+        """
+        options = ["--places", json.dumps(places)] + _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
+        return self._ask_about_grid("theme try", document, wordlist_paths, options)
+
     def theme_partner(self, document: Dict[str, Any], row: int, col: int, direction: str) -> Dict[str, Any]:
         """
         The place that faces a word of the grid and the entries of the set that fit there, via
