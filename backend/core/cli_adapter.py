@@ -736,6 +736,27 @@ class CLIAdapter:
         options = [f"--word={word}", f"--row={row}", f"--col={col}", f"--direction={direction}"]
         return self._ask_about_grid("theme place", document, (), options)
 
+    def theme_partner(self, document: Dict[str, Any], row: int, col: int, direction: str) -> Dict[str, Any]:
+        """
+        The place that faces a word of the grid and the entries of the set that fit there, via
+        ``crossword theme partner``.
+
+        Args:
+            document: The JSON object to read (``size``, ``grid`` and, when there is a set, ``theme``)
+            row, col: Where the word starts, counted from 0
+            direction: ``across`` or ``down``
+
+        Returns:
+            The CLI's parsed JSON: ``{"success": True, "word", "place", "entries"}`` or ``{"success": False,
+            "code", "error"}``
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object.
+            subprocess.TimeoutExpired: If command times out
+        """
+        options = [f"--row={row}", f"--col={col}", f"--direction={direction}"]
+        return self._ask_about_grid("theme partner", document, (), options)
+
     def theme_short_entries(self, document: Dict[str, Any], squares: List[List[int]]) -> Dict[str, Any]:
         """
         The empty entries of one or two squares beside ``squares``, via ``crossword theme short-entries``.

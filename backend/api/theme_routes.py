@@ -11,7 +11,7 @@ import subprocess
 from flask import Blueprint, jsonify, request
 
 from backend.api.errors import handle_error
-from backend.api.fill_check_routes import _named_lists, _reply, score_problem
+from backend.api.fill_check_routes import _is_int, _named_lists, _reply, score_problem
 from backend.api.grid_file_routes import _json_body
 from backend.api.validators import normalize_grid_to_cli
 from backend.core.cli_adapter import FillCheckOutputError, ThemeFindOutputError, ThemeReportOutputError, get_adapter
@@ -139,6 +139,38 @@ def _write_edit(grid, letters, black_squares):
         grid[row][col] = {**cell, "letter": letter, "isThemeLocked": True}
     for row, col in black_squares:
         grid[row][col] = {"letter": "", "isBlack": True} if isinstance(grid[row][col], dict) else "#"
+
+
+@theme_api.route("/theme/partner", methods=["POST"])
+def partner():
+    """POST /api/theme/partner - the place that faces a word of the grid, and the entries of the set that fit there.
+
+    Reads ``grid``, ``size`` and ``theme`` as ``theme/suggest-placements`` does, and ``row``, ``col`` and
+    ``direction``, where the word starts. 200 carries the answer of ``crossword theme partner`` unchanged; its
+    refusal is a 400 with its own code.
+    """
+    try:
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
+
+        if not all(_is_int(data.get(key)) for key in ("size", "row", "col")):
+            return handle_error("INVALID_REQUEST", "'size', 'row' and 'col' must be whole numbers", 400)
+        if data.get("direction") not in ("across", "down"):
+            return handle_error("INVALID_REQUEST", "'direction' must be 'across' or 'down'", 400)
+        if not isinstance(data.get("grid"), list) or not isinstance(data.get("theme"), dict):
+            return handle_error("INVALID_REQUEST", "'grid' must be a list of rows and 'theme' an object", 400)
+
+        document = {key: data[key] for key in ("size", "grid", "theme")}
+        return _reply(cli_adapter.theme_partner(document, data["row"], data["col"], data["direction"]), (), ())
+
+    except FillCheckOutputError:
+        return handle_error("INTERNAL_ERROR", "Theme partner returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Finding the partner timed out", 504)
+    except Exception:
+        logger.exception("Theme partner failed")
+        return handle_error("INTERNAL_ERROR", "Finding the partner failed", 500)
 
 
 @theme_api.route("/theme/short-entries", methods=["POST"])
