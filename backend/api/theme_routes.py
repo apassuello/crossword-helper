@@ -13,9 +13,9 @@ from flask import Blueprint, jsonify, request
 from backend.api.errors import handle_error
 from backend.api.fill_check_routes import _named_lists, _reply, score_problem
 from backend.api.grid_file_routes import _json_body
+from backend.api.validators import normalize_grid_to_cli
 from backend.core.cli_adapter import FillCheckOutputError, ThemeFindOutputError, ThemeReportOutputError, get_adapter
 from backend.core.wordlist_resolver import name_lists, theme_search_lists
-from cli.src.core.theme_place import apply_checked_placement, short_entries_left
 from cli.src.core.theme_suggest import ThemePlacer
 
 logger = logging.getLogger(__name__)
@@ -199,32 +199,39 @@ def apply_placement():
         ):
             return jsonify({"error": "Invalid placement data"}), 400
 
-        # Single source of truth for conflict detection (cell/intersection
-        # conflicts and 180-degree rotational-symmetry boundary conflicts) and
-        # for the write step (theme-locked letters, boundary + twin blacks) —
-        # see cli/src/core/theme_place.py. ThemePlacer's suggestions
-        # and joint plan use the same function, so no candidate reaches this
-        # endpoint that this check would reject.
-        conflicts, added_blacks = apply_checked_placement(grid, placement)
+        # The command judges the placement and says which squares change (crossword theme place). The
+        # suggester uses the same rule, so no place it offers is refused here.
+        try:
+            document = {"grid": normalize_grid_to_cli(grid)}
+        except ValueError as e:
+            return jsonify({"error": f"Invalid placement data: {e}"}), 400
+        answer = cli_adapter.theme_place(
+            document, placement["word"], placement["row"], placement["col"], placement["direction"]
+        )
+        if answer.get("success") is not True:
+            if "conflicts" in answer:
+                return jsonify({"error": answer["error"], "conflicts": answer["conflicts"], "applied": False}), 400
+            return handle_error(str(answer.get("code", "INVALID_REQUEST")), str(answer.get("error", "")), 400)
 
-        # If there are conflicts, return error with details
-        if conflicts:
-            return (
-                jsonify(
-                    {
-                        "error": "Placement conflicts detected",
-                        "conflicts": conflicts,
-                        "applied": False,
-                    }
-                ),
-                400,
-            )
+        _write_edit(grid, answer["letters"], answer["black_squares"])
+        return jsonify({"grid": grid, "applied": True, "added_black_squares": answer["black_squares"]}), 200
 
-        return jsonify({"grid": grid, "applied": True, "added_black_squares": added_blacks}), 200
+    except FillCheckOutputError:
+        return handle_error("INTERNAL_ERROR", "Theme place returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Applying the placement timed out", 504)
+    except Exception:
+        logger.exception("Error applying placement")
+        return handle_error("INTERNAL_ERROR", "Applying the placement failed", 500)
 
-    except Exception as e:
-        logger.error(f"Error applying placement: {e}", exc_info=True)
-        return handle_error("INTERNAL_ERROR", str(e), 500)
+
+def _write_edit(grid, letters, black_squares):
+    """Write the command's edit into ``grid``, in the page's cells: each letter theme-locked, the rest of its cell kept."""
+    for row, col, letter in letters:
+        cell = grid[row][col] if isinstance(grid[row][col], dict) else {"isBlack": False}
+        grid[row][col] = {**cell, "letter": letter, "isThemeLocked": True}
+    for row, col in black_squares:
+        grid[row][col] = {"letter": "", "isBlack": True} if isinstance(grid[row][col], dict) else "#"
 
 
 @theme_api.route("/theme/short-entries", methods=["POST"])
@@ -252,10 +259,21 @@ def short_entries():
         data = request.get_json()
         if not data or not isinstance(data.get("grid"), list) or not isinstance(data.get("black_squares"), list):
             return jsonify({"error": "Missing grid or black_squares"}), 400
-        return jsonify({"short_entries": short_entries_left(data["grid"], data["black_squares"])}), 200
-    except Exception as e:
-        logger.error(f"Error finding short entries: {e}", exc_info=True)
-        return handle_error("INTERNAL_ERROR", str(e), 500)
+        try:
+            document = {"grid": normalize_grid_to_cli(data["grid"])}
+        except ValueError as e:
+            return handle_error("INVALID_GRID", str(e), 400)
+        answer = cli_adapter.theme_short_entries(document, data["black_squares"])
+        if answer.get("success") is not True:
+            return handle_error(str(answer.get("code", "INVALID_REQUEST")), str(answer.get("error", "")), 400)
+        return jsonify({"short_entries": answer["short_entries"]}), 200
+    except FillCheckOutputError:
+        return handle_error("INTERNAL_ERROR", "Theme short-entries returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Finding the short entries timed out", 504)
+    except Exception:
+        logger.exception("Error finding short entries")
+        return handle_error("INTERNAL_ERROR", "Finding the short entries failed", 500)
 
 
 @theme_api.route("/theme/report", methods=["POST"])
