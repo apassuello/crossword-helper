@@ -7,7 +7,7 @@ sources: [M1-S1, M1-S2, C-7]
 
 ## Procedure
 1. Read the grid's state in the message: the open entries with the fewest words left, what the check found, the selected entry. If the pattern is not done, a dead end is usual and means little: say so and see `black-squares`; the order of the fill waits for the pattern. If it is done and the state reports a dead end, see `fill-dead-end` first.
-2. Call `grid_report` with no squares for `left` and `fits` of every open entry. Both are of words of any score, not of the constructor's minimum: say so when you rely on one.
+2. Call `grid_report` with no squares for `left` and `fits` of every open entry. Both count the words that `counted` names: say which when you rely on one.
 3. Name the entry to fill first by the rules below, by its number and direction, and say which rule chose it. If the constructor asks about an area, apply the rules to the entries inside it.
 4. Name the entry that comes next by the same rules: they apply again after every word, so read the counts again.
 5. Send the constructor to the app's list for each choice: see the section on the app below. Name no word: you cannot list the words that fit an entry.
@@ -32,6 +32,6 @@ sources: [M1-S1, M1-S2, C-7]
 - `Undo` takes back the last edit.
 
 ## What goes wrong
-- Starting from the `TIGHTEST` line as if it were the whole answer: it is one entry of the grid, counted at any score.
+- Starting from the `TIGHTEST` line as if it were the whole answer: it is one entry of the grid, counted with the words the box under the grid sets.
 - Naming a word. The list in the app is the place for words.
 - Giving Berry's rules as the order of every constructor.

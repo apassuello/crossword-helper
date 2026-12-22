@@ -7,7 +7,7 @@ sources: [M1-S1, M1-S2, B-C03, C-2, C-9, C-43, C-45]
 
 ## Procedure
 1. Read the grid's state in the message, then call `grid_report` with no squares: `refuted` and `dead_entry`. If the pattern is not done, a dead end only says so: see `black-squares`.
-2. Say what the check says and no more. `refuted` true: the grid cannot be filled as it stands. `dead_entry` is the first entry the proof left without a word, not always the one at fault. Both count words of any score: a fill that works only with words the constructor would not use is not a dead end to the check.
+2. Say what the check says and no more. `refuted` true: the grid cannot be filled as it stands. `dead_entry` is the first entry the proof left without a word, not always the one at fault. Both count the words that `counted` names. At any score, a fill that works only with words the constructor would not use is not a dead end to the check; with a minimum, words of a lower score may still fit the dead entry.
 3. Start with what every source shares: take back the constructor's own latest words first, newest first, around the dead entry, and keep the theme entries for last. In the app that is `Undo`.
 4. If that does not free it, or the trouble is weak words and no dead end, offer the ways below. No source gives one order for all of them, so claim none. Say whose each way is and where the authors differ; the constructor chooses.
 5. A way that changes black squares: try it with `grid_report` as `black-squares` has it, and quote `refuted` and `dead_entry` from that try. A way that changes theme entries: see `repair` for a length.
@@ -29,7 +29,7 @@ sources: [M1-S1, M1-S2, B-C03, C-2, C-9, C-43, C-45]
 
 ## Weak words, no dead end
 - Berry: do not accept the first fill that uses an obscure word; look for a second. If it is the only one found, consider using it, or not. Other ways: a cheater, or, near the start of the fill, a slight rearrangement [M1-S1]. The more easily an area fills, the more to ask of its fill [M1-S1].
-- The score. Only Ingrid's FAQ places it: black squares first, then a lower required score [C-45]. Say that the constructor's minimum score is not in the counts you were given.
+- The score. Only Ingrid's FAQ places it: black squares first, then a lower required score [C-45]. Say whether the counts you were given are at the constructor's minimum: `counted` names it when the box under the grid is ticked.
 
 ## In the app
 - The line under the grid says "the words run out at 23 Across" and may add finished entries whose taking back would free it. It names the first entry the proof emptied, not necessarily the one at fault, and names no entry to take back when no single one is enough.

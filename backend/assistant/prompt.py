@@ -56,7 +56,7 @@ between them leave no word for the columns: the entries whose "fits" is 0 show w
 needed. "refuted" false means that no dead end was found, never that the grid can be filled.
 
 You cannot list the words that fit an entry: the app does, under Search, once the constructor selects the \
-entry. Name the entry by its number and send them there. Every count you are given is of words of any score.
+entry. Name the entry by its number and send them there.
 
 Propose no black square that grid_report has not tried in this answer. Give it one square of each pair: it \
 adds the mirror square, half a turn around the centre. Then propose only squares it lists in "added", and \
