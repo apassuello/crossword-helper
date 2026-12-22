@@ -412,6 +412,14 @@ export const handlers = [
       word_count: 100,
     }, { status: 201 });
   }),
+  // The verdict routes, ahead of the `:name+` handlers that would take them for list names. The answers are
+  // those of an install with no verdicts file.
+  http.get(`${API_BASE}/wordlists/verdicts`, () => HttpResponse.json({ success: true, verdicts: [] })),
+  http.post(`${API_BASE}/wordlists/verdicts`, async ({ request }) =>
+    HttpResponse.json({ success: true, verdicts: [await request.json()] })
+  ),
+  http.delete(`${API_BASE}/wordlists/verdicts/:word`, () => HttpResponse.json({ success: true, verdicts: [] })),
+
   // Get wordlist
   http.get(`${API_BASE}/wordlists/:name+`, ({ params }) => {
     return HttpResponse.json({

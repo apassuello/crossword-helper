@@ -193,17 +193,17 @@ def plain_and_scored_zero(tmp_path):
 
 
 class TestTheWordsInPlay:
-    # plan 1, point 6: a word is in play when any list holds it, one the rule scores 0 included
-    def test_every_word_any_list_holds_is_still_listed(self, tmp_path):
+    # plan 1, point 6, and plan 5, point 4: a word any list holds is in play, unless the rule scores it 0 or less
+    def test_every_word_any_list_holds_is_listed_but_one_scored_0(self, tmp_path):
         lists = plain_and_scored_zero(tmp_path)
-        assert set(rank(tmp_path, lists)) == {"CAT", "EEL", "OWL"}
-        assert set(pattern_scores(lists, "???")) == {"CAT", "EEL", "OWL"}
+        assert set(rank(tmp_path, lists)) == {"EEL", "OWL"}
+        assert set(pattern_scores(lists, "???")) == {"EEL", "OWL"}
 
-    # plan 1, points 4 and 6: only scores move, and a score of 0 is a score of the list's own
+    # plan 1, points 4 and 6, and plan 5, point 4: only scores move, and a score of 0 is a score of the list's own
     def test_only_the_scores_move(self, tmp_path):
         lists = plain_and_scored_zero(tmp_path)
-        assert rank(tmp_path, lists) == {"CAT": 0, "EEL": BY_LETTERS("EEL"), "OWL": 20}
-        assert pattern_scores(lists, "???") == {"CAT": 0, "EEL": BY_LETTERS("EEL"), "OWL": 20}
+        assert rank(tmp_path, lists) == {"EEL": BY_LETTERS("EEL"), "OWL": 20}
+        assert pattern_scores(lists, "???") == {"EEL": BY_LETTERS("EEL"), "OWL": 20}
 
 
 class TestMinScore:
@@ -341,7 +341,7 @@ class TestScoredBy:
         ]
         found = review(tmp_path, lists, "CAT", "EEL", "OWL", "STARE", "ZZQ")
         assert all("scored_by" in entry for entry in found["entries"]), "an entry has no 'scored_by' key"
-        keys = {"number", "direction", "row", "col", "word", "score", "in_lists", "theme", "scored_by", "obscure"}
+        keys = {"number", "direction", "row", "col", "word", "score", "in_lists", "theme", "scored_by", "obscure", "rejected"}
         assert all(set(entry) == keys for entry in found["entries"])
         assert {e["word"]: (e["score"], e["scored_by"]) for e in found["entries"]} == {
             "CAT": (80, "list"),

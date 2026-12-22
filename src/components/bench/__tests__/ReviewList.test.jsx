@@ -35,7 +35,9 @@ function show(answer = ANSWER, props = {}) {
   return { ask, onSelectEntry };
 }
 
-const rows = () => within(screen.getByRole('list', { name: 'Worst first' })).getAllByRole('button');
+// The buttons of the entries: an entry may have a `never` beside it.
+const rows = () =>
+  within(screen.getByRole('list', { name: 'Worst first' })).getAllByRole('button', { name: /^\d+ (Across|Down)/ });
 
 describe('ReviewList', () => {
   afterEach(() => {

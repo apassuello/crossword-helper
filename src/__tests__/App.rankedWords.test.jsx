@@ -50,7 +50,7 @@ async function openSearchAt(index) {
 describe('the ranked word list in the App', () => {
   it('lists the words of the selected entry; a click from its middle fills it from the start', async () => {
     const { user, panel, container } = await openSearchAt(15 + 6); // row 1, column 6
-    const row = await within(panel).findByRole('button', { name: new RegExp(WORD) });
+    const row = await within(panel).findByRole('button', { name: new RegExp(`^${WORD}`) });
     expect(row).toHaveTextContent('90');
     expect(row).toHaveTextContent('leaves 12');
     await waitFor(() => expect(panel).toHaveTextContent('Words for 16 Across'));
@@ -65,7 +65,7 @@ describe('the ranked word list in the App', () => {
 
   it('asks with no minimum until the box under the grid is ticked, then with the Autofill figure, and says so under the list', async () => {
     const { user, panel } = await openSearchAt(15 + 6);
-    await within(panel).findByRole('button', { name: new RegExp(WORD) });
+    await within(panel).findByRole('button', { name: new RegExp(`^${WORD}`) });
     expect(rankSpy.mock.calls.every((c) => !('minScore' in c[0]))).toBe(true);
     expect(within(panel).queryByText(/are not shown/)).toBeNull();
 
@@ -76,7 +76,7 @@ describe('the ranked word list in the App', () => {
 
   it('asks with the short-entry cut-off once the box is ticked and one is chosen', async () => {
     const { user, panel } = await openSearchAt(15 + 6);
-    await within(panel).findByRole('button', { name: new RegExp(WORD) });
+    await within(panel).findByRole('button', { name: new RegExp(`^${WORD}`) });
     await user.click(screen.getByRole('checkbox', { name: 'Count only words of 30 or more' }));
     await user.selectOptions(screen.getByRole('combobox', { name: /except in entries of up to/ }), '4');
     await waitFor(() => expect(rankSpy.mock.calls[rankSpy.mock.calls.length - 1][0].anyScoreUpTo).toBe(4));
@@ -121,7 +121,7 @@ describe('the ranked word list in the App', () => {
 
     await act(async () => trials[trials.length - 1].finish());
     expect(document.activeElement).toBe(gridFocus);
-    const row = within(panel).getByRole('button', { name: new RegExp(WORD) });
+    const row = within(panel).getByRole('button', { name: new RegExp(`^${WORD}`) });
     expect(row).not.toHaveAttribute('aria-disabled');
     await user.click(row);
     await waitFor(() => expect(panel).toHaveTextContent('This entry is full. Clear it to see words.'));
@@ -129,7 +129,7 @@ describe('the ranked word list in the App', () => {
 
   it('asks nothing while another tool is open', async () => {
     const { user, panel } = await openSearchAt(0);
-    await within(panel).findByRole('button', { name: new RegExp(WORD) });
+    await within(panel).findByRole('button', { name: new RegExp(`^${WORD}`) });
     const asked = rankSpy.mock.calls.length;
     await user.click(screen.getByRole('button', { name: /^clues$/i }));
     await user.click(cells(document)[40]);

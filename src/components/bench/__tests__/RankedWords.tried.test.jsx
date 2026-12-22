@@ -166,7 +166,7 @@ describe('Check more (plan 2, point 9)', () => {
     expect(button()).toBeNull();
 
     // Each word shown was tried, so each can be written.
-    for (const word of ['CAB', 'CAT', 'COT']) fireEvent.click(screen.getByRole('button', { name: new RegExp(word) }));
+    for (const word of ['CAB', 'CAT', 'COT']) fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${word}`) }));
     expect(onSelectWord.mock.calls.map((c) => c[0])).toEqual(['CAB', 'CAT', 'COT']);
   });
 
@@ -306,7 +306,7 @@ describe('a request that fails (plan 2, point 11)', () => {
     await settle();
     await checkMore();
     expect([words(), line()]).toEqual([['CAB'], FAILED]);
-    expect(screen.getByRole('button', { name: /CAB/ })).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('button', { name: /^CAB/ })).not.toHaveAttribute('aria-disabled');
 
     broken.now = false;
     await checkMore();

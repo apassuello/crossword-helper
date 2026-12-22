@@ -87,7 +87,7 @@ describe('a click on a word whose check is done', () => {
       />
     );
     await screen.findByText('1 word left out: it would block the grid.');
-    fireEvent.click(screen.getByRole('button', { name: /CAT/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^CAT/ }));
     expect(onSelectWord).toHaveBeenCalledTimes(calls);
   });
 });
@@ -109,7 +109,7 @@ describe('a word of the theme set', () => {
     const fog = await screen.findByRole('button', { name: /FOG/ });
     expect(fog.querySelector('.xw-ranked-theme')).toHaveTextContent('theme');
     expect(fog.querySelector('.xw-ranked-score')).toHaveTextContent('');
-    const cat = screen.getByRole('button', { name: /CAT/ });
+    const cat = screen.getByRole('button', { name: /^CAT/ });
     expect(cat.querySelector('.xw-ranked-theme')).toBeNull();
     expect(cat.querySelector('.xw-ranked-score')).toHaveTextContent('50');
   });
@@ -192,7 +192,7 @@ describe('a minimum score', () => {
 
   it('says nothing about it with no minimum, or with no words', async () => {
     show(null, [{ word: 'CAT', score: 60, room: 3 }]);
-    await screen.findByRole('button', { name: /CAT/ });
+    await screen.findByRole('button', { name: /^CAT/ });
     expect(screen.queryByText(/are not shown/)).toBeNull();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
@@ -222,14 +222,14 @@ describe('a short-entry cut-off', () => {
 
   it('is sent with every question', async () => {
     const spy = show(4);
-    await screen.findByRole('button', { name: /CAT/ });
+    await screen.findByRole('button', { name: /^CAT/ });
     expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(spy.mock.calls.every((c) => c[0].anyScoreUpTo === 4)).toBe(true);
   });
 
   it('removes the line about words under the minimum when the entry is as short as the cut-off or shorter', async () => {
     show(3);
-    await screen.findByRole('button', { name: /CAT/ });
+    await screen.findByRole('button', { name: /^CAT/ });
     expect(screen.queryByText(/are not shown/)).toBeNull();
   });
 
