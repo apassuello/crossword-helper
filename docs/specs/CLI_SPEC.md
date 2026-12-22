@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.21.0**
+**Version 3.22.0**
 
 ---
 
@@ -1198,10 +1198,16 @@ of that score or more are listed, counted in `room` and in `total`, and used by 
   every crossing entry is finished.
 - **Pages.** `--limit` words (40) from position `--offset` (0). `next` is the offset of the following page,
   `null` on the last one. `total` counts the words of all pages.
-- **`--drop-blocking`.** Each word is placed and the whole proof run; a word it refutes is left out, and the
-  page goes on until it holds `--limit` words. `left_out` counts the words left out. The trials stop after
-  about four seconds; `timed_out` is then `true` and the page is completed with words not tried. A word that
-  stays is one no dead end was found for, never one that is sure to work.
+- **`--drop-blocking`.** Each word is tried: it is placed and the whole proof run. A word the proof refutes is
+  left out and counted in `left_out`, and the page goes on until it holds `--limit` words. `words` holds only
+  words that were tried and kept (Decision 7 of the
+  [milestone-3 design](../superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md)). The trials stop
+  after about four seconds; `timed_out` is then `true`, and `words` holds those kept so far, none when none
+  was kept. A word that stays is one no dead end was found for, never one that is sure to work.
+- **Going on with `--drop-blocking`.** The words are tried in the order above, and `words` keeps that order.
+  `next` is where the trials stopped, `null` once every word is tried, and `not_tried` counts the words from
+  `next` on, 0 when `next` is `null`. A call with `--offset` at `next` goes on from there: with the same grid,
+  lists and options no word is tried twice and none is skipped, unless the theme set changes the order (below).
 - **The theme set first.** When the file has a `theme`, its entries that `theme fit` would list and that fit the
   entry are written in one at a time and the proof run, as by `theme fit`. Those it finds no dead end for, and
   that leave every crossing entry a word, come first, the most `room` first, marked `"theme": true`; their `room`
@@ -1217,7 +1223,7 @@ of that score or more are listed, counted in `room` and in `total`, and used by 
 
 | Outcome | Exit | Output |
 |---|---|---|
-| The entry was read | `0` | `{"success": true, "entry", "refuted", "dead_entry", "total", "words", "next"}`, plus `left_out` and `timed_out` with `--drop-blocking`, `theme_timed_out` when the set's trials ran out of time, and `theme_refused` when the set was left out |
+| The entry was read | `0` | `{"success": true, "entry", "refuted", "dead_entry", "total", "words", "next"}`, plus `left_out`, `timed_out` and `not_tried` with `--drop-blocking`, `theme_timed_out` when the set's trials ran out of time, and `theme_refused` when the set was left out |
 | The grid is already a dead end | `0` | The same, with `"refuted": true`, no words, and `dead_entry` the entry `check-fill` names |
 | No entry of three letters or more runs that way through the cell | `1` | `{"success": false, "code": "INVALID_ENTRY", "error": "<message>"}` |
 | The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill`: `INVALID_GRID`, `INVALID_WORDLIST`, `NO_WORDLIST` |
@@ -1248,7 +1254,8 @@ as by `check-fill`. With or without `--json-output` it prints the same single JS
   first in reading order, Across before Down. Its words start the alternatives.
 - **The starting words.** The entry's words in `rank-words` order with the blocking ones left out, those scoring
   under `--min-score` passed over. A word that would show, in the entry's cells inside the area, the letters of
-  an alternative already found is passed over too.
+  an alternative already found is passed over too. When the time for trying the words runs out, words not
+  tried are taken too, after those kept and in the same order: the fill run for each is its trial.
 - **The fills.** For each starting word the engine `--algorithm` names fills the whole grid, as `fill` would,
   with the word and every letter of the grid held, whatever the file's `locked` key says. `--min-score` and
   `--beam-width` are `fill`'s. A fill that fails, or runs past `--timeout` seconds (15; 10 at least, and 30 at
@@ -1927,6 +1934,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.22.0** — `rank-words --drop-blocking` lists only words it tried: when its time runs out, the page is no longer
+  completed with words not tried. The answer has `not_tried`, the words from `next` on. `fill-area` answers as before.
 - **3.21.0** — `search-area` takes `--ways-out`: when every word was tried and no fill exists, it tries what would free
   the area, one change at a time, and answers with `ways_out`. `--way-seconds` and `--trial-seconds` limit that. Without
   `--ways-out` the answer is as before. The lower minimums tried end at 0, which counts every word.

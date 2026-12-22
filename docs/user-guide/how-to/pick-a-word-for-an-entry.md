@@ -23,8 +23,9 @@ with the shipped list still ticked ([which list's score a word gets](use-your-ow
 ### 2. Select the entry
 
 Click **Search** in the left rail, then click any square of the entry. Press `Enter` to turn from across to
-down. The panel's first heading names the entry, for example `Words for 23 Across`, and the words that fit its
-letters and the entries crossing it appear under it.
+down. The panel's first heading names the entry, for example `Words for 23 Across`. The app then tries the words
+that fit its letters and the entries crossing it, and lists under the heading those it keeps. No word shows
+before it has been tried.
 
 ### 3. Read the list
 
@@ -50,15 +51,29 @@ A line that starts `The theme set was left out:` means the set could not be read
 were none, and the rest of the line says what is wrong with it. `Not every theme word was tried in time` means that
 some words of the set were not tried, and so are not put first.
 
-While the line reads `Checking which words would block the grid…`, the app tries the words in the grid one by
-one. Until that is done they are greyed out and cannot be clicked, about four seconds at most on an open grid. Those
-after which the grid could no longer be filled then leave the list, and the line says how many:
+While the line reads `Trying the words…`, the app tries the words in the grid one by one, in the order above,
+and drops those after which the grid could no longer be filled. It stops when it has kept forty, when it has
+tried them all, or after about four seconds. The line above the list then says how far it got:
 
-`6 words left out: they would block the grid.`
+| The line reads, for example | What it means |
+|---|---|
+| `81 tried: 1 kept, 80 would block. 3,098 not tried yet.` | One word is listed and 80 were dropped. The others have not been tried |
+| `74 tried, all would block. 2,139 not tried yet.` | No word is listed. One of those not tried may still do |
+| `3 words left out: they would block the grid.` | Every word that fits has been tried. For a single one: `1 word left out: it would block the grid.` |
+| Nothing | Every word that fits has been tried, and all are listed |
+| `Every word that fits would block the grid.` | Every word has been tried and none is left |
+| `No word fits this entry.` | There is no word to try |
 
 A word that stays is one no dead end was found for. It is not a promise that the grid can be finished with it.
 
-Forty words are shown. `Show more` adds the next ones, greyed out until they are checked in turn.
+While words are not tried yet, a `Check more` button shows under the list. It goes on from where the app stopped:
+the words it keeps are added under those already listed, and the line adds up the words tried, kept and dropped.
+`not tried yet` is what is left. While it works, the line reads `Trying the words…` again, the words listed stay
+and the button is hidden.
+
+What is listed stays while you move inside the entry. The list starts again from the first word when you select
+another entry or change the grid, the ticked word lists, the `Count only words of 50 or more` box or its figure,
+the cut-off beside it, or the theme set. A change of the set's title alone does not count.
 
 ### 4. Put a word in
 
@@ -75,8 +90,9 @@ The entry holds the word, and the line reads `This entry is full. Clear it to se
   see [Catch a dead end while you fill by hand](catch-a-dead-end.md). When the stuck entry is the one you
   selected, the line reads `This grid can't be filled as it stands: the words run out at 23 Across.`
 - `Every word that fits would block the grid.` means the same for this entry: change a word that crosses it.
-- `Not every word below was checked.` appears when the trials took more than about four seconds, or the
-  request for them failed. Words of the list fit the entry but were not tried. They can be clicked.
+- On some entries one go keeps only a few words, or none: click `Check more`.
+- `The words could not be checked.` means the request failed. Click `Check more` to try again. If it was the
+  first try, no word is listed; after a later one, the words already listed stay.
 - The first list after ticking a large word list is slower, because the word list is prepared and saved.
 
 ## Next Steps

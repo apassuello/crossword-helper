@@ -893,11 +893,14 @@ paths:
         `wordlists` is omitted, the default wordlist (`comprehensive`) alone is
         used.
 
-        With `drop_blocking: true` each word is also tried in the grid, and the
-        ones no fill could follow are left out. It takes about a second longer,
-        so the editor asks for it in a second request, after the list is shown.
-        A word that stays is one no dead end was found for, never one that is
-        sure to work.
+        With `drop_blocking: true` each word is tried in the grid, the ones no
+        fill could follow are left out, and only words that were tried are
+        listed. The trials stop after about four seconds: `words` then holds
+        those kept so far, none when none was kept, and `not_tried` counts the
+        words from `next` on. A request with `offset` at `next` goes on from
+        there. The editor asks for each page this way, in one request. A word
+        that stays is one no dead end was found for, never one that is sure to
+        work.
 
         With `theme`, the set's words that fit the entry come first, marked
         `theme: true`, when the word written in leaves no dead end and every
@@ -943,11 +946,11 @@ paths:
                   type: integer
                   minimum: 0
                   default: 0
-                  description: Where the page starts; the `next` of the page before
+                  description: Where in the ranked order the page starts; the `next` of the page before
                 drop_blocking:
                   type: boolean
                   default: false
-                  description: Also leave out the words that would block the grid
+                  description: Try each word, list only words tried, and leave out those that would block the grid
                 min_score:
                   type: integer
                   minimum: 0
@@ -990,6 +993,10 @@ paths:
                     description: How many words fit the entry, on all pages; 0 for a finished one
                   words:
                     type: array
+                    description: |
+                      The page's words in the ranked order, the theme set's
+                      first. With `drop_blocking: true`, only words that were
+                      tried and kept; empty when none of those tried was.
                     items:
                       type: object
                       required: [word, score, room]
@@ -1015,7 +1022,10 @@ paths:
                   next:
                     type: integer
                     nullable: true
-                    description: The `offset` of the next page; null on the last
+                    description: |
+                      The `offset` of the next page; null on the last. With
+                      `drop_blocking: true` it is where the trials stopped;
+                      null once every word is tried.
                   left_out:
                     type: integer
                     description: |
@@ -1024,8 +1034,15 @@ paths:
                   timed_out:
                     type: boolean
                     description: |
-                      Only with `drop_blocking: true`. True when the last words
-                      of the page were not tried for want of time.
+                      Only with `drop_blocking: true`. True when the time for
+                      the trials ran out before the page was full or every word
+                      tried.
+                  not_tried:
+                    type: integer
+                    minimum: 0
+                    description: |
+                      Only with `drop_blocking: true`. How many words of the
+                      ranked order are from `next` on; 0 when `next` is null.
                   theme_timed_out:
                     type: boolean
                     enum: [true]

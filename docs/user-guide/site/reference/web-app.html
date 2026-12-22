@@ -338,8 +338,8 @@ entry, words of any score, or of the minimum while the box below the line under 
 </thead>
 <tbody>
 <tr>
-<td><code>Words for 23 Across</code> and up to 40 words, each with its score and <code>leaves N</code> (the fewest words any crossing entry would still have; nothing when every crossing entry is finished)</td>
-<td>An entry with an empty square is selected. Clicking a word writes it into the entry</td>
+<td><code>Words for 23 Across</code> and the words kept, each with its score and <code>leaves N</code> (the fewest words any crossing entry would still have; nothing when every crossing entry is finished)</td>
+<td>An entry with an empty square is selected. Only words that were tried and kept are listed, each go adding at most 40. Clicking a word writes it into the entry</td>
 </tr>
 <tr>
 <td><code>THEME</code> beside a word, first in the list</td>
@@ -354,24 +354,28 @@ entry, words of any score, or of the minimum while the box below the line under 
 <td>The trials of the set's words ran out of time</td>
 </tr>
 <tr>
-<td><code>Checking which words would block the grid…</code></td>
-<td>The words are shown, and are being tried one by one. Those not yet tried are greyed out and cannot be clicked</td>
+<td><code>Trying the words…</code></td>
+<td>The words are being tried one by one. Before the first answer none is shown; after <code>Check more</code>, those already listed stay</td>
 </tr>
 <tr>
-<td><code>N words left out: they would block the grid.</code></td>
-<td>Words were taken off the list, since no fill could follow them</td>
+<td><code>81 tried: 1 kept, 80 would block. 3,098 not tried yet.</code>, or <code>74 tried, all would block. 2,139 not tried yet.</code> when none is kept (the figures are examples)</td>
+<td>The app stopped before trying every word: after about four seconds, or with 40 words kept</td>
 </tr>
 <tr>
-<td><code>Not every word below was checked.</code></td>
-<td>The trials ran out of time, or could not be run. The words can be clicked</td>
+<td><code>3 words left out: they would block the grid.</code>, or <code>1 word left out: it would block the grid.</code></td>
+<td>Every word that fits was tried, and those after which no fill could follow are left out. No line when none is</td>
 </tr>
 <tr>
 <td><code>Every word that fits would block the grid.</code></td>
-<td>No word is left</td>
+<td>Every word was tried and none is left</td>
 </tr>
 <tr>
-<td><code>Show more</code></td>
-<td>There are further words</td>
+<td><code>No word fits this entry.</code></td>
+<td>There is no word to try</td>
+</tr>
+<tr>
+<td><code>Check more</code></td>
+<td>Words are not tried yet: it tries the next ones and adds those kept. After a failed request, it asks again</td>
 </tr>
 <tr>
 <td><code>Words under 50 are not shown.</code></td>
@@ -390,12 +394,14 @@ entry, words of any score, or of the minimum while the box below the line under 
 <td>The selected entry has fewer than three squares</td>
 </tr>
 <tr>
-<td><code>No list:</code> and a reason</td>
-<td>The request failed</td>
+<td><code>The words could not be checked.</code></td>
+<td>The request failed. After the first one no word is shown; after a later one, those listed stay</td>
 </tr>
 </tbody>
 </table></div>
-<p>While autofill runs, the list stays as it was and its words cannot be clicked.</p>
+<p>The list starts again from the first word when you select another entry or change the grid, the ticked word lists,
+the box below the line under the grid or its figure, the cut-off beside it, or the theme set (a change of the set's title alone does not count).</p>
+<p>While autofill runs, the list stays as it was, its words cannot be clicked and <code>Check more</code> is not shown.</p>
 <p>The second part, <code>Pattern Search</code>, searches by a pattern you type:</p>
 <div class="g-table"><table>
 <thead>
