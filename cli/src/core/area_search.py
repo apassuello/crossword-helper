@@ -16,31 +16,43 @@ those run out before ``count``, it goes on with the fills that differ elsewhere.
 
 Each fill goes through the live fill check (``check_fill``) at the same minimum. One the check refutes would
 leave a dead end elsewhere in the grid: it is dropped, counted in ``dropped``, and the search goes on.
+
+``ways_out`` is for an area proved to have no fill. It makes one change at a time, a word taken back, a black
+square, a lower minimum, and searches the area again: a way out is a change with the fill found after it.
 """
 
 import json
 import time
 from collections import Counter
-from typing import Any, Callable, Dict, Iterable, Iterator, List, Sequence, Set, Tuple
+from typing import Any, Callable, Container, Dict, Iterable, Iterator, List, Sequence, Set, Tuple
 
 import numpy as np
 
-from ..domain.fillability import check_fill
+from ..domain.fillability import check_fill, own_cells
 from ..domain.letter_bitset import LetterBitsetIndex
 from ..domain.propagator import MinScore
 from ..domain.ranking import SCORE_STEP
 from ..domain.slot_model import Slot, SlotModel, fixed_from_grid, pattern
 from .conventions import ConventionHelper
 from .fill_area import ALTERNATIVES, Cell, open_cells
-from .fill_check import FillCheckError, entry_counts, entry_json, tightest_of
-from .grid import Grid
+from .fill_check import FillCheckError, entry_counts, entry_json, score_floor, squares_to_try, tightest_of
+from .grid import EMPTY_CELL, Grid
 from .numbering import GridNumbering
 from .review import LOWEST_SCORE
 
 SECONDS = 10.0
+WAY_SECONDS = 12.0
+TRIAL_SECONDS = 5.0
+
+# What a lower minimum is tried as: the minimum less this much at a time, and every word in entries this short.
+LOWER_BY = 5
+CUT_OFFS = (3, 4)
 
 # A word to hold: the row and column its entry starts at, counted from 0, its direction and the word.
 Kept = Tuple[int, int, str, str]
+
+# A change to try: what the answer says of it, the grid with it made, and the words that count then.
+Trial = Tuple[Dict[str, Any], Grid, MinScore]
 
 _HELPER = ConventionHelper()
 
@@ -130,8 +142,8 @@ def search_area(
     area = open_cells(grid, cells)
     model = SlotModel.from_grid(grid)
     before = fixed_from_grid(grid)
-    inside = {row * model.size + col for row, col in area}
-    entries = [slot for slot in model.slots if inside.intersection(slot.cells)]
+    inside = _cell_ids(model, area)
+    entries = _entries_through(model, inside)
     if not entries:
         raise FillCheckError("INVALID_AREA", "No entry of three letters or more runs through the area")
 
@@ -139,8 +151,7 @@ def search_area(
     fixed, kept = _with_kept(model, entries, numbers, before, keep, without)
 
     def named(slot_id: int, letters: tuple) -> Dict[str, Any]:
-        entry = entry_json(model, slot_id, letters)
-        return {"number": numbers[entry["row"], entry["col"]], **entry}
+        return _numbered(model, numbers, slot_id, letters)
 
     answer: Dict[str, Any] = {
         "success": True,
@@ -206,6 +217,143 @@ def search_area(
     else:
         answer["ended"] = "timed_out" if search.timed_out else "exhausted"
     return answer
+
+
+def ways_out(
+    grid: Grid,
+    index: LetterBitsetIndex,
+    cells: Iterable[Cell],
+    *,
+    min_score: int = 0,
+    any_score_up_to: int = 0,
+    keep: Sequence[Kept] = (),
+    without: Sequence[str] = (),
+    theme_words: Container[str] = (),
+    way_seconds: float = WAY_SECONDS,
+    trial_seconds: float = TRIAL_SECONDS,
+    clock: Callable[[], float] = time.monotonic,
+) -> Dict[str, Any]:
+    """
+    What frees an area that ``search_area`` proved to have no fill, as the command's ``ways_out``.
+
+    Each change is tried alone, by one more search of the same ``cells`` for one fill, with the same words kept and
+    left out. Only one that leads to a fill is ``found``, and that ``fill`` is its proof. The parts, in the order tried:
+
+    - ``take_back``: the word of a finished entry that crosses an open entry of the area, if it is not one of
+      ``theme_words``. Its squares are emptied but for those another finished entry holds (``own_cells``).
+    - ``black_squares``: a square of the area black with its mirror, as ``squares_to_try`` allows it. The kept words
+      count as written in the grid there, since a black square in one would leave nothing to keep.
+    - ``minimum``: the highest lower minimum that fills, then the lowest cut-off that does at the minimum asked for.
+    - ``take_back_theme``: as ``take_back``, for ``theme_words``. ``None``, not tried, when either of the first two
+      found a way: a theme word is the last thing to give up.
+
+    A search is cut after ``trial_seconds`` and a part after ``way_seconds``, and ``timed_out`` is true when one was.
+    So a part that found nothing proves that nothing of its kind frees the area only when it did not time out.
+    """
+    cells = list(cells)
+    area = open_cells(grid, cells)
+    model = SlotModel.from_grid(grid)
+    fixed = fixed_from_grid(grid)
+    numbers = GridNumbering.auto_number(grid)
+    entries = _entries_through(model, _cell_ids(model, area))
+    asked_for = score_floor(min_score, any_score_up_to)
+
+    def squares(ids: Iterable[int]) -> List[List[int]]:
+        return [list(divmod(cell, model.size)) for cell in ids]
+
+    def part(runs: Iterable[Iterable[Trial]]) -> Dict[str, Any]:
+        """The trials of every run, on one clock. The first fill of a run ends that run."""
+        started = clock()
+        done: Dict[str, Any] = {"found": [], "tried": 0, "timed_out": False}
+        for run in runs:
+            for way, changed, counted in run:
+                left = way_seconds - (clock() - started)
+                if left <= 0:
+                    return {**done, "timed_out": True}
+                try:
+                    answer = search_area(
+                        changed,
+                        index,
+                        cells,
+                        min_score=counted,
+                        count=1,
+                        seconds=min(trial_seconds, left),
+                        keep=keep,
+                        without=without,
+                        clock=clock,
+                    )
+                except FillCheckError:
+                    # The black square closed off a word that is kept elsewhere, and no fill has a word twice.
+                    answer = {"fills": [], "ended": "exhausted"}
+                done["tried"] += 1
+                if answer["fills"]:
+                    done["found"].append({**way, "fill": answer["fills"][0]})
+                    break
+                done["timed_out"] = done["timed_out"] or answer["ended"] == "timed_out"
+        return done
+
+    finished = {slot.id for slot in model.slots if "?" not in pattern(model, slot.id, fixed)}
+    beside = {other for slot in entries for cell in slot.cells for other in (model.cell_across[cell], model.cell_down[cell])}
+    crossing = sorted(
+        (model.slots[slot_id] for slot_id in beside & finished),
+        key=lambda slot: (slot.row, slot.col, slot.direction != "across"),
+    )
+
+    def taken_back(theme: bool) -> Iterator[Trial]:
+        for slot in crossing:
+            if (pattern(model, slot.id, fixed) in theme_words) != theme:
+                continue
+            cleared = squares(own_cells(model, slot, finished))
+            changed = grid.clone()
+            changed.restore_cells({(row, col): EMPTY_CELL for row, col in cleared})
+            yield {"entry": _numbered(model, numbers, slot.id, fixed), "cleared": cleared}, changed, asked_for
+
+    kept = _with_kept(model, entries, numbers, fixed, keep, without)[1]
+    held = {cell for slot_id in kept for cell in model.slots[slot_id].cells}
+
+    def blackened() -> Iterator[Trial]:
+        for square, mirror in squares_to_try(grid, area):
+            if square in held or mirror in held:
+                continue
+            changed = grid.clone()
+            changed.set_black_square(*divmod(square, model.size))
+            there = SlotModel.from_grid(changed)
+            if _entries_through(there, _cell_ids(there, (cell for cell in area if not changed.is_black(*cell)))):
+                yield {"squares": squares(dict.fromkeys((square, mirror)))}, changed, asked_for
+
+    lower: List[Trial] = [
+        ({"min_score": score}, grid, score_floor(score, any_score_up_to))
+        for score in range(min_score - LOWER_BY, 0, -LOWER_BY)
+    ]
+    let_off: List[Trial] = [
+        ({"any_score_up_to": length}, grid, score_floor(min_score, length))
+        for length in CUT_OFFS
+        if min_score > 0 and length > any_score_up_to
+    ]
+
+    take_back = part([trial] for trial in taken_back(theme=False))
+    black_squares = part([trial] for trial in blackened())
+    minimum = part([lower, let_off])
+    freed = take_back["found"] or black_squares["found"]
+    return {
+        "take_back": take_back,
+        "black_squares": black_squares,
+        "minimum": minimum,
+        "take_back_theme": None if freed else part([trial] for trial in taken_back(theme=True)),
+    }
+
+
+def _cell_ids(model: SlotModel, cells: Iterable[Cell]) -> Set[int]:
+    return {row * model.size + col for row, col in cells}
+
+
+def _entries_through(model: SlotModel, inside: Set[int]) -> List[Slot]:
+    return [slot for slot in model.slots if inside.intersection(slot.cells)]
+
+
+def _numbered(model: SlotModel, numbers: Dict[Cell, int], slot_id: int, letters: tuple) -> Dict[str, Any]:
+    entry = entry_json(model, slot_id, letters)
+    return {"number": numbers[entry["row"], entry["col"]], **entry}
 
 
 def _with_kept(
