@@ -13,7 +13,7 @@
  *   useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStart, onToast })
  *   -> { state, taskId, progress, message, errorCard, offer, startSnapshot,
  *        cancelPending, pausePending, pausable, gridChangedSincePause,
- *        start, cancel, pause, resume, reset, keepFill, discardRun, adoptForkedDocId }
+ *        start, cancel, pause, resume, reset, keepFill, withdrawOffer, discardRun, adoptForkedDocId }
  *   pause() / resume() (#52): `pausePending` is true from pause()'s post until the run leaves
  *   `running`; `pausable` is false for an adaptive run; `gridChangedSincePause` is true while
  *   paused when the grid differs from the one Resume expects, and resume() is then refused.
@@ -825,6 +825,11 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
     [transition]
   );
 
+  /** Drop the Keep offer alone, for an edit that moves the grid under its letters. A paused run stays saved. */
+  const withdrawOffer = useCallback(() => {
+    if (offerRef.current) transition({ offer: null });
+  }, [transition]);
+
   /**
    * A save fork mints a new id for the SAME document (novice-readiness spec 0.2.8 §2.3 (F2)).
    * Replace the stored Start id only when it is `oldId`; otherwise a no-op, so a replaced
@@ -882,6 +887,7 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
     resume,
     reset,
     keepFill,
+    withdrawOffer,
     discardRun,
     adoptForkedDocId,
   };
