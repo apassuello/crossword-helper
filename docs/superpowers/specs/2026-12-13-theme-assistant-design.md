@@ -742,12 +742,15 @@ Top to bottom, the Assistant view shows:
    Under an answer whose search found ways out, after those cards, a list named `Ways out` holds the ways of its last
    search that found any, a card each, in the order of the parts (Decision 57): `Take back STORAGE`, `A black square at
    row 1, column 12`, `It fills at 45` (`It fills at 0` for a fill found only at 0), `It fills with any word in
-   entries of up to 4 letters`. A theme word's card comes last and says `theme word`. Pointing at a card, or reaching its button, draws its fill in grey; a square the way
+   entries of up to 4 letters`. A theme word's card comes last and says `theme word`. Pointing at a card, or
+   reaching it with the keyboard, draws its fill in grey; the focus goes to the card's button, or to the card itself when
+   it has none that can be pressed. A square the way
    empties shows the fill's letter or nothing, and the squares it blackens are drawn as those of a theme placement are.
    `Take back` empties the `cleared` squares and `Add` blackens the `squares`, each in one Undo step that writes no
    letter. A lower minimum has no button, the minimum being the constructor's setting, nor has a theme word, which stays
-   protected until the constructor unmarks it. A button is off once the grid, the ticked lists or the minimum differ from those the
-   turn was sent with, and while the controls of the theme set are off. `Take back` and `Add` are off too when one of the
+   protected until the constructor unmarks it. Once the grid, the ticked lists or the minimum differ from those the
+   turn was sent with, the buttons are off, pointing draws nothing and no card takes the focus. The buttons are off, too,
+   while the controls of the theme set are off. `Take back` and `Add` are off too when one of the
    squares they change has a theme lock, the mirror square of `Add` included.
 
    Above the conversation, once the first `usage` event of the conversation has come, a line `This conversation so far: `
