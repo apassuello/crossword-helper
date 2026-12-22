@@ -117,6 +117,22 @@ describe('ReviewList', () => {
     expect(within(rows()[1]).getByText('10')).toHaveAttribute('title', "The word's score in its list");
   });
 
+  it('a score worked out from the letters does not claim to be from a list', async () => {
+    show({
+      ...ANSWER,
+      entries: [
+        { ...entry(8, 6, 4, 'TAR', 10), scored_by: 'letters' },
+        { ...entry(1, 0, 0, 'SEA', 35), scored_by: 'list' },
+      ],
+    });
+    await screen.findByText('3 entries still open');
+    expect(within(rows()[1]).getByText('35')).toHaveAttribute('title', "The word's score in its list");
+    expect(within(rows()[0]).getByText('10')).toHaveAttribute(
+      'title',
+      "Worked out from the word's letters: no ticked list gives it a score"
+    );
+  });
+
   // His ruling "2. b)" of 2026-12-14 (docs/out-of-scope/theme-suggestions-fetched-while-typing.md): a list
   // he works through does not move while he edits. A change outdates the review; a button asks again.
   it('an edit does not ask again: the list stays, marked as out of date', async () => {

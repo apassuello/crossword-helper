@@ -98,10 +98,10 @@ describe('ReviewList, obscure entries that cross', () => {
     expect(linesReading(FIRST)).toHaveLength(1);
     fireEvent.click(linesReading(FIRST)[0]);
     expect(onSelectEntry).toHaveBeenCalledTimes(1);
-    expect(onSelectEntry.mock.calls[0].slice(0, 2)).toEqual([2, 4]);
+    expect(onSelectEntry.mock.calls[0].slice(0, 3)).toEqual([2, 4, 'across']);
     fireEvent.click(linesReading(SECOND)[0]);
     expect(onSelectEntry).toHaveBeenCalledTimes(2);
-    expect(onSelectEntry.mock.calls[1].slice(0, 2)).toEqual([8, 9]);
+    expect(onSelectEntry.mock.calls[1].slice(0, 3)).toEqual([8, 9, 'across']);
   });
 
   // point 10: "With none, no line". An answer with no `obscure_crossings` key has none either.
