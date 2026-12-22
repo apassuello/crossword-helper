@@ -363,6 +363,36 @@ class TestScoredBy:
             "OWL": (True, None),
         }
 
+    # plan 1, points 8 and 9: every review after the first reads the saved index
+    def test_a_review_from_the_saved_index_tells_it_the_same_way(self, tmp_path):
+        lists = [
+            write(tmp_path, "plain.txt", ["CAT", "EEL", "STARE", "BREAD"]),
+            write(tmp_path, "scored.txt", ["CAT;80", "STARE;20"]),
+        ]
+        grid = write_grid(tmp_path, filled("CAT", "EEL", "STARE", "BREAD", "ZZQ"))
+        index_dir = tmp_path / "index"
+        args = ["review", grid, *lists_of(*lists), "--index-dir", str(index_dir)]
+
+        def told(found):
+            return {e["word"]: (e["score"], e["scored_by"]) for e in found["entries"]}
+
+        first = told(answer(args))
+        assert first == {
+            "CAT": (80, "list"),
+            "EEL": (BY_LETTERS("EEL"), "letters"),
+            "STARE": (20, "list"),
+            "BREAD": (BY_LETTERS("BREAD"), "letters"),
+            "ZZQ": (None, None),
+        }
+        (saved,) = index_dir.glob("*.npz")
+        inode = saved.stat().st_ino
+
+        second = CliRunner().invoke(cli, args)
+        assert second.exit_code == 0, f"the second review failed: {second.exception!r} {second.output}"
+        assert told(json.loads(second.stdout)) == first
+        # A rebuild renames a new file over the saved one, so the same inode means the second run read it.
+        assert [(path, path.stat().st_ino) for path in index_dir.glob("*.npz")] == [(saved, inode)]
+
 
 class TestTheSavedIndex:
     # plan 1, point 9
