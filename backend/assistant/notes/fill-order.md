@@ -28,7 +28,7 @@ sources: [M1-S1, M1-S2, C-7]
 
 ## In the app
 - The `TIGHTEST` line in the rail names the open entry with the fewest words left; a click selects it. The counts in the squares give the words left of each open entry, in its first square, while `Fill check` is on in the rail; an entry with many words left shows none.
-- With the Search tool open, select an entry: the list headed "Words for" and the entry's number and direction shows the words that fit it, best first, each with its score and what its crossings would keep ("leaves N"). A click writes the word into the grid. Once the list stops saying "Checking which words would block the grid…", it leaves out words that would block the grid, and a word that stays is one for which no dead end was found: it is not a promise. If the list says "Not every word below was checked.", the check ran out of time, and some of the words that stay were never checked.
+- With the Search tool open, select an entry: the list headed "Words for" and the entry's number and direction shows the words that fit it, best first, each with its score and what its crossings would keep ("leaves N"). A click writes the word into the grid. Once the list stops saying "Checking which words would block the grid…", it leaves out words that would block the grid, and a word that stays is one for which no dead end was found: it is not a promise. If the list says "Not every word below was checked.", the check ran out of time or failed, and some of the words that stay were never checked.
 - `Undo` takes back the last edit.
 
 ## What goes wrong
