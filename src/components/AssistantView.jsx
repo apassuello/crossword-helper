@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
+import { lettersToWrite } from '../lib/areaFill';
 import { hasWhatItNeeds } from '../lib/assistantNeeds';
 import { writeTriedSquares } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
@@ -22,6 +23,7 @@ const LACKS = {
   text: 'Type the word or the category first',
   set: 'Needs a theme set that is not empty',
   grid: 'Needs a letter or a black square in the grid',
+  area: 'Choose an area on the grid first',
 };
 
 /** What a tool gave, under its line (theme-assistant spec, section 5, item 2). */
@@ -33,6 +35,16 @@ function ToolResult({ name, result }) {
       <>
         <pre className="assistant-grid">{result.rows.join('\n')}</pre>
         <p>{`Words: ${words}. Black squares: ${blacks}. Three-letter words: ${threes}.`}</p>
+      </>
+    );
+  }
+  if (name === 'search_area') {
+    return (
+      <>
+        <p>{`Counted: ${result.counted}.`}</p>
+        {result.fills.map(({ words }, at) => (
+          <p key={at}>{`Fill ${at + 1}: ${words.map(({ word }) => word).join(', ')}`}</p>
+        ))}
       </>
     );
   }
@@ -190,12 +202,138 @@ function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, onChange, add
   );
 }
 
+const spanOf = (one, many, from, to) => (from === to ? `${one} ${from + 1}` : `${many} ${from + 1} to ${to + 1}`);
+const areaInWords = ({ top, left, bottom, right }) => `${spanOf('row', 'rows', top, bottom)}, ${spanOf('column', 'columns', left, right)}`;
+
+/** The rectangle of the grid that goes with each message: chosen by a drag on the grid, shown there while this view is. */
+function ChosenArea({ area, choosing, onChoosing, onClear }) {
+  return (
+    <div className="assistant-area">
+      {choosing ? (
+        <>
+          <span>Drag a rectangle on the grid.</span>
+          <button type="button" onClick={() => onChoosing(false)}>
+            Cancel
+          </button>
+        </>
+      ) : (
+        <>
+          {area && <span>{`Area: ${areaInWords(area)}.`}</span>}
+          <button type="button" onClick={() => onChoosing(true)}>
+            {area ? 'Choose another' : 'Choose an area'}
+          </button>
+          {area && (
+            <button type="button" onClick={onClear}>
+              Clear
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Whether the grid, the lists, the minimum score and the short-entry cut-off are those the turn was sent with. */
+function isAsSent(turn, { grid, lists, minScore, anyScoreUpTo }) {
+  return (
+    Boolean(grid) &&
+    JSON.stringify(toCliStrings(grid).map((row) => row.join(''))) === JSON.stringify(turn.rows) &&
+    JSON.stringify(turn.wordlists ?? []) === JSON.stringify(lists ?? []) &&
+    (turn.minScore ?? null) === (minScore ?? null) &&
+    (turn.anyScoreUpTo ?? null) === (anyScoreUpTo ?? null)
+  );
+}
+
+/**
+ * The fills the last search of a turn found, a card each: every word it would finish, with its score, and one
+ * button that writes its letters. Pointing at a card, or reaching its button, hands its letters to `onPreview`,
+ * which draws them on the grid. Both only while the grid, the lists and the minimum are those the fills were found
+ * with: the check ran on that grid, and a letter typed since may cross them.
+ */
+function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWrite, addDisabled }) {
+  const searches = turn.parts.filter((part) => part.name === 'search_area' && !part.failed);
+  const fills = searches[searches.length - 1]?.result.fills ?? [];
+  // A card taken away under the pointer is never left, so the preview ends with it.
+  useEffect(() => () => onPreview?.(null), [onPreview]);
+  if (fills.length === 0) return null;
+
+  const asFound = isAsSent(turn, { grid, lists, minScore, anyScoreUpTo });
+  const under = (score) => score !== null && score < (turn.minScore ?? 0);
+  const letterings = fills.map(({ words }) => lettersToWrite(grid, words));
+  const applied = letterings.findIndex((letters) => letters?.length === 0);
+  let note = 'These fills were found with another grid, other word lists or another minimum score than now. Ask again to apply one.';
+  if (asFound) {
+    note = `After each of these: ${fillCheckMessage({ status: 'clear' }, null, turn.minScore ?? null, turn.anyScoreUpTo ?? 0)}`;
+  } else if (applied !== -1) {
+    note = `Fill ${applied + 1} is in your grid.${fills.length > 1 ? ' Undo it to apply another.' : ''}`;
+  }
+  return (
+    <div className="assistant-fills">
+      <p className="assistant-note">{note}</p>
+      <ul aria-label="Fills found">
+        {fills.map(({ words }, at) => {
+          const letters = letterings[at];
+          const show = () => asFound && onPreview?.(letters);
+          const hide = () => onPreview?.(null);
+          return (
+            <li key={at} aria-label={`Fill ${at + 1}`} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+              <span className="assistant-fill-name">{`Fill ${at + 1}`}</span>
+              <ul>
+                {words.map(({ number, direction, word, score }) => (
+                  <li key={numberLabel(number, direction)}>
+                    <span className="assistant-fill-entry">{numberLabel(number, direction)}</span>
+                    <span className="assistant-entry-text">{word}</span>
+                    <span className="assistant-fill-score" data-under={under(score)} title={under(score) ? `Under ${turn.minScore}` : undefined}>
+                      {score ?? 'in no list'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {letters?.length === 0 ? (
+                <span className="assistant-entry-added">in your grid</span>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Apply fill ${at + 1}`}
+                  disabled={addDisabled || !asFound}
+                  onClick={() => {
+                    hide();
+                    onWrite(letters);
+                  }}
+                >
+                  Apply
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * The Assistant view of the theme panel (theme-assistant spec, section 5). `chat` is what `useAssistant`
  * returns; `onAdd` takes the text of one entry for the set, and `onChangeSquares` two lists of [row, col]
- * pairs, counted from 0: the squares to open, then those to blacken. `grid` is the document's.
+ * pairs, counted from 0: the squares to open, then those to blacken. `grid` is the document's. `area` is the
+ * rectangle chosen on it, which App offers to choose while `onShown` last said true; `onPreviewFill` and
+ * `onWriteFill` take the letters of a fill, `{row, col, letter}` counted from 0, and the first `null` for none.
  */
-export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSquares, addDisabled }) {
+export default function AssistantView({
+  chat,
+  grid,
+  themeSet,
+  onAdd,
+  onChangeSquares,
+  addDisabled,
+  area = null,
+  choosingArea = false,
+  onChoosingArea,
+  onClearArea,
+  onShown,
+  onPreviewFill,
+  onWriteFill,
+}) {
   const { turns, running, cost, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore, anyScoreUpTo } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
@@ -209,6 +347,11 @@ export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSqu
     );
   }, []);
   useEffect(readStatus, [readStatus]);
+
+  useEffect(() => {
+    onShown?.(true);
+    return () => onShown?.(false);
+  }, [onShown]);
 
   const unavailable = turns[turns.length - 1]?.unavailable;
   useEffect(() => {
@@ -245,7 +388,7 @@ export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSqu
   // The set keeps a text without the blanks at its ends, as `addThemeLines` writes it.
   const texts = new Set((themeSet?.entries ?? []).map((entry) => entry.text.trim()));
   const inSet = (text) => texts.has(text.trim());
-  const lacks = (command) => !hasWhatItNeeds(command, { draft, themeSet, grid });
+  const lacks = (command) => !hasWhatItNeeds(command, { draft, themeSet, grid, area });
 
   const onKeyDown = (e) => {
     // Enter also confirms a letter composed with an input method; that one is not a send.
@@ -313,7 +456,19 @@ export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSqu
               </p>
             )}
             {!turn.failure && !(running && index === turns.length - 1) && (
-              <TriedSquares turn={turn} grid={grid} lists={wordlists} minScore={minScore} anyScoreUpTo={anyScoreUpTo} onChange={onChangeSquares} addDisabled={addDisabled} />
+              <>
+                <TriedSquares turn={turn} grid={grid} lists={wordlists} minScore={minScore} anyScoreUpTo={anyScoreUpTo} onChange={onChangeSquares} addDisabled={addDisabled} />
+                <FoundFills
+                  turn={turn}
+                  grid={grid}
+                  lists={wordlists}
+                  minScore={minScore}
+                  anyScoreUpTo={anyScoreUpTo}
+                  onPreview={onPreviewFill}
+                  onWrite={onWriteFill}
+                  addDisabled={addDisabled}
+                />
+              </>
             )}
             {turn.failure && (
               <p className="assistant-failure" role="alert">
@@ -324,6 +479,7 @@ export default function AssistantView({ chat, grid, themeSet, onAdd, onChangeSqu
         ))}
         <div ref={endRef} />
       </div>
+      <ChosenArea area={area} choosing={choosingArea} onChoosing={onChoosingArea} onClear={onClearArea} />
       {status.commands.length > 0 && (
         <div className="assistant-commands" role="group" aria-label="Commands">
           {status.commands.map((command) => (

@@ -292,15 +292,28 @@ function App() {
   const placementPreview = useMemo(() => placementPreviewOf(previewedPlacement), [previewedPlacement]);
 
   // The rectangle belongs to the document it was drawn on: a replaced one has another epoch. It is
-  // drawn, and can be dragged, only beside the panel's own block.
+  // drawn, and can be dragged, only beside the Autofill panel's own block or while the assistant is
+  // shown, whose messages it goes with.
   const [chosenArea, setChosenArea] = useState(null); // { rect, epoch } | null
   const [choosingArea, setChoosingArea] = useState(false);
-  const areaOffered = currentTool === 'autofill' && autofill.state === 'idle';
+  const [assistantShown, setAssistantShown] = useState(false);
+  const areaOffered = assistantShown || (currentTool === 'autofill' && autofill.state === 'idle');
   const area = areaOffered && chosenArea && chosenArea.epoch === docEpoch ? chosenArea.rect : null;
   const handleAreaChosen = (rect) => {
     setChosenArea({ rect, epoch: docEpoch });
     setChoosingArea(false);
   };
+  const showAssistantArea = useCallback((shown) => {
+    setAssistantShown(shown);
+    if (!shown) setChoosingArea(false);
+  }, []);
+
+  // The assistant's fill pointed at, drawn as the area fill's own preview is, and no part of the grid.
+  const [previewedFill, setPreviewedFill] = useState(null); // [{ row, col, letter }] | null
+  const fillPreview = useMemo(
+    () => previewedFill && new Map(previewedFill.map(({ row, col, letter }) => [`${row}-${col}`, letter])),
+    [previewedFill]
+  );
 
   // Undo and redo (novice-readiness spec 0.2.18 §3.9 (U1)). One step per user action, recorded
   // at the handlers below, not inside `setGrid`: autofill merges, numbering and Verify write
@@ -908,6 +921,13 @@ function App() {
     setChosenArea(null);
   };
 
+  // A fill of the assistant is one edit too.
+  const handleWriteFill = (letters) => {
+    if (editingPausedRef.current || !gridRef.current) return;
+    editGrid((prev) => writeAreaLetters(prev, letters));
+    setChosenArea(null);
+  };
+
   const handleVerifyWords = useCallback(async () => {
     if (editingPausedRef.current) return;
     if (!grid) return;
@@ -1134,6 +1154,7 @@ function App() {
     anyScoreUpTo: checkAnyScoreUpTo,
     docEpoch,
     selectedCell,
+    area,
   });
   // Decision 20 and Decision 31 (milestone-1 spec, section 6): the lines of typed text or of a file are added to
   // the document's set. The panel passes the `docId` it captured when the file was chosen; a read that
@@ -1295,7 +1316,7 @@ function App() {
               deadCells={fillCheck.deadCells}
               redSquare={fillCheck.redSquare}
               entryCounts={fillCheck.counts}
-              previewLetters={areaFill.preview}
+              previewLetters={fillPreview ?? areaFill.preview}
               placementPreview={placementPreview}
               area={area}
               onAreaChosen={areaOffered && choosingArea ? handleAreaChosen : null}
@@ -1497,6 +1518,13 @@ function App() {
               onAdd={addThemeEntries}
               onChangeSquares={changeTriedSquares}
               addDisabled={setControlsDisabled}
+              area={area}
+              choosingArea={choosingArea}
+              onChoosingArea={setChoosingArea}
+              onClearArea={() => setChosenArea(null)}
+              onShown={showAssistantArea}
+              onPreviewFill={setPreviewedFill}
+              onWriteFill={handleWriteFill}
             />
           )}
         />

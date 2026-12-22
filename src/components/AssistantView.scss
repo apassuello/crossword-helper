@@ -175,10 +175,72 @@
   }
 }
 
+.assistant-fills > ul {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+
+  > li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--card-edge);
+  }
+
+  ul {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 2px 12px;
+    margin: 4px 0 6px;
+    padding: 0;
+    font-size: 0.85rem;
+  }
+
+  ul li {
+    display: flex;
+    gap: 6px;
+  }
+
+  .assistant-fill-name {
+    font-weight: 600;
+  }
+
+  .assistant-fill-entry {
+    min-width: 5.5em;
+    color: var(--ink-3);
+  }
+
+  .assistant-fill-score {
+    margin-left: auto;
+    color: var(--ink-3);
+
+    &[data-under='true'] {
+      color: var(--ink);
+      border-bottom: 2px solid var(--warn);
+    }
+  }
+}
+
+.assistant-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 10px 20px 0;
+  border-top: 1px solid var(--card-edge);
+  font-size: 0.85rem;
+
+  + .assistant-commands,
+  + .assistant-input {
+    border-top: none;
+  }
+}
+
 .assistant-candidates .assistant-entry-text {
   font-weight: 600;
 }
 
+.assistant-area,
+.assistant-fills,
 .assistant-candidates,
 .assistant-squares {
   .assistant-entry-added {

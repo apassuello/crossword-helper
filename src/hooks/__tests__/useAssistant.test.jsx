@@ -62,7 +62,7 @@ describe('useAssistant', () => {
     expect(result.current.draft).toBe('');
     expect(result.current.running).toBe(true);
     expect(result.current.turns).toEqual([
-      { message: 'What pairs?', setLength: 1, wordlists: ['comprehensive'], minScore: null, anyScoreUpTo: null, parts: [], failure: null, unavailable: false },
+      { message: 'What pairs?', setLength: 1, rows: ['A.#', '...', '#..'], wordlists: ['comprehensive'], minScore: null, anyScoreUpTo: null, parts: [], failure: null, unavailable: false },
     ]);
     expect('min_score' in sent[0].body).toBe(false);
   });
@@ -326,7 +326,7 @@ describe('useAssistant', () => {
       sent[0].say({ type: 'done', stop: 'end', conversation: conversation(1) });
       await sent[0].end();
       expect(result.current.turns).toEqual([
-        { message: 'Two', setLength: 1, wordlists: ['comprehensive'], minScore: null, anyScoreUpTo: null, parts: [], failure: null, unavailable: false },
+        { message: 'Two', setLength: 1, rows: ['A.#', '...', '#..'], wordlists: ['comprehensive'], minScore: null, anyScoreUpTo: null, parts: [], failure: null, unavailable: false },
       ]);
       expect(result.current.draft).toBe('');
       expect(result.current.running).toBe(true);
@@ -368,7 +368,7 @@ describe('useAssistant', () => {
       });
       expect(result.current.draft).toBe('');
       expect(result.current.turns).toEqual([
-        { command: 'Expand', message: 'rivers', setLength: 1, wordlists: ['comprehensive'], minScore: null, anyScoreUpTo: null, parts: [], failure: null, unavailable: false },
+        { command: 'Expand', message: 'rivers', setLength: 1, rows: ['A.#', '...', '#..'], wordlists: ['comprehensive'], minScore: null, anyScoreUpTo: null, parts: [], failure: null, unavailable: false },
       ]);
     });
 
@@ -426,6 +426,20 @@ describe('useAssistant', () => {
       const blackened = mount({ grid: fromCliStrings([['.', '.'], ['#', '.']]), themeSet: null });
       press(blackened.result, BLACKS);
       expect(sent.map(({ body }) => body.command)).toEqual(['black-squares', 'black-squares']);
+    });
+
+    it('that needs an area goes once one is chosen on the grid', () => {
+      const fill = { id: 'fill-area', label: 'Fill this area', needs: 'area' };
+      const { result, rerender } = mount();
+      act(() => {
+        result.current.sendCommand(fill);
+      });
+      expect(sent).toHaveLength(0);
+      rerender({ ...PROPS, area: { top: 0, left: 0, bottom: 1, right: 1 } });
+      act(() => {
+        result.current.sendCommand(fill);
+      });
+      expect(sent[0].body).toMatchObject({ command: 'fill-area', area: { top: 0, left: 0, bottom: 1, right: 1 } });
     });
 
     it('a message typed without one names no command', () => {
@@ -498,6 +512,16 @@ describe('useAssistant', () => {
       const { result } = mount({ selectedCell: { row: 0, col: 0, direction: 'across' } });
       ask(result, 'Hello');
       expect(sent[0].body.selected).toBeUndefined();
+    });
+
+    it('sends the area chosen on the grid, and no key without one', () => {
+      const area = { top: 0, left: 1, bottom: 2, right: 2 };
+      const chosen = mount({ area });
+      ask(chosen.result, 'Fill it');
+      expect(sent[0].body.area).toEqual(area);
+      const none = mount({ area: null });
+      ask(none.result, 'Hello');
+      expect(sent[1].body).not.toHaveProperty('area');
     });
 
     it('a command sends them too', () => {

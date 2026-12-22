@@ -1,7 +1,7 @@
 /**
  * areaFill — the pure parts of "Fill an area" (plan of 2026-12-18, item B,
- * docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md): which cells are asked about,
- * and what Accept writes.
+ * docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md) and of the assistant's fills of an
+ * area: which cells are asked about, and what Accept and Apply write.
  */
 
 /**
@@ -18,6 +18,26 @@ export function areaCellsOf(grid, area) {
     }
   }
   return cells;
+}
+
+/**
+ * The letters a fill of the assistant would write: `words` ({row, col, direction, word}, `row` and `col` of
+ * the word's first square counted from 1) on the squares of `grid` that are empty, once each, as
+ * `writeAreaLetters` takes them. Empty when every word is in the grid; `null` when one of them does not fit it.
+ */
+export function lettersToWrite(grid, words) {
+  if (!grid) return null;
+  const letters = new Map();
+  for (const { row, col, direction, word } of words) {
+    for (let at = 0; at < word.length; at++) {
+      const r = row - 1 + (direction === 'down' ? at : 0);
+      const c = col - 1 + (direction === 'across' ? at : 0);
+      const cell = grid[r]?.[c];
+      if (!cell || cell.isBlack || (cell.letter && cell.letter !== word[at])) return null;
+      if (!cell.letter) letters.set(`${r}-${c}`, { row: r, col: c, letter: word[at] });
+    }
+  }
+  return [...letters.values()];
 }
 
 /**
