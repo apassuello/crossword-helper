@@ -178,6 +178,16 @@ describe('a place', () => {
     expect(placeText(place, GRID).verdict).toBe('Would finish 2 Down as letters that are in none of the lists.');
   });
 
+  it('that finishes a crossing entry as a word of the lists under the minimum says that, not "in none of the lists"', () => {
+    // `theme fit` at a minimum: the finished entry counts 0 at the minimum and 1 at any score.
+    const place = holds(1, [1, 0], { room: 0 });
+    place.crossings.forEach((c) => Object.assign(c, { finished: true }));
+    place.crossings[1].count_any = 1;
+    const text = placeText(place, GRID);
+    expect(text.kind).toBe('under');
+    expect(text.verdict).toBe('Would finish 2 Down as a word under the minimum score.');
+  });
+
   it('that is a dead end at the minimum score and holds at any score says both', () => {
     const place = { ...dead(1), dead_end_any: false, crossings: [crossing(0, null, { count_any: 2 })] };
     const text = placeText(place, GRID);

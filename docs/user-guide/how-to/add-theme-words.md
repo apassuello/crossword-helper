@@ -197,7 +197,9 @@ promise that the grid fills.
 
 The list counts the words the line under the grid counts. With the box beside that line ticked, it judges and counts
 at that minimum and says so above the places, as `Counted with words of 50 or more.`; a figure at any score that
-differs is given beside its count, as `46 Across 12 (283 at any score)`.
+differs is given beside its count, as `46 Across 12 (283 at any score)`. A place where the word would complete a crossing
+entry as a word of your lists that scores under the minimum says `Would finish 31 Down as a word under the minimum
+score.`
 
 Point at a place, or reach its `Place` with the Tab key, to see the word on the grid. `Place` writes it and marks it as a theme word, and one `Undo` takes it
 back. Any change of the grid, of the set's entries, of the ticked word lists or of the minimum score clears the list, placing a word among them: click

@@ -28,7 +28,7 @@ function figureOf(crossing, grid) {
 }
 
 /**
- * What one place says: `verdict` is 'dead', 'untried', 'nonword' or 'holds', with its sentence, and
+ * What one place says: `verdict` is 'dead', 'untried', 'nonword', 'under' or 'holds', with its sentence, and
  * `figures` has each crossing entry's count, empty when the proof gave none.
  */
 export function placeText(place, grid) {
@@ -42,10 +42,16 @@ export function placeText(place, grid) {
   }
   // The proof never judges a finished entry: a crossing the word finishes into letters no list holds
   // is not a dead end to it, and its count of 0 is all that says so.
-  const nonword = place.crossings.find((crossing) => crossing.finished && crossing.count === 0);
+  // At a minimum a finished word of the lists under it counts 0 too; its `count_any` of 1 tells it apart.
+  const finishedAtZero = place.crossings.filter((crossing) => crossing.finished && crossing.count === 0);
+  const nonword = finishedAtZero.find((crossing) => !crossing.count_any);
   if (nonword) {
     const verdict = `Would finish ${entryLabel(nonword, grid)} as letters that are in none of the lists.`;
     return { kind: 'nonword', verdict, figures };
+  }
+  if (finishedAtZero.length > 0) {
+    const verdict = `Would finish ${entryLabel(finishedAtZero[0], grid)} as a word under the minimum score.`;
+    return { kind: 'under', verdict, figures };
   }
   const tightest = place.room === null ? '' : ` Tightest crossing: ${words(place.room)}.`;
   return { kind: 'holds', verdict: `No dead end found.${tightest}`, figures };

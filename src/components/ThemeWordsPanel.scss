@@ -561,7 +561,8 @@
         border-left-color: #9e9e9e;
       }
 
-      &[data-verdict='nonword'] {
+      &[data-verdict='nonword'],
+      &[data-verdict='under'] {
         border-left-color: #b26a00;
       }
 
