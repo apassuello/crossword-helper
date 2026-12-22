@@ -52,6 +52,10 @@ export function fillCheckMessage({ status, entry, takeBack = [] }, grid, minScor
 // The choices of the short-entry cut-off: none, and the lengths the shipped lists leave without a word at a high minimum.
 const CUT_OFFS = [3, 4];
 
+/**
+ * The line, and below it the minimum-score box. The box stays while the check is off: the Theme list, the Search
+ * list and the assistant count by it all the same.
+ */
 export default function FillCheckLine({
   check,
   grid,
@@ -61,14 +65,15 @@ export default function FillCheckLine({
   anyScoreUpTo = 0,
   onAnyScoreUpToChange,
 }) {
-  if (check.status === 'off') return null;
   // A remembered length that is not one of the choices is still shown, not replaced by another.
   const lengths = CUT_OFFS.includes(anyScoreUpTo) || anyScoreUpTo === 0 ? CUT_OFFS : [...CUT_OFFS, anyScoreUpTo].sort((a, b) => a - b);
   return (
     <>
-      <p className="xw-fill-check" role="status" data-status={check.status}>
-        {fillCheckMessage(check, grid, atMinScore ? minScore : null, atMinScore ? anyScoreUpTo : 0)}
-      </p>
+      {check.status !== 'off' && (
+        <p className="xw-fill-check" role="status" data-status={check.status}>
+          {fillCheckMessage(check, grid, atMinScore ? minScore : null, atMinScore ? anyScoreUpTo : 0)}
+        </p>
+      )}
       <div className="xw-fill-check-min">
         <label>
           <input
