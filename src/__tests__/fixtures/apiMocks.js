@@ -227,6 +227,15 @@ export const handlers = [
     HttpResponse.json({ success: true, refuted: false, entry: null })
   ),
 
+  // The assistant's next-step line, read while its panel is open: by default the one step with no button.
+  http.post(`${API_BASE}/assistant/next-step`, () =>
+    HttpResponse.json({
+      step: 'theme',
+      text: 'Next: a theme. Add its entries under Theme, or start on the black squares.',
+      note: null,
+    })
+  ),
+
   // The ranked words of an entry: none, unless a test says otherwise
   http.post(`${API_BASE}/grid/rank-words`, () =>
     HttpResponse.json({ success: true, entry: null, refuted: false, dead_entry: null, total: 0, words: [], next: null })

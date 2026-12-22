@@ -1,7 +1,8 @@
 /**
  * Issue #91 (novice-readiness spec 0.2.21 section 3.6): with the Theme panel open, a
  * rail click on another tool closes the panel by the same path as its x and shows that
- * tool. Theme and the VIEW toggles leave it open. A close this way stops a running
+ * tool. Theme, the VIEW toggles and Assistant, which covers the panel
+ * (App.assistantPlace.test.jsx), leave it open. A close this way stops a running
  * Apply All exactly as the x does (section 3.8, 0.2.19).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';

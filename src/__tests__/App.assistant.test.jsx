@@ -1,4 +1,4 @@
-// The assistant in the app: its two view buttons, and a chat that outlives the panel
+// The assistant in the app: what it is asked with, and a chat that outlives the panel
 // (theme-assistant spec, section 5).
 import { transferableAbortController } from 'node:util';
 import { setFlagsFromString } from 'node:v8';
@@ -59,16 +59,14 @@ async function openTheme(user) {
   await user.click(button('Theme'));
 }
 
-describe('the assistant in the theme panel', () => {
-  it('opens on Set, and what is typed there survives a look at the assistant', async () => {
+describe('the assistant in the app', () => {
+  it('what is typed in the Theme panel survives a look at the assistant', async () => {
     const user = userEvent.setup();
     await openTheme(user);
-    expect(button('Set')).toHaveAttribute('aria-pressed', 'true');
     await user.type(screen.getByLabelText('Add entries'), 'Moon River');
     await user.click(button('Assistant'));
-    expect(button('Assistant')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText('Add entries')).not.toBeVisible();
-    await user.click(button('Set'));
+    expect(await screen.findByRole('textbox', { name: 'Message' }, UNDER_LOAD)).toBeInTheDocument();
+    await user.click(button('Theme'));
     expect(screen.getByLabelText('Add entries')).toBeVisible();
     expect(screen.getByLabelText('Add entries')).toHaveValue('Moon River');
   });
@@ -87,8 +85,9 @@ describe('the assistant in the theme panel', () => {
     expect(bodies[0]).not.toHaveProperty('clues');
     expect(bodies[0]).not.toHaveProperty('min_score');
 
-    await user.click(button('×'));
-    expect(screen.queryByText('Answer 1')).toBeNull();
+    await user.click(button('Grid'));
+    // By role, which a closed panel answers the same whether it is taken away or hidden.
+    expect(screen.queryByRole('log', { name: 'Conversation' })).toBeNull();
     await user.click(button('Theme'));
     await user.click(button('Assistant'));
     expect(screen.getByText('Answer 1')).toBeInTheDocument();
@@ -197,7 +196,7 @@ describe('the assistant in the theme panel', () => {
     await user.click(await screen.findByRole('button', { name: 'Add to set' }));
     expect(await screen.findByText('in your set')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add to set' })).toBeNull();
-    await user.click(button('Set'));
+    await user.click(button('Theme'));
     expect(screen.getAllByText('Moon Rocks').some((el) => el.closest('.theme-workbench'))).toBe(true);
   });
 
@@ -355,7 +354,6 @@ describe('the assistant in the theme panel', () => {
     it('a new grid stops the turn and starts a new conversation', async () => {
       const user = userEvent.setup();
       await askWithoutEnd(user);
-      await user.click(button('×'));
       await user.click(button('Grid'));
       await user.click(button('11×11'));
       await user.click(button('Theme'));
