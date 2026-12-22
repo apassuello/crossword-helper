@@ -1189,8 +1189,9 @@ def test_the_guides_for_21_wide(tmp_path, mode):
     assert theme_size(tmp_path, mode, [], size=21)["guides"] == [
         {
             "source": "Salomon",
-            "says": "at least 80 squares, nearer 90 preferred, over 100 with very long entries; "
-            "at least 8 entries of 9 to 12 letters, 6 or 7 with several pairs of 15 or more, 5 if all run 16 to 21",
+            "says": "at least 80 squares, nearer 90 preferred, over 100 not uncommon with very long entries; "
+            "at least 8 entries if most run 9 to 12 letters, 6 or 7 with several pairs of 15 or more, "
+            "5 may do if all run 16 to 21",
         },
         {"source": "Kurzban and Rosen", "says": "at least 6 entries, 66 squares (15% of the grid)"},
         {"source": "Universal", "says": "mostly 6 to 9 entries"},
