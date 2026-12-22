@@ -180,7 +180,7 @@ Stages: filling; review of the full grid.
 
 Afterwards you can fill region by region from ranked candidates, and be led out of a dead end.
 
-- [ ] Candidates for a slot, ranked by quality and by what each leaves the crossing slots; candidates proven
+- [x] Candidates for a slot, ranked by quality and by what each leaves the crossing slots; candidates proven
       dead removed; letters every candidate shares shown; what a choice would force elsewhere shown.
   - Delivered: selecting an entry lists the words that fit it at the top of the Search panel, by the list's
     score in steps of ten and then by the room each word leaves its crossing entries; a click puts the word
@@ -194,7 +194,13 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
     [milestone-3 design](superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md)). When the time for
     the trials runs out, a line says how many were tried, kept, would block and are not tried yet, and
     `Check more` goes on from there.
-  - Open: the letters every candidate shares; what a choice would force elsewhere.
+  - Delivered too: in a rectangle marked on the grid from the Search panel, with no key and no model, the list for an
+    entry in it opens with the words that have a fill of the area behind them, and says when they are all of them.
+    Pointing at one shows one fill it allows. When they are all of them, the letters they share show in grey.
+    `search-area --differ-in` does the work ([CLI reference](specs/CLI_SPEC.md)).
+  - Open: the letters every candidate shares, outside a marked area; the letters a word forces in every fill
+    (set aside by the owner on 2026-12-22,
+    [milestone-3 design](superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md), section 8).
 - [x] Autofill in small leaps: one region on request, several alternatives, accept or reject
       ([ADR-0004](adr/0004-autofill-is-a-helper-inside-stages.md)).
   - Delivered: in the Autofill tool, `Choose an area` and a drag mark a rectangle, and up to three fills of it

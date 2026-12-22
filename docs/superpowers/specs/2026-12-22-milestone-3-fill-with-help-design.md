@@ -1,6 +1,6 @@
 # Fill with help: the design of what milestone 3 still lacks
 
-**Version 0.1.7** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
+**Version 0.1.8** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
 2026-12-22 ("scope is good, go on now", 14:37) and ruled on decisions 1, 4, 5 and 7 of section 9 and on the order of
 section 8 (15:25, 15:26), and at 17:07 brought the review's check on obscure crossings back in as a sixth piece (section 8).
 At 17:45 he approved the one-page plans of the six pieces and ruled on decisions 3, 7 (its order of trying) and 9.
@@ -25,8 +25,8 @@ Decisions 2, 6 and 8 are Claude's defaults, which he has not ruled on.
 Read `[SPEC]` blocks for the rules. Read `[NOTE]` only for context. `[?]` holds what is not known. Sentences in
 quotation marks are the owner's words, with their time on 2026-12-22. Decisions are numbered within this document:
 cite one as
-"Decision N (milestone-3 design)". Section 5 describes what is built; the exact form of its command is in the
-[CLI reference](../../specs/CLI_SPEC.md), `search-area`. Whether another piece is built, see the
+"Decision N (milestone-3 design)". Sections 5 and 7 (b) and (c) describe what is built; the exact form of their command
+is in the [CLI reference](../../specs/CLI_SPEC.md), `search-area`. Whether another piece is built, see the
 [roadmap](../../roadmap.md). Section 2 is a dated record of runs: rerun the named command before repeating a figure,
 and the "Today" column of section 3 is the state on 2026-12-22 before any of this.
 
@@ -216,11 +216,17 @@ come with `Check more`, and as the grid fills.
 **(b) In a marked area, the words with a fill behind them.** When the selected entry runs through the rectangle he has
 drawn, the list opens with a block from the area search: the words of that entry for which a fill of the area exists,
 best score first. When the search has tried everything, the block says that these are all of them. It needs no key and
-no model. The search takes the entry its fills must differ in (`--differ-in`), where today it picks the longest.
+no model. The search takes the entry its fills must differ in (`--differ-in`); without it, it picks the longest.
 
 **(c) Shared letters, and what a word leads to.** When the block is complete, a letter that all its words share at a
 square is shown in that square in grey. Pointing at a word of the block draws the fill found with it, which is one fill
 that word allows and is worded so.
+
+**As built (b and c).** The Search tool has its own `Choose an area`, since without it no rectangle could be drawn
+there with no key. The block shows when the entry has an empty square inside the rectangle. It holds forty words at
+most, and its search has the ten seconds of the area search. It counts the ticked lists, the minimum score and the
+cut-off, and does not add the theme set's words, which the list under it does. When the search stopped before every
+word was tried, the block reads `There may be others.` and shows no shared letter.
 
 **[?]**
 
@@ -354,3 +360,5 @@ wins" with the order shown and
   to the theme part are those of the theme set, the minimum's steps, the clocks, the sentence for a kind that frees
   nothing. The reading instruction no longer says that nothing is built. His answer of 19:46 is added as
   Decision 10: the sentences name what was tried, the lower minimums end at 0, and a line shows while the search runs.
+- 2026-12-22, Claude: 0.1.8, section 7 (b) and (c) are built, with a paragraph on what was built where the text did not
+  say. No decision changed.

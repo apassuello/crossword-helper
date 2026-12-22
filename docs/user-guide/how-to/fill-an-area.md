@@ -19,6 +19,8 @@ like. Use this for a corner you are stuck on or tired of, while the rest of the 
 
 Click **Autofill** in the left rail, then `Choose an area`. Drag a rectangle on the grid. The empty squares inside
 it are the area; black squares and letters inside it stay as they are. `Choose another` lets you draw it again.
+It is the same rectangle as the Search tool's: there it can also show
+[which words of one entry have a fill of the area](pick-a-word-for-an-entry.md#in-a-corner-mark-the-area).
 
 ### 2. Check the options
 

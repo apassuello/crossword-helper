@@ -51,7 +51,8 @@
 <h1 id="pick-a-word-for-an-entry">Pick a word for an entry</h1>
 <h2 id="goal">Goal</h2>
 <p>Fill one entry by hand from a list of the words that fit it, best first, without the words that would make the
-grid impossible to finish.</p>
+grid impossible to finish. In a corner of the grid, you can also
+<a href="#in-a-corner-mark-the-area">mark the area</a> to see which words have a fill of the whole corner.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>A grid with its black squares in place (<a href="set-up-the-grid.html">Set up the grid</a>).</li>
@@ -138,6 +139,69 @@ the cut-off beside it, or the theme set. A change of the set's title alone does 
 <code>Undo</code> takes it back.</p>
 <h2 id="final-result">Final Result</h2>
 <p>The entry holds the word, and the line reads <code>This entry is full. Clear it to see words.</code></p>
+<h2 id="in-a-corner-mark-the-area">In a corner: mark the area</h2>
+<p>A word can stay in the list although the entries around it can never all be filled with it. In an area you mark on
+the grid, the app can look further: it looks for fills of the whole area, and puts the words that have one at the top
+of the list. You need no key and no assistant for this.</p>
+<h3 id="1-mark-the-area">1. Mark the area</h3>
+<p>At the top of the Search panel click <code>Choose an area</code>, then drag a rectangle on the grid. The panel reads, for
+example, <code>Area: rows 1 to 5, columns 1 to 5.</code> <code>Choose another</code> lets you draw it again and <code>Clear the area</code> removes it.</p>
+<p>Mark a corner, not a third of the grid. On a large area the search can run out of its ten seconds before it finds a
+word.</p>
+<p>It is one rectangle for the whole app: the Autofill tool's <code>Choose an area</code> and the theme assistant's use the same one.</p>
+<h3 id="2-select-an-entry-in-it">2. Select an entry in it</h3>
+<p>Click a square of an entry that has an empty square inside the rectangle. The list now opens with
+<code>With a fill of the marked area behind them</code>. While the app looks, it reads <code>Searching the area…</code>.</p>
+<p>For each word shown there, the app found words for every entry that runs through the rectangle, with this word in
+yours. Those entries are filled to their end, so letters can fall outside the rectangle. The app found no dead end
+after them. That is not a promise that the whole grid can be finished.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Under the words, or instead of them</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>These are all of them.</code></td>
+<td>The app tried every word the entry can take. No other word has a fill of the area, with the ticked lists and the minimum score in force</td>
+</tr>
+<tr>
+<td><code>There may be others.</code></td>
+<td>The app stopped before it tried every word: after ten seconds, or at forty fills. The words shown do have a fill. There may be others, or there may be none</td>
+</tr>
+<tr>
+<td><code>No word of this entry has a fill of the marked area behind it.</code></td>
+<td>The app tried every word and none has a fill. Change a word that crosses the area, or mark another area</td>
+</tr>
+<tr>
+<td><code>No word found in ten seconds. There may be some.</code></td>
+<td>Nothing is proved. Mark a smaller area</td>
+</tr>
+<tr>
+<td><code>The area could not be searched.</code></td>
+<td>The request failed. Select another entry, then this one again</td>
+</tr>
+</tbody>
+</table></div>
+<p>The block counts the ticked word lists, the <code>Count only words of 50 or more</code> box and the cut-off beside it, as the
+list does. It does not add the theme set's words: a theme word that no ticked list holds, or that scores under the
+minimum, is not in the block, although the list under it may show it.</p>
+<p>The list under the block leaves out the words the block shows. A word in the block has no <code>THEME</code> mark and no
+<code>leaves</code> figure. The line above the list and <code>Check more</code> are about the list only, so the line can count more words
+kept than the list shows: the block has taken some of them.</p>
+<h3 id="3-see-a-fill-before-you-choose">3. See a fill before you choose</h3>
+<p>Point at a word of the block, or reach it with <code>Tab</code>, and the grid shows in grey one fill that the word allows.
+Under the words the panel reads <code>One fill this word allows.</code> Nothing is written.</p>
+<p>With <code>These are all of them.</code>, some empty squares of the entry can show a grey letter before you point at anything:
+every word of the block has that letter there. The letter is not in the grid. While another preview is drawn, such as
+the fill of a word you point at, the shared letters are not drawn.</p>
+<p>Click a word to write it into the entry, and only that word. <code>Undo</code> takes it back. The entry is then full, so the
+block and its grey letters go.</p>
+<p>There is no block without a rectangle, or when the selected entry has no empty square inside it. There is none either
+when the app cannot start a search, because the grid is a dead end already: the line above the list then says which
+entry to free first.</p>
 <h2 id="known-problems">Known problems</h2>
 <ul>
 <li><code>Free 23 Across first.</code> means the grid, as it stands, can no longer be filled, so there is nothing to rank:
@@ -160,7 +224,7 @@ the cut-off beside it, or the theme set. A change of the set's title alone does 
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-choose-the-word-lists">1. Choose the word lists</a></li><li><a href="#2-select-the-entry">2. Select the entry</a></li><li><a href="#3-read-the-list">3. Read the list</a></li><li><a href="#4-put-a-word-in">4. Put a word in</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-choose-the-word-lists">1. Choose the word lists</a></li><li><a href="#2-select-the-entry">2. Select the entry</a></li><li><a href="#3-read-the-list">3. Read the list</a></li><li><a href="#4-put-a-word-in">4. Put a word in</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#in-a-corner-mark-the-area">In a corner: mark the area</a><ul><li><a href="#1-mark-the-area">1. Mark the area</a></li><li><a href="#2-select-an-entry-in-it">2. Select an entry in it</a></li><li><a href="#3-see-a-fill-before-you-choose">3. See a fill before you choose</a></li></ul></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

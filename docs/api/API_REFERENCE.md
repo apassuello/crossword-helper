@@ -303,6 +303,15 @@ found; `complete` carries the answer of `/grid/fill-area`, and `error` the comma
 `POST /fill/cancel/<task_id>` ends the fill.
 
 **[SPEC]**
+`POST /fill/search-area` takes `{grid, size, wordlists, cells, differ_in, min_score, any_score_up_to}` (`wordlists`,
+`differ_in`, `min_score` and `any_score_up_to` optional) and relays `crossword search-area` for up to forty fills of the
+entries through the area, never with `--ways-out`. `differ_in`, as `[row, col, direction]`, names the entry whose words
+are asked about; the answer's `differ_in_words`, `differ_in_complete` and `shared_letters` are read as the
+[CLI reference](../specs/CLI_SPEC.md) says under `search-area`. The editor's Search tool sends it for the selected
+entry in a marked area; it needs no key and no model, and writes nothing. The reply status codes and bodies are defined
+by `openapi.yaml`'s `/fill/search-area` entry.
+
+**[SPEC]**
 `POST /grid/review` takes `{grid, size, wordlists, theme}` (all but `grid` optional; `theme` is read only with `size`, and without it the CLI refuses the set as `INVALID_THEME`) and relays `crossword review`:
 the grid's finished entries, those in no list first, then by score, lowest first, with the theme set's entries last,
 the words it repeats, and `obscure_crossings`, the squares where two obscure entries cross. The route takes no line for

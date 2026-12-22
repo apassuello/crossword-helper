@@ -326,9 +326,91 @@ shaded amber, even when it is not in the lists (a name, a word of your own); a h
 an autofill result have reds of their own, which can share a square with the amber: they are what that check or that run
 found, and the amber is the grid as it is now.</p>
 <h2 id="search-tool">Search tool</h2>
-<p>The panel has two parts, and both use the same ticked word lists. The first lists the words that fit the selected
-entry, words of any score, or of the minimum while the box below the line under the grid is ticked. How to use it:
+<p>The panel has three parts, from the top: the marked area, the words for the selected entry, and <code>Pattern Search</code>.
+The words and the pattern search use the same ticked word lists. The list holds the words that fit the selected entry,
+words of any score, or of the minimum while the box below the line under the grid is ticked. How to use it:
 <a href="../how-to/pick-a-word-for-an-entry.html">Pick a word for an entry</a>.</p>
+<h3 id="marked-area">Marked area</h3>
+<p>A rectangle on the grid. With one, the words for an entry in it open with a block of the words that have a fill of the
+area. It needs no key and no assistant. The rectangle is the same one the <a href="#fill-an-area">Autofill tool</a> and the
+<a href="#assistant">assistant</a> use.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Control or line</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Choose an area</code></td>
+<td>Lets you drag a rectangle on the grid. Meanwhile the panel reads <code>Drag a rectangle on the grid.</code> and <code>Cancel</code> gives that up</td>
+</tr>
+<tr>
+<td><code>Area: rows 1 to 5, columns 1 to 5.</code></td>
+<td>The rectangle in force, counted from 1, its edges included</td>
+</tr>
+<tr>
+<td><code>Choose another</code>, <code>Clear the area</code></td>
+<td>Draw another rectangle; remove this one</td>
+</tr>
+</tbody>
+</table></div>
+<p>The rectangle stays when you write a word, and when you leave the tool and come back. It is removed by
+<code>Clear the area</code>, by a new or an opened grid, by <code>Accept</code> of an area fill and by the assistant's <code>Apply</code> of a fill.</p>
+<p>The block opens <code>Words for the selected entry</code> when the selected entry has an empty square inside the rectangle. It is
+headed <code>With a fill of the marked area behind them</code>.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>What the block shows</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Searching the area…</code></td>
+<td>The app is looking. It asks again after a change of the entry, the grid, the empty squares of the rectangle, the ticked lists, the box below the line under the grid or its figure, or the cut-off beside it</td>
+</tr>
+<tr>
+<td>Words, each with its score</td>
+<td>Each has a fill of every entry through the area, with no dead end found after it. Forty at most, best score first, then by the alphabet. A click writes the word, and nothing else, as one <code>Undo</code> step. Pointing at it, or reaching it with <code>Tab</code>, shows that fill in grey, and the line <code>One fill this word allows.</code></td>
+</tr>
+<tr>
+<td><code>These are all of them.</code></td>
+<td>Every word the entry can take was tried</td>
+</tr>
+<tr>
+<td><code>There may be others.</code></td>
+<td>The search stopped first: after ten seconds, or at forty fills. It does not say that there are more</td>
+</tr>
+<tr>
+<td><code>No word of this entry has a fill of the marked area behind it.</code></td>
+<td>Every word was tried and none has a fill</td>
+</tr>
+<tr>
+<td><code>No word found in ten seconds. There may be some.</code></td>
+<td>The time ran out before a word was found</td>
+</tr>
+<tr>
+<td><code>The area could not be searched.</code></td>
+<td>The request failed</td>
+</tr>
+<tr>
+<td>No block</td>
+<td>No rectangle, no empty square of the entry inside it, or nothing to search because the grid is a dead end already</td>
+</tr>
+<tr>
+<td>Grey letters in the entry</td>
+<td>With <code>These are all of them.</code>: the empty squares where all these words have the same letter. A preview, such as the fill of a word you point at or an area fill not yet accepted, is drawn instead</td>
+</tr>
+</tbody>
+</table></div>
+<p>The block counts the ticked lists, the minimum score and the cut-off as the list does, but does not add the theme set's
+words. The list under the block leaves out the block's words. Its line, its counts and <code>Check more</code> do not change, so
+the line can count more words kept than the list shows.
+While autofill runs there is no block; it is back when the run ends.</p>
+<h3 id="words-and-patterns">Words and patterns</h3>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -402,7 +484,7 @@ entry, words of any score, or of the minimum while the box below the line under 
 <p>The list starts again from the first word when you select another entry or change the grid, the ticked word lists,
 the box below the line under the grid or its figure, the cut-off beside it, or the theme set (a change of the set's title alone does not count).</p>
 <p>While autofill runs, the list stays as it was, its words cannot be clicked and <code>Check more</code> is not shown.</p>
-<p>The second part, <code>Pattern Search</code>, searches by a pattern you type:</p>
+<p>The third part, <code>Pattern Search</code>, searches by a pattern you type:</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -510,7 +592,7 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 <tbody>
 <tr>
 <td><code>Choose an area</code>, <code>Choose another</code></td>
-<td>Lets you drag a rectangle on the grid; <code>Cancel</code> gives that up. The rectangle is outlined while this block shows, until a fill is accepted or the grid is replaced</td>
+<td>Lets you drag a rectangle on the grid; <code>Cancel</code> gives that up. It is the same rectangle as the <a href="#marked-area">Search tool's</a>. It is outlined while this block, the Search tool or the assistant shows, until a fill is accepted, it is cleared or the grid is replaced</td>
 </tr>
 <tr>
 <td><code>Fill this area</code></td>
@@ -812,7 +894,7 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 </tr>
 <tr>
 <td><code>Choose an area</code>, <code>Choose another</code>, <code>Clear</code></td>
-<td>Above the buttons: lets you drag a rectangle on the grid (<code>Cancel</code> gives that up); forgets it. It is the same area as the Autofill tool's</td>
+<td>Above the buttons: lets you drag a rectangle on the grid (<code>Cancel</code> gives that up); forgets it. It is the same area as the Search tool's and the Autofill tool's</td>
 </tr>
 <tr>
 <td><code>Fill this area</code></td>
@@ -1065,7 +1147,7 @@ letters. The 40 cannot be changed on the screen.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#assistant">Assistant</a><ul><li><a href="#the-next-step-line">The next-step line</a></li><li><a href="#the-chat">The chat</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
+    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a><ul><li><a href="#marked-area">Marked area</a></li><li><a href="#words-and-patterns">Words and patterns</a></li></ul></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#assistant">Assistant</a><ul><li><a href="#the-next-step-line">The next-step line</a></li><li><a href="#the-chat">The chat</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

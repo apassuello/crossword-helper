@@ -1193,6 +1193,68 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /fill/search-area:
+    post:
+      tags:
+        - Grid Helpers
+      summary: The words of one entry that have a fill of a marked area behind them
+      description: |
+        Relays `crossword search-area`, asking for up to 40 fills and never for
+        `ways_out`. The area is the empty cells among `cells`. Every entry
+        through them is filled to its end from the named lists, and each fill
+        passes the `check-fill` proof. The fills differ in one entry,
+        `differ_in`, as long as it has another word that leads to a fill:
+        `differ_in_words` are its words over `fills`. Nothing is written, and
+        no key and no model are needed. If `wordlists` is omitted, the default
+        wordlist (`comprehensive`) alone is used.
+
+        The search stops after ten seconds, not counting the reading of the
+        lists. It can go on after the words of `differ_in` are complete, among
+        fills that differ elsewhere.
+      operationId: searchArea
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AreaSearchRequest'
+      responses:
+        '200':
+          description: The area was read; the command's answer unchanged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AreaSearchAnswer'
+        '400':
+          description: |
+            Bad request. From the CLI, with its message: `INVALID_GRID`,
+            `INVALID_WORDLIST`, `INVALID_AREA` (a cell outside the grid, no
+            empty cell in the area, or no entry of three letters or more
+            through it) and `INVALID_DIFFER_IN` (no open entry through the area
+            starts at `differ_in` and runs that way). From the backend, without
+            running the CLI: `NO_WORDLIST`, `UNKNOWN_WORDLIST` with
+            `details.unknown_wordlists`, and `INVALID_REQUEST` for a field of the
+            wrong kind; plus the content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Timeout. Code `TIMEOUT`, message `Area search timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Internal error. Code `INTERNAL_ERROR`. Message
+            `Area search returned unreadable output` when the CLI output is not
+            one JSON object, otherwise `Area search failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /grid/review:
     post:
       tags:
@@ -4569,9 +4631,209 @@ components:
           items:
             type: string
 
+    AreaSearchRequest:
+      type: object
+      required: [grid, cells]
+      properties:
+        grid:
+          type: array
+          description: Rows of cells, `#` black, `.` empty, else a letter
+          items:
+            type: array
+            items:
+              type: string
+        size:
+          type: integer
+          description: The grid's side; any size the CLI's grid reader accepts
+        wordlists:
+          type: array
+          description: List names, as `GET /wordlists` gives them
+          items:
+            type: string
+          default: [comprehensive]
+        cells:
+          type: array
+          minItems: 1
+          description: The area, as `[row, col]` pairs, zero-based; its empty cells are filled
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              type: integer
+        differ_in:
+          type: array
+          minItems: 3
+          maxItems: 3
+          description: |
+            The entry whose words are asked about, as `[row, col, direction]`:
+            two integers, the zero-based cell it starts at, then `across` or
+            `down`. Absent: the longest open entry through the area
+          items:
+            oneOf:
+              - type: integer
+              - type: string
+                enum: [across, down]
+        min_score:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Count only the words of this score or more; absent counts every word
+        any_score_up_to:
+          type: integer
+          minimum: 0
+          maximum: 25
+          description: With `min_score`, the entries of this many letters or fewer count every word; absent or 0, none
+
+    AreaSearchEntry:
+      description: An entry with its number in the grid
+      allOf:
+        - $ref: '#/components/schemas/FillCheckEntry'
+        - type: object
+          required: [number]
+          properties:
+            number:
+              type: integer
+
+    AreaSearchAnswer:
+      type: object
+      required: [success, cells, entries, fills, dropped, ended, no_word, dead_entry, differ_in, differ_in_words, differ_in_complete, shared_letters, tightest, tried]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        cells:
+          type: array
+          description: The area, its empty cells as `[row, col]` pairs
+          items:
+            type: array
+            items:
+              type: integer
+        entries:
+          type: array
+          description: The open entries through the area
+          items:
+            $ref: '#/components/schemas/AreaSearchEntry'
+        fills:
+          type: array
+          description: Forty at most
+          items:
+            type: object
+            required: [words, letters]
+            properties:
+              words:
+                type: array
+                description: Every entry the fill's letters finish
+                items:
+                  type: object
+                  required: [number, row, col, direction, word, score]
+                  properties:
+                    number:
+                      type: integer
+                    row:
+                      type: integer
+                    col:
+                      type: integer
+                    direction:
+                      type: string
+                      enum: [across, down]
+                    word:
+                      type: string
+                    score:
+                      type: integer
+              letters:
+                type: array
+                description: Every cell the fill writes
+                items:
+                  type: object
+                  required: [row, col, letter]
+                  properties:
+                    row:
+                      type: integer
+                    col:
+                      type: integer
+                    letter:
+                      type: string
+        dropped:
+          type: integer
+          description: Fills left out because the proof found a dead end after them
+        ended:
+          type: string
+          enum: [found, exhausted, timed_out, no_word, dead_end]
+          description: |
+            `found`: 40 fills. `exhausted`: every word was tried, and there is
+            no other fill. `timed_out`: ten seconds passed. `no_word`: not
+            searched, the entries of `no_word` have no word. `dead_end`: not
+            searched, the grid is a dead end as it stands, at `dead_entry`.
+        no_word:
+          type: array
+          items:
+            $ref: '#/components/schemas/AreaSearchEntry'
+        dead_entry:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/AreaSearchEntry'
+        differ_in:
+          nullable: true
+          description: The entry the fills differ in; null when nothing was searched
+          allOf:
+            - $ref: '#/components/schemas/AreaSearchEntry'
+        differ_in_words:
+          type: array
+          description: |
+            Each word `differ_in` has over `fills`, once, best score first and
+            by the alphabet among equal scores. Each has a fill after which the
+            proof found no dead end, which is no promise that the whole grid can
+            be filled.
+          items:
+            type: object
+            required: [word, score, fill]
+            properties:
+              word:
+                type: string
+              score:
+                type: integer
+              fill:
+                type: integer
+                minimum: 0
+                description: Place in `fills`, from 0, of the first fill that holds the word
+        differ_in_complete:
+          type: boolean
+          description: |
+            True when every word `differ_in` could take was tried, so that
+            `differ_in_words` is all of them, whatever stopped the search after
+            that. False proves nothing: the time or the 40 fills ran out first,
+            or nothing was searched.
+        shared_letters:
+          type: array
+          description: |
+            `[row, col, letter]` for each empty square of `differ_in` where all
+            of `differ_in_words` have the same letter. Empty unless
+            `differ_in_complete` is true and there is a word.
+          items:
+            type: array
+            minItems: 3
+            maxItems: 3
+            items:
+              oneOf:
+                - type: integer
+                - type: string
+        tightest:
+          nullable: true
+          description: The entry of the area with the fewest words before the search; null when nothing was searched
+          allOf:
+            - $ref: '#/components/schemas/FillCheckCount'
+            - type: object
+              properties:
+                number:
+                  type: integer
+        tried:
+          type: integer
+          description: Words written in by the search
+
     FillCheckEntry:
       type: object
-      description: One entry of the grid, as `POST /grid/check-fill`, `POST /grid/rank-words` and `POST /grid/fill-area` name it
+      description: One entry of the grid, as `POST /grid/check-fill`, `POST /grid/rank-words`, `POST /grid/fill-area` and `POST /fill/search-area` name it
       required: [row, col, direction, length, pattern, cells]
       properties:
         row:

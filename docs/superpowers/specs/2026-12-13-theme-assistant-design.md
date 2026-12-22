@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.24** · Claude with Arthur Passuello · 2026-12-23 · status: proposed by Claude, except where the
+**Version 0.1.25** · Claude with Arthur Passuello · 2026-12-23 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat,
 which has its own place in the tool rail. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -608,7 +608,8 @@ the changes it proposes, or none, since those are the ones the view offers.
 A fifth, `search_area`, takes a rectangle, `top_left` and `bottom_right` as `row` and `col` counted from 1, words to
 `keep`, each with the start and direction of its entry, and words to leave out, `without` (Decision 56). It runs
 `search-area` on the turn's grid and named lists, at the turn's minimum score and short-entry cut-off, and returns the
-command's answer counted from 1, without the cells and the letters, which the words say already; with `counted`, as
+command's answer counted from 1, without the cells and the letters, which the words say already, and without
+`differ_in_words`, `differ_in_complete` and `shared_letters`, which only the Search tool reads; with `counted`, as
 `grid_report` has it; and with `outcome`, a sentence that says how the search ended and what that proves. The page's tool
 row shows the same sentence, so the model and the constructor read one text. Only a search that tried every word proves
 something: that no fill exists, or that there is no other than those returned. A search that ran out of time proves
@@ -992,6 +993,9 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-23, Claude: 0.1.25, `search-area` answers three keys about the words of one entry for the Search tool's marked
+  area ([milestone-3 design](2026-12-22-milestone-3-fill-with-help-design.md), section 7 (b) and (c)). The tool
+  `search_area` leaves them out of its result (section 4.6).
 - 2026-12-23, Claude: 0.1.24, Decision 59. The request asks for a summary of the thinking, the stream has a `thinking`
   event and the view shows it (sections 4.1, 4.4, 4.5 and 5). With it, section 5: the proposed black squares drawn on the
   grid, and the two lines on short entries and a grid in pieces. His, on 2026-12-22 at 21:03: the summary, as it arrives.

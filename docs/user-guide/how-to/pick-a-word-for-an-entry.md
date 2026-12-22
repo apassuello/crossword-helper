@@ -3,7 +3,8 @@
 ## Goal
 
 Fill one entry by hand from a list of the words that fit it, best first, without the words that would make the
-grid impossible to finish.
+grid impossible to finish. In a corner of the grid, you can also
+[mark the area](#in-a-corner-mark-the-area) to see which words have a fill of the whole corner.
 
 ## Prerequisites
 
@@ -83,6 +84,63 @@ Click a word. It is written into the entry from its first square, wherever in th
 ## Final Result
 
 The entry holds the word, and the line reads `This entry is full. Clear it to see words.`
+
+## In a corner: mark the area
+
+A word can stay in the list although the entries around it can never all be filled with it. In an area you mark on
+the grid, the app can look further: it looks for fills of the whole area, and puts the words that have one at the top
+of the list. You need no key and no assistant for this.
+
+### 1. Mark the area
+
+At the top of the Search panel click `Choose an area`, then drag a rectangle on the grid. The panel reads, for
+example, `Area: rows 1 to 5, columns 1 to 5.` `Choose another` lets you draw it again and `Clear the area` removes it.
+
+Mark a corner, not a third of the grid. On a large area the search can run out of its ten seconds before it finds a
+word.
+
+It is one rectangle for the whole app: the Autofill tool's `Choose an area` and the theme assistant's use the same one.
+
+### 2. Select an entry in it
+
+Click a square of an entry that has an empty square inside the rectangle. The list now opens with
+`With a fill of the marked area behind them`. While the app looks, it reads `Searching the area…`.
+
+For each word shown there, the app found words for every entry that runs through the rectangle, with this word in
+yours. Those entries are filled to their end, so letters can fall outside the rectangle. The app found no dead end
+after them. That is not a promise that the whole grid can be finished.
+
+| Under the words, or instead of them | What it means |
+|---|---|
+| `These are all of them.` | The app tried every word the entry can take. No other word has a fill of the area, with the ticked lists and the minimum score in force |
+| `There may be others.` | The app stopped before it tried every word: after ten seconds, or at forty fills. The words shown do have a fill. There may be others, or there may be none |
+| `No word of this entry has a fill of the marked area behind it.` | The app tried every word and none has a fill. Change a word that crosses the area, or mark another area |
+| `No word found in ten seconds. There may be some.` | Nothing is proved. Mark a smaller area |
+| `The area could not be searched.` | The request failed. Select another entry, then this one again |
+
+The block counts the ticked word lists, the `Count only words of 50 or more` box and the cut-off beside it, as the
+list does. It does not add the theme set's words: a theme word that no ticked list holds, or that scores under the
+minimum, is not in the block, although the list under it may show it.
+
+The list under the block leaves out the words the block shows. A word in the block has no `THEME` mark and no
+`leaves` figure. The line above the list and `Check more` are about the list only, so the line can count more words
+kept than the list shows: the block has taken some of them.
+
+### 3. See a fill before you choose
+
+Point at a word of the block, or reach it with `Tab`, and the grid shows in grey one fill that the word allows.
+Under the words the panel reads `One fill this word allows.` Nothing is written.
+
+With `These are all of them.`, some empty squares of the entry can show a grey letter before you point at anything:
+every word of the block has that letter there. The letter is not in the grid. While another preview is drawn, such as
+the fill of a word you point at, the shared letters are not drawn.
+
+Click a word to write it into the entry, and only that word. `Undo` takes it back. The entry is then full, so the
+block and its grey letters go.
+
+There is no block without a rectangle, or when the selected entry has no empty square inside it. There is none either
+when the app cannot start a search, because the grid is a dead end already: the line above the list then says which
+entry to free first.
 
 ## Known problems
 

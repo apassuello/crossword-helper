@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.25.0**
+**Version 3.26.0**
 
 ---
 
@@ -1386,7 +1386,7 @@ counts the fills run.
 **[SPEC]**
 ```bash
 crossword search-area GRID_FILE -w/--wordlists PATH [...] --cells JSON
-                      [--keep JSON] [--without JSON] [--count N] [--seconds N]
+                      [--keep JSON] [--without JSON] [--differ-in JSON] [--count N] [--seconds N]
                       [--min-score N] [--any-score-up-to N]
                       [--ways-out] [--way-seconds N] [--trial-seconds N]
                       [--index-dir DIR] [--json-output]
@@ -1395,7 +1395,9 @@ crossword search-area GRID_FILE -w/--wordlists PATH [...] --cells JSON
 Finds fills of one area, or proves that there are none, and changes no grid and no list. The grid, the lists and the saved
 index are read as by `check-fill`, and `--min-score` and `--any-score-up-to` mean what they mean there. With or without
 `--json-output` it prints the same single JSON object. It is the search the theme assistant calls (Decision 56 of the
-[theme-assistant specification](../superpowers/specs/2026-12-13-theme-assistant-design.md)); no route runs it for the page.
+[theme-assistant specification](../superpowers/specs/2026-12-13-theme-assistant-design.md)), and the one behind the
+Search tool's words for a marked area, through `POST /api/fill/search-area` (section 7 (b) and (c) of the
+[milestone-3 design](../superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md)).
 
 It is not `fill-area`: it runs none of `fill`'s engines and looks at the area's entries and those they cross, nothing
 further out. `fill-area` runs a fill of the whole grid for each alternative and keeps the area's cells only.
@@ -1410,10 +1412,14 @@ With `--ways-out` it goes on, after a proof that there is no fill, to say what w
   and counted in `dropped`, and the search goes on.
 - **Order.** The entry with the fewest words left first, sooner when it has been left without a word before; its words by
   score in steps of ten, then by the alphabet. No cap is put on the words tried.
-- **Different fills.** The fills have different words in `differ_in`: the longest entry still open, of several the one with
-  the most cells of the area, then the first in reading order, Across before Down. When it has no other word that leads to
-  a fill and `--count` is not reached, the fills that differ elsewhere only follow, and two of them can be one short word
-  apart.
+- **Different fills.** The fills have different words in one entry, `differ_in`: the entry of `--differ-in`, or without
+  it the longest entry still open, of several the one with the most cells of the area, then the first in reading order,
+  Across before Down. When it has no other word that leads to a fill and `--count` is not reached, the fills that differ
+  elsewhere only follow, and two of them can be one short word apart.
+- **Choosing that entry.** `--differ-in` is a JSON list `[row, col, direction]`: the square where an open entry through
+  the area starts, counted from 0, and `"across"` or `"down"`, such as `[5, 0, "across"]`. A square in the middle of an
+  entry is no start, and an entry the words of `--keep` fill is not open. Such a value is refused with
+  `INVALID_DIFFER_IN`, also where nothing would have been searched.
 - **Steering.** `--keep` is a JSON list of `[row, col, direction, word]`, the place being where the entry starts, counted
   from 0. The word is held as if it were in the grid: whatever its score, in a list or not. `--without` is a JSON list of
   words that no entry a fill finishes may get; an entry it leaves open may still need one. Both are read in their grid form (`ice cream` is `ICECREAM`).
@@ -1431,16 +1437,51 @@ With `--ways-out` it goes on, after a proof that there is no fill, to say what w
 
 | Outcome | Exit | Output |
 |---|---|---|
-| The area was read | `0` | `{"success": true, "cells", "entries", "fills", "dropped", "ended", "no_word", "dead_entry", "differ_in", "tightest", "tried"}`, plus `ways_out` with `--ways-out` |
+| The area was read | `0` | `{"success": true, "cells", "entries", "fills", "dropped", "ended", "no_word", "dead_entry", "differ_in", "differ_in_words", "differ_in_complete", "shared_letters", "tightest", "tried"}`, plus `ways_out` with `--ways-out` |
 | `--cells` is not a list of pairs, names a cell outside the grid, holds no empty cell, or lies in no entry of three letters or more | `1` | `{"success": false, "code": "INVALID_AREA", "error": "<message>"}` |
 | `--keep` is not such a list, or a word of it does not fit an entry of the area, is in the grid already or is in `--without` too | `1` | The same with `INVALID_KEEP` |
 | `--without` is not a list of words | `1` | The same with `INVALID_WITHOUT` |
+| `--differ-in` is not such a list, or no open entry through the area starts there and runs that way | `1` | The same with `INVALID_DIFFER_IN` |
 | The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill`: `INVALID_GRID`, `INVALID_WORDLIST`, `NO_WORDLIST` |
 
 An item of `fills` is `{"words", "letters"}`: `{"number", "row", "col", "direction", "word", "score"}` for every entry its
 letters finish (`score` is `null` for a kept word in no list), and `{"row", "col", "letter"}` for every cell to write.
 `entries`, `no_word`, `dead_entry` and `differ_in` have the form of `check-fill`'s `entry` with the entry's `number`.
 `tightest` is the entry of the area with the fewest words before the search, and `tried` counts the words written in.
+`differ_in` is `null` when nothing was searched (`no_word`, `dead_end`, `kept_dead_end`).
+
+**The words of one entry.** Three keys are in every answer, with or without `--differ-in`. They are about the entry
+`differ_in` names.
+
+| Key | Holds |
+|---|---|
+| `differ_in_words` | Each word that entry has over `fills`, once, as `{"word", "score", "fill"}`: best score first, by the alphabet among equal scores. `fill` is the place in `fills`, counted from 0, of the first fill that holds the word |
+| `differ_in_complete` | `true` when every word the entry could take was tried |
+| `shared_letters` | `[row, col, letter]` for each square of the entry, empty in the grid as given, where all the words of `differ_in_words` have the same letter, in the order of the entry's squares. `[]` unless `differ_in_complete` is `true` and there is a word |
+
+What each proves:
+
+- **A word of `differ_in_words`** has a fill, `fills[fill]`, of every entry through the area, and `check-fill`'s proof
+  found no dead end after it. That is no promise that the whole grid can be filled.
+- **`differ_in_complete: true`** means `differ_in_words` is all of them: no other word of the entry has such a fill with
+  these lists, at this minimum, with the words of `--keep` and without those of `--without`. It is about the words of
+  this one entry, not about the fills, so it can be `true` when `ended` is `found` or `timed_out`: the search was stopped
+  later, among fills that differ elsewhere. An area with no fill that was searched to its end has `[]` and `true`.
+- **`differ_in_complete: false`** proves nothing about other words. The time or `--count` stopped the search before
+  every word was tried; it is `false` when the last fill `--count` allows comes first, even if no other word was left.
+  It is also `false` when nothing was searched.
+- **A square of `shared_letters`** holds that letter in every fill of the area there is, under the same conditions.
+
+The three keys of one answer. The grid is 5×5 with its first row empty and four rows of black squares, the list holds
+`STARE` and `STORE`, each with the score 60, `--cells` is the first row and `--count` is 40:
+
+```json
+"differ_in_words": [{"word": "STARE", "score": 60, "fill": 0}, {"word": "STORE", "score": 60, "fill": 1}],
+"differ_in_complete": true,
+"shared_letters": [[0, 0, "S"], [0, 1, "T"], [0, 3, "R"], [0, 4, "E"]]
+```
+
+With `--count 1` the same request answers `STARE` alone, `false` and `[]`.
 
 **Ways out (`--ways-out`).** When every word was tried and there is no fill, the command makes one change at a time
 and searches the area again for one fill. A change that leads to a fill is a way out, and the fill is its proof.
@@ -1451,6 +1492,7 @@ and searches the area again for one fill. A change that leads to a fill is a way
 | `--way-seconds N` | 12 | Most seconds for each of the four parts of `ways_out`; 0 or more |
 | `--trial-seconds N` | 5 | Most seconds for the search after one change; 0 or more |
 
+- **`--differ-in`** changes nothing in `ways_out`.
 - **When it is there.** Without `--ways-out` the answer has no `ways_out` key. With it, `ways_out` is `null` unless
   `ended` is `exhausted` and `fills` is empty. After `found`, `timed_out`, `no_word`, `dead_end`, `kept_dead_end`, or
   `exhausted` with a fill, no change is tried. `--seconds` and `--count` rule the first search only.
@@ -2067,6 +2109,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.26.0** — `search-area` takes `--differ-in`, the entry its fills differ in, and refuses a wrong one with
+  `INVALID_DIFFER_IN`. Every answer has three new keys about that entry: `differ_in_words`, `differ_in_complete` and
+  `shared_letters`. Without `--differ-in` the fills are found as before.
 - **3.25.0** — `clues check` answers with `unclued`, `contains_answer` and `not_compared` beside `statuses`: the
   entries with no clue, the clues that contain their answer and the clues whose entry has an empty square. The
   printable puzzle of `export` names the clues that contain their answer on stderr.
