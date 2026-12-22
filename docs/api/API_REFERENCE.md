@@ -313,8 +313,8 @@ opens and on `Review again`, never on an edit. The reply status codes and bodies
 ## Theme Assistant
 
 **[SPEC]**
-`POST /assistant/next-step` takes `{grid, size, theme, wordlists, min_score, any_score_up_to}` (all but `grid` optional;
-the two scores read as for `POST /grid/check-fill`) and relays the `next` of `crossword grid-report --state` over the
+`POST /assistant/next-step` takes `{grid, size, theme, wordlists, min_score, any_score_up_to}` (all but `grid`
+optional, `size` needed with `theme`; the two scores read as for `POST /grid/check-fill`) and relays the `next` of `crossword grid-report --state` over the
 named lists. It replies `{step, text, note}`: the step's name, the whole line to show, and the note the assistant follows
 for it, `null` for the step `theme`. It refuses and fails as `/grid/check-fill` does. It sends nothing to Anthropic, so it
 answers whether or not the assistant can run. The editor asks while the assistant's panel is open.

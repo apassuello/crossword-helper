@@ -1172,7 +1172,7 @@ mark the constructor's letters have outlived must not cost it. (`fill` still ref
 | `step` | When | `text`, by example |
 |---|---|---|
 | `theme` | There is no theme word, and the grid holds no letter and no black square | `Next: a theme. Add its entries under Theme, or start on the black squares.` |
-| `partner` | The pattern is not in, and a long theme word is an `orphan` | `Next: a partner for SECONDWIND, 10 letters.` |
+| `partner` | The pattern is not in, and a long theme word is an `orphan` and not the middle one | `Next: a partner for SECONDWIND, 10 letters.` |
 | `place` | The pattern is not in, and a long theme word is off the grid | `Next: place the theme. 1 of 3 on the grid.` |
 | `squares` | The pattern is not in | `Next: black squares. 12 in, 38 is the usual maximum.` For a size with no maximum: `Next: black squares. 12 in.` |
 | `mend` | There are entries under three letters, or else the grid is not in one piece | `Next: mend the pattern. 2 entries under three letters.` or `Next: mend the pattern. The grid is not in one piece.` |
@@ -1184,6 +1184,8 @@ mark the constructor's letters have outlived must not cost it. (`fill` still ref
 - **Theme word:** an entry of the set that `theme report` calls `orphan`, `paired` or `centre`. One set aside, repeated,
   too short or too long is none, though `theme.off_grid` lists the last two.
 - **Long:** 8 letters or more. When the set has no such theme word, every theme word is long. `place` counts the long ones only.
+- **The middle one** is the long `orphan` of odd length, which can stand in the middle row and needs no partner: when it is the
+  only such `orphan`, the grid's side is odd, the set has another long theme word and none is marked `centre`.
 - **The pattern is in** when no open entry runs from edge to edge, or when the black squares are at the usual maximum of
   the size or above it.
 - **On the grid:** a finished entry has the word's letters, locked or not.

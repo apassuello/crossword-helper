@@ -15,8 +15,8 @@ key. The chat is optional. Everything else in the app works without it.
   word lists or try squares in the grid before they answer. A long conversation costs more, because all of it is sent
   again with each message. Above the conversation the chat shows `This conversation so far: about $…`, the sum of
   its answers at the prices the app has in it. It is an estimate, not Anthropic's bill. [?] *Those tries were made
-  before the assistant was set to think harder and to keep a conversation for an hour; they were not repeated with
-  those settings.*
+  before the assistant was set to think harder and to keep a conversation for an hour. Two were repeated with those
+  settings: `Black squares` cost 20 cents, and an `Expand` that made eleven searches 48.*
 - **What is sent.** Your messages, your theme set with its title, what the assistant finds in your word lists, and your
   grid with every message: a description of it in words (how many black squares and words it has, where each theme word
   stands, the entries with the fewest words left, its rows), the squares you have marked as theme words, the entry you
@@ -144,7 +144,7 @@ shown:
 | The line, by example | What it asks of you |
 |---|---|
 | `Next: a theme. Add its entries under Theme, or start on the black squares.` | Your set has no theme word and the grid is blank. This line has no `Ask`: the idea is yours |
-| `Next: a partner for SECONDWIND, 10 letters.` | A long theme word has no partner, and the black squares are not done: find an entry of that length |
+| `Next: a partner for SECONDWIND, 10 letters.` | A long theme word has no partner, and the black squares are not done: find an entry of that length. An entry that can stand in the middle row needs none |
 | `Next: place the theme. 1 of 3 on the grid.` | Write the long theme words into the grid before the black squares |
 | `Next: black squares. 12 in, 38 is the usual maximum.` | Go on with the black squares |
 | `Next: mend the pattern. 2 entries under three letters.` or `Next: mend the pattern. The grid is not in one piece.` | Change the black squares |

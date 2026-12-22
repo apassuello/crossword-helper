@@ -264,7 +264,7 @@ shows the first of these that applies.
 | Line, by example | When |
 |---|---|
 | `Next: a theme. Add its entries under Theme, or start on the black squares.` | The set has no theme word, and the grid holds no letter and no black square |
-| `Next: a partner for SECONDWIND, 10 letters.` | The pattern is not in, and a long theme word reads `no partner` |
+| `Next: a partner for SECONDWIND, 10 letters.` | The pattern is not in, and a long theme word reads `no partner` and is not the middle one |
 | `Next: place the theme. 1 of 3 on the grid.` | The pattern is not in, and a long theme word is off the grid. Only the long ones are counted |
 | `Next: black squares. 12 in, 38 is the usual maximum.` | The pattern is not in. A size with no usual maximum reads `Next: black squares. 12 in.` |
 | `Next: mend the pattern. 2 entries under three letters.` or `Next: mend the pattern. The grid is not in one piece.` | The pattern has entries of one or two letters, or else is cut in pieces |
@@ -274,7 +274,9 @@ shows the first of these that applies.
 | `Next: review the full grid.` | None of the above. ` 1 word is in none of your lists.` follows when there is one; theme words are not counted |
 
 A theme word is an entry of the set that is not set aside, repeated, shorter than 3 or longer than the grid. A long one has
-8 letters or more; when the set has none, every theme word is long. It is on the grid when a whole entry reads it, marked
+8 letters or more; when the set has none, every theme word is long. The middle one needs no partner: it is the only long
+entry of odd length that reads `no partner`, on a grid of odd width, when the set has another long theme word and none is
+marked `Centre`. It is on the grid when a whole entry reads it, marked
 or not. The pattern is in when no open entry runs from edge to edge, or when the black squares are at the usual maximum of
 the size or above it. The words are those of the ticked lists. The dead end and the figure of words left go by the box
 below the line under the grid, its minimum score and its short entries.
