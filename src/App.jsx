@@ -28,6 +28,7 @@ import {
   writeLetter,
   writeToggleBlack,
   writeTriedSquares,
+  writeTakenBack,
   opensMarkedThemeWordEnd,
   writeToggleThemeLock,
   themeWordAt,
@@ -317,12 +318,19 @@ function App() {
     if (!shown) setChoosingArea(false);
   }, []);
 
-  // The assistant's fill pointed at, drawn as the area fill's own preview is, and no part of the grid.
-  const [previewedFill, setPreviewedFill] = useState(null); // [{ row, col, letter }] | null
-  const fillPreview = useMemo(
-    () => previewedFill && new Map(previewedFill.map(({ row, col, letter }) => [`${row}-${col}`, letter])),
-    [previewedFill]
-  );
+  // The assistant's fill pointed at, drawn as the area fill's own preview is, and no part of the grid. A way out
+  // is drawn with the squares it empties and those it blackens, these as a theme placement's are.
+  const [previewedFill, setPreviewedFill] = useState(null); // { letters, emptied, placement } | null, by "row-col"
+  const previewFill = useCallback((letters, { emptied = [], blacked = [] } = {}) => {
+    const keysOf = (squares) => squares.map(([row, col]) => `${row}-${col}`);
+    setPreviewedFill(
+      letters && {
+        letters: new Map(letters.map(({ row, col, letter }) => [`${row}-${col}`, letter])),
+        emptied: new Set(keysOf(emptied)),
+        placement: { letters: new Map(), blacks: new Set(keysOf(blacked)) },
+      }
+    );
+  }, []);
 
   // Undo and redo (novice-readiness spec 0.2.18 §3.9 (U1)). One step per user action, recorded
   // at the handlers below, not inside `setGrid`: autofill merges, numbering and Verify write
@@ -1031,6 +1039,12 @@ function App() {
     setChosenArea(null);
   };
 
+  // So is a word taken back, as a way out of an area with no fill. The area stays chosen: it is still to be filled.
+  const handleTakeBack = (squares) => {
+    if (editingPausedRef.current || !gridRef.current) return;
+    editGrid((prev) => writeTakenBack(prev, squares));
+  };
+
   const handleVerifyWords = useCallback(async () => {
     if (editingPausedRef.current) return;
     if (!grid) return;
@@ -1442,8 +1456,9 @@ function App() {
               deadCells={fillCheck.deadCells}
               redSquare={fillCheck.redSquare}
               entryCounts={fillCheck.counts}
-              previewLetters={fillPreview ?? areaFill.preview}
-              placementPreview={placementPreview}
+              previewLetters={previewedFill?.letters ?? areaFill.preview}
+              previewEmptied={previewedFill?.emptied}
+              placementPreview={placementPreview ?? previewedFill?.placement}
               partnerSquares={partnerSlot.squares}
               area={area}
               onAreaChosen={areaOffered && choosingArea ? handleAreaChosen : null}
@@ -1659,8 +1674,9 @@ function App() {
               onChoosingArea={setChoosingArea}
               onClearArea={() => setChosenArea(null)}
               onShown={showAssistantArea}
-              onPreviewFill={setPreviewedFill}
+              onPreviewFill={previewFill}
               onWriteFill={handleWriteFill}
+              onTakeBack={handleTakeBack}
             />
           )}
         />

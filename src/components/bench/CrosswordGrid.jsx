@@ -228,6 +228,7 @@ function CrosswordGrid({
   redSquare = null,
   entryCounts = null,
   previewLetters = null,
+  previewEmptied = null,
   placementPreview = null,
   // The squares ("row-col") that face the theme word just placed; null for none.
   partnerSquares = null,
@@ -449,6 +450,7 @@ function CrosswordGrid({
               const blackened = placementPreview?.blacks.has(key);
               const wentDead = redSquare?.row === r && redSquare?.col === c && !cell.isBlack;
               const greyLetter = blackened ? undefined : placementPreview?.letters.get(key) ?? previewLetters?.get(key);
+              const letter = previewEmptied?.has(key) ? '' : cell.letter;
 
               let fill = 'transparent';
               if (cell.isBlack) fill = 'var(--ink)';
@@ -559,8 +561,8 @@ function CrosswordGrid({
                       {cell.number}
                     </text>
                   )}
-                  {/* Letter */}
-                  {cell.letter && !cell.isBlack && (
+                  {/* Letter; not drawn while a preview would take it back (previewEmptied, "row-col" keys) */}
+                  {letter && !cell.isBlack && (
                     <text
                       x={x + CELL_PX / 2}
                       y={y + CELL_PX / 2 + CELL_PX * 0.2}
@@ -569,14 +571,14 @@ function CrosswordGrid({
                       pointerEvents="none"
                       fill={cell.isError ? 'var(--danger)' : 'var(--ink)'}
                     >
-                      {cell.letter}
+                      {letter}
                     </text>
                   )}
                   {/* Grey: a letter of an area fill not yet accepted (previewLetters, "row-col" keys to
                       letters), or of the placement pointed at, which stands in front. A prop, not a
                       cell field: it is no part of the grid until Accept or Apply writes it, so the
                       counts, the fill check, saving and undo do not see it. */}
-                  {!cell.letter && !cell.isBlack && greyLetter && (
+                  {!letter && !cell.isBlack && greyLetter && (
                     <text
                       data-preview="true"
                       x={x + CELL_PX / 2}
