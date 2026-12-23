@@ -43,7 +43,7 @@ In the order of the work. Each page stands on its own.
 | | See, while I type, that the grid can no longer be finished | [Catch a dead end while you fill by hand](how-to/catch-a-dead-end.md) |
 | | List the words that fit a pattern like `C?T` | [Find words by pattern](how-to/find-words-by-pattern.md) |
 | | Fill the empty squares automatically | [Autofill a grid](how-to/autofill-a-grid.md) |
-| | Find and remove entries that are not words | [Check and clean a grid](how-to/check-and-clean-a-grid.md) |
+| | Read the finished entries worst first, and remove those that are not words | [Check and clean a grid](how-to/check-and-clean-a-grid.md) |
 | Clues | Write clues and keep them matching the grid | [Write clues](how-to/write-clues.md) |
 | Finish | Print the puzzle and its solution, or load a grid from a file | [Import and export grids](how-to/import-and-export-grids.md) |
 | Any time | Fix an error message | [Troubleshoot common problems](how-to/troubleshoot.md) |

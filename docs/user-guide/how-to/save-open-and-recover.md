@@ -22,7 +22,8 @@ close the prompt without saving).
 ![The Name this grid prompt under the Save grid button](../images/save-prompt.png)
 
 If the grid already had a name and you type a different one, the app saves a new grid under the new name and keeps
-the one under the old name as it was: the grid you go on editing is the new one. The first name you give a grid that
+the one under the old name as it was last saved: the grid you go on editing is the new one. To have your latest changes under
+both names, save under the old name first, then under the new one. The first name you give a grid that
 still has its suggested name only replaces that name.
 
 If another saved grid already has that name, the app asks `Replace the saved grid named "<name>"?`. Click

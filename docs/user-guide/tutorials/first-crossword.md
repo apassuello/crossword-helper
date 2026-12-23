@@ -32,7 +32,7 @@ Look at the top bar. A status label reads `online`. The top bar also has the but
 `Verify words`, `Clean grid` and `Save grid`.
 
 On the left is the tool rail: Grid, Search, Autofill, Clues, Theme, Assistant, Review, Lists, Import and Export. This tutorial uses
-Grid, Search, Autofill, Clues and Export.
+Grid, Search, Autofill, Review, Clues and Export, and reads one line in Assistant.
 
 The app starts with an empty 15×15 grid.
 
@@ -191,9 +191,9 @@ If you click `Cancel` during the run, the panel reads `Cancelled by user` and th
 `Reset`, then `Start Autofill` to try again; leave `Keep partial fill` alone if it is offered. [?] *The other endings are listed in
 [Autofill a grid](../how-to/autofill-a-grid.md#3-read-the-result); none came up when this page was tried.*
 
-### 9. See which words are invalid
+### 9. See which words are invalid, and which are weak
 
-Click `Verify words` in the top bar.
+1. Click `Verify words` in the top bar.
 
 **You should see:** a message like "7 of 42 words flagged — 7 invalid: CEEPIA, JDE, ZUTCF, SEOA, RNF, ESPIA,
 NETPTY". The flagged words differ in every run. If nothing is flagged, you see "All N words valid!"
@@ -207,8 +207,20 @@ from it is flagged. The message has the list.
 
 *One filled grid after Verify words. Your fill, and so your flagged words, will differ.*
 
-You do not need to fix them to finish this tutorial. The how-to guide
-[Check and clean a grid](../how-to/check-and-clean-a-grid.md) covers what to do with them, and the
+2. Click **Assistant** in the tool rail. The line at the top of its panel names the next step.
+
+**You should see:** a line like "Next: review the full grid. 7 words are in none of your lists." The app works this line out itself,
+at every stage of a puzzle, so look at it whenever you wonder what comes next. The rest of the panel is a chat with an AI model. It
+is optional, it costs money, and this tutorial does not use it. Without a key for it, the panel says that there is none.
+
+3. Click **Review** in the tool rail.
+
+**You should see:** a list headed `Worst first`, with every entry of your grid. The flagged words come first, marked `in no list`. Then
+come the others by their score, lowest first. `JAZZ` stands near the top with a score of 1: this word list has no scores of its own, so
+the app works them out from the letters, and J and Z are rare. Click an entry to select it on the grid.
+
+You do not need to fix anything to finish this tutorial. The how-to guide
+[Check and clean a grid](../how-to/check-and-clean-a-grid.md) covers what to do with these words, and the
 `Clean grid` button in the top bar belongs to that guide.
 
 ### 10. Write three clues
@@ -269,7 +281,7 @@ You now have:
 - a `crossword-puzzle.html` file you can open and print.
 
 Along the way you used the parts of the app you will use for any puzzle: the Grid tool for the grid, the
-GRID block for its numbers, `Search` to look up words, `Autofill` to fill, `Verify words` to check,
+GRID block for its numbers, `Search` to look up words, `Autofill` to fill, `Verify words` and `Review` to check,
 `Clues` to write the clues, `Save grid` to keep your work, and `Export` to take it out of the app.
 
 ## Next steps

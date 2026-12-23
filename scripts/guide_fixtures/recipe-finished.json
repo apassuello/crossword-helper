@@ -182,11 +182,11 @@
    "X",
    "#",
    "#",
-   "E",
-   "L",
-   "O",
-   "P",
-   "E"
+   "R",
+   "U",
+   "S",
+   "S",
+   "O"
   ],
   [
    "W",
@@ -197,13 +197,13 @@
    "E",
    "R",
    "#",
-   "D",
+   "P",
    "O",
+   "I",
    "N",
-   "O",
-   "V",
-   "A",
-   "N"
+   "T",
+   "E",
+   "R"
   ],
   [
    "I",
@@ -235,9 +235,9 @@
    "E",
    "#",
    "E",
-   "N",
-   "D",
-   "O"
+   "L",
+   "S",
+   "E"
   ],
   [
    "E",
@@ -251,9 +251,9 @@
    "L",
    "S",
    "#",
-   "R",
+   "D",
    "E",
-   "A",
+   "E",
    "R"
   ]
  ],
@@ -423,16 +423,16 @@
    "answer": "ICEAX"
   },
   "10,10,across": {
-   "text": "Run off to marry",
-   "answer": "ELOPE"
+   "text": "Rene of \"Thor\"",
+   "answer": "RUSSO"
   },
   "11,0,across": {
    "text": "Rocket engineer von Braun",
    "answer": "WERNHER"
   },
   "11,8,across": {
-   "text": "\"Mellow Yellow\" singer",
-   "answer": "DONOVAN"
+   "text": "Helpful tip",
+   "answer": "POINTER"
   },
   "12,0,across": {
    "text": "\"Same here!\"",
@@ -451,8 +451,8 @@
    "answer": "ANGLE"
   },
   "13,11,across": {
-   "text": "Inner: Prefix",
-   "answer": "ENDO"
+   "text": "\"Anything ___?\"",
+   "answer": "ELSE"
   },
   "14,0,across": {
    "text": "Fashion magazine whose name means \"she\"",
@@ -463,8 +463,8 @@
    "answer": "WAILS"
   },
   "14,11,across": {
-   "text": "Back",
-   "answer": "REAR"
+   "text": "Bambi, for one",
+   "answer": "DEER"
   },
   "0,0,down": {
    "text": "Fossilized resin in some jewelry",
@@ -587,24 +587,24 @@
    "answer": "ARENA"
   },
   "10,10,down": {
-   "text": "Finish",
-   "answer": "END"
+   "text": "Get ___ of (throw out)",
+   "answer": "RID"
   },
   "10,11,down": {
-   "text": "Bring down",
-   "answer": "LOWER"
+   "text": "Single",
+   "answer": "UNWED"
   },
   "10,12,down": {
-   "text": "Like sheep",
-   "answer": "OVINE"
+   "text": "Steps over a fence",
+   "answer": "STILE"
   },
   "10,13,down": {
-   "text": "Bamboo eater",
-   "answer": "PANDA"
+   "text": "Taste or touch",
+   "answer": "SENSE"
   },
   "10,14,down": {
-   "text": "Forest moon of the Ewoks",
-   "answer": "ENDOR"
+   "text": "\"May I take your ___?\"",
+   "answer": "ORDER"
   },
   "11,0,down": {
    "text": "Husband's partner, perhaps",
@@ -619,8 +619,8 @@
    "answer": "ROIL"
   },
   "11,8,down": {
-   "text": "Toy with a house of its own",
-   "answer": "DOLL"
+   "text": "Survey of voters",
+   "answer": "POLL"
   },
   "11,9,down": {
    "text": "Small bills",
