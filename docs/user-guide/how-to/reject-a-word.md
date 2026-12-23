@@ -16,23 +16,27 @@ own, or give a word a score of your own.
 A small `never` button stands beside a word where the app proposes it:
 
 - in the words for an entry, at the top of the Search tool ([Pick a word for an entry](pick-a-word-for-an-entry.md));
+- in the words with a fill of the marked area behind them, above that list
+  ([Pick a word for an entry](pick-a-word-for-an-entry.md));
 - in the list of the Review tool ([Check and clean a grid](check-and-clean-a-grid.md#4-review-the-finished-entries));
 - on the cards of an area's fill in the Assistant
   ([Fill a corner](use-the-theme-assistant.md#fill-a-corner-fill-this-area)).
 
 The app asks no question: one click rejects the word. While autofill runs, the button does nothing. A word you chose
-for this puzzle has no `never` in two places: a word marked `THEME` in the words for an entry, and an entry of your theme
-set in Review.
+for this puzzle has no `never` in three places: a word marked `THEME` in the words for an entry, a word of your theme set
+in the words of the marked area, and an entry of your theme set in Review.
 
 What you see next depends on where you clicked:
 
-- **Words for an entry:** the list starts again from the first word, without the rejected one.
+- **Words for an entry:** the list starts again from the first word, without the rejected one. With an area marked, the
+  area is searched again too, which can take ten seconds. It is the same when you click in the words of the marked area.
 - **Review:** the review is asked again, and the entry is marked `rejected`.
 - **An area's fill:** nothing is asked of Claude, since each question is billed. The word reads `rejected` on every card
   that holds it, `Apply` is off on those cards, and a line reads, for example,
   `ARONI is rejected. Ask again for fills without it.`
 
-If the words for an entry or the review are open beside the Assistant, they are asked again too.
+If the words for an entry, the words of the marked area or the review are open beside the Assistant, they are asked again
+too.
 
 The mark on the cards lasts only while the Assistant panel stays open. If you close the panel and open it again, the old
 cards show `never` once more, and their `Apply` can write the word. Ask for new fills instead.
