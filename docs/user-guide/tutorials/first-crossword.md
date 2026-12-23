@@ -209,15 +209,19 @@ from it is flagged. The message has the list.
 
 2. Click **Assistant** in the tool rail. The line at the top of its panel names the next step.
 
-**You should see:** a line like "Next: review the full grid. 7 words are in none of your lists." The app works this line out itself,
-at every stage of a puzzle, so look at it whenever you wonder what comes next. The rest of the panel is a chat with an AI model. It
-is optional, it costs money, and this tutorial does not use it. Without a key for it, the panel says that there is none.
+**You should see:** a line like "Next: review the full grid. 7 words are in none of your lists."
+
+The app works this line out itself, at every stage of a puzzle, so look at it whenever you wonder what comes next. The rest of the
+panel is a chat with an AI model. It is optional, it costs money, and this tutorial does not use it: until it is set up, the panel
+only says what is missing.
 
 3. Click **Review** in the tool rail.
 
-**You should see:** a list headed `Worst first`, with every entry of your grid. The flagged words come first, marked `in no list`. Then
-come the others by their score, lowest first. `JAZZ` stands near the top with a score of 1: this word list has no scores of its own, so
-the app works them out from the letters, and J and Z are rare. Click an entry to select it on the grid.
+**You should see:** a list headed `Worst first`: the flagged words, marked `in no list`, then your other entries by their score, lowest
+first.
+
+`JAZZ` stands near the top with a score of 1. This word list has no scores of its own, so the app works them out from the letters, and
+J and Z are rare. Click an entry to select it on the grid.
 
 You do not need to fix anything to finish this tutorial. The how-to guide
 [Check and clean a grid](../how-to/check-and-clean-a-grid.md) covers what to do with these words, and the
