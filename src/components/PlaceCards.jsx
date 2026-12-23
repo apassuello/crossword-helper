@@ -69,7 +69,7 @@ function CardLines({ place, places }) {
  * The places of a turn's last try that was not refused, a card each, with one button that writes exactly what was
  * tried: every figure holds for the words together (docs/out-of-scope/assistant-a-button-on-each-place.md).
  * Pointing at a card, or reaching it with the keyboard, draws its word and black squares through `onPreview`; the
- * button draws them all. `asSent` says whether the grid, the lists and the scores are still those of the try: without
+ * button draws them all. `asSent` says whether the grid, the lists, the verdicts and the scores are still those of the try: without
  * it the figures are another grid's, so there is no verdict, no button and no drawing. `onPlace` takes the places
  * counted from 0.
  */
@@ -105,8 +105,8 @@ export default function PlaceCards({ turn, grid, asSent, onPreview, onPlace, add
       )}
       {!asSent && !places.every(isIn) && (
         <p className="assistant-note">
-          These places were tried on another grid, other word lists, another minimum score or another setting for short
-          entries than now. Ask again to use them.
+          These places were tried on another grid, other word lists, other verdicts, another minimum score or another
+          setting for short entries than now. Ask again to use them.
         </p>
       )}
       <ul aria-label="Places tried">

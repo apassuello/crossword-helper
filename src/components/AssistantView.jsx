@@ -176,14 +176,15 @@ const countOf = (count) => `${count} square${count === 1 ? '' : 's'}`;
  * assistant ends on one when it proposes no square after all.
  *
  * What the check found in the try is the tool's own result, not the model's sentence about it. It is said
- * only while the click would give the very grid that was tried, with the word lists, the minimum score and the
- * short-entry cut-off the turn was sent with: the result's numbers and verdict are that grid's and those lists' at that score. A dead end is said as what the check
+ * only while the click would give the very grid that was tried, with the word lists, the verdicts, the minimum score
+ * and the short-entry cut-off the turn was sent with: the result's numbers are that grid's and those lists' at that
+ * score. A dead end is said as what the check
  * proves: the entry named is the first one its proof empties, and words may still match that entry's own letters.
  *
  * Pointing at the block, or reaching its button, hands `onPreview` the squares the click would change. With the
  * button off the block takes the focus itself.
  */
-function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onChange, addDisabled }) {
+function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, verdictsEpoch, onPreview, onChange, addDisabled }) {
   const looks = turn.parts.filter((part) => part.name === 'grid_report' && !part.failed);
   const result = looks[looks.length - 1]?.result ?? {};
   const opened = result.removed ?? [];
@@ -219,7 +220,7 @@ function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, on
   const sameLists = JSON.stringify(turn.wordlists ?? []) === JSON.stringify(lists ?? []);
   const sameMinimum = (turn.minScore ?? null) === (minScore ?? null);
   const sameCutOff = (turn.anyScoreUpTo ?? null) === (anyScoreUpTo ?? null);
-  const asTried = sameLists && sameMinimum && sameCutOff && Boolean(after) && toCliStrings(after).every((row, at) => row.join('') === result.rows?.[at]);
+  const asTried = sameLists && sameMinimum && sameCutOff && isSameVerdicts(turn, verdictsEpoch) && Boolean(after) && toCliStrings(after).every((row, at) => row.join('') === result.rows?.[at]);
   const dead = result.dead_entry;
   // An entry as short as the cut-off counted every word, whatever the minimum.
   const wholeLists = turn.minScore == null || (turn.anyScoreUpTo > 0 && dead?.length <= turn.anyScoreUpTo);
@@ -278,7 +279,7 @@ function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, on
           ) : (
             <p className="assistant-note">
               What the check found in this try is not shown: the click would not give the grid that was tried, with the
-              word lists and minimum score it was tried with.
+              word lists, verdicts and minimum score it was tried with.
             </p>
           )}
         </>
@@ -302,6 +303,14 @@ function isAsSent(turn, { grid, lists, minScore, anyScoreUpTo }) {
     (turn.anyScoreUpTo ?? null) === (anyScoreUpTo ?? null)
   );
 }
+
+const isSameVerdicts = (turn, verdictsEpoch) => (turn.verdictsEpoch ?? 0) === verdictsEpoch;
+
+/**
+ * Whether what the check counted for the turn still holds: it counts with `My verdicts` too. The fills found do not ask
+ * this, each going by its own words, so that one word rejected leaves the others usable.
+ */
+const isAsCounted = (turn, now) => isAsSent(turn, now) && isSameVerdicts(turn, now.verdictsEpoch);
 
 /**
  * Ends what a card draws on the grid when the card goes, since one taken away under the pointer is never left, and
@@ -420,10 +429,10 @@ function waysOf({ ways_out: ways }) {
  * none, the minimum being a setting, nor has a theme word, which stays protected until it is unmarked: a square with a
  * theme lock is not changed. A card without a button that can be pressed takes the focus itself.
  */
-function WaysOut({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onTakeBack, onChangeSquares, addDisabled }) {
+function WaysOut({ turn, grid, lists, minScore, anyScoreUpTo, verdictsEpoch, onPreview, onTakeBack, onChangeSquares, addDisabled }) {
   const searches = turn.parts.filter((part) => part.name === 'search_area' && !part.failed).map((part) => waysOf(part.result));
   const ways = searches.filter((found) => found.length > 0).pop() ?? [];
-  const asFound = isAsSent(turn, { grid, lists, minScore, anyScoreUpTo });
+  const asFound = isAsCounted(turn, { grid, lists, minScore, anyScoreUpTo, verdictsEpoch });
   usePreviewWhile(ways.length > 0, asFound, onPreview);
   if (ways.length === 0) return null;
 
@@ -447,7 +456,7 @@ function WaysOut({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onTakeB
       <p className="assistant-note">
         {asFound
           ? 'Each of these leaves a fill for the area. Point at one to see it.'
-          : 'These were found with another grid, other word lists or another minimum score than now. Ask again to use one.'}
+          : 'These were found with another grid, other word lists, other verdicts or another minimum score than now. Ask again to use one.'}
       </p>
       <ul aria-label="Ways out">
         {ways.map(({ text, isTheme, emptied, blacked, fill }, at) => {
@@ -632,7 +641,7 @@ export default function AssistantView({
   const inSet = (text) => texts.has(text.trim());
   const lacks = (command) => !hasWhatItNeeds(command, { draft, themeSet, grid, area });
 
-  const now = { grid, lists: wordlists, minScore, anyScoreUpTo };
+  const now = { grid, lists: wordlists, minScore, anyScoreUpTo, verdictsEpoch };
 
   const onKeyDown = (e) => {
     // Enter also confirms a letter composed with an input method; that one is not a send.
@@ -694,7 +703,7 @@ export default function AssistantView({
                         inSet={inSet}
                         onAdd={onAdd}
                         addDisabled={addDisabled}
-                        asSent={isAsSent(turn, now)}
+                        asSent={isAsCounted(turn, now)}
                       />
                     )}
                   </React.Fragment>
@@ -720,12 +729,12 @@ export default function AssistantView({
                   <PlaceCards
                     turn={turn}
                     grid={grid}
-                    asSent={isAsSent(turn, now)}
+                    asSent={isAsCounted(turn, now)}
                     onPreview={onPreviewFill}
                     onPlace={onPlaceWords}
                     addDisabled={addDisabled}
                   />
-                  <TriedSquares turn={turn} grid={grid} lists={wordlists} minScore={minScore} anyScoreUpTo={anyScoreUpTo} onPreview={onPreviewFill} onChange={onChangeSquares} addDisabled={addDisabled} />
+                  <TriedSquares turn={turn} grid={grid} lists={wordlists} minScore={minScore} anyScoreUpTo={anyScoreUpTo} verdictsEpoch={verdictsEpoch} onPreview={onPreviewFill} onChange={onChangeSquares} addDisabled={addDisabled} />
                   <FoundFills
                     turn={turn}
                     grid={grid}
@@ -745,6 +754,7 @@ export default function AssistantView({
                     lists={wordlists}
                     minScore={minScore}
                     anyScoreUpTo={anyScoreUpTo}
+                    verdictsEpoch={verdictsEpoch}
                     onPreview={onPreviewFill}
                     onTakeBack={onTakeBack}
                     onChangeSquares={onChangeSquares}
