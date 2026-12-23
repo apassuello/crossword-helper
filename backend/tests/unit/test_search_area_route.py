@@ -61,8 +61,8 @@ def _ask(client, body, answer=ANSWER, returncode=0, raises=None):
     """POST ``body`` with the command answering ``answer``; return (response, what the command was given)."""
     seen = {}
 
-    def fake(args, timeout=None, check_success=True):
-        seen.update(argv=list(args), timeout=timeout)
+    def fake(args, timeout=None, check_success=True, replaces_previous=False):
+        seen.update(argv=list(args), timeout=timeout, replaces_previous=replaces_previous)
         seen["document"] = json.loads(Path(args[1]).read_text(encoding="utf-8"))
         if raises:
             raise raises
