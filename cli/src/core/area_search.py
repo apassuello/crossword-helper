@@ -61,7 +61,11 @@ _HELPER = ConventionHelper()
 
 
 def read_words_at(text: str) -> List[Kept]:
-    """The words a JSON list of ``[row, col, direction, word]`` names, in their grid form; none when it is no such list."""
+    """
+    The words a JSON list of ``[row, col, direction, word]`` names; none when it is no such list or a word is blank.
+
+    Each is in its grid form, or as given when that form is empty (``1984``), so that a refusal can name it.
+    """
     found = []
     for item in _json_list(text):
         if not (
@@ -70,17 +74,17 @@ def read_words_at(text: str) -> List[Kept]:
             and all(type(n) is int for n in item[:2])
             and item[2] in ("across", "down")
             and isinstance(item[3], str)
-            and _HELPER.normalize(item[3])[0]
+            and item[3].strip()
         ):
             return []
-        found.append((item[0], item[1], item[2], _HELPER.normalize(item[3])[0]))
+        found.append((item[0], item[1], item[2], _HELPER.normalize(item[3])[0] or item[3].strip()))
     return found
 
 
 def read_keep(text: str) -> List[Kept]:
     """The words ``--keep`` names, in their grid form, or ``FillCheckError("INVALID_KEEP")``."""
     found = read_words_at(text)
-    if not found:
+    if not found or not all(_HELPER.normalize(word)[0] for *_, word in found):
         raise FillCheckError(
             "INVALID_KEEP",
             '--keep must be a JSON list of [row, col, direction, word], such as "[[8, 8, \\"across\\", \\"SKEWERS\\"]]"',

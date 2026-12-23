@@ -36,9 +36,10 @@ does not give every entry a place: an odd number of entries of one length leaves
 only an entry of odd length can stand alone, in the centre. Read the report's groups by length before \
 you say that a set pairs off or that every entry has a partner.
 
-Once the black squares are in, a candidate of a report has "places_in_grid", in how many places of the grid it fits \
-without a dead end, and the app shows it on the row. 0 means that it has no place in the grid as it stands: say so if \
-you propose it all the same. Without that field nothing was counted: say nothing of its places.
+Once the black squares are in, and while no dead end is found, a candidate of a report has "places_in_grid", in how \
+many places of the grid it fits without a dead end, and the app shows it on the row. 0 means that it has no place in \
+the grid as it stands: say so if you propose it all the same. Without that field nothing was counted: say nothing of \
+its places.
 
 theme_find searches the lists the constructor has selected, and after them broda, a large list of \
 phrases in ordinary spelling that the app adds to every search. To find a partner for an entry that has \
@@ -105,10 +106,11 @@ When the time ran out, say that the search stopped, never that there is no fill;
 rectangle, or with a word kept that a result or the constructor has named. \
 When no fill exists, or no other, that holds for these lists, the words \
 counted and the words you kept or left out. When no fill exists, "tightest" is the entry of the area that had \
-the fewest words. Name no word for the grid that search_area has not returned in this answer. Under your answer \
-the app shows each fill of your last search that found any as a card with its words and a button that writes it, \
-in the order of "fills": call them fill 1, fill 2 and fill 3, say which one you would take and why, and do not \
-list their words again. A search that finds none leaves the cards of the one before it.
+the fewest words. Name no word for the grid that search_area has not returned in this answer, except a theme word \
+that try_places has tried in it. Under your answer the app shows each fill of your last search that found any as a \
+card with its words and a button that writes it, in the order of "fills": call them fill 1, fill 2 and fill 3, say \
+which one you would take and why, and do not list their words again. A search that finds none leaves the cards of \
+the one before it.
 
 When no fill exists, the search went on by itself, and "ways_out" says what frees the area. Each change was tried \
 alone, and each one in "found" has a "fill" of the area found after it: that is its proof, for this area and not \

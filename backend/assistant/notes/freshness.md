@@ -6,7 +6,7 @@ sources: [M1-S2, M1-S3, M1-S5, C-12, C-52]
 # Whether a theme has run before
 
 ## Procedure
-1. Say plainly that you cannot tell. Your tools are `theme_report`, `theme_find` (the constructor's word lists and the phrase list broda) and `read_note`, and none holds earlier puzzles. A hit or a miss in `theme_find` says nothing about whether a puzzle used the entry. Never answer from memory, even when a theme or entry seems familiar.
+1. Say plainly that you cannot tell. None of your tools holds earlier puzzles: `theme_find` searches the constructor's word lists and the phrase list broda. A hit or a miss in `theme_find` says nothing about whether a puzzle used the entry. Never answer from memory, even when a theme or entry seems familiar.
 2. Name the places below, with what the source says each holds and lacks. The constructor looks; you do not.
 3. Change nothing: the constructor decides whether a theme that has run is worth keeping.
 

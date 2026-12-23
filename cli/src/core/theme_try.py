@@ -41,11 +41,14 @@ def read_places(text: str) -> List[Kept]:
     """The places ``--places`` names, each word in its grid form, or ``FillCheckError("INVALID_PLACES")``."""
     places = read_words_at(text)
     words = [word for *_, word in places]
-    if not words or not all(is_placeable(word) for word in words):
+    if not words:
         raise FillCheckError(
             "INVALID_PLACES",
             '--places must be a JSON list of [row, col, direction, word], such as "[[2, 5, \\"down\\", \\"HAIL\\"]]"',
         )
+    for word in words:
+        if not is_placeable(word):
+            raise FillCheckError("INVALID_PLACES", f"{word} has a character other than A to Z.")
     for word in words:
         if len(word) < MIN_ENTRY_LENGTH:
             raise FillCheckError("INVALID_PLACES", f"{word} has fewer than three letters.")
