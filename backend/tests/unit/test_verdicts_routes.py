@@ -8,6 +8,7 @@ nothing touches ``data/wordlists/``.
 """
 
 import json
+import os
 
 import pytest
 
@@ -179,6 +180,43 @@ def test_delete_succeeds_when_there_is_nothing_to_remove(client, verdicts, held,
     assert resp.get_json() == _answer(*left)
     if held:
         assert verdicts.read_text() == held
+
+
+UNREADABLE = {"not UTF-8 text": b"ARONI;0\ncaf\xe9;50\n", "no permission": b"ARONI;0\n"}
+# Each would change the file or show its lines, were the file readable.
+ON_ARONI = {
+    "GET": ("GET", URL, None),
+    "POST": ("POST", URL, {"word": "aroni", "score": 40}),
+    "DELETE": ("DELETE", f"{URL}/ARONI", None),
+}
+
+
+@pytest.mark.parametrize("how", UNREADABLE)
+@pytest.mark.parametrize("request_", ON_ARONI.values(), ids=ON_ARONI)
+def test_a_file_that_cannot_be_read_is_told_and_not_changed(client, verdicts, how, request_):
+    method, url, body = request_
+    if how == "no permission" and os.geteuid() == 0:
+        pytest.skip("root reads a file without permission")
+    verdicts.write_bytes(UNREADABLE[how])
+    verdicts.chmod(0o000 if how == "no permission" else 0o644)
+
+    try:
+        resp = client.open(url, method=method, json=body)
+    finally:
+        verdicts.chmod(0o644)
+
+    assert resp.status_code == 500, resp.get_json()
+    answer = resp.get_json()
+    assert answer["success"] is False
+    if how == "no permission":
+        assert answer["error"] == "my_verdicts could not be read"
+    else:
+        # The reason follows, in words this test does not fix, and the file's path stays out of it.
+        assert answer["error"].startswith("my_verdicts could not be read")
+        assert "UTF-8" in answer["error"].upper()
+        assert str(verdicts) not in answer["error"]
+    assert verdicts.read_bytes() == UNREADABLE[how]
+    assert os.listdir(verdicts.parent) == ["my_verdicts.txt"]
 
 
 # --- not a list to tick, upload over or delete -----------------------------
