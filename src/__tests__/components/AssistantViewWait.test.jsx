@@ -278,4 +278,55 @@ describe('how the conversation scrolls during the wait', () => {
     expect(screen.getByText(LINE)).toBeVisible();
     expect(box.scrollTop).toBe(after);
   });
+
+  describe.each([
+    ['is stopped', 'You stopped this answer.'],
+    ['fails', 'The backend could not be reached.'],
+  ])('when the turn %s during its thinking', (_how, failure) => {
+    // `running` in each render that has the failure: it can arrive before the end of the run, or with it.
+    describe.each([
+      ['the failure first, then the end of the run', [true, false]],
+      ['the failure and the end of the run at once', [false]],
+    ])('with %s', (_order, renders) => {
+      it.each([
+        ['stays, the reader having scrolled far up', 100, 100],
+        ['stays, the reader being 41 pixels above the end', 659, 659],
+        ['goes to the end, the end being 40 pixels out of sight', 660, 1200],
+        ['goes to the end, the end being in sight', 700, 1200],
+      ])('%s', async (_what, from, after) => {
+        const parts = [think('Rivers.')];
+        const { rerender } = await show(viewOf([turnOf(parts)], true));
+        const box = sized((in_) => (in_.textContent.includes(failure) ? 1500 : 1000), from);
+        fireEvent.scroll(box);
+        for (const still of renders) rerender(viewOf([turnOf(parts, { failure })], still));
+        seen(failure);
+        expect(box.scrollTop).toBe(after);
+      });
+    });
+  });
+
+  describe.each([
+    ['the failure first, then the end of the run', [true, false]],
+    ['the failure and the end of the run at once', [false]],
+  ])('when a turn that ends in no thinking is stopped or fails, with %s', (_order, renders) => {
+    const STOPPED = 'You stopped this answer.';
+    const FAILED = 'The backend could not be reached.';
+    const ANSWER = text('Moon.');
+
+    it.each([
+      ['stopped after a look-up, the reader far up: stays', NOTE, STOPPED, 100, 100],
+      ['failed after a look-up, the reader far up: stays', NOTE, FAILED, 100, 100],
+      ['stopped after a text, the reader far up: stays', ANSWER, STOPPED, 100, 100],
+      ['failed after a text, the reader far up: stays', ANSWER, FAILED, 100, 100],
+      ['stopped after a look-up, the end in sight: goes to the end', NOTE, STOPPED, 700, 1200],
+      ['failed after a text, the end 40 pixels away: goes to the end', ANSWER, FAILED, 660, 1200],
+    ])('%s', async (_what, last, failure, from, after) => {
+      const { rerender } = await show(viewOf([turnOf([last])], true));
+      const box = sized((in_) => (in_.textContent.includes(failure) ? 1500 : 1000), from);
+      fireEvent.scroll(box);
+      for (const still of renders) rerender(viewOf([turnOf([last], { failure })], still));
+      seen(failure);
+      expect(box.scrollTop).toBe(after);
+    });
+  });
 });
