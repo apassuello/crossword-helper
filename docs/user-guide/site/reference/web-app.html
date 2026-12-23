@@ -436,7 +436,7 @@ While autofill runs there is no block; it is back when the run ends.</p>
 </tr>
 <tr>
 <td><code>never</code> beside a word</td>
-<td><a href="../how-to/reject-a-word.html">Rejects the word for good</a>, and the list starts again from the first word. Not on a word marked <code>THEME</code>. Does nothing while autofill runs. <code>ARONI was not rejected: …</code> when it could not be saved</td>
+<td><a href="../how-to/reject-a-word.html">Rejects the word for good</a>, and the list starts again from the first word. Not on a word marked <code>THEME</code>. Does nothing while autofill runs. <code>ARONI was not rejected: …</code> when it could not be saved; <code>No answer after 10 seconds: ARONI may still have been rejected. My verdicts in the Lists tool shows it.</code> when no answer came</td>
 </tr>
 <tr>
 <td><code>The theme set was left out: …</code></td>
@@ -917,7 +917,7 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 </tr>
 <tr>
 <td><code>never</code> beside a word of a card</td>
-<td><a href="../how-to/reject-a-word.html">Rejects the word for good</a> and asks Claude nothing. The word reads <code>rejected</code> on every card, <code>Apply</code> is off on each card that holds it, and a line reads <code>ARONI is rejected. Ask again for fills without it.</code> The marks follow <a href="#my-verdicts"><code>My verdicts</code></a>, read when the panel opens and after each change: a word rejected in another tool is marked too, and one removed there or scored above 0 loses its mark. Does nothing while autofill runs</td>
+<td><a href="../how-to/reject-a-word.html">Rejects the word for good</a> and asks Claude nothing. The word reads <code>rejected</code> on every card, <code>Apply</code> is off on each card that holds it, and a line reads <code>ARONI is rejected. Ask again for fills without it.</code> The marks follow <a href="#my-verdicts"><code>My verdicts</code></a>, read when the panel opens and after each change: a word rejected in another tool is marked too, and one removed there or scored above 0 loses its mark. Does nothing while autofill runs. With no answer in 10 seconds a line reads <code>No answer after 10 seconds: ARONI may still have been rejected. My verdicts in the Lists tool shows it.</code>, and the word is marked only if <code>My verdicts</code> turns out to hold it</td>
 </tr>
 <tr>
 <td>Cards of the ways out, such as <code>Take back STORAGE</code> or <code>It fills at 45</code>, with <code>Take back</code> or <code>Add</code></td>
@@ -1022,7 +1022,7 @@ Lists (<code>Verify words</code> uses the ticked lists alone), and words of any 
 </tr>
 <tr>
 <td><code>never</code> beside an entry</td>
-<td><a href="../how-to/reject-a-word.html">Rejects its word for good</a> and asks for the review again. Not on a theme entry. Does nothing while autofill runs. <code>ARONI was not rejected: …</code> when it could not be saved</td>
+<td><a href="../how-to/reject-a-word.html">Rejects its word for good</a> and asks for the review again. Not on a theme entry. Does nothing while autofill runs. <code>ARONI was not rejected: …</code> when it could not be saved; <code>No answer after 10 seconds: ARONI may still have been rejected. My verdicts in the Lists tool shows it.</code> when no answer came</td>
 </tr>
 <tr>
 <td><code>rejected</code> beside an entry</td>
@@ -1078,7 +1078,7 @@ every ticked list, so their scores win, and a score of 0 means never. How to use
 <tbody>
 <tr>
 <td>A line, such as <code>ARONI;0</code>, with <code>remove</code></td>
-<td>A word and your score for it. <code>remove</code> deletes the line. <code>No verdicts yet.</code> when there is none</td>
+<td>A word and your score for it. <code>remove</code> deletes the line. <code>No verdicts yet.</code> when there is none. A <code>never</code> on an Assistant card adds its line too while the Lists tool is open under that panel</td>
 </tr>
 <tr>
 <td><code>Word and score</code> field (hint <code>WORD;N</code>), <code>Add verdict</code></td>
@@ -1086,7 +1086,7 @@ every ticked list, so their scores win, and a score of 0 means never. How to use
 </tr>
 <tr>
 <td>A message under the field</td>
-<td>What went wrong when the lines could not be read or changed, for example a word of fewer than 3 or more than 21 letters</td>
+<td>What went wrong when the lines could not be read or changed, for example a word of fewer than 3 or more than 21 letters. When a change got no answer within 10 seconds: <code>No answer after 10 seconds. The change may still have been saved; the list is read again.</code></td>
 </tr>
 </tbody>
 </table></div>
