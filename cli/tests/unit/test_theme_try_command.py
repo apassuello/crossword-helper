@@ -561,6 +561,7 @@ class TestRefusals:
             '[[0, true, "across", "XYZ"]]',
             '[[0, 0, "across", 7]]',
             '[[0, 0, "across", ""]]',
+            '[[0, 0, "across", "   "]]',
         ],
     )
     def test_places_that_are_no_list_of_places(self, tmp_path, places):
@@ -580,6 +581,17 @@ class TestRefusals:
             (["XYZ", "x y z"], "XYZ is given twice: a word goes in once."),
             (["ABC", "x-yz", "XYZ"], "XYZ is given twice: a word goes in once."),
             (["XYZ", "XYZ", "ABC", "ABC"], "XYZ is given twice: a word goes in once."),
+            (["ØRE"], "ØRE has a character other than A to Z."),
+            (["1984"], "1984 has a character other than A to Z."),
+            (["ø r-e"], "ØRE has a character other than A to Z."),
+            (["XYZ", "ØRE"], "ØRE has a character other than A to Z."),
+            (["XYZ", "1984"], "1984 has a character other than A to Z."),
+            (["ØRE", "1984"], "ØRE has a character other than A to Z."),
+            (["1984", "ØRE"], "1984 has a character other than A to Z."),
+            (["AB", "ØRE"], "ØRE has a character other than A to Z."),
+            (["XYZ", "XYZ", "ØRE"], "ØRE has a character other than A to Z."),
+            (["Ø"], "Ø has a character other than A to Z."),
+            (["ØRE", "ØRE"], "ØRE has a character other than A to Z."),
         ],
         ids=[
             "short",
@@ -592,6 +604,17 @@ class TestRefusals:
             "twice, in its grid form",
             "twice, after a good one",
             "the first of two given twice",
+            "not A to Z",
+            "no letters, as given",
+            "not A to Z, in its grid form",
+            "not A to Z, after a good one",
+            "no letters, after a good one",
+            "the first of two not A to Z",
+            "the first of two not A to Z, without letters",
+            "not A to Z before short",
+            "not A to Z before twice",
+            "not A to Z and short",
+            "not A to Z and twice",
         ],
     )
     def test_a_word_that_cannot_be_tried_is_named(self, tmp_path, words, said):

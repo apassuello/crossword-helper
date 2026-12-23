@@ -392,7 +392,7 @@ describe('the button under the cards', () => {
 });
 
 describe('on another grid, other lists or another score than the places were tried with', () => {
-  const OTHER = 'These places were tried on another grid, other word lists or another minimum score than now. Ask again to use them.';
+  const OTHER = 'These places were tried on another grid, other word lists, another minimum score or another setting for short entries than now. Ask again to use them.';
   const VERDICT = 'No dead end found. Tightest crossing: 12 words.';
   const NUMBERS = 'The numbers on the cards are those the grid has with these words in.';
   const PARTS = [tried([{ ...HAIL, crossings: [crossing(22, 12)] }, FOG])];
