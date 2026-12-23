@@ -9,6 +9,7 @@ import { STATUS_TEXT } from '../lib/themeStatus';
 import { fillCheckMessage, numberLabel } from './bench/FillCheckLine';
 import ChosenArea from './ChosenArea';
 import NeverButton, { useNever } from './bench/Never';
+import PlaceCards from './PlaceCards';
 import './AssistantView.scss';
 
 // Section 4.2 of the theme-assistant spec: what stops the assistant, and what to do about it.
@@ -29,6 +30,15 @@ const LACKS = {
   area: 'Choose an area on the grid first',
 };
 
+const placesFound = ({ total, dead_ends: dead, not_judged: notJudged }) =>
+  total === 0
+    ? 'no place'
+    : [
+        `${total} place${total === 1 ? '' : 's'}`,
+        ...(dead > 0 ? [`${dead} dead end${dead === 1 ? '' : 's'}`] : []),
+        ...(notJudged > 0 ? [`${notJudged} not judged`] : []),
+      ].join(', ');
+
 /** What a tool gave, under its line (theme-assistant spec, section 5, item 2). */
 function ToolResult({ name, result }) {
   if (name === 'read_note') return <p className="assistant-note-text">{result.text}</p>;
@@ -48,6 +58,27 @@ function ToolResult({ name, result }) {
         {result.fills.map(({ words }, at) => (
           <p key={at}>{`Fill ${at + 1}: ${words.map(({ word }) => word).join(', ')}`}</p>
         ))}
+      </>
+    );
+  }
+  if (name === 'theme_places') {
+    return (
+      <>
+        {result.words.map((word) => (
+          <p key={word.text}>{`${word.text}: ${placesFound(word)}.`}</p>
+        ))}
+        <p>{`Counted: ${result.counted}.`}</p>
+      </>
+    );
+  }
+  if (name === 'try_places') {
+    if (result.places.length === 0) return <p>No place was tried.</p>;
+    return (
+      <>
+        {result.places.map(({ word, number, direction }) => (
+          <p key={word}>{`${word} at ${numberLabel(number, direction)}`}</p>
+        ))}
+        <p>{`Counted: ${result.counted}.`}</p>
       </>
     );
   }
@@ -91,8 +122,13 @@ function Thinking({ stretches }) {
   );
 }
 
-/** The entries of a report after those of the set it was asked with (theme-assistant spec, section 4.6). */
-function Candidates({ report, setLength, inSet, onAdd, addDisabled }) {
+const placesInGrid = (count) => `fits ${count === 0 ? 'no place' : `${count} place${count === 1 ? '' : 's'}`} in the grid`;
+
+/**
+ * The entries of a report after those of the set it was asked with (theme-assistant spec, section 4.6). How many
+ * places the grid has for one is said only while `asSent`: it was counted on the grid the turn was sent with.
+ */
+function Candidates({ report, setLength, inSet, onAdd, addDisabled, asSent }) {
   const candidates = report.entries.slice(setLength);
   if (candidates.length === 0) return null;
 
@@ -110,7 +146,10 @@ function Candidates({ report, setLength, inSet, onAdd, addDisabled }) {
         <li key={entry.index}>
           <span className="assistant-entry-text">{entry.text}</span>
           <span className="assistant-entry-length">{entry.length}</span>
-          <span className="assistant-entry-status">{statusOf(entry)}</span>
+          <span className="assistant-entry-status">
+            {statusOf(entry)}
+            {asSent && entry.places_in_grid !== undefined && ` · ${placesInGrid(entry.places_in_grid)}`}
+          </span>
           {!CANNOT_BE_ADDED.includes(entry.status) &&
             (inSet(entry.text) ? (
               <span className="assistant-entry-added">in your set</span>
@@ -460,9 +499,10 @@ function NextStepLine({ line, canAsk, askOff, onAsk }) {
  * pairs, counted from 0: the squares to open, then those to blacken. `grid` is the document's. `area` is the
  * rectangle chosen on it, which App offers to choose while `onShown` last said true; `onPreviewFill` and
  * `onWriteFill` take the letters of a fill, `{row, col, letter}` counted from 0, and the first `null` for none, or
- * with them the squares a way out empties and blackens. `onTakeBack` takes the squares to empty. While
- * `editingPaused` a fill runs, the next step is not read and `never` does nothing. `onVerdictsChanged` is told
- * of each word rejected, and `verdictsEpoch` counts the changes of the verdicts, made here or elsewhere.
+ * with them the squares a way out empties and blackens. `onTakeBack` takes the squares to empty, and
+ * `onPlaceWords` the places tried, as `PlaceCards` gives them. While `editingPaused` a fill runs, the next step is
+ * not read and `never` does nothing. `onVerdictsChanged` is told of each word rejected, and `verdictsEpoch` counts
+ * the changes of the verdicts, made here or elsewhere.
  */
 export default function AssistantView({
   chat,
@@ -481,6 +521,7 @@ export default function AssistantView({
   onWriteFill,
   onTakeBack,
   onVerdictsChanged,
+  onPlaceWords,
   verdictsEpoch = 0,
 }) {
   // The words `My verdicts` scores 0 or less: the cards of every turn mark them. A failed reading leaves the marks.
@@ -591,6 +632,8 @@ export default function AssistantView({
   const inSet = (text) => texts.has(text.trim());
   const lacks = (command) => !hasWhatItNeeds(command, { draft, themeSet, grid, area });
 
+  const now = { grid, lists: wordlists, minScore, anyScoreUpTo };
+
   const onKeyDown = (e) => {
     // Enter also confirms a letter composed with an input method; that one is not a send.
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
@@ -651,6 +694,7 @@ export default function AssistantView({
                         inSet={inSet}
                         onAdd={onAdd}
                         addDisabled={addDisabled}
+                        asSent={isAsSent(turn, now)}
                       />
                     )}
                   </React.Fragment>
@@ -673,6 +717,14 @@ export default function AssistantView({
               )}
               {!turn.failure && !isRunning && (
                 <>
+                  <PlaceCards
+                    turn={turn}
+                    grid={grid}
+                    asSent={isAsSent(turn, now)}
+                    onPreview={onPreviewFill}
+                    onPlace={onPlaceWords}
+                    addDisabled={addDisabled}
+                  />
                   <TriedSquares turn={turn} grid={grid} lists={wordlists} minScore={minScore} anyScoreUpTo={anyScoreUpTo} onPreview={onPreviewFill} onChange={onChangeSquares} addDisabled={addDisabled} />
                   <FoundFills
                     turn={turn}

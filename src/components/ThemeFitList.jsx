@@ -17,12 +17,12 @@ import { entryLabel, wordsCounted } from './bench/FillCheckLine';
 const SHOWN_AT_FIRST = 5;
 const DEAD_END = "Dead end: the grid can't be filled with the word here.";
 
-const words = (n) => `${n} word${n === 1 ? '' : 's'}`;
+/** `1 word`, `7 words`. */
+export const wordsLeft = (n) => `${n} word${n === 1 ? '' : 's'}`;
 const samePlace = (a, b) => a.word === b.word && a.row === b.row && a.col === b.col && a.direction === b.direction;
 
-function figureOf(crossing, grid) {
-  const label = entryLabel(crossing, grid);
-  const { count, count_any: any } = crossing;
+/** The words left for a crossing entry, after its `label`; null when the proof gave none. */
+export function figureOf({ count, count_any: any }, label) {
   if (count === null || count === undefined) return any === null || any === undefined ? null : `${label} ${any} at any score`;
   return any !== null && any !== undefined && any !== count ? `${label} ${count} (${any} at any score)` : `${label} ${count}`;
 }
@@ -33,7 +33,7 @@ function figureOf(crossing, grid) {
  */
 export function placeText(place, grid) {
   const figures = place.crossings
-    .map((crossing) => figureOf(crossing, grid))
+    .map((crossing) => figureOf(crossing, entryLabel(crossing, grid)))
     .filter(Boolean);
   if (place.dead_end === null) return { kind: 'untried', verdict: 'Not checked.', figures };
   if (place.dead_end) {
@@ -53,7 +53,7 @@ export function placeText(place, grid) {
     const verdict = `Would finish ${entryLabel(finishedAtZero[0], grid)} as a word under the minimum score.`;
     return { kind: 'under', verdict, figures };
   }
-  const tightest = place.room === null ? '' : ` Tightest crossing: ${words(place.room)}.`;
+  const tightest = place.room === null ? '' : ` Tightest crossing: ${wordsLeft(place.room)}.`;
   return { kind: 'holds', verdict: `No dead end found.${tightest}`, figures };
 }
 

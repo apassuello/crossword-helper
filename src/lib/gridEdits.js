@@ -288,6 +288,22 @@ export function writeTriedSquares(grid, opened, blacked) {
   return opened.length === 0 || whole ? after : grid;
 }
 
+/**
+ * The places the assistant tried, in one write: each of `places` ({word, row, col, direction, black_squares}, from 0)
+ * writes every letter with a theme lock, those that stood there too, and its black squares. These are the ones the
+ * try added, mirror squares among them, so none is mirrored here.
+ */
+export function writeTriedPlaces(grid, places) {
+  const updates = places.flatMap(({ word, row, col, direction, black_squares: blacks }) => [
+    ...[...word].map((letter, at) => {
+      const [r, c] = direction === 'down' ? [row + at, col] : [row, col + at];
+      return [r, c, written(grid[r][c], { letter, isThemeLocked: true })];
+    }),
+    ...blacks.map(([r, c]) => [r, c, written(grid[r][c], { isBlack: true, letter: '' })]),
+  ]);
+  return updates.length ? withCells(grid, updates) : grid;
+}
+
 /** Whether any of `squares` is a black square of `grid` where a marked theme word ends (`endsMarkedThemeWord`). */
 export function opensMarkedThemeWordEnd(grid, squares) {
   return squares.some(([r, c]) => endsMarkedThemeWord(grid, r, c));
