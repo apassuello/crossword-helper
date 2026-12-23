@@ -13,7 +13,9 @@ function verdictOf({ places, dead_end: dead, dead_end_any: deadAtAnyScore, befor
   if (places.some((place) => place.edge_to_edge > 0)) return null;
   const several = places.length > 1;
   if (dead) {
-    const said = before.dead_end
+    // Words that kill at any score a grid that was a dead end at the minimum only are to blame themselves.
+    const wasDead = before.dead_end && (before.dead_end_any || !deadAtAnyScore);
+    const said = wasDead
       ? `The grid is a dead end with or without ${several ? 'these' : 'this'}: the words run out at ${labelOf(before.dead_entry)}.`
       : `Dead end: the grid can't be filled with ${several ? 'these words' : 'the word'} here.`;
     return deadAtAnyScore === false ? `${said} It holds with words of any score.` : said;
@@ -99,7 +101,7 @@ export default function PlaceCards({ turn, grid, asSent, onPreview, onPlace, add
         </p>
       )}
       {asSent && blacksOf(places).length > 0 && (
-        <p className="assistant-note">The numbers are those the grid has with these words in.</p>
+        <p className="assistant-note">The numbers on the cards are those the grid has with these words in.</p>
       )}
       {!asSent && !places.every(isIn) && (
         <p className="assistant-note">

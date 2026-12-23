@@ -94,7 +94,8 @@ TOOLS = [
         'added, so before the black squares are in most words have no place here. "total" is how many places the word has and '
         '"dead_ends" how many of them the check calls a dead end. "room" is the fewest words any crossing entry keeps with '
         'the word in; "finishes" names the crossing entries the word would complete as no word counted, "in_lists" true for '
-        'one that is a word under the minimum score. "dead_end" null means that the time ran out before the place was tried. '
+        'one that is a word under the minimum score, and left out when that was not looked up. "dead_end" null means that the '
+        'time ran out before the place was tried, "dead_end_any" null that it did before words of any score were counted. '
         'A place with "not_judged" crosses that many entries that still run from edge to edge: it has no figure, and that '
         "says nothing against it.",
         {},
@@ -106,7 +107,7 @@ TOOLS = [
         'entry with its words left, the words tried being in: "count" at the constructor\'s minimum score, "count_any" at any '
         'score, null where the check found a dead end at that score. "finished" true means that the word completes the '
         'entry, and a count of 0 there that it reads no word counted. "dead_end" is the check on the grid with the words in, '
-        '"dead_entry" where the words run out, "dead_end_any" the check at any score, and "before" the check without the '
+        '"dead_entry" where the words run out, "dead_end_any" the check at any score, and "before" the same three without the '
         'words. The first three are null while "edge_to_edge" of a place is above 0: that many entries it crosses still run '
         "from edge to edge, and nothing is judged yet. If one place is refused, none is tried, and the reasons of each are "
         "given. The constructor's grid does not change: the app shows each place of your last try as a card, with one button "
@@ -591,7 +592,10 @@ def _place_found(place: Dict[str, Any]) -> Dict[str, Any]:
         **where,
         **{key: place[key] for key in ("dead_end", "dead_end_any", "room")},
         "finishes": [
-            {**{key: crossing[key] for key in ("row", "col", "direction")}, "in_lists": bool(crossing["count_any"])}
+            {
+                **{key: crossing[key] for key in ("row", "col", "direction")},
+                **({} if crossing["count_any"] is None else {"in_lists": crossing["count_any"] > 0}),
+            }
             for crossing in place["crossings"]
             if crossing["finished"] and crossing["count"] == 0
         ],
