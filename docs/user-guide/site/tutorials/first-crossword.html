@@ -74,7 +74,7 @@ how-to guide linked at the end for when you want to go further.</p>
 <p>Look at the top bar. A status label reads <code>online</code>. The top bar also has the buttons <code>Undo</code>, <code>Redo</code>,
 <code>Verify words</code>, <code>Clean grid</code> and <code>Save grid</code>.</p>
 <p>On the left is the tool rail: Grid, Search, Autofill, Clues, Theme, Assistant, Review, Lists, Import and Export. This tutorial uses
-Grid, Search, Autofill, Clues and Export.</p>
+Grid, Search, Autofill, Review, Clues and Export, and reads one line in Assistant.</p>
 <p>The app starts with an empty 15×15 grid.</p>
 <figure class="g-figure"><a href="../../images/app-overview.png"><img alt="The app on first start, with its five areas numbered" src="../../images/app-overview.png" width="1440" height="900" loading="lazy"></a><figcaption>(1) top bar, (2) tool rail, (3) Symmetry, Fill check and the GRID block, (4) the grid, (5) the panel of the tool you picked.</figcaption></figure>
 <p class="g-check"><strong>You should see:</strong> <code>online</code> in the top bar and an empty grid in the middle of the page.</p>
@@ -237,8 +237,10 @@ button: click <code>Reset</code> and carry on.</p>
 <p>If you click <code>Cancel</code> during the run, the panel reads <code>Cancelled by user</code> and the grid goes back to JAZZ alone. Click
 <code>Reset</code>, then <code>Start Autofill</code> to try again; leave <code>Keep partial fill</code> alone if it is offered. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>The other endings are listed in
 <a href="../how-to/autofill-a-grid.html#3-read-the-result">Autofill a grid</a>; none came up when this page was tried.</em></p>
-<h3 id="9-see-which-words-are-invalid">9. See which words are invalid</h3>
-<p>Click <code>Verify words</code> in the top bar.</p>
+<h3 id="9-see-which-words-are-invalid-and-which-are-weak">9. See which words are invalid, and which are weak</h3>
+<ol>
+<li>Click <code>Verify words</code> in the top bar.</li>
+</ol>
 <p class="g-check"><strong>You should see:</strong> a message like "7 of 42 words flagged — 7 invalid: CEEPIA, JDE, ZUTCF, SEOA, RNF, ESPIA,
 NETPTY". The flagged words differ in every run. If nothing is flagged, you see "All N words valid!"
 instead, with N the number of words checked.</p>
@@ -246,8 +248,20 @@ instead, with N the number of words checked.</p>
 A word can hold red letters and still be valid: in the picture below, the J of JAZZ is red because the word going down
 from it is flagged. The message has the list.</p>
 <figure class="g-figure"><a href="../../images/verify-flagged.png"><img alt="A filled grid after Verify words: flagged letters in red and the list of invalid words" src="../../images/verify-flagged.png" width="1440" height="900" loading="lazy"></a><figcaption>One filled grid after Verify words. Your fill, and so your flagged words, will differ.</figcaption></figure>
-<p>You do not need to fix them to finish this tutorial. The how-to guide
-<a href="../how-to/check-and-clean-a-grid.html">Check and clean a grid</a> covers what to do with them, and the
+<ol start="2">
+<li>Click <strong>Assistant</strong> in the tool rail. The line at the top of its panel names the next step.</li>
+</ol>
+<p class="g-check"><strong>You should see:</strong> a line like "Next: review the full grid. 7 words are in none of your lists." The app works this line out itself,
+at every stage of a puzzle, so look at it whenever you wonder what comes next. The rest of the panel is a chat with an AI model. It
+is optional, it costs money, and this tutorial does not use it. Without a key for it, the panel says that there is none.</p>
+<ol start="3">
+<li>Click <strong>Review</strong> in the tool rail.</li>
+</ol>
+<p class="g-check"><strong>You should see:</strong> a list headed <code>Worst first</code>, with every entry of your grid. The flagged words come first, marked <code>in no list</code>. Then
+come the others by their score, lowest first. <code>JAZZ</code> stands near the top with a score of 1: this word list has no scores of its own, so
+the app works them out from the letters, and J and Z are rare. Click an entry to select it on the grid.</p>
+<p>You do not need to fix anything to finish this tutorial. The how-to guide
+<a href="../how-to/check-and-clean-a-grid.html">Check and clean a grid</a> covers what to do with these words, and the
 <code>Clean grid</code> button in the top bar belongs to that guide.</p>
 <h3 id="10-write-three-clues">10. Write three clues</h3>
 <ol>
@@ -297,7 +311,7 @@ it from the browser.</p>
 <li>a <code>crossword-puzzle.html</code> file you can open and print.</li>
 </ul>
 <p>Along the way you used the parts of the app you will use for any puzzle: the Grid tool for the grid, the
-GRID block for its numbers, <code>Search</code> to look up words, <code>Autofill</code> to fill, <code>Verify words</code> to check,
+GRID block for its numbers, <code>Search</code> to look up words, <code>Autofill</code> to fill, <code>Verify words</code> and <code>Review</code> to check,
 <code>Clues</code> to write the clues, <code>Save grid</code> to keep your work, and <code>Export</code> to take it out of the app.</p>
 <h2 id="next-steps">Next steps</h2>
 <p>For a whole puzzle with a theme, go on to
@@ -365,7 +379,7 @@ GRID block for its numbers, <code>Search</code> to look up words, <code>Autofill
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#introduction">Introduction</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#step-by-step-implementation">Step-by-step implementation</a><ul><li><a href="#1-check-that-the-app-is-online">1. Check that the app is online</a></li><li><a href="#2-start-an-1111-grid">2. Start an 11×11 grid</a></li><li><a href="#3-check-that-symmetry-is-on">3. Check that Symmetry is on</a></li><li><a href="#4-place-the-black-squares">4. Place the black squares</a></li><li><a href="#5-type-your-first-word">5. Type your first word</a></li><li><a href="#6-check-the-word-with-verify-words">6. Check the word with Verify words</a></li><li><a href="#7-look-up-words-by-pattern">7. Look up words by pattern</a></li><li><a href="#8-run-autofill">8. Run autofill</a></li><li><a href="#9-see-which-words-are-invalid">9. See which words are invalid</a></li><li><a href="#10-write-three-clues">10. Write three clues</a></li><li><a href="#11-save-the-grid">11. Save the grid</a></li><li><a href="#12-export-the-puzzle-to-print-it">12. Export the puzzle to print it</a></li></ul></li><li><a href="#final-result-review">Final result review</a></li><li><a href="#next-steps">Next steps</a></li><li><a href="#complete-example">Complete example</a></li></ul>
+    <ul><li><a href="#introduction">Introduction</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#step-by-step-implementation">Step-by-step implementation</a><ul><li><a href="#1-check-that-the-app-is-online">1. Check that the app is online</a></li><li><a href="#2-start-an-1111-grid">2. Start an 11×11 grid</a></li><li><a href="#3-check-that-symmetry-is-on">3. Check that Symmetry is on</a></li><li><a href="#4-place-the-black-squares">4. Place the black squares</a></li><li><a href="#5-type-your-first-word">5. Type your first word</a></li><li><a href="#6-check-the-word-with-verify-words">6. Check the word with Verify words</a></li><li><a href="#7-look-up-words-by-pattern">7. Look up words by pattern</a></li><li><a href="#8-run-autofill">8. Run autofill</a></li><li><a href="#9-see-which-words-are-invalid-and-which-are-weak">9. See which words are invalid, and which are weak</a></li><li><a href="#10-write-three-clues">10. Write three clues</a></li><li><a href="#11-save-the-grid">11. Save the grid</a></li><li><a href="#12-export-the-puzzle-to-print-it">12. Export the puzzle to print it</a></li></ul></li><li><a href="#final-result-review">Final result review</a></li><li><a href="#next-steps">Next steps</a></li><li><a href="#complete-example">Complete example</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

@@ -21,8 +21,9 @@ written by `crossword export`, whose page the app downloads as it is.
 
 The pictures named recipe-* come from a flow of their own, which carries out the steps of
 tutorials/themed-crossword.md as a reader would: it uploads the word list the page names (and
-deletes it from data/wordlists/custom at the end, unless it was there before), places the theme, sets the black squares and
-fills the grid. The clues and the printed page come from scripts/guide_fixtures/recipe-finished.json.
+deletes it from data/wordlists/custom at the end, unless it was there before), places the theme, sets the black squares, fills
+the grid and chooses one corner again. It waits for the texts the page quotes, so a step that no longer works stops it. The
+clues and the printed page come from scripts/guide_fixtures/recipe-finished.json.
 
 The three `assistant-*.png` pictures are not taken here: two show real answers, which Anthropic bills.
 """
@@ -60,6 +61,11 @@ TUTORIAL_CLUED = ["0,0,across", "1,5,across", "2,5,across"]
 RECIPE_ABOVE_THEME = [(1, 11), (2, 11)]
 RECIPE_MIDDLE = [(7, 4), (7, 10), (6, 1), (6, 2), (6, 3), (6, 4), (6, 5), (6, 9)]
 RECIPE_OUTER = [(5, 6), (5, 7), (5, 13), (5, 14), (5, 15), (4, 8), (1, 5), (2, 5)]
+
+# The recipe's corner: the last square and the length of each entry across that is emptied, then the first
+# square of each entry and the word chosen for it, in the page's order.
+RECIPE_CORNER = [((11, 15), 5), ((12, 15), 7), ((14, 15), 4), ((15, 15), 4)]
+RECIPE_CORNER_WORDS = [((12, 9), "POINTER"), ((11, 11), "RUSSO"), ((14, 12), "ELSE"), ((15, 12), "DEER")]
 
 IMPORT_EXAMPLE = {
     "size": 5,
@@ -278,6 +284,42 @@ def blacken(page: Page, squares: list[tuple[int, int]]) -> None:
         page.keyboard.press(".")
 
 
+def wait_text(page: Page, text: str, timeout: int = 20000) -> None:
+    page.get_by_text(text, exact=False).first.wait_for(timeout=timeout)
+
+
+def raise_min_score(page: Page, score: int) -> None:
+    tool(page, "Autofill")
+    slider = page.locator(".xw-inspector input[type=range]").first
+    slider.focus()
+    while int(slider.input_value()) < score:
+        page.keyboard.press("ArrowRight")
+
+
+def save_grid(page: Page, name: str | None = None) -> None:
+    """Save the grid under the name the prompt offers, or under another."""
+    button(page, "Save grid", exact=False).click()
+    if name:
+        page.locator("input[type=text]").first.fill(name)
+    button(page, "Save").click()
+    page.get_by_text("saved locally · just now").wait_for(timeout=15000)
+
+
+def select_across(page: Page, square: tuple[int, int]) -> None:
+    """Select the entry across through a square; the Search tool, which names the entry, must be open."""
+    click_cell(page, *square)
+    page.wait_for_timeout(250)
+    if "Across" not in page.locator(".xw-ranked").inner_text().splitlines()[0]:
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(250)
+
+
+def words_with_a_fill(page: Page) -> Locator:
+    """The words with a fill of the marked area behind them, once the search has tried them all."""
+    page.locator(".xw-area-words", has_text="These are all of them").wait_for(timeout=30000)
+    return page.locator(".xw-area-words .xw-ranked-word")
+
+
 def shoot_exported_page(ctx: BrowserContext, s: Shooter, name: str, html_file: Path) -> None:
     view = ctx.new_page()
     view.set_viewport_size({"width": 900, "height": 900})
@@ -307,9 +349,14 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         panel.get_by_role("button", name="Upload", exact=True).click()
         panel.get_by_role("button", name="Confirm", exact=True).click(timeout=60000)
         panel.get_by_text("is now ticked", exact=False).first.wait_for(timeout=60000)
-        tool(page, "Autofill")
-        panel.locator("label", has_text="Crossword Nexus").first.wait_for(timeout=15000)
-        panel.locator("label", has_text="Comprehensive Dictionary").locator("input").uncheck()
+        panel.get_by_role("checkbox", name="Comprehensive Dictionary").uncheck()
+        panel.get_by_role("checkbox", name="Crossword Nexus", checked=True).wait_for(timeout=15000)
+
+        # The grid, its name, and the line that names the next step.
+        new_grid(page, "15×15")
+        save_grid(page, "Weather report")
+        tool(page, "Assistant")
+        wait_text(page, "Next: a theme. Add its entries under Theme, or start on the black squares.")
 
         # Theme list.
         tool(page, "Theme")
@@ -322,10 +369,11 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         theme.get_by_role("button", name="Centre").nth(2).click()
         theme.get_by_role("button", name="Revealer").nth(2).click()
         page.get_by_text("centre, fits").wait_for(timeout=20000)
+        wait_text(page, "3 in the set · 2×10 · 35 theme letters")
         page.wait_for_timeout(500)
         s.region("recipe-theme-list", theme)
 
-        # The centre entry from its suggestion, the pair by hand.
+        # The centre entry from its suggestion; one of the pair typed and marked, the other from the offer.
         button(page, "Find placements").click()
         place = theme.get_by_text("Row 8, Col 1 (across)")
         place.first.wait_for(timeout=20000)
@@ -335,13 +383,17 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         theme.get_by_role("button", name="×").click()
         tool(page, "Grid")
         click_cell(page, 3, 1)
-        page.keyboard.type("BRAINSTORM.")
-        click_cell(page, 3, 1)
+        page.keyboard.type("BRAINSTORM")
         button(page, "Mark as theme word").click()
-        click_cell(page, 13, 6)
-        page.keyboard.type("SECONDWIND")
-        click_cell(page, 13, 6)
-        button(page, "Mark as theme word").click()
+        wait_toast(page, "Marked BRAINSTORM as a theme word (added 2 black squares).")
+        wait_text(page, "Faces BRAINSTORM:")
+        offer = button(page, "SECONDWIND")
+        offer.hover()
+        page.wait_for_timeout(500)
+        s.region("recipe-theme-faces", page.locator(".xw-grid-wrap"), page.locator(".xw-partner-slot-line"))
+        offer.click()
+        wait_toast(page, 'Applied "SECONDWIND" to grid!')
+        dismiss_toasts(page)
         blacken(page, RECIPE_ABOVE_THEME)
         page.get_by_text("the words run out at", exact=False).first.wait_for(timeout=15000)
         wait_hot_toasts_gone(page)
@@ -352,19 +404,17 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
             page.get_by_text("the words run out at", exact=False).first,
         )
 
-        # Black squares, then the fill.
+        # The least a word must score, the black squares, then the fill.
+        raise_min_score(page, 50)
+        page.locator("label", has_text="Count only words of 50 or more").locator("input").check()
         blacken(page, RECIPE_MIDDLE)
+        wait_text(page, "This grid can't be filled with words of 50 or more")
         blacken(page, RECIPE_OUTER)
         tight = page.locator(".xw-toolrail-bottom").get_by_text("TIGHTEST", exact=False)
-        page.get_by_text("No dead end found.").first.wait_for(timeout=15000)
+        wait_text(page, "No dead end found, with words of 50 or more.")
         tight.first.wait_for(timeout=15000)
         page.wait_for_timeout(1500)
         s.region("recipe-pattern", page.locator(".xw-toolrail-bottom"), page.locator(".xw-grid-wrap"))
-        tool(page, "Autofill")
-        slider = panel.locator("input[type=range]").first
-        slider.focus()
-        while slider.input_value() != "50":
-            page.keyboard.press("ArrowRight")
         button(page, "Choose an area").click()
         drag_area(page, (1, 1), (15, 15))
         button(page, "Fill this area").click()
@@ -375,8 +425,35 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         page.wait_for_timeout(300)
         s.full("recipe-fill")
         button(page, "Accept").click()
+
+        # The first fill kept under its name, the review, and one corner emptied and chosen again.
+        save_grid(page)
+        save_grid(page, "Weather report 2")
+        tool(page, "Review")
+        wait_text(page, "Every entry is finished.")
+        page.wait_for_timeout(500)
+        s.region("recipe-review", panel.locator(".xw-review h3"), panel.locator(".xw-review-entries > li").nth(14))
+        tool(page, "Search")
+        for last_square, letters in RECIPE_CORNER:
+            select_across(page, last_square)
+            for _ in range(2 * letters - 1):  # one press clears a letter, the next steps back
+                page.keyboard.press("Backspace")
+        raise_min_score(page, 70)
+        tool(page, "Search")
+        button(page, "Choose an area").first.click()
+        drag_area(page, (11, 9), (15, 15))
+        for square, word in RECIPE_CORNER_WORDS:
+            select_across(page, square)
+            choice = words_with_a_fill(page).filter(has_text=word)
+            choice.hover()
+            page.wait_for_timeout(500)
+            if word == "POINTER":
+                wait_text(page, "This square can hold: D L P R T")
+                s.full("recipe-corner")
+            choice.click()
+            wait_text(page, "This entry is full.")
         button(page, "Verify words", exact=False).click()
-        wait_toast(page, "valid")
+        wait_toast(page, "All 76 words valid!")
         export_json(page, tmp / "recipe-grid.json")
         if json.loads((tmp / "recipe-grid.json").read_text())["grid"] != json.loads(RECIPE_FINISHED.read_text())["grid"]:
             print(
