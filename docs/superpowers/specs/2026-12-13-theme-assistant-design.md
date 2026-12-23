@@ -717,7 +717,7 @@ unless the status is `duplicate`, `too_short` or `too_long`, or its text has sin
 A status describes the set together with every candidate of the same call, so a candidate can be `paired`
 with another candidate: the row then says that its partner is not in the set. A candidate with `places_in_grid` also says
 `fits 4 places in the grid`, `fits 1 place in the grid` or `fits no place in the grid` after its status, while the grid,
-the ticked lists, the minimum score and the short-entry cut-off are those the turn was sent with. The system prompt tells the
+the ticked lists, `My verdicts`, the minimum score and the short-entry cut-off are those the turn was sent with. The system prompt tells the
 model to run `theme_report` on every entry it proposes, so that each proposal becomes a row.
 The rows of an opened `theme_find` result offer no "Add to set": a
 find row has not been checked against the set.
@@ -864,10 +864,10 @@ Top to bottom, the Assistant view then shows:
    runs, and when a square it would black has a theme lock, with the title `One of its squares has a theme lock`.
    Pointing at a card, or reaching it with the keyboard, draws its word and black squares; the button draws them all.
    The verdict, the line on the numbers, the button and the drawing are there only while the grid, the ticked lists,
-   the minimum score and the short-entry cut-off are those the turn was sent with. Otherwise a card whose letters and
+   `My verdicts`, the minimum score and the short-entry cut-off are those the turn was sent with. Otherwise a card whose letters and
    black squares are all in the grid reads "in your grid", and unless all do, a line reads `These places were tried on
-   another grid, other word lists, another minimum score or another setting for short entries than now. Ask again to
-   use them.`
+   another grid, other word lists, other verdicts, another minimum score or another setting for short entries than now.
+   Ask again to use them.`
 
    An opened `theme_places` line lists for each word, for example, `HAIL: 12 places, 2 dead ends, 3 not judged.`
    (`HAIL: no place.`); an opened `try_places` line names each place, `HAIL at 23 Down`, or says `No place was tried.`
