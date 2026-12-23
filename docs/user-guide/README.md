@@ -39,6 +39,7 @@ In the order of the work. Each page stands on its own.
 | Grid | Start a grid and shape the black squares | [Set up the grid](how-to/set-up-the-grid.md) |
 | Fill | See a few ways to fill the grid or one corner, and pick one | [Fill an area, with a choice of fills](how-to/fill-an-area.md) |
 | | Fill an entry from the words that fit it, best first | [Pick a word for an entry](how-to/pick-a-word-for-an-entry.md) |
+| | Keep a word from being offered again, or approve one of my own | [Reject a word for good](how-to/reject-a-word.md) |
 | | See, while I type, that the grid can no longer be finished | [Catch a dead end while you fill by hand](how-to/catch-a-dead-end.md) |
 | | List the words that fit a pattern like `C?T` | [Find words by pattern](how-to/find-words-by-pattern.md) |
 | | Fill the empty squares automatically | [Autofill a grid](how-to/autofill-a-grid.md) |

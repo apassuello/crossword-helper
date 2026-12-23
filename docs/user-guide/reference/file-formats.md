@@ -131,7 +131,7 @@ A plain text file read by the Lists tool. One entry per line, in any of these fo
 
 | Form | Example | Meaning |
 |---|---|---|
-| Bare word | `CAFÉ` | No score of its own: the word takes the score another ticked list gives it, else one the app calculates from its letters |
+| Bare word | `CAFÉ` | No score of its own: the word takes the score your verdict or another ticked list gives it, else one the app calculates from its letters |
 | Semicolon score | `ZEBRA;80` | The word with the score you give |
 | Comma score | `quiz,60` | The word with the score you give |
 
@@ -143,6 +143,7 @@ A plain text file read by the Lists tool. One entry per line, in any of these fo
 | Case | Words are stored in capitals |
 | Scores | Must be numbers; a line whose score is not a number (such as a `word,score` header) is skipped as `malformed score` |
 | Duplicates | The first occurrence is kept, with its score or without one |
+| Never | A word whose score is 0 or less is never offered. [Reject a word for good](../how-to/reject-a-word.md) says which list's score counts |
 
 Which score a word gets when several ticked lists hold it:
 [Use your own word lists](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets).

@@ -74,8 +74,11 @@ kind it is:
 
 A list that says neither could not be counted.
 
-Ticking a list never takes a word away, but it can change a word's score, up or down, and so move the word above
-or below `Min Score`. When several ticked lists hold the same word:
+Ticking a list can change a word's score, up or down, and so move the word above or below `Min Score`. A score of 0
+means never: a list that gives a word 0 takes it away, unless a list you ticked before it gives the word a higher score.
+Your own [verdicts](reject-a-word.md), the lines of `My verdicts`, come before every ticked list: there you can reject a
+word, approve one or give it a score of your own. When several ticked lists hold the same word, and you have no verdict
+on it:
 
 - The first list you ticked that **gives the word a score** decides it.
 - A list that only names the word is passed over, even if you ticked it first. This goes word by word: a list that

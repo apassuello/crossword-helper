@@ -1,6 +1,6 @@
 # Fill with help: the design of what milestone 3 still lacks
 
-**Version 0.1.8** · Claude with Arthur Passuello · 2026-12-22 · status: proposed. The owner approved the scope on
+**Version 0.1.9** · Claude with Arthur Passuello · 2026-12-23 · status: proposed. The owner approved the scope on
 2026-12-22 ("scope is good, go on now", 14:37) and ruled on decisions 1, 4, 5 and 7 of section 9 and on the order of
 section 8 (15:25, 15:26), and at 17:07 brought the review's check on obscure crossings back in as a sixth piece (section 8).
 At 17:45 he approved the one-page plans of the six pieces and ruled on decisions 3, 7 (its order of trying) and 9.
@@ -25,8 +25,9 @@ Decisions 2, 6 and 8 are Claude's defaults, which he has not ruled on.
 Read `[SPEC]` blocks for the rules. Read `[NOTE]` only for context. `[?]` holds what is not known. Sentences in
 quotation marks are the owner's words, with their time on 2026-12-22. Decisions are numbered within this document:
 cite one as
-"Decision N (milestone-3 design)". Sections 5 and 7 (b) and (c) describe what is built; the exact form of their command
-is in the [CLI reference](../../specs/CLI_SPEC.md), `search-area`. Whether another piece is built, see the
+"Decision N (milestone-3 design)". Sections 5, 6 and 7 (b) and (c) describe what is built; the exact forms are in the
+[CLI reference](../../specs/CLI_SPEC.md), `search-area` and
+[the words never offered](../../specs/CLI_SPEC.md#a-word-scored-0-or-less-is-never-offered). Whether another piece is built, see the
 [roadmap](../../roadmap.md). Section 2 is a dated record of runs: rerun the named command before repeating a figure,
 and the "Today" column of section 3 is the state on 2026-12-22 before any of this.
 
@@ -105,7 +106,8 @@ the questions the check cannot answer and leaves the check where it is.
 2. the score it has in the first ticked list, in the order of the ticks, that carries a score of its own for it;
 3. the letter formula, when no ticked list scores it.
 
-A word is in play when any ticked list holds it, as today. The rule has one home in the CLI, read by every command that
+A word is in play when any ticked list holds it or a verdict above 0 is on it, unless it is "never" (section 6).
+The rule has one home in the CLI, read by every command that
 loads lists. Today "the first list wins" is written in the list loader, in `cli/src/core/fill_index.py`, in
 `cli/src/core/review.py`, in `docs/api/openapi.yaml` and in `docs/specs/CLI_SPEC.md`: all five change together.
 
@@ -168,6 +170,10 @@ that names the entries that squeeze; no such answer is designed here, since the 
 
 **[SPEC]**
 
+**Built.** The exact forms are in the [CLI reference](../../specs/CLI_SPEC.md#a-word-scored-0-or-less-is-never-offered),
+the [API reference](../../api/API_REFERENCE.md#my-verdicts) and the
+[web app reference](../../user-guide/reference/web-app.md#my-verdicts).
+
 **Its place.** "sure. not something I asked for though so not a priority" (15:25): it is built last (section 8). Where
 it serves: the fills the search found at 50 on his lists still hold a few words a constructor may not want (SNEERAT,
 ENSEATS, SAIDAAH), and every later search, list and answer offers them again. It serves less on a list with scores of
@@ -175,16 +181,21 @@ its own than on `comprehensive`, where the formula cannot tell ARONI from a good
 
 **One list of his.** `My verdicts`, a list file kept with his own lists, one line a word: `WORD;N`. Every command reads
 it before any ticked list, whether it is ticked or not, so it is step 1 of the rule of section 4. It belongs to the
-install, not to a puzzle.
+install, not to a puzzle. A verdict above 0 keeps its word in play when no ticked list holds it, with that score: a
+line typed there is his word.
 
 **Reject.** A score of 0 is "never": the word is in no count, no list, no search and no answer, at any minimum and with
 no minimum. Today a 0 still counts when the checks run at any score (section 2, line 4). The rule holds for every list,
-so the 321 words Nexus scores 0 leave as well.
+so the 321 words Nexus scores 0 leave as well. A score below 0 means the same (the builder's default).
 
 **What he sees.** A small `never` control beside a word wherever the app proposes one: the words for an entry, the
-Review list, the words of an area's fill. One click writes the line and asks the list or the search again. The Lists
+Review list, the words of an area's fill. One click writes the line and asks the list or the review again. On the
+cards of an area's fill it sends no question, since a question to the assistant is billed: the word is marked
+`rejected` there, and a card that holds it cannot be applied. That is the builder's default, not the owner's ruling.
+The Lists
 tab shows `My verdicts` with a remove beside each line, which is the undo. A rejected word already in the grid stays
-there, since a finished entry is never judged, and the Review list marks it.
+there, since a finished entry is never judged, and the Review list marks it. `Verify words` and `Clean grid`, which
+read words without scores, do not read `My verdicts`.
 
 **Approve, and change a score.** A line `WORD;N` with the score he wants, typed into `My verdicts` in the Lists tab.
 No control of its own in this form.
@@ -192,7 +203,8 @@ No control of its own in this form.
 **How it reaches every tool.** The backend puts the list first in what it hands each command, in the adapter that
 calls the commands, with a contract test on the arguments and one real run through the subprocess. It is not put
 among the ticked lists where their names are resolved: the callers there pair each path with a ticked name. The
-assistant's tools read the same lists, so it cannot propose a rejected word. The area search keeps its own option for
+assistant's tools read the same lists, so none of its searches offers a rejected word; a word Claude suggests of its own
+accord is not checked against them. The area search keeps its own option for
 the words a single answer leaves out.
 
 ## 7. Piece 4: what the candidates still lack
@@ -327,12 +339,11 @@ wins" with the order shown and
 **[?]**
 
 - His own grid, and the order of his ticks: every run is on the invented pattern with the lists recorded on 2026-12-21.
-- The rule of section 4 is not built. Its effect is read from runs with Nexus given first, which the rule equals for
-  every word Nexus holds.
+- The effect of the rule of section 4 is read from runs with Nexus given first, made before the rule was built; the rule
+  equals them for every word Nexus holds.
 - The black squares of section 2, line 9 were filtered by a rule written for the run, not by `add_squares`.
 - The proof of "no fill" in line 8 sits at the search's time limit: once inside it, once past it with the lists' index
   still to build.
-- Typing `WORD;N` into a list in the Lists tab: read in the code, not driven in a browser.
 - Areas larger than a corner, 21x21, and an area crossed by many finished words: not run for any way out.
 - Nothing was run with the assistant, and no paid request was made.
 
@@ -363,3 +374,6 @@ wins" with the order shown and
   Decision 10: the sentences name what was tried, the lower minimums end at 0, and a line shows while the search runs.
 - 2026-12-22, Claude: 0.1.8, section 7 (b) and (c) are built, with a paragraph on what was built where the text did not
   say. No decision changed.
+- 2026-12-23, Claude: 0.1.9, the verdicts are built. Sections 4 and 6 say that a verdict above 0 keeps a word in play
+  and that a "never" word is out of it, and section 6 what the `never` on an area's fill does and which two tools do not
+  read `My verdicts`. No decision is changed.

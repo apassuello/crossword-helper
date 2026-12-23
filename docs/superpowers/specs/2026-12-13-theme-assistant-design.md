@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.25** · Claude with Arthur Passuello · 2026-12-23 · status: proposed by Claude, except where the
+**Version 0.1.26** · Claude with Arthur Passuello · 2026-12-23 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat,
 which has its own place in the tool rail. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -230,7 +230,9 @@ loader is not changed. For each line:
 
 1. A blank line and a line that starts with `#` are skipped.
 2. The score is what follows the last `,` or `;` in the line, when that is a number. The text is what comes
-   before that separator.
+   before that separator. A score below 0 is a number too: its line gives no row, and it counts as a score of 0 or
+   less under the rule for several lists, so an earlier list can still score the word higher
+   ([CLI reference](../../specs/CLI_SPEC.md#a-word-scored-0-or-less-is-never-offered)).
 3. A line that holds a `,` or `;` but no score after the last one is skipped, as the fill loader skips it.
    This is what drops the `word,score` header.
 4. A line with no `,` and no `;` is the text, with no score.
@@ -363,8 +365,8 @@ script before the tasks were written, and two more found by the cold review of s
 (the last two bullets). The seventh's last sentence is Decision 44, ruled by the owner. Each is Claude's default and is built as written
 unless the owner says otherwise.
 
-- A score is a whole number written in digits. A line whose last `,` or `;` is followed by anything else is
-  skipped by rule 3.
+- A score is a whole number written in digits, with or without a minus sign before them. A line whose last `,` or `;`
+  is followed by anything else is skipped by rule 3.
 - A result's `score` is that number, or null.
 - A result's `lists` is in the order the `-w` values were given.
 - The output's `lengths` is the list of `--length` values as given, and `[]` when there is none.
@@ -656,7 +658,9 @@ texts about one check take their words from one function (`counted_words`), so t
 
 The tool definitions are strict: no other field is accepted. Before a `theme_find` result goes to the model
 or the view, the backend replaces each list path with the list's name and adds `searched`, the names of
-the lists searched. The CLI's `total` and `truncated` are what rule 6 of section 4.1 asks for.
+the lists searched. A row from the user's `My verdicts`, which the backend gives the command before the named lists,
+is named `my_verdicts`, and `searched` does not hold it. The CLI's `total` and `truncated` are what rule 6 of section
+4.1 asks for.
 
 To find a partner for an entry that has none, the model reads the unpaired entries and their lengths from a
 `theme_report` result and calls `theme_find` with those lengths. The system prompt says so.
@@ -797,7 +801,8 @@ Top to bottom, the Assistant view then shows:
    ones. Only squares the click would change are drawn; leaving clears the drawing, and so does the click or an edit,
    after which nothing is drawn until the block is pointed at again. When the button is off the block takes the focus in
    its place, and with no button nothing is drawn. Nothing is written by pointing. Under an answer that searched an area, the fills of its last search that found
-   any, a card each (Decision 56): every word the fill finishes with its entry and score, and `Apply`. Pointing at a card,
+   any, a card each (Decision 56): every word the fill finishes with its entry and score, a `never` beside it
+   ([milestone-3 design](2026-12-22-milestone-3-fill-with-help-design.md), section 6), and `Apply`. Pointing at a card,
    or reaching its button, draws its letters on the grid; `Apply` writes them in one step. Both work only while the
    grid, the ticked lists and the minimum are those the turn was sent with; otherwise a line says to ask again. A card
    whose letters are all in the grid reads "in your grid".
@@ -993,6 +998,9 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-23, Claude: 0.1.26, word verdicts (the milestone-3 design, section 6). Section 3.1: a score below 0 is read.
+  Section 4.6: a row from `My verdicts` is named `my_verdicts`. Section 5: a `never` beside each word of a fill's card.
+  No decision is changed.
 - 2026-12-23, Claude: 0.1.25, `search-area` answers three keys about the words of one entry for the Search tool's marked
   area ([milestone-3 design](2026-12-22-milestone-3-fill-with-help-design.md), section 7 (b) and (c)). The tool
   `search_area` leaves them out of its result (section 4.6).

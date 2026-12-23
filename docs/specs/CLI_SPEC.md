@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.26.0**
+**Version 3.27.0**
 
 ---
 
@@ -348,7 +348,8 @@ plus `hint` only when one applies) carries none of them.
 On a fresh run (never `--resume`), after the already-filled early return and
 before any solver, `fill` checks the lists against the locked letters. A slot
 is *dead* when its pattern has a `?` and no word of the selected lists matches
-it (minimum score 0). Pre-flight blocks the run, exit `3`, when
+it (minimum score 0; a [word scored 0 or less](#a-word-scored-0-or-less-is-never-offered) matches nothing).
+Pre-flight blocks the run, exit `3`, when
 
 - **`no_word_fits`**: a dead slot (of a length the lists do have) contains a
   locked letter; `blocked_cells` are the locked cells inside such slots; or
@@ -399,7 +400,8 @@ crossword pattern PATTERN [OPTIONS]
 | `--algorithm`, `-a` | Choice `regex`\|`trie` | `regex` | |
 | `--json-output` | flag | off | Progress → stderr, result → stdout |
 
-`?` in the pattern is a single-letter wildcard; other characters must match exactly.
+`?` in the pattern is a single-letter wildcard; other characters must match exactly. A
+[word scored 0 or less](#a-word-scored-0-or-less-is-never-offered) is not among the results and not in `total_found`.
 
 ```bash
 python -m cli.src.cli pattern "C?T" -w data/wordlists/comprehensive.txt --max-results 3 --json-output
@@ -638,6 +640,8 @@ the same single JSON object.
   tells it from letters in no list.
 - **`--any-score-up-to L`.** As in `check-fill`: wherever `--min-score` is read above, an entry of `L` letters or
   fewer counts every word. `dead_end_any`, `count_any` and `refuted_any` stay at any score. `0`, the default, is none.
+  "Any score" and "every word" never include a
+  [word scored 0 or less](#a-word-scored-0-or-less-is-never-offered).
 - **The grid as it stands.** `refuted` and `dead_entry` are `check-fill`'s answer before any word, at `--min-score`,
   and `refuted_any` the same at any score: on a grid that is already a dead end nearly every place is flagged for that
   reason.
@@ -691,7 +695,8 @@ are none; `total` is the number of rows before the cut by `--max-results` (defau
 
 **Reading a list.** Each line is read by this command's own reader, not the fill loader's. A blank line and a
 line whose first character after its blanks is `#` are skipped. The score is what follows the last `,` or `;`,
-when that is a whole number written in digits (blanks around it are ignored); the text is what comes before. A
+when that is a whole number written in digits, with or without a minus sign before them (blanks around it are
+ignored); the text is what comes before. A
 line that holds a `,` or `;` and no such score is skipped, which drops a `word,score` header and `oh, hi`. A line
 with neither is the text, with no score. A text in double quotes loses them, and a doubled quote inside becomes
 one; blanks just inside the quotes are dropped too. The text is otherwise kept as written, without the blanks
@@ -716,8 +721,12 @@ a tab and `nap` is `letters` for `cat`.
 `word`, `letters`), then the lists in the order given, then score from high to low (an entry with no score
 last, a score of 0 before it), then text without regard to capitals, then text as written. Rows are printed in
 the same order. Scores are not compared across lists, so a lower score in an earlier list wins within a label.
-[The rule for several lists](#which-score-a-word-takes-from-several-lists) does not apply here: a row's `score` is
+A row's `score` does not follow [the rule for several lists](#which-score-a-word-takes-from-several-lists): it is
 the one its own `list` gives, or `null`, even when a later list scores the same entry.
+
+**Never.** A [word scored 0 or less](#a-word-scored-0-or-less-is-never-offered) is in no row and not in `total`.
+Whether it is one is judged by the rule for several lists, each list giving the score of its first line for the
+grid form. A line with a score below 0 gives no row, and does not put its list in another row's `lists`.
 
 ```bash
 python -m cli.src.cli theme find cat -w one.txt -w two.txt --at start --max-results 20
@@ -1099,6 +1108,8 @@ end was found, and says nothing more.
   (default `0`, none): the entries of `L` letters or fewer count every word, whatever `--min-score` says. Several `-w`
   lists are read together: a word counts when any of them holds it, at the score
   [the rule for several lists](#which-score-a-word-takes-from-several-lists) gives it.
+- A [word scored 0 or less](#a-word-scored-0-or-less-is-never-offered) never counts, whatever `--min-score` and
+  `--any-score-up-to` say.
 - A finished entry (every cell lettered) is never judged, whether it is in the lists or not. A half-typed
   entry can be the dead end.
 
@@ -1159,10 +1170,16 @@ letter fits, and `null` when the grid is refuted or the square is in no entry. T
 
 **The saved index.** The first check of a set of lists prepares them and saves the result in the index
 folder: `--index-dir`, else `$CROSSWORD_INDEX_DIR`, else `/tmp/crossword_fill_index`. Later checks read it,
-and it is built again when a list's size or date changes. It is also built again when `INDEX_VERSION`
-(`cli/src/core/fill_index.py`) goes up: it is `2` since
-[the rule for several lists](#which-score-a-word-takes-from-several-lists), so an index saved before that rule is
+and it is built again when the size or date of a list it holds changes. It is also built again when `INDEX_VERSION`
+(`cli/src/core/fill_index.py`) goes up: it is `3` since
+[a word scored 0 or less is left out](#a-word-scored-0-or-less-is-never-offered), so an index saved before that is
 not read. A folder that cannot be written costs time, never the answer.
+
+**A short first list is not saved.** With several `-w`, a first list file of at most `SHORT_LIST_BYTES`
+(`cli/src/cli.py`, 64 KiB) is no part of the saved index. The index is that of the other lists; the first is read
+at every call and put on top of it in memory. So a change of that list builds no index again, and the answer is
+the one a build of all the lists gives. This holds for every command that reads the saved index, and for the
+starting words of `fill-area`. A single list, and a longer first list, are saved with the rest.
 
 **[SPEC] Verified output** (a 5×5 with `ARISE` placed down the last column, against a fourteen-word list in
 which no word ends in `I`):
@@ -1309,7 +1326,8 @@ of that score or more are listed, counted in `room` and in `total`, and used by 
   entry are written in one at a time and the proof run, as by `theme fit`. Those it finds no dead end for, and
   that leave every crossing entry a word, come first, the most `room` first, marked `"theme": true`; their `room`
   is that trial's, and their `score` is `null` when no list holds them. A set word is put first whatever its own
-  score, and shows that score even under `--min-score`; its trial counts the words of `--min-score` or more, so a
+  score, also one [scored 0 or less](#a-word-scored-0-or-less-is-never-offered), since it is the constructor's
+  choice for this puzzle, and shows that score even under `--min-score`; its trial counts the words of `--min-score` or more, so a
   crossing it finishes as a word under that score leaves it no room. The others stay where the lists put
   them, or are not listed. The pages, `total` and `--drop-blocking` run over the one order. The trials stop after
   about two seconds; the set's words not tried then stay where the lists put them, and `"theme_timed_out": true` is
@@ -1507,7 +1525,7 @@ and searches the area again for one fill. A change that leads to a fill is a way
 |---|---|---|
 | `take_back` | Each finished entry that shares a square with an open entry of the area, and is not a word of the theme set, is taken back alone: its squares that no other finished entry holds are emptied, as by `check-fill --take-back`. In reading order (the row, then the column, of the first square), Across before Down | `entry`, with the keys of an item of `entries`; `cleared`, the `[row, col]` of each emptied square, in the order of the word's letters |
 | `black_squares` | Each empty square of the area black with its mirror (half a turn). Left out: a square where it or its mirror holds a letter or is covered by a word of `--keep`, where an entry of one or two squares would appear, where the white squares would no longer hang together, or where no entry would be left through the area. Two squares of the area that mirror each other are one change. In the order of `squares_to_try` | `squares`: the area's own square and then its mirror; one pair for the centre square |
-| `minimum` | `--min-score N` lowered five at a time, `N-5`, `N-10` and on while above 0, and then 0, which counts every word of the lists, up to the first that fills; with `N` of 5 or less, 0 is the only figure tried. Then, at `N`, `--any-score-up-to` 3 and then 4, each only when above the value asked for, up to the first that fills. With `--min-score` 0 or absent nothing is tried | `min_score` (0 for a fill found only at 0), or `any_score_up_to`. `found` has at most one of each |
+| `minimum` | `--min-score N` lowered five at a time, `N-5`, `N-10` and on while above 0, and then 0, which counts every word of the lists [that is ever offered](#a-word-scored-0-or-less-is-never-offered), up to the first that fills; with `N` of 5 or less, 0 is the only figure tried. Then, at `N`, `--any-score-up-to` 3 and then 4, each only when above the value asked for, up to the first that fills. With `--min-score` 0 or absent nothing is tried | `min_score` (0 for a fill found only at 0), or `any_score_up_to`. `found` has at most one of each |
 | `take_back_theme` | As `take_back`, for the words of the theme set. `null`, not tried, when `take_back` or `black_squares` found a way, whether or not their time ran out | As `take_back` |
 
 The theme set is the file's `theme`, read as by `theme report`. An entry set aside is not a theme word, and a set that
@@ -1587,10 +1605,13 @@ without `--json-output` it prints the same single JSON object.
 
 - **Which entries.** Every finished entry of three letters or more, with `number`, `direction`, `row` and `col` counted
   from 0, and `word`. `open` is how many entries are not finished.
-- **Score.** Words of any score count, whatever minimum score a fill used. The score is the one
+- **Score.** Words of any score are listed, whatever minimum score a fill used. The score is the one
   [the lists give](#which-score-a-word-takes-from-several-lists): that of the first `-w` that carries a score of
   its own for the word, else the letter-frequency figure. `scored_by` says which: `"list"` or `"letters"`. When no list holds the word,
   `score` and `scored_by` are `null` and `in_lists` is `false`.
+- **Rejected.** `rejected` is `true` when that score is 0 or less, so the word is
+  [never offered](#a-word-scored-0-or-less-is-never-offered), and `false` for every other entry, one in no list
+  included. It is true of a theme word too. The entry stays in the grid and is listed where its score puts it.
 - **Theme.** `theme` is `true` when the entry's letters are those of an entry of the file's theme set that is not set
   aside. A set with only a title, or none, marks nothing.
 - **Obscure.** `obscure` says whether a solver may well not know the word. An entry whose `theme` is `true` is never
@@ -1624,7 +1645,7 @@ The line of 40 is not a setting on the screen: the web app passes no `--obscure-
 | The grid, the set or a list is refused, or no `-w` is given | `1` | `{"success": false, "code", "error"}`, the code being `INVALID_GRID`, `INVALID_THEME`, `INVALID_WORDLIST` or `NO_WORDLIST` |
 
 An item of `entries` is `{"number", "direction", "row", "col", "word", "score", "scored_by", "in_lists", "theme",
-"obscure"}`; an item of `repeats` is `{"word", "entries"}`, each entry `{"number", "direction", "row", "col"}`; an item
+"rejected", "obscure"}`; an item of `repeats` is `{"word", "entries"}`, each entry `{"number", "direction", "row", "col"}`; an item
 of `obscure_crossings` is `{"row", "col", "letter", "across", "down"}`, where `row` and `col` are those of the shared
 square, counted from 0, and `across` and `down` are the two entries as in `entries`.
 
@@ -1989,7 +2010,7 @@ per line:
 | Format | Example | Score |
 |---|---|---|
 | Plain | `CAT` | computed from letter frequency, unless [another `-w` list scores the word](#which-score-a-word-takes-from-several-lists) |
-| Semicolon-scored | `CAT;50` | taken from file, overrides computed score |
+| Semicolon-scored | `CAT;50` | taken from file, overrides computed score; [0 or less means never](#a-word-scored-0-or-less-is-never-offered) |
 | Comma-scored | `cat,50` | taken from file, overrides computed score |
 
 `data/wordlists/comprehensive.txt` is plain-format (one word per line, no
@@ -2002,7 +2023,8 @@ header row) is skipped, not treated as a word.
 `fill-area`, `search-area`, `review` and `theme fit`, held by `merge_lists` (`cli/src/fill/word_list.py`;
 Decision 1 (milestone-3 design)):
 
-- A word is in play when any `-w` list holds it.
+- A word is in play when any `-w` list holds it, unless the score it takes is
+  [0 or less](#a-word-scored-0-or-less-is-never-offered).
 - Its score is the one it has in the first list, in the order of the `-w`, that carries a score of its own for it: a
   semicolon-scored or comma-scored line. A score of `0` is a score.
 - When no list carries one, the score is the letter-frequency figure.
@@ -2010,9 +2032,33 @@ Decision 1 (milestone-3 design)):
   `DOG;35` counts.
 - Inside one list, a word written twice keeps its first line, with that line's score or without one.
 
-`theme find` does not follow the rule: it reads the lists with its own reader and reports, for each row, the score of
-the list the row names. `pattern` follows it for `score` and not for `source`, which stays the first list that holds
-the word.
+`theme find` reads the lists with its own reader and reports, for each row, the score of the list the row names; it
+follows the rule only to tell whether a word is offered at all. `pattern` follows it for `score` and not for
+`source`, which stays the first list that holds the word.
+
+### A word scored 0 or less is never offered
+
+**[SPEC]** Decision 5 (milestone-3 design). A word whose score, under the rule above, is 0 or less is "never". No
+command counts it, lists it, searches with it or proposes it, at any minimum score and with none. This holds for
+`pattern`, `fill` (`--resume` too), `resume`, `fill-area`, `analyze`, `check-fill`, `grid-report`, `rank-words`,
+`search-area`, `theme fit`, `theme find` and `review`.
+
+- It is asked of the score the rule gives, not of one list's line. With `ARONI;60` in the first list and `ARONI;0`
+  in a later one, ARONI is in play at 60; the other way round it is "never". A line without a score decides nothing.
+- A word that no list scores has the letter-frequency figure, which is at least 1, so it is never "never".
+- A line may carry a score below 0 (`SELES;-5`). It means the same as 0.
+
+What stays:
+
+- A "never" word already written whole in the grid stays, and counts as a word of the lists there: the checks do
+  not refuse the entry, `grid-report` gives it `in_lists: true`, a fill that keeps it is not refused for it, and
+  `review` marks it `rejected`.
+- A word of the grid file's theme set is the constructor's choice for that puzzle: `rank-words` still puts it
+  first, with its score, on the conditions it puts any theme word first.
+
+To reject a word, approve one or change its score, write `WORD;N` in a list given first: its score beats every
+later list's. The web app does this with its own list, `my_verdicts`, which the backend puts first
+([API reference](../api/API_REFERENCE.md#my-verdicts)); the command line has no option of its own for it.
 
 **[NOTE]** An earlier version of this document described a fixed TSV
 `WORD\tSCORE\tSOURCE` format. That format is not what `parse_line()`
@@ -2109,6 +2155,10 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.27.0** — A [word whose score is 0 or less](#a-word-scored-0-or-less-is-never-offered) is offered by no command,
+  at any minimum; one already written in the grid stays. `review` gives each entry `rejected`. `theme find` reads a
+  score below 0. A short first list is applied on top of the saved index of the others, so a change of it builds no
+  index again. The saved index's `INDEX_VERSION` is `3`, so an index saved before is rebuilt.
 - **3.26.0** — `search-area` takes `--differ-in`, the entry its fills differ in, and refuses a wrong one with
   `INVALID_DIFFER_IN`. Every answer has three new keys about that entry: `differ_in_words`, `differ_in_complete` and
   `shared_letters`. Without `--differ-in` the fills are found as before.

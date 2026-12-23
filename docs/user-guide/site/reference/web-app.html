@@ -34,6 +34,7 @@
       <li><a href="../how-to/set-up-the-grid.html">Set up the grid</a></li>
       <li><a href="../how-to/fill-an-area.html">Fill an area</a></li>
       <li><a href="../how-to/pick-a-word-for-an-entry.html">Pick a word for an entry</a></li>
+      <li><a href="../how-to/reject-a-word.html">Reject a word for good</a></li>
       <li><a href="../how-to/catch-a-dead-end.html">Catch a dead end</a></li>
       <li><a href="../how-to/find-words-by-pattern.html">Find words by pattern</a></li>
       <li><a href="../how-to/autofill-a-grid.html">Autofill a grid</a></li>
@@ -71,7 +72,7 @@
 </tr>
 <tr>
 <td><code>Verify words</code></td>
-<td>Checks every slot against the ticked word lists (the shipped <code>Comprehensive Dictionary</code> when none is ticked) and flags entries that are in none of them. Disabled when <code>offline</code> or while autofill runs</td>
+<td>Checks every slot against the ticked word lists (the shipped <code>Comprehensive Dictionary</code> when none is ticked) and flags entries that are in none of them. It does not read <a href="#my-verdicts"><code>My verdicts</code></a>, and neither does <code>Clean grid</code>. Disabled when <code>offline</code> or while autofill runs</td>
 </tr>
 <tr>
 <td><code>Clean grid</code></td>
@@ -250,7 +251,8 @@ out too, as does the start of autofill or of <code>Apply All Best Placements</co
 <h2 id="fill-check">Fill check</h2>
 <p>About half a second after you stop editing (a letter or a black square), the app checks whether the grid, as it
 stands, can still be filled from the word lists ticked in Autofill's Word Lists (the shipped
-<code>Comprehensive Dictionary</code> when none is ticked). Words of any score count until the box below the line is ticked.
+<code>Comprehensive Dictionary</code> when none is ticked) and from <a href="#my-verdicts"><code>My verdicts</code></a>. Words of any score count until the
+box below the line is ticked, except rejected ones, which never count.
 The check is off while autofill runs and while VIEW &gt; <code>Fill check</code> is off. The box below the line stays then: the
 Search tool, the Theme panel's <code>List where they fit</code> and the theme assistant go by it all the same.</p>
 <div class="g-table"><table>
@@ -327,8 +329,9 @@ an autofill result have reds of their own, which can share a square with the amb
 found, and the amber is the grid as it is now.</p>
 <h2 id="search-tool">Search tool</h2>
 <p>The panel has three parts, from the top: the marked area, the words for the selected entry, and <code>Pattern Search</code>.
-The words and the pattern search use the same ticked word lists. The list holds the words that fit the selected entry,
-words of any score, or of the minimum while the box below the line under the grid is ticked. How to use it:
+The words and the pattern search use the same ticked word lists, read <a href="#my-verdicts"><code>My verdicts</code></a> too, and offer no
+rejected word. The list holds the words that fit the selected entry, words of any score, or of the minimum while the box
+below the line under the grid is ticked. How to use it:
 <a href="../how-to/pick-a-word-for-an-entry.html">Pick a word for an entry</a>.</p>
 <h3 id="marked-area">Marked area</h3>
 <p>A rectangle on the grid. With one, the words for an entry in it open with a block of the words that have a fill of the
@@ -425,7 +428,11 @@ While autofill runs there is no block; it is back when the run ends.</p>
 </tr>
 <tr>
 <td><code>THEME</code> beside a word, first in the list</td>
-<td>A word of the theme set that fits the entry, when the app finds no dead end with it written in and every crossing entry keeps a word. <code>leaves N</code> is counted with the word written in; no score when no ticked list holds the word. A click writes it without marking it</td>
+<td>A word of the theme set that fits the entry, when the app finds no dead end with it written in and every crossing entry keeps a word. <code>leaves N</code> is counted with the word written in; no score when neither a ticked list nor <code>My verdicts</code> holds the word. A click writes it without marking it</td>
+</tr>
+<tr>
+<td><code>never</code> beside a word</td>
+<td><a href="../how-to/reject-a-word.html">Rejects the word for good</a>, and the list starts again from the first word. Not on a word marked <code>THEME</code>. Does nothing while autofill runs. <code>ARONI was not rejected: …</code> when it could not be saved</td>
 </tr>
 <tr>
 <td><code>The theme set was left out: …</code></td>
@@ -522,7 +529,7 @@ the box below the line under the grid or its figure, the cut-off beside it, or t
 <tr>
 <td>Results</td>
 <td></td>
-<td><code>Results (N)</code>; each shows word, score, source (the file name of the first ticked list that holds the word; the score can come <a href="../how-to/use-your-own-word-lists.html#4-which-lists-score-a-word-gets">from another</a>) and length. A search returns at most 50 words. Clicking a result writes it into the grid from the selected square in the selected direction</td>
+<td><code>Results (N)</code>; each shows word, score, source (the file name of the first ticked list that holds the word; the score can come <a href="../how-to/use-your-own-word-lists.html#4-which-lists-score-a-word-gets">from another</a>; <code>my_verdicts</code> for a word that has a line in <code>My verdicts</code>) and length. A search returns at most 50 words. Clicking a result writes it into the grid from the selected square in the selected direction</td>
 </tr>
 </tbody>
 </table></div>
@@ -905,6 +912,10 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 <td>Under an answer that searched an area: a card for each fill of the last search that found any, with every word it finishes and its score. Pointing at a card shows its letters in grey on the grid; <code>Apply</code> writes them in one step that one <code>Undo</code> takes back. Off once the grid, the ticked lists or the minimum score have changed; a line says so</td>
 </tr>
 <tr>
+<td><code>never</code> beside a word of a card</td>
+<td><a href="../how-to/reject-a-word.html">Rejects the word for good</a> and asks Claude nothing. The word reads <code>rejected</code> on every card, <code>Apply</code> is off on each card that holds it, and a line reads <code>ARONI is rejected. Ask again for fills without it.</code> The marks last while the panel stays open; once it is closed and opened again, old cards offer <code>never</code> and <code>Apply</code> again. Does nothing while autofill runs</td>
+</tr>
+<tr>
 <td>Cards of the ways out, such as <code>Take back STORAGE</code> or <code>It fills at 45</code>, with <code>Take back</code> or <code>Add</code></td>
 <td>Under an answer whose search proved that the area has no fill: a card for each change that frees it, from the last search that found any. Pointing at a card, or reaching it with <code>Tab</code>, shows in grey a fill found with that change, and the squares it would empty or black. <code>Take back</code> empties the word's squares, <code>Add</code> blacks the square and its mirror square; each is one step that one <code>Undo</code> takes back, and writes no letter. A lower minimum and a theme word, marked <code>theme word</code>, have no button. Off once the grid, the ticked lists or the minimum score have changed, a line saying so, and while autofill or <code>Apply All Best Placements</code> runs; <code>Take back</code> and <code>Add</code> also when one of the squares they change has a theme lock, the mirror square of <code>Add</code> included</td>
 </tr>
@@ -953,8 +964,8 @@ with a message, and what you typed comes back to the box. If Anthropic has not t
 twice more, so the message can take about six minutes.</p>
 <h2 id="review-tool">Review tool</h2>
 <p>The finished entries of the grid, worst first, the words it uses more than once and the squares where two obscure
-entries cross. The words are scored by the lists ticked in the Autofill tool's Word Lists, the same lists
-<code>Verify words</code> uses, and words of any score count
+entries cross. The words are scored by <a href="#my-verdicts"><code>My verdicts</code></a> and the lists ticked in the Autofill tool's Word
+Lists (<code>Verify words</code> uses the ticked lists alone), and words of any score are listed
 (<a href="../how-to/use-your-own-word-lists.html#4-which-lists-score-a-word-gets">which list's score a word gets</a>). See
 <a href="../how-to/check-and-clean-a-grid.html#4-review-the-finished-entries">Check and clean a grid</a>.</p>
 <div class="g-table"><table>
@@ -971,7 +982,7 @@ entries cross. The words are scored by the lists ticked in the Autofill tool's W
 </tr>
 <tr>
 <td><code>Review again</code></td>
-<td>Asks for the review of the grid as it is now. The panel asks once by itself, when it opens; an edit never does</td>
+<td>Asks for the review of the grid as it is now. The panel also asks by itself when it opens and after a <code>never</code>; an edit never does</td>
 </tr>
 <tr>
 <td><code>Repeated</code></td>
@@ -989,10 +1000,18 @@ entries cross. The words are scored by the lists ticked in the Autofill tool's W
 <td>An entry or a place</td>
 <td>Selects that entry on the grid, ready for typing</td>
 </tr>
+<tr>
+<td><code>never</code> beside an entry</td>
+<td><a href="../how-to/reject-a-word.html">Rejects its word for good</a> and asks for the review again. Not on a theme entry. Does nothing while autofill runs. <code>ARONI was not rejected: …</code> when it could not be saved</td>
+</tr>
+<tr>
+<td><code>rejected</code> beside an entry</td>
+<td>The word's score is 0 or less, so it is never offered. It stays in the grid, listed where its score puts it</td>
+</tr>
 </tbody>
 </table></div>
-<p>A finished entry is obscure when no ticked list holds its word, or when the score it shows comes from a ticked list and
-is under 40. An entry of your theme set is never obscure, and neither is a word that is scored only by its
+<p>A finished entry is obscure when neither a ticked list nor <code>My verdicts</code> holds its word, or when the score it shows
+comes from one of them and is under 40. An entry of your theme set is never obscure, and neither is a word that is scored only by its
 letters. The 40 cannot be changed on the screen.</p>
 <h2 id="lists-tool">Lists tool</h2>
 <div class="g-table"><table>
@@ -1022,6 +1041,32 @@ letters. The 40 cannot be changed on the screen.</p>
 <tr>
 <td><code>Show Stats</code>, <code>Add Words</code>, delete</td>
 <td>For a custom list: statistics; <code>Add Words</code> opens a box (<code>Enter words (one per line)</code>) that you submit with <code>Add Words to List</code>; delete asks with a browser dialog (<code>Delete wordlist "custom/&lt;name&gt;"? This cannot be undone.</code>). Shipped lists are read-only</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="my-verdicts">My verdicts</h3>
+<p>Your own decisions on single words, at the top of the Lists tool. They are not a list to tick: the app reads them before
+every ticked list, so their scores win, and a score of 0 means never. How to use them:
+<a href="../how-to/reject-a-word.html">Reject a word for good</a>.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A line, such as <code>ARONI;0</code>, with <code>remove</code></td>
+<td>A word and your score for it. <code>remove</code> deletes the line. <code>No verdicts yet.</code> when there is none</td>
+</tr>
+<tr>
+<td><code>Word and score</code> field (hint <code>WORD;N</code>), <code>Add verdict</code></td>
+<td><code>PRETTY;95</code> adds that line, or replaces the word's line; <code>Enter</code> does the same. The field empties once it is saved. Anything but a word, <code>;</code> and a whole number from 0 to 100 shows <code>Write a line as WORD;N, with N from 0 to 100.</code></td>
+</tr>
+<tr>
+<td>A message under the field</td>
+<td>What went wrong when the lines could not be read or changed, for example a word of fewer than 3 or more than 21 letters</td>
 </tr>
 </tbody>
 </table></div>
@@ -1147,7 +1192,7 @@ letters. The 40 cannot be changed on the screen.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a><ul><li><a href="#marked-area">Marked area</a></li><li><a href="#words-and-patterns">Words and patterns</a></li></ul></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#assistant">Assistant</a><ul><li><a href="#the-next-step-line">The next-step line</a></li><li><a href="#the-chat">The chat</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
+    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a><ul><li><a href="#marked-area">Marked area</a></li><li><a href="#words-and-patterns">Words and patterns</a></li></ul></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#assistant">Assistant</a><ul><li><a href="#the-next-step-line">The next-step line</a></li><li><a href="#the-chat">The chat</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a><ul><li><a href="#my-verdicts">My verdicts</a></li></ul></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

@@ -62,6 +62,7 @@ NAV: list[tuple[str, list[tuple[str, str]]]] = [
             ("how-to/set-up-the-grid.md", "Set up the grid"),
             ("how-to/fill-an-area.md", "Fill an area"),
             ("how-to/pick-a-word-for-an-entry.md", "Pick a word for an entry"),
+            ("how-to/reject-a-word.md", "Reject a word for good"),
             ("how-to/catch-a-dead-end.md", "Catch a dead end"),
             ("how-to/find-words-by-pattern.md", "Find words by pattern"),
             ("how-to/autofill-a-grid.md", "Autofill a grid"),

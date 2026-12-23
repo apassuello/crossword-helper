@@ -34,6 +34,7 @@
       <li><a href="set-up-the-grid.html">Set up the grid</a></li>
       <li><a href="fill-an-area.html">Fill an area</a></li>
       <li><a href="pick-a-word-for-an-entry.html">Pick a word for an entry</a></li>
+      <li><a href="reject-a-word.html">Reject a word for good</a></li>
       <li><a href="catch-a-dead-end.html">Catch a dead end</a></li>
       <li><a href="find-words-by-pattern.html">Find words by pattern</a></li>
       <li><a href="autofill-a-grid.html">Autofill a grid</a></li>
@@ -266,6 +267,8 @@ would free it, which takes longer: see <a href="#when-no-fill-exists">When no fi
 letters in grey on the grid. <code>Apply</code> writes them, and one <code>Undo</code> takes them back. No dead end was found after any of
 these fills, which is no promise that the rest of the grid can be filled. The first cards differ in the longest entry; when it has
 only one word that works, two cards can be one short word apart.</p>
+<p>Beside each word of a card, <code>never</code> <a href="reject-a-word.html">rejects it for good</a>. It asks Claude nothing, so it costs
+nothing: the word is marked <code>rejected</code>, and no card that holds it can be applied. Ask again for fills without it.</p>
 <p>The small line above the answer says how the search ended:</p>
 <div class="g-table"><table>
 <thead>
@@ -312,8 +315,9 @@ the grid, the ticked lists or the minimum score, the cards can no longer be appl
 <li>it takes back one finished word that crosses the words of the corner, if that is not a word of your theme set;</li>
 <li>it makes one square of your rectangle black, together with its mirror square, where neither holds a letter, no entry
   of one or two squares would appear and the grid stays in one piece;</li>
-<li>it lowers the minimum score, five lower each time and last down to 0, which counts every word of your ticked lists,
-  and it also tries any word, whatever its score, in entries of up to 3 or 4 letters. With the box
+<li>it lowers the minimum score, five lower each time and last down to 0, which counts every word of your ticked lists
+  that you have not rejected,
+  and it also tries any word you have not rejected, whatever its score, in entries of up to 3 or 4 letters. With the box
   <code>Count only words of … or more</code> under the grid unticked, there is no minimum to lower;</li>
 <li>it takes back a theme word, only when none of those words and black squares frees the corner.</li>
 </ul>
@@ -340,7 +344,7 @@ in all, before the assistant writes its answer. Nothing of this happens when the
 </tr>
 <tr>
 <td><code>It fills at 45.</code></td>
-<td>It can be filled with a minimum score of 45. At 0, words of any score count</td>
+<td>It can be filled with a minimum score of 45. At 0, words of any score count, except rejected ones</td>
 </tr>
 <tr>
 <td><code>It fills with any word in entries of up to 4 letters.</code></td>
@@ -360,7 +364,7 @@ in all, before the assistant writes its answer. Nothing of this happens when the
 </tr>
 <tr>
 <td><code>No lower minimum frees it.</code></td>
-<td>Even with every word of your ticked lists, whatever its score, the corner cannot be filled as the grid stands, any word you asked to leave out staying out. Lowering the minimum will not help: another word list or another change to the grid might</td>
+<td>Even with every word of your ticked lists you have not rejected, whatever its score, the corner cannot be filled as the grid stands, any word you asked to leave out staying out. Lowering the minimum will not help: another word list or another change to the grid might</td>
 </tr>
 <tr>
 <td><code>No theme word crossing the area frees it when taken back.</code></td>

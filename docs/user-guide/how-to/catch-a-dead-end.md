@@ -17,7 +17,8 @@ while you place words by hand, before you have built on a corner that cannot be 
 
 The check uses the lists ticked in the Autofill tool's Word Lists section, the shipped
 `Comprehensive Dictionary` by default. Tick your own list there if your words should count
-([Use your own word lists](use-your-own-word-lists.md)). Words of any score count, until you tick the box below.
+([Use your own word lists](use-your-own-word-lists.md)). Words of any score count, until you tick the box below,
+except those you have [rejected](reject-a-word.md).
 
 ### 2. Choose the words that count
 
@@ -102,7 +103,7 @@ The line under the grid reads `No dead end found.`, and no entry is amber.
 
 - `Not checked.` appears when the check fails or takes more than five seconds. The first check with a large
   list is slower, because the list is prepared and saved; type another letter and it is checked again.
-- A word that is in none of your lists (a theme word, a name) turns amber, with a red letter, while you type it: at that
+- A word that is in none of your lists (a theme word, a name), or one you have rejected, can turn amber, with a red letter, while you type it: at that
   letter no word of the lists fits any more. Both go when you type its last letter, unless one of its letters leaves a
   crossing entry stuck. When the letters before the last one still fit a word of the lists, the word never turns amber.
 - Red and amber speak of the grid with the black squares it has now. A new black square can free it, also one the line does
