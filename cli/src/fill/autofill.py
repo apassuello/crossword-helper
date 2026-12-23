@@ -39,6 +39,9 @@ class FillResult:
     state_path: Optional[str] = None
     adaptations_applied: int = 0
     message: Optional[str] = None
+    # Why a run that neither filled the grid nor paused is over: "no_fill" (proved: the grid as it stands has no
+    # fill), "timed_out", or "gave_up" (it stopped by itself). The last two prove nothing.
+    ended: Optional[str] = None
 
 
 class Autofill:
@@ -110,6 +113,7 @@ class Autofill:
         # Domain tracking and constraint graph (initialized on fill())
         self.domains: Dict[int, Set[str]] = {}  # slot_id -> set of valid words
         self.constraints: Dict[int, List[Tuple[int, int, int]]] = {}  # slot_id -> [(other_slot, my_pos, other_pos)]
+        self.has_sampled_domain = False  # Some slot's domain leaves out words that fit it
         self.slot_list: List[Dict] = []  # All slots
         self.slot_id_map: Dict[Tuple, int] = {}  # (row, col, direction) -> slot_id
         self.last_progress_report = 0  # Track last reported progress percentage
@@ -206,6 +210,7 @@ class Autofill:
                     total_slots=total_slots,
                     problematic_slots=slots,
                     iterations=0,
+                    ended="gave_up" if self.has_sampled_domain else "no_fill",
                 )
 
             # Sort slots by constraint (MCV heuristic)
@@ -223,8 +228,10 @@ class Autofill:
         if self.pause_controller:
             self.pause_controller.mark_searching()
 
-        # Try to fill using backtracking (with or without MAC)
+        # Try to fill using backtracking (with or without MAC). A search that comes back
+        # empty proves nothing: it tries only the best candidates of each slot.
         was_paused = False
+        timed_out = False
         try:
             if use_mac:
                 success = self._backtrack_with_mac(slots, 0, task_id)
@@ -232,6 +239,7 @@ class Autofill:
                 success = self._backtrack(slots, 0)  # Original algorithm
         except TimeoutError:
             success = False
+            timed_out = True
         except PausedException:
             # Paused - state already saved in _backtrack_with_mac / _handle_pause
             success = False
@@ -253,6 +261,7 @@ class Autofill:
             iterations=self.iterations,
             paused=was_paused,
             state_path=str(self.paused_state_path) if was_paused and getattr(self, "paused_state_path", None) else None,
+            ended=None if success or was_paused else "timed_out" if timed_out else "gave_up",
         )
 
     def _resume_fill(self, resume_state: CSPState, task_id: Optional[str], use_mac: bool = True) -> FillResult:
@@ -312,7 +321,11 @@ class Autofill:
             # backtracking over an empty slot list hits the base case in
             # _backtrack_with_mac and reports success over an unfilled grid. Any
             # truncated state file reaches this too.
-            return self.fill(timeout=self.timeout, use_mac=use_mac, task_id=task_id)
+            result = self.fill(timeout=self.timeout, use_mac=use_mac, task_id=task_id)
+            if result.ended == "no_fill":
+                # The restored grid holds words the paused run placed.
+                result.ended = "gave_up"
+            return result
 
         empty_before = len(self.grid.get_empty_slots())
 
@@ -340,6 +353,7 @@ class Autofill:
         # no budget left to re-search after a timeout.
         if not success and not was_paused and not timed_out and len(self.grid.get_empty_slots()) >= empty_before:
             success, was_paused = self._resume_by_unwinding(task_id, use_mac)
+            timed_out = time.time() - self.start_time > self.timeout
 
         time_elapsed = time.time() - self.start_time
 
@@ -357,6 +371,7 @@ class Autofill:
             iterations=self.iterations,
             paused=was_paused,
             state_path=str(self.paused_state_path) if was_paused and getattr(self, "paused_state_path", None) else None,
+            ended=None if success or was_paused else "timed_out" if timed_out else "gave_up",
         )
 
     def _resume_by_unwinding(self, task_id: Optional[str], use_mac: bool) -> Tuple[bool, bool]:
@@ -617,6 +632,7 @@ class Autofill:
                 total_slots=len(self.grid.get_empty_slots()),
                 problematic_slots=self.grid.get_empty_slots(),
                 iterations=0,
+                ended="timed_out",
             )
         )
 
@@ -635,6 +651,7 @@ class Autofill:
         self.slot_id_map = {}
         self.constraints = {}
         self.domains = {}
+        self.has_sampled_domain = False
 
         # Create slot ID mapping
         for idx, slot in enumerate(slots):
@@ -669,6 +686,7 @@ class Autofill:
             # Apply stratified sampling if domain too large
             if len(candidates) > 10000:
                 self.domains[idx] = self._stratified_sample(candidates, target_size=5000)
+                self.has_sampled_domain = True
             else:
                 self.domains[idx] = {word for word, score in candidates}
 

@@ -82,6 +82,10 @@ class Conflict:
             raise ValueError(f"Slot {slot_id} not involved in this conflict")
 
 
+# The share of the time limit after which no further restart is begun: the run has used up its time.
+TIME_USED_UP = 0.95
+
+
 class IterativeRepair:
     """
     Region-based repair solver for crossword grids.
@@ -232,7 +236,7 @@ class IterativeRepair:
                 break
 
             elapsed = time.time() - overall_start
-            if elapsed > timeout * 0.95:
+            if elapsed >= timeout * TIME_USED_UP:
                 break
 
             # On restart: if we have a good result (>80% filled), don't wipe —
@@ -294,6 +298,8 @@ class IterativeRepair:
         # covers that attempt only. Report the whole run.
         if best_result is not None:
             best_result.time_elapsed = time.time() - overall_start
+            if not best_result.success and not best_result.paused:
+                best_result.ended = "timed_out" if best_result.time_elapsed >= timeout * TIME_USED_UP else "gave_up"
 
         return best_result
 

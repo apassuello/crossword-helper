@@ -107,6 +107,8 @@ function initialSnapshot() {
 // later re-ruling is a one-value change.
 const BLOCKED_STATE = 'failed';
 
+const STUCK = 'Autofill could not fill around the highlighted letters.';
+
 // PD-5F: one message; the distinct slot lengths ascending, joined by ", ".
 function blockedMessage(d) {
   if (d.reason === 'no_word_of_length') {
@@ -114,6 +116,23 @@ function blockedMessage(d) {
     return `The selected word lists have no words of length ${lengths.join(', ')}.`;
   }
   return 'No word fits the highlighted letters.';
+}
+
+// Why a run that left squares empty is over (`ended` in docs/specs/CLI_SPEC.md, `fill`). Only `no_fill` is a proof.
+const ENDINGS = {
+  timed_out: 'The time limit ran out, which proves nothing: a fill may still exist.',
+  gave_up: 'Autofill stopped before its time limit. It does not try every word, so a fill may still exist.',
+  no_fill:
+    'No fill exists for the grid as it stands, with these word lists at this minimum score: an entry has no word left that fits. Change the grid, lower Min Score or tick another word list.',
+};
+
+function unfilledMessage(d, fillPct) {
+  const reason = ENDINGS[d.ended];
+  const partial = `Partial: ${d.slots_filled}/${d.total_slots} slots (${fillPct}%)`;
+  const isStuck = Array.isArray(d.stuck_cells) && d.stuck_cells.length > 0;
+  if (!reason) return isStuck ? STUCK : partial;
+  if (isStuck) return `${STUCK} ${reason}`;
+  return `${d.slots_filled > 0 ? `${partial}.` : `Nothing was filled (0/${d.total_slots} slots).`} ${reason}`;
 }
 
 // Red cells of a terminal event: blocked, stuck and off-list cells, each [] when absent.
@@ -461,14 +480,12 @@ export function useAutofillMachine({ grid, gridSize, docId, onGridUpdate, onStar
               extra: { progress: 100, taskId: null },
             });
           } else {
-            const stuck = Array.isArray(d.stuck_cells) && d.stuck_cells.length > 0;
+            const offer = progressOffer();
             finishRun({
               state: 'done',
-              text: stuck
-                ? 'Autofill could not fill around the highlighted letters.'
-                : `Partial: ${d.slots_filled}/${d.total_slots} slots (${fillPct}%)`,
+              text: unfilledMessage(d, fillPct),
               red,
-              offer: { kind: 'keepPartialFill', slotsFilled: d.slots_filled, totalSlots: d.total_slots },
+              offer: offer && { ...offer, slotsFilled: d.slots_filled, totalSlots: d.total_slots },
               extra: { progress: fillPct, taskId: null },
             });
           }
