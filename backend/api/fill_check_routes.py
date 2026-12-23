@@ -27,7 +27,7 @@ from backend.api.errors import handle_error
 from backend.api.grid_file_routes import _json_body
 from backend.api.progress_routes import create_progress_tracker
 from backend.api.routes import run_cli_with_progress
-from backend.core.cli_adapter import AREA_FILL_TIMEOUT, FillCheckOutputError, get_adapter
+from backend.core.cli_adapter import AREA_FILL_TIMEOUT, FillCheckOutputError, SearchReplaced, get_adapter
 from backend.core.wordlist_resolver import resolve_wordlist_paths_strict
 
 logger = logging.getLogger(__name__)
@@ -378,6 +378,8 @@ def search_area():
     entry as ``[row, col, direction]``, its first square counted from 0). It asks for ``AREA_WORDS`` fills and for no
     way out. 200 carries the command's answer unchanged: ``differ_in_words`` are the words, ``differ_in_complete`` says
     whether they are all of them, and ``shared_letters`` are the letters they have in common.
+
+    The page has one such question at a time, so a request ends the search of the one before it, which answers 409.
     """
     try:
         data = _json_body()
@@ -402,9 +404,12 @@ def search_area():
             any_score_up_to=data.get("any_score_up_to"),
             differ_in=data.get("differ_in"),
             count=AREA_WORDS,
+            replaces_previous=True,
         )
         return _reply(answer, names, paths)
 
+    except SearchReplaced:
+        return handle_error("SEARCH_REPLACED", "A newer area search replaced this one", 409)
     except FillCheckOutputError:
         return handle_error("INTERNAL_ERROR", "Area search returned unreadable output", 500)
     except subprocess.TimeoutExpired:

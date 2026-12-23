@@ -7,6 +7,7 @@ command prints reaches the caller with that file's path read as ``my_verdicts``.
 
 import json
 import subprocess
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -57,6 +58,10 @@ class ThemeFindOutputError(RuntimeError):
 
 class FillCheckOutputError(RuntimeError):
     """`check-fill` or another command on a grid and lists produced output that is not one JSON object. Not a ValueError."""
+
+
+class SearchReplaced(Exception):
+    """A newer search took this one's place, and its process was ended."""
 
 
 # Seconds `fill-area` may run: its six starting words at the thirty seconds the hybrid engine takes
@@ -111,7 +116,16 @@ class CLIAdapter:
         if not self.cli_path.is_file():
             raise ValueError(f"CLI path is not a file: {self.cli_path}")
 
-    def _run_command(self, args: List[str], timeout: Optional[int] = None, check_success: bool = True) -> Tuple[str, str, int]:
+        self._newest: Optional[subprocess.Popen] = None  # the running command that a newer one replaces
+        self._newest_lock = threading.Lock()
+
+    def _run_command(
+        self,
+        args: List[str],
+        timeout: Optional[int] = None,
+        check_success: bool = True,
+        replaces_previous: bool = False,
+    ) -> Tuple[str, str, int]:
         """
         Run a CLI command and return stdout, stderr, and return code.
 
@@ -119,6 +133,7 @@ class CLIAdapter:
             args: Command arguments (e.g., ['pattern', 'C?T', '--json-output'])
             timeout: Timeout in seconds (uses default if None)
             check_success: Raise error if return code is non-zero
+            replaces_previous: End the command before it that was run with this too, if it is still running
 
         Returns:
             Tuple of (stdout, stderr, return_code), the verdicts file's path read as its name in both
@@ -126,6 +141,7 @@ class CLIAdapter:
         Raises:
             subprocess.TimeoutExpired: If command times out
             subprocess.CalledProcessError: If command fails and check_success=True
+            SearchReplaced: If a newer command ended this one (only with ``replaces_previous``)
         """
         timeout = timeout or self.timeout
 
@@ -133,13 +149,16 @@ class CLIAdapter:
         cmd = [str(self.cli_path)] + args
 
         try:
-            result = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=timeout,
-                cwd=self.cli_path.parent,  # Run from CLI directory
-            )
+            if replaces_previous:
+                result = self._run_as_newest(cmd, timeout)
+            else:
+                result = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    timeout=timeout,
+                    cwd=self.cli_path.parent,  # Run from CLI directory
+                )
 
             if check_success and result.returncode != 0:
                 raise subprocess.CalledProcessError(result.returncode, cmd, result.stdout, result.stderr)
@@ -153,6 +172,34 @@ class CLIAdapter:
                 output=getattr(e, "output", None),
                 stderr=getattr(e, "stderr", None),
             )
+
+    def _run_as_newest(self, cmd: List[str], timeout: int) -> "subprocess.CompletedProcess[str]":
+        """``subprocess.run`` for a command that ends the one this method ran before, if it is still running."""
+        with self._newest_lock:
+            if self._newest is not None:
+                self._newest.kill()
+                self._newest = None
+            process = subprocess.Popen(
+                cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=self.cli_path.parent
+            )
+            self._newest = process
+
+        # Waiting is outside the lock, or a newer command would wait for the one it is to end.
+        try:
+            with process:
+                try:
+                    stdout, stderr = process.communicate(timeout=timeout)
+                except BaseException:
+                    process.kill()
+                    raise
+        finally:
+            with self._newest_lock:
+                replaced = self._newest is not process
+                if not replaced:
+                    self._newest = None
+        if replaced:
+            raise SearchReplaced()
+        return subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
 
     def pattern(
         self,
@@ -905,6 +952,7 @@ class CLIAdapter:
         ways_out: bool = False,
         differ_in: Optional[Sequence[Any]] = None,
         count: Optional[int] = None,
+        replaces_previous: bool = False,
     ) -> Dict[str, Any]:
         """
         Search for whole fills of the entries through one area of the grid, via ``crossword search-area``.
@@ -924,6 +972,7 @@ class CLIAdapter:
             differ_in: The entry the fills differ in, ``[row, col, direction]`` with its start counted from 0
                 (``None``: the longest)
             count: Most fills to look for (``None``: the command's default)
+            replaces_previous: End the search before it that was asked for with this too, if it is still running
 
         Returns:
             The CLI's parsed JSON, or ``{"success": False, "code", "error"}``.
@@ -931,6 +980,7 @@ class CLIAdapter:
         Raises:
             FillCheckOutputError: If stdout is not one JSON object.
             subprocess.TimeoutExpired: If command times out
+            SearchReplaced: If a newer search ended this one (only with ``replaces_previous``)
         """
         options = ["--cells", json.dumps(cells)]
         if keep:
@@ -942,10 +992,11 @@ class CLIAdapter:
         if count is not None:
             options += ["--count", str(count)]
         options += _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
-        if not ways_out:
-            return self._ask_about_grid("search-area", grid_data, wordlist_paths, options)
-        options.append("--ways-out")
-        return self._ask_about_grid("search-area", grid_data, wordlist_paths, options, timeout=WAYS_OUT_TIMEOUT)
+        run_options: Dict[str, Any] = {"replaces_previous": True} if replaces_previous else {}
+        if ways_out:
+            options.append("--ways-out")
+            run_options["timeout"] = WAYS_OUT_TIMEOUT
+        return self._ask_about_grid("search-area", grid_data, wordlist_paths, options, **run_options)
 
     def fill_area(
         self,
@@ -1019,8 +1070,12 @@ class CLIAdapter:
         wordlist_paths: Iterable[str],
         options: List[str],
         timeout: int = 60,
+        **run_options: Any,
     ) -> Dict[str, Any]:
-        """Run ``command`` on a temp file holding ``grid_data`` and return the one JSON object it prints."""
+        """Run ``command`` on a temp file holding ``grid_data`` and return the one JSON object it prints.
+
+        ``run_options`` go to ``_run_command``.
+        """
         import tempfile
 
         with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as f:
@@ -1029,7 +1084,7 @@ class CLIAdapter:
 
         try:
             args = self._grid_argv(command, temp_path, wordlist_paths, options)
-            stdout, _, _ = self._run_command(args, timeout=timeout, check_success=False)
+            stdout, _, _ = self._run_command(args, timeout=timeout, check_success=False, **run_options)
             try:
                 result = json.loads(stdout)
             except json.JSONDecodeError:
