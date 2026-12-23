@@ -530,9 +530,9 @@ export default function AssistantView({
   // Before the browser paints: a scroll event between the longer conversation and its scroll would find the end out of sight.
   useLayoutEffect(() => {
     const last = turns[turns.length - 1];
-    const isThinking = !last?.failure && last?.parts[last.parts.length - 1]?.type === 'thinking';
-    // Thinking arrives for a minute, and an earlier answer can be read meanwhile.
-    if (isThinking && !atEndRef.current) return;
+    const isThinking = last?.parts[last.parts.length - 1]?.type === 'thinking';
+    // Thinking arrives for a minute, and an earlier answer can be read meanwhile. Stop or a failure ends it there.
+    if ((isThinking || last?.failure) && !atEndRef.current) return;
     endRef.current?.scrollIntoView({ block: 'end' });
     atEndRef.current = true;
   }, [turns, status]);
