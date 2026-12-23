@@ -332,8 +332,9 @@ found; `complete` carries the answer of `/grid/fill-area`, and `error` the comma
 entries through the area, never with `--ways-out`. `differ_in`, as `[row, col, direction]`, names the entry whose words
 are asked about; the answer's `differ_in_words`, `differ_in_complete` and `shared_letters` are read as the
 [CLI reference](../specs/CLI_SPEC.md) says under `search-area`. The editor's Search tool sends it for the selected
-entry in a marked area; it needs no key and no model, and writes nothing. The reply status codes and bodies are defined
-by `openapi.yaml`'s `/fill/search-area` entry.
+entry in a marked area; it needs no key and no model, and writes nothing. A newer request ends the search of the one
+before it, which then answers 409. The reply status codes and bodies are defined by `openapi.yaml`'s
+`/fill/search-area` entry.
 
 **[SPEC]**
 `POST /grid/review` takes `{grid, size, wordlists, theme}` (all but `grid` optional; `theme` is read only with `size`, and without it the CLI refuses the set as `INVALID_THEME`) and relays `crossword review`:

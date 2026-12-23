@@ -1211,6 +1211,10 @@ paths:
         The search stops after ten seconds, not counting the reading of the
         lists. It can go on after the words of `differ_in` are complete, among
         fills that differ elsewhere.
+
+        One search runs at a time: a request ends the search of the request
+        before it, if that is still running, and that one answers 409. The
+        assistant's own searches are not part of this.
       operationId: searchArea
       requestBody:
         required: true
@@ -1235,6 +1239,14 @@ paths:
             running the CLI: `NO_WORDLIST`, `UNKNOWN_WORDLIST` with
             `details.unknown_wordlists`, and `INVALID_REQUEST` for a field of the
             wrong kind; plus the content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            A newer request to this endpoint ended this search. Code
+            `SEARCH_REPLACED`, message `A newer area search replaced this one`.
           content:
             application/json:
               schema:
