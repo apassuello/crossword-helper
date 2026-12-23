@@ -275,7 +275,7 @@ describe('AssistantView', () => {
       });
 
       const NOT_SHOWN =
-        'What the check found in this try is not shown: the click would not give the grid that was tried, with the word lists and minimum score it was tried with.';
+        'What the check found in this try is not shown: the click would not give the grid that was tried, with the word lists, verdicts and minimum score it was tried with.';
 
       it('is not said once the click would no longer give the grid that was tried', async () => {
         await show(checked(), { grid: grid('..A', '...', '...') });
