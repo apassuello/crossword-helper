@@ -2740,7 +2740,7 @@ def theme_try(
     "finished" as in theme fit. The entries and their numbers are those of the tried grid.
 
     "dead_end" is check-fill's proof on that grid at --min-score, and "dead_entry" the entry the words run out
-    at; "dead_end_any" is the proof at any score. "before" has "dead_end" and "dead_entry" for the grid as it
+    at; "dead_end_any" is the proof at any score. "before" has the same three for the grid as it
     stands. With --any-score-up-to N, as in check-fill, an entry of N letters or fewer counts every word.
 
     "edge_to_edge" is how many of the entries that cross a word are still open and run from edge to edge. Few

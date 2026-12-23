@@ -87,9 +87,11 @@ one call: they go into the same copy of the grid, and every figure holds with al
 its reasons say what stands in the way: change it and try again. In a result "count" is the words a crossing entry \
 has left at the constructor's minimum score, "count_any" at any score, and null means that nothing can be counted at a \
 dead end. "dead_end" false means that no dead end was found, never that the grid can be filled. When it is true and \
-"before" has a dead end too, the grid was one without the words: say so, and do not blame the place. When it is true \
-and "dead_end_any" is false, the words left at any score still hold there: say that a lower Min Score would help. \
-When it is null, a place crosses entries that still run from edge to edge, as is usual before the black squares are \
+"before" has a dead end too, the grid was one without the words: say so, and do not blame the place. One case is \
+different: "dead_end_any" is true and that of "before" is false. Then the words you tried make a dead end at any score, \
+and a lower Min Score does not help. When "dead_end" is true and "dead_end_any" is false, the words left at any score \
+still hold there: say that a lower Min Score would help. \
+When "dead_end" is null, a place crosses entries that still run from edge to edge, as is usual before the black squares are \
 in: say that the check cannot judge the place yet, and choose by the note placing-theme.
 
 Under your answer the app shows each place of your last try that was not refused as a card, with the words left at \

@@ -41,12 +41,17 @@ def read_places(text: str) -> List[Kept]:
     """The places ``--places`` names, each word in its grid form, or ``FillCheckError("INVALID_PLACES")``."""
     places = read_words_at(text)
     words = [word for *_, word in places]
-    if not words or len(set(words)) < len(words) or not all(len(w) >= MIN_ENTRY_LENGTH and is_placeable(w) for w in words):
+    if not words or not all(is_placeable(word) for word in words):
         raise FillCheckError(
             "INVALID_PLACES",
-            '--places must be a JSON list of [row, col, direction, word], such as "[[2, 5, \\"down\\", \\"HAIL\\"]]", '
-            f"with each word once and of {MIN_ENTRY_LENGTH} letters or more",
+            '--places must be a JSON list of [row, col, direction, word], such as "[[2, 5, \\"down\\", \\"HAIL\\"]]"',
         )
+    for word in words:
+        if len(word) < MIN_ENTRY_LENGTH:
+            raise FillCheckError("INVALID_PLACES", f"{word} has fewer than three letters.")
+    for word in words:
+        if words.count(word) > 1:
+            raise FillCheckError("INVALID_PLACES", f"{word} is given twice: a word goes in once.")
     return places
 
 
@@ -140,7 +145,13 @@ def try_places(grid: Grid, index: LetterBitsetIndex, places: List[Kept], min_sco
 def _before(grid: Grid, index: LetterBitsetIndex, min_score: MinScore) -> Dict[str, Any]:
     model, fixed = SlotModel.from_grid(grid), fixed_from_grid(grid)
     found = check_fill(model, index, fixed, min_score=min_score)
-    return {"dead_end": found.refuted, "dead_entry": _dead_entry(grid, model, fixed, found)}
+    # A grid that is no dead end at the minimum is none at any score, where more words count.
+    any_score = found if min_score == 0 or not found.refuted else check_fill(model, index, fixed, min_score=0)
+    return {
+        "dead_end": found.refuted,
+        "dead_end_any": any_score.refuted,
+        "dead_entry": _dead_entry(grid, model, fixed, found),
+    }
 
 
 def _dead_entry(grid: Grid, model: SlotModel, fixed: tuple, found: FillCheck) -> Optional[Dict[str, Any]]:
