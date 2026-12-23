@@ -462,7 +462,7 @@ function NextStepLine({ line, canAsk, askOff, onAsk }) {
  * `onWriteFill` take the letters of a fill, `{row, col, letter}` counted from 0, and the first `null` for none, or
  * with them the squares a way out empties and blackens. `onTakeBack` takes the squares to empty. While
  * `editingPaused` a fill runs, the next step is not read and `never` does nothing. `onVerdictsChanged` is told
- * of each word rejected.
+ * of each word rejected, and `verdictsEpoch` counts the changes of the verdicts, made here or elsewhere.
  */
 export default function AssistantView({
   chat,
@@ -481,9 +481,23 @@ export default function AssistantView({
   onWriteFill,
   onTakeBack,
   onVerdictsChanged,
+  verdictsEpoch = 0,
 }) {
-  // Words rejected from the cards while this view is open: the cards of every turn mark them.
+  // The words `My verdicts` scores 0 or less: the cards of every turn mark them. A failed reading leaves the marks.
   const [rejected, setRejected] = useState(() => new Set());
+  useEffect(() => {
+    let isLatest = true;
+    api.getVerdicts().then(
+      ({ verdicts }) => {
+        if (!isLatest) return;
+        setRejected(new Set(verdicts.filter(({ score }) => score !== null && score <= 0).map(({ word }) => word)));
+      },
+      () => {}
+    );
+    return () => {
+      isLatest = false;
+    };
+  }, [verdictsEpoch]);
   const noteRejected = (word) => {
     setRejected((words) => new Set(words).add(word));
     onVerdictsChanged?.();
