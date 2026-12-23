@@ -35,8 +35,9 @@ What you see next depends on where you clicked:
   that holds it, `Apply` is off on those cards, and a line reads, for example,
   `ARONI is rejected. Ask again for fills without it.`
 
-If the words for an entry, the words of the marked area or the review are open beside the Assistant, they are asked again
-too.
+If the words for an entry, the words of the marked area or the review are open under the Assistant panel, they are asked again
+too. If the Lists tool is open under the Assistant panel, `My verdicts` gets the word's line and its `remove` as well:
+close the panel to see them.
 
 The cards follow `My verdicts`. A word you rejected in another tool is marked on them too, and the marks are still there
 when you close the Assistant panel and open it again. Once you remove the word from `My verdicts`, or give it a score
@@ -46,7 +47,10 @@ The Assistant's other cards count with `My verdicts`: the places tried for theme
 the check found for black squares. Any change of a verdict puts the earlier ones out of date, and they say so: ask again to
 use them.
 
-If the app cannot save it, a line says so, for example `ARONI was not rejected: …`.
+If the app cannot save it, a line says so, for example `ARONI was not rejected: …`. If no answer comes within 10 seconds,
+the line reads
+`No answer after 10 seconds: ARONI may still have been rejected. My verdicts in the Lists tool shows it.`
+Look in `My verdicts` ([step 4](#4-take-a-word-back)), and click `never` again if the word has no line there.
 
 ### 2. What a rejected word does from then on
 
@@ -67,6 +71,10 @@ marks it `rejected`. Change the entry yourself if you want the word gone.
 
 Open the **Lists** tool in the left rail. At the top, `My verdicts` holds one line for each word you have decided on,
 such as `ARONI;0`. Click `remove` beside the line. The word is offered again if one of your ticked lists holds it.
+
+If no answer to `remove`, or to `Add verdict` (step 5), comes within 10 seconds, a line reads
+`No answer after 10 seconds. The change may still have been saved; the list is read again.`
+Look at the list to see whether your change is there.
 
 `My verdicts` is kept in the project folder with your own word lists. It is not one of the lists you tick: the app
 always reads it, before every ticked list. It belongs to your copy of the app, not to a puzzle.
