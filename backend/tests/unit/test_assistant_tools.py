@@ -974,11 +974,13 @@ class TestThemePlaces:
             _crossed(0, 1, 0, 0, True),  # in no list
             _crossed(0, 2, 1, 1, True),  # a word
             _crossed(0, 3, 4, 4, False),  # still open
+            _crossed(0, 4, 0, None, True),  # the time ran out before the words of any score were counted
         ]
         (place,) = self._word(adapter, _fit_place(4, 0, "across", room=0, crossings=crossings))["places"]
         assert place["finishes"] == [
             {"row": 1, "col": 1, "direction": "down", "in_lists": True},
             {"row": 1, "col": 2, "direction": "down", "in_lists": False},
+            {"row": 1, "col": 5, "direction": "down"},
         ]
 
     def test_a_dead_end_at_the_minimum_gives_no_count_so_finishes_none(self, adapter):
