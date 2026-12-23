@@ -1164,6 +1164,25 @@ class Autofill:
         # No candidate worked
         return False
 
+    def _stop_if_asked(self, current_index: int, task_id: Optional[str], total_slots: int) -> None:
+        """Stop the MAC search if its time is up or a pause was requested.
+
+        A pause saves the search as it stands, so call this only where no word is half tried.
+
+        Raises:
+            TimeoutError: If timeout exceeded
+            PausedException: If pause requested
+        """
+        # Both are gated on elapsed time (should_pause() rate-limits its own file stat):
+        # checking only every 100 iterations let slow-running grids overrun the timeout budget,
+        # since iteration count alone does not track wall-clock time.
+        if time.time() - self.start_time > self.timeout:
+            raise TimeoutError("Autofill timeout")
+
+        if self.pause_controller and self.pause_controller.should_pause():
+            self._handle_pause(current_index, task_id, total_slots)
+            raise PausedException("Autofill paused by user")
+
     def _backtrack_with_mac(self, slots: List[Dict], current_index: int, task_id: Optional[str] = None) -> bool:
         """
         Backtracking with MAC (Maintaining Arc Consistency).
@@ -1184,20 +1203,7 @@ class Autofill:
         """
         self.iterations += 1
 
-        # Check timeout every iteration (a time.time() call is cheap; checking only
-        # every 100 iterations let slow-running grids overrun the timeout budget,
-        # since iteration count alone does not track wall-clock time)
-        if time.time() - self.start_time > self.timeout:
-            raise TimeoutError("Autofill timeout")
-
-        # Check the pause signal on every call. should_pause() rate-limits its own
-        # file stat by elapsed time (once per 0.1s), so that is the gate; the old
-        # `iterations % 20` gate tied pause latency to iteration cost, which is
-        # unbounded here (each call can run AC-3 over every candidate), the
-        # beam-side bug #26 fixed (CLAUDE.md: gate liveness on elapsed time).
-        if self.pause_controller and self.pause_controller.should_pause():
-            self._handle_pause(current_index, task_id, len(slots))
-            raise PausedException("Autofill paused by user")
+        self._stop_if_asked(current_index, task_id, len(slots))
 
         # Report progress
         if self.progress_reporter and len(slots) > 0:
@@ -1273,6 +1279,9 @@ class Autofill:
 
         # Try each candidate (now sorted by LCV - least constraining first, or shuffled)
         for word, score in candidates:
+            # One entry's words can take longer than the whole time limit when they all fail.
+            self._stop_if_asked(current_index, task_id, len(slots))
+
             if word in self.used_words:
                 continue
 

@@ -1,6 +1,6 @@
 # Crossword Helper — Architecture
 
-**Version 2.2.0**
+**Version 2.2.1**
 
 ## AI READING INSTRUCTION
 Read `[SPEC]` and `[BUG]` blocks for authoritative facts.
@@ -254,9 +254,9 @@ checkpoint calls `PauseController.should_pause()`, which stats the flag file at 
 `_check_interval` and returns a cached answer in between, so the rate limit lives there and
 callers check freely. Where each engine checks:
 
-- **CSP** (`Autofill`): on every call into the backtracking search (the old `iterations % 20`
-  gate is gone; see the comment above `should_pause()` there), plus during setup
-  (`_check_pause_during_setup`) and inside AC-3 on every 128th arc.
+- **CSP** (`Autofill`): on every call into the backtracking search and before each word it tries
+  for an entry (`_stop_if_asked`, which reads the time limit at the same two places), plus during
+  setup (`_check_pause_during_setup`), where AC-3 checks on every 128th arc.
 - **Repair** (`IterativeRepair`): at the top of every restart and on every conflict-repair step,
   on `fill` and on both resume paths, which pass the pause controller through (#28, closed).
 - **Beam** (`BeamSearchOrchestrator`): at the top of every iteration of the main loop, and inside
@@ -362,6 +362,7 @@ speculative content with no bearing on the current architecture.
 
 ## Changelog
 
+- **2.2.1** — The CSP search also reads the pause request and the time limit before each word it tries.
 - **2.2.0** — `/theme/*` is no longer a known deviation: theme placement lives in `cli/src/core/theme_suggest.py` and
   `cli/src/core/theme_place.py`, and the routes call the CLI through the adapter.
 - **2.1.0** — Audit S7 (`docs/dev/audit/ledger.md`): resume continues in place only for a CSP state, and a pause saves a position only for one; pause checkpoints rewritten from the current code (#26, #28 closed); theme entries apply to beam, repair and hybrid only; the in-process backend routes listed as known deviations; hand-written blueprint count replaced by the command that gives it.
