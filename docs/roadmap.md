@@ -109,7 +109,7 @@ filled.
     marking a whole entry adds the mirror square that a black square at its end lacks, and where it cannot the word is
     marked all the same, with the reason. The `theme place` command, with `--mirror-ends` for the second case, does the
     work ([CLI reference](specs/CLI_SPEC.md)).
-- [ ] Know-how for the first steps: where theme entries go, how to start and continue the black squares, what to change when
+- [x] Know-how for the first steps: where theme entries go, how to start and continue the black squares, what to change when
       nothing fits.
   - Delivered, in the optional assistant: every message carries the grid's state in words (counts against the usual
     maximums, where each theme word stands, the entries with the fewest words left, the rows), with the squares you
@@ -124,23 +124,22 @@ filled.
     Also delivered with the state: a button's message carries its note, the effort is `high`, the conversation is
     cached for an hour, and the page shows what the conversation has cost so far (Decisions 51 to 53, same
     specification).
-  - Open: tried with the real model on invented 15x15 grids only, and no grid has been taken from this advice to a
-    full fill. Opening and moving squares is tried with a stand-in for the model only. The app looks for no move by
-    itself. The model's thinking and the drawing of the tried squares have been seen with one real answer; the line on a
-    grid in two pieces is held by tests only. Without the assistant the app gives, of this, only the line that names the
-    next step.
-  - Next, in the optional assistant: the
-    [design for the assistant while building the grid](superpowers/specs/2026-12-21-assistant-while-building-design.md)
-    sets out slices of one pull request each (its section 5). Six belong here. The first, the grid's state sent with
-    every message, is delivered above. So is the line that names the next step, at the top of the assistant's panel, which
-    has its own place in the rail: the line needs no key, and `Ask` asks the assistant about it
-    ([plan](superpowers/plans/2026-12-22-assistant-five-pieces.md), section A; Decision 58 of the theme-assistant
-    specification). The model's thinking shown while it works and black squares rounded off are delivered too
-    (section B of the same plan). Two remain: trying a place for an entry, with what it leaves each crossing; and the list
-    of theme words not on the grid, as a tool. The owner ruled the design's Decisions 1 to 5; the slices and their
-    order are Claude's proposal. Not ruled (its section 4): the model, and whether "all the word lists" meant the lists
-    that are not ticked. What keeping the conversation costs and the effort are ruled since (Decisions 52 and 53 of the
-    theme-assistant specification).
+  - Delivered too, in the optional assistant: it tries places for theme words on a copy of the grid before it names one. A
+    card for each shows the words left at each crossing, and `Place` or `Place all` writes what was tried. It can look up
+    the theme words not on the grid with their places
+    ([plan](superpowers/plans/2026-12-22-assistant-five-pieces.md), section C; Decision 60 of the same specification).
+    The model's thinking shows while it works (section B of the plan). The line at the top of the assistant's panel names
+    the next step without a key, and `Ask` asks the assistant about it (section A; Decision 58).
+  - Tried, 2026-12-23: one invented 15x15 with three theme words went from this advice to a full fill in the app, with the
+    real model, at a minimum score of 50 (section D of the plan). The advice placed the theme, built the black squares,
+    moved some of them, and filled the grid area by area. Three areas were proved to have no fill on the way, and the ways
+    out led on each time.
+  - Open: one theme and one full fill, at 15x15 only; 21x21 is not tried. The app looks for no move by itself. The line on
+    a grid in two pieces is held by tests only, and the real model has not yet looked up the places of the theme words not
+    on the grid. Without the assistant the app gives, of this, only the line that names the next step.
+  - The [design for the assistant while building the grid](superpowers/specs/2026-12-21-assistant-while-building-design.md)
+    sets out the slices (its section 5); the six that belong here are delivered. Not ruled (its section 4): the model, and
+    whether "all the word lists" meant the lists that are not ticked.
 - [x] A live signal on every edit: a proof that no fill exists, naming the dead slots, and a plain "not
       decided" when it could not tell in time.
   - Delivered: half a second after an edit, the first entry the proof leaves without a word turns amber, and
@@ -213,7 +212,7 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
     ([specification](superpowers/specs/2026-12-13-theme-assistant-design.md), Decision 56).
   - Open: on a grid already filled by hand the default algorithm can take over a minute for one corner, and
     no algorithm is best everywhere; not tried at 21x21. The assistant's search can run out of time on a wide area, and
-    has been tried with the real model on one invented pattern only.
+    has been tried with the real model on two invented patterns only, one of them to a full grid.
 - [x] Word verdicts that last: reject a word for good, approve one, change a score
       ([milestone-3 design](superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md), section 6).
   - Delivered: a `never` beside a word in the list for an entry, in the `Review` list and on an area fill's cards

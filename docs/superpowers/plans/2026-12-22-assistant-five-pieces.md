@@ -239,6 +239,17 @@ Left as they are: a tried word that already stands whole changes only its locks,
 A move of black squares with the real model, then one invented 15x15 taken from this advice to a full fill, in the app. An answer cost 27 to 32 cents today, so ten are about $3.
 If the grid does not fill, the item stays open and the roadmap says why.
 
+**Done 2026-12-23, 14:17 to 14:31, on the files of `16aa075e`: the grid filled.** Theme COME RAIN OR SHINE, SNOWED UNDER, FAIR WEATHER; Min Score 50; the lists
+Comprehensive and Crossword Nexus. 17 answers with Opus 5.5, $3.53 by the page's own figure, none failed.
+
+- **Theme and black squares:** one answer placed the three words with `Place all`; four `Black squares` answers built the pattern.
+- **The move:** asked to ease the tightest corner by moving a square, it moved a finger of three with its mirror, six opened and six blacked, tried first and made with one click.
+  It also said that one square alone would leave entries under three letters. The app's figures after the click were those of the answer.
+- **The fill:** ten requests, one area each. Three searches ran out of time, and it searched a smaller area in the same answer. Three areas were proved to have no fill, one of them with two words left out;
+  a word taken back (twice) and a pair of black squares led on. One fill was undone on its advice.
+- **The result:** 34 black squares, 76 words, 18 of three letters, symmetric, no word twice. Of the 73 entries that are not theme words none is under 50, and 14 are from 50 to 59.
+- **Wrong in one answer:** it said the fill on a black-square card can be written from there. That card only adds the squares.
+
 ## Ruled
 
 | | Question | Chosen | What it beat |
