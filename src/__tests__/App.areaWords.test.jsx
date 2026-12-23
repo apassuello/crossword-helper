@@ -123,7 +123,10 @@ const marked = () => screen.getByRole('region', { name: 'Marked area' });
 const areaText = (text) => within(marked()).getByText(text);
 const panelNow = () => screen.getByRole('region', { name: 'Words for the selected entry' });
 const blockList = () => within(panelNow()).queryByRole('list', { name: BLOCK });
-const blockButtons = () => (blockList() ? within(blockList()).queryAllByRole('button') : []);
+// Each word of the block has a `never` beside it, which is no word.
+const isNever = (el) => Boolean(el.getAttribute('aria-label')?.startsWith('Never offer '));
+const blockButtons = () =>
+  (blockList() ? within(blockList()).queryAllByRole('button') : []).filter((b) => !isNever(b));
 const blockWords = () => blockButtons().map((b) => b.textContent.match(LISTED)?.[0] ?? b.textContent);
 const blockWord = (word) => within(blockList()).getByRole('button', { name: new RegExp(`^${word}`) });
 const listWords = () =>
@@ -159,6 +162,11 @@ async function openSearch(user) {
   await screen.findByRole('region', { name: 'Marked area' });
 }
 const openAutofill = (user) => openTool(user, /^autofill$/i);
+/** Tabs on to the next stop that is not a word's `never`. */
+async function tabOn(user) {
+  await user.tab();
+  if (isNever(document.activeElement)) await user.tab();
+}
 const quiet = () => act(() => new Promise((resolve) => setTimeout(resolve, 600)));
 
 async function loaded() {
@@ -782,13 +790,13 @@ describe('grey letters on the grid', () => {
     act(() => store.focus());
     expect(grey(container)).toEqual(greyOfFill(2));
     expect(says(ONE_FILL)).toBe(ONE_FILL);
-    await user.tab();
+    await tabOn(user);
     expect(stare).toHaveFocus();
     expect(grey(container)).toEqual(greyOfFill(0));
-    await user.tab();
+    await tabOn(user);
     expect(stire).toHaveFocus();
     expect(grey(container)).toEqual(greyOfFill(1));
-    await user.tab();
+    await tabOn(user);
     expect(list).not.toContainElement(document.activeElement);
     expect(grey(container)).toEqual(SHARED_GREY);
     expect(says(ONE_FILL)).toBeNull();
