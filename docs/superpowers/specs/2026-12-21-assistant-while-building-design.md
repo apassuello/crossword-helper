@@ -1,6 +1,6 @@
 # The assistant while building the grid: design
 
-**Version 0.1.0** · Claude with Arthur Passuello · 2026-12-21 · status: proposed by Claude, except where the owner's
+**Version 0.1.1** · Claude with Arthur Passuello · 2026-12-23 · status: proposed by Claude, except where the owner's
 words are quoted. The owner has ruled on a summary of its choices and has not read this text. It describes an end state
 and the slices that lead there. Each slice gets its own plan; what a slice must do in detail goes into the
 [theme-assistant specification](2026-12-13-theme-assistant-design.md) when the slice is built.
@@ -111,8 +111,10 @@ says that the place is not judged.
 
 **[?]**
 
-A look-ahead that means something before the black squares are in is not designed. Nor is the test by which the app
-decides that they are in: it is specified with the slice that builds the card.
+A look-ahead that means something before the black squares are in is not designed. Two tests are now built, both
+Claude's defaults ([theme-assistant specification](2026-12-13-theme-assistant-design.md), sections 4.5 and 4.6). The
+black squares are in when no open entry runs from edge to edge or they are at the usual maximum (`pattern_in` of
+`grid-report --state`). A place is judged when no entry that crosses the word is still open and runs from edge to edge.
 
 "Flexible" and "interactive" were not defined by him. This design reads them as: a suggestion is a thing on the grid he
 can point at, apply and undo; the assistant knows the selected entry; it is open at every stage; a typed question works
@@ -189,4 +191,5 @@ Proposed by Claude. One pull request each; the first is the smallest that works 
 
 ## 7. Changelog
 
+- 2026-12-23, Claude: 0.1.1, the note under section 3: the tests for the black squares being in and for a place being judged are built.
 - 2026-12-21, Claude: 0.1.0, first text, from the sketch put to the owner that day and his answers of 13:46.

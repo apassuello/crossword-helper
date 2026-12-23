@@ -174,6 +174,12 @@ read the grid, there is no line.
 Type the idea, for example "phrases that start with a kind of weather", and press `Expand`. The assistant searches
 the word lists you have ticked, and a list of phrases that comes with the app. It proposes entries with their lengths and says which ones pair up. `Add to set` beside an entry puts it in your set.
 
+Once your black squares are in, and the check finds no dead end in the grid, a proposed entry may also say
+`fits 4 places in the grid` or `fits no place in the grid`. That counts the places the grid has for it now, leaving out
+those where writing it would make a dead end. Nothing is said for an entry when one of its places could not be judged
+(see [Not judged yet](#not-judged-yet)). The figure goes away once you change the grid, the ticked lists, the minimum
+score or the short entries the box under the grid counts by.
+
 ![Entries proposed by the assistant, each with its length, its partner and an Add to set button](../images/assistant-expand.png)
 
 *A real answer to the message above. "Not in your set" means that the partner is another of the proposals: add both.*
@@ -197,9 +203,74 @@ length, says what speaks against some of them, and gives a few combinations that
 
 ### Place the entries: `Place theme`
 
-It gives a row and columns for each entry, with the reason, and the black squares this forces. It does not place the
-entries: do that yourself in the Theme panel (`Theme` in the left rail), or by typing them in the grid
-([Add theme words](add-theme-words.md)). Place them first. Then, if the answer proposes black squares, click `Add these squares` under it.
+Press `Place theme`, or ask in your own words, for example "where could HAIL still go?". The answer gives a row and
+columns for each entry, with the reason. The assistant is told to try every place it proposes on a copy of your grid
+first, all the words together, with the black squares their ends need. Under the answer you then see a card for each
+place. Nothing goes into your grid until you press the button under the cards.
+
+Once your black squares are in, the assistant can also look for the places of the theme words that are not in the grid
+yet, among the entries your grid has. The small line above the answer then reads, for example,
+`Looked for places: 2 theme words not on the grid`. Click it to see, for each word, how many places it has, such as
+`HAIL: 12 places, 2 dead ends, 3 not judged.`
+
+#### What a card says
+
+| On the card | It means |
+|---|---|
+| `HAIL · 23 Down` | The word, and the entry it would go into, with the number that entry has once the words are in |
+| `Adds 2 black squares: row 4, column 10 · row 12, column 6.` | The black squares the word needs at its ends, their mirror squares included. Rows count from the top and columns from the left, from 1 |
+| `22 Across 3 (5 at any score)` | How many words are left for an entry that crosses the word: 3 at your minimum score, 5 with words of any score. One figure when the two are the same. `22 Across 5 at any score` when the check gave no figure at your minimum, because it found a dead end there |
+| `Would finish 5 Across as letters that are in none of the lists.` | The word fills the last empty square of 5 Across, and no ticked list holds what 5 Across then reads |
+| `Would finish 5 Across as a word under the minimum score.` | The same, but your lists hold it under your minimum score |
+| `Not judged yet: …` | No figures for this place: see below |
+
+Once the answer has ended you see the cards. All their figures are taken with all their words in the grid, so they hold
+for the words together. A crossing entry that is itself one of those words, or that was full already, has no figure.
+
+Point at a card, or reach it with `Tab`, to see its word and black squares in grey on the grid. Point at the button to
+see them all. Nothing is written by pointing.
+
+#### Not judged yet
+
+`Not judged yet: 9 of the entries it crosses still run from edge to edge.` means that the app will not say anything
+about this place yet. This is usual before the black squares are in. In a full-size grid, few words are long enough to
+run from one edge to the other, and two or three crossing letters often rule them all out, so a check would call almost
+every place a dead end. Put in more black squares and ask again. You can also place the word now: the button stays.
+
+When one of the words tried cannot be judged, none is, since they were tried together. The other cards then say
+`Not judged yet: it was tried together with SECONDWIND, which cannot be judged.`
+
+#### The line above the cards
+
+| It says | It means |
+|---|---|
+| `No dead end found. Tightest crossing: 12 words.` | The check found no entry left without a word. 12 is the fewest words any crossing entry on the cards keeps. It is no promise that the grid can be filled. Read the cards too: an entry that the words finish as letters in no list is not counted as a dead end |
+| `Dead end: the grid can't be filled with the word here.` (`with these words here`) | With the words in, some entry has no word left |
+| `The grid is a dead end with or without this: the words run out at 17 Across.` (`with or without these`) | The grid could not be filled before these words, so do not blame the places for that. Mend 17 Across |
+| `… It holds with words of any score.` | The dead end is there at your minimum score only. With words of any score there is none, so lowering the minimum would help |
+
+None of these lines shows while a card is not judged. `The numbers on the cards are those the grid has with these words in.` appears
+when a card adds black squares, because a new black square can change the numbering of the entries.
+
+#### `Place` and `Place all`
+
+`Place` (for one word) or `Place all` (for several) writes exactly what was tried: the words, their black squares and
+their mirror squares, whatever the `Symmetry` switch says. It locks the letters of the words and adds the words to your
+theme set if they are not in it. A message says, for example, `Placed HAIL and FOG. Added 2 black squares.` One `Undo`
+takes back the letters, the locks and the black squares; the words stay in your theme set. The button is there for a
+dead end too: the choice is yours. There is one button for all the words, since the figures hold for them together.
+
+The button is off while autofill or `Apply All Best Placements` runs, and when a square it would black has a theme lock
+(rest the pointer on the button: `One of its squares has a theme lock`).
+
+Once you change the grid, tick other word lists, or change the minimum score or the short entries the box under the grid
+counts by, the figures belong to another grid: the lines above and the button go. A card whose word and black squares
+are all in your grid says `in your grid`. Unless every card does, a line reads
+`These places were tried on another grid, other word lists, another minimum score or another setting for short entries than now. Ask again to use them.`
+
+You can also place the entries by hand, in the Theme panel (`Theme` in the left rail) or by typing them in the grid
+([Add theme words](add-theme-words.md)). If the answer also proposes other black squares, with `Add these squares`, place
+the words first and add those squares after.
 
 ### Start the black squares: `Black squares`
 

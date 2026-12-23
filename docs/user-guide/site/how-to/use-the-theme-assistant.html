@@ -212,6 +212,11 @@ read the grid, there is no line.</p>
 <h3 id="find-entries-expand">Find entries: <code>Expand</code></h3>
 <p>Type the idea, for example "phrases that start with a kind of weather", and press <code>Expand</code>. The assistant searches
 the word lists you have ticked, and a list of phrases that comes with the app. It proposes entries with their lengths and says which ones pair up. <code>Add to set</code> beside an entry puts it in your set.</p>
+<p>Once your black squares are in, and the check finds no dead end in the grid, a proposed entry may also say
+<code>fits 4 places in the grid</code> or <code>fits no place in the grid</code>. That counts the places the grid has for it now, leaving out
+those where writing it would make a dead end. Nothing is said for an entry when one of its places could not be judged
+(see <a href="#not-judged-yet">Not judged yet</a>). The figure goes away once you change the grid, the ticked lists, the minimum
+score or the short entries the box under the grid counts by.</p>
 <figure class="g-figure is-narrow"><a href="../../images/assistant-expand.png"><img alt="Entries proposed by the assistant, each with its length, its partner and an Add to set button" src="../../images/assistant-expand.png" width="450" height="895" loading="lazy"></a><figcaption>A real answer to the message above. "Not in your set" means that the partner is another of the proposals: add both.</figcaption></figure>
 <h3 id="mend-the-lengths-repair">Mend the lengths: <code>Repair</code></h3>
 <p>In a symmetric grid, theme entries sit opposite a partner of the same length. Press <code>Repair</code> when the set shows
@@ -225,9 +230,104 @@ and ask again.</p>
 <p>With more entries than you need, type how many you want to keep and press <code>Prune</code>. It groups the entries by
 length, says what speaks against some of them, and gives a few combinations that work, with the one it prefers.</p>
 <h3 id="place-the-entries-place-theme">Place the entries: <code>Place theme</code></h3>
-<p>It gives a row and columns for each entry, with the reason, and the black squares this forces. It does not place the
-entries: do that yourself in the Theme panel (<code>Theme</code> in the left rail), or by typing them in the grid
-(<a href="add-theme-words.html">Add theme words</a>). Place them first. Then, if the answer proposes black squares, click <code>Add these squares</code> under it.</p>
+<p>Press <code>Place theme</code>, or ask in your own words, for example "where could HAIL still go?". The answer gives a row and
+columns for each entry, with the reason. The assistant is told to try every place it proposes on a copy of your grid
+first, all the words together, with the black squares their ends need. Under the answer you then see a card for each
+place. Nothing goes into your grid until you press the button under the cards.</p>
+<p>Once your black squares are in, the assistant can also look for the places of the theme words that are not in the grid
+yet, among the entries your grid has. The small line above the answer then reads, for example,
+<code>Looked for places: 2 theme words not on the grid</code>. Click it to see, for each word, how many places it has, such as
+<code>HAIL: 12 places, 2 dead ends, 3 not judged.</code></p>
+<h4 id="what-a-card-says">What a card says</h4>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>On the card</th>
+<th>It means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HAIL · 23 Down</code></td>
+<td>The word, and the entry it would go into, with the number that entry has once the words are in</td>
+</tr>
+<tr>
+<td><code>Adds 2 black squares: row 4, column 10 · row 12, column 6.</code></td>
+<td>The black squares the word needs at its ends, their mirror squares included. Rows count from the top and columns from the left, from 1</td>
+</tr>
+<tr>
+<td><code>22 Across 3 (5 at any score)</code></td>
+<td>How many words are left for an entry that crosses the word: 3 at your minimum score, 5 with words of any score. One figure when the two are the same. <code>22 Across 5 at any score</code> when the check gave no figure at your minimum, because it found a dead end there</td>
+</tr>
+<tr>
+<td><code>Would finish 5 Across as letters that are in none of the lists.</code></td>
+<td>The word fills the last empty square of 5 Across, and no ticked list holds what 5 Across then reads</td>
+</tr>
+<tr>
+<td><code>Would finish 5 Across as a word under the minimum score.</code></td>
+<td>The same, but your lists hold it under your minimum score</td>
+</tr>
+<tr>
+<td><code>Not judged yet: …</code></td>
+<td>No figures for this place: see below</td>
+</tr>
+</tbody>
+</table></div>
+<p>Once the answer has ended you see the cards. All their figures are taken with all their words in the grid, so they hold
+for the words together. A crossing entry that is itself one of those words, or that was full already, has no figure.</p>
+<p>Point at a card, or reach it with <code>Tab</code>, to see its word and black squares in grey on the grid. Point at the button to
+see them all. Nothing is written by pointing.</p>
+<h4 id="not-judged-yet">Not judged yet</h4>
+<p><code>Not judged yet: 9 of the entries it crosses still run from edge to edge.</code> means that the app will not say anything
+about this place yet. This is usual before the black squares are in. In a full-size grid, few words are long enough to
+run from one edge to the other, and two or three crossing letters often rule them all out, so a check would call almost
+every place a dead end. Put in more black squares and ask again. You can also place the word now: the button stays.</p>
+<p>When one of the words tried cannot be judged, none is, since they were tried together. The other cards then say
+<code>Not judged yet: it was tried together with SECONDWIND, which cannot be judged.</code></p>
+<h4 id="the-line-above-the-cards">The line above the cards</h4>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>It says</th>
+<th>It means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>No dead end found. Tightest crossing: 12 words.</code></td>
+<td>The check found no entry left without a word. 12 is the fewest words any crossing entry on the cards keeps. It is no promise that the grid can be filled. Read the cards too: an entry that the words finish as letters in no list is not counted as a dead end</td>
+</tr>
+<tr>
+<td><code>Dead end: the grid can't be filled with the word here.</code> (<code>with these words here</code>)</td>
+<td>With the words in, some entry has no word left</td>
+</tr>
+<tr>
+<td><code>The grid is a dead end with or without this: the words run out at 17 Across.</code> (<code>with or without these</code>)</td>
+<td>The grid could not be filled before these words, so do not blame the places for that. Mend 17 Across</td>
+</tr>
+<tr>
+<td><code>… It holds with words of any score.</code></td>
+<td>The dead end is there at your minimum score only. With words of any score there is none, so lowering the minimum would help</td>
+</tr>
+</tbody>
+</table></div>
+<p>None of these lines shows while a card is not judged. <code>The numbers on the cards are those the grid has with these words in.</code> appears
+when a card adds black squares, because a new black square can change the numbering of the entries.</p>
+<h4 id="place-and-place-all"><code>Place</code> and <code>Place all</code></h4>
+<p><code>Place</code> (for one word) or <code>Place all</code> (for several) writes exactly what was tried: the words, their black squares and
+their mirror squares, whatever the <code>Symmetry</code> switch says. It locks the letters of the words and adds the words to your
+theme set if they are not in it. A message says, for example, <code>Placed HAIL and FOG. Added 2 black squares.</code> One <code>Undo</code>
+takes back the letters, the locks and the black squares; the words stay in your theme set. The button is there for a
+dead end too: the choice is yours. There is one button for all the words, since the figures hold for them together.</p>
+<p>The button is off while autofill or <code>Apply All Best Placements</code> runs, and when a square it would black has a theme lock
+(rest the pointer on the button: <code>One of its squares has a theme lock</code>).</p>
+<p>Once you change the grid, tick other word lists, or change the minimum score or the short entries the box under the grid
+counts by, the figures belong to another grid: the lines above and the button go. A card whose word and black squares
+are all in your grid says <code>in your grid</code>. Unless every card does, a line reads
+<code>These places were tried on another grid, other word lists, another minimum score or another setting for short entries than now. Ask again to use them.</code></p>
+<p>You can also place the entries by hand, in the Theme panel (<code>Theme</code> in the left rail) or by typing them in the grid
+(<a href="add-theme-words.html">Add theme words</a>). If the answer also proposes other black squares, with <code>Add these squares</code>, place
+the words first and add those squares after.</p>
 <h3 id="start-the-black-squares-black-squares">Start the black squares: <code>Black squares</code></h3>
 <p>With your theme entries in the grid, press <code>Black squares</code>. The assistant reads the state of the grid that goes with the message, tries a few squares in a copy of it, and
 proposes the ones that help, with the reason. Point at the squares under the answer or at the button, or reach the button

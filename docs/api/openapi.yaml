@@ -1873,7 +1873,9 @@ paths:
         entry that was open before the word, the words it would still have.
         These figures follow every consequence of the word, so they can be
         lower than `room` of `POST /grid/rank-words`, and they hold for a word
-        that no list has.
+        that no list has. `edge_to_edge` says how many of the crossing entries
+        would still be open and run from edge to edge; few words are that long,
+        so above 0 `dead_end` and the figures say little of the place.
 
         With `min_score`, `dead_end`, `count` and `room` are about the words of
         that score or more, and `dead_end_any` and `count_any` about words of
@@ -2003,7 +2005,7 @@ paths:
                             first; then those not tried; the dead ends last
                           items:
                             type: object
-                            required: [row, col, direction, dead_end, dead_end_any, room, crossings]
+                            required: [row, col, direction, dead_end, dead_end_any, room, crossings, edge_to_edge]
                             properties:
                               row:
                                 type: integer
@@ -2061,6 +2063,13 @@ paths:
                                     finished:
                                       type: boolean
                                       description: True when the word fills the entry's last open squares
+                              edge_to_edge:
+                                type: integer
+                                description: |
+                                  How many crossing entries are still open with
+                                  the word written in and are as long as the grid
+                                  is wide. It changes neither the order nor any
+                                  other figure
                   timed_out:
                     type: boolean
                     description: True when some place was not tried for want of time
@@ -3847,7 +3856,7 @@ components:
           minimum: 0
           maximum: 100
           description: |
-            The grid's state and the grid tool count only the words of this
+            The grid's state, the grid tool and the looks for places count only the words of this
             score or more, and name it; absent counts every word but those scored 0 or less
         any_score_up_to:
           type: integer
@@ -3873,7 +3882,7 @@ components:
             later block's first piece starts with an empty line
         name:
           type: string
-          enum: [theme_report, theme_find, grid_report, read_note, search_area]
+          enum: [theme_report, theme_find, theme_places, try_places, grid_report, read_note, search_area]
           description: For `tool`, the tool that ran
         summary:
           type: string
@@ -3902,12 +3911,20 @@ components:
           type: object
           description: |
             For `tool`, what the model was given: the body of `/theme/report`
-            for the set followed by the candidates, the body of `/theme/find`,
+            for the set followed by the candidates, a candidate with
+            `places_in_grid` when its places were counted (the places of
+            `theme fit` with no dead end); the body of `/theme/find`; for
+            `theme_places`, `words` (the best places of each theme word off the
+            grid, with `total`, `dead_ends` and `not_judged`), `timed_out`,
+            `refuted`, `dead_entry` and `counted`; for `try_places`, the output of
+            `crossword theme try` with rows and columns counted from 1 and with
+            `counted`, or `{places: []}` for a try of no place;
             the output of `crossword grid-report` with rows and columns counted
             from 1, that of `crossword search-area --ways-out` counted from 1,
             without its `cells` and `letters` and with `outcome` and `counted`,
             or a note's `name` and `text`. With `failed`, `success` false and
-            an `error`.
+            an `error`; a refused try also has `code`, and `refused` for a place
+            that cannot be used.
         failed:
           type: boolean
           description: For `tool`, whether it was refused or broke. The turn goes on

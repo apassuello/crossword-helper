@@ -277,8 +277,8 @@ bodies are defined by `openapi.yaml`'s `/theme/find` entry.
 **[SPEC]**
 `POST /theme/fit` takes `{grid, size, theme, wordlists, min_score, any_score_up_to}` (all but `grid` optional; no `theme` lists nothing; the two scores read as for `POST /grid/check-fill`) and relays
 `crossword theme fit` over the named lists: each entry of the set that is not on the grid, with every open entry of
-its length whose letters agree, the proof's verdict on the grid with the word written in, and what each crossing entry
-would keep. The CLI judges the grid and the set; nothing is written. The editor asks when `List where they fit` is
+its length whose letters agree, the proof's verdict on the grid with the word written in, what each crossing entry
+would keep, and `edge_to_edge`, how many of those entries would still be open and run from edge to edge. The CLI judges the grid and the set; nothing is written. The editor asks when `List where they fit` is
 clicked, with the minimum score and the short-entry cut-off the checks are asked with, and a change of the grid, the set's entries,
 the lists or either score drops the answer. The reply status codes and bodies are
 defined by `openapi.yaml`'s `/theme/fit` entry.
@@ -461,6 +461,8 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- A place of `POST /theme/fit` has `edge_to_edge`. The stream of `POST /assistant/turns` has `tool` events of
+  `theme_places` and `try_places`, and a `theme_report` result can give a candidate `places_in_grid`.
 - Added the three `/wordlists/verdicts` routes. Commands run with word lists get `My verdicts` first; `GET /wordlists`
   leaves it out, and the routes that write a list refuse it. `/grid/review` marks each entry `rejected`.
 - The stream of `POST /assistant/turns` has a `thinking` event, `{type, text}`: the model's summary of its thinking.
