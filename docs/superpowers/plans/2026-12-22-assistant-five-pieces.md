@@ -220,6 +220,16 @@ Changed when the documents were read against the code (owner: "go", 2026-12-23 1
 38. **The sentence of cards that are not as sent** (point 7) names the short-entry cut-off, which triggers it too (point 30): `These places were tried on another grid, other word lists, another minimum score or another setting for short entries than now. Ask again to use them.`
 39. **A word that is not letters A to Z** is named in the refusal of point 36, with the code `INVALID_PLACES`: `ØRE has a character other than A to Z.` The word is in its grid form, or as it was given when that form is empty: `1984 has a character other than A to Z.` The first such word is named, before a short one and before a double one. A word that is empty or only spaces has no name to give: the sentence on the form of `--places`, as before.
 
+Added after the review of rejecting a word (owner: "I don't care about the order tbh", 2026-12-23 14:13, to the order of the branches; this point itself is Claude's default).
+
+40. **A verdict changed since the turn was sent** makes what the check counted out of date, as another word list does: the CLI counts with `My verdicts`. A turn keeps the number of changes of the verdicts there had been when it was sent (`verdictsEpoch`), and what the check counted is said only while that is still the number:
+    - `PlaceCards`: no verdict, line on the numbers, button or drawing, as for another list. The sentence of point 38 reads `These places were tried on another grid, other word lists, other verdicts, another minimum score or another setting for short entries than now. Ask again to use them.`
+    - `WaysOut`: no button and no drawing, and the line reads `These were found with another grid, other word lists, other verdicts or another minimum score than now. Ask again to use one.`
+    - `TriedSquares`: the button stays, what the check found goes, and the line reads `What the check found in this try is not shown: the click would not give the grid that was tried, with the word lists, verdicts and minimum score it was tried with.`
+    - `Candidates`: the count of places goes.
+    - The fills found (`FoundFills`) do not follow this number: a fill goes by its own words, so one word rejected leaves the fills without it usable.
+    A turn already running when a verdict changes is out of date too: it was sent before the change. Any change counts, a line removed as well as one written, and taking a verdict back does not bring the cards back.
+
 Left as they are: a tried word that already stands whole changes only its locks, so its card keeps the button; after several words go in at once, the partner line shows for one of them.
 
 **Touches:** a new `theme_try.py`, `theme_fit.py`, `grid_report.py`, `cli.py`, the adapter, `tools.py`, `loop.py` (the state for point 18), `prompt.py`, the note `placing-theme`, a new `PlaceCards.jsx`, `AssistantView.jsx`, `gridEdits.js`, `App.jsx`.
