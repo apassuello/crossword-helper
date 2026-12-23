@@ -189,7 +189,8 @@ no minimum. Today a 0 still counts when the checks run at any score (section 2, 
 so the 321 words Nexus scores 0 leave as well. A score below 0 means the same (the builder's default).
 
 **What he sees.** A small `never` control beside a word wherever the app proposes one: the words for an entry, the
-Review list, the words of an area's fill. One click writes the line and asks the list or the review again. On the
+words of a marked area (section 7 (b)), the Review list, the words of an area's fill. One click writes the line and asks
+the list, the area or the review again. On the
 cards of an area's fill it sends no question, since a question to the assistant is billed: the word is marked
 `rejected` there, and a card that holds it cannot be applied. That is the builder's default, not the owner's ruling.
 The Lists

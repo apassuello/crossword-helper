@@ -130,6 +130,9 @@ read `These are all of them, theme words aside.` and
 `No word of this entry, theme words aside, has a fill of the marked area behind it.` The grey letters below do not count
 such a theme word either.
 
+Beside each word of the block, `never` keeps it out for good, as in the list. The area is then searched again. A word of your
+theme set has no such button.
+
 The list under the block leaves out the words the block shows. A word in the block has no `THEME` mark and no
 `leaves` figure. The line above the list and `Check more` are about the list only, so the line can count more words
 kept than the list shows: the block has taken some of them.
