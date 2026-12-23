@@ -197,6 +197,16 @@ Settled before the tests of the page half (Claude's defaults, 2026-12-23).
 27. **An opened look-up line** (`ToolResult`) knows both tools: today it reads any it does not know as a list of `entries` and would break. `theme_places`: for each word `HAIL: 12 places, 2 dead ends, 3 not judged.` (parts of 0 left out; `HAIL: no place.`), then `Counted: words of 50 or more.`
     `try_places`: for each place `HAIL at 23 Down`, then the same line; for an empty try `No place was tried.`
 
+Settled after the tests of the page half were written, before its code (Claude's defaults, 2026-12-23).
+
+28. **One black square, one place, one dead end** take the singular everywhere: `Added 1 black square.`, `1 place`, `1 dead end`.
+29. **When nothing is judged** the button stays, and so does `The numbers are those the grid has with these words in.` when a card adds a black square: it is said of the entry numbers, not of the figures.
+    Once the grid, lists, minimum or cut-off are others, that line goes with the verdict.
+30. **`fits 4 places in the grid`** (point 26) goes too when the short-entry cut-off is another: `isAsSent` is the one rule for everything found with a turn.
+31. **A theme lock** on an empty square that a place would blacken: the try is not told of locks, so the button is off, with the title `One of its squares has a theme lock`, as on the ways out. The writer itself writes every square it is given and mirrors none.
+32. **A part that is neither text nor a tool run** shows nothing until piece B gives it its own rendering.
+33. **A refused try** gives the places of its `refused` list counted from 1 too, as its `error` does. The reasons stay as the command words them.
+
 **Touches:** a new `theme_try.py`, `theme_fit.py`, `grid_report.py`, `cli.py`, the adapter, `tools.py`, `loop.py` (the state for point 18), `prompt.py`, the note `placing-theme`, a new `PlaceCards.jsx`, `AssistantView.jsx`, `gridEdits.js`, `App.jsx`.
 
 ## D. Before the tick
