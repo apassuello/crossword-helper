@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.26** · Claude with Arthur Passuello · 2026-12-23 · status: proposed by Claude, except where the
+**Version 0.1.27** · Claude with Arthur Passuello · 2026-12-23 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat,
 which has its own place in the tool rail. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -165,6 +165,7 @@ at 17:33 and "D1 - 2" at 19:47. Both answers, and the options they chose among, 
 | 57 | When a search of an area tried every word and finds no fill, it goes on by itself, in the same answer, and tries what would free the area; the answer names each way that does, and each has a card. A theme word can be offered, not first. Where nothing of a kind frees the area, the answer names only what was tried; the lower minimums end at 0; and the page says that it is searching (sections 4.4, 4.6 and 5) | "By itself", 2026-12-22 17:45, `worker-session-4`'s tab, to the plan's one question, whether the search goes on to the ways out in the same answer. On a theme word as a way out, "disagree. It can be offered but not systematically and not as a first recommendation", 2026-12-22 15:25, `worker-session-4`'s tab. That a theme word is therefore tried only when no other word and no black square frees the area is Claude's reading, not his words. "go", 2026-12-22 19:46, `worker-session-3`'s tab, to the question put to him there: the assistant says only what was tried, with 0 as the last lower minimum, and a line `Searching, up to a minute…` shows while a search runs | A `Look for a way out` button, which costs a click and keeps the ways out of the assistant's first answer. At 19:46: trying words and squares farther out, which takes longer and is cut by the clocks more often; and sentences that say no word, or no black square, frees the area, which is more than was tried |
 | 58 | The assistant has its own entry in the tool rail, and a line at the top of its panel names the next step of the construction, with `Ask` to ask about it (sections 4.7 and 5). The assistant gives way to other tools and comes back as it was. This replaces the part of Decision 8 that made the chat a view of the theme panel, as Decisions 3 and 4 of the [assistant-while-building design](2026-12-21-assistant-while-building-design.md) say | "1a 2a 3a", 2026-12-22 21:03, `worker-session-1`'s tab, to the three questions of the [plan](../plans/2026-12-22-assistant-five-pieces.md): 1a, the assistant gives way to other tools and comes back as it was; 2a, the line stands at the top of the assistant's panel; 3a is not part of this decision. Claude's defaults and not his words: the order of the steps, 8 letters as a long theme word and what counts as the pattern being in (the plan's "Defaults (Claude's)"), and points 8 to 14 of the plan's section A, among them the place between `Theme` and `Review`, the panel covering the theme panel, the route, `next` in a turn and when the line is read | A second column beside the other tools (`docs/out-of-scope/assistant-in-a-second-column.md`); the line under the grid (`docs/out-of-scope/next-step-line-under-the-grid.md`); staying a view of the theme panel (`docs/out-of-scope/assistant-kept-in-the-theme-panel.md`) |
 | 59 | While an answer is being made, the page shows the model's own summary of its thinking as it arrives, under words that say it is not checked (sections 4.4, 4.5 and 5) | "1a 2a 3a", 2026-12-22 21:03, `worker-session-1`'s tab, of which "3a" answered the third question of the [plan](../plans/2026-12-22-assistant-five-pieces.md), what shows during the wait. Claude's defaults and not his words: how the summary folds, `What it considered` and the other particulars of the plan's section B | One short title at a time (`docs/out-of-scope/thinking-shown-as-titles.md`) |
+| 60 | Places for theme words that the assistant tried together are written with one button, `Place`, or `Place all` for several, which writes exactly what was tried as one Undo step (sections 4.6 and 5) | "go A, A", 2026-12-23 00:09, the session that built the cards, to the [plan](../plans/2026-12-22-assistant-five-pieces.md)'s question "Several places tried together: one button or one each?". Claude's defaults and not his words: the two tools, the command `theme try`, what a card and the line above the cards say, when a place is judged and the count beside a proposed entry (section C of the plan) | A button on each card (`docs/out-of-scope/assistant-a-button-on-each-place.md`) |
 
 **[NOTE]**
 
@@ -426,9 +427,10 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
    tool result, from the state of Decision 51 (whose every line is the CLI's, and which says only what the CLI gave), or from `/api/theme/report` for the set strip, or, for the next-step line, from `/api/assistant/next-step`, which gives the CLI's line (Decision 58). The model's own text is shown as ordinary
    text, and the system prompt forbids it from stating such a fact without a tool result behind it. The summary of
    its thinking is shown under `Thinking, not checked:` (Decision 59).
-2. Tools only read. The set changes only when the constructor presses "Add to set", and the grid only when they
-   press "Add these squares" or, for a try that opens squares, "Make these changes" (Decision 50), "Apply" on a fill
-   (Decision 56), or "Take back" or "Add" on a way out (Decision 57).
+2. Tools only read. The set changes only when the constructor presses "Add to set", or "Place" or "Place all" on the
+   places tried (Decision 60), and the grid only when they press "Add these squares" or, for a try that opens squares,
+   "Make these changes" (Decision 50), "Place" or "Place all" (Decision 60), "Apply" on a fill (Decision 56), or
+   "Take back" or "Add" on a way out (Decision 57).
 3. The backend chooses the list files. The model never names a path and never sees one: results name lists
    by the names the constructor knows.
 4. The view holds the conversation and sends it with every turn. The backend keeps no conversation. It adds
@@ -527,7 +529,9 @@ The loop is written by hand on the Messages API, with streaming, and uses no bet
 
 1. The turn first reads the grid's state, with one call of `grid-report --state` on the turn's grid, set, marked squares
    and lists, at the turn's minimum score and short-entry cut-off (`read_state` in `backend/assistant/state.py`), and
-   puts it in words. The line on the check names the words it counted (Decision 55). Its `state` event is the first of the
+   puts it in words. The line on the check names the words it counted (Decision 55). The same read says whether the places
+   of a proposed entry can be counted: the black squares are in (the state's `pattern_in`) and no dead end was found
+   (section 4.6). Its `state` event is the first of the
    stream. The constructor's message is then appended to the conversation the request carried, in this order: a command's
    text, or that of `next` (section 4.7), when there is one, the typed words when there are any, the note of that command
    or step (below), the current size and set as data, and the state in words. The state stays in the conversation as it was sent (Decision 51): it is the grid at
@@ -588,7 +592,7 @@ own stop reason. The task writer reads the guidance again, since the SDK moves f
 
 | Tool | Input | Does |
 |---|---|---|
-| `theme_report` | `candidates`: up to 40 texts | Runs `theme report` on the current size and set with the candidates added after it. Returns the report |
+| `theme_report` | `candidates`: up to 40 texts | Runs `theme report` on the current size and set with the candidates added after it. Returns the report, a candidate with `places_in_grid` when its places can be counted (below) |
 | `theme_find` | `word`, `at`, `lengths` | Runs `theme find` on the turn's lists with at most 60 rows |
 
 A third tool, `read_note`, takes `name`, one of the notes, and returns that note. <!-- docs-check: allow (planned by this spec, not built yet) -->
@@ -656,6 +660,44 @@ open both came back as "only one fill", and that ended when the search looked fo
 whether there are any. A count names its noun: "18 were left out" came back as 18 words, where fills were meant. Two
 texts about one check take their words from one function (`counted_words`), so that they cannot disagree.
 
+A sixth, `theme_places`, takes nothing (Decision 60). It runs `theme fit` on the turn's grid, set and named lists, at
+the turn's minimum score and short-entry cut-off, and returns `words`, `timed_out`, `refuted`, `dead_entry` and
+`counted`, with every row and column counted from 1. A word has `text`, `length`, `places`, `total`, `dead_ends` and
+`not_judged`, the last two counted among all its places. `places` holds the first `MAX_PLACES`
+(`backend/assistant/tools.py`, five). A place has `row`, `col` and `direction`.
+While no entry it crosses is open and runs from edge to edge, it also has `dead_end`, `dead_end_any`, `room` and
+`finishes`: the crossing entries the word would finish with a `count` of 0, each with its place and `in_lists`, true for
+a word under the minimum score and left out when the words of any score were not counted. Otherwise it has
+`not_judged`, the number of those entries, and no figure. The order is that of `theme fit`, with the places not judged
+moved to just before the dead ends, since `theme fit` calls most of them dead ends, which says nothing before the black
+squares are in ([note](../../out-of-scope/theme-placements-left-out-by-the-fill-proof.md)). The line is
+`Looked for places: 2 theme words not on the grid`, `Looked for places: every theme word is on the grid`, or, for a set
+with no entry that counts, `Looked for places: no theme word`.
+
+A seventh, `try_places`, takes `places`, each a `word` with the `row` and `col` of its first letter, counted from 1, and
+`direction` (Decision 60). A row or a column outside the grid is an input error, as for squares. An empty list runs
+nothing, answers `{"places": []}` and takes the cards away, so that an answer that tried a place can end proposing
+none. Otherwise the tool runs `theme try` with the same grid, lists, minimum and cut-off, and returns the command's
+object with every place counted from 1, those of `black_squares` and `refused` included, and with `counted`. The line is
+`Tried HAIL at 23 Down`, for several `Tried 3 words: HAIL at 23 Down, FOG at 4 Across, SNOW at 31 Across`, and for an
+empty list `Tried no place`. A refusal is a failed tool run whose line is the command's `error`, list paths replaced by
+names. The command, its refusals and what each key holds are in the [CLI reference](../../specs/CLI_SPEC.md#theme-try).
+
+The system prompt says to name no place for a theme word that `try_places` has not tried in the same answer, to propose
+one place for each word and to try the words proposed together, in one call; to change and try again after a refusal;
+when a try is a dead end, not to blame the place for one the grid had without the words, except when the words make a
+dead end at any score and the grid had one only at the minimum; to say that a lower minimum would help when the words
+of any score still hold; to say that the check cannot judge a place yet when `dead_end` is null; to let the last try
+hold exactly the places proposed, or none; and not to repeat the figures, which the cards show.
+
+`theme_report` gives a candidate `places_in_grid`, the number of its places that `theme fit` finds no dead end for,
+only when the turn's state says that places can be counted (section 4.5): on a grid that is a dead end already, nearly
+every place is one for that reason. The tool runs `theme fit` once, over the candidates alone. A candidate has no such
+key when its status is not `orphan`, `paired` or `centre`, when a whole entry of the grid reads it, or when one of its
+places was not tried in time or crosses an entry that is still open from edge to edge. When the look fails, the report
+is given without it. The system prompt says what the number means, and to say nothing of the places of a candidate that
+has none.
+
 The tool definitions are strict: no other field is accepted. Before a `theme_find` result goes to the model
 or the view, the backend replaces each list path with the list's name and adds `searched`, the names of
 the lists searched. A row from the user's `My verdicts`, which the backend gives the command before the named lists,
@@ -673,7 +715,9 @@ Candidate rows in the view come from `theme_report` tool events: the entries of 
 entries of the set that turn sent, by position. A row shows the report's `status`, and offers "Add to set"
 unless the status is `duplicate`, `too_short` or `too_long`, or its text has since been added to the set.
 A status describes the set together with every candidate of the same call, so a candidate can be `paired`
-with another candidate: the row then says that its partner is not in the set. The system prompt tells the
+with another candidate: the row then says that its partner is not in the set. A candidate with `places_in_grid` also says
+`fits 4 places in the grid`, `fits 1 place in the grid` or `fits no place in the grid` after its status, while the grid,
+the ticked lists, the minimum score and the short-entry cut-off are those the turn was sent with. The system prompt tells the
 model to run `theme_report` on every entry it proposes, so that each proposal becomes a row.
 The rows of an opened `theme_find` result offer no "Add to set": a
 find row has not been checked against the set.
@@ -688,7 +732,7 @@ copied from a source. The system prompt carries the index: each note's name and 
 | Repair a length | Inflected forms and pronouns; another entry of the missing length; drop, discard | Repair | A set that is not empty |
 | Check consistency | The consistency rules; misfit cases; the four faults | Check | A set that is not empty |
 | Prune | Sounding natural; whether it can be clued; one unifying idea | Prune | A set that is not empty |
-| Place the entries | Rows, edges, the centre; which entry in which place; the steps in the app | Place theme | A set that is not empty |
+| Place the entries | Rows, edges, the centre; which entry in which place; looking for places and trying them; the steps in the app | Place theme | A set that is not empty |
 | Black squares | What each square forces; the orders the authors give; where a square helps; what a dead end means while the pattern is not finished | Black squares | A letter or a black square in the grid |
 | Size, revealer, title | What each source advises; where a revealer goes | none | |
 | Freshness | Where to look for earlier puzzles | none | |
@@ -701,7 +745,8 @@ copied from a source. The system prompt carries the index: each note's name and 
 A command is a preset message kept beside the notes. The view sends its `id`, with the input's text as
 `message` when there is any; the backend puts the command's text, then the message, then the command's note in the
 conversation (section 4.5, step 1), unless the conversation already holds that note as it reads now. A command's text ends "Follow the note <name>." The notes
-Black squares (step 1) and Place theme (step 2) read the state in the message before they call `grid_report`.
+Black squares (step 1) and Place theme (step 2) read the state in the message before they call `grid_report`. The note
+`placing-theme` then tries its arrangement with `try_places`, after `theme_places` when the black squares are in.
 The view disables a command button while what it needs is missing, and the backend refuses a command sent
 without it. An entry that is set aside is not in the set, as the theme panel counts it, so a set whose every
 entry is set aside is empty. The Expand command's text sets no limit
@@ -754,7 +799,7 @@ shown. Any other tool in the rail closes it; `×` shows what was there before. O
 covers that panel and does not close it, so that text typed there and a running `Apply All` go on. The theme panel has no
 view buttons and shows the set only; where this document says the Set view, it is that panel. The Assistant view, below
 the panel's heading, is one component that
-takes the size, the grid, the set, the selected lists, an "add to set" and an "add squares" function, so it can be mounted
+takes the size, the grid, the set, the selected lists, an "add to set", an "add squares" and a "place words" function, so it can be mounted
 elsewhere.
 Its calls live in `src/api/`. The conversation on screen, the typed message and a running turn are held above the panel,
 so closing it loses none of them. A reload loses them. So does a replacement
@@ -791,7 +836,44 @@ Top to bottom, the Assistant view then shows:
    earlier turns keep theirs. A piece of thinking scrolls the conversation to its end only when the end was in sight,
    within 40 pixels, and a screen reader is not read each piece (`aria-live="off"`). A tool
    row per `tool` event, one line (`summary`) that opens to the result; candidate rows as section 4.6 describes them, each
-   with the text, the length, the status and what it pairs with. Under an answer that ended well, the squares of its
+   with the text, the length, the status and what it pairs with.
+
+   Under an answer that ended well, before the tried squares, the places of its last `try_places` that was not refused,
+   a card each in the order tried, in a list named `Places tried` (Decision 60). There are none when that try was of no
+   place. A card says the word and its entry, as `HAIL · 23 Down`, then, each only when there is something to say: the
+   black squares the word adds, as `Adds 2 black squares: row 4, column 10 · row 12, column 6.`; the words left for each
+   crossing entry, as `22 Across 3 (5 at any score)`, one figure when the two are the same, and `22 Across 5 at any
+   score` when nothing was counted at the minimum; in place of its figure, for an entry the word finishes with a count
+   of 0, `Would finish 5 Across as letters that are in none of the lists.` or `… as a word under the minimum score.`;
+   and, while a place is not judged, `Not judged yet: 9 of the entries it crosses still run from edge to edge.` or, for
+   a place that could be judged alone, `Not judged yet: it was tried together with SECONDWIND, which cannot be judged.`
+
+   Above the cards the verdict is said once, and not at all while a place is not judged. It is `No dead end found.
+   Tightest crossing: 12 words.`, the fewest of a crossing entry still open, without the second sentence when none is;
+   `Dead end: the grid can't be filled with the word here.` (`with these words here`); or, when the grid was a dead end
+   at the minimum without the words too, `The grid is a dead end with or without this: the words run out at 17 Across.`
+   (`with or without these`). Words that make a dead end at any score of a grid that had one only at the minimum get the
+   first of these two, since they are to blame. A dead end that does not hold at any score adds `It holds with words of
+   any score.` When a card adds a black square, a line says `The numbers on the cards are those the grid has with these
+   words in.`
+
+   Under the cards one button, `Place`, or `Place all` for several words, also for a dead end. A click writes every
+   letter with a theme lock, those that stood there too, and the black squares, whatever the `Symmetry` switch says, as
+   one Undo step, adds each word to the set as `Mark as theme word` does, tells the fill check which letters it wrote,
+   and says, for example, `Placed HAIL and FOG. Added 2 black squares.` The button is off while a fill or `Apply All`
+   runs, and when a square it would black has a theme lock, with the title `One of its squares has a theme lock`.
+   Pointing at a card, or reaching it with the keyboard, draws its word and black squares; the button draws them all.
+   The verdict, the line on the numbers, the button and the drawing are there only while the grid, the ticked lists,
+   the minimum score and the short-entry cut-off are those the turn was sent with. Otherwise a card whose letters and
+   black squares are all in the grid reads "in your grid", and unless all do, a line reads `These places were tried on
+   another grid, other word lists, another minimum score or another setting for short entries than now. Ask again to
+   use them.`
+
+   An opened `theme_places` line lists for each word, for example, `HAIL: 12 places, 2 dead ends, 3 not judged.`
+   (`HAIL: no place.`); an opened `try_places` line names each place, `HAIL at 23 Down`, or says `No place was tried.`
+   Both then say what was counted, except the empty try.
+
+   Under an answer that ended well, the squares of its
    last `grid_report`, if it blacked or opened any, by row and column, with `Add these squares` (Decision 49), or "in
    your grid" once all are black. When that try opened squares, those are listed apart from the ones it blacked, the
    button reads `Make these changes` with the count of each beside it, and "in your grid" also needs the opened squares
@@ -998,6 +1080,11 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-23, Claude: 0.1.27, Decision 60. The tools `theme_places` and `try_places`, `places_in_grid` in the result of
+  `theme_report`, and the command `theme try` behind a try (sections 4.5 and 4.6); the places tried as cards with one
+  button, and the count beside a proposed entry (section 5). Section 4.1, rule 2: the two buttons that write places.
+  His: one button for places tried together. Claude's and not the owner's words: the rest, as section C of the plan has
+  it.
 - 2026-12-23, Claude: 0.1.26, word verdicts (the milestone-3 design, section 6). Section 3.1: a score below 0 is read.
   Section 4.6: a row from `My verdicts` is named `my_verdicts`. Section 5: a `never` beside each word of a fill's card.
   No decision is changed.

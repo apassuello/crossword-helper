@@ -532,6 +532,27 @@ control on a fill card of the assistant was not seen on a real card.
 | V-69 | reject-a-word, web-app | `My verdicts` is kept in the project folder with the custom lists and is not a list to tick | `_DEFAULT_PATH`, `is_verdicts` verdicts.py; `list_wordlists` wordlist_routes.py | verified (tests) | `test_verdicts_routes.py` |
 | V-70 | reject-a-word, web-app | While autofill runs `never` does nothing; a failed click shows `ARONI was not rejected: …` | `paused` and `useNever` Never.jsx | verified (tests) | `RankedWords.verdicts.test.jsx`, `ReviewList.verdicts.test.jsx`, `AssistantView.verdicts.test.jsx`; not seen on screen |
 
+### Places for theme words that the assistant tried (2026-12-23)
+
+`theme try` was run on 2026-12-23 on scratch 7×7 grids with `data/wordlists/comprehensive.txt`. The named tests were run
+and passed. The cards, their button and the lines were not seen in a browser for these rows, and no real answer of Claude
+was asked for.
+
+| ID | Page | Claim | Proof | Status | Evidence |
+|---|---|---|---|---|---|
+| V-71 | use-the-theme-assistant, web-app | Once an answer has ended, the places of its last try that was not refused show as cards; a later try of no place takes them away | `PlaceCards` PlaceCards.jsx; the `try_places` paragraph of `SYSTEM` backend/assistant/prompt.py | verified (tests) | `AssistantViewPlaces.test.jsx`; that the assistant is told to try each place is read in the prompt, not seen in an answer |
+| V-72 | use-the-theme-assistant, web-app | A card gives the word and its entry, the black squares it adds with their mirror squares, the words left for each crossing entry, and `Would finish …` for an entry it completes with no word counted | `CardLines` PlaceCards.jsx; `try_places` cli/src/core/theme_try.py | verified | command line: a five-letter word on an empty grid added two black squares that mirror each other; a word that completed a crossing entry in no list gave it `count` 0; `AssistantViewPlaces.test.jsx` |
+| V-73 | use-the-theme-assistant, web-app | A place that crosses an entry still open from edge to edge reads `Not judged yet: …`, so do the other cards of that try, and no line stands above | `notJudged`, `verdictOf` PlaceCards.jsx; `count_edge_to_edge` cli/src/core/theme_fit.py | verified | command line: on an empty grid `dead_end` was `null` and `crossings` empty; `AssistantViewPlaces.test.jsx` |
+| V-74 | use-the-theme-assistant | The line above the cards tells a dead end that the words make from one the grid had before them, and says when it holds with words of any score | `verdictOf` PlaceCards.jsx; `before` theme_try.py | verified | command line: a word that no crossing entry can take gave `dead_end` true beside `before.dead_end` false; under `--min-score 50` the grid was a dead end both with and without the word, and not at any score; `AssistantViewPlaces.test.jsx` |
+| V-75 | use-the-theme-assistant | A crossing entry that the words finish as letters in no list is not counted as a dead end | the fill check judges no finished entry | verified | command line: `dead_end` was `false` beside a finished crossing with `count` 0 |
+| V-76 | use-the-theme-assistant, web-app | `Place` or `Place all` writes every word tried with its black squares, locks the letters and adds the words to the theme set, as one `Undo` step; the message names them | `writeTriedPlaces` src/lib/gridEdits.js; `handlePlaceWords` App.jsx | verified (tests) | `App.triedPlaces.test.jsx`, `gridEdits.triedPlaces.test.js` |
+| V-77 | use-the-theme-assistant | After `Undo` the words stay in the theme set | `useUndoHistory` is given the grid and the clues, not the theme set | verified (tests) | `App.themeSave.test.jsx`, run 2026-12-23: a letter typed after words joined the set, then `Undo`, and the set keeps them. The set after an `Undo` of `Place all` itself is read from the code |
+| V-78 | use-the-theme-assistant, web-app | The button is off while autofill or `Apply All Best Placements` runs, and, with its title, when a square it would black has a theme lock | `addDisabled` App.jsx; `holdsThemeLock` in PlaceCards.jsx | verified (tests) | `AssistantViewPlaces.test.jsx`, `App.triedPlaces.test.jsx` |
+| V-79 | use-the-theme-assistant, web-app | Once the grid, the ticked lists, the minimum score or the short-entry cut-off change, the lines and the button go, and a card that is in the grid says `in your grid` | `isAsSent` AssistantView.jsx | verified (tests) | `AssistantViewPlaces.test.jsx` |
+| V-80 | use-the-theme-assistant, web-app | A proposed entry says how many places it fits, only with the black squares in, no dead end, and every one of its places judged | `_with_places` backend/assistant/tools.py; `pattern_in` cli/src/core/grid_report.py | verified (tests) | `test_assistant_tools.py`, `test_theme_try_e2e.py`, `AssistantViewPlaces.test.jsx` |
+| V-81 | use-the-theme-assistant, web-app | The small lines `Looked for places: …` and `Tried …` open to the places of each word and what was counted | `_places`, `_try` tools.py; `ToolResult` AssistantView.jsx | verified (tests) | `test_assistant_tools.py`, `AssistantViewPlaces.test.jsx` |
+| V-82 | use-the-theme-assistant, web-app | Pointing at a card, or reaching it with `Tab`, draws its word and black squares, the button all of them, and writes nothing | `pointing` PlaceCards.jsx | verified (tests) | `AssistantViewPlaces.test.jsx`, `App.triedPlaces.test.jsx` |
+
 ## Rows of `tutorials/themed-crossword.md`
 
 | ID | Page | Claim | Proof | Status | Evidence |

@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.27.0**
+**Version 3.28.0**
 
 ---
 
@@ -83,6 +83,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `theme find` | Search word lists for entries that hold a word, each labelled `exact`, `word` or `letters` |
 | `theme suggest` | Suggest places for the entries of a grid file's theme set |
 | `theme place` | Say what writing one word into the grid changes: its letters and black squares |
+| `theme try` | Try several words at places of the grid, all together, and say what they leave; write nothing |
 | `theme partner` | Say which place faces a word of the grid, and which entries of the theme set fit there |
 | `theme short-entries` | List the empty entries of one or two squares beside given black squares |
 | `normalize` | Normalize a clue entry (spaces, punctuation) |
@@ -633,6 +634,9 @@ the same single JSON object.
   A crossing entry the word finishes has `finished` `true` and counts `1` when its letters are a word of the lists and
   `0` when they are not, which the proof does not flag. These counts follow every consequence of the word, so they can
   be lower than `rank-words`' `room`, and a word no list holds gets a true figure.
+- **`edge_to_edge`.** How many of the crossing entries are still open with the word written in and are as long as the
+  grid is wide. Few words are that long, so above `0` the place's `dead_end`, counts and `room` say little of it.
+  The command gives them all the same: the key changes neither the order nor any figure.
 - **Order.** Places with no dead end first, the most `room` first; then those not tried; the dead ends last.
 - **`--min-score N`.** Above 0, `dead_end`, `count` and `room` are about the words of score `N` or more, and each place
   is tried again with words of any score: `dead_end_any` and each crossing's `count_any`. At 0 they repeat `dead_end`
@@ -652,7 +656,7 @@ the same single JSON object.
 | The grid, the set or a list is refused, or no `-w` is given | `1` | `{"success": false, "code", "error"}`, the code being `INVALID_GRID`, `INVALID_THEME`, `INVALID_WORDLIST` or `NO_WORDLIST` |
 
 An item of `entries` is `{"index", "text", "normalized", "length", "places"}`; a place is `{"row", "col", "direction",
-"dead_end", "dead_end_any", "room", "crossings"}`, and a crossing `{"row", "col", "direction", "count", "count_any",
+"dead_end", "dead_end_any", "room", "crossings", "edge_to_edge"}`, and a crossing `{"row", "col", "direction", "count", "count_any",
 "finished"}`, rows and columns counted from 0.
 
 ```bash
@@ -873,6 +877,93 @@ python -m cli.src.cli theme place house.json --word HOUSE --row 0 --col 0 --dire
 Without `--mirror-ends` the same command answers `"black_squares": []`. With a letter `A` at `[6, 1]` it refuses:
 ```json
 {"success": false, "code": "PLACEMENT_CONFLICT", "error": "Placement conflicts detected", "conflicts": ["Boundary black square at (1, 6) requires a symmetric black square at (7, 2), but that cell contains 'A'"]}
+```
+
+---
+
+### `theme try`
+
+**[SPEC]**
+```bash
+crossword theme try GRID_FILE --places JSON -w/--wordlists PATH [...] [--min-score N] [--any-score-up-to L] [--index-dir DIR] [--json-output]
+```
+
+Writes several words into one copy of the grid and says what they leave, all of them in. It changes no file. It is what
+the web app's optional assistant tries a place with (plan of 2026-12-22, the assistant's five pieces, section C). The
+grid is read from the file's `size` and `grid`; its `theme` is not read, and a word need not be in the theme set. The
+lists and the saved index are read as by `check-fill`. With or without `--json-output` it prints the same single JSON
+object.
+
+| Argument | Meaning |
+|---|---|
+| `GRID_FILE` | A grid file (see [Grid File Format](#grid-file-format)) |
+| `--places JSON` | Required. A list of `[row, col, direction, word]`: where the word's first letter goes, counted from 0; `across` or `down`; the word, read as `search-area --keep` reads it (its grid form, so `ice cream` is `ICECREAM`). One item for each word, three letters or more, all A to Z in its grid form, no word twice |
+| `-w`, `--min-score`, `--any-score-up-to`, `--index-dir`, `--json-output` | As for `theme fit` |
+
+**Writing.** The words go in in the order given, each on the grid that holds those before it, by the rules of
+[`theme place`](#theme-place) without `--mirror-ends`: each gets the black squares at its open ends and their mirror
+squares. Every figure is taken on the grid with all of them in.
+
+**Refusals.** If one place is refused, the whole call is. A place is refused for a reason of `theme place`, and also
+when a finished entry at another place reads the word; that reason is given after those of `theme place`, and also when
+the word stands at the place asked for too. The places after a refused one are tried without it, so that every reason is
+told at once. `refused` has one `{"word", "row", "col", "direction", "conflicts"}` for each refused place, its `row` and
+`col` counted from 0. `error` holds every reason, rows and columns counted from 1, one sentence for each refused place.
+
+**The answer.** `places` has one item for each word, in the order given:
+
+| Key | Holds |
+|---|---|
+| `word`, `number`, `row`, `col`, `direction`, `length` | The word in its grid form and its entry. `number` is the entry's number in the tried grid: a black square that a word adds can change the numbers |
+| `black_squares` | The `[row, col]` that became black with this word, mirror squares included. A square two words need is listed with the first |
+| `edge_to_edge` | How many entries that cross the word are still open and run from edge to edge, all the words and their black squares in |
+| `crossings` | The entries of the tried grid that cross the word and had an empty square before the call, the other words of the call left out. Each has `number`, `row`, `col`, `direction`, `length`, `count`, `count_any` and `finished`, with the meanings of `theme fit` |
+
+| Key | Holds |
+|---|---|
+| `dead_end` | `check-fill`'s proof on the tried grid at `--min-score`: `true` when it refutes it. `false` means no dead end was found, never that the grid can be filled |
+| `dead_end_any` | The same with words of any score; at `--min-score 0` it repeats `dead_end` |
+| `dead_entry` | The entry the words run out at, at `--min-score`, with `number`, `row`, `col`, `direction`, `length` and `pattern`; `null` when `dead_end` is not `true` |
+| `before` | `{"dead_end", "dead_end_any", "dead_entry"}`: the same proof on the grid as it stands, before any word, with the numbers of that grid. `before.dead_end_any` `false` beside `dead_end_any` `true` says that the words themselves make the dead end, at any score |
+
+- **A proof that refutes gives no figures.** `count` is then `null` when the refuted proof is that at `--min-score`,
+  and `count_any` when it is that at any score; `crossings` is empty when neither proof gave any.
+- **Not judged.** While `edge_to_edge` is above `0` for any place, nothing is judged: `dead_end`, `dead_end_any` and
+  `dead_entry` are `null` and every `crossings` is empty. `before` is still given.
+- **A finished crossing** is not judged by the proof, as in `theme fit`: its `count` `0` is all that says that no word
+  counted reads it, and `dead_end` can be `false` beside it.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| Every place can take its word | `0` | `{"success": true, "places", "dead_end", "dead_end_any", "dead_entry", "before"}` |
+| `--places` is no such list, or an empty one; a word is not letters A to Z in its grid form, has fewer than three letters or is given twice | `1` | `{"success": false, "code": "INVALID_PLACES", "error"}`. The first word at fault is named, a word that is not A to Z before a short one, and that before a double one: `ØRE has a character other than A to Z.` (as it was given when no letter is left of it: `1984`), `AX has fewer than three letters.`, `HAIL is given twice: a word goes in once.` No such list, an empty one, or an empty word gets the sentence on the form of `--places` |
+| A place is refused | `1` | `{"success": false, "code": "PLACEMENT_CONFLICT", "error", "refused"}` |
+| The grid or a list is refused, or no `-w` is given | `1` | `{"success": false, "code", "error"}`, the code being `INVALID_GRID`, `INVALID_WORDLIST` or `NO_WORDLIST` |
+| `--places` or the `GRID_FILE` argument is not given, or a score option is not a whole number of 0 or more | `2` | Click's own message, and no JSON |
+
+With `puzzle.json` holding an empty 7×7 grid, nothing is judged: the columns still run from edge to edge.
+```bash
+python -m cli.src.cli theme try puzzle.json --places '[[2, 0, "across", "COMET"]]' -w data/wordlists/comprehensive.txt
+```
+```json
+{"success": true, "places": [{"word": "COMET", "number": 9, "row": 2, "col": 0, "direction": "across", "length": 5, "black_squares": [[2, 5], [4, 1]], "edge_to_edge": 4, "crossings": []}], "dead_end": null, "dead_end_any": null, "dead_entry": null, "before": {"dead_end": false, "dead_end_any": false, "dead_entry": null}}
+```
+
+With `blocks.json` holding a 7×7 grid whose black squares are the fourth square of rows 0, 1, 5 and 6 and every square
+of row 3 but the fourth, the place is judged:
+```bash
+python -m cli.src.cli theme try blocks.json --places '[[0, 0, "across", "SEA"]]' -w data/wordlists/comprehensive.txt
+```
+```json
+{"success": true, "places": [{"word": "SEA", "number": 1, "row": 0, "col": 0, "direction": "across", "length": 3, "black_squares": [], "edge_to_edge": 0, "crossings": [{"number": 1, "row": 0, "col": 0, "direction": "down", "length": 3, "count": 118, "count_any": 118, "finished": false}, {"number": 2, "row": 0, "col": 1, "direction": "down", "length": 3, "count": 100, "count_any": 100, "finished": false}, {"number": 3, "row": 0, "col": 2, "direction": "down", "length": 3, "count": 144, "count_any": 144, "finished": false}]}], "dead_end": false, "dead_end_any": false, "dead_entry": null, "before": {"dead_end": false, "dead_end_any": false, "dead_entry": null}}
+```
+
+With `written.json` holding the same grid and `RAINBOW` written across row 2:
+```bash
+python -m cli.src.cli theme try written.json --places '[[4, 0, "across", "RAINBOW"]]' -w data/wordlists/comprehensive.txt
+```
+```json
+{"success": false, "code": "PLACEMENT_CONFLICT", "error": "RAINBOW cannot go across from row 5, column 1: RAINBOW is in the grid already, at row 3, column 1, across.", "refused": [{"word": "RAINBOW", "row": 4, "col": 0, "direction": "across", "conflicts": ["RAINBOW is in the grid already, at row 3, column 1, across"]}]}
 ```
 
 ---
@@ -1236,7 +1327,7 @@ with `why`: the squares of a pair that both options name first, then the others 
 **`--state`.** Prints the compact state of the grid in place of the report: one object, small enough to send with every
 message of a conversation, and derived from the report, so the two cannot disagree. It has the keys of the report that
 say how the grid stands, with the same values (`success`, `size`, `rows`, `counts`, `usual_limits`, `over_limits`,
-`symmetric`, `connected`, `short`, `refuted`, `dead_entry`), not `entries`, and five of its own. With `--add` or `--remove` it
+`symmetric`, `connected`, `short`, `refuted`, `dead_entry`), not `entries`, and six of its own. With `--add` or `--remove` it
 is the state of the grid after the try, and the answer has `removed`, `added` and `refused` as above.
 
 | Key | Holds |
@@ -1246,6 +1337,7 @@ is the state of the grid after the try, and the answer has `removed`, `added` an
 | `theme` | `on_grid`: a row for each finished entry whose letters are those of an entry of the theme set that is not set aside, with that entry's `text` as the set holds it, `number`, `direction`, `row`, `col`, `length` and `locked`. `off_grid`: the other entries of the set, each `text` and `length` (its letters). `aside`: the entries set aside, whether or not their letters are on the grid, each `text` and `length`. An entry of the set whose letters an earlier entry that is not set aside has is left out. All three are empty when the file has no theme |
 | `off_list` | The finished entries that are in no list and are not a theme entry (a word set aside is not one): `number`, `direction`, `row`, `col`, `length` |
 | `next` | The next step of the construction: `step`, its name, and `text`, the whole line to show for it. The steps are below |
+| `pattern_in` | `true` or `false`: whether the black squares are in, which they are when no open entry runs from edge to edge, or when they are at the usual maximum of the size or above it. It is the rule `next` goes by |
 
 An entry of the set is matched to the grid by its letters, as `theme report` forms them. `locked` is true when every
 square of the entry is in the file's `locked` list, the form `fill` reads (`[[row, col], ...]`). It is the one place this
@@ -2020,7 +2112,7 @@ header row) is skipped, not treated as a word.
 ### Which score a word takes from several lists
 
 **[SPEC]** One rule for `fill`, `resume`, `pattern`, `analyze`, `check-fill`, `grid-report`, `rank-words`,
-`fill-area`, `search-area`, `review` and `theme fit`, held by `merge_lists` (`cli/src/fill/word_list.py`;
+`fill-area`, `search-area`, `review`, `theme fit` and `theme try`, held by `merge_lists` (`cli/src/fill/word_list.py`;
 Decision 1 (milestone-3 design)):
 
 - A word is in play when any `-w` list holds it, unless the score it takes is
@@ -2041,7 +2133,7 @@ follows the rule only to tell whether a word is offered at all. `pattern` follow
 **[SPEC]** Decision 5 (milestone-3 design). A word whose score, under the rule above, is 0 or less is "never". No
 command counts it, lists it, searches with it or proposes it, at any minimum score and with none. This holds for
 `pattern`, `fill` (`--resume` too), `resume`, `fill-area`, `analyze`, `check-fill`, `grid-report`, `rank-words`,
-`search-area`, `theme fit`, `theme find` and `review`.
+`search-area`, `theme fit`, `theme try`, `theme find` and `review`.
 
 - It is asked of the score the rule gives, not of one list's line. With `ARONI;60` in the first list and `ARONI;0`
   in a later one, ARONI is in play at 60; the other way round it is "never". A line without a score decides nothing.
@@ -2155,6 +2247,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.28.0** — Added `theme try`: several words tried together at places of one copy of the grid, with the black
+  squares each adds, what each crossing entry keeps and the fill check's answer, or why a place cannot be used. It
+  changes no file. A place of `theme fit` has `edge_to_edge`, and `grid-report --state` has `pattern_in`.
 - **3.27.0** — A [word whose score is 0 or less](#a-word-scored-0-or-less-is-never-offered) is offered by no command,
   at any minimum; one already written in the grid stays. `review` gives each entry `rejected`. `theme find` reads a
   score below 0. A short first list is applied on top of the saved index of the others, so a change of it builds no

@@ -25,6 +25,11 @@ without a word, which the app said only afterwards. The ruling of 2026-12-19 sta
 `Apply All`, which place the theme before the black squares. That it is lifted for this list **only** is the
 coordinator's reading of his "Yes", not his words.
 
+**2026-12-23: the assistant's places.** The places the assistant looks for and tries (`theme_places`, `try_places`) run
+the proof too, so the list above is no longer the only one. A place is judged only while no entry that crosses it is open
+and runs from edge to edge; otherwise it is shown as not judged, with no figure, and never left out. Claude's default,
+not ruled by the owner.
+
 **2026-12-21, 21:35: raised again.** The owner named the theme placement suggestions among the places the letters a square can
 hold should reach. The ruling stands
 ([red-square design](../superpowers/specs/2026-12-22-red-square-and-letters-design.md), Decision 3; approved 2026-12-22): the
