@@ -83,10 +83,10 @@ export default function ReviewList({ grid, gridSize, wordlists, theme, editingPa
           ))}
         </ul>
       )}
+      {never.alert}
       {answer && (
         <>
           <h4 id="xw-review-worst">Worst first</h4>
-          {never.alert}
           {answer.entries.length === 0 ? (
             <p className="xw-review-empty">No entry is finished yet.</p>
           ) : (
