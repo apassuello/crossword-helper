@@ -51,16 +51,16 @@ function withPiece(parts, { type, text }) {
  *
  * `area` is the rectangle chosen on the grid, `{top, left, bottom, right}` counted from 0, or null.
  *
- * `turns` is what the screen shows: { command, message, setLength, rows, wordlists, minScore, anyScoreUpTo, parts, failure,
- * unavailable, state }, `state` being the `state` event the turn's message came with ({ summary, read }), absent until
+ * `turns` is what the screen shows: { command, message, setLength, rows, wordlists, minScore, anyScoreUpTo, verdictsEpoch,
+ * parts, failure, unavailable, state }, `state` being the `state` event the turn's message came with ({ summary, read }), absent until
  * it arrives, `command` being the label of the command that sent the turn, if one did, `rows` the grid it was sent with, a string per row, `wordlists` the lists, `minScore`
  * the minimum score and `anyScoreUpTo` the short-entry cut-off (`null` for none) it was sent with (the returned ones are
- * those in force now), a part being a text, a stretch of thinking or a `tool` event, and `unavailable` a refusal because the assistant cannot
+ * those in force now), `verdictsEpoch` how many changes of `My verdicts` there had been by then, a part being a text, a stretch of thinking or a `tool` event, and `unavailable` a refusal because the assistant cannot
  * run. `cost` is the dollars every `usage` event of the conversation has added up to, `null` before the first; it lives
  * and ends with the conversation. What goes back to the model is the conversation of the last turn that ended well,
  * untouched (section 4.1, rule 4).
  */
-export function useAssistant({ size, grid, themeSet, wordlists, minScore = null, anyScoreUpTo = null, docEpoch, selectedCell, area = null }) {
+export function useAssistant({ size, grid, themeSet, wordlists, minScore = null, anyScoreUpTo = null, verdictsEpoch = 0, docEpoch, selectedCell, area = null }) {
   const [turns, setTurns] = useState([]);
   const [running, setRunning] = useState(false);
   const [draft, setDraft] = useState('');
@@ -84,7 +84,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
     setDraft('');
     setTurns((all) => [
       ...all,
-      { command: command?.label, message: draft, setLength, rows: sentGrid.map((row) => row.join('')), wordlists, minScore, anyScoreUpTo, parts: [], failure: null, unavailable: false },
+      { command: command?.label, message: draft, setLength, rows: sentGrid.map((row) => row.join('')), wordlists, minScore, anyScoreUpTo, verdictsEpoch, parts: [], failure: null, unavailable: false },
     ]);
     const changeLast = (change) =>
       setTurns((all) => [...all.slice(0, -1), { ...all[all.length - 1], ...change(all[all.length - 1]) }]);
@@ -136,7 +136,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
     changeLast(() => ({ failure, unavailable }));
     // A command sent with nothing typed has nothing to put back.
     setDraft((typed) => (!draft.trim() ? typed : typed.trim() ? `${draft}\n${typed}` : draft));
-  }, [draft, size, grid, themeSet, wordlists, minScore, anyScoreUpTo, selectedCell, area]);
+  }, [draft, size, grid, themeSet, wordlists, minScore, anyScoreUpTo, verdictsEpoch, selectedCell, area]);
 
   const send = useCallback(() => run(), [run]);
 

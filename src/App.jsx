@@ -1329,6 +1329,7 @@ function App() {
     wordlists: validationWordlists(autofillWordlists),
     minScore: checkMinScore,
     anyScoreUpTo: checkAnyScoreUpTo,
+    verdictsEpoch,
     docEpoch,
     selectedCell,
     area,
