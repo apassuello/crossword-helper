@@ -283,7 +283,7 @@ function App() {
   // The live fill check (milestone 2 core plan): off while an autofill runs, and against the
   // lists Verify Words sends. Its answer is this hook's own state, never a cell field, so it
   // stays out of undo and out of the saved grid.
-  // Changes of `My verdicts` made on screen: the check counts with them, so it is asked again.
+  // Changes of `My verdicts` made on screen: the check and the lists of words count with them, so each asks again.
   const [verdictsEpoch, noteVerdictsChanged] = useReducer((n) => n + 1, 0);
   const fillCheck = useFillCheck({
     grid,
@@ -1569,6 +1569,7 @@ function App() {
                 onPreviewFill={previewFill}
                 onSelectWord={handleRankedSelect}
                 onVerdictsChanged={noteVerdictsChanged}
+                verdictsEpoch={verdictsEpoch}
               />
               <PatternMatcher
                 selectedCell={selectedCell}
@@ -1629,6 +1630,7 @@ function App() {
                 theme={themeSet}
                 editingPaused={editingPaused}
                 onVerdictsChanged={noteVerdictsChanged}
+                verdictsEpoch={verdictsEpoch}
                 onSelectEntry={(row, col, direction) => {
                   setSelectedCell({ row, col, direction });
                   document.querySelector('.xw-grid-focus')?.focus();

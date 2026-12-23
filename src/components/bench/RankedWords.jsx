@@ -82,15 +82,14 @@ export default function RankedWords({
   onPreviewFill,
   onSelectWord,
   onVerdictsChanged,
+  verdictsEpoch,
 }) {
-  const ranked = useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet, minScore, anyScoreUpTo, paused: editingPaused });
+  const ranked = useRankedWords({ grid, gridSize, wordlists, selectedCell, themeSet, minScore, anyScoreUpTo, paused: editingPaused, verdictsEpoch });
   const { status, entry } = ranked;
   const above = new Set(areaWords?.words.map(({ word }) => word));
   const words = ranked.words.filter(({ word }) => !above.has(word));
-  const never = useNever(() => {
-    ranked.again();
-    onVerdictsChanged?.();
-  });
+  // With App, its counter asks the list again; alone, the click does.
+  const never = useNever(onVerdictsChanged ?? ranked.again);
   const note = themeNote(ranked);
   const floorNote = minScoreNote(ranked, minScore, anyScoreUpTo ?? 0);
   return (

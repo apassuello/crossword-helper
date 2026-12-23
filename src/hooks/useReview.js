@@ -3,11 +3,12 @@
  * worst first, the words it repeats and the squares where two obscure entries cross, from
  * POST /api/grid/review.
  *
- * The review is asked for when the panel opens and again only when `again` is called. An edit does not
- * ask: a list worked through entry by entry must not move while the constructor edits, the rule of his
- * "2. b)" of 2026-12-14 (docs/out-of-scope/theme-suggestions-fetched-while-typing.md). A change of the
- * grid, the ticked lists or the theme set leaves the last answer in place, `outdated`. An answer to a
- * question that is no longer the newest one asked is dropped.
+ * The review is asked for when the panel opens, and again only when `again` is called or `verdictsEpoch`, the
+ * count of changes of the verdicts, moves. An edit does not ask: a list worked through entry by entry must not
+ * move while the constructor edits, the rule of his "2. b)" of 2026-12-14
+ * (docs/out-of-scope/theme-suggestions-fetched-while-typing.md). A change of the grid, the ticked lists or the
+ * theme set leaves the last answer in place, `outdated`. An answer to a question that is no longer the newest
+ * one asked is dropped.
  *
  * `status` is one of 'none' (no grid yet), 'waiting' (asked; `answer` is the last answer, or null),
  * 'ready', 'outdated' (`answer` is about the grid as it was) and 'failed' (`message` says why).
@@ -27,10 +28,11 @@ function questionOf(grid, gridSize, wordlists, theme) {
 }
 
 /**
- * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], theme: object|null}} params
+ * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], theme: object|null,
+ *   verdictsEpoch?: number}} params
  * @returns {{status: string, answer: object|null, message: string, again: () => void}}
  */
-export function useReview({ grid, gridSize, wordlists, theme }) {
+export function useReview({ grid, gridSize, wordlists, theme, verdictsEpoch = 0 }) {
   const [shown, setShown] = useState(null); // { sig, answer } or { sig, message }
   const [asking, setAsking] = useState(false);
   const tokenRef = useRef(0);
@@ -67,7 +69,7 @@ export function useReview({ grid, gridSize, wordlists, theme }) {
     return () => {
       tokenRef.current += 1; // an answer arriving after the panel closed is dropped
     };
-  }, [hasGrid, again]);
+  }, [hasGrid, again, verdictsEpoch]);
 
   const answer = (shown && shown.answer) || null;
   if (!hasGrid) return { status: 'none', answer: null, message: '', again };

@@ -6,6 +6,7 @@ the file: where it is, that it is the first list of every command run with lists
 name in what is sent to the browser.
 """
 
+import json
 import os
 import shutil
 import tempfile
@@ -19,6 +20,10 @@ VERDICTS_NAME = "my_verdicts"
 
 _DEFAULT_PATH = Path(__file__).resolve().parents[2] / "data" / "wordlists" / "custom" / f"{VERDICTS_NAME}.txt"
 _write_lock = threading.Lock()
+
+
+class VerdictsUnreadable(Exception):
+    """The file is there and cannot be read. The message is for the browser and holds no path."""
 
 
 def verdicts_path() -> str:
@@ -53,10 +58,34 @@ def is_verdicts(path) -> bool:
 def hide_verdicts_path(text: str) -> str:
     """``text`` with the file's path, as given or with links resolved, read as its name."""
     verdicts = verdicts_path()
-    # The longer first: one of the two can be a part of the other.
-    for path in sorted({verdicts, os.path.realpath(verdicts)}, key=len, reverse=True):
-        text = text.replace(path, VERDICTS_NAME)
+    spellings = {verdicts, os.path.realpath(verdicts)}
+    # A command prints JSON, which writes a letter outside ASCII as an escape.
+    spellings |= {json.dumps(path)[1:-1] for path in spellings}
+    # The longer first: one can be a part of another.
+    for spelling in sorted(spellings, key=len, reverse=True):
+        text = text.replace(spelling, VERDICTS_NAME)
     return text
+
+
+def read_verdicts(path: str) -> List[str]:
+    """
+    The lines of the verdicts file at ``path``, each with its line end; none when there is no file.
+
+    Asked before the file is shown or changed: ``parse-wordlist`` only skips a line that is not UTF-8 text.
+
+    Raises:
+        VerdictsUnreadable: If the file is there and cannot be read as UTF-8 text
+    """
+    try:
+        # newline="": the reader's own line ends, each kept as it is.
+        with open(path, "r", encoding="utf-8", newline="") as f:
+            return f.readlines()
+    except FileNotFoundError:
+        return []
+    except UnicodeDecodeError as e:
+        raise VerdictsUnreadable(f"{VERDICTS_NAME} could not be read: it is not UTF-8 text") from e
+    except OSError as e:
+        raise VerdictsUnreadable(f"{VERDICTS_NAME} could not be read") from e
 
 
 def write_verdict(word: str, line: Optional[str]) -> None:
@@ -67,16 +96,12 @@ def write_verdict(word: str, line: Optional[str]) -> None:
     lock, so that two requests close together lose nothing. Nothing to change writes nothing.
 
     Raises:
-        OSError: If the file cannot be read or written
+        VerdictsUnreadable: If the file cannot be read; nothing is written then
+        OSError: If it cannot be written
     """
     with _write_lock:
         path = os.path.realpath(verdicts_path())
-        try:
-            # newline="": the reader's own line ends, each kept as it is.
-            with open(path, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
-                old = f.readlines()
-        except FileNotFoundError:
-            old = []
+        old = read_verdicts(path)
 
         new: List[str] = []
         placed = False
@@ -97,7 +122,7 @@ def write_verdict(word: str, line: Optional[str]) -> None:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         handle, temp_name = tempfile.mkstemp(dir=os.path.dirname(path), prefix=f"{VERDICTS_NAME}-", suffix=".tmp")
         try:
-            with open(handle, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
+            with open(handle, "w", encoding="utf-8", newline="") as f:
                 f.writelines(new)
             if old:
                 shutil.copymode(path, temp_name)

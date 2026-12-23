@@ -34,12 +34,10 @@ function statusLine({ status, answer, message }) {
   return openLine(answer.open);
 }
 
-export default function ReviewList({ grid, gridSize, wordlists, theme, editingPaused = false, onSelectEntry, onVerdictsChanged }) {
-  const review = useReview({ grid, gridSize, wordlists, theme });
-  const never = useNever(() => {
-    review.again();
-    onVerdictsChanged?.();
-  });
+export default function ReviewList({ grid, gridSize, wordlists, theme, editingPaused = false, onSelectEntry, onVerdictsChanged, verdictsEpoch }) {
+  const review = useReview({ grid, gridSize, wordlists, theme, verdictsEpoch });
+  // With App, its counter asks the review again; alone, the click does.
+  const never = useNever(onVerdictsChanged ?? review.again);
   const { answer, status } = review;
   const select = ({ row, col, direction }) => onSelectEntry(row, col, direction);
   const crossings = answer?.obscure_crossings ?? [];
