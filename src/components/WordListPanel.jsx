@@ -7,8 +7,9 @@ import './WordListPanel.scss';
 // it can stop sending it (#102, PR #129 review). `onWordlistImported(key)` (optional) tells it that
 // an upload is stored under `key`, so it can tick it. `wordlists` / `onWordlistsChange(next)`: the
 // ticks, held by the caller and shared with Search and Autofill; without the handler no ticks show.
-// `onVerdictsChanged()` (optional) tells it that a line of `My verdicts` was added or removed.
-const WordListPanel = ({ onWordlistDeleted, onWordlistImported, wordlists: ticked = [], onWordlistsChange, onVerdictsChanged }) => {
+// `onVerdictsChanged()` (optional) tells it that a line of `My verdicts` was added or removed, or may have been;
+// `verdictsEpoch` counts those changes, made here or elsewhere.
+const WordListPanel = ({ onWordlistDeleted, onWordlistImported, wordlists: ticked = [], onWordlistsChange, onVerdictsChanged, verdictsEpoch }) => {
   const [wordlists, setWordlists] = useState([]);
   const [categories, setCategories] = useState({});
   const [tags, setTags] = useState({});
@@ -360,7 +361,7 @@ const WordListPanel = ({ onWordlistDeleted, onWordlistImported, wordlists: ticke
         </div>
       )}
 
-      <MyVerdicts onChanged={onVerdictsChanged} />
+      <MyVerdicts onChanged={onVerdictsChanged} verdictsEpoch={verdictsEpoch} />
 
       <div className="panel-layout">
         {/* Left sidebar - Categories and wordlists */}
