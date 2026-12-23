@@ -1,6 +1,6 @@
 // `My verdicts` in the Lists tab (Decision 5 (milestone-3 design)): the lines of his own list, apart from the
 // ticked lists, with `remove` beside each and a field for a `WORD;N` line.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 
 const BAD_LINE = 'Write a line as WORD;N, with N from 0 to 100.';
@@ -22,9 +22,11 @@ export default function MyVerdicts({ onChanged }) {
     );
   }, []);
 
-  const change = (request, done) => {
+  // One change at a time: each answer holds all the lines, and an older one arriving last would bring lines back.
+  const lastChange = useRef(Promise.resolve());
+  const change = (send, done) => {
     setError('');
-    request.then(
+    lastChange.current = lastChange.current.then(send).then(
       ({ verdicts }) => {
         setLines(verdicts);
         done?.();
@@ -42,7 +44,7 @@ export default function MyVerdicts({ onChanged }) {
       setError(BAD_LINE);
       return;
     }
-    change(api.setVerdict({ word: word.trim(), score: Number(score) }), () =>
+    change(() => api.setVerdict({ word: word.trim(), score: Number(score) }), () =>
       setTyped((current) => (current === sent ? '' : current))
     );
   };
@@ -60,7 +62,7 @@ export default function MyVerdicts({ onChanged }) {
                 type="button"
                 className="xw-verdict-remove"
                 aria-label={`Remove ${word}`}
-                onClick={() => change(api.removeVerdict(word))}
+                onClick={() => change(() => api.removeVerdict(word))}
               >
                 remove
               </button>

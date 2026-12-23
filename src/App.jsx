@@ -1732,6 +1732,7 @@ function App() {
             onWriteFill={handleWriteFill}
             onTakeBack={handleTakeBack}
             onVerdictsChanged={noteVerdictsChanged}
+            verdictsEpoch={verdictsEpoch}
           />
         </div>
       )}
