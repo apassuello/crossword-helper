@@ -483,6 +483,8 @@ def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> N
         page.locator(".xw-clue-row.on .xw-clue-input").fill(clues[key]["text"])
         page.keyboard.press("Enter")
     rows = page.locator(".xw-clue-row")
+    unclued = rows.count() - len(TUTORIAL_CLUED)
+    page.get_by_role("button", name=f"{unclued} entries have no clue").wait_for(timeout=5000)
     rows.first.scroll_into_view_if_needed()
     page.wait_for_timeout(300)
     s.region("tutorial-clues", page.locator(".xw-clues-head-bar"), rows.nth(0), rows.nth(5), pad=0)
