@@ -101,6 +101,7 @@ export default function RankedWords({
           found={areaWords}
           themeSet={themeSet}
           paused={editingPaused}
+          onReject={never.reject}
           onPreview={onPreviewFill}
           onSelectWord={(word) => onSelectWord(word, entry)}
         />
