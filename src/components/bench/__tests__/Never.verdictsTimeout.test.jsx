@@ -2,12 +2,12 @@
  * `never` without an answer in the words for an entry and in the Review list. The real components and hooks;
  * api.rankWords, api.reviewGrid and the verdict calls are mocked.
  */
-import React from 'react';
+import React, { useReducer } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import RankedWords from '../RankedWords';
 import ReviewList from '../ReviewList';
-import { api } from '../../../api/client';
+import { api, ApiError } from '../../../api/client';
 import { gridFromRows } from '../../../hooks/__tests__/gridFixtures';
 import { mockVerdictApi } from '../../../__tests__/verdictsApi';
 import { settle, timedOut } from '../../../__tests__/heldVerdicts';
@@ -89,5 +89,36 @@ describe.each(PANELS)('never without an answer, in %s', (_name, panel) => {
     const onVerdictsChanged = await click();
 
     expect(onVerdictsChanged).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('never without an answer, when the review asked again fails', () => {
+  const grid = gridFromRows(['SEA', '###', '...']);
+  /** As App does: a change told of moves `verdictsEpoch`. */
+  function LikeApp() {
+    const [verdictsEpoch, noteVerdictsChanged] = useReducer((n) => n + 1, 0);
+    return (
+      <ReviewList
+        grid={grid}
+        gridSize={3}
+        wordlists={['comprehensive']}
+        theme={null}
+        onSelectEntry={() => {}}
+        verdictsEpoch={verdictsEpoch}
+        onVerdictsChanged={noteVerdictsChanged}
+      />
+    );
+  }
+
+  it('still says that the word may have been rejected, beside the failed review', async () => {
+    render(<LikeApp />);
+    const never = await screen.findByRole('button', { name: 'Never offer ARONI again' }, UNDER_LOAD);
+    api.reviewGrid.mockRejectedValue(new ApiError({ status: 500, message: 'lists unreadable' }));
+
+    fireEvent.click(never);
+    await settle();
+
+    expect(await screen.findByText('The review failed: lists unreadable', {}, UNDER_LOAD)).toBeInTheDocument();
+    expect(screen.getByText(NO_ANSWER)).toBeInTheDocument();
   });
 });

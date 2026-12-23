@@ -162,6 +162,23 @@ describe('never on a card, without an answer', () => {
     expect(apply(1)).toBeEnabled();
   });
 
+  it('does not mark the word when the reading that follows fails (guard)', async () => {
+    unanswered({ saved: false });
+    await show();
+    await settle();
+    expect(verdicts.getVerdicts).toHaveBeenCalledTimes(1);
+    verdicts.getVerdicts.mockRejectedValue(new ApiError({ status: 500, message: 'file unreadable' }));
+
+    never('ARONI');
+    await settle();
+
+    expect(alerts()).toEqual([NO_ANSWER]);
+    expect(verdicts.getVerdicts.mock.calls.length).toBeGreaterThan(1);
+    expect(screen.queryByText('rejected')).toBeNull();
+    expect(screen.queryByText(NOTE)).toBeNull();
+    expect(apply(1)).toBeEnabled();
+  });
+
   it.each([
     ['the server’s', { status: 500, code: 'HTTP_500', message: 'disk full' }],
     ['the network’s', { status: 0, code: 'NETWORK', message: 'Failed to fetch' }],
