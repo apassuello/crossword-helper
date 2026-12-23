@@ -1,5 +1,5 @@
-"""What the model can ask for: a check of entries, a search of the word lists, a look at the grid, a note
-(theme-assistant spec, section 4.6)."""
+"""What the model can ask for: a check of entries, a search of the word lists, places for the theme words and a try of
+them, a look at the grid, a search of an area, a note (theme-assistant spec, section 4.6)."""
 
 import logging
 import subprocess
@@ -61,9 +61,9 @@ TOOLS = [
         "theme_report",
         "Check theme entries. Runs the report on the constructor's set with the candidates added after it, and returns "
         "each entry's length and status, the entries grouped by length, and the theme's size, candidates counted in, beside "
-        'what guides say for the grid\'s width. Once the black squares are in, a candidate also has "places_in_grid": in how '
-        "many places of the grid as it stands it fits without a dead end. Call it for every entry you propose: the "
-        "constructor sees each candidate as a row and can add it from there.",
+        "what guides say for the grid's width. Once the black squares are in, and while no dead end is found, a candidate "
+        'also has "places_in_grid": in how many places of the grid as it stands it fits without a dead end. '
+        "Call it for every entry you propose: the constructor sees each candidate as a row and can add it from there.",
         {
             "candidates": {
                 "type": "array",

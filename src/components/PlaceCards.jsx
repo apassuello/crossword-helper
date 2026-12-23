@@ -105,7 +105,8 @@ export default function PlaceCards({ turn, grid, asSent, onPreview, onPlace, add
       )}
       {!asSent && !places.every(isIn) && (
         <p className="assistant-note">
-          These places were tried on another grid, other word lists or another minimum score than now. Ask again to use them.
+          These places were tried on another grid, other word lists, another minimum score or another setting for short
+          entries than now. Ask again to use them.
         </p>
       )}
       <ul aria-label="Places tried">
