@@ -2,12 +2,17 @@
 // docs/superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md). Unlike the list under it, each word here was
 // found with a whole fill of the area, so it can say so.
 import React, { useEffect, useState } from 'react';
+import NeverButton from './Never';
 
 const TITLE = 'With a fill of the marked area behind them';
 
+// As the CLI folds a theme entry, near enough to compare: an entry missed here only gets a `never` it need not have.
+const lettersOf = (text) => text.normalize('NFD').replace(/[^A-Za-z]/g, '').toUpperCase();
+const inPlay = (themeSet) => (themeSet?.entries ?? []).filter((entry) => entry.aside !== true);
+
 // The search does not know the theme set, so with one the two lines about every word leave its words aside.
 function lineOf({ status, words, complete, ended }, themeSet) {
-  const aside = Boolean(themeSet?.entries?.some((entry) => entry.aside !== true));
+  const aside = inPlay(themeSet).length > 0;
   if (status === 'searching') return 'Searching the area…';
   if (status === 'failed') return 'The area could not be searched.';
   if (words.length > 0 && !complete) return 'There may be others.';
@@ -19,10 +24,12 @@ function lineOf({ status, words, complete, ended }, themeSet) {
 /**
  * `found` is `useAreaWords()`'s answer. Pointing at a word, or reaching it with the keyboard, hands the letters of its
  * fill to `onPreview`, and null takes them away. Mount it with the question as its key: what is pointed at belongs to one.
+ * `onReject` takes the word whose `never` was clicked; a word of the theme set has none.
  */
-export default function AreaWords({ found, themeSet = null, paused = false, onPreview, onSelectWord }) {
+export default function AreaWords({ found, themeSet = null, paused = false, onReject, onPreview, onSelectWord }) {
   const [pointed, setPointed] = useState(null);
   const { words, fills } = found;
+  const themeWords = new Set(inPlay(themeSet).map(({ text }) => lettersOf(text)));
   const at = paused ? undefined : words.find(({ word }) => word === pointed)?.fill;
   const letters = at === undefined ? null : fills[at].letters;
   useEffect(() => {
@@ -55,6 +62,7 @@ export default function AreaWords({ found, themeSet = null, paused = false, onPr
                 <span className="xw-ranked-text">{word}</span>
                 <span className="xw-ranked-score" title="The word's score in its list">{score}</span>
               </button>
+              {!themeWords.has(word) && <NeverButton word={word} paused={paused} onReject={onReject} />}
             </li>
           ))}
         </ul>

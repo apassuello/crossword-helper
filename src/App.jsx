@@ -350,6 +350,7 @@ function App() {
     minScore: checkMinScore,
     anyScoreUpTo: checkAnyScoreUpTo,
     paused: editingPaused,
+    verdictsEpoch,
   });
   const sharedLetters = searching && !editingPaused && !placementPreview ? areaWords?.shared : null;
 
