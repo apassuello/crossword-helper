@@ -63,9 +63,14 @@ RECIPE_MIDDLE = [(7, 4), (7, 10), (6, 1), (6, 2), (6, 3), (6, 4), (6, 5), (6, 9)
 RECIPE_OUTER = [(5, 6), (5, 7), (5, 13), (5, 14), (5, 15), (4, 8), (1, 5), (2, 5)]
 
 # The recipe's corner: the last square and the length of each entry across that is emptied, then the first
-# square of each entry and the word chosen for it, in the page's order.
+# square of each entry and the words the page says its list has. The first of them is the one chosen.
 RECIPE_CORNER = [((11, 15), 5), ((12, 15), 7), ((14, 15), 4), ((15, 15), 4)]
-RECIPE_CORNER_WORDS = [((12, 9), "POINTER"), ((11, 11), "RUSSO"), ((14, 12), "ELSE"), ((15, 12), "DEER")]
+RECIPE_CORNER_WORDS = [
+    ((12, 9), ["POINTER", "DONOVAN", "POINTED"]),
+    ((11, 11), ["RUSSO"]),
+    ((14, 12), ["ELSE"]),
+    ((15, 12), ["DEER"]),
+]
 
 IMPORT_EXAMPLE = {
     "size": 5,
@@ -314,10 +319,13 @@ def select_across(page: Page, square: tuple[int, int]) -> None:
         page.wait_for_timeout(250)
 
 
-def words_with_a_fill(page: Page) -> Locator:
-    """The words with a fill of the marked area behind them, once the search has tried them all."""
-    page.locator(".xw-area-words", has_text="These are all of them").wait_for(timeout=30000)
-    return page.locator(".xw-area-words .xw-ranked-word")
+def first_word_with_a_fill(page: Page, expected: list[str]) -> Locator:
+    """The first word with a fill of the marked area behind it, once the list is complete and is the one expected."""
+    page.locator(".xw-area-words", has_text="These are all of them, theme words aside.").wait_for(timeout=30000)
+    listed = page.locator(".xw-area-words .xw-ranked-text").all_inner_texts()
+    if listed != expected:
+        raise RuntimeError(f"the list has {listed}, the page says {expected}")
+    return page.locator(".xw-area-words .xw-ranked-word").first
 
 
 def shoot_exported_page(ctx: BrowserContext, s: Shooter, name: str, html_file: Path) -> None:
@@ -364,7 +372,7 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         theme.locator("input[type=text]").first.fill("Weather report")
         theme.locator("textarea").first.fill("Brainstorm\nSecond wind\nUnder the weather\nPurple rain")
         theme.get_by_role("button", name="Add", exact=True).click()
-        page.locator(".theme-summary", has_text="4 in the set").wait_for(timeout=20000)
+        wait_text(page, "4 in the set · 3×10, 1×15 · 45 theme letters · 1 without a partner")
         theme.get_by_role("button", name="Set aside").nth(3).click()
         theme.get_by_role("button", name="Centre").nth(2).click()
         theme.get_by_role("button", name="Revealer").nth(2).click()
@@ -377,6 +385,7 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         button(page, "Find placements").click()
         place = theme.get_by_text("Row 8, Col 1 (across)")
         place.first.wait_for(timeout=20000)
+        wait_text(page, "Mirrors SECONDWIND")
         theme.get_by_role("button", name="Apply This Placement", exact=False).first.click()
         page.wait_for_timeout(1000)
         dismiss_toasts(page)
@@ -410,9 +419,9 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         blacken(page, RECIPE_MIDDLE)
         wait_text(page, "This grid can't be filled with words of 50 or more")
         blacken(page, RECIPE_OUTER)
-        tight = page.locator(".xw-toolrail-bottom").get_by_text("TIGHTEST", exact=False)
         wait_text(page, "No dead end found, with words of 50 or more.")
-        tight.first.wait_for(timeout=15000)
+        for figure in ("38/38", "76/78", "10/20", "26 Down", "23 words"):
+            page.locator(".xw-toolrail-bottom", has_text=figure).wait_for(timeout=15000)
         page.wait_for_timeout(1500)
         s.region("recipe-pattern", page.locator(".xw-toolrail-bottom"), page.locator(".xw-grid-wrap"))
         button(page, "Choose an area").click()
@@ -433,6 +442,7 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         wait_text(page, "Every entry is finished.")
         page.wait_for_timeout(500)
         s.region("recipe-review", panel.locator(".xw-review h3"), panel.locator(".xw-review-entries > li").nth(14))
+        panel.locator(".xw-review-entry", has_text="ITO").first.click()  # an entry down: the next clicks keep its direction
         tool(page, "Search")
         for last_square, letters in RECIPE_CORNER:
             select_across(page, last_square)
@@ -442,12 +452,12 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         tool(page, "Search")
         button(page, "Choose an area").first.click()
         drag_area(page, (11, 9), (15, 15))
-        for square, word in RECIPE_CORNER_WORDS:
+        for square, words in RECIPE_CORNER_WORDS:
             select_across(page, square)
-            choice = words_with_a_fill(page).filter(has_text=word)
+            choice = first_word_with_a_fill(page, words)
             choice.hover()
             page.wait_for_timeout(500)
-            if word == "POINTER":
+            if words[0] == "POINTER":
                 wait_text(page, "This square can hold: D L P R T")
                 s.full("recipe-corner")
             choice.click()
@@ -456,9 +466,8 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         wait_toast(page, "All 76 words valid!")
         export_json(page, tmp / "recipe-grid.json")
         if json.loads((tmp / "recipe-grid.json").read_text())["grid"] != json.loads(RECIPE_FINISHED.read_text())["grid"]:
-            print(
-                "the recipe's fill is not the one its clues were written for; see tutorials/themed-crossword.md",
-                file=sys.stderr,
+            raise RuntimeError(
+                "the recipe's grid is not the one its clues were written for; see tutorials/themed-crossword.md"
             )
 
         # The clues and the printed page, from the finished puzzle.

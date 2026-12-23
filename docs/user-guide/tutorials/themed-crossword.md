@@ -49,7 +49,7 @@ next step. The app works it out from your grid: it needs no key and costs nothin
 **You should see:** `Next: a theme. Add its entries under Theme, or start on the black squares.`
 
 > **The rest of that panel is optional.** It is a chat with Claude, Anthropic's AI model, and Anthropic bills you for each answer.
-> Nothing on this page needs it, and without a key the panel only says that there is none. The lines below that start with
+> Nothing on this page needs it, and until you set it up the panel only says what is missing. The lines below that start with
 > **Assistant:** say which of its buttons helps at that point. [Set it up](../how-to/use-the-theme-assistant.md#set-it-up-once) if
 > you want them, or pass over them.
 
@@ -188,8 +188,9 @@ any square where two obscure words cross; the example has neither. Click an entr
 In the example, look at `ENDO`. It has a score of 50, and in the grid it stands beside `END` and `ENDOR`: three words alike in one
 corner. The app does not point that out.
 
-**Empty the corner.** Click the last letter of a word and press `Backspace` until the word is empty, and no further: the key goes on
-into the word before it. Locked theme letters stay. In the example, empty the four words `ELOPE`, `DONOVAN`, `ENDO` and `REAR`.
+**Empty the corner.** In the example, empty the four words across `ELOPE`, `DONOVAN`, `ENDO` and `REAR`. Click the last letter of a
+word. If the grid shades the entry that runs down, press `Enter`. Then press `Backspace` until the word is empty, and no further:
+the key goes on into the word before it. Locked theme letters stay.
 
 **Ask for better words.** You can be choosier in one corner than in a whole grid. In **Autofill**, move `Min Score` to 70. The box under
 the grid follows.
