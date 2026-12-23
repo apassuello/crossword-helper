@@ -129,7 +129,7 @@ Above it, small lines tell you what the assistant did, such as
 While you wait, grey text under `Thinking, not checked:` shows Claude's own summary of its thinking as it arrives. It may
 hold wrong turns, and nothing in it has been checked. It folds away when a small line or the answer's text follows. Once
 the answer has ended, also after `Stop` or a failure, click `What it considered` to read all of it. You can scroll up to
-an earlier answer while it thinks: the thinking does not pull you back down.
+an earlier answer while it thinks: neither the thinking nor `Stop` pulls you back down.
 
 Under each of your messages a line starts with `Sent with it:` and says in short what was sent about your grid: how many
 theme words are on it, the black squares and words against the usual maximums, whether a dead end was found (`with words
