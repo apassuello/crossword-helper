@@ -131,7 +131,7 @@ Settled before the tests (Claude's defaults, 2026-12-22):
    When the grid is a dead end at the minimum both without the words and with them: `The grid is a dead end with or without this: the words run out at 17 Across.`
 5. `theme_places` gives the model the list of `theme fit`: the best five places of each theme word not on the grid, how many there are, and how many are dead ends. A place that sentence 3 would not judge comes without figure and without dead end.
 6. Cards come from the answer's last `try_places` that was not refused. Pointing at a card draws its word and its black squares. The button writes exactly what was tried, marks the words, and is one Undo step: `Place` for one word, `Place all` for several.
-7. The button and the drawing work while the grid, the ticked lists and the minimum are those the answer was sent with. After the click the cards read `in your grid`. Otherwise: `These places were tried on another grid, other word lists or another minimum score than now. Ask again to use them.`
+7. The button and the drawing work while the grid, the ticked lists and the minimum are those the answer was sent with. After the click the cards read `in your grid`. Otherwise: `These places were tried on another grid, other word lists or another minimum score than now. Ask again to use them.` (the sentence is point 38's since 2026-12-23)
 8. A proposed theme entry also says `fits 4 places in the grid`, or `fits no place in the grid`, once the pattern is in (section A). Dead ends are not counted.
 9. The model names no place that `try_places` has not tried in that answer, and proposes one place for a word.
 
@@ -214,6 +214,11 @@ Changed by the review of the branch (one agent, on `dddcd386`, 2026-12-23; Claud
 35. **`in_lists`** of `theme_places` (point 17) is left out when `count_any` is `null`: the time ran out before the words of any score were counted, and nothing is known of it.
 36. **A word that cannot be tried** is named in the refusal, with the code `INVALID_PLACES` as before: `HAIL is given twice: a word goes in once.`, `AX has fewer than three letters.` The word is in its grid form; the first such word is named, the short one before the double one. The sentence on the form of `--places` is only for a value that is no such list, or an empty one.
 37. **The line on the numbers** reads `The numbers on the cards are those the grid has with these words in.`: the entry the verdict names has the number it has in the grid now.
+
+Changed when the documents were read against the code (owner: "go", 2026-12-23 11:51, to the wording fixes; the exact words are Claude's).
+
+38. **The sentence of cards that are not as sent** (point 7) names the short-entry cut-off, which triggers it too (point 30): `These places were tried on another grid, other word lists, another minimum score or another setting for short entries than now. Ask again to use them.`
+39. **A word that is not letters A to Z** is named in the refusal of point 36, with the code `INVALID_PLACES`: `ØRE has a character other than A to Z.` The word is in its grid form, or as it was given when that form is empty: `1984 has a character other than A to Z.` The first such word is named, before a short one and before a double one. A word that is empty or only spaces has no name to give: the sentence on the form of `--places`, as before.
 
 Left as they are: a tried word that already stands whole changes only its locks, so its card keeps the button; after several words go in at once, the partner line shows for one of them.
 

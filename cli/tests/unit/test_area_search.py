@@ -360,6 +360,8 @@ class TestReadingTheOptions:
             '[["0", 1, "down", "ABC"]]',
             '[[0, 1, "down", 3]]',
             '[[0, 1, "down", ""]]',
+            '[[0, 1, "down", "1984"]]',
+            '[[0, 1, "down", "ABC"], [1, 0, "across", "1984"]]',
         ],
     )
     def test_any_other_keep_is_refused(self, text):
