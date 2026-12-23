@@ -370,7 +370,7 @@ class Tools:
             "The try of the places",
         )
         if result.get("success") is not True:
-            return name_lists(result, self._lists), ""
+            return _from_one(name_lists(result, self._lists)), ""
         named = ", ".join(f"{place['word']} at {_label(place)}" for place in result["places"])
         several = f"{len(places)} words: " if len(places) > 1 else ""
         counted = counted_words(self._min_score, self._any_score_up_to)
