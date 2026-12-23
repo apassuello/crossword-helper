@@ -837,6 +837,17 @@ class TestTryPlaces:
         assert (run["failed"], run["summary"]) == (True, said)
         assert "counted" not in run["result"]
 
+    def test_the_places_a_refusal_lists_are_counted_from_one_with_their_reasons_as_said(self, adapter):
+        said = "HAIL cannot go down from row 5, column 10: Cannot place 'H' at (4, 9): cell is black."
+        reasons = ["Cannot place 'H' at (4, 9): cell is black."]
+        hail = {"word": "HAIL", "row": 4, "col": 9, "direction": "down", "conflicts": reasons}
+        fog = {"word": "FOG", "row": 0, "col": 1, "direction": "across", "conflicts": ["a", "b"]}
+        answer = {"success": False, "code": "PLACEMENT_CONFLICT", "error": said, "refused": [hail, fog]}
+        adapter.answer = copy.deepcopy(answer)
+        run = _tools().run("try_places", self.ASKED)
+        assert run["result"]["refused"] == [{**hail, "row": 5, "col": 10}, {**fog, "row": 1, "col": 2}]
+        assert (run["failed"], run["summary"]) == (True, said)
+
     def test_a_refusal_names_lists_and_not_paths(self, adapter):
         error = "cannot read /srv/lists/comprehensive.txt"
         adapter.answer = {"success": False, "code": "INVALID_WORDLIST", "error": error}
