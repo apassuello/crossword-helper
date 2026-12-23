@@ -207,6 +207,16 @@ Settled after the tests of the page half were written, before its code (Claude's
 32. **A part that is neither text nor a tool run** shows nothing until piece B gives it its own rendering.
 33. **A refused try** gives the places of its `refused` list counted from 1 too, as its `error` does. The reasons stay as the command words them.
 
+Changed by the review of the branch (one agent, on `dddcd386`, 2026-12-23; Claude's defaults).
+
+34. **A dead end that is the words' own.** `before` has `dead_end_any` too: the proof at any score on the grid as it stands, at a minimum of 0 the same as `dead_end`. A word that kills, at any score, a grid that was a dead end only at the minimum is to blame:
+    when `dead_end_any` is true and `before.dead_end_any` is false, the verdict is `Dead end: the grid can't be filled with the word here.` (`with these words here`), not `with or without`, and the prompt tells the model the same.
+35. **`in_lists`** of `theme_places` (point 17) is left out when `count_any` is `null`: the time ran out before the words of any score were counted, and nothing is known of it.
+36. **A word that cannot be tried** is named in the refusal, with the code `INVALID_PLACES` as before: `HAIL is given twice: a word goes in once.`, `AX has fewer than three letters.` The word is in its grid form; the first such word is named, the short one before the double one. The sentence on the form of `--places` is only for a value that is no such list, or an empty one.
+37. **The line on the numbers** reads `The numbers on the cards are those the grid has with these words in.`: the entry the verdict names has the number it has in the grid now.
+
+Left as they are: a tried word that already stands whole changes only its locks, so its card keeps the button; after several words go in at once, the partner line shows for one of them.
+
 **Touches:** a new `theme_try.py`, `theme_fit.py`, `grid_report.py`, `cli.py`, the adapter, `tools.py`, `loop.py` (the state for point 18), `prompt.py`, the note `placing-theme`, a new `PlaceCards.jsx`, `AssistantView.jsx`, `gridEdits.js`, `App.jsx`.
 
 ## D. Before the tick
