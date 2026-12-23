@@ -42,6 +42,10 @@ The cards follow `My verdicts`. A word you rejected in another tool is marked on
 when you close the Assistant panel and open it again. Once you remove the word from `My verdicts`, or give it a score
 above 0, `Apply` works again on its cards.
 
+The Assistant's other cards count with `My verdicts`: the places tried for theme words, the ways out of an area, and what
+the check found for black squares. Any change of a verdict puts the earlier ones out of date, and they say so: ask again to
+use them.
+
 If the app cannot save it, a line says so, for example `ARONI was not rejected: …`.
 
 ### 2. What a rejected word does from then on

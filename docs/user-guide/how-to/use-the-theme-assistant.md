@@ -263,10 +263,10 @@ dead end too: the choice is yours. There is one button for all the words, since 
 The button is off while autofill or `Apply All Best Placements` runs, and when a square it would black has a theme lock
 (rest the pointer on the button: `One of its squares has a theme lock`).
 
-Once you change the grid, tick other word lists, or change the minimum score or the short entries the box under the grid
-counts by, the figures belong to another grid: the lines above and the button go. A card whose word and black squares
+Once you change the grid, tick other word lists, change a word in `My verdicts`, or change the minimum score or the short
+entries the box under the grid counts by, the figures belong to another grid: the lines above and the button go. A card whose word and black squares
 are all in your grid says `in your grid`. Unless every card does, a line reads
-`These places were tried on another grid, other word lists, another minimum score or another setting for short entries than now. Ask again to use them.`
+`These places were tried on another grid, other word lists, other verdicts, another minimum score or another setting for short entries than now. Ask again to use them.`
 
 You can also place the entries by hand, in the Theme panel (`Theme` in the left rail) or by typing them in the grid
 ([Add theme words](add-theme-words.md)). If the answer also proposes other black squares, with `Add these squares`, place
@@ -284,8 +284,8 @@ Beside the button a line starts with `With these changes:` and says what the che
 or `a dead end`, with the entry for which no word of your lists is left once every crossing is counted. That is the entry
 the line under the grid names after the click. It comes from the check, not from the assistant's words. With
 `Count only words of 50 or more` ticked under the grid, the assistant is sent the grid's state, and looks at the grid,
-with the words of that score or more, and the line says so (`no word of 50 or more is left for 23 Across`). Once you change the grid, tick other word lists, or
-change the box, the figure or the cut-off beside it, a line says that what the check found is not shown: ask again for a
+with the words of that score or more, and the line says so (`no word of 50 or more is left for 23 Across`). Once you change the grid, tick other word lists,
+change a word in `My verdicts`, or change the box, the figure or the cut-off beside it, a line says that what the check found is not shown: ask again for a
 fresh try.
 
 Two more lines that start with `With these changes:` may follow, each only when it is true of the tried grid:
@@ -403,7 +403,7 @@ A lower minimum has no button, because the minimum is your setting. To use it, c
 A theme word has no button either, and its card says `theme word`. Your theme words are yours to give up: unlock its
 squares if you have locked them, and delete it yourself.
 
-A button is off once you have changed the grid, the ticked lists or the minimum score since the search; ask again. It is
+A button is off once you have changed the grid, the ticked lists, `My verdicts` or the minimum score since the search; ask again. It is
 also off while autofill or `Apply All Best Placements` runs. `Take back` and `Add` are off, too, when one of the squares
 they would change has a theme lock; for `Add`, the mirror square counts as well.
 
