@@ -34,6 +34,7 @@
       <li><a href="set-up-the-grid.html">Set up the grid</a></li>
       <li><a href="fill-an-area.html">Fill an area</a></li>
       <li><a href="pick-a-word-for-an-entry.html">Pick a word for an entry</a></li>
+      <li><a href="reject-a-word.html">Reject a word for good</a></li>
       <li><a href="catch-a-dead-end.html">Catch a dead end</a></li>
       <li><a href="find-words-by-pattern.html" aria-current="page">Find words by pattern</a></li>
       <li><a href="autofill-a-grid.html">Autofill a grid</a></li>
@@ -72,12 +73,13 @@ list, see <a href="use-your-own-word-lists.html">Use your own word lists</a>.</p
 <h3 id="3-search-and-read-the-results">3. Search and read the results</h3>
 <p>Click <code>Search</code>. Results appear under <code>Results (N)</code>, each with its score, the list it came from, and its
 length. The list named is the first one you ticked that holds the word; the score can come from another ticked
-list (<a href="use-your-own-word-lists.html#4-which-lists-score-a-word-gets">which list's score a word gets</a>).
+list (<a href="use-your-own-word-lists.html#4-which-lists-score-a-word-gets">which list's score a word gets</a>). A word with a line
+in <a href="reject-a-word.html"><code>My verdicts</code></a> names <code>my_verdicts</code> instead, and a word you rejected is not found.
 A search returns at most 50 words. <code>Sort by</code> (<code>Score</code>, <code>Alphabetical</code>, <code>Length</code>) and <code>Min Score</code> take
 effect when you click <code>Search</code>, so change them first, or change them and click <code>Search</code> again. If nothing fits
 you will see <code>No matching words found</code>.</p>
 <figure class="g-figure is-narrow"><a href="../../images/search-results.png"><img alt="The Search panel with the pattern C?T and its results" src="../../images/search-results.png" width="459" height="1471" loading="lazy"></a><figcaption>The Search panel after searching for C?T. The lists under Custom are the ones on the computer this was captured on; yours show your own.</figcaption></figure>
-<p>A score comes from a ticked list that gives the word one, or else from the word's letters. The shipped list is
+<p>A score comes from <code>My verdicts</code>, else from a ticked list that gives the word one, or else from the word's letters. The shipped list is
 large and includes obscure entries and abbreviations, so
 a high result count does not mean every result is a word you would put in a puzzle.</p>
 <h3 id="4-put-a-result-into-the-grid">4. Put a result into the grid</h3>

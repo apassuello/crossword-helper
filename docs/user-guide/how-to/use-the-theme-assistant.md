@@ -254,6 +254,9 @@ letters in grey on the grid. `Apply` writes them, and one `Undo` takes them back
 these fills, which is no promise that the rest of the grid can be filled. The first cards differ in the longest entry; when it has
 only one word that works, two cards can be one short word apart.
 
+Beside each word of a card, `never` [rejects it for good](reject-a-word.md). It asks Claude nothing, so it costs
+nothing: the word is marked `rejected`, and no card that holds it can be applied. Ask again for fills without it.
+
 The small line above the answer says how the search ended:
 
 | It says | It means |
@@ -279,8 +282,9 @@ When every word has been tried and the corner cannot be filled, the search chang
 - it takes back one finished word that crosses the words of the corner, if that is not a word of your theme set;
 - it makes one square of your rectangle black, together with its mirror square, where neither holds a letter, no entry
   of one or two squares would appear and the grid stays in one piece;
-- it lowers the minimum score, five lower each time and last down to 0, which counts every word of your ticked lists,
-  and it also tries any word, whatever its score, in entries of up to 3 or 4 letters. With the box
+- it lowers the minimum score, five lower each time and last down to 0, which counts every word of your ticked lists
+  that you have not rejected,
+  and it also tries any word you have not rejected, whatever its score, in entries of up to 3 or 4 letters. With the box
   `Count only words of … or more` under the grid unticked, there is no minimum to lower;
 - it takes back a theme word, only when none of those words and black squares frees the corner.
 
@@ -295,12 +299,12 @@ The line above the answer then goes on with what was found:
 |---|---|
 | `Taking back STORAGE frees it.` | With that word taken out, the corner can be filled |
 | `A black square at row 1, column 12 frees it.` | With that square of your rectangle and its mirror square black, the corner can be filled |
-| `It fills at 45.` | It can be filled with a minimum score of 45. At 0, words of any score count |
+| `It fills at 45.` | It can be filled with a minimum score of 45. At 0, words of any score count, except rejected ones |
 | `It fills with any word in entries of up to 4 letters.` | It can be filled when entries that short take every word, and longer ones keep your minimum |
 | `Taking back the theme word … frees it.` | None of the other words and black squares it tried frees it, but giving up that theme word does |
 | `No word crossing the area, theme words aside, frees it when taken back.` | Deleting any one finished word that crosses the words of the corner does not help, your theme words not counted. A word farther out was not tried |
 | `No black square inside the area frees it without erasing a letter.` | No black square in your rectangle, with its mirror square, helps. A square outside the rectangle was not tried, nor one whose mirror square holds a letter |
-| `No lower minimum frees it.` | Even with every word of your ticked lists, whatever its score, the corner cannot be filled as the grid stands, any word you asked to leave out staying out. Lowering the minimum will not help: another word list or another change to the grid might |
+| `No lower minimum frees it.` | Even with every word of your ticked lists you have not rejected, whatever its score, the corner cannot be filled as the grid stands, any word you asked to leave out staying out. Lowering the minimum will not help: another word list or another change to the grid might |
 | `No theme word crossing the area frees it when taken back.` | Giving up any one theme word that crosses the words of the corner does not help. A theme word farther out was not tried |
 | `… not every way was tried.` | The time ran out before every change of that kind had been searched to the end. Nothing is proved about it |
 

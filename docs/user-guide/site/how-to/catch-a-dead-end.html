@@ -34,6 +34,7 @@
       <li><a href="set-up-the-grid.html">Set up the grid</a></li>
       <li><a href="fill-an-area.html">Fill an area</a></li>
       <li><a href="pick-a-word-for-an-entry.html">Pick a word for an entry</a></li>
+      <li><a href="reject-a-word.html">Reject a word for good</a></li>
       <li><a href="catch-a-dead-end.html" aria-current="page">Catch a dead end</a></li>
       <li><a href="find-words-by-pattern.html">Find words by pattern</a></li>
       <li><a href="autofill-a-grid.html">Autofill a grid</a></li>
@@ -62,7 +63,8 @@ while you place words by hand, before you have built on a corner that cannot be 
 <h3 id="1-choose-the-word-lists">1. Choose the word lists</h3>
 <p>The check uses the lists ticked in the Autofill tool's Word Lists section, the shipped
 <code>Comprehensive Dictionary</code> by default. Tick your own list there if your words should count
-(<a href="use-your-own-word-lists.html">Use your own word lists</a>). Words of any score count, until you tick the box below.</p>
+(<a href="use-your-own-word-lists.html">Use your own word lists</a>). Words of any score count, until you tick the box below,
+except those you have <a href="reject-a-word.html">rejected</a>.</p>
 <h3 id="2-choose-the-words-that-count">2. Choose the words that count</h3>
 <p>Below the line under the grid, <code>Count only words of 30 or more</code> makes the check count only the words that score at
 least the Autofill tool's <code>Min Score</code> (30 at first). Tick it when your list's scores are ones you trust and you fill at
@@ -118,7 +120,7 @@ found no dead end.</p>
 <ul>
 <li><code>Not checked.</code> appears when the check fails or takes more than five seconds. The first check with a large
   list is slower, because the list is prepared and saved; type another letter and it is checked again.</li>
-<li>A word that is in none of your lists (a theme word, a name) turns amber, with a red letter, while you type it: at that
+<li>A word that is in none of your lists (a theme word, a name), or one you have rejected, can turn amber, with a red letter, while you type it: at that
   letter no word of the lists fits any more. Both go when you type its last letter, unless one of its letters leaves a
   crossing entry stuck. When the letters before the last one still fit a word of the lists, the word never turns amber.</li>
 <li>Red and amber speak of the grid with the black squares it has now. A new black square can free it, also one the line does
@@ -135,7 +137,7 @@ found no dead end.</p>
 <li>What each message means: <a href="../reference/web-app.html#fill-check">Web app reference</a>.</li>
 </ul>
     </article>
-    <nav class="g-pager" aria-label="Previous and next page"><a class="is-prev" href="pick-a-word-for-an-entry.html"><small>Previous</small>Pick a word for an entry</a><a class="is-next" href="find-words-by-pattern.html"><small>Next</small>Find words by pattern</a></nav>
+    <nav class="g-pager" aria-label="Previous and next page"><a class="is-prev" href="reject-a-word.html"><small>Previous</small>Reject a word for good</a><a class="is-next" href="find-words-by-pattern.html"><small>Next</small>Find words by pattern</a></nav>
     <p class="g-source">This page is built from <a href="https://github.com/apassuello/crossword-helper/blob/main/docs/user-guide/how-to/catch-a-dead-end.md">docs/user-guide/how-to/catch-a-dead-end.md</a>.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">

@@ -32,7 +32,8 @@ list, see [Use your own word lists](use-your-own-word-lists.md).
 
 Click `Search`. Results appear under `Results (N)`, each with its score, the list it came from, and its
 length. The list named is the first one you ticked that holds the word; the score can come from another ticked
-list ([which list's score a word gets](use-your-own-word-lists.md#4-which-lists-score-a-word-gets)).
+list ([which list's score a word gets](use-your-own-word-lists.md#4-which-lists-score-a-word-gets)). A word with a line
+in [`My verdicts`](reject-a-word.md) names `my_verdicts` instead, and a word you rejected is not found.
 A search returns at most 50 words. `Sort by` (`Score`, `Alphabetical`, `Length`) and `Min Score` take
 effect when you click `Search`, so change them first, or change them and click `Search` again. If nothing fits
 you will see `No matching words found`.
@@ -41,7 +42,7 @@ you will see `No matching words found`.
 
 *The Search panel after searching for C?T. The lists under Custom are the ones on the computer this was captured on; yours show your own.*
 
-A score comes from a ticked list that gives the word one, or else from the word's letters. The shipped list is
+A score comes from `My verdicts`, else from a ticked list that gives the word one, or else from the word's letters. The shipped list is
 large and includes obscure entries and abbreviations, so
 a high result count does not mean every result is a word you would put in a puzzle.
 

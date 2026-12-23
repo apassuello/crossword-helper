@@ -510,6 +510,28 @@ The tests named below were run on 2026-12-22. `browser, 2026-12-22` is what was 
 | B-15 | themed-crossword | A clue that contains its answer is marked, and the line under the counts says how many entries still need a clue | `CheckLine`, `ClueRow` CluesPanel.jsx | verified | `shows the line and the mark for a clue that contains its answer` |
 | T-52 | first-crossword | The line under the counts says how many entries have no clue yet | `CheckLine` CluesPanel.jsx | verified | `reads %s` in `CluesPanel.checks.test.jsx` |
 
+### Reject a word for good (2026-12-23)
+
+`Firefox` below is what the session that built the feature saw on 2026-12-23. The command line and the backend routes
+were run on the same day on scratch lists, grids and a scratch verdicts file; the named tests were run and passed. The
+control on a fill card of the assistant was not seen on a real card.
+
+| ID | Page | Claim | Proof | Status | Evidence |
+|---|---|---|---|---|---|
+| V-58 | reject-a-word, pick-a-word-for-an-entry, web-app | `never` stands beside each word for an entry; one click rejects it and the list starts again without it | `NeverButton`, `useNever` Never.jsx; `verdictsEpoch` useRankedWords.js | verified | Firefox: `never` beside `ARESO` in the words for `AR???` took it from the list and the entry's count, with the keyboard still in the grid |
+| V-59 | reject-a-word, check-and-clean-a-grid, web-app | `never` stands beside each `Review` entry that is no theme word and not rejected; after the click the review is asked again; a rejected entry reads `rejected` | ReviewList.jsx; `rejected` in `review` cli/src/core/review.py | verified | Firefox: `ARESO`, written in the grid, stayed and showed at 0, `rejected`; the click from this list is held by `ReviewList.verdicts.test.jsx` |
+| V-60 | reject-a-word, use-the-theme-assistant, web-app | On an area's fill cards `never` asks Claude nothing; the word reads `rejected` on every card, `Apply` is off on the cards that hold it, and a line says to ask again | `FoundFills`, `noteRejected` AssistantView.jsx | verified (tests) | `AssistantView.verdicts.test.jsx`, `App.assistantVerdicts.test.jsx`; not seen on a real card |
+| V-61 | reject-a-word, web-app | The marks on the cards last while the Assistant panel is open; opened again, old cards offer `never` and `Apply` again | `rejected` is state of `AssistantView`, which App.jsx renders only while `showAssistant` | verified (code) | not run |
+| V-62 | reject-a-word, pick-a-word-for-an-entry, web-app | A word marked `THEME` has no `never`, and a rejected theme word that passes its trial is still first, with the score 0 | `!theme` RankedWords.jsx; `_set_first` cli/src/core/rank_words.py | verified | command line: `rank-words` put a rejected theme word first with score 0; the missing button is held by `RankedWords.verdicts.test.jsx` |
+| V-63 | reject-a-word, find-words-by-pattern, catch-a-dead-end, use-the-theme-assistant, file-formats, web-app | A word whose score is 0 or less is in no list, count, search or fill, at any minimum | `is_never` cli/src/fill/word_list.py | verified | command line: `pattern` and `theme find` returned no row for it; `test_verdicts_never.py` |
+| V-64 | reject-a-word, check-and-clean-a-grid | A rejected word already in the grid stays, a fill keeps it, the fill check does not mark it, and `Review` marks it `rejected` | `_never_written` cli/src/cli.py; `review` cli/src/core/review.py | verified | command line: `fill`, `check-fill` and `review` on a grid holding one |
+| V-65 | reject-a-word, web-app | `My verdicts` is at the top of the Lists tool: lines with `remove`, `No verdicts yet.`, a `WORD;N` field with `Add verdict` and `Enter`, the message for a bad line, and a refusal of a word not of 3 to 21 letters | `MyVerdicts.jsx`; `set_verdict` backend/api/wordlist_routes.py | verified | Firefox: `pretty` alone gave the message, `pretty;95` became `PRETTY;95`, `remove` took the line of `ARESO` away; `WordListPanel.verdicts.test.jsx`; routes run for the refusals |
+| V-66 | reject-a-word, use-your-own-word-lists, web-app, file-formats | A verdict's score beats every ticked list's, a verdict above 0 puts in play a word no ticked list holds, and a list's 0 takes a word away unless an earlier list scores it higher | `with_verdicts` backend/core/verdicts.py; `merge_lists`, `is_never` word_list.py | verified | command line, both orders of a 60 and a 0; `/api/pattern` gave the verdict's score for a word of `comprehensive` and listed one in no list |
+| V-67 | reject-a-word, check-and-clean-a-grid, web-app | `Verify words` and `Clean grid` do not read `My verdicts`: a word approved only there is flagged and cleared | `verify_words` and the clean route, backend/api/routes.py | verified | `/api/grid/verify-words` flagged it and `/api/grid/clean` cleared its squares; a rejected word of `comprehensive` passed |
+| V-68 | find-words-by-pattern, web-app | Pattern Search names `my_verdicts` as the list of a word that has a line in `My verdicts` | `with_verdicts` in `CLIAdapter.pattern` | verified | `/api/pattern` answered `source: my_verdicts` |
+| V-69 | reject-a-word, web-app | `My verdicts` is kept in the project folder with the custom lists and is not a list to tick | `_DEFAULT_PATH`, `is_verdicts` verdicts.py; `list_wordlists` wordlist_routes.py | verified (tests) | `test_verdicts_routes.py` |
+| V-70 | reject-a-word, web-app | While autofill runs `never` does nothing; a failed click shows `ARONI was not rejected: …` | `paused` and `useNever` Never.jsx | verified (tests) | `RankedWords.verdicts.test.jsx`, `ReviewList.verdicts.test.jsx`, `AssistantView.verdicts.test.jsx`; not seen on screen |
+
 ## Rows of `tutorials/themed-crossword.md`
 
 | ID | Page | Claim | Proof | Status | Evidence |

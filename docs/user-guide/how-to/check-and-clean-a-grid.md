@@ -29,6 +29,9 @@ each blank. The letters of flagged words turn red on the grid.
 Verify and Clean use the lists ticked in Autofill's Word Lists: the shipped `Comprehensive Dictionary` by default, and
 also when none is ticked. To have a word that exists only in your own list count as valid, tick that list there first.
 
+They do not read [`My verdicts`](reject-a-word.md). A word you rejected still passes when a ticked list holds it. A
+word you approved there that no ticked list holds is flagged, and `Clean grid` erases it.
+
 ### 2. Clean the grid
 
 Click `Clean grid`. It clears exactly the squares Verify marks red, except theme-locked squares, which it
@@ -53,23 +56,27 @@ crossed a removed word until you verify again.
 
 ### 4. Review the finished entries
 
-Click `Review` in the left rail. Its panel lists the grid's finished entries, worst first: those that are in none of
-the lists ticked in Autofill's Word Lists, marked `in no list`, then the others by their score, lowest
+Click `Review` in the left rail. Its panel lists the grid's finished entries, worst first: those that are neither in a
+list ticked in Autofill's Word Lists nor in `My verdicts`, marked `in no list`, then the others by their score, lowest
 first ([which list's score a word gets](use-your-own-word-lists.md#4-which-lists-score-a-word-gets)). An entry of
 your theme set comes last, marked `theme`, since a theme word is often in no list on purpose. Above
 them, under `Repeated`, is each word the grid uses more than once, with its entries. Click an entry to select it on the
 grid, ready for typing.
 
+Beside an entry, `never` [rejects its word for good](reject-a-word.md), and the review is asked again. The entry stays
+in the grid, shows the score 0 and is marked `rejected`. An entry of your theme set has no such button.
+
 Between `Repeated` and the entries, the panel has one line for each square where two obscure entries cross, such as
 `ESNE (12 Across) and ANOA (5 Down) cross at row 3, column 5. A solver who knows neither cannot get that square.` Rows
 and columns count from 1. Click the line to select that square. With no such square there is no line. An entry is
-obscure when no ticked list holds its word, or when the score it shows comes from a ticked list and is under 40; an
+obscure when neither a ticked list nor `My verdicts` holds its word, or when the score it shows comes from one of them
+and is under 40; an
 entry of your theme set is never obscure, and neither is a word that is scored only by its letters. The 40 cannot be
 changed on the screen.
 
-Every word counts, whatever minimum score the fill used: a low score is shown, not left out.
+Every finished entry is listed, whatever minimum score the fill used: a low score is shown, not left out.
 
-The panel asks for the review when it opens and when you click `Review again`. An edit, or a change of the ticked lists
+The panel asks for the review when it opens, when you click `Review again` and after a `never`. An edit, or a change of the ticked lists
 or of the theme set, does not ask again: the first line reads `The grid has changed since this review.` and the list
 is greyed until you click `Review again`.
 

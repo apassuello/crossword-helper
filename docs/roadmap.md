@@ -214,7 +214,14 @@ Afterwards you can fill region by region from ranked candidates, and be led out 
   - Open: on a grid already filled by hand the default algorithm can take over a minute for one corner, and
     no algorithm is best everywhere; not tried at 21x21. The assistant's search can run out of time on a wide area, and
     has been tried with the real model on one invented pattern only.
-- [ ] Word verdicts that last: reject a word for good, approve one, change a score.
+- [x] Word verdicts that last: reject a word for good, approve one, change a score
+      ([milestone-3 design](superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md), section 6).
+  - Delivered: a `never` beside a word in the list for an entry, in the `Review` list and on an area fill's cards
+    rejects it for good; `My verdicts` in the Lists tool takes it back, and takes a typed `WORD;N` to approve a word or
+    change its score. Every command that reads word lists reads `My verdicts` first
+    ([guide](user-guide/how-to/reject-a-word.md)).
+  - Open: `Verify words` and `Clean grid` do not read `My verdicts`; approving a word and changing its score have no
+    control beside the word.
 - [x] A guided walkback from a dead end that names the slots causing it
       ([milestone-3 design](superpowers/specs/2026-12-22-milestone-3-fill-with-help-design.md), section 5: the entries
       named are those whose word, taken back, frees the area).

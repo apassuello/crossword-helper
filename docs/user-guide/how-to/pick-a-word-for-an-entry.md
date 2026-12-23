@@ -35,6 +35,9 @@ this one, the one left with the fewest words would still have 12. The order is b
 90s, then the 80s), and inside a step the words that leave the most room come first. A word that is already in
 the grid is not listed.
 
+Beside each word, `never` keeps it out for good: the list starts again from the first word, without it
+([Reject a word for good](reject-a-word.md)). A word marked `THEME` has no such button.
+
 With `Count only words of 50 or more` ticked under the grid ([Catch a dead end](catch-a-dead-end.md), step 2), the
 list holds only the words of that score or more, `leaves N` counts only those, and a last line says
 `Words under 50 are not shown.` An entry no longer than the cut-off chosen beside the box lists every word, and has no
@@ -42,7 +45,8 @@ such line.
 
 The words of the theme set that fit the entry come first, marked `THEME`, when the app finds no dead end with the
 word written in and every crossing entry keeps a word. Their figure is counted with the word written in, and a word
-that no ticked list holds shows no score. They come first whatever their own score, even under the minimum, and
+that neither a ticked list nor `My verdicts` holds shows no score. They come first whatever their own score, even under
+the minimum or [rejected](reject-a-word.md), and
 the line under the list then adds `Theme words are shown whatever their score.` A word of the set that fails that test keeps its place by score, or is
 not listed when no ticked list holds it; [Add theme words](add-theme-words.md), step 9, lists it with the reason.
 A click writes a theme word like any other, without marking it: press `Cmd+L` on it to mark it as a theme word, or
@@ -74,7 +78,8 @@ and the button is hidden.
 
 What is listed stays while you move inside the entry. The list starts again from the first word when you select
 another entry or change the grid, the ticked word lists, the `Count only words of 50 or more` box or its figure,
-the cut-off beside it, or the theme set. A change of the set's title alone does not count.
+the cut-off beside it, or the theme set. A change of the set's title alone does not count. It also starts again after
+you click `never`.
 
 ### 4. Put a word in
 

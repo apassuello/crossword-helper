@@ -13,7 +13,7 @@ What each control in the web app is called, what it does, and its default. For i
 |---|---|
 | Status label | `online` when the backend is healthy, `degraded` when the backend reports itself unhealthy, `offline` when it cannot be reached |
 | `Undo`, `Redo` | Step back and forward through your edits. Disabled when there is nothing to undo or redo, while autofill runs, or while `Apply All Best Placements` runs |
-| `Verify words` | Checks every slot against the ticked word lists (the shipped `Comprehensive Dictionary` when none is ticked) and flags entries that are in none of them. Disabled when `offline` or while autofill runs |
+| `Verify words` | Checks every slot against the ticked word lists (the shipped `Comprehensive Dictionary` when none is ticked) and flags entries that are in none of them. It does not read [`My verdicts`](#my-verdicts), and neither does `Clean grid`. Disabled when `offline` or while autofill runs |
 | `Clean grid` | Clears the squares `Verify words` marks red, except theme-locked ones, after asking `Clean will remove N letters`. Disabled when `offline` or while autofill runs |
 | `Save grid` | Opens the `Name this grid` prompt (`Save`, `Cancel`) and saves the grid in the browser |
 | Saved label | `unsaved changes`, `saving…`, then `saved locally · just now` and later `saved locally · Nm ago`; `offline — will retry` if a save fails. Autosave runs about 30 seconds after you start editing |
@@ -88,7 +88,8 @@ out too, as does the start of autofill or of `Apply All Best Placements`. `Undo`
 
 About half a second after you stop editing (a letter or a black square), the app checks whether the grid, as it
 stands, can still be filled from the word lists ticked in Autofill's Word Lists (the shipped
-`Comprehensive Dictionary` when none is ticked). Words of any score count until the box below the line is ticked.
+`Comprehensive Dictionary` when none is ticked) and from [`My verdicts`](#my-verdicts). Words of any score count until the
+box below the line is ticked, except rejected ones, which never count.
 The check is off while autofill runs and while VIEW > `Fill check` is off. The box below the line stays then: the
 Search tool, the Theme panel's `List where they fit` and the theme assistant go by it all the same.
 
@@ -119,8 +120,9 @@ found, and the amber is the grid as it is now.
 ## Search tool
 
 The panel has three parts, from the top: the marked area, the words for the selected entry, and `Pattern Search`.
-The words and the pattern search use the same ticked word lists. The list holds the words that fit the selected entry,
-words of any score, or of the minimum while the box below the line under the grid is ticked. How to use it:
+The words and the pattern search use the same ticked word lists, read [`My verdicts`](#my-verdicts) too, and offer no
+rejected word. The list holds the words that fit the selected entry, words of any score, or of the minimum while the box
+below the line under the grid is ticked. How to use it:
 [Pick a word for an entry](../how-to/pick-a-word-for-an-entry.md).
 
 ### Marked area
@@ -163,7 +165,8 @@ While autofill runs there is no block; it is back when the run ends.
 | What it shows | When |
 |---|---|
 | `Words for 23 Across` and the words kept, each with its score and `leaves N` (the fewest words any crossing entry would still have; nothing when every crossing entry is finished) | An entry with an empty square is selected. Only words that were tried and kept are listed, each go adding at most 40. Clicking a word writes it into the entry |
-| `THEME` beside a word, first in the list | A word of the theme set that fits the entry, when the app finds no dead end with it written in and every crossing entry keeps a word. `leaves N` is counted with the word written in; no score when no ticked list holds the word. A click writes it without marking it |
+| `THEME` beside a word, first in the list | A word of the theme set that fits the entry, when the app finds no dead end with it written in and every crossing entry keeps a word. `leaves N` is counted with the word written in; no score when neither a ticked list nor `My verdicts` holds the word. A click writes it without marking it |
+| `never` beside a word | [Rejects the word for good](../how-to/reject-a-word.md), and the list starts again from the first word. Not on a word marked `THEME`. Does nothing while autofill runs. `ARONI was not rejected: …` when it could not be saved |
 | `The theme set was left out: …` | The theme set could not be read, for the reason given; the words are ranked as with no set |
 | `Not every theme word was tried in time: those not tried are not put first.` | The trials of the set's words ran out of time |
 | `Trying the words…` | The words are being tried one by one. Before the first answer none is shown; after `Check more`, those already listed stay |
@@ -192,7 +195,7 @@ The third part, `Pattern Search`, searches by a pattern you type:
 | `Algorithm` | `Regex (Classic)` | Or `Trie (Fast)` |
 | `Sort by` | `Score` | Or `Alphabetical`, `Length`; applied when you click `Search` |
 | `Min Score` | 0 | Filters the results; applied when you click `Search` |
-| Results | | `Results (N)`; each shows word, score, source (the file name of the first ticked list that holds the word; the score can come [from another](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets)) and length. A search returns at most 50 words. Clicking a result writes it into the grid from the selected square in the selected direction |
+| Results | | `Results (N)`; each shows word, score, source (the file name of the first ticked list that holds the word; the score can come [from another](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets); `my_verdicts` for a word that has a line in `My verdicts`) and length. A search returns at most 50 words. Clicking a result writes it into the grid from the selected square in the selected direction |
 
 ## Autofill tool
 
@@ -339,6 +342,7 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 | `Choose an area`, `Choose another`, `Clear` | Above the buttons: lets you drag a rectangle on the grid (`Cancel` gives that up); forgets it. It is the same area as the Search tool's and the Autofill tool's |
 | `Fill this area` | Has the assistant search your ticked lists for whole fills of the chosen area and say which it would take, or what stands in the way and, when no fill exists, what would free the area. Not the button of the same name in the Autofill tool, which runs a fill and gives no advice |
 | `Fill 1`, `Fill 2`, `Fill 3`, `Apply` | Under an answer that searched an area: a card for each fill of the last search that found any, with every word it finishes and its score. Pointing at a card shows its letters in grey on the grid; `Apply` writes them in one step that one `Undo` takes back. Off once the grid, the ticked lists or the minimum score have changed; a line says so |
+| `never` beside a word of a card | [Rejects the word for good](../how-to/reject-a-word.md) and asks Claude nothing. The word reads `rejected` on every card, `Apply` is off on each card that holds it, and a line reads `ARONI is rejected. Ask again for fills without it.` The marks last while the panel stays open; once it is closed and opened again, old cards offer `never` and `Apply` again. Does nothing while autofill runs |
 | Cards of the ways out, such as `Take back STORAGE` or `It fills at 45`, with `Take back` or `Add` | Under an answer whose search proved that the area has no fill: a card for each change that frees it, from the last search that found any. Pointing at a card, or reaching it with `Tab`, shows in grey a fill found with that change, and the squares it would empty or black. `Take back` empties the word's squares, `Add` blacks the square and its mirror square; each is one step that one `Undo` takes back, and writes no letter. A lower minimum and a theme word, marked `theme word`, have no button. Off once the grid, the ticked lists or the minimum score have changed, a line saying so, and while autofill or `Apply All Best Placements` runs; `Take back` and `Add` also when one of the squares they change has a theme lock, the mirror square of `Add` included |
 | `Thinking, not checked:`, `What it considered` | Claude's own summary of its thinking, which nothing has checked. While an answer is being written it shows in grey as it arrives, and folds away when a small line of a look-up or the answer's text follows it. Once the answer has ended, `Stop` and a failure included, `What it considered` above the answer's small lines opens to all of it. An answer without thinking has no such line. Scrolled up to an earlier answer, you are not pulled down by the thinking alone, nor by `Stop` or a failure |
 | `Add to set` | Beside an entry the assistant checked: adds it to your set |
@@ -360,22 +364,24 @@ twice more, so the message can take about six minutes.
 ## Review tool
 
 The finished entries of the grid, worst first, the words it uses more than once and the squares where two obscure
-entries cross. The words are scored by the lists ticked in the Autofill tool's Word Lists, the same lists
-`Verify words` uses, and words of any score count
+entries cross. The words are scored by [`My verdicts`](#my-verdicts) and the lists ticked in the Autofill tool's Word
+Lists (`Verify words` uses the ticked lists alone), and words of any score are listed
 ([which list's score a word gets](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets)). See
 [Check and clean a grid](../how-to/check-and-clean-a-grid.md#4-review-the-finished-entries).
 
 | Control | What it does |
 |---|---|
 | The first line | How many entries are still open, or `Every entry is finished.`. After an edit, or a change of the ticked lists or the theme set: `The grid has changed since this review.`, and the lists below are greyed |
-| `Review again` | Asks for the review of the grid as it is now. The panel asks once by itself, when it opens; an edit never does |
+| `Review again` | Asks for the review of the grid as it is now. The panel also asks by itself when it opens and after a `never`; an edit never does |
 | `Repeated` | Each word that is in more than one entry, with a button for each of its entries. Shown only when there is one |
 | A line for each obscure crossing | Under `Repeated` and above `Worst first`, one for each square where two obscure entries cross, such as `ESNE (12 Across) and ANOA (5 Down) cross at row 3, column 5. A solver who knows neither cannot get that square.` Rows and columns count from 1. A click selects that square on the grid, in the Across direction, ready for typing. With no such square there is no line |
 | `Worst first` | Each finished entry of three letters or more: its place, the word, and its score, or `in no list`. Those in no list come first, then by score, lowest first; an entry of your theme set comes last and is marked `theme` |
 | An entry or a place | Selects that entry on the grid, ready for typing |
+| `never` beside an entry | [Rejects its word for good](../how-to/reject-a-word.md) and asks for the review again. Not on a theme entry. Does nothing while autofill runs. `ARONI was not rejected: …` when it could not be saved |
+| `rejected` beside an entry | The word's score is 0 or less, so it is never offered. It stays in the grid, listed where its score puts it |
 
-A finished entry is obscure when no ticked list holds its word, or when the score it shows comes from a ticked list and
-is under 40. An entry of your theme set is never obscure, and neither is a word that is scored only by its
+A finished entry is obscure when neither a ticked list nor `My verdicts` holds its word, or when the score it shows
+comes from one of them and is under 40. An entry of your theme set is never obscure, and neither is a word that is scored only by its
 letters. The 40 cannot be changed on the screen.
 
 ## Lists tool
@@ -387,6 +393,18 @@ letters. The 40 cannot be changed on the screen.
 | Tick beside a list name | One set of ticks for the whole app, the same as in Search and Autofill. Ticking a list does not open it. The order of ticking decides [which list's score a word gets](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets) |
 | `scores of its own`, `scored by its letters` | On the line under a list's name, after its difficulty badge when it has one: at least one of its words has a score in the file (`scores of its own`), or none has (`scored by its letters`). Neither when the app could not count the list |
 | `Show Stats`, `Add Words`, delete | For a custom list: statistics; `Add Words` opens a box (`Enter words (one per line)`) that you submit with `Add Words to List`; delete asks with a browser dialog (`Delete wordlist "custom/<name>"? This cannot be undone.`). Shipped lists are read-only |
+
+### My verdicts
+
+Your own decisions on single words, at the top of the Lists tool. They are not a list to tick: the app reads them before
+every ticked list, so their scores win, and a score of 0 means never. How to use them:
+[Reject a word for good](../how-to/reject-a-word.md).
+
+| Control | What it does |
+|---|---|
+| A line, such as `ARONI;0`, with `remove` | A word and your score for it. `remove` deletes the line. `No verdicts yet.` when there is none |
+| `Word and score` field (hint `WORD;N`), `Add verdict` | `PRETTY;95` adds that line, or replaces the word's line; `Enter` does the same. The field empties once it is saved. Anything but a word, `;` and a whole number from 0 to 100 shows `Write a line as WORD;N, with N from 0 to 100.` |
+| A message under the field | What went wrong when the lines could not be read or changed, for example a word of fewer than 3 or more than 21 letters |
 
 ## Import tool
 

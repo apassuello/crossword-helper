@@ -27,7 +27,7 @@ themselves, through `run_cli_with_progress` in `backend/api/routes.py`, not thro
 (the last takes its argv from the adapter's `fill_area_argv`). The rest do their
 work in the Flask process: `/grid/verify-words`, `/grid/clean` and `/wordlists/*` against the
 wordlist files on disk (`GET /wordlists` also asks `crossword list-scores`, through `CLIAdapter`, for each list's
-`scored`); `/grid/suggest-black-square`, `/grid/apply-black-squares`,
+`scored`, and the [verdict routes](#my-verdicts) ask `crossword normalize` and `crossword parse-wordlist` through it); `/grid/suggest-black-square`, `/grid/apply-black-squares`,
 `/grid/validate` and the edit merge in `/fill/resume` with code in `backend/core/` or the CLI's
 own classes (ARCHITECTURE.md lists these as known deviations); and the pause/resume routes
 (`/fill/pause`, `/fill/cancel`, `/fill/resume`, `/fill/state/{task_id}`, `/fill/states`,
@@ -227,6 +227,30 @@ Content-type, JSON and empty-body failures reply as for `/number`. Errors use th
 
 ---
 
+## My verdicts
+
+**[SPEC]**
+`My verdicts` is the user's own list of words rejected for good, approved or rescored, one `WORD;N` a line, in
+`data/wordlists/custom/my_verdicts.txt` or in the file `CROSSWORD_VERDICTS_FILE` names. Three routes read and change it:
+
+- `GET /wordlists/verdicts` answers `{success, verdicts}`, one `{word, score}` for each line of the file, in file
+  order; `score` is `null` for a line without one, and `verdicts` is empty when there is no file.
+- `POST /wordlists/verdicts` takes `{word, score}`: the word normalised as `crossword normalize` does it, 3 to 21
+  letters, and a whole number from 0 to 100, 0 meaning "never". It writes `WORD;N`, replacing the word's line, creating
+  the file if it is absent, and answers as `GET`.
+- `DELETE /wordlists/verdicts/{word}` removes the word's lines and answers as `GET`; none there is a success too.
+
+When the file is there and cannot be read, or is not UTF-8 text, all three answer an error and change nothing.
+
+Every command line the backend builds with word lists has this file first, when it exists, so its score
+[beats every named list's](../specs/CLI_SPEC.md#which-score-a-word-takes-from-several-lists). A command run with no
+list does not get it. `/grid/verify-words` and `/grid/clean` do not read it. `GET /wordlists` does not list it, and the
+routes that write a list refuse a name that leads to it. `/theme/find` names it `my_verdicts` in a row's `list` and
+`lists`, not in `searched`. The reply status codes and bodies are defined by `openapi.yaml`'s `/wordlists/verdicts`
+entries.
+
+---
+
 ## Theme Report
 
 **[SPEC]**
@@ -315,7 +339,8 @@ by `openapi.yaml`'s `/fill/search-area` entry.
 `POST /grid/review` takes `{grid, size, wordlists, theme}` (all but `grid` optional; `theme` is read only with `size`, and without it the CLI refuses the set as `INVALID_THEME`) and relays `crossword review`:
 the grid's finished entries, those in no list first, then by score, lowest first, with the theme set's entries last,
 the words it repeats, and `obscure_crossings`, the squares where two obscure entries cross. The route takes no line for
-"obscure", so the command's default of 40 holds. Words of any score count, and nothing is written. The editor asks when its `Review` tool
+"obscure", so the command's default of 40 holds. Words of any score are listed, each entry with `rejected` (`true` for
+a word scored 0 or less), and nothing is written. The editor asks when its `Review` tool
 opens and on `Review again`, never on an edit. The reply status codes and bodies are defined by `openapi.yaml`'s
 `/grid/review` entry.
 
@@ -436,6 +461,8 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- Added the three `/wordlists/verdicts` routes. Commands run with word lists get `My verdicts` first; `GET /wordlists`
+  leaves it out, and the routes that write a list refuse it. `/grid/review` marks each entry `rejected`.
 - The stream of `POST /assistant/turns` has a `thinking` event, `{type, text}`: the model's summary of its thinking.
 - Added `POST /assistant/next-step`, which relays the `next` of `crossword grid-report --state`. `/assistant/turns` takes
   `next` in place of `command`.
