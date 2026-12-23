@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.28.0**
+**Version 3.29.0**
 
 ---
 
@@ -299,10 +299,53 @@ returned in milliseconds without having tried. Pinned by
 **[SPEC] Verified JSON result fields** (stdout, `--json-output`):
 `success`, `grid`, `slots_filled`, `total_slots`, `fill_percentage`,
 `time_elapsed`, `iterations`, `problematic_slots_count`, `all_slots_filled`,
-`paused`, `task_id`, `wordlists`, `output_file`, `suggestions` (present on
+`ended`, `paused`, `task_id`, `wordlists`, `output_file`, `suggestions` (present on
 partial/problematic fills), `state_path` (present when `paused` is true and a
 state was written). Progress updates are streamed to stderr as
 `{"progress": N, "message": "...", "status": "running"|"complete"}` lines.
+
+**[SPEC] `ended`: why the run is over.** The main `--json-output` result, the
+already-filled early return and the paused payload carry it. The blocked result
+and a `_fail_fill` error do not, and the `resume` command does not report it.
+
+| `ended` | Meaning |
+|---|---|
+| `filled` | `success` is `true` |
+| `paused` | `paused` is `true` |
+| `no_fill` | Proved: the grid as it stands, its letters included, has no fill from these lists at `--min-score` |
+| `timed_out` | The time limit ran out. Proves nothing |
+| `gave_up` | Any other unsuccessful run, one that stopped before its time limit among them. Proves nothing |
+
+A result with `all_slots_filled: true` and `success: false` carries `timed_out`
+or `gave_up`. What each engine reports:
+
+- **`trie`, `regex`.** `no_fill` when, at set-up and before any search, an entry
+  has no word left that fits, and no entry's words were sampled. An entry with
+  more than 10000 fitting words is searched through a sample of them; an entry
+  found dead at set-up in such a run gives `gave_up`, not `no_fill`. A search
+  that comes back empty is `gave_up`: it tries only the best candidates of each
+  entry. `timed_out` when the search hits its time limit. With `--attempts`, the
+  ending is that of the attempt whose grid is returned.
+- **`beam`.** `timed_out` once its deadline has passed, else `gave_up`.
+- **`repair`.** `timed_out` once it has used 95% of `--timeout`, else `gave_up`.
+- **`hybrid`.** As its repair phase ended; a grid the beam phase fills is
+  `filled`.
+- **`--adaptive`.** `timed_out` when the time shared by all attempts ends them;
+  otherwise the last attempt's ending, except that `no_fill` becomes `gave_up`
+  once a black square has been added.
+- **`--cleanup`.** The ending of the fill before the pass, or `filled` when the
+  result after the pass is a success.
+- **`--resume`.** A resumed run never reports `no_fill`, since the saved grid can
+  hold words the paused run placed: it reports `gave_up` there.
+
+Text output prints one line under `✗ PARTIAL - Could not fill entire grid`, and
+under no other verdict:
+
+```
+Ended: no fill exists for the grid as it stands; an entry has no word left that fits
+Ended: the time limit ran out, which proves nothing
+Ended: it stopped before its time limit, which proves nothing; it does not try every word
+```
 
 **[SPEC] Red-cell keys on every fill result** (novice-readiness spec 0.2.4 §2.1, C11/C2).
 The four `--json-output` results (main, already-filled early return, paused
@@ -1880,7 +1923,7 @@ crossword resume mytask --state-dir /srv/states --pause-flag-dir /srv/flags
 **[SPEC] Verified JSON result fields** (same shape family as `fill`):
 `success`, `grid`, `slots_filled`, `total_slots`, `fill_percentage`,
 `time_elapsed`, `all_slots_filled`, `paused`, `algorithm`, `task_id`,
-`wordlists`, `output_file`.
+`wordlists`, `output_file`. There is no `ended`.
 
 Resuming an unknown state (the directory named is whatever `--state-dir`
 resolved to):
@@ -2206,8 +2249,9 @@ two agreed only while both variables were unset.
 `trie`, `beam`, `repair`, or `hybrid`:
 
 - `regex` / `trie` — classic CSP backtracking; `trie` is the faster pattern
-  matcher of the two. Guaranteed to find a solution if one exists within
-  the domains explored, at the cost of speed on large grids.
+  matcher of the two. It tries only the best candidates of each entry, so a
+  search that comes back empty does not prove that no fill exists (see `ended`
+  under `fill`).
 - `beam` — maintains multiple candidate grids in parallel (`--beam-width`),
   optimizing for word quality; no completeness guarantee.
 - `repair` — fills fast, then iteratively replaces conflicting words;
@@ -2247,6 +2291,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.29.0** — `fill --json-output` has `ended`, why the run is over, and the text output of an unfilled fill has an
+  `Ended:` line. Only `no_fill` proves that no fill exists. The algorithm notes say that classic CSP tries only the
+  best candidates of each entry.
 - **3.28.0** — Added `theme try`: several words tried together at places of one copy of the grid, with the black
   squares each adds, what each crossing entry keeps and the fill check's answer, or why a place cannot be used. It
   changes no file. A place of `theme fit` has `edge_to_edge`, and `grid-report --state` has `pattern_in`.

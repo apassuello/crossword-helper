@@ -146,8 +146,9 @@ Crossword patterns use `?` as wildcard: `"C?T"` matches CAT, COT, CUT, etc.
 | **Forward Checking** | After placement, verify no crossing slot has 0 remaining candidates. |
 | **Letter Frequency Table** | Pre-computed `{length → {position → {letter → count}}}` for O(1) LCV estimates |
 
-**Performance:** guaranteed to find a solution if one exists; the search is exhaustive, so the
-cost is a function of grid size and word list, not a fixed figure.
+**Performance:** no completeness guarantee: `_backtrack_with_mac` tries only the best candidates of
+each entry, so a search that comes back empty does not prove that no fill exists. The cost is a
+function of grid size and word list, not a fixed figure.
 
 ### B. Beam Search (`cli/src/fill/beam_search/`)
 
@@ -177,7 +178,7 @@ cost is a function of grid size and word list, not a fixed figure.
 
 **Diverse Beam Search** (Vijayakumar et al. 2016): Partitions beam into diversity groups, selects top-K from each group to prevent all beams converging on similar solutions.
 
-**Performance:** better word quality than CSP, at the cost of no completeness guarantee.
+**Performance:** better word quality than CSP; like CSP, no completeness guarantee.
 
 ### C. Hybrid (`cli/src/fill/hybrid_autofill.py`)
 

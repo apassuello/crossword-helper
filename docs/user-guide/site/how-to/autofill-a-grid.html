@@ -163,14 +163,19 @@ see your changes. Click <code>Discard</code> and start a new run instead <span c
 <td><code>Keep fill</code>, or <code>Reset</code></td>
 </tr>
 <tr>
-<td><code>Partial: N/M slots (P%)</code></td>
+<td><code>Partial: N/M slots (P%).</code>, then <a href="#why-a-run-left-squares-empty">why</a></td>
 <td>The run ended with squares still empty</td>
-<td><code>Keep partial fill (N/M slots)</code>, or <code>Reset</code></td>
+<td><code>Keep partial fill (N/M slots)</code> if offered, or <code>Reset</code></td>
 </tr>
 <tr>
-<td><code>Autofill could not fill around the highlighted letters.</code></td>
-<td>Letters already in the grid left no valid fill; those squares are marked red</td>
-<td><code>Keep partial fill</code>, or <code>Reset</code>, then change the red letters</td>
+<td><code>Nothing was filled (0/M slots).</code>, then <a href="#why-a-run-left-squares-empty">why</a></td>
+<td>The run completed no entry</td>
+<td><code>Keep partial fill (0/M slots)</code> if offered, or <code>Reset</code></td>
+</tr>
+<tr>
+<td><code>Autofill could not fill around the highlighted letters.</code>, then <a href="#why-a-run-left-squares-empty">why</a></td>
+<td>Squares are still empty, and letters the run could not work around are marked red</td>
+<td><code>Keep partial fill (N/M slots)</code> if offered, or <code>Reset</code>, then change the red letters</td>
 </tr>
 <tr>
 <td><code>No word fits the highlighted letters.</code> or <code>The selected word lists have no words of length N.</code></td>
@@ -216,6 +221,36 @@ see your changes. Click <code>Discard</code> and start a new run instead <span c
 </table></div>
 <p><span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>Rows marked <code><span class="g-unverified" title="Not checked against the running app for this page">unverified</span></code> are read from the app's code (<code>src/hooks/useAutofillMachine.js</code>) and were not reproduced
 for this page.</em></p>
+<h4 id="why-a-run-left-squares-empty">Why a run left squares empty</h4>
+<p>The message ends with one of three reasons. Only the last says that the grid cannot be filled:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>The message says</th>
+<th>What to try</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>The time limit ran out, which proves nothing: a fill may still exist.</code></td>
+<td>A longer <code>Timeout</code>, another <code>Algorithm</code>, a lower <code>Min Score</code> or another word list</td>
+</tr>
+<tr>
+<td><code>Autofill stopped before its time limit. It does not try every word, so a fill may still exist.</code></td>
+<td>Another <code>Algorithm</code>, or <code>Repair</code> again; then a lower <code>Min Score</code> or another word list</td>
+</tr>
+<tr>
+<td><code>No fill exists for the grid as it stands, with these word lists at this minimum score: an entry has no word left that fits. Change the grid, lower Min Score or tick another word list.</code></td>
+<td>What the message says. A longer <code>Timeout</code> will not help</td>
+</tr>
+</tbody>
+</table></div>
+<p>Only <code>Classic CSP</code> says that no fill exists, and not every time that is so. The proof is about the grid as it
+stands, every letter in it included. <code>Repair</code> may change letters that an earlier fill put there, so it can
+still fill such a grid.</p>
+<p><code>Keep partial fill</code> is offered only when the run put a letter in an empty square. So <code>Partial: …</code> can come
+without it, because <code>Repair</code> counts the entries you had typed, and <code>Nothing was filled</code> can come with it, when
+the run wrote letters without completing an entry.</p>
 <p>For the outcomes with a <code>Keep</code> button, the grid keeps showing the state from before the run until you click
 <code>Keep fill</code> (or <code>Keep partial fill</code>). <code>Reset</code> closes the result without taking the fill.</p>
 <figure class="g-figure is-narrow"><a href="../../images/autofill-result.png"><img alt="The Autofill panel after a run, with Keep fill and Reset" src="../../images/autofill-result.png" width="459" height="870" loading="lazy"></a><figcaption>A filled-but-unverified outcome. The grid behind it still shows the pre-run state until you click Keep fill.</figcaption></figure>

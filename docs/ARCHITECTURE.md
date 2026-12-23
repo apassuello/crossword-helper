@@ -136,7 +136,7 @@ Location: `cli/src/fill/`. Three strategies, selectable via `--algorithm`:
 
 | Algorithm | File | Best for |
 |---|---|---|
-| CSP + backtracking (AC-3, MAC, MCV/LCV heuristics) | `autofill.py` | Small grids, guaranteed completeness |
+| CSP + backtracking (AC-3, MAC, MCV/LCV heuristics) | `autofill.py` | Small grids; no completeness guarantee (tries only the best candidates of an entry) |
 | Beam Search | `beam_search/orchestrator.py` | Medium/large grids, better word quality, no completeness guarantee |
 | Hybrid | `hybrid_autofill.py` | Beam Search first, then Iterative Repair |
 
