@@ -214,8 +214,8 @@ Buttons: `Start Autofill` (disabled with no list ticked or nothing to fill; show
 click `Reset` after a result), `Pause` (during a run; greyed out for an adaptive-mode run and while a cancel is
 pending; reads `Pausing…` until the run pauses), `Cancel` (during a run; greyed out while a pause is pending),
 `Resume` and `Discard` (while paused; `Resume` is greyed out with no list ticked or once the grid was changed since the pause),
-`Keep fill`, `Keep partial fill (N/M slots)`, `Reset` (after a run). The heading shows the number of empty slots (slots with some letters but not all still count as
-empty) and of theme words. The outcome messages are tabulated in [Autofill a grid](../how-to/autofill-a-grid.md).
+`Keep fill`, `Keep partial fill (N/M slots)` (only when the run put a letter in an empty square), `Reset` (after a run). The heading shows the number of empty slots (slots with some letters but not all still count as
+empty) and of theme words. The outcome messages, and the reasons a run gives for leaving squares empty, are tabulated in [Autofill a grid](../how-to/autofill-a-grid.md#3-read-the-result).
 
 ### Fill an area
 

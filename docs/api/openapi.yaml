@@ -392,6 +392,9 @@ paths:
       description: |
         Fill crossword grid with real-time progress updates via Server-Sent Events.
         Returns task ID immediately; connect to `/progress/{task_id}` for updates.
+
+        The `data` of the `complete` event is the CLI's `fill` result. Its `ended`
+        says why the fill is over (see `AutofillResponse`); a blocked result has none.
       operationId: fillGridWithProgress
       requestBody:
         required: true
@@ -4232,6 +4235,13 @@ components:
           description: Number of adaptive black squares added
         message:
           type: string
+        ended:
+          type: string
+          enum: [filled, paused, timed_out, gave_up, no_fill]
+          description: >-
+            Why the fill is over. Only `no_fill` proves that no fill exists for the grid
+            as it stands; `timed_out` and `gave_up` prove nothing. Absent from a blocked
+            result. Conditions: docs/specs/CLI_SPEC.md, `fill`.
 
     AreaFillRequest:
       type: object
@@ -4629,7 +4639,9 @@ components:
           nullable: true
         result:
           type: object
-          description: The CLI's JSON result for the resumed run
+          description: >-
+            The CLI's JSON result for the resumed run. Its `ended` says why the run is
+            over (see `AutofillResponse`).
 
     SavedStateInfo:
       type: object

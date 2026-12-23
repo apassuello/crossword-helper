@@ -59,6 +59,8 @@ check the terminal for errors.
 
 For some endings the grid shows its pre-run state until you click a `Keep` button. See the outcome table in
 [Autofill a grid](autofill-a-grid.md). After any result, `Start Autofill` stays hidden until you click `Reset`.
+A run that finishes without filling every square says why, and has a `Keep partial fill` button only when it put a
+letter in an empty square; see [Why a run left squares empty](autofill-a-grid.md#why-a-run-left-squares-empty).
 If the run ended with a message about highlighted letters, the red squares are letters already in the grid that
 no word fits; change them and run again.
 

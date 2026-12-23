@@ -82,8 +82,9 @@ The panel ends with one of these outcomes:
 |---|---|---|
 | `Successfully filled N/M slots!` | The fill completed with valid words; it is already in the grid | Click `Reset`, then carry on |
 | `Filled N/M slots — K entries may be invalid or repeated (use Verify Words to check for invalid ones)` (or `some entries may need review` in place of the count) | Every square is filled, but some entries are not in the word list, or stand in the grid twice (`Verify words` does not flag those) | `Keep fill`, or `Reset` |
-| `Partial: N/M slots (P%)` | The run ended with squares still empty | `Keep partial fill (N/M slots)`, or `Reset` |
-| `Autofill could not fill around the highlighted letters.` | Letters already in the grid left no valid fill; those squares are marked red | `Keep partial fill`, or `Reset`, then change the red letters |
+| `Partial: N/M slots (P%).`, then [why](#why-a-run-left-squares-empty) | The run ended with squares still empty | `Keep partial fill (N/M slots)` if offered, or `Reset` |
+| `Nothing was filled (0/M slots).`, then [why](#why-a-run-left-squares-empty) | The run completed no entry | `Keep partial fill (0/M slots)` if offered, or `Reset` |
+| `Autofill could not fill around the highlighted letters.`, then [why](#why-a-run-left-squares-empty) | Squares are still empty, and letters the run could not work around are marked red | `Keep partial fill (N/M slots)` if offered, or `Reset`, then change the red letters |
 | `No word fits the highlighted letters.` or `The selected word lists have no words of length N.` | The run could not start usefully: a pattern fits no word in the chosen lists | Change the highlighted letters or tick another list |
 | `Cancelled by user` | You clicked `Cancel` | `Reset`; a `Keep partial fill` offer may appear if the run had made progress [?] |
 | `No solution found` | The run found no fill | `Reset` [?] |
@@ -95,6 +96,24 @@ The panel ends with one of these outcomes:
 
 [?] *Rows marked `[?]` are read from the app's code (`src/hooks/useAutofillMachine.js`) and were not reproduced
 for this page.*
+
+#### Why a run left squares empty
+
+The message ends with one of three reasons. Only the last says that the grid cannot be filled:
+
+| The message says | What to try |
+|---|---|
+| `The time limit ran out, which proves nothing: a fill may still exist.` | A longer `Timeout`, another `Algorithm`, a lower `Min Score` or another word list |
+| `Autofill stopped before its time limit. It does not try every word, so a fill may still exist.` | Another `Algorithm`, or `Repair` again; then a lower `Min Score` or another word list |
+| `No fill exists for the grid as it stands, with these word lists at this minimum score: an entry has no word left that fits. Change the grid, lower Min Score or tick another word list.` | What the message says. A longer `Timeout` will not help |
+
+Only `Classic CSP` says that no fill exists, and not every time that is so. The proof is about the grid as it
+stands, every letter in it included. `Repair` may change letters that an earlier fill put there, so it can
+still fill such a grid.
+
+`Keep partial fill` is offered only when the run put a letter in an empty square. So `Partial: …` can come
+without it, because `Repair` counts the entries you had typed, and `Nothing was filled` can come with it, when
+the run wrote letters without completing an entry.
 
 For the outcomes with a `Keep` button, the grid keeps showing the state from before the run until you click
 `Keep fill` (or `Keep partial fill`). `Reset` closes the result without taking the fill.
