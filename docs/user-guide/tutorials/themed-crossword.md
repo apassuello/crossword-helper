@@ -32,8 +32,9 @@ crosswords, where every word has a score for how good it is in a puzzle.
 
 **You should see:** `Crossword Nexus` ticked, at the end of the list and marked `scores of its own`, and no other list ticked.
 
-> **Several lists?** You can keep more than one ticked. A word then takes its score from the first list you ticked that gives it
-> one: see [Which list's score a word gets](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets).
+> **Several lists?** In a puzzle of your own you can keep more than one ticked. A word then takes its score from the first list you
+> ticked that gives it one: see [Which list's score a word gets](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets).
+> The example counts on this one list.
 
 ## 2. Start the grid and name it
 
@@ -50,8 +51,9 @@ next step. The app works it out from your grid: it needs no key and costs nothin
 
 > **The rest of that panel is optional.** It is a chat with Claude, Anthropic's AI model, and Anthropic bills you for each answer.
 > Nothing on this page needs it, and until you set it up the panel only says what is missing. The lines below that start with
-> **Assistant:** say which of its buttons helps at that point. [Set it up](../how-to/use-the-theme-assistant.md#set-it-up-once) if
-> you want them, or pass over them.
+> **Assistant:** say which of its buttons helps at that point in a puzzle of your own.
+> [Set it up](../how-to/use-the-theme-assistant.md#set-it-up-once) if you want them, or pass over them. On the example keep to the
+> steps, since the assistant can choose other places and words.
 
 ## 3. Choose the theme entries
 
@@ -97,8 +99,10 @@ bottom, against the right edge. You type one word, and the app offers the place 
 If your letters run downwards, press `Enter`, which switches between across and down. Clicking a square that is already
 selected switches too. `Undo` takes back what went wrong.
 
-> **Rather the other way round?** Click a letter of `BRAINSTORM` and open **Grid**. Under `Repair moves`, `Swap BRAINSTORM (17 Across)
-> with:` makes the two words change places. Do it now: once other words are in the grid, the app refuses a swap that would spoil one.
+> **Rather the other way round?** In a puzzle of your own, now is the time to exchange the two words: once other words are in the grid,
+> the app refuses a swap that would spoil one. Click a letter of `BRAINSTORM` and open **Grid**. Under `Repair moves`, `Swap BRAINSTORM
+> (17 Across) with:` makes them change places. If you try it on the example, click `Undo` after: the next steps need the words where
+> they were.
 
 **The squares above.** The black square at the end of `BRAINSTORM` leaves two white squares above it, and no word has two
 letters. `VIOLATIONS`, on the left, says so. Make them black: click row 1, column 11 and press `.`, then the same for row 2. The

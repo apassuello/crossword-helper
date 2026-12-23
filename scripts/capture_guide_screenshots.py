@@ -402,6 +402,10 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         s.region("recipe-theme-faces", page.locator(".xw-grid-wrap"), page.locator(".xw-partner-slot-line"))
         offer.click()
         wait_toast(page, 'Applied "SECONDWIND" to grid!')
+        click_cell(page, 3, 1)  # the swap of the page's box, tried and taken back
+        button(page, "SECONDWIND (30 Across)").click()
+        wait_toast(page, "Swapped BRAINSTORM and SECONDWIND.")
+        button(page, "Undo").click()
         dismiss_toasts(page)
         blacken(page, RECIPE_ABOVE_THEME)
         page.get_by_text("the words run out at", exact=False).first.wait_for(timeout=15000)
