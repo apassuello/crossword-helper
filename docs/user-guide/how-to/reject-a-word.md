@@ -38,8 +38,9 @@ What you see next depends on where you clicked:
 If the words for an entry, the words of the marked area or the review are open beside the Assistant, they are asked again
 too.
 
-The mark on the cards lasts only while the Assistant panel stays open. If you close the panel and open it again, the old
-cards show `never` once more, and their `Apply` can write the word. Ask for new fills instead.
+The cards follow `My verdicts`. A word you rejected in another tool is marked on them too, and the marks are still there
+when you close the Assistant panel and open it again. Once you remove the word from `My verdicts`, or give it a score
+above 0, `Apply` works again on its cards.
 
 If the app cannot save it, a line says so, for example `ARONI was not rejected: …`.
 
