@@ -218,6 +218,7 @@ class AdaptiveAutofill:
                 logger.info(f"Max adaptations ({self.max_adaptations}) reached, returning partial result")
                 result.adaptations_applied = self.adaptation_count
                 result.message = f"Partial fill after {self.adaptation_count} adaptations"
+                self._keep_to_the_given_grid(result)
                 return result
 
             # Try to adapt the grid, using the failed result to find stuck slots
@@ -255,16 +256,24 @@ class AdaptiveAutofill:
                 result.message = (
                     f"Partial fill; no further adaptation possible " f"({self.adaptation_count} adaptation(s) applied)"
                 )
+                self._keep_to_the_given_grid(result)
                 return result
 
         # Budget exhausted (or loop fell through)
         if result is None:
             # Never got to run even one attempt — run one final constrained fill
             result = self.autofill.fill(timeout=max(min_attempt_timeout, int(deadline - time.time())))
+        elif not result.paused:
+            result.ended = "timed_out"
         result.adaptations_applied = self.adaptation_count
         if result.message is None:
             result.message = f"Stopped after {self.adaptation_count} adaptation(s) " "(time budget exhausted)"
         return result
+
+    def _keep_to_the_given_grid(self, result) -> None:
+        """Once a black square was added, a proof is about another grid than the one given."""
+        if self.adaptation_count > 0 and result.ended == "no_fill":
+            result.ended = "gave_up"
 
     def _min_attempt_timeout(self) -> int:
         """Smallest timeout the wrapped solver will accept for one attempt."""

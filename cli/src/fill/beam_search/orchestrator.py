@@ -344,6 +344,7 @@ class BeamSearchOrchestrator:
                 best_state = max(beam, key=lambda s: (s.slots_filled, s.score))
                 result = self._create_result(best_state, all_slots, total_slots, success=False)
                 result.paused = True
+                result.ended = None
                 return result
 
             # Check timeout
@@ -944,4 +945,5 @@ class BeamSearchOrchestrator:
             total_slots=total_slots,
             problematic_slots=problematic_slots,
             iterations=self.iterations,
+            ended=None if success else "timed_out" if self._deadline_exceeded() else "gave_up",
         )

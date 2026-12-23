@@ -235,6 +235,23 @@ def _load_wordlist_words(wordlist_files) -> list:
     return merge_lists(_read_wordlist_file(wordlist_file) for wordlist_file in wordlist_files)
 
 
+# What the human-readable output says of a run that left empty squares, by `_ending`.
+ENDED_LINES = {
+    "no_fill": "no fill exists for the grid as it stands; an entry has no word left that fits",
+    "timed_out": "the time limit ran out, which proves nothing",
+    "gave_up": "it stopped before its time limit, which proves nothing; it does not try every word",
+}
+
+
+def _ending(result) -> str:
+    """The `ended` of a fill's JSON: why the run is over."""
+    if result.success:
+        return "filled"
+    if result.paused:
+        return "paused"
+    return result.ended or "gave_up"
+
+
 def _save_degenerate_pause_state(
     state_manager,
     task_id: str,
@@ -1456,6 +1473,7 @@ def fill(
                             "iterations": 0,
                             "problematic_slots_count": 0,
                             "all_slots_filled": True,
+                            "ended": "filled",
                             "paused": False,
                             # Same fields the normal completion payload reports, so this
                             # early return does not present a different contract.
@@ -1651,6 +1669,7 @@ def fill(
         if json_output:
             paused_payload = {
                 "paused": True,
+                "ended": "paused",
                 "task_id": task_id,
                 "slots_filled": slots_filled,
                 "total_slots": total_slots,
@@ -1685,6 +1704,7 @@ def fill(
             all_valid_words=all_valid_words,
         )
         cleanup_result = cleanup_engine.cleanup_grid()
+        cleanup_result.ended = result.ended
         if not json_output:
             removed = result.slots_filled - cleanup_result.slots_filled
             click.echo(
@@ -1763,6 +1783,7 @@ def fill(
             # Explicit semantics: success=False with all_slots_filled=True means
             # every slot has letters but some entries are not dictionary words, or repeat
             "all_slots_filled": all_slots_filled,
+            "ended": _ending(result),
             "paused": result.paused,
             # Echoed unconditionally because `fill --resume` now serves the backend's
             # fill_with_resume, which used to reach _execute_resume — and that always
@@ -1858,6 +1879,7 @@ def fill(
             )
         else:
             click.echo(click.style("✗ PARTIAL - Could not fill entire grid", fg="yellow", bold=True))
+            click.echo(f"Ended: {ENDED_LINES[_ending(result)]}")
 
         if getattr(result, "adaptations_applied", 0):
             click.echo(f"Adaptive black square pairs added: {result.adaptations_applied}")

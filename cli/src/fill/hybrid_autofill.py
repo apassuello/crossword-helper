@@ -224,6 +224,9 @@ class HybridAutofill:
                 )
             best = beam_result
 
+        # The beam phase has a share of the time only: how the run ended is how repair ended.
+        best.ended = repair_result.ended
+
         # Report the TOTAL wall time (beam + repair), not just the last phase
         best.time_elapsed = time.time() - overall_start
         return best
