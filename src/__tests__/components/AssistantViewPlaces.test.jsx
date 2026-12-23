@@ -101,7 +101,7 @@ const tried = (places, over = {}) => ({
     dead_end: false,
     dead_end_any: false,
     dead_entry: null,
-    before: { dead_end: false, dead_entry: null },
+    before: { dead_end: false, dead_end_any: false, dead_entry: null },
     counted: 'words of 50 or more',
     ...over,
   },
@@ -238,7 +238,7 @@ describe('what a card says', () => {
       placeAt('SECONDWIND', 40, 1, 1, 'across', { edge_to_edge: 9 }),
       { ...FOG, edge_to_edge: 1 },
     ];
-    await show([tried(places, { dead_end: null, dead_end_any: null, before: { dead_end: true, dead_entry: deadEntry(17, 'across') } })]);
+    await show([tried(places, { dead_end: null, dead_end_any: null, before: { dead_end: true, dead_end_any: true, dead_entry: deadEntry(17, 'across') } })]);
     const [hail, secondwind, fog] = cards();
     expectLine(hail, 'Not judged yet: it was tried together with SECONDWIND, which cannot be judged.');
     expectLine(secondwind, 'Not judged yet: 9 of the entries it crosses still run from edge to edge.');
@@ -250,9 +250,11 @@ describe('what a card says', () => {
 });
 
 describe('the verdict above the cards', () => {
-  const DEAD_NOW = { dead_end: true, dead_entry: deadEntry(17, 'across') };
+  // The grid as it stands: a dead end with words of any score, at the minimum only, or not at all.
+  const DEAD_NOW = { dead_end: true, dead_end_any: true, dead_entry: deadEntry(17, 'across') };
+  const DEAD_AT_MINIMUM = { ...DEAD_NOW, dead_end_any: false };
+  const ALIVE = { dead_end: false, dead_end_any: false, dead_entry: null };
   const dead = (any, before) => ({ dead_end: true, dead_end_any: any, dead_entry: deadEntry(29, 'down'), before });
-  const ALIVE = { dead_end: false, dead_entry: null };
 
   it.each([
     ['a word', [HAIL], dead(true, DEAD_NOW), 'The grid is a dead end with or without this: the words run out at 17 Across.'],
@@ -260,8 +262,26 @@ describe('the verdict above the cards', () => {
     [
       'a word, at the minimum only',
       [HAIL],
-      dead(false, DEAD_NOW),
+      dead(false, DEAD_AT_MINIMUM),
       'The grid is a dead end with or without this: the words run out at 17 Across. It holds with words of any score.',
+    ],
+    [
+      'several words, at the minimum only',
+      [HAIL, FOG],
+      dead(false, DEAD_AT_MINIMUM),
+      'The grid is a dead end with or without these: the words run out at 17 Across. It holds with words of any score.',
+    ],
+    [
+      'a word that kills at any score a grid dead at the minimum only',
+      [HAIL],
+      dead(true, DEAD_AT_MINIMUM),
+      "Dead end: the grid can't be filled with the word here.",
+    ],
+    [
+      'several words that kill at any score a grid dead at the minimum only',
+      [HAIL, FOG],
+      dead(true, DEAD_AT_MINIMUM),
+      "Dead end: the grid can't be filled with these words here.",
     ],
     ['a word that makes it', [HAIL], dead(true, ALIVE), "Dead end: the grid can't be filled with the word here."],
     ['several words that make it', [HAIL, FOG], dead(true, ALIVE), "Dead end: the grid can't be filled with these words here."],
@@ -314,7 +334,7 @@ describe('the verdict above the cards', () => {
   ])('says whose numbers the cards give when %s', async (_, places, count) => {
     await show([tried(places)]);
     expect(cards()).toHaveLength(2);
-    expect(linesIn(document.body, 'The numbers are those the grid has with these words in.').length > 0).toBe(count > 0);
+    expect(linesIn(document.body, 'The numbers on the cards are those the grid has with these words in.').length > 0).toBe(count > 0);
   });
 });
 
@@ -374,7 +394,7 @@ describe('the button under the cards', () => {
 describe('on another grid, other lists or another score than the places were tried with', () => {
   const OTHER = 'These places were tried on another grid, other word lists or another minimum score than now. Ask again to use them.';
   const VERDICT = 'No dead end found. Tightest crossing: 12 words.';
-  const NUMBERS = 'The numbers are those the grid has with these words in.';
+  const NUMBERS = 'The numbers on the cards are those the grid has with these words in.';
   const PARTS = [tried([{ ...HAIL, crossings: [crossing(22, 12)] }, FOG])];
   const HAIL_IN = [[2, 5, 'H'], [3, 5, 'A'], [4, 5, 'I'], [5, 5, 'L']];
   const FOG_IN = [[10, 1, 'F'], [10, 2, 'O'], [10, 3, 'G']];

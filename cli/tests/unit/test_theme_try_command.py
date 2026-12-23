@@ -148,6 +148,11 @@ def numbered(found):
     ]
 
 
+def before(dead_end, dead_end_any, dead_entry=None):
+    """The proof on the grid as it stands, at the minimum, then whether it is a dead end with words of any score too."""
+    return {"dead_end": dead_end, "dead_end_any": dead_end_any, "dead_entry": dead_entry}
+
+
 def verdict(found):
     return found["dead_end"], found["dead_end_any"], found["dead_entry"]
 
@@ -181,7 +186,7 @@ class TestOneWord:
             "dead_end": False,
             "dead_end_any": False,
             "dead_entry": None,
-            "before": {"dead_end": True, "dead_entry": entry(5, 4, 0, "across", "?????")},
+            "before": before(True, True, entry(5, 4, 0, "across", "?????")),
         }
 
     def test_a_crossing_counts_the_words_of_the_minimum_then_those_of_any_score(self, tmp_path):
@@ -195,7 +200,7 @@ class TestOneWord:
         assert found["places"][0]["black_squares"] == []
         assert found["places"][0]["crossings"] == columns(1, 1, 1)
         assert verdict(found) == (False, False, None)
-        assert found["before"] == {"dead_end": False, "dead_entry": None}
+        assert found["before"] == before(False, False)
 
     def test_the_word_is_read_as_its_letters(self, tmp_path):
         found = answered(tmp_path, [across(2, 0, "x-y z")])
@@ -297,7 +302,7 @@ class TestNotJudged:
             "dead_end": None,
             "dead_end_any": None,
             "dead_entry": None,
-            "before": {"dead_end": True, "dead_entry": entry(7, 4, 0, "across", "?????")},
+            "before": before(True, True, entry(7, 4, 0, "across", "?????")),
         }
 
     @pytest.mark.parametrize(
@@ -361,7 +366,7 @@ class TestDeadEnds:
         found = answered(tmp_path, [across(2, 0, "XYZ")], "--min-score", "50", words=words)
         assert verdict(found) == (True, False, entry(3, 0, 2, "down", "??Z"))
         assert found["places"][0]["crossings"] == columns(None, None, None, count_any=(2, 2, 2))
-        assert found["before"] == {"dead_end": False, "dead_entry": None}
+        assert found["before"] == before(False, False)
 
     def test_at_both(self, tmp_path):
         found = answered(tmp_path, [across(2, 0, "XYQ")])
@@ -372,28 +377,48 @@ class TestDeadEnds:
         # Row 2 reads XY?, which no word fits, until XYZ finishes it.
         found = answered(tmp_path, [across(2, 0, "XYZ")], rows=framed(5, "...", "...", "XY."))
         assert verdict(found) == (False, False, None)
-        assert found["before"] == {"dead_end": True, "dead_entry": entry(5, 2, 0, "across", "XY?")}
+        assert found["before"] == before(True, True, entry(5, 2, 0, "across", "XY?"))
 
     def test_before_and_after_each_with_its_own_entry(self, tmp_path):
         # Column 2 reads XY? as the grid stands; QQY in row 1 leaves columns 0 and 1 no word either.
         found = answered(tmp_path, [across(1, 0, "QQY")], rows=framed(5, "..X", "..Y", "..."))
         assert verdict(found) == (True, True, entry(1, 0, 0, "down", "?Q?"))
-        assert found["before"] == {"dead_end": True, "dead_entry": entry(3, 0, 2, "down", "XY?")}
+        assert found["before"] == before(True, True, entry(3, 0, 2, "down", "XY?"))
 
     def test_each_entry_has_the_number_of_its_own_grid(self, tmp_path):
         # Q ends row 6 and column 3. Row 6 is 8 Across once (3, 2) starts an entry; row 4 is 5 Across as it stands.
         rows = [*BLOCK[:6], "...Q###"]
         found = answered(tmp_path, [across(4, 0, "EFGH")], rows=rows, words=BLOCK_WORDS)
         assert verdict(found) == (True, True, entry(8, 6, 0, "across", "???Q"))
-        assert found["before"] == {"dead_end": True, "dead_entry": entry(5, 4, 0, "across", "?????")}
+        assert found["before"] == before(True, True, entry(5, 4, 0, "across", "?????"))
 
     def test_the_grid_as_it_stands_is_judged_at_the_minimum(self, tmp_path):
         # Column 0 reads GD?: GDX, at 20, is its only word, and the fill under it is GHI, DEF, XYZ.
         rows = framed(5, "G..", "D..", "...")
         grid = {"rows": rows, "words": LISTED + WEAK + ["XYZ"]}
         found = answered(tmp_path, [across(2, 0, "XYZ")], "--min-score", "50", **grid)
-        assert found["before"] == {"dead_end": True, "dead_entry": entry(1, 0, 0, "down", "GD?")}
-        assert answered(tmp_path, [across(2, 0, "XYZ")], **grid)["before"] == {"dead_end": False, "dead_entry": None}
+        assert found["before"] == before(True, False, entry(1, 0, 0, "down", "GD?"))
+        assert answered(tmp_path, [across(2, 0, "XYZ")], **grid)["before"] == before(False, False)
+
+    def test_a_word_can_kill_at_any_score_a_grid_that_was_a_dead_end_at_the_minimum_only(self, tmp_path):
+        # Column 0 reads GD?, whose only word is at 20; XYQ leaves column 2 no word at any score.
+        rows = framed(5, "G..", "D..", "...")
+        found = answered(tmp_path, [across(2, 0, "XYQ")], "--min-score", "50", rows=rows, words=LISTED + WEAK + ["XYZ"])
+        assert found["before"] == before(True, False, entry(1, 0, 0, "down", "GD?"))
+        assert (found["dead_end"], found["dead_end_any"]) == (True, True)
+
+    @pytest.mark.parametrize(
+        "rows, options, dead",
+        [
+            (FRAMED, [], False),
+            (framed(5, "..X", "..Y", "..."), [], True),
+            (framed(5, "..X", "..Y", "..."), ["--min-score", "50"], True),
+        ],
+        ids=["a minimum of 0, alive", "a minimum of 0, dead", "a minimum of 50, dead at any score too"],
+    )
+    def test_before_says_at_any_score_what_it_says_at_the_minimum(self, tmp_path, rows, options, dead):
+        found = answered(tmp_path, [across(1, 0, "QQY")], *options, rows=rows)["before"]
+        assert (found["dead_end"], found["dead_end_any"]) == (dead, dead)
 
     def test_any_score_up_to_counts_every_word_of_the_short_entries(self, tmp_path):
         rows = framed(5, "G..", "D..", "...")
@@ -536,15 +561,42 @@ class TestRefusals:
             '[[0, true, "across", "XYZ"]]',
             '[[0, 0, "across", 7]]',
             '[[0, 0, "across", ""]]',
-            '[[0, 0, "across", "AB"]]',
-            '[[0, 0, "across", "A-B"]]',
-            '[[0, 0, "across", "XYZ"], [1, 0, "across", "AB"]]',
-            '[[0, 0, "across", "XYZ"], [1, 0, "across", "XYZ"]]',
-            '[[0, 0, "across", "XYZ"], [1, 0, "across", "x y z"]]',
         ],
     )
     def test_places_that_are_no_list_of_places(self, tmp_path, places):
-        refused(tmp_path, places, code="INVALID_PLACES")
+        found = refused(tmp_path, places, code="INVALID_PLACES")
+        assert found["error"].startswith("--places must be a JSON list of [row, col, direction, word]")
+
+    @pytest.mark.parametrize(
+        "words, said",
+        [
+            (["AB"], "AB has fewer than three letters."),
+            (["a-x"], "AX has fewer than three letters."),
+            (["XYZ", "AB"], "AB has fewer than three letters."),
+            (["CD", "AB"], "CD has fewer than three letters."),
+            (["AB", "AB"], "AB has fewer than three letters."),
+            (["XYZ", "XYZ", "AB"], "AB has fewer than three letters."),
+            (["XYZ", "XYZ"], "XYZ is given twice: a word goes in once."),
+            (["XYZ", "x y z"], "XYZ is given twice: a word goes in once."),
+            (["ABC", "x-yz", "XYZ"], "XYZ is given twice: a word goes in once."),
+            (["XYZ", "XYZ", "ABC", "ABC"], "XYZ is given twice: a word goes in once."),
+        ],
+        ids=[
+            "short",
+            "short, in its grid form",
+            "short, after a good one",
+            "the first of two short",
+            "short and twice",
+            "short before twice",
+            "twice",
+            "twice, in its grid form",
+            "twice, after a good one",
+            "the first of two given twice",
+        ],
+    )
+    def test_a_word_that_cannot_be_tried_is_named(self, tmp_path, words, said):
+        places = [across(row, 0, word) for row, word in enumerate(words)]
+        assert refused(tmp_path, places, code="INVALID_PLACES")["error"] == said
 
     def test_a_grid_that_cannot_be_read(self, tmp_path):
         _, listed = write(tmp_path, FRAMED, LISTED)
