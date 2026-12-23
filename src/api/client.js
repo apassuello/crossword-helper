@@ -107,7 +107,28 @@ async function request(method, path, body, { signal } = {}) {
 const get = (path) => request('GET', path);
 const post = (path, body, options) => request('POST', path, body, options);
 const put = (path, body) => request('PUT', path, body);
-const del = (path) => request('DELETE', path);
+const del = (path, options) => request('DELETE', path, undefined, options);
+
+// Longer than the backend's own limit on the command it runs before it writes a verdict (`normalize` in
+// cli_adapter.py), so that a change given up here is not written after the next one.
+export const VERDICT_LIMIT_MS = 10000;
+
+/** The answer of `send(signal)`, or an ApiError `TIMEOUT` once VERDICT_LIMIT_MS have passed without all of it. */
+async function withinVerdictLimit(send) {
+  const controller = new AbortController();
+  let timer;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new ApiError({ status: 0, code: 'TIMEOUT', message: `No answer after ${VERDICT_LIMIT_MS / 1000} seconds` }));
+      controller.abort();
+    }, VERDICT_LIMIT_MS);
+  });
+  try {
+    return await Promise.race([send(controller.signal), limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // The Interfaces block is the single binding reference for exported names.
 // One contracts-table row is intentionally NOT surfaced here (no consumer in
@@ -383,17 +404,18 @@ export const api = {
 
   // ---- verdicts ----
   // `My verdicts`, his own list of `WORD;N` lines: each call answers `{ success, verdicts }`, all the lines
-  // after it. A score of 0 means the word is never offered.
+  // after it. A score of 0 means the word is never offered. The two changes go through `changeVerdicts`
+  // (verdictChanges.js); one that ends with `TIMEOUT` may still have been written.
   getVerdicts() {
     return get('/api/wordlists/verdicts');
   },
 
   setVerdict({ word, score }) {
-    return post('/api/wordlists/verdicts', { word, score });
+    return withinVerdictLimit((signal) => post('/api/wordlists/verdicts', { word, score }, { signal }));
   },
 
   removeVerdict(word) {
-    return del('/api/wordlists/verdicts/' + encodeURIComponent(word));
+    return withinVerdictLimit((signal) => del('/api/wordlists/verdicts/' + encodeURIComponent(word), { signal }));
   },
 
   // ---- theme ----

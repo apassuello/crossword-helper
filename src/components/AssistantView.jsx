@@ -331,10 +331,10 @@ function usePreviewWhile(hasCards, asFound, onPreview) {
  * with: the check ran on that grid, and a letter typed since may cross them.
  *
  * `never` beside a word asks the assistant nothing, since a question is billed: the word, in `rejected`, is marked
- * on every card, and no card that holds it can be applied.
+ * on every card, and no card that holds it can be applied. `onUnanswered` is told of one that got no answer.
  */
-function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWrite, addDisabled, rejected, onRejected, editingPaused }) {
-  const never = useNever(onRejected);
+function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWrite, addDisabled, rejected, onRejected, onUnanswered, editingPaused }) {
+  const never = useNever(onRejected, onUnanswered);
   const searches = turn.parts.filter((part) => part.name === 'search_area' && !part.failed && part.result.fills.length > 0);
   const fills = searches[searches.length - 1]?.result.fills ?? [];
   const asFound = isAsSent(turn, { grid, lists, minScore, anyScoreUpTo });
@@ -510,7 +510,7 @@ function NextStepLine({ line, canAsk, askOff, onAsk }) {
  * `onWriteFill` take the letters of a fill, `{row, col, letter}` counted from 0, and the first `null` for none, or
  * with them the squares a way out empties and blackens. `onTakeBack` takes the squares to empty, and
  * `onPlaceWords` the places tried, as `PlaceCards` gives them. While `editingPaused` a fill runs, the next step is
- * not read and `never` does nothing. `onVerdictsChanged` is told of each word rejected, and `verdictsEpoch` counts
+ * not read and `never` does nothing. `onVerdictsChanged` is told of each word rejected, or perhaps so, and `verdictsEpoch` counts
  * the changes of the verdicts, made here or elsewhere.
  */
 export default function AssistantView({
@@ -746,6 +746,7 @@ export default function AssistantView({
                     addDisabled={addDisabled}
                     rejected={rejected}
                     onRejected={noteRejected}
+                    onUnanswered={() => onVerdictsChanged?.()}
                     editingPaused={editingPaused}
                   />
                   <WaysOut

@@ -1658,6 +1658,7 @@ function App() {
             <div className="xw-inspector">
               <WordListPanel
                 onVerdictsChanged={noteVerdictsChanged}
+                verdictsEpoch={verdictsEpoch}
                 wordlists={autofillWordlists}
                 onWordlistsChange={setAutofillWordlists}
                 onWordlistDeleted={(key) => setAutofillWordlists((prev) => prev.filter((k) => k !== key))}
