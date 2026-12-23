@@ -28,6 +28,7 @@ import { toSavedGrid, normalizeSavedGrid } from './api/gridCodec';
 import {
   writeLetter,
   writeToggleBlack,
+  writeTriedPlaces,
   writeTriedSquares,
   writeTakenBack,
   opensMarkedThemeWordEnd,
@@ -1062,6 +1063,18 @@ function App() {
     setChosenArea(null);
   };
 
+  // So are the places the assistant tried, whatever their number. Each word joins the theme set as one marked by hand.
+  const handlePlaceWords = (places) => {
+    if (editingPausedRef.current || batchOpenRef.current || !gridRef.current) return;
+    editLetters((prev) => writeTriedPlaces(prev, places));
+    const words = places.map(({ word }) => word);
+    const last = words.pop();
+    const added = places.flatMap((place) => place.black_squares).length;
+    const addedText = added > 0 ? ` Added ${added} black square${added === 1 ? '' : 's'}.` : '';
+    pushToast({ kind: 'info', message: `Placed ${words.length > 0 ? `${words.join(', ')} and ` : ''}${last}.${addedText}` });
+    places.forEach(({ word, row, col, direction }) => addMarkedWord(word, { row, col, direction }));
+  };
+
   // So is a word taken back, as a way out of an area with no fill. The area stays chosen: it is still to be filled.
   const handleTakeBack = (squares) => {
     if (editingPausedRef.current || !gridRef.current) return;
@@ -1732,6 +1745,7 @@ function App() {
             onWriteFill={handleWriteFill}
             onTakeBack={handleTakeBack}
             onVerdictsChanged={noteVerdictsChanged}
+            onPlaceWords={handlePlaceWords}
             verdictsEpoch={verdictsEpoch}
           />
         </div>

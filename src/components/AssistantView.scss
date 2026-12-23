@@ -265,6 +265,27 @@
   }
 }
 
+.assistant-places {
+  li p {
+    margin: 3px 0 0;
+    font-size: 0.85rem;
+  }
+
+  .assistant-place-figure {
+    white-space: nowrap;
+  }
+
+  .assistant-fill-name + .assistant-entry-added {
+    margin-left: 8px;
+  }
+
+  // As the line under the grid marks a dead end (`.xw-fill-check` in bench/base.css).
+  .assistant-note[data-dead='true'] {
+    display: table;
+    border-bottom: 2px solid var(--warn);
+  }
+}
+
 .assistant-area {
   display: flex;
   flex-wrap: wrap;
