@@ -472,6 +472,9 @@ def _execute_resume(
 
     progress.update(60, "Starting autofill from saved state")
 
+    # As in fill: repair takes a finished word outside this set for no word, and replaces it.
+    all_valid_words = _validation_words(word_list) | _never_written(word_list, grid.get_filled_words())
+
     result = None
     try:
         if exact_resume and state_type == "csp":
@@ -509,6 +512,7 @@ def _execute_resume(
                     pattern_matcher,
                     min_score=min_score,
                     progress_reporter=progress,
+                    all_valid_words=all_valid_words,
                     # Every sibling branch passes one; without it a resumed repair
                     # fill could never be paused again (#28).
                     pause_controller=pause_controller,
@@ -520,6 +524,7 @@ def _execute_resume(
                     pattern_matcher,
                     min_score=min_score,
                     progress_reporter=progress,
+                    all_valid_words=all_valid_words,
                     pause_controller=pause_controller,
                     task_id=task_id,
                 )
@@ -4308,11 +4313,12 @@ def review_command(grid_file: str, wordlists: tuple, index_dir: Optional[str], o
     else the letter formula's; null when no list holds the word), "scored_by" ("list" or "letters", by where the
     score comes from; null when no list holds the word), "in_lists",
     "theme" (whether its letters are those of an entry of the file's theme set, one that is set aside not
-    counting) and "obscure". An entry is obscure when it is not a theme entry and either no list holds its word
+    counting), "rejected" (whether that score is 0 or less, so that no command offers the word) and "obscure".
+    An entry is obscure when it is not a theme entry and either no list holds its word
     or its score is a list's own and under --obscure-under; a score by the letters only never makes a word
     obscure. Entries in no list come first, then by score, lowest first, then in reading order; a theme
     entry comes after all the others, since a theme word is often in no list on purpose. Words of any score
-    count. "open" is how many entries are not finished. "repeats" has each word in more than one entry, with
+    are listed. "open" is how many entries are not finished. "repeats" has each word in more than one entry, with
     those entries in reading order. "obscure_crossings" has each square where an obscure Across entry and an
     obscure Down entry cross, in reading order of the squares: its "row" and "col" counted from 0, its
     "letter", and the two entries, "across" and "down", as "entries" has them.

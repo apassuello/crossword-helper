@@ -10,8 +10,10 @@
  * stored with the signature of what was asked and shown only while that is still the question, and an
  * answer whose token is no longer the newest is dropped. Moving inside an entry changes nothing.
  *
- * A change of the verdicts changes the answer to the same question, so the panel that made it calls `again`:
- * the pages shown go, and every answer still on its way is dropped.
+ * A change of the verdicts changes the answer to the same question. `verdictsEpoch` counts those changes; the
+ * question does not carry it, but its signature does, so the list starts again, or after the run while paused.
+ * Where nothing counts them, the panel calls `again`: the pages shown go, and every answer still on its way is
+ * dropped.
  *
  * While an autofill runs (`paused`) the question is held as it was: the list stays, about the grid as
  * it stood, and no other question is asked until the run ends.
@@ -41,7 +43,7 @@ import { themeForCommands } from '../lib/gridEdits';
 export const RANK_WAIT_MS = 250;
 const MIN_ENTRY = 3;
 
-function questionOf(grid, gridSize, wordlists, selectedCell, themeSet, minScore, anyScoreUpTo) {
+function questionOf(grid, gridSize, wordlists, selectedCell, themeSet, minScore, anyScoreUpTo, verdictsEpoch) {
   if (!grid || !selectedCell) return { status: 'none', entry: null };
   const direction = selectedCell.direction || 'across';
   const slot = slotAt(grid, selectedCell.row, selectedCell.col, direction);
@@ -59,12 +61,13 @@ function questionOf(grid, gridSize, wordlists, selectedCell, themeSet, minScore,
     ...(minScore !== null ? { minScore } : {}),
     ...(anyScoreUpTo !== null ? { anyScoreUpTo } : {}),
   };
-  return { status: 'ask', entry, length: slot.length, payload, sig: JSON.stringify(payload) };
+  return { status: 'ask', entry, length: slot.length, payload, sig: JSON.stringify([payload, verdictsEpoch]) };
 }
 
 /**
  * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], selectedCell: object|null,
- *   themeSet?: object|null, minScore?: number|null, anyScoreUpTo?: number|null, paused?: boolean}} params
+ *   themeSet?: object|null, minScore?: number|null, anyScoreUpTo?: number|null, paused?: boolean,
+ *   verdictsEpoch?: number}} params
  *   `themeSet` goes with each question: the set's words that fit the entry come first, marked `theme`.
  *   `minScore` goes with it when it is not null: only words scoring that or more are listed; `anyScoreUpTo`
  *   (when not null) lists every word in an entry of that many letters or fewer.
@@ -83,6 +86,7 @@ export function useRankedWords({
   minScore = null,
   anyScoreUpTo = null,
   paused = false,
+  verdictsEpoch = 0,
 }) {
   const themeSet = themeForCommands(wholeSet);
   const [answer, setAnswer] = useState(null); // { sig, status, pages, checking, failed, deadEntry, message }
@@ -90,10 +94,10 @@ export function useRankedWords({
 
   const themeSig = JSON.stringify(themeSet ?? null);
   const live = useMemo(
-    () => questionOf(grid, gridSize, wordlists, selectedCell, themeSet, minScore, anyScoreUpTo),
+    () => questionOf(grid, gridSize, wordlists, selectedCell, themeSet, minScore, anyScoreUpTo, verdictsEpoch),
     // `wordlists` and `themeSet` are compared by value, never by identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grid, gridSize, wordlists.join('\n'), selectedCell?.row, selectedCell?.col, selectedCell?.direction, themeSig, minScore, anyScoreUpTo]
+    [grid, gridSize, wordlists.join('\n'), selectedCell?.row, selectedCell?.col, selectedCell?.direction, themeSig, minScore, anyScoreUpTo, verdictsEpoch]
   );
   const held = useRef(live);
   if (!paused) held.current = live;

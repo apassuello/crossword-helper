@@ -629,8 +629,8 @@ paths:
       description: |
         Relays `crossword check-fill`: a proof, on the grid as it stands, that
         no fill exists from the named lists. Every letter in the grid counts, and
-        every word of the lists unless `min_score` is given: then only the words
-        of that score or more, for the proof, the counts and `take_back` alike. A
+        every word of the lists but those scored 0 or less, which are never offered,
+        unless `min_score` is given: then only the words of that score or more, for the proof, the counts and `take_back` alike. A
         finished entry is not judged, in the lists or not, whatever its score. `refuted: false` means no dead end was
         found; it never means the grid can be filled. If `wordlists` is omitted,
         the default wordlist (`comprehensive`) alone is used.
@@ -687,7 +687,7 @@ paths:
                   type: integer
                   minimum: 0
                   maximum: 100
-                  description: Count only the words of this score or more; absent counts every word. A word already in the grid counts whatever its score
+                  description: Count only the words of this score or more; absent counts every word but those scored 0 or less. A word already in the grid counts whatever its score
                 any_score_up_to:
                   type: integer
                   minimum: 0
@@ -958,7 +958,7 @@ paths:
                   type: integer
                   minimum: 0
                   maximum: 100
-                  description: Count only the words of this score or more; absent counts every word. A word already in the grid counts whatever its score
+                  description: Count only the words of this score or more; absent counts every word but those scored 0 or less. A word already in the grid counts whatever its score
                 any_score_up_to:
                   type: integer
                   minimum: 0
@@ -1913,7 +1913,7 @@ paths:
                   type: integer
                   minimum: 0
                   maximum: 100
-                  description: Count and flag with the words of this score or more; absent counts every word
+                  description: Count and flag with the words of this score or more; absent counts every word but those scored 0 or less
                 any_score_up_to:
                   type: integer
                   minimum: 0
@@ -2157,7 +2157,7 @@ paths:
                   type: integer
                   minimum: 0
                   maximum: 100
-                  description: Count only the words of this score or more; absent counts every word
+                  description: Count only the words of this score or more; absent counts every word but those scored 0 or less
                 any_score_up_to:
                   type: integer
                   minimum: 0
@@ -2965,7 +2965,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/VerdictError'
         '500':
-          description: The file could not be changed
+          description: The file could not be read or changed
           content:
             application/json:
               schema:
@@ -3000,7 +3000,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/VerdictError'
         '500':
-          description: The file could not be changed
+          description: The file could not be read or changed
           content:
             application/json:
               schema:
@@ -3848,7 +3848,7 @@ components:
           maximum: 100
           description: |
             The grid's state and the grid tool count only the words of this
-            score or more, and name it; absent counts every word
+            score or more, and name it; absent counts every word but those scored 0 or less
         any_score_up_to:
           type: integer
           minimum: 0

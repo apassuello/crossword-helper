@@ -16,7 +16,14 @@ from typing import Dict, Optional, Tuple
 from flask import Blueprint, jsonify, request
 
 from backend.core.cli_adapter import get_adapter
-from backend.core.verdicts import VERDICTS_NAME, is_verdicts, verdicts_path, write_verdict
+from backend.core.verdicts import (
+    VERDICTS_NAME,
+    VerdictsUnreadable,
+    is_verdicts,
+    read_verdicts,
+    verdicts_path,
+    write_verdict,
+)
 from backend.data.wordlist_manager import WordListManager
 
 wordlist_api = Blueprint("wordlist_api", __name__)
@@ -192,9 +199,13 @@ def _verdict_word(word) -> Optional[str]:
 
 
 def _verdicts_reply():
-    """The file's lines as ``crossword parse-wordlist`` reads them; none when there is no file."""
+    """The file's lines as ``crossword parse-wordlist`` reads them; none when there is no file.
+
+    Raises:
+        VerdictsUnreadable: If the file is there and cannot be read
+    """
     path = verdicts_path()
-    words = get_adapter().parse_wordlist(path)["words"] if os.path.isfile(path) else []
+    words = get_adapter().parse_wordlist(path)["words"] if read_verdicts(path) else []
     return jsonify({"success": True, "verdicts": words}), 200
 
 
@@ -205,6 +216,9 @@ def _change_verdict(word: Optional[str], score: Optional[int]):
     try:
         write_verdict(word, None if score is None else f"{word};{score}")
         return _verdicts_reply()
+    except VerdictsUnreadable as e:
+        logger.warning("Changing %s refused: %s", VERDICTS_NAME, e.__cause__)
+        return _verdict_refused(str(e), 500)
     except Exception:
         # The message of a failure holds the file's path.
         logger.exception("Changing %s failed", VERDICTS_NAME)
@@ -216,6 +230,9 @@ def get_verdicts():
     """GET /api/wordlists/verdicts - the lines of ``My verdicts``, in file order."""
     try:
         return _verdicts_reply()
+    except VerdictsUnreadable as e:
+        logger.warning("Reading %s refused: %s", VERDICTS_NAME, e.__cause__)
+        return _verdict_refused(str(e), 500)
     except Exception:
         logger.exception("Reading %s failed", VERDICTS_NAME)
         return _verdict_refused(f"{VERDICTS_NAME} could not be read", 500)
