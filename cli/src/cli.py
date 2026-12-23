@@ -1589,6 +1589,9 @@ def fill(
                 if result is not None and result.total_slots > 0:
                     progress_pct = int((result.slots_filled / result.total_slots) * 100)
                     bar.update(progress_pct)
+        if resume_state_file and result is not None and result.ended == "no_fill":
+            # The saved grid can hold words the paused run placed, so the proof is not about the user's grid.
+            result.ended = "gave_up"
         # novice-readiness spec 0.2.4 §2.1 (D3): decided here so the one `finally`
         # below also clears the pause markers of a paused result; the failure itself
         # is raised after it, before the DD6 block can write anything.
