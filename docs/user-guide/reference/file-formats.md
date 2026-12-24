@@ -14,6 +14,7 @@ Written by `Export` with `JSON (for reimport)` as `crossword.json`; read by the 
 | `numbering` | object | Written by `Export`: clue numbers keyed by `"row,col"` (counted from 0). Optional on import |
 | `clues` | object | Written by `Export` (`{}` when there are none): the clues you wrote, described below. Optional on import, where the app checks it |
 | `theme` | object | The theme set you are developing, described below. Written by `Export` only when the grid has a theme set; optional on import, where it replaces the grid's set |
+| `theme_cells` | list of `[row, col]` pairs | The squares with a theme lock that hold a letter, described below. Written by `Export` only when there is one; optional on import, where the app locks those squares |
 
 The importer rejects a missing `size` or `grid`, a size outside the range, a grid that is not `size` rows of
 `size` cells, and any cell that is not a string equal to `#`, `.`, an empty string or one letter A-Z. An empty
@@ -85,7 +86,7 @@ including a pause state, and a resume keeps the pause state's value. The CLI's `
 or a number) with `Invalid grid data: "theme" must be an object`; a file with no `theme` gives a document with
 none. The app's Import tool runs `import-grid`, so it refuses such a file too.
 
-The app keeps the set with the grid. `Export` writes `theme` last, after `clues`, only when the grid has a set,
+The app keeps the set with the grid. `Export` writes `theme` after `clues`, only when the grid has a set,
 in the shape above. Importing a file replaces the grid's set with the file's, or with none when the file has no
 `theme`. The app takes a `theme` as a set when all of this holds: it is an object; its `entries`, if present, is a
 list of objects that each hold a string `text` and have no `centre`, `revealer` or `aside` other than `true` or
@@ -93,6 +94,33 @@ list of objects that each hold a string `text` and have no `centre`, `revealer` 
 the blanks are removed. Any other `theme` (`{}`, `{"entries": []}`, an entry without a `text`, a mark that is
 neither `true` nor `false`) is read as no set, and the grid is opened all the same. Saved grids (`Save grid`) keep
 the set in the same shape. Rules: milestone-1 spec, sections 3 and 6.
+
+### The `theme_cells` list
+
+The squares with a theme lock (the theme mark), each as `[row, col]`, counted from 0. Only a square that holds a
+letter goes into the file, so a lock on an empty square is not in it; `Save grid` keeps that lock. `theme_cells` is
+not `theme`: `theme` lists the entries of your set, with no positions, and `theme_cells` lists squares, with no words.
+
+```json
+{"size": 3, "grid": [["C", "A", "T"], ["#", ".", "."], [".", ".", "."]], "theme_cells": [[0, 0], [0, 1], [0, 2]]}
+```
+
+`Export` writes `theme_cells` last. Importing the file locks those squares; a file without the key is imported with no
+locks. The CLI's `import-grid` and `export --format json` return the list sorted by row, then column, each square once.
+`import-grid` and both `export` formats stop on these, with `row` and `col` as in the file:
+
+| The value | The message |
+|---|---|
+| is not a list, or an item is not a list of two integers (`true` and `1.0` are not integers) | `Invalid grid data: "theme_cells" must be a list of [row, col] pairs` |
+| names a square outside the grid | `Invalid theme mark at (row, col): the square is outside the grid` |
+| names a black square | `Invalid theme mark at (row, col): the square is black` |
+| names an empty square | `Invalid theme mark at (row, col): the square is empty` |
+
+The app's Import tool runs `import-grid`, so it refuses such a file with the same message and imports nothing.
+
+`fill` writes `theme_cells` back unchanged and unchecked to every file it saves, a pause state included. The key locks
+nothing in a fill: by default `fill` keeps every letter of an exported file, marked or not, and with `--no-lock-filled`
+it may change any of them.
 
 ## Printable pages
 

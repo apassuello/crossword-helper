@@ -88,6 +88,11 @@
 <td>object</td>
 <td>The theme set you are developing, described below. Written by <code>Export</code> only when the grid has a theme set; optional on import, where it replaces the grid's set</td>
 </tr>
+<tr>
+<td><code>theme_cells</code></td>
+<td>list of <code>[row, col]</code> pairs</td>
+<td>The squares with a theme lock that hold a letter, described below. Written by <code>Export</code> only when there is one; optional on import, where the app locks those squares</td>
+</tr>
 </tbody>
 </table></div>
 <p>The importer rejects a missing <code>size</code> or <code>grid</code>, a size outside the range, a grid that is not <code>size</code> rows of
@@ -142,7 +147,7 @@ including a pause state, and a resume keeps the pause state's value. The CLI's <
 <code>export --format json</code> accept a <code>theme</code> that is an object and stop on anything else (<code>null</code>, a list, a string
 or a number) with <code>Invalid grid data: "theme" must be an object</code>; a file with no <code>theme</code> gives a document with
 none. The app's Import tool runs <code>import-grid</code>, so it refuses such a file too.</p>
-<p>The app keeps the set with the grid. <code>Export</code> writes <code>theme</code> last, after <code>clues</code>, only when the grid has a set,
+<p>The app keeps the set with the grid. <code>Export</code> writes <code>theme</code> after <code>clues</code>, only when the grid has a set,
 in the shape above. Importing a file replaces the grid's set with the file's, or with none when the file has no
 <code>theme</code>. The app takes a <code>theme</code> as a set when all of this holds: it is an object; its <code>entries</code>, if present, is a
 list of objects that each hold a string <code>text</code> and have no <code>centre</code>, <code>revealer</code> or <code>aside</code> other than <code>true</code> or
@@ -150,6 +155,45 @@ list of objects that each hold a string <code>text</code> and have no <code>cent
 the blanks are removed. Any other <code>theme</code> (<code>{}</code>, <code>{"entries": []}</code>, an entry without a <code>text</code>, a mark that is
 neither <code>true</code> nor <code>false</code>) is read as no set, and the grid is opened all the same. Saved grids (<code>Save grid</code>) keep
 the set in the same shape. Rules: milestone-1 spec, sections 3 and 6.</p>
+<h3 id="the-theme_cells-list">The <code>theme_cells</code> list</h3>
+<p>The squares with a theme lock (the theme mark), each as <code>[row, col]</code>, counted from 0. Only a square that holds a
+letter goes into the file, so a lock on an empty square is not in it; <code>Save grid</code> keeps that lock. <code>theme_cells</code> is
+not <code>theme</code>: <code>theme</code> lists the entries of your set, with no positions, and <code>theme_cells</code> lists squares, with no words.</p>
+<pre><code class="language-json">{&quot;size&quot;: 3, &quot;grid&quot;: [[&quot;C&quot;, &quot;A&quot;, &quot;T&quot;], [&quot;#&quot;, &quot;.&quot;, &quot;.&quot;], [&quot;.&quot;, &quot;.&quot;, &quot;.&quot;]], &quot;theme_cells&quot;: [[0, 0], [0, 1], [0, 2]]}
+</code></pre>
+<p><code>Export</code> writes <code>theme_cells</code> last. Importing the file locks those squares; a file without the key is imported with no
+locks. The CLI's <code>import-grid</code> and <code>export --format json</code> return the list sorted by row, then column, each square once.
+<code>import-grid</code> and both <code>export</code> formats stop on these, with <code>row</code> and <code>col</code> as in the file:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>The value</th>
+<th>The message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>is not a list, or an item is not a list of two integers (<code>true</code> and <code>1.0</code> are not integers)</td>
+<td><code>Invalid grid data: "theme_cells" must be a list of [row, col] pairs</code></td>
+</tr>
+<tr>
+<td>names a square outside the grid</td>
+<td><code>Invalid theme mark at (row, col): the square is outside the grid</code></td>
+</tr>
+<tr>
+<td>names a black square</td>
+<td><code>Invalid theme mark at (row, col): the square is black</code></td>
+</tr>
+<tr>
+<td>names an empty square</td>
+<td><code>Invalid theme mark at (row, col): the square is empty</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The app's Import tool runs <code>import-grid</code>, so it refuses such a file with the same message and imports nothing.</p>
+<p><code>fill</code> writes <code>theme_cells</code> back unchanged and unchecked to every file it saves, a pause state included. The key locks
+nothing in a fill: by default <code>fill</code> keeps every letter of an exported file, marked or not, and with <code>--no-lock-filled</code>
+it may change any of them.</p>
 <h2 id="printable-pages">Printable pages</h2>
 <p>Written by <code>Export</code> as two separate web pages, each a single file that needs nothing else:</p>
 <ul>
@@ -278,7 +322,7 @@ lists are read-only.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#grid-file-json">Grid file (JSON)</a><ul><li><a href="#the-clues-object">The clues object</a></li><li><a href="#the-theme-object">The theme object</a></li></ul></li><li><a href="#printable-pages">Printable pages</a></li><li><a href="#text-export">Text export</a></li><li><a href="#theme-word-file">Theme word file</a></li><li><a href="#word-list-file">Word list file</a></li><li><a href="#saved-grids">Saved grids</a></li></ul>
+    <ul><li><a href="#grid-file-json">Grid file (JSON)</a><ul><li><a href="#the-clues-object">The clues object</a></li><li><a href="#the-theme-object">The theme object</a></li><li><a href="#the-theme_cells-list">The theme_cells list</a></li></ul></li><li><a href="#printable-pages">Printable pages</a></li><li><a href="#text-export">Text export</a></li><li><a href="#theme-word-file">Theme word file</a></li><li><a href="#word-list-file">Word list file</a></li><li><a href="#saved-grids">Saved grids</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

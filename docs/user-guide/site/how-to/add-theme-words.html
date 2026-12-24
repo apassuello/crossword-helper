@@ -313,10 +313,11 @@ swapped only when their shared square keeps one letter for both. All the message
 <p>The theme entries you chose are in the grid, marked as locked, and they are still there after an autofill.</p>
 <h2 id="known-problems">Known problems</h2>
 <ul>
-<li>A JSON export keeps letters and black squares but not which words are theme-locked, so after importing it the
-  theme words can be overwritten. <code>Save grid</code> keeps the locks.</li>
+<li>The JSON export keeps theme locks, and importing the file locks those squares again. A lock on an empty square is not
+  written to the file; <code>Save grid</code> keeps it.</li>
+<li>A JSON file exported by an earlier version of the app has no locks: lock its words again, as in step 8 or by
+  right-click.</li>
 </ul>
-<p>It is tracked under "Known Limitations" in the <a href="https://github.com/apassuello/crossword-helper/blob/main/README.md">README</a>.</p>
 <h2 id="next-steps">Next Steps</h2>
 <ul>
 <li>Fill around the theme: <a href="autofill-a-grid.html">Autofill a grid</a>.</li>

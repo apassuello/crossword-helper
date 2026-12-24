@@ -214,6 +214,10 @@ paths:
         and is not checked here: the browser checks it with `/clues/check`
         after the replacement confirm. `theme` is returned when the file has
         the key; the CLI refuses a file whose `theme` is not an object
+        (`INVALID_GRID`, 400). `theme_cells`, the theme marks, is returned
+        when the file has the key, sorted, each square once; the CLI refuses a
+        file whose `theme_cells` is not a list of `[row, col]` integer pairs,
+        or names a square that is outside the grid, black or empty
         (`INVALID_GRID`, 400).
       operationId: importGrid
       requestBody:
@@ -270,10 +274,16 @@ paths:
 
         Otherwise the web app's grid file, written by the CLI (`export --format json`,
         #114): `size`, `grid`, `numbering` (keyed `"row,col"`) and `clues`
-        (`{}` when there are none), and `theme` last when the request has the
-        key. The reply's `content` is the file's text, which the browser
-        downloads as it is. The route does not check `theme`: the CLI refuses
-        a value that is not an object (`INVALID_GRID`, 400).
+        (`{}` when there are none), then `theme` when the request has the key,
+        and last `theme_cells`, sorted, each square once, when the request has
+        the key. The reply's `content` is the file's text, which the browser
+        downloads as it is.
+
+        The route checks neither `theme` nor `theme_cells`. With either
+        `format`, the CLI refuses a `theme` that is not an object and a
+        `theme_cells` that is not a list of `[row, col]` integer pairs or
+        names a square that is outside the grid, black or empty
+        (`INVALID_GRID`, 400).
       operationId: exportGrid
       requestBody:
         required: true
@@ -291,7 +301,8 @@ paths:
         '400':
           description: |
             Bad request. Code `INVALID_GRID` when request validation fails or
-            the CLI refuses the grid or clues, with its message;
+            the CLI refuses the grid, clues, theme or theme marks, with its
+            message;
             `INVALID_REQUEST` for another `format` or a `solution` that is not
             a boolean; plus the usual content-type and JSON codes.
           content:
@@ -3572,9 +3583,22 @@ components:
           type: object
           additionalProperties: true
           description: |
-            Optional. Written to the file as given, last, when the request has
-            the key; the route does not check it. The CLI refuses a value that
-            is not an object.
+            Optional. Written to the file as given, after `clues`, when the
+            request has the key; the route does not check it. The CLI refuses a
+            value that is not an object.
+        theme_cells:
+          type: array
+          items:
+            type: array
+            items:
+              type: integer
+            minItems: 2
+            maxItems: 2
+          description: |
+            Optional. The theme marks, zero-based `[row, col]` pairs, each on a
+            square that holds a letter. Written to the file last, sorted, each
+            square once; the route does not check it, the CLI does. Not the
+            theme set, which is `theme`.
         format:
           type: string
           enum: [json, html]
@@ -3612,6 +3636,17 @@ components:
           description: |
             Present only when the file has the key. An object, since the CLI
             refuses any other value (`INVALID_GRID`, 400).
+        theme_cells:
+          type: array
+          items:
+            type: array
+            items:
+              type: integer
+            minItems: 2
+            maxItems: 2
+          description: |
+            Present only when the file has the key. The squares with a theme
+            mark, zero-based `[row, col]` pairs, sorted, each once.
 
     GridExportResponse:
       type: object

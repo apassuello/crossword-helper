@@ -424,7 +424,7 @@ every ticked list, so their scores win, and a score of 0 means never. How to use
 
 | Control | What it does |
 |---|---|
-| `Export Format` | `JSON (for reimport)` (carries your clues and your theme words), `Puzzle (printable)` (empty grid and clues), `Solution (printable)` (letters, no clues), `Text (simple)` (no clues) |
+| `Export Format` | `JSON (for reimport)` (carries your clues, your theme words and the theme locks on squares with a letter), `Puzzle (printable)` (empty grid and clues), `Solution (printable)` (letters, no clues), `Text (simple)` (no clues) |
 | `Preview` | Shows the text or JSON in the panel (not available for HTML) |
 | `Export` | Downloads `crossword.json`, `crossword-puzzle.html`, `crossword-solution.html` or `crossword.txt`. After a puzzle page, a yellow box names the entries with no clue, a clue written for other letters or a clue that contains its answer, and the clues whose entry is gone |
 

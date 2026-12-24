@@ -17,8 +17,9 @@ puzzle outside the browser.
 
 The JSON must have a `size` (a number) and a `grid` (a list of rows, each a list of one-character strings).
 Each cell is `#` for a black square, `.` for an empty square, or a letter A-Z. The grid must be square,
-`size` rows of `size` cells, with `size` from 3 to 25. The Export tool's JSON has this shape; extra keys in a file are ignored, except `clues`, which the app checks, and `theme`,
-the theme words, which the app keeps (see [File formats](../reference/file-formats.md)).
+`size` rows of `size` cells, with `size` from 3 to 25. The Export tool's JSON has this shape; extra keys in a file are
+ignored, except `clues`, which the app checks, `theme`, the theme words, which the app keeps, and `theme_cells`, the
+theme-locked squares, which the app checks and keeps (see [File formats](../reference/file-formats.md)).
 
 ```json
 {"size": 3, "grid": [["C", "A", "T"], [".", ".", "."], [".", ".", "."]]}
@@ -34,7 +35,9 @@ Open the **Import** tool in the left rail and pick a method:
 
 The app checks the shape, shows a `Preview` with the grid's statistics, and reports the first problem after
 `Error:`, for example `Grid row 2 must have 15 columns, got 14` or `Invalid cell value at (0, 1): 'x'. Must be
-'#', '.', '' or A-Z.` (row and column numbers in these messages count from 0).
+'#', '.', '' or A-Z.` (row and column numbers in these messages count from 0). A theme lock in the file on a black
+square, on an empty square or outside the grid is reported there too, for example
+`Invalid theme mark at (2, 0): the square is empty`.
 
 ![The Import panel with pasted JSON and its Preview](../images/import-preview.png)
 
@@ -60,8 +63,8 @@ The imported words appear in the Theme tool the next time you open it
 
 1. Open the **Export** tool.
 2. Choose `Export Format`:
-    - `JSON (for reimport)` downloads `crossword.json`: the grid, its numbers, your clues and, when the grid has a theme
-      set, that set, which the Import tool reads back.
+    - `JSON (for reimport)` downloads `crossword.json`: the grid, its numbers, your clues, your theme set when the grid
+      has one, and the theme locks on squares that hold a letter. The Import tool reads it back.
     - `Puzzle (printable)` downloads `crossword-puzzle.html`: your title, the empty numbered grid, and your clues under
       Across and Down.
     - `Solution (printable)` downloads `crossword-solution.html`: the same grid with your letters.
@@ -70,12 +73,12 @@ The imported words appear in the Theme tool the next time you open it
 
 ![The Export panel with Puzzle (printable) chosen](../images/export-panel.png)
 
-The files go wherever your browser saves downloads. The JSON export carries your clues and your theme words; the
-text export holds the grid only.
+The files go wherever your browser saves downloads. The JSON export carries your clues, your theme words and your
+theme locks; the text export holds the grid only.
 
-A JSON export keeps letters and black squares but not which words are theme-locked. If you re-import it, the
-theme words can be overwritten; saving with `Save grid` keeps the locks (see "Known Limitations" in the
-[README](../../../README.md)).
+When you import the JSON file, the locked squares are locked again. A lock on an empty square is not in the file;
+`Save grid` keeps it. A JSON file exported by an earlier version of the app has no locks: lock its words again
+([Add theme words](add-theme-words.md#8-mark-a-word-you-typed-yourself)).
 
 ## Print the puzzle
 

@@ -244,7 +244,7 @@ Click **Export** and take three files, one after the other. They go to your brow
 |---|---|
 | `Puzzle (printable)` | The page for your solver: title, empty grid, clues |
 | `Solution (printable)` | The answers, on a page of their own |
-| `JSON (for reimport)` | Your backup: the grid, the clues and the theme list. **Import** reads it back, with the theme words unlocked |
+| `JSON (for reimport)` | Your backup: the grid, the clues, the theme list and the theme locks. **Import** reads it back |
 
 Open the first two in your browser and print them. If a yellow box appears in the panel, read it: it names the entries
 whose clue is missing, was written for other letters or contains its answer, and any clue left out because its entry
