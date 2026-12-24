@@ -201,8 +201,6 @@ data/wordlists/    Word lists (comprehensive.txt + specialty lists)
   match no word, those letters are shown red
   ([#75](https://github.com/apassuello/crossword-helper/issues/75)); when they match a word but no
   complete fill keeps them, nothing is red. Repair reworks letters you did not type instead.
-- **Theme:** a JSON export keeps the letters and black squares but not which words are theme-locked, so
-  after importing it the theme words can be overwritten; `Save grid` keeps the locks.
 - **Saves with the app open in two tabs:** if the other tab changes the same save while `Verify words`,
   `Clean grid` or a theme apply is running, the result is dropped without a message; run it again
   ([#81](https://github.com/apassuello/crossword-helper/issues/81)).

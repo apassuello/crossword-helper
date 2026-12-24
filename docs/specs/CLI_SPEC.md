@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.29.0**
+**Version 3.30.0**
 
 ---
 
@@ -1158,9 +1158,11 @@ ASCII, every other character being written as a reference. The web app's two pri
 through `POST /api/grid/export`.
 
 `json` writes `size`, `grid`, `numbering` (clue numbers keyed `"row,col"`) and the input's `clues` (`{}` when it
-has none), in that key order, then the input's `theme` unchanged when it has one: the file the web app's Import
-reads back. In both formats, an invalid `clues` map, or a `theme` that is not an object (`null` included), exits `1` with
-`Error: <message>` on stderr. The web app's JSON export is this command, through `POST /api/grid/export`.
+has none), in that key order, then the input's `theme` unchanged when it has one, then its `theme_cells`, sorted by
+row and column, each square once, when it has them: the file the web app's Import reads back. In both formats, an invalid
+`clues` map, a `theme` that is not an object (`null` included) or a `theme_cells` that breaks its rule
+([Grid File Format](#grid-file-format)) exits `1` with `Error: <message>` on stderr. The web app's JSON export is this
+command, through `POST /api/grid/export`.
 
 **[?]** No other export formats (PDF, `.puz`) exist in the current CLI. If PDF/`.puz` support is planned, that
 belongs in a roadmap doc, not asserted here as present.
@@ -1178,8 +1180,8 @@ The web app's Import check (#114). Always prints one JSON object.
 
 | Outcome | Exit | Output |
 |---|---|---|
-| Accepted | `0` | `{"success": true, "size", "grid", ["clues"], ["theme"]}`: empty cells as `.`; `clues` exactly as the file had it (`null` included), present only when the file has the key, and not checked; `theme` unchanged, present only when the file has the key |
-| Refused | `1` | `{"success": false, "error": "<message>"}`: malformed JSON, not an object, missing `size` or `grid`, `size` not an integer from 3 to 25, a grid that is not `size` rows of `size` cells, a cell other than `#`, `.`, `""` or one letter A-Z, or a `theme` that is not an object (`null` included): `Invalid grid data: "theme" must be an object` |
+| Accepted | `0` | `{"success": true, "size", "grid", ["clues"], ["theme"], ["theme_cells"]}`: empty cells as `.`; `clues` exactly as the file had it (`null` included), present only when the file has the key, and not checked; `theme` unchanged, present only when the file has the key; `theme_cells` sorted by row and column, each square once, present only when the file has the key |
+| Refused | `1` | `{"success": false, "error": "<message>"}`: malformed JSON, not an object, missing `size` or `grid`, `size` not an integer from 3 to 25, a grid that is not `size` rows of `size` cells, a cell other than `#`, `.`, `""` or one letter A-Z, a `theme` that is not an object (`null` included): `Invalid grid data: "theme" must be an object`, or a `theme_cells` that breaks its rule ([Grid File Format](#grid-file-format)) |
 
 The web app checks the carried `clues` with `clues check` after its replacement confirm. The rules are in
 `cli/src/core/grid_file.py`.
@@ -2110,6 +2112,20 @@ at most one entry holds `centre: true`), and `title` on the `theme` object, a st
 --format html` reads `title` for the page's heading. `fill` and
 the pause states carry the whole `theme` object, and `import-grid` and `export` check only that `theme` is an object.
 
+**[SPEC]** Optional key `"theme_cells": [[row, col], ...]` (zero-based cells): the squares that hold a letter and a
+theme mark, the web app's theme lock. It is not `theme`, the theme set, nor `locked`, the lock set of a fill. `fill`
+carries it unchanged and unchecked into its output and into any pause state; `new` and `import-nyt` write none. The key
+locks nothing: what a fill may change is set by `--lock-filled` and `locked`, below, so under `--no-lock-filled` a fill
+may change a marked letter. `import-grid` and `export` (both formats) refuse the following, with `row` and `col` as in
+the file. Rules: novice-readiness spec section 3.10.
+
+| The value | The message |
+|---|---|
+| is not a list, or an item is not a list of two integers (`true` and `1.0` are not integers) | `Invalid grid data: "theme_cells" must be a list of [row, col] pairs` |
+| names a square outside the grid | `Invalid theme mark at (row, col): the square is outside the grid` |
+| names a black square | `Invalid theme mark at (row, col): the square is black` |
+| names an empty square | `Invalid theme mark at (row, col): the square is empty` |
+
 **[SPEC]** Optional key `"locked": [[row, col], ...]` (zero-based cells). On a
 fresh `fill` run the lock set is: with `--lock-filled` (the default) and a
 `"locked"` key, exactly the listed cells (`"locked": []` locks nothing); with
@@ -2225,8 +2241,9 @@ implements and has been removed rather than corrected.
 **[SPEC]** If the grid file had a `clues` map, every pause state saved on the `fill` path stores it as
 `metadata["clues"]` (the solver never reads it), and `resume` and `fill --resume` write it into their output and
 into any pause state they save. With `--resume`, the saved state is authoritative: the `clues` of a grid file
-also given are not read. A state with no `clues` gives output with none. The grid file's `theme` rides the same
-way, as `metadata["theme"]` (milestone-1 spec, section 3, Decision 2).
+also given are not read. A state with no `clues` gives output with none. The grid file's `theme` and `theme_cells` ride
+the same way, as `metadata["theme"]` and `metadata["theme_cells"]` (milestone-1 spec, section 3, Decision 2;
+novice-readiness spec section 3.10).
 
 **[SPEC]** `fill` takes `--state-dir` and `--pause-flag-dir` options (verified
 in `python -m cli.src.cli fill --help` and the `--state-dir` / `--pause-flag-dir` option declarations in `cli.py`), which override
@@ -2292,6 +2309,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.30.0** — the grid file has `theme_cells`, the squares with a theme mark: `import-grid` and `export` check it,
+  `fill` and the pause states carry it.
 - **3.29.0** — `fill --json-output` has `ended`, why the run is over, and the text output of an unfilled fill has an
   `Ended:` line. Only `no_fill` proves that no fill exists. The algorithm notes say that classic CSP tries only the
   best candidates of each entry.

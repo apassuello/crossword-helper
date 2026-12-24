@@ -34,7 +34,7 @@
   <text class="m" x="271" y="202">crossword-solution.html</text>
   <text class="m" x="271" y="222">crossword.txt</text>
   <text class="t" x="271" y="246">Import reads a .json back.</text>
-  <text class="t" x="271" y="264">Clues too, not theme locks.</text>
+  <text class="t" x="271" y="264">Clues and theme locks too.</text>
 
   <rect class="col" x="480" y="56" width="210" height="220" rx="8"/>
   <text class="head" x="496" y="84">The project folder</text>

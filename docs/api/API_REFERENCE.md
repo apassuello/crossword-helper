@@ -375,9 +375,9 @@ the assistant can run. Bodies, the turn's stream and status codes are defined by
 
 **[SPEC]**
 `POST /grid/import` takes `{text}`, the grid file's contents unparsed, and relays
-`crossword import-grid`, and replies with the file's `theme` when it has the key.
-`POST /grid/export` takes `{size, grid, clues, theme}` (`clues` and `theme` optional) and relays
-`crossword export --format json -o -`, replying `{content}`, the file's text (#114). With `format`
+`crossword import-grid`, and replies with the file's `theme` and `theme_cells` (the theme marks) when it has the keys.
+`POST /grid/export` takes `{size, grid, clues, theme, theme_cells}` (`clues`, `theme` and `theme_cells` optional) and
+relays `crossword export --format json -o -`, replying `{content}`, the file's text (#114). With `format`
 `"html"` it relays `export --format html` instead and replies `{content, warnings}`: the puzzle page, or
 the solution page when `solution` is `true`, and the CLI's sentences on entries with no clue,
 clues written for other letters, clues that contain their answer and clues whose entry is gone. The CLI owns
@@ -468,6 +468,7 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- `POST /grid/import` and `POST /grid/export` carry `theme_cells`, the squares with a theme mark.
 - A fill's result, from the `complete` event of `/fill/with-progress` and from `/fill/resume`, has `ended`: why the
   run is over.
 - A place of `POST /theme/fit` has `edge_to_edge`. The stream of `POST /assistant/turns` has `tool` events of

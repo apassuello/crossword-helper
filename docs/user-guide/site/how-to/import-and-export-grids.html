@@ -63,8 +63,9 @@ puzzle outside the browser.</p>
 <h3 id="1-check-the-file">1. Check the file</h3>
 <p>The JSON must have a <code>size</code> (a number) and a <code>grid</code> (a list of rows, each a list of one-character strings).
 Each cell is <code>#</code> for a black square, <code>.</code> for an empty square, or a letter A-Z. The grid must be square,
-<code>size</code> rows of <code>size</code> cells, with <code>size</code> from 3 to 25. The Export tool's JSON has this shape; extra keys in a file are ignored, except <code>clues</code>, which the app checks, and <code>theme</code>,
-the theme words, which the app keeps (see <a href="../reference/file-formats.html">File formats</a>).</p>
+<code>size</code> rows of <code>size</code> cells, with <code>size</code> from 3 to 25. The Export tool's JSON has this shape; extra keys in a file are
+ignored, except <code>clues</code>, which the app checks, <code>theme</code>, the theme words, which the app keeps, and <code>theme_cells</code>, the
+theme-locked squares, which the app checks and keeps (see <a href="../reference/file-formats.html">File formats</a>).</p>
 <pre><code class="language-json">{&quot;size&quot;: 3, &quot;grid&quot;: [[&quot;C&quot;, &quot;A&quot;, &quot;T&quot;], [&quot;.&quot;, &quot;.&quot;, &quot;.&quot;], [&quot;.&quot;, &quot;.&quot;, &quot;.&quot;]]}
 </code></pre>
 <h3 id="2-load-it">2. Load it</h3>
@@ -76,7 +77,9 @@ the theme words, which the app keeps (see <a href="../reference/file-formats.htm
 </ul>
 <p>The app checks the shape, shows a <code>Preview</code> with the grid's statistics, and reports the first problem after
 <code>Error:</code>, for example <code>Grid row 2 must have 15 columns, got 14</code> or <code>Invalid cell value at (0, 1): 'x'. Must be
-'#', '.', '' or A-Z.</code> (row and column numbers in these messages count from 0).</p>
+'#', '.', '' or A-Z.</code> (row and column numbers in these messages count from 0). A theme lock in the file on a black
+square, on an empty square or outside the grid is reported there too, for example
+<code>Invalid theme mark at (2, 0): the square is empty</code>.</p>
 <figure class="g-figure is-narrow"><a href="../../images/import-preview.png"><img alt="The Import panel with pasted JSON and its Preview" src="../../images/import-preview.png" width="459" height="1286" loading="lazy"></a><figcaption>Paste JSON after Validate JSON: the Preview gives the grid's size, cell count and filled count before you import.</figcaption></figure>
 <h3 id="3-import-it">3. Import it</h3>
 <p>Click <code>Import Grid</code>. If the current grid has letters, black squares, clues or a theme set (entries, or a title),
@@ -94,8 +97,8 @@ The imported words appear in the Theme tool the next time you open it
 <ol>
 <li>Open the <strong>Export</strong> tool.</li>
 <li>Choose <code>Export Format</code>:<ul>
-<li><code>JSON (for reimport)</code> downloads <code>crossword.json</code>: the grid, its numbers, your clues and, when the grid has a theme
-  set, that set, which the Import tool reads back.</li>
+<li><code>JSON (for reimport)</code> downloads <code>crossword.json</code>: the grid, its numbers, your clues, your theme set when the grid
+  has one, and the theme locks on squares that hold a letter. The Import tool reads it back.</li>
 <li><code>Puzzle (printable)</code> downloads <code>crossword-puzzle.html</code>: your title, the empty numbered grid, and your clues under
   Across and Down.</li>
 <li><code>Solution (printable)</code> downloads <code>crossword-solution.html</code>: the same grid with your letters.</li>
@@ -105,11 +108,11 @@ The imported words appear in the Theme tool the next time you open it
 <li>Click <code>Export</code> to download the file. For JSON and text, <code>Preview</code> shows it in the panel first.</li>
 </ol>
 <figure class="g-figure is-narrow"><a href="../../images/export-panel.png"><img alt="The Export panel with Puzzle (printable) chosen" src="../../images/export-panel.png" width="459" height="870" loading="lazy"></a></figure>
-<p>The files go wherever your browser saves downloads. The JSON export carries your clues and your theme words; the
-text export holds the grid only.</p>
-<p>A JSON export keeps letters and black squares but not which words are theme-locked. If you re-import it, the
-theme words can be overwritten; saving with <code>Save grid</code> keeps the locks (see "Known Limitations" in the
-<a href="https://github.com/apassuello/crossword-helper/blob/main/README.md">README</a>).</p>
+<p>The files go wherever your browser saves downloads. The JSON export carries your clues, your theme words and your
+theme locks; the text export holds the grid only.</p>
+<p>When you import the JSON file, the locked squares are locked again. A lock on an empty square is not in the file;
+<code>Save grid</code> keeps it. A JSON file exported by an earlier version of the app has no locks: lock its words again
+(<a href="add-theme-words.html#8-mark-a-word-you-typed-yourself">Add theme words</a>).</p>
 <h2 id="print-the-puzzle">Print the puzzle</h2>
 <ol>
 <li>Export <code>Puzzle (printable)</code>, and <code>Solution (printable)</code> if you want the answers on paper too.</li>
