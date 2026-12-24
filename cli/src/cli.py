@@ -28,7 +28,15 @@ from .core.fill_check import read_grid as read_fill_check_grid
 from .core.fill_check import read_written, score_floor
 from .core.fill_index import saved_index
 from .core.grid import Grid
-from .core.grid_file import NO_THEME, GridFileError, check_theme, read_grid_document, write_grid_document
+from .core.grid_file import (
+    NO_THEME,
+    NO_THEME_CELLS,
+    GridFileError,
+    check_theme,
+    check_theme_cells,
+    read_grid_document,
+    write_grid_document,
+)
 from .core.grid_report import change_squares, read_squares
 from .core.grid_report import report as report_on_grid
 from .core.grid_report import state as state_of_grid
@@ -1996,8 +2004,9 @@ def export(grid_file: str, format: str, output: str, title: Optional[str], solut
     stderr, and so are clues whose entry is gone; the page is written anyway.
 
     json writes the web app's grid file: size, grid, numbering, the input's clues
-    ({} when it has none) and, last, its theme when it has one (an object, else the
-    export is refused), the file the Import tool reads back (#114). With -o -, the
+    ({} when it has none), its theme when it has one (an object, else the export is
+    refused) and, last, its theme_cells when it has them (the squares with a theme mark,
+    each holding a letter, else the export is refused), the file the Import tool reads back (#114). With -o -, the
     file goes to stdout and nothing else is printed there.
 
     Examples:
@@ -2016,6 +2025,8 @@ def export(grid_file: str, format: str, output: str, title: Optional[str], solut
             validate_clues(clues, grid.size)
             if "theme" in data:
                 check_theme(data["theme"])
+            if "theme_cells" in data:
+                check_theme_cells(data["theme_cells"], grid)
         except (CluesError, GridFileError) as e:
             click.echo(click.style(f"Error: {e}", fg="red"), err=True)
             sys.exit(1)
@@ -2035,9 +2046,12 @@ def export(grid_file: str, format: str, output: str, title: Optional[str], solut
 
     # json: the CLI writer of the grid file (CLAUDE.md, "Grid JSON is a CLI<->web-app
     # contract"), carrying the input's clues as spec section 3.5 requires of every writer
-    # and its theme as Decision 3 (milestone-1 spec, section 3) requires of this one.
+    # and its theme as Decision 3 (milestone-1 spec, section 3) requires of this one, with the
+    # theme marks (novice-readiness spec 0.2.35, section 3.10).
     try:
-        document = write_grid_document(grid, data.get("clues"), data["theme"] if "theme" in data else NO_THEME)
+        document = write_grid_document(
+            grid, data.get("clues"), data.get("theme", NO_THEME), data.get("theme_cells", NO_THEME_CELLS)
+        )
     except (CluesError, GridFileError) as e:
         click.echo(click.style(f"Error: {e}", fg="red"), err=True)
         sys.exit(1)
@@ -2060,7 +2074,8 @@ def import_grid(grid_file: str):
     "grid" (size rows of size cells, each '#', '.', '' or one letter A-Z). Prints one
     JSON object, with or without errors: {"success": true, "size", "grid", and "clues"
     exactly as the file had it when it has that key, and "theme" unchanged when it has
-    that key and it is an object (anything else is refused)}, or {"success": false,
+    that key and it is an object (anything else is refused), and "theme_cells", sorted,
+    when it has that key and every square it names holds a letter}, or {"success": false,
     "error"} with exit 1. Empty cells come back as '.'. Clues are not checked here: the web app
     checks them with `clues check` after the replacement confirm (clue-authoring spec
     0.1.4, section 3.5).

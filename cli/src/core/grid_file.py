@@ -19,9 +19,13 @@ saves with the grid, is the one optional field the importer and the exporter che
 accepts an object and refuses anything else (``null`` included); a file without the key gets
 no key. ``fill`` carries ``theme`` and never inspects it (Decision 2); that carry is
 ``clues.CARRIED_KEYS``, and these two functions are not part of it.
+
+Implements novice-readiness spec 0.2.35, section 3.10: ``theme_cells``, the squares that hold
+a letter and a theme mark (the page's ``isThemeLocked``), is the other optional field both
+check. ``fill`` carries it the same way and locks nothing by it.
 """
 
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 from .clues import validate_clues
 from .grid import Grid
@@ -35,9 +39,10 @@ IMPORT_MAX_SIZE = 25
 _CELLS = frozenset("#.") | frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ") | {""}
 
 
-# Stands for "the input has no `theme` key" in `write_grid_document`, where None is no answer:
-# a `theme` holding null is refused, not omitted.
+# Stand for "the input has no such key" in `write_grid_document`, where None is no answer:
+# a `theme` or a `theme_cells` holding null is refused, not omitted.
 NO_THEME: Any = object()
+NO_THEME_CELLS: Any = object()
 
 
 class GridFileError(ValueError):
@@ -65,6 +70,30 @@ def check_theme(theme: Any) -> None:
         raise GridFileError('Invalid grid data: "theme" must be an object')
 
 
+def check_theme_cells(theme_cells: Any, grid: Grid) -> List[List[int]]:
+    """The theme marks sorted by row and column, each square once (novice-readiness spec 0.2.35, section 3.10).
+
+    Raises:
+        GridFileError: if ``theme_cells`` is not a list of pairs of integers, or names a square
+            that is outside the grid, black or empty.
+    """
+    if not isinstance(theme_cells, list) or not all(
+        isinstance(pair, list) and len(pair) == 2 and all(type(at) is int for at in pair) for pair in theme_cells
+    ):
+        raise GridFileError('Invalid grid data: "theme_cells" must be a list of [row, col] pairs')
+    for row, col in theme_cells:
+        if not (0 <= row < grid.size and 0 <= col < grid.size):
+            reason = "outside the grid"
+        elif grid.is_black(row, col):
+            reason = "black"
+        elif grid.is_empty(row, col):
+            reason = "empty"
+        else:
+            continue
+        raise GridFileError(f"Invalid theme mark at ({row}, {col}): the square is {reason}")
+    return [list(pair) for pair in sorted({(row, col) for row, col in theme_cells})]
+
+
 def read_grid_document(data: Any) -> Dict[str, Any]:
     """
     Check an imported grid file's parsed JSON and return it normalized.
@@ -73,7 +102,8 @@ def read_grid_document(data: Any) -> Dict[str, Any]:
     exactly as the file had it (``None`` included) when the file has that key: whether
     the key is present is what decides the clue check (spec section 3.5). Also ``"theme"``,
     unchanged, when the file has that key and it is an object (Decision 3, milestone-1
-    spec, section 3).
+    spec, section 3), and ``"theme_cells"`` as ``check_theme_cells`` returns it, when the
+    file has that key.
 
     Raises:
         GridFileError: naming the first rule the file breaks.
@@ -108,22 +138,26 @@ def read_grid_document(data: Any) -> Dict[str, Any]:
     if "theme" in data:
         check_theme(data["theme"])
         document["theme"] = data["theme"]
+    if "theme_cells" in data:
+        document["theme_cells"] = check_theme_cells(data["theme_cells"], grid)
     return document
 
 
-def write_grid_document(grid: Grid, clues: Any, theme: Any = NO_THEME) -> Dict[str, Any]:
+def write_grid_document(grid: Grid, clues: Any, theme: Any = NO_THEME, theme_cells: Any = NO_THEME_CELLS) -> Dict[str, Any]:
     """
-    The exported grid file for ``grid``, its clue map and its theme set.
+    The exported grid file for ``grid``, its clue map, its theme set and its theme marks.
 
     Keys in the order the browser's export wrote them: ``size``, ``grid``, ``numbering``
     (clue numbers keyed ``"row,col"``, from ``GridNumbering.auto_number``) and ``clues``,
     which is always written, ``{}`` when there are none (spec section 3.5). Then ``theme``,
     unchanged, only when one is given (Decision 3, milestone-1 spec, section 3): the default
-    ``NO_THEME`` writes no key.
+    ``NO_THEME`` writes no key. Last, ``theme_cells`` as ``check_theme_cells`` returns it,
+    only when it is given.
 
     Raises:
         CluesError: if ``clues`` is not a valid clue map for the grid.
-        GridFileError: if ``theme`` is given and is not an object.
+        GridFileError: if ``theme`` is given and is not an object, or ``theme_cells`` is
+            given and ``check_theme_cells`` refuses it.
     """
     clues = {} if clues is None else clues
     validate_clues(clues, grid.size)
@@ -138,4 +172,6 @@ def write_grid_document(grid: Grid, clues: Any, theme: Any = NO_THEME) -> Dict[s
     }
     if theme is not NO_THEME:
         document["theme"] = theme
+    if theme_cells is not NO_THEME_CELLS:
+        document["theme_cells"] = check_theme_cells(theme_cells, grid)
     return document

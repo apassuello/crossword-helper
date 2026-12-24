@@ -29,9 +29,11 @@ function ImportPanel({
   /**
    * Convert CLI grid format to frontend format
    * CLI: ["A", "B", "#", "."]
-   * Frontend: {letter: "A", isBlack: false, number: null, isError: false, isHighlighted: false}
+   * Frontend: {letter: "A", isBlack: false, isThemeLocked: false, number: null, isError: false, isHighlighted: false}
+   * `themeCells` are the squares with a theme mark (novice-readiness spec 0.2.35, section 3.10).
    */
-  const convertGridFormat = (cliGrid, size) => {
+  const convertGridFormat = (cliGrid, size, themeCells = []) => {
+    const marked = new Set(themeCells.map(([row, col]) => `${row},${col}`));
     const frontendGrid = [];
 
     for (let row = 0; row < size; row++) {
@@ -41,6 +43,7 @@ function ImportPanel({
         const cell = {
           letter: '',
           isBlack: false,
+          isThemeLocked: marked.has(`${row},${col}`),
           number: null,
           isError: false,
           isHighlighted: false
@@ -78,6 +81,7 @@ function ImportPanel({
       // along when the reply has the key; the document decides what counts as a set (Decision 28,
       // milestone-1 spec, section 6).
       if ('theme' in reply) data.theme = reply.theme;
+      if ('theme_cells' in reply) data.themeCells = reply.theme_cells;
       const previewText = `Size: ${data.size}×${data.size}\nCells: ${data.size * data.size}\nFilled: ${countFilledCells(data.grid)}`;
       setPreview({ text: previewText, data });
     } catch (err) {
@@ -187,7 +191,7 @@ function ImportPanel({
     setIsProcessing(true);
     setError(null);
 
-    const { size, grid, numbering } = preview.data;
+    const { size, grid, numbering, themeCells } = preview.data;
     let clues = {};
     // Decision 7 (clue-authoring spec 0.1.4, section 1), section 3.5 "browser import": after the
     // confirm and before apply, a file with a `clues` key (`{}` and `null` included) is checked by
@@ -213,7 +217,7 @@ function ImportPanel({
     setTimeout(() => {
       try {
         // Convert to frontend format
-        const frontendGrid = convertGridFormat(grid, size);
+        const frontendGrid = convertGridFormat(grid, size, themeCells);
 
         // Call the onImport callback
         onImport({

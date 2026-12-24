@@ -395,9 +395,10 @@ class CLIAdapter:
 
         Returns:
             The CLI's parsed JSON: ``{"success": True, "size", "grid", ["clues"],
-            ["theme"]}`` or ``{"success": False, "error"}``. ``theme`` is present when
-            the file has the key; the CLI refuses a non-object (Decision 5, milestone-1
-            spec, section 3).
+            ["theme"], ["theme_cells"]}`` or ``{"success": False, "error"}``. ``theme`` is
+            present when the file has the key; the CLI refuses a non-object (Decision 5,
+            milestone-1 spec, section 3). So is ``theme_cells``, the theme marks
+            (novice-readiness spec 0.2.35, section 3.10).
 
         Raises:
             GridFileOutputError: If stdout is not one JSON object. Its message carries
@@ -427,9 +428,10 @@ class CLIAdapter:
         Write the web app's grid file via ``crossword export --format json -o -`` (#114).
 
         Args:
-            grid_data: ``{"size", "grid", ["clues"], ["theme"]}`` (written to a temp file).
-                ``theme`` is written as given; the CLI refuses a non-object (Decision 5,
-                milestone-1 spec, section 3)
+            grid_data: ``{"size", "grid", ["clues"], ["theme"], ["theme_cells"]}`` (written to
+                a temp file). ``theme`` and ``theme_cells`` are written as given; the CLI
+                refuses what they may not hold (Decision 5, milestone-1 spec, section 3;
+                novice-readiness spec 0.2.35, section 3.10)
             allow_nonstandard: Allow non-standard grid sizes (not 11/15/21)
 
         Returns:

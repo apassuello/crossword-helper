@@ -232,8 +232,8 @@ def clue_checks(grid: Grid, clues: Dict[str, Dict[str, str]]) -> Dict[str, Any]:
 # tuple (the `fill` writes, both pause saves, both resume commands, the engine's pause), so a
 # later field is carried by adding its name here and nowhere else. `import-grid` and `export`
 # are not carry sites: they validate each key and fix the exported key order, so they name
-# `clues` and `theme` themselves.
-CARRIED_KEYS: Tuple[str, ...] = ("clues", "theme")
+# each of these keys themselves.
+CARRIED_KEYS: Tuple[str, ...] = ("clues", "theme", "theme_cells")
 
 
 def carry_clues(source: Dict[str, Any], target: Dict[str, Any]) -> Dict[str, Any]:

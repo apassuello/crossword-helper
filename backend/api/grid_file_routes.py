@@ -46,7 +46,8 @@ def import_grid():
     ``clues`` unchecked when the file has that key (clue-authoring spec 0.1.4, section
     3.5: the clue check follows the replacement confirm), plus ``theme`` whenever the
     CLI's result has that key, whatever its value: the CLI is the validator (Decision 5,
-    milestone-1 spec, section 3). A file the CLI refuses is a
+    milestone-1 spec, section 3), and ``theme_cells``, the theme marks, in the same way
+    (novice-readiness spec 0.2.35, section 3.10). A file the CLI refuses is a
     400 ``INVALID_GRID`` with the CLI's message.
     """
     try:
@@ -67,6 +68,8 @@ def import_grid():
                 body["clues"] = result["clues"]
             if "theme" in result:
                 body["theme"] = result["theme"]
+            if "theme_cells" in result:
+                body["theme_cells"] = result["theme_cells"]
             return jsonify(body), 200
         return handle_error("INVALID_GRID", str(result.get("error", "")), 400)
 
@@ -82,15 +85,16 @@ def import_grid():
 def export_grid():
     """POST /api/grid/export - the web app's grid file or a printable page, written by the CLI.
 
-    Request ``{"size", "grid", "clues", "theme", "format", "solution"}``; all but ``size``
-    and ``grid`` are optional. ``format`` is ``"json"`` (the default) or ``"html"``;
+    Request ``{"size", "grid", "clues", "theme", "theme_cells", "format", "solution"}``; all
+    but ``size`` and ``grid`` are optional. ``format`` is ``"json"`` (the default) or ``"html"``;
     ``solution``, read for html only, picks the solution page over the puzzle page.
     ``theme`` is passed to the CLI whenever the request has the key, whatever its value
     (``null`` and ``[]`` included): the CLI is the validator (Decision 5, milestone-1
-    spec, section 3). 200 carries ``{"content": "<file text>"}``, which the browser
+    spec, section 3). ``theme_cells`` is passed in the same way (novice-readiness spec
+    0.2.35, section 3.10). 200 carries ``{"content": "<file text>"}``, which the browser
     downloads as it is, and for html ``"warnings"``, the CLI's sentences on entries whose
     clue is missing, outdated or contains its answer and on clues whose entry is gone. A
-    grid, clue map or theme the CLI refuses is a 400 ``INVALID_GRID`` with the CLI's message.
+    grid, clue map, theme or theme mark the CLI refuses is a 400 ``INVALID_GRID`` with the CLI's message.
     """
     try:
         data = _json_body()
@@ -113,6 +117,8 @@ def export_grid():
             grid_data["clues"] = data["clues"]
         if "theme" in data:
             grid_data["theme"] = data["theme"]
+        if "theme_cells" in data:
+            grid_data["theme_cells"] = data["theme_cells"]
 
         if export_format == "html":
             result = cli_adapter.export_grid_html(grid_data, solution=solution, allow_nonstandard=allow_nonstandard)
