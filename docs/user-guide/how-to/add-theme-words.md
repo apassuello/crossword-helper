@@ -294,8 +294,8 @@ The theme entries you chose are in the grid, marked as locked, and they are stil
 
 ## Known problems
 
-- The JSON export keeps theme locks, and importing the file locks those squares again. A lock on an empty square is not
-  written to the file; `Save grid` keeps it.
+- A theme lock on an empty square is not written to the JSON export; `Save grid` keeps it. Locks on letters are in the
+  file and come back on import.
 - A JSON file exported by an earlier version of the app has no locks: lock its words again, as in step 8 or by
   right-click.
 
