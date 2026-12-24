@@ -17,6 +17,7 @@ from ..core.cell_types import BLACK_CELL as BLACK_STR
 from ..core.cell_types import EMPTY_CELL as EMPTY_STR
 from ..core.grid import Grid
 from .autofill import Autofill
+from .iterative_repair import TIME_USED_UP
 
 # Import backend suggester if available
 try:
@@ -263,8 +264,11 @@ class AdaptiveAutofill:
         if result is None:
             # Never got to run even one attempt — run one final constrained fill
             result = self.autofill.fill(timeout=max(min_attempt_timeout, int(deadline - time.time())))
-        elif not result.paused:
+        elif time.time() - overall_start >= timeout * TIME_USED_UP:
             result.ended = "timed_out"
+        else:
+            # What is left is too short for another attempt, not used up.
+            self._keep_to_the_given_grid(result)
         result.adaptations_applied = self.adaptation_count
         if result.message is None:
             result.message = f"Stopped after {self.adaptation_count} adaptation(s) " "(time budget exhausted)"
