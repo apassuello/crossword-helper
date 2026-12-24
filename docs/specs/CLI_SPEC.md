@@ -330,9 +330,10 @@ or `gave_up`. What each engine reports:
 - **`repair`.** `timed_out` once it has used 95% of `--timeout`, else `gave_up`.
 - **`hybrid`.** As its repair phase ended; a grid the beam phase fills is
   `filled`.
-- **`--adaptive`.** `timed_out` when the time shared by all attempts ends them;
-  otherwise the last attempt's ending, except that `no_fill` becomes `gave_up`
-  once a black square has been added.
+- **`--adaptive`.** When too little time is left for another attempt,
+  `timed_out` if at least 95% of `--timeout` was used or the last attempt itself
+  ran out of time, else `gave_up`. Otherwise the last attempt's ending, except
+  that `no_fill` becomes `gave_up` once a black square has been added.
 - **`--cleanup`.** The ending of the fill before the pass, or `filled` when the
   result after the pass is a success.
 - **`--resume`.** A resumed run never reports `no_fill`, since the saved grid can
