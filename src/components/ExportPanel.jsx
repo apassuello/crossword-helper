@@ -26,6 +26,14 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
   const [error, setError] = useState(null);
   const [warnings, setWarnings] = useState([]);
 
+  // Novice-readiness spec 0.2.35, section 3.10: only a mark on a letter goes into the file; the CLI
+  // refuses one on an empty square, which a right-click can set.
+  const themeCells = grid
+    ? grid.flatMap((row, r) =>
+        row.flatMap((cell, c) => (cell.isThemeLocked && cell.letter && !cell.isBlack ? [[r, c]] : []))
+      )
+    : [];
+
   const buildGridData = () => ({
     size: gridSize,
     grid: grid.map(row => row.map(cell =>
@@ -37,7 +45,8 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
     // Decision 6 (milestone-1 spec, section 3): the JSON export holds the theme set when the
     // document has one, and no `theme` key otherwise. The printable pages take their heading from
     // its title; the text export prints the grid alone.
-    ...(theme ? { theme } : {})
+    ...(theme ? { theme } : {}),
+    ...(themeCells.length ? { theme_cells: themeCells } : {})
   });
 
   // Counts preview requests: a JSON preview that answers after a newer Preview press, of any
