@@ -155,8 +155,8 @@ Long-running operations follow a start/stream split:
 **[SPEC]**
 The `data` of a fill's `complete` event and the `result` of `/fill/resume` are the CLI's `fill`
 result. Its `ended` says why the fill is over: `filled`, `paused`, `timed_out`, `gave_up` or
-`no_fill`. Only `no_fill` proves that no fill exists. A blocked result has no `ended`.
-Conditions: [CLI_SPEC.md](../specs/CLI_SPEC.md), `fill`.
+`no_fill`. Only `no_fill` proves that no fill exists, and a resumed run never reports it. A blocked
+result has no `ended`, and the answer of `/fill` has none either. Conditions: [CLI_SPEC.md](../specs/CLI_SPEC.md), `fill`.
 
 **[NOTE]**
 `/progress/start` and `/progress/{task_id}/update` exist as a lower-level pair for callers that
@@ -468,7 +468,7 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
-- A fill's result, from `/fill`, the `complete` event of `/fill/with-progress` and `/fill/resume`, has `ended`: why the
+- A fill's result, from the `complete` event of `/fill/with-progress` and from `/fill/resume`, has `ended`: why the
   run is over.
 - A place of `POST /theme/fit` has `edge_to_edge`. The stream of `POST /assistant/turns` has `tool` events of
   `theme_places` and `try_places`, and a `theme_report` result can give a candidate `places_in_grid`.
