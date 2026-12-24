@@ -11,7 +11,7 @@ import { render, screen, waitFor, fireEvent, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
-import { ApiError } from '../api/client';
+import { api, ApiError } from '../api/client';
 import {
   Q15,
   DIRTY,
@@ -142,6 +142,27 @@ describe('an import over a document with clues, from a file with no `clues` key 
     await saveGrid(user);
     await waitFor(() => expect(storage.save).toHaveBeenCalledTimes(1));
     expect(savedDoc().clues).toStrictEqual({});
+  });
+});
+
+describe('an import shows the file\'s theme marks (novice-readiness spec 3.10)', () => {
+  it('draws the theme corner on the squares of `theme_cells` and on no other', async () => {
+    const grid = Array.from({ length: 5 }, () => Array(5).fill('.'));
+    grid[0][0] = 'C';
+    grid[0][1] = 'A';
+    grid[1][0] = 'O';
+    grid[2][0] = 'W';
+    const theme_cells = [[0, 1], [2, 0]];
+    vi.spyOn(api, 'importGrid').mockResolvedValue({ size: 5, grid, theme_cells });
+    const { user, container } = await boot();
+    await importFile(user, fileOf(5), { ask: false });
+    await waitFor(() => expect(cells(container)).toHaveLength(25), { timeout: 3000 });
+    expect(letters(container)).toEqual(['C', 'A', 'O', 'W']);
+
+    const corners = Array.from(cells(container)).flatMap((cell, i) =>
+      cell.parentNode.querySelector('path[fill="var(--accent)"]') ? [[Math.floor(i / 5), i % 5]] : []
+    );
+    expect(corners).toEqual(theme_cells);
   });
 });
 

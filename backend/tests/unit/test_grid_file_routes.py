@@ -19,6 +19,10 @@ EXPORT = "/api/grid/export"
 GRID = [["C", "A", "T"], [".", "#", "."], [".", ".", "."]]
 MARKER = "NOT-JSON-MARKER-91c2"
 THEME = {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
+# Unsorted and doubled, so a route that rewrote the list would be seen (novice-readiness spec, section 3.10).
+THEME_CELLS = [[2, 0], [0, 1], [0, 1]]
+ANY_THEME_CELLS = [THEME_CELLS, [], None, "x"]
+ANY_THEME_CELLS_IDS = ["marks", "empty-list", "null", "string"]
 
 
 @pytest.fixture
@@ -119,6 +123,22 @@ class TestImport:
             resp = _post(client, IMPORT, {"text": "{}"})
         assert resp.status_code == 400
         assert _error(resp) == ("INVALID_GRID", message)
+
+    @pytest.mark.parametrize("theme_cells", ANY_THEME_CELLS, ids=ANY_THEME_CELLS_IDS)
+    def test_theme_cells_in_the_cli_result_are_copied_to_the_reply_unchanged(self, client, theme_cells):
+        cli = {"success": True, "size": 3, "grid": GRID, "theme_cells": theme_cells}
+        with _patched(json.dumps(cli)):
+            resp = _post(client, IMPORT, {"text": "{}"})
+        assert resp.status_code == 200
+        body = resp.get_json()
+        assert "theme_cells" in body
+        assert body["theme_cells"] == theme_cells
+
+    def test_no_theme_cells_key_in_the_cli_result_means_none_in_the_reply(self, client):
+        with _patched(json.dumps({"success": True, "size": 3, "grid": GRID})):
+            resp = _post(client, IMPORT, {"text": "{}"})
+        assert resp.status_code == 200
+        assert "theme_cells" not in resp.get_json()
 
     @pytest.mark.parametrize("body", [{}, {"text": 5}, {"text": None}])
     def test_text_that_is_not_a_string_is_400(self, client, body):
@@ -235,6 +255,36 @@ class TestExport:
             resp = _post(client, EXPORT, {**self.BODY, "theme": []})
         assert resp.status_code == 400
         assert _error(resp) == ("INVALID_GRID", 'Invalid grid data: "theme" must be an object')
+
+    @pytest.mark.parametrize("file_format", ["json", "html"])
+    @pytest.mark.parametrize("theme_cells", ANY_THEME_CELLS, ids=ANY_THEME_CELLS_IDS)
+    def test_request_theme_cells_reach_the_cli_whatever_their_value(self, client, theme_cells, file_format):
+        seen = {}
+
+        def fake(args, timeout=None, check_success=True):
+            with open(args[1]) as f:
+                seen["doc"] = json.load(f)
+            return self.CONTENT, "", 0
+
+        with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+            resp = _post(client, EXPORT, {**self.BODY, "theme_cells": theme_cells, "format": file_format})
+        assert resp.status_code == 200
+        assert "theme_cells" in seen["doc"]
+        assert seen["doc"]["theme_cells"] == theme_cells
+
+    @pytest.mark.parametrize("file_format", ["json", "html"])
+    def test_no_theme_cells_in_the_request_means_none_for_the_cli(self, client, file_format):
+        seen = {}
+
+        def fake(args, timeout=None, check_success=True):
+            with open(args[1]) as f:
+                seen["doc"] = json.load(f)
+            return self.CONTENT, "", 0
+
+        with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+            resp = _post(client, EXPORT, {**self.BODY, "format": file_format})
+        assert resp.status_code == 200
+        assert "theme_cells" not in seen["doc"]
 
     @pytest.mark.parametrize("solution", [True, False])
     def test_html_replies_with_the_page_and_the_warnings(self, client, solution):

@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.34** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.35** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -74,8 +74,8 @@ are sections of `docs/dev/qa/2026-10-22-fresh-install-run.md`; its evidence file
   - **Fundamentals in acceptance (2026-10-25):** §6 verifies the whole basic workflow, not only the
     cases this spec changed: grid import, theme word loading, the shipped word lists, grid setup,
     export, restore, pattern search, "and everything of the like … basic usability requirements, for an
-    end-to-end crossword building workflow" (owner). Theme locks need not survive the JSON export round
-    trip; if they don't, the README says so (owner). **What it beat:** acceptance covering only the
+    end-to-end crossword building workflow" (owner). Theme marks survive the JSON export round trip
+    (§3.10; owner 2026-12-24, replacing his ruling of 2026-10-25 that they need not). **What it beat:** acceptance covering only the
     changed cases, which would leave an untouched basic feature broken without anyone noticing.
 - **Must-have, in order:** §5 install, §2 autofill safety (with #41 and #40's default, §2.5), §3.1 hiding, §3.3 black squares,
   §3.2 new grid, §3.4 saves, §3.5 grid-edit guards (#62, #63, Clean), §3.6 Theme panel and top bar
@@ -804,6 +804,33 @@ real reason (above) instead of a stale offer.
   replacement clears both stacks; a fork keeps them; undo and redo do nothing while a run is live; the
   keys are ignored in a text input; the buttons' disabled states follow the stacks.
 
+### 3.10 Theme marks in the grid file
+
+**[SPEC]** (owner 2026-12-24: "A", to "Should an exported file keep the theme marks?")
+- **The key.** The web app's grid file has an optional key `"theme_cells": [[row, col], ...]`, zero-based: the squares
+  that hold a letter and a theme mark. The page calls the same mark `isThemeLocked` (`src/api/gridCodec.js`). It is
+  not `"theme"`, the theme set, nor `"locked"`, which tells `fill` exactly which letters it may not change (§2.1).
+- **Export** (`write_grid_document`). With the key in its input, the file holds it as the last key, sorted by row and
+  then column, each square once; without it, no key. The page sends the key only when at least one square that holds
+  a letter is marked. A mark on an empty square, which a right-click can set, is not sent, so the file does not keep it.
+- **Import** (`read_grid_document`). The value comes back sorted, each square once, and the page marks those squares.
+  A file without the key imports as before, with no mark.
+- **Refusals**, the same for import and for both export formats, `row` and `col` as in the file:
+
+  | The value | The message |
+  |---|---|
+  | is not a list, or an item is not a list of two integers (`true` and `1.0` are not integers) | `Invalid grid data: "theme_cells" must be a list of [row, col] pairs` |
+  | names a square outside the grid | `Invalid theme mark at (row, col): the square is outside the grid` |
+  | names a black square | `Invalid theme mark at (row, col): the square is black` |
+  | names an empty square | `Invalid theme mark at (row, col): the square is empty` |
+
+  The page shows the message where it shows every other refused file, and imports nothing.
+- **`fill`** carries the key unchanged and unchecked, as it does `clues` and `theme` (`CARRIED_KEYS`): into the output
+  file, into its input file when no `-o` is given, and through a pause and a resume. The key locks nothing: by default
+  `fill` keeps every letter of its input (§2.1), marked or not, and with `--no-lock-filled` it may change any of them.
+- **Tests.** One real run from the route to the CLI and back; a `fill` that writes over its input; a paused and resumed
+  run; each refusal; a file without the key.
+
 ## 4. Word lists and CLI rulings (#57)
 
 **[SPEC]**
@@ -927,7 +954,7 @@ the old one:
 | New: F-THEME-LOAD | (a) `Choose File` with a list holding a lowercase word, a blank line and a duplicate, then `Apply This Placement` on one suggestion; (b) `Choose File` with a list that also holds a 2-letter word and a word longer than the grid | (a) The words load in uppercase, once each, and the applied word is on the grid and shown as theme-locked; (b) nothing loads and the message names an invalid word with its reason (today's rule: one invalid word rejects the file) |
 | New: F-LISTS | First start: the Lists panel; `Show Stats` and the `Words (N)` list of a shipped list; `Upload Wordlist` with a plain ASCII list holding a word no shipped list has, reading the upload's `Preview`; `Add Words`; delete the uploaded list | The shipped lists are shown and selected by default; the uploaded list can be ticked in Search and in Autofill, and Search finds its unique word; deleting asks a confirm and removes it from Search and Autofill |
 | New: F-SEARCH | On the default lists: `C?T`, a 6-letter all-`?` pattern, a pattern no word matches (e.g. `Q?Z??`); place one result in an empty slot | Every result matches the pattern and its length; the no-match case shows a message, not an empty panel; the placed word fills exactly that slot |
-| New: F-EXPORT | Export JSON, HTML and Text, each after `Preview` (HTML's preview says it is not available and points to Export); import the exported JSON into a new grid | Each export downloads a file whose content matches the grid; the JSON round trip restores letters and black squares. The export carries no theme lock, so locks do not survive; README "Known limitations" says so (owner, §1; added in Phase U) |
+| New: F-EXPORT | Export JSON, HTML and Text, each after `Preview` (HTML's preview says it is not available and points to Export); import the exported JSON into a new grid | Each export downloads a file whose content matches the grid; the JSON round trip restores letters, black squares and theme marks (§3.10, owner 2026-12-24; added in Phase U) |
 | New: F-RESTORE | A grid with letters, black squares and a theme-locked word; reload; then `Open saved` on its named save | Letters, black squares and the theme lock survive both paths |
 | New: F-FEEDBACK | Across every browser row: each action that writes the grid or calls the server (apply, place, Verify, Clean, Save, import, export, upload, autofill, undo, redo) | Each shows visible feedback (a message, a toast or a grid change) within 2 s, or a busy state (2 s: Claude's threshold); every error message names the problem in plain language, with no stack trace, raw JSON or bare HTTP code |
 | Hidden | CL1, A-SBS, new: EXPORT-HIDE | Control absent; the Export panel shows no PDF or `.puz` option, no "Include clues" checkbox, and no PDF or `.puz` line under Format Information |
@@ -1302,3 +1329,9 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   one, which the open grid then is; before, it renamed the entry in place and the earlier letters were lost at the next
   save. Owner 2026-12-22 13:37, "sure", to making a new name save a new copy. Claude's and not the owner's: the first
   name given to an entry with its default name still renames it, and a default name is recognised by its shape.
+- 0.2.35 (2026-12-24): §1's fundamentals ruling and new §3.10. The exported grid file keeps the theme marks, in a key of
+  its own, `theme_cells`. Owner 2026-12-24 14:12, "A", to "Should an exported file keep the theme marks?" with these
+  defaults: a key of its own; old files import as before; a mark on an empty or black square or outside the grid is
+  refused; `fill` keeps the marks. It replaces his ruling of 2026-10-25 (0.2.18). Beat: leaving the loss as documented;
+  the key `"locked"`, which with only the marked squares in it would let a later `fill` change every other letter.
+  Claude's and not the owner's: the key's name, the messages, and that a mark on an empty square is left out of the file.
