@@ -1,14 +1,16 @@
 """
 Tests that CLI grid file writes carry ``clues`` (clue-authoring spec 0.1.4,
 section 3.5 "Grid JSON file, CLI" bullets; section 6.1 "Round trip") and
-``theme`` (milestone-1 spec, section 3, Decisions 2 and 4).
+``theme`` (milestone-1 spec, section 3, Decisions 2 and 4), and ``theme_cells``, the squares
+with a theme mark (novice-readiness spec, section 3.10).
 
 Grid JSON is a CLI <-> web-app contract and ``fill`` writes back to its own
 input file in human mode, so a write that drops ``clues`` destroys the user's
 clues in place. This module covers the three file writers that are not pause
 states: the ``fill`` result write, ``new`` and ``import-nyt``. Pause states and
-``resume`` are covered by
-``cli/tests/integration/test_clues_pause_resume.py``.
+``resume`` are covered for ``clues`` and ``theme`` by
+``cli/tests/integration/test_clues_pause_resume.py``. The ``theme_cells`` pause
+and resume tests are here, marked slow, and use that module's helpers.
 
 Every command runs as a subprocess, the way ``run_cli`` in
 ``test_pause_resume_regressions.py`` does, because the contract is about files
@@ -24,6 +26,7 @@ from pathlib import Path
 
 import pytest
 
+from cli.tests.integration import test_clues_pause_resume as pause
 from cli.tests.unit.test_nyt_parser import _make_nyt_3x3
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -36,6 +39,10 @@ CLUES = {
 
 # The theme set the interface writes (milestone-1 spec, section 3, Decision 1).
 THEME = {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
+
+# Theme marks (novice-readiness spec, section 3.10): unsorted, one square twice, and on squares
+# that are empty in the input, all of which `fill` must leave as they are.
+THEME_CELLS = [[2, 1], [0, 2], [0, 2]]
 
 
 def run_cli(args, timeout=120):
@@ -183,12 +190,12 @@ def test_import_nyt_writes_no_clues_key_though_the_nyt_file_has_clues(tmp_path):
 # absent" is asserted with `not in`, never `.get(...) is None`: `null` is a value.
 
 
-def test_carried_keys_names_clues_and_theme():
+def test_carried_keys_names_clues_theme_and_theme_cells():
     # Imported here, not at module level: a missing name would otherwise fail
     # every test in the file at collection instead of this one.
     from cli.src.core.clues import CARRIED_KEYS
 
-    assert CARRIED_KEYS == ("clues", "theme")
+    assert sorted(CARRIED_KEYS) == ["clues", "theme", "theme_cells"]
 
 
 def test_fill_human_mode_keeps_theme_in_place(tmp_path):
@@ -336,3 +343,147 @@ def test_import_nyt_writes_no_theme_key_though_the_nyt_file_has_one(tmp_path):
         data = json.loads(out_file.read_text())
         assert data["size"] == 3
         assert "theme" not in data
+
+
+# --- theme_cells (novice-readiness spec, section 3.10) ------------------------
+#
+# `fill` carries the key unchanged and unchecked, and the key locks nothing.
+
+
+def assert_theme_cells_carried(data, expected, what):
+    """`theme_cells` is present, then equal to `expected` and of its type."""
+    assert "theme_cells" in data, f"{what}: theme_cells was dropped"
+    assert data["theme_cells"] == expected, f"{what}: theme_cells was changed to {data['theme_cells']!r}"
+    assert type(data["theme_cells"]) is type(expected), what
+
+
+@pytest.mark.parametrize(
+    "value",
+    [THEME_CELLS, [[9, 9], [-1, 0]], [], None, "x", {}],
+    ids=["marks", "outside-the-grid", "empty-list", "null", "string", "empty-map"],
+)
+def test_fill_output_option_writes_any_theme_cells_value_unchanged(tmp_path, value):
+    grid_file = write_blank_3x3(tmp_path / "grid.json", theme_cells=value)
+    out_file = tmp_path / "out.json"
+
+    proc = run_cli(fill_args(grid_file, "-o", str(out_file)))
+
+    assert proc.returncode == 0, proc.stderr[-800:]
+    data = json.loads(out_file.read_text())
+    assert_filled(data)
+    assert_theme_cells_carried(data, value, "fill -o")
+
+
+def test_fill_human_mode_keeps_theme_cells_in_place(tmp_path):
+    grid_file = write_blank_3x3(tmp_path / "grid.json", theme_cells=THEME_CELLS)
+
+    proc = run_cli(fill_args(grid_file))
+
+    assert proc.returncode == 0, proc.stderr[-800:]
+    data = json.loads(grid_file.read_text())
+    assert_filled(data)
+    assert_theme_cells_carried(data, THEME_CELLS, "fill's in-place result write")
+
+
+def test_fill_json_output_with_output_option_writes_the_input_theme_cells(tmp_path):
+    grid_file = write_blank_3x3(tmp_path / "grid.json", theme_cells=THEME_CELLS)
+    out_file = tmp_path / "out.json"
+
+    proc = run_cli(fill_args(grid_file, "--json-output", "-o", str(out_file)))
+
+    assert proc.returncode == 0, proc.stderr[-800:]
+    data = json.loads(out_file.read_text())
+    assert_filled(data)
+    assert_theme_cells_carried(data, THEME_CELLS, "fill --json-output -o")
+
+
+def test_fill_of_a_full_grid_writes_the_input_theme_cells(tmp_path):
+    # The nothing-to-fill save has its own write.
+    grid_file = tmp_path / "grid.json"
+    full = [list("CAT"), list("ARE"), list("TEN")]
+    grid_file.write_text(json.dumps({"size": 3, "grid": full, "theme_cells": THEME_CELLS}))
+    out_file = tmp_path / "out.json"
+
+    proc = run_cli(fill_args(grid_file, "-o", str(out_file)))
+
+    assert proc.returncode == 0, proc.stderr[-800:]
+    data = json.loads(out_file.read_text())
+    assert data["grid"] == full
+    assert_theme_cells_carried(data, THEME_CELLS, "fill of a full grid")
+
+
+@pytest.mark.parametrize("in_place", [True, False], ids=["in-place", "output-option"])
+def test_fill_input_without_theme_cells_writes_no_theme_cells_key(tmp_path, in_place):
+    grid_file = write_blank_3x3(tmp_path / "grid.json")
+    out_file = grid_file if in_place else tmp_path / "out.json"
+
+    proc = run_cli(fill_args(grid_file, *([] if in_place else ["-o", str(out_file)])))
+
+    assert proc.returncode == 0, proc.stderr[-800:]
+    data = json.loads(out_file.read_text())
+    assert_filled(data)
+    assert "theme_cells" not in data
+
+
+def test_fill_keeps_every_input_letter_when_only_some_are_marked(tmp_path):
+    # CQX is no word: repair rewrites Q and X when only the marked C is locked, so a `fill` that
+    # read the marks as the lock list would change them.
+    grid_file = tmp_path / "grid.json"
+    grid = [["C", "Q", "X"], [".", ".", "."], [".", ".", "."]]
+    grid_file.write_text(json.dumps({"size": 3, "grid": grid, "theme_cells": [[0, 0]]}))
+    out_file = tmp_path / "out.json"
+    args = ["fill", str(grid_file), "-w", str(WORDLIST), "-a", "repair", "-t", "10", "--allow-nonstandard"]
+
+    proc = run_cli([*args, "-o", str(out_file)])
+
+    assert proc.returncode == 0, proc.stderr[-800:]
+    data = json.loads(out_file.read_text())
+    assert_filled(data)
+    assert data["grid"][0] == ["C", "Q", "X"]
+
+
+def pause_fill_of(root, algorithm, **extra):
+    """A real `fill` of a file holding `extra`, paused; "trie" and "repair" each have their own save."""
+    paused = pause.Paused(root, algorithm)
+    pause.write_grid(paused.grid_file, algorithm, **extra)
+    cmd = [sys.executable, "-m", "cli.src.cli", "fill", str(paused.grid_file), "-w", str(WORDLIST)]
+    cmd += ["--algorithm", algorithm, "-t", "120", "--task-id", pause.TASK_ID]
+    cmd += ["--state-dir", str(paused.state_dir), "--pause-flag-dir", str(paused.flags_dir)]
+    cmd += ["--json-output", "-o", str(paused.paused_grid_file)]
+    wait = {"trie": "searching", "repair": "immediate"}[algorithm]
+    proc, stdout, stderr = pause.run_until_paused(cmd, paused.flags_dir, pause.TASK_ID, wait)
+    assert proc.returncode == 0, stderr[-800:]
+    assert json.loads(stdout.strip().splitlines()[-1])["paused"] is True, stdout[-400:]
+    return paused
+
+
+def resume_both_ways(paused, tmp_path):
+    """Resume the one paused state with `resume` and with `fill --resume`; yield each written file."""
+    for name, command in (("resume", pause.resume_cmd), ("fill-resume", pause.fill_resume_cmd)):
+        out_file = tmp_path / f"{name}.json"
+        proc = run_cli(command(paused, out_file, extra=["-t", pause.RESUME_TIMEOUT]))
+        assert proc.returncode == 0, pause.diag(proc)
+        yield name, json.loads(out_file.read_text())
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("algorithm", ["trie", "repair"])
+def test_theme_cells_survive_a_pause_and_a_resume_unchanged(tmp_path, algorithm):
+    marks = [[5, 5], [0, 1], [0, 1]]
+    paused = pause_fill_of(tmp_path, algorithm, theme_cells=marks)
+
+    assert_theme_cells_carried(pause.read_envelope(paused.state_file)["metadata"], marks, "pause state metadata")
+    assert_theme_cells_carried(json.loads(paused.paused_grid_file.read_text()), marks, "paused grid file")
+    for name, data in resume_both_ways(paused, tmp_path):
+        assert_theme_cells_carried(data, marks, name)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("algorithm", ["trie", "repair"])
+def test_a_pause_and_a_resume_without_theme_cells_add_no_key(tmp_path, algorithm):
+    paused = pause_fill_of(tmp_path, algorithm)
+
+    assert "theme_cells" not in pause.read_envelope(paused.state_file)["metadata"]
+    assert "theme_cells" not in json.loads(paused.paused_grid_file.read_text())
+    for name, data in resume_both_ways(paused, tmp_path):
+        assert "theme_cells" not in data, name

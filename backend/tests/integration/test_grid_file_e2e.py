@@ -220,3 +220,69 @@ def test_export_then_import_round_trips_the_theme_set(client):
     body = imported.get_json()
     assert "theme" in body
     assert body["theme"] == THEME
+
+
+# ---------------------------------------------------------------------------
+# Theme marks (novice-readiness spec, section 3.10): through both routes, real CLI
+# ---------------------------------------------------------------------------
+
+# The black square (1, 2) and the empty square (2, 1) are each other with row and column swapped.
+MARKABLE_GRID = [["C", "A", "T"], ["O", ".", "#"], ["W", ".", "."]]
+# Unsorted, one square twice, and two letters unmarked.
+MARKS = [[1, 0], [0, 2], [0, 1], [0, 2]]
+SORTED_MARKS = [[0, 1], [0, 2], [1, 0]]
+THEME_CELLS_REFUSALS = [
+    ([[True, 0]], 'Invalid grid data: "theme_cells" must be a list of [row, col] pairs'),
+    ([[0, 3]], "Invalid theme mark at (0, 3): the square is outside the grid"),
+    ([[1, 2]], "Invalid theme mark at (1, 2): the square is black"),
+    ([[2, 1]], "Invalid theme mark at (2, 1): the square is empty"),
+]
+THEME_CELLS_REFUSAL_IDS = ["not-pairs", "outside", "black", "empty"]
+
+
+def test_export_then_import_round_trips_the_theme_cells(client):
+    body = {"size": 3, "grid": MARKABLE_GRID, "theme": THEME, "theme_cells": MARKS}
+    exported = _post(client, "/api/grid/export", body)
+    assert exported.status_code == 200
+    content = exported.get_json()["content"]
+    doc = json.loads(content)
+    assert list(doc)[-1] == "theme_cells"
+    assert doc["theme_cells"] == SORTED_MARKS
+
+    imported = _post(client, "/api/grid/import", {"text": content})
+    assert imported.status_code == 200
+    reply = imported.get_json()
+    assert "theme_cells" in reply
+    assert reply["theme_cells"] == SORTED_MARKS
+    assert reply["grid"] == MARKABLE_GRID
+    assert reply["theme"] == THEME
+
+
+@pytest.mark.parametrize("theme_cells,message", THEME_CELLS_REFUSALS, ids=THEME_CELLS_REFUSAL_IDS)
+def test_import_of_bad_theme_cells_is_400_with_the_cli_message(client, theme_cells, message):
+    text = json.dumps({"size": 3, "grid": MARKABLE_GRID, "theme_cells": theme_cells})
+    resp = _post(client, "/api/grid/import", {"text": text})
+    assert resp.status_code == 400
+    err = resp.get_json()["error"]
+    assert (err["code"], err["message"]) == ("INVALID_GRID", message)
+
+
+@pytest.mark.parametrize("file_format", ["json", "html"])
+@pytest.mark.parametrize("theme_cells,message", THEME_CELLS_REFUSALS, ids=THEME_CELLS_REFUSAL_IDS)
+def test_export_of_bad_theme_cells_is_400_with_the_cli_message(client, theme_cells, message, file_format):
+    body = {"size": 3, "grid": MARKABLE_GRID, "theme_cells": theme_cells, "format": file_format}
+    resp = _post(client, "/api/grid/export", body)
+    assert resp.status_code == 400
+    err = resp.get_json()["error"]
+    assert (err["code"], err["message"]) == ("INVALID_GRID", message)
+
+
+def test_a_file_without_theme_cells_exports_and_imports_without_the_key(client):
+    exported = _post(client, "/api/grid/export", {"size": 3, "grid": MARKABLE_GRID})
+    assert exported.status_code == 200
+    content = exported.get_json()["content"]
+    assert "theme_cells" not in json.loads(content)
+
+    imported = _post(client, "/api/grid/import", {"text": content})
+    assert imported.status_code == 200
+    assert imported.get_json() == {"size": 3, "grid": MARKABLE_GRID, "clues": {}}

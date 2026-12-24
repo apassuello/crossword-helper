@@ -18,6 +18,11 @@ const IMPORT_BTN = { name: /import grid/i };
 const GRID = [['C', 'A', 'T'], ['.', '#', '.'], ['.', '.', '.']];
 const REPLY = { size: 3, grid: GRID };
 
+// Theme marks (novice-readiness spec, section 3.10): the squares of `cells` holding `isThemeLocked`.
+const markedSquares = (cells) =>
+  cells.flatMap((row, r) => row.flatMap((cell, c) => (cell.isThemeLocked ? [[r, c]] : [])));
+const byRowThenCol = (pairs) => [...pairs].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+
 afterEach(() => vi.restoreAllMocks());
 
 const renderImport = () => {
@@ -54,6 +59,31 @@ describe('ImportPanel checks the file with the CLI (#114)', () => {
     expect(arg.grid[0].map((c) => c.letter)).toEqual(['C', 'A', 'T']);
     expect(arg.grid[1][1].isBlack).toBe(true);
     expect(arg.clues).toEqual({});
+  });
+
+  const importedGrid = async (reply) => {
+    vi.spyOn(api, 'importGrid').mockResolvedValue(reply);
+    const { user, onImport } = renderImport();
+    await pasteAndValidate(user, '{}');
+    await inAct(() => user.click(screen.getByRole('button', IMPORT_BTN)));
+    await waitFor(() => expect(onImport).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    return onImport.mock.calls[0][0].grid;
+  };
+  const MARKABLE = [['C', 'A', 'T'], ['O', '.', '#'], ['W', '.', '.']];
+
+  it('the imported cells have `isThemeLocked` true exactly at the reply `theme_cells`', async () => {
+    const theme_cells = [[0, 1], [0, 2], [1, 0]];
+    const grid = await importedGrid({ size: 3, grid: MARKABLE, theme_cells });
+    expect(markedSquares(grid)).toStrictEqual(theme_cells);
+    expect(theme_cells.map(([r, c]) => grid[r][c].isThemeLocked)).toStrictEqual([true, true, true]);
+    expect(grid.map((row) => row.map((cell) => cell.letter))).toStrictEqual([
+      ['C', 'A', 'T'], ['O', '', ''], ['W', '', ''],
+    ]);
+  });
+
+  it('a reply with no `theme_cells` marks no square', async () => {
+    const grid = await importedGrid({ size: 3, grid: MARKABLE });
+    expect(markedSquares(grid)).toStrictEqual([]);
   });
 
   it('a 400 shows the CLI message exactly, and offers no Import', async () => {
@@ -319,6 +349,85 @@ describe('ExportPanel JSON comes from the CLI (#114)', () => {
       } finally {
         downloads.restore();
       }
+    });
+  });
+
+  describe('theme marks (novice-readiness spec 3.10)', () => {
+    let bodies;
+    beforeEach(() => {
+      bodies = [];
+      server.use(
+        http.post('/api/grid/export', async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json({ content: '{}\n' });
+        })
+      );
+    });
+
+    const exportJson = async (extraProps) => {
+      const downloads = captureDownloads();
+      try {
+        const user = userEvent.setup();
+        render(<ExportPanel {...props} {...extraProps} />);
+        await inAct(() => user.click(screen.getByRole('button', { name: /^export$/i })));
+        await waitFor(() => expect(downloads.blobs).toHaveLength(1));
+      } finally {
+        downloads.restore();
+      }
+    };
+
+    const marked = (letter) => ({ letter, isThemeLocked: true });
+    // Marked and unmarked letters, a marked empty square and a marked black square.
+    const markedGrid = [
+      [{ letter: 'C' }, marked('A'), marked('T')],
+      [marked('O'), marked(''), { isBlack: true, isThemeLocked: true, letter: '' }],
+      [{ letter: 'W' }, { letter: '' }, { letter: '' }],
+    ];
+    const LETTERED_MARKS = [[0, 1], [0, 2], [1, 0]];
+
+    it('the JSON export request holds `theme_cells` for the marked squares that hold a letter', async () => {
+      await exportJson({ grid: markedGrid });
+      expect(bodies).toHaveLength(1);
+      expect(bodies[0]).toHaveProperty('theme_cells');
+      expect(byRowThenCol(bodies[0].theme_cells)).toStrictEqual(LETTERED_MARKS);
+    });
+
+    it('the JSON preview request holds `theme_cells` too', async () => {
+      const user = userEvent.setup();
+      render(<ExportPanel {...props} grid={markedGrid} />);
+      await inAct(() => user.click(screen.getByRole('button', { name: /preview/i })));
+      expect(bodies).toHaveLength(1);
+      expect(bodies[0]).toHaveProperty('theme_cells');
+      expect(byRowThenCol(bodies[0].theme_cells)).toStrictEqual(LETTERED_MARKS);
+    });
+
+    it('a mark on an empty square is left out of `theme_cells`', async () => {
+      const grid = [
+        [marked('C'), { letter: 'A' }, { letter: 'T' }],
+        [{ letter: '' }, { isBlack: true }, marked('')],
+        [{ letter: '' }, { letter: '' }, { letter: '' }],
+      ];
+      await exportJson({ grid });
+      expect(bodies).toHaveLength(1);
+      expect(bodies[0]).toHaveProperty('theme_cells');
+      expect(bodies[0].theme_cells).toStrictEqual([[0, 0]]);
+    });
+
+    it('with no square marked, the request has no `theme_cells` key', async () => {
+      await exportJson({});
+      expect(bodies).toHaveLength(1);
+      expect('theme_cells' in bodies[0]).toBe(false);
+    });
+
+    it('with only an empty square marked, the request has no `theme_cells` key', async () => {
+      const grid = [
+        [{ letter: 'C' }, { letter: 'A' }, { letter: 'T' }],
+        [marked(''), { isBlack: true }, { letter: '' }],
+        [{ letter: '' }, { letter: '' }, { letter: '' }],
+      ];
+      await exportJson({ grid });
+      expect(bodies).toHaveLength(1);
+      expect('theme_cells' in bodies[0]).toBe(false);
     });
   });
 });
