@@ -479,11 +479,15 @@ class Base:
         return a_result(self.grid, self.endings.pop(0), problematic_slots=[entry])
 
 
-def adaptive(monkeypatch, endings, *, seconds=1, max_adaptations=3, squares=3):
-    """An adaptive run over ``Base``; ``squares`` is how many black squares can be placed before none can."""
+class HybridBase(Base, HybridAutofill):
+    """``Base`` as the wrapper knows a hybrid solver: no attempt under 30 s, where the others take 10."""
+
+
+def adaptive(monkeypatch, endings, *, seconds=1, max_adaptations=3, squares=3, kind=Base):
+    """An adaptive run over ``kind``; ``squares`` is how many black squares can be placed before none can."""
     assert adaptive_autofill.SUGGESTER_AVAILABLE
     clock = Clock(monkeypatch)
-    base = Base(clock, endings, seconds)
+    base = kind(clock, endings, seconds)
     wrapper = AdaptiveAutofill(Grid(11), [], {"max_adaptations": max_adaptations}, base_autofill=base)
     columns = list(range(3, 3 + squares))
 
@@ -498,14 +502,39 @@ def adaptive(monkeypatch, endings, *, seconds=1, max_adaptations=3, squares=3):
     return wrapper, base
 
 
-@pytest.mark.parametrize("last", ["gave_up", "no_fill"])
-def test_adaptive_whose_budget_ended_the_attempts_is_timed_out(monkeypatch, last):
-    wrapper, base = adaptive(monkeypatch, [last], seconds=95)
+def ending_with_no_time_for_another_attempt(monkeypatch, kind, timeout, used, last):
+    """The ending when the first attempt takes ``used`` of ``timeout`` and leaves too little for a second."""
+    wrapper, base = adaptive(monkeypatch, [last], seconds=used, kind=kind)
 
-    result = wrapper.fill(timeout=100)
+    result = wrapper.fill(timeout=timeout)
 
-    assert base.attempts == 1  # set-up: no time for a second attempt
-    assert ended(result) == "timed_out"
+    assert base.attempts == 1  # set-up: what was left is under the solver's minimum for an attempt
+    return ended(result)
+
+
+@pytest.mark.parametrize(
+    "kind, timeout, used, last",
+    [
+        (HybridBase, 60, 35, "gave_up"),  # 25 s left, under hybrid's 30
+        (HybridBase, 120, 95, "gave_up"),
+        (Base, 60, 52, "gave_up"),  # 8 s left, under 10
+        (Base, 60, 52, "no_fill"),  # a black square was added by then
+    ],
+    ids=["hybrid-35-of-60", "hybrid-95-of-120", "52-of-60", "52-of-60-after-no-fill"],
+)
+def test_adaptive_with_no_time_for_another_attempt_and_under_95_percent_used_is_gave_up(
+    monkeypatch, kind, timeout, used, last
+):
+    assert ending_with_no_time_for_another_attempt(monkeypatch, kind, timeout, used, last) == "gave_up"
+
+
+@pytest.mark.parametrize(
+    "used, last",
+    [(52, "timed_out"), (57, "gave_up"), (70, "gave_up")],
+    ids=["52-of-60-after-timed-out", "exactly-95-percent", "past-the-limit"],
+)
+def test_guard_adaptive_with_no_time_for_another_attempt_is_timed_out(monkeypatch, used, last):
+    assert ending_with_no_time_for_another_attempt(monkeypatch, Base, 60, used, last) == "timed_out"
 
 
 @pytest.mark.parametrize("max_adaptations, squares", [(1, 3), (3, 1)], ids=["cap-reached", "no-further-square-to-place"])
