@@ -57,6 +57,20 @@ describe('api client', () => {
     expect(out).toEqual(answer);
   });
 
+  it('themePlaced posts the grid, size and theme to /api/theme/placed', async () => {
+    const answer = { success: true, on_grid: [0] };
+    fetchMock.mockResolvedValue(res(answer));
+    const theme = { entries: [{ text: 'ZAF' }] };
+
+    const out = await api.themePlaced({ grid: [['A']], size: 1, theme });
+
+    const [url, opts] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/theme/placed');
+    expect(opts.method).toBe('POST');
+    expect(JSON.parse(opts.body)).toEqual({ grid: [['A']], size: 1, theme });
+    expect(out).toEqual(answer);
+  });
+
   it('reviewGrid sends no theme key without a set', async () => {
     fetchMock.mockResolvedValue(res({ success: true, open: 0, entries: [], repeats: [] }));
     await api.reviewGrid({ grid: [['A']], size: 1, wordlists: ['comprehensive'] });
