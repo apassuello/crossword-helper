@@ -14,6 +14,9 @@ import pytest
 from click.testing import CliRunner
 
 from cli.src.cli import cli
+from cli.src.core.grid import Grid
+from cli.src.domain.letter_bitset import LetterBitsetIndex
+from cli.src.fill.word_list import WordList
 from cli.tests.unit.test_check_fill_command import FIX_A, WORDS, write_list
 
 # Finished entries: SEA across at 1, SEA down at 1 (they share the S), a stray word of no list at 4 across.
@@ -191,6 +194,53 @@ class TestPatternIn:
         cut = [[0, 2], [1, 2], [2, 0], [2, 1], [2, 2]]
         assert state_of(tmp_path, rows=rows, words=self.WORDS)["pattern_in"] is False
         assert state_of(tmp_path, rows=rows, words=self.WORDS, add=cut)["pattern_in"] is True
+
+
+class TestPatternInOfAGrid:
+    """
+    ``grid_pattern_in``, the rule asked of a grid with no report, which ``check-fill --corners`` goes by
+    (docs/superpowers/plans/2026-12-25-corner-check.md): the answer is the report's.
+    """
+
+    # 13x13 has no usual maximum: one open row is enough, however many squares are black.
+    NO_MAXIMUM = ["." * 13] + ["#" * 13] * 12
+    # A partly typed entry of the full side is still open.
+    PART_TYPED = ["SE.", "###", "###"]
+    ONE_OPEN_COLUMN = ["...##", "...##", "...##", ".####", ".####"]
+
+    @pytest.mark.parametrize(
+        "rows, expected",
+        [
+            (BLANK_15, False),
+            (["...##", "...##", "...##", "#####", "#####"], True),
+            (ONE_OPEN_COLUMN, False),
+            (["SEA", "EAR", "ARE"], True),
+            (PART_TYPED, False),
+            (NO_MAXIMUM, False),
+            (TestPatternIn.ROWS_19, False),
+            (TestPatternIn.ROWS_20, True),
+            (TestPatternIn.ROWS_21, True),
+        ],
+        ids=[
+            "a blank grid",
+            "no entry of the full side",
+            "one open column of the full side",
+            "entries of the full side, all finished",
+            "one of them partly typed",
+            "a size with no usual maximum",
+            "one below the usual maximum",
+            "at the usual maximum",
+            "above it",
+        ],
+    )
+    def test_a_grid_is_judged_as_its_report_is(self, rows, expected):
+        from cli.src.core.grid_report import grid_pattern_in, pattern_in, report
+
+        grid = Grid.from_dict({"size": len(rows), "grid": [list(row) for row in rows]}, strict_size=False)
+        index = LetterBitsetIndex.from_word_list(WordList(list(TestPatternIn.WORDS)))
+
+        assert pattern_in(report(grid, index, set())) is expected
+        assert grid_pattern_in(grid) is expected
 
 
 class TestTheTightestEntries:

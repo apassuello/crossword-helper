@@ -706,20 +706,83 @@ class TestCorners:
         assert found["corners"] == corners("fill", "fill", "full", "full")
 
     def test_the_corners_stand_beside_the_rest_of_the_answer(self, tmp_path):
-        words = write_list(tmp_path, "words.txt", WORDS)
-        assert answer(run(write_grid(tmp_path), "-w", words, "--corners", "--json-output")) == {
+        rows = ["...#...", *["#######"] * 5, "...#..."]
+        words = write_list(tmp_path, "words.txt", [(word, 50) for word in "ABC DEF GHI JKL MNO".split()])
+        assert answer(run(write_grid(tmp_path, rows=rows), "-w", words, "--corners", "--json-output")) == {
             "success": True,
             "refuted": False,
             "entry": None,
-            "counts": FIX_A_COUNTS,
-            "tightest": EARN_DOWN,
-            "corners": corners("fill", "fill", "fill", "fill", size=5, side=2),
+            "counts": counted((0, 0, "across", 5), (0, 4, "across", 5), (6, 0, "across", 5), (6, 4, "across", 5)),
+            "tightest": {"row": 0, "col": 0, "direction": "across", "count": 5},
+            "corners": corners("fill", "fill", "fill", "fill"),
         }
 
     def test_a_grid_with_a_dead_end_has_no_corners(self, tmp_path):
-        words = write_list(tmp_path, "words.txt", WORDS)
-        found = answer(run(write_grid(tmp_path, {(0, 4): "A"}), "-w", words, "--corners"))
-        assert found == {"success": True, "refuted": True, "entry": ROW_2_ACROSS, **NO_COUNTS, "corners": None}
+        # No word starts with Z. The black squares of this grid are in, so only the dead end holds the corners back.
+        row_0 = {"row": 0, "col": 4, "direction": "across", "length": 3, "pattern": "Z??"}
+        found = self.ask(tmp_path, PARITY, "--corners", letters={(0, 4): "Z"})
+        assert found == {
+            "success": True,
+            "refuted": True,
+            "entry": {**row_0, "cells": [[0, 4], [0, 5], [0, 6]]},
+            **NO_COUNTS,
+            "corners": None,
+        }
+
+    @pytest.mark.parametrize("size", [7, 15], ids=["no usual maximum", "a usual maximum"])
+    def test_a_blank_grid_has_no_corners_yet(self, tmp_path, size):
+        words = [("A" * size, 50), ("B" * size, 50)]
+        found = self.ask(tmp_path, words, "--corners", rows=["." * size] * size)
+        assert (found["refuted"], "corners" in found, found["corners"]) == (False, True, None)
+
+    # A run of three in the top left corner, and a run of seven through the middle, where no corner is.
+    ACROSS = ["...####", "#######", "#######", ".......", "#######", "#######", "#######"]
+    DOWN = [".##.###", ".##.###", ".##.###", *["###.###"] * 4]
+
+    @pytest.mark.parametrize(
+        "rows, squares",
+        [(ACROSS, [(3, col) for col in range(7)]), (DOWN, [(row, 3) for row in range(7)])],
+        ids=["across", "down"],
+    )
+    def test_an_open_entry_from_edge_to_edge_holds_the_corners_back(self, tmp_path, rows, squares):
+        words = [("ABC", 50), ("ABCDEFG", 50)]
+        typed = dict(zip(squares, "ABCDEFG"))
+        one_left = dict(zip(squares[:-1], "ABCDEF"))
+
+        for letters in ({}, one_left):
+            found = self.ask(tmp_path, words, "--corners", rows=rows, letters=letters)
+            assert (found["refuted"], found["corners"]) == (False, None)
+        found = self.ask(tmp_path, words, "--corners", rows=rows, letters=typed)
+
+        assert (found["refuted"], found["corners"]) == (False, corners("fill", "full", "full", "full"))
+
+    @staticmethod
+    def with_black_squares(size, black):
+        """An open row 0, a black row 1, then black squares up to ``black`` in all and finished entries of A."""
+        cells = ["#"] * (black - size) + ["A"] * (size * (size - 1) - black)
+        rest = ["".join(cells[start : start + size]) for start in range(0, len(cells), size)]
+        return ["." * size, "#" * size, *rest]
+
+    @pytest.mark.parametrize("size, side, maximum", [(11, 5, 20), (15, 7, 38), (21, 7, 74)])
+    def test_at_the_usual_maximum_the_corners_are_searched_with_an_entry_still_open(self, tmp_path, size, side, maximum):
+        words = [("B" * size, 50), ("C" * size, 50)]
+        searched = corners("fill", "fill", "full", "full", size=size, side=side)
+
+        for black, expected in [(maximum - 1, None), (maximum, searched), (maximum + 1, searched)]:
+            rows = self.with_black_squares(size, black)
+            assert sum(row.count("#") for row in rows) == black
+            found = self.ask(tmp_path, words, "--corners", rows=rows)
+            assert (black, found["refuted"], found["corners"]) == (black, False, expected)
+
+    def test_a_size_with_no_usual_maximum_waits_however_many_squares_are_black(self, tmp_path):
+        words = [("B" * 13, 50), ("C" * 13, 50)]
+        rows = ["." * 13, *["#" * 13] * 12]
+
+        found = self.ask(tmp_path, words, "--corners", rows=rows)
+        finished = self.ask(tmp_path, words, "--corners", rows=["B" * 13, *rows[1:]])
+
+        assert (found["refuted"], found["corners"]) == (False, None)
+        assert finished["corners"] == corners("full", "full", "full", "full", size=13, side=6)
 
 
 class TestTheSavedIndex:

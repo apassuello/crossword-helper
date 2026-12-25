@@ -453,7 +453,12 @@ def test_the_corner_with_no_fill_reaches_the_browser_on_real_subprocesses(client
 
 
 def test_a_dead_end_reaches_the_browser_with_corners_null(client, own_lists):
-    body = {"grid": _with({(0, 4): "A"}), "size": 5, "wordlists": ["comprehensive"], "corners": True}
-    resp = _post(client, body)
+    # No word starts with Z. The black squares of this grid are in, so only the dead end holds the corners back.
+    (own_lists / "comprehensive.txt").write_text(CORNER_WORDS)
+    grid = [list(row) for row in CORNER_ROWS]
+    grid[0][4] = "Z"
+    resp = _post(client, {"grid": grid, "size": 7, "wordlists": ["comprehensive"], "corners": True})
     assert resp.status_code == 200
-    assert resp.get_json() == {"success": True, "refuted": True, "entry": ROW_2_ACROSS, **NO_COUNTS, "corners": None}
+    row_0 = {"row": 0, "col": 4, "direction": "across", "length": 3, "pattern": "Z??"}
+    entry = {**row_0, "cells": [[0, 4], [0, 5], [0, 6]]}
+    assert resp.get_json() == {"success": True, "refuted": True, "entry": entry, **NO_COUNTS, "corners": None}

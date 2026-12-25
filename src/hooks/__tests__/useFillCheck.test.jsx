@@ -973,6 +973,18 @@ describe('useFillCheck corners', () => {
     expect(result.current.deadCells.size).toBe(0);
   });
 
+  it('takes corners null, the black squares not being in yet, as no answer', async () => {
+    const second = d();
+    clearThen(() => second.p);
+    const { result } = run();
+    await wait(FILL_CHECK_WAIT_MS);
+    await act(async () => second.resolve({ ...COUNTED, corners: null }));
+    expect(result.current.status).toBe('clear');
+    expect(result.current.counts).toEqual(COUNTS);
+    expect(result.current.corners).toEqual([]);
+    expect(result.current.deadCells.size).toBe(0);
+  });
+
   it('puts no time limit on the second question: corners after more than five seconds still count', async () => {
     const slow = d();
     clearThen(() => slow.p);
