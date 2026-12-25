@@ -470,7 +470,43 @@
     }
   }
 
-  // The words not on the grid, each with its places (ThemeFitList)
+  // Loading Overlay
+  .loading-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.95);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid #e0e0e0;
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    p {
+      margin-top: 16px;
+      font-size: 1rem;
+      color: #666;
+      font-weight: 500;
+    }
+  }
+}
+
+// The places of `crossword theme fit`: in the Theme tool the words not on the grid (ThemeFitList), in the
+// Search tool one word's (WordPlaces), which shares the rows.
+.assistant-panel,
+.theme-words-panel,
+.word-places {
   .theme-fit {
     margin-top: 24px;
     padding-top: 16px;
@@ -572,7 +608,8 @@
         border-left-color: #b26a00;
       }
 
-      &[data-verdict='dead'] {
+      &[data-verdict='dead'],
+      &[data-verdict='corner'] {
         border-left-color: #c62828;
         background: #fff8f8;
       }
@@ -633,35 +670,81 @@
       cursor: pointer;
     }
   }
+}
 
-  // Loading Overlay
-  .loading-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(255, 255, 255, 0.95);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 10;
+// The Search tool stands on the inspector's own paper, light or dark, so the text on that paper takes its
+// colours from the tokens. The rows are light cards in both, as in the Theme tool, so their text stays dark.
+.word-places {
+  flex: none;
+  border-bottom: 1px solid var(--card-edge);
 
-    .spinner {
-      width: 50px;
-      height: 50px;
-      border: 4px solid #e0e0e0;
-      border-top-color: #667eea;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
+  // Both classes: base.css loads after this file and its `.xw-insp-section` sets the padding.
+  &.xw-insp-section {
+    padding-bottom: 14px;
+  }
+
+  h3 {
+    color: var(--ink);
+  }
+
+  .theme-fit {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 8px;
+
+      label {
+        flex-basis: 100%;
+        font-size: 13px;
+        color: var(--ink-3);
+      }
+
+      input {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 10px;
+        background: var(--card);
+        border: 1px solid var(--card-edge);
+        border-radius: 6px;
+        color: var(--ink);
+      }
     }
 
-    p {
-      margin-top: 16px;
-      font-size: 1rem;
-      color: #666;
-      font-weight: 500;
+    .help-text,
+    .theme-fit-score,
+    .theme-fit-wait,
+    .theme-fit-timed-out,
+    .theme-fit-none,
+    .theme-fit-no-pattern {
+      color: var(--ink-3);
+      font-size: 13px;
+    }
+
+    .theme-fit-score,
+    .theme-fit-no-pattern {
+      margin: 6px 0;
+    }
+
+    .theme-fit-word h4 {
+      color: var(--ink);
+
+      small {
+        color: var(--ink-3);
+      }
+    }
+
+    .theme-fit-place {
+      color: #333;
+    }
+
+    .theme-fit-more {
+      color: var(--ink-2);
     }
   }
 }

@@ -1,8 +1,8 @@
 """
 Theme word API routes.
 
-Placement suggestions, applying one, the theme report, the theme search and the list of the entries not
-yet on the grid: each asks a command of the CLI.
+Placement suggestions, applying one, the theme report, the theme search, and the list of the entries not
+yet on the grid or of the places for one word: each asks a command of the CLI.
 """
 
 import logging
@@ -14,7 +14,13 @@ from backend.api.errors import handle_error
 from backend.api.fill_check_routes import _is_int, _named_lists, _reply, score_problem
 from backend.api.grid_file_routes import _json_body
 from backend.api.validators import normalize_grid_to_cli
-from backend.core.cli_adapter import FillCheckOutputError, ThemeFindOutputError, ThemeReportOutputError, get_adapter
+from backend.core.cli_adapter import (
+    FillCheckOutputError,
+    SearchReplaced,
+    ThemeFindOutputError,
+    ThemeReportOutputError,
+    get_adapter,
+)
 from backend.core.wordlist_resolver import name_lists, theme_search_lists
 
 logger = logging.getLogger(__name__)
@@ -342,15 +348,22 @@ def theme_find():
 
 @theme_api.route("/theme/fit", methods=["POST"])
 def theme_fit():
-    """POST /api/theme/fit - the theme entries that are not on the grid, each with the places it could go.
+    """POST /api/theme/fit - the theme entries that are not on the grid, each with the places it could go; or,
+    with ``word``, the places of that one word.
 
     Reads ``grid``, ``size`` and ``theme``, ``wordlists`` as ``check-fill`` does (absent:
     ``["comprehensive"]``), ``min_score`` (absent: every word counts; a whole number from 0 to 100
     counts and flags with the words of that score or more, the any-score figures beside them) and
     ``any_score_up_to`` (absent or 0: none; a whole number from 0 to 25 makes the entries of that many
-    letters or fewer count every word), both read as ``check-fill`` reads them. 200
-    carries the answer of ``crossword theme fit`` unchanged. The grid and the set are not checked here:
-    the command judges them, and its refusal is a 400 with the command's own code.
+    letters or fewer count every word), both read as ``check-fill`` reads them, and ``word`` (absent: the
+    entries of the set; a string: that word alone, in the set or not, with the corners searched for each place;
+    anything else is refused here). 200
+    carries the answer of ``crossword theme fit`` unchanged. The grid, the set and the word are not checked
+    further here: the command judges them, and its refusal is a 400 with the command's own code.
+
+    Plan page of 2026-12-25, "the places that work for one word": the page has one search for a word at a
+    time, so a request with ``word`` ends the search of the one before it, which answers 409. A request
+    without ``word`` ends nothing and is ended by nothing.
     """
     try:
         data = _json_body()
@@ -365,12 +378,20 @@ def theme_fit():
         if problem:
             return handle_error("INVALID_REQUEST", problem, 400)
 
+        word = {}
+        if "word" in data:
+            if not isinstance(data["word"], str):
+                return handle_error("INVALID_REQUEST", "'word' must be a string", 400)
+            word = {"word": data["word"]}
+
         document = {key: data[key] for key in ("size", "grid", "theme") if key in data}
         answer = cli_adapter.theme_fit(
-            document, paths, min_score=data.get("min_score"), any_score_up_to=data.get("any_score_up_to")
+            document, paths, min_score=data.get("min_score"), any_score_up_to=data.get("any_score_up_to"), **word
         )
         return _reply(answer, names, paths)
 
+    except SearchReplaced:
+        return handle_error("SEARCH_REPLACED", "A newer search for a word replaced this one", 409)
     except FillCheckOutputError:
         return handle_error("INTERNAL_ERROR", "Theme fit returned unreadable output", 500)
     except subprocess.TimeoutExpired:

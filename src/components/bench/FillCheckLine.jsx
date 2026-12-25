@@ -29,21 +29,33 @@ function listed(labels, joint) {
 
 const oneOf = (labels) => listed(labels, 'or');
 
-const cornersIn = (corners, state) => corners.filter((corner) => corner.state === state).map(({ corner }) => corner);
+/** The names of the corners in this state. */
+export const cornersIn = (corners, state) => corners.filter((corner) => corner.state === state).map(({ corner }) => corner);
 
 /** "The top left corner", "The top left and bottom right corners". */
 const cornersLabel = (names) => `The ${listed(names, 'and')} corner${names.length > 1 ? 's' : ''}`;
+
+/** "The top left corner can't be filled as the grid stands.": `how` ends the sentence. */
+export const cornersCannot = (names, how) => `${cornersLabel(names)} can't be filled ${how}.`;
+
+/**
+ * What the corners add to a verdict that found no dead end and no corner without a fill, with its leading
+ * space; '' when they add nothing.
+ */
+export function cornersNote(corners) {
+  const open = cornersIn(corners, 'not_settled');
+  if (open.length > 0) return ` ${cornersLabel(open)} ${open.length > 1 ? 'were' : 'was'} not settled.`;
+  return cornersIn(corners, 'fill').length > 0 ? ' Each corner has a fill of its own.' : '';
+}
 
 /** The line's text where the check found no dead end: what the search of the corners adds to it, or puts in its place. */
 function clearMessage(corners, minScore, anyScoreUpTo) {
   const dead = cornersIn(corners, 'no_fill');
   if (dead.length > 0) {
-    return `${cornersLabel(dead)} can't be filled ${minScore === null ? 'as the grid stands' : wordsCounted(minScore, anyScoreUpTo)}.`;
+    return cornersCannot(dead, minScore === null ? 'as the grid stands' : wordsCounted(minScore, anyScoreUpTo));
   }
   const clear = minScore === null ? NO_DEAD_END : `No dead end found, ${wordsCounted(minScore, anyScoreUpTo)}.`;
-  const open = cornersIn(corners, 'not_settled');
-  if (open.length > 0) return `${clear} ${cornersLabel(open)} ${open.length > 1 ? 'were' : 'was'} not settled.`;
-  return cornersIn(corners, 'fill').length > 0 ? `${clear} Each corner has a fill of its own.` : clear;
+  return `${clear}${cornersNote(corners)}`;
 }
 
 /**
