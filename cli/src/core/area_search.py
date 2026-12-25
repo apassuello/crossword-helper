@@ -20,6 +20,9 @@ leave a dead end elsewhere in the grid: it is dropped, counted in ``dropped``, a
 
 ``ways_out`` is for an area proved to have no fill. It makes one change at a time, a word taken back, a black
 square, a lower minimum, and searches the area again: a way out is a change with the fill found after it.
+
+``corner_states`` is for ``check-fill --corners``. It asks less of a corner, one fill of its own that is not put
+through the check, which is settled far sooner (docs/superpowers/plans/2026-12-25-corner-check.md).
 """
 
 import json
@@ -43,6 +46,10 @@ from .numbering import GridNumbering
 SECONDS = 10.0
 WAY_SECONDS = 12.0
 TRIAL_SECONDS = 5.0
+CORNER_SECONDS = 2.0
+
+# The rows and columns of a corner, in a grid that has room for them.
+CORNER_SIZE = 7
 
 # What a lower minimum is tried as: the minimum less this much at a time and 0 last, and every word in entries this short.
 LOWER_BY = 5
@@ -255,6 +262,46 @@ def search_area(
         if search.differ_tried:
             answer["shared_letters"] = _shared_letters(model, differ, before, answer["differ_in_words"])
     return answer
+
+
+def corner_states(
+    grid: Grid,
+    index: LetterBitsetIndex,
+    *,
+    min_score: MinScore = 0,
+    seconds: float = CORNER_SECONDS,
+    clock: Callable[[], float] = time.monotonic,
+) -> List[Dict[str, Any]]:
+    """
+    For each corner of a grid the check does not refute, whether it has a fill of its own.
+
+    One object a corner, top left, top right, bottom left, bottom right: ``corner``, its first square as ``row`` and
+    ``col``, its ``size`` in rows and columns, and ``state``:
+
+    - ``full``: no open entry runs through its empty squares.
+    - ``fill``: a fill of those entries was found. It is not put through the check, so it can clash with the rest.
+    - ``no_fill``: every word was tried and there is none, so the grid as it stands cannot be filled.
+    - ``not_settled``: ``seconds``, which each corner has to itself, passed.
+    """
+    model = SlotModel.from_grid(grid)
+    fixed = fixed_from_grid(grid)
+    word_masks = check_fill(model, index, fixed, min_score=min_score).word_masks
+    size = min(CORNER_SIZE, model.size // 2)
+    far = model.size - size
+
+    def state(top: int, left: int) -> str:
+        cells = [row * model.size + col for row in range(top, top + size) for col in range(left, left + size)]
+        entries = _entries_through(model, {cell for cell in cells if not fixed[cell]})
+        if not entries:
+            return "full"
+        started = clock()
+        search = _Search(model, index, fixed, entries, word_masks, (), None, lambda: clock() - started >= seconds)
+        if next(search.fills(), None) is not None:
+            return "fill"
+        return "not_settled" if search.timed_out else "no_fill"
+
+    corners = (("top left", 0, 0), ("top right", 0, far), ("bottom left", far, 0), ("bottom right", far, far))
+    return [{"corner": name, "row": row, "col": col, "size": size, "state": state(row, col)} for name, row, col in corners]
 
 
 def ways_out(

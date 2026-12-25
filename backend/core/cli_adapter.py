@@ -635,6 +635,7 @@ class CLIAdapter:
         written: Optional[List[List[Any]]] = None,
         free_squares: bool = False,
         letters_at: Optional[List[int]] = None,
+        corners: bool = False,
     ) -> Dict[str, Any]:
         """
         Check whether a grid can still be filled, via ``crossword check-fill``.
@@ -662,13 +663,14 @@ class CLIAdapter:
                 (``--free-squares``)
             letters_at: The empty square, as ``[row, col]``, whose letters are wanted (``--letters-at``;
                 ``None``: not asked)
+            corners: Also search each corner for a fill of its own (``--corners``)
 
         Returns:
             The CLI's parsed JSON: ``{"success": True, "refuted", "entry", "counts", "tightest"}``, with
             ``take_back`` and ``take_back_timed_out`` when ``take_back`` was asked, ``went_dead_at`` and
             ``went_dead_timed_out`` when ``written`` was given, ``free_squares`` and
-            ``free_squares_timed_out`` when ``free_squares`` was asked, and ``letters`` and
-            ``letters_timed_out`` when ``letters_at`` was given, or
+            ``free_squares_timed_out`` when ``free_squares`` was asked, ``letters`` and
+            ``letters_timed_out`` when ``letters_at`` was given, and ``corners`` when ``corners`` was asked, or
             ``{"success": False, "code", "error"}``. A refusal's message can hold a list path.
 
         Raises:
@@ -681,6 +683,7 @@ class CLIAdapter:
             + ([] if written is None else ["--written", json.dumps(written)])
             + (["--free-squares"] if free_squares else [])
             + ([] if letters_at is None else ["--letters-at", json.dumps(letters_at)])
+            + (["--corners"] if corners else [])
             + _min_score_option(min_score)
             + _any_score_up_to_option(any_score_up_to)
         )

@@ -291,8 +291,9 @@ export const api = {
   // `lettersAt`, an empty square as [row, col], asks for the letters it can hold; up to 26 checks more.
   // `minScore` counts only the words scoring that or more; `anyScoreUpTo` makes the entries of that many
   // letters or fewer count every word. `null` and `undefined` send nothing. `written`, the squares written
-  // since the grid had no dead end as [row, col, letter before], asks which of them made it.
-  checkFill({ grid, size, wordlists, takeBack, freeSquares, lettersAt, minScore, anyScoreUpTo, written }) {
+  // since the grid had no dead end as [row, col, letter before], asks which of them made it. `corners`
+  // also searches each corner for a fill of its own.
+  checkFill({ grid, size, wordlists, takeBack, freeSquares, lettersAt, minScore, anyScoreUpTo, written, corners }) {
     return post(
       '/api/grid/check-fill',
       clean({
@@ -305,6 +306,7 @@ export const api = {
         min_score: minScore ?? undefined,
         any_score_up_to: anyScoreUpTo ?? undefined,
         written,
+        corners: corners ? true : undefined,
       })
     );
   },
