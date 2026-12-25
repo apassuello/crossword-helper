@@ -55,7 +55,8 @@ The summary line reads, for example, `4 in the set · 2×5, 1×8, 1×9 · 27 the
 entries are in the set, how many of each length (`2×5` is two entries of five letters), how many letters the theme
 has, and how many entries have no partner. Entries set aside are not counted. The lengths count only entries that
 read `pairs` or `no partner`; the theme letters count those and the centre entry. A part with nothing to say is left
-out. Until the app has checked the entries, the line reads `Checking…` and the rows show their texts alone.
+out. Until the app has checked the entries, the line reads `Checking…` and the rows show no grid form, length or
+status.
 
 Under it, click `What the guides say for 15 wide` to compare your theme's size with what published guides and
 newspapers ask for, in entries and in letters or squares. The app does not say whether your theme is big
@@ -78,6 +79,11 @@ Three entries of one length all read `pairs`: the status does not promise that e
 entry that reads `already in the list`, `shorter than 3`, `longer than the grid`, `centre, fits` or `centre, does
 not fit`, and an entry set aside, is not the other entry of a pair. An entry that is marked `Centre` and is also
 too short, too long or a repeat shows that status, not a centre one.
+
+A row also reads `on the grid` when a whole entry of the grid, across or down, reads the entry's grid form. The
+word need not be marked as a theme word: one you typed by hand counts too. Rows under `Set aside (N)` read it as
+well. Letters that are only part of a longer entry do not count, nor does an entry that still has an empty square.
+`on the grid` appears or goes about half a second after you change the grid or the entries.
 
 ![The Theme panel with four entries added from a file, and the heading Placement Suggestions under them](../images/theme-suggestions.png)
 

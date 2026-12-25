@@ -245,6 +245,25 @@ describe('what the panel asks (requirements 4 and 5)', () => {
     rerender(ui(LETTER('O'), { initialSet: set, covered: false }));
     await until(() => expect(calls).toHaveLength(2));
   });
+
+  it("asks again when the assistant's panel closes, about a change made under it", async () => {
+    const calls = routePlaced((body, n) => named(body, n === 0 ? 'Blorp' : 'Dronk'));
+    const set = setOf(...WORDS);
+    const { rerender } = render(ui(BASE, { initialSet: set }));
+    await until(() => expect(marked()).toEqual(['Blorp']));
+
+    rerender(ui(BASE, { initialSet: set, covered: true }));
+    rerender(ui(LETTER('A'), { initialSet: set, covered: true }));
+    await sleep(QUIET);
+    expect(calls).toHaveLength(1);
+
+    rerender(ui(LETTER('A'), { initialSet: set, covered: false }));
+    await until(() => expect(calls).toHaveLength(2));
+    expect(calls[1].body.grid).toEqual(toCliStrings(LETTER('A')));
+    await until(() => expect(marked()).toEqual(['Dronk']));
+    await sleep(QUIET);
+    expect(calls).toHaveLength(2);
+  });
 });
 
 describe('what the rows show (requirement 6)', () => {

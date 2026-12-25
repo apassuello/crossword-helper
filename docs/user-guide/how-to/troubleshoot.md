@@ -112,8 +112,8 @@ click `Find placements` again.
 
 While the summary line reads `Checking…`, the app is still checking the entries, and `Find placements` waits for
 it. It is also greyed out when no entry reads one of the statuses `Find placements` takes. If a line with a
-message stands above the list instead, the check failed: the rows show their texts alone and `Find placements`
-stays greyed out. The line gives the reason when there is one, and reads `The theme report
+message stands above the list instead, the check failed: the rows show no grid form, length or status, and
+`Find placements` stays greyed out. The line gives the reason when there is one, and reads `The theme report
 failed` when there is none. If the top bar says `offline`, see [above](#the-top-bar-says-offline). Add or remove
 an entry, or use a mark: the next change of the entries checks again.
 

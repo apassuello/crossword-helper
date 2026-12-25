@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.31.0**
+**Version 3.32.0**
 
 ---
 
@@ -85,6 +85,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `theme place` | Say what writing one word into the grid changes: its letters and black squares |
 | `theme try` | Try several words at places of the grid, all together, and say what they leave; write nothing |
 | `theme partner` | Say which place faces a word of the grid, and which entries of the theme set fit there |
+| `theme placed` | Say which entries of the theme set are on the grid |
 | `theme short-entries` | List the empty entries of one or two squares beside given black squares |
 | `normalize` | Normalize a clue entry (spaces, punctuation) |
 | `show` | Print a grid to the terminal |
@@ -1055,6 +1056,44 @@ python -m cli.src.cli theme partner puzzle.json --row 2 --col 0 --direction acro
 ```
 ```json
 {"success": true, "word": "COMET", "place": {"row": 6, "col": 4, "direction": "across", "length": 5}, "entries": [{"word": "ORBIT", "black_squares": [[6, 3]]}, {"word": "VENUS", "black_squares": [[6, 3]]}]}
+```
+
+---
+
+### `theme placed`
+
+**[SPEC]**
+```bash
+crossword theme placed GRID_FILE [--json-output]
+```
+
+Says which entries of the theme set are on the grid. It reads the file's `size`, `grid` and `theme`, reads no word
+list and changes no file. With or without `--json-output` it prints the same single JSON object.
+
+| Argument | Meaning |
+|---|---|
+| `GRID_FILE` | A grid file (see [Grid File Format](#grid-file-format)) |
+
+`on_grid` has the indexes, counted from 0 and in the set's order, of the entries whose grid form, as `theme report`
+makes it, a whole entry of the grid of three letters or more reads, across or down. The entry of the grid need not be
+locked. An entry of the set that is set aside, repeated or marked `centre` is reported like any other. Letters that are
+part of a longer entry, and an entry with an empty square, are not a match.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The grid and the set are read | `0` | `{"success": true, "on_grid"}`; a file with no `theme` gives `"on_grid": []` |
+| The file cannot be read, is not a JSON object or holds no usable grid | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
+| The set is one `theme report` refuses | `1` | The same, with the code `INVALID_THEME` |
+| The `GRID_FILE` argument is not given | `2` | Click's own message, and no JSON |
+
+With `puzzle.json` holding a 9×9 grid where `COMET` is written from row 2, column 0, and `VENUS` from row 6, column 4,
+the squares `[2, 5]` and `[6, 3]` are black, and the set is
+`"theme": {"entries": [{"text": "Comet"}, {"text": "Orbit"}, {"text": "Venus", "aside": true}]}`:
+```bash
+python -m cli.src.cli theme placed puzzle.json
+```
+```json
+{"success": true, "on_grid": [0, 2]}
 ```
 
 ---
@@ -2328,6 +2367,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.32.0** — Added `theme placed`: the entries of the theme set that a whole entry of the grid reads. It changes no
+  file.
 - **3.31.0** — `check-fill` takes `--corners`: each corner is searched for a fill of its own (`corners`). Without it the
   answer is as before.
 - **3.30.0** — the grid file has `theme_cells`, the squares with a theme mark: `import-grid` and `export` check it,
