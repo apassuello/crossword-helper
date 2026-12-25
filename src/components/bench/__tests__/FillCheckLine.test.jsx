@@ -323,6 +323,20 @@ describe('the corners in the line', () => {
     );
   });
 
+  it('names four corners that have no fill', () => {
+    const states = ['no_fill', 'no_fill', 'no_fill', 'no_fill'];
+    const four = 'The top left, top right, bottom left and bottom right corners';
+    expect(say(states)).toBe(`${four} can't be filled as the grid stands.`);
+    expect(say(states, 40, 4)).toBe(`${four} can't be filled with words of 40 or more ${CUT}.`);
+  });
+
+  it('names three corners that were not settled', () => {
+    const states = ['not_settled', 'not_settled', 'not_settled', 'fill'];
+    const three = 'The top left, top right and bottom left corners were not settled.';
+    expect(say(states)).toBe(`No dead end found. ${three}`);
+    expect(say(states, 40)).toBe(`No dead end found, with words of 40 or more. ${three}`);
+  });
+
   it('names only the corner with no fill when others were not settled', () => {
     expect(say(['not_settled', 'no_fill', 'not_settled', 'fill'])).toBe(
       "The top right corner can't be filled as the grid stands."
