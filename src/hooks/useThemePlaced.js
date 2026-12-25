@@ -35,11 +35,12 @@ export function useThemePlaced({ grid, gridSize, entries, docEpoch, enabled, wai
       if (!outdated) setAnswer(next);
     };
     const wait = setTimeout(() => {
-      api.themePlaced(asked).then(
-        ({ on_grid: indexes }) =>
-          take({ docEpoch, texts: new Set(indexes.map((index) => asked.theme.entries[index].text)) }),
-        () => take(null)
-      );
+      api
+        .themePlaced(asked)
+        .then(({ on_grid: indexes }) =>
+          take({ docEpoch, texts: new Set(indexes.map((index) => asked.theme.entries[index].text)) })
+        )
+        .catch(() => take(null));
     }, waitMs);
     return () => {
       outdated = true;
