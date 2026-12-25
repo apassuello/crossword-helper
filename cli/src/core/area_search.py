@@ -21,8 +21,9 @@ leave a dead end elsewhere in the grid: it is dropped, counted in ``dropped``, a
 ``ways_out`` is for an area proved to have no fill. It makes one change at a time, a word taken back, a black
 square, a lower minimum, and searches the area again: a way out is a change with the fill found after it.
 
-``corner_states`` is for ``check-fill --corners``. It asks less of a corner, one fill of its own that is not put
-through the check, which is settled far sooner (docs/superpowers/plans/2026-12-25-corner-check.md).
+``corner_states`` is for ``check-fill --corners`` and ``theme fit --word``. It asks less of a corner, one fill of
+its own that is not put through the check, which is settled far sooner
+(docs/superpowers/plans/2026-12-25-corner-check.md).
 """
 
 import json

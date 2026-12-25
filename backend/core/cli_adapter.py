@@ -69,8 +69,12 @@ class SearchReplaced(Exception):
 AREA_FILL_TIMEOUT = 6 * 30 + 60
 
 # ``theme fit`` tries the places within 8 seconds in all (``BUDGET_SECONDS``, ``cli/src/core/theme_fit.py``), the second
-# round at any score included, after reading or building the index of the lists.
-THEME_FIT_TIMEOUT = 60
+# round at any score included. A search for a word (``--word``) then searches corners, four to a grid and 2 seconds each
+# at most (``CORNER_SECONDS``, ``cli/src/core/area_search.py``): of the grid as it stands, then of the places, which start
+# within 10 seconds (``CORNERS_BUDGET_SECONDS``), the last of them still having its four corners to go. That is
+# 8 + 4 * 2 + 10 + 4 * 2 = 34 seconds of budgets. The rest is for reading or building the index of the lists, and for
+# the checks and the last trial, which no budget cuts short.
+THEME_FIT_TIMEOUT = 90
 
 # ``search-area --ways-out`` searches for 10 seconds, then tries four parts of 12 seconds each (``SECONDS`` and
 # ``WAY_SECONDS``, ``cli/src/core/area_search.py``). The rest is for reading the lists.
@@ -735,12 +739,18 @@ class CLIAdapter:
         wordlist_paths: Iterable[str],
         min_score: Optional[int] = None,
         any_score_up_to: Optional[int] = None,
+        word: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        List the theme entries that are not on the grid, each with its places, via ``crossword theme fit``.
+        List the theme entries that are not on the grid, each with its places, or the places of one word, via
+        ``crossword theme fit``.
 
         The exits are as in ``check_fill``, whose saved index this reads. The command's trials stop at its
-        own budget, both rounds of a minimum score included; it gets ``THEME_FIT_TIMEOUT`` seconds.
+        own budget, both rounds of a minimum score included, and its corner searches for a word at theirs; it
+        gets ``THEME_FIT_TIMEOUT`` seconds.
+
+        Plan page of 2026-12-25, "the places that work for one word": a search for a word ends the one before
+        it, if that is still running. The list of the whole set ends nothing and is ended by nothing.
 
         Args:
             document: The JSON object to read (``size``, ``grid`` and, when there is a set, ``theme``)
@@ -748,6 +758,8 @@ class CLIAdapter:
             min_score: Count and flag with the words of this score or more (``None``: the command's default)
             any_score_up_to: Entries of this many letters or fewer count every word, whatever ``min_score``
                 (``None``: the command's default, none)
+            word: The word whose places are wanted, with their corners, in the theme set or not (``--word``;
+                ``None``: the entries of the set)
 
         Returns:
             The CLI's parsed JSON, or ``{"success": False, "code", "error"}``. A refusal's message can hold
@@ -756,9 +768,12 @@ class CLIAdapter:
         Raises:
             FillCheckOutputError: If stdout is not one JSON object.
             subprocess.TimeoutExpired: If command times out
+            SearchReplaced: If a newer search for a word ended this one (only with ``word``)
         """
-        options = _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
-        return self._ask_about_grid("theme fit", document, wordlist_paths, options, timeout=THEME_FIT_TIMEOUT)
+        options = [] if word is None else ["--word", word]
+        options += _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
+        run_options: Dict[str, Any] = {} if word is None else {"replaces_previous": True}
+        return self._ask_about_grid("theme fit", document, wordlist_paths, options, timeout=THEME_FIT_TIMEOUT, **run_options)
 
     def theme_suggest(self, document: Dict[str, Any], max_suggestions: int) -> Dict[str, Any]:
         """

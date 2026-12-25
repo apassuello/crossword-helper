@@ -68,6 +68,7 @@ import CrosswordGrid from './components/bench/CrosswordGrid';
 import RestoreBanner from './components/bench/RestoreBanner';
 import InlineConfirm from './components/bench/InlineConfirm';
 import RankedWords from './components/bench/RankedWords';
+import WordPlaces from './components/WordPlaces';
 import ChosenArea from './components/ChosenArea';
 import GridHintLine from './components/bench/GridHintLine';
 import FillCheckLine from './components/bench/FillCheckLine';
@@ -1588,6 +1589,19 @@ function App() {
                 onSelectWord={handleRankedSelect}
                 onVerdictsChanged={noteVerdictsChanged}
                 verdictsEpoch={verdictsEpoch}
+              />
+              <WordPlaces
+                grid={grid}
+                gridSize={gridSize}
+                themeSet={themeSet}
+                wordlists={validationWordlists(autofillWordlists)}
+                minScore={checkMinScore}
+                anyScoreUpTo={checkAnyScoreUpTo}
+                docId={docId}
+                onApplyPlacement={handleThemeWordApplied}
+                onWriteWord={handleRankedSelect}
+                onPreviewPlacement={setPreviewedPlacement}
+                editingPaused={editingPaused}
               />
               <PatternMatcher
                 selectedCell={selectedCell}

@@ -2543,6 +2543,11 @@ def theme_find(word: str, wordlists: tuple, at: str, lengths: tuple, max_results
     help="Entries of N letters or fewer count every word, whatever --min-score says; 0 is none.",
 )
 @click.option(
+    "--word",
+    default=None,
+    help="List the places of this word alone, in the theme set or not, and search the corners for each.",
+)
+@click.option(
     "--index-dir",
     default=None,
     help="Folder for the saved index of the lists, the one check-fill uses.",
@@ -2558,11 +2563,13 @@ def theme_fit(
     wordlists: tuple,
     min_score: int,
     any_score_up_to: int,
+    word: Optional[str],
     index_dir: Optional[str],
     json_output: bool,
 ):
     """
-    List the theme entries that are not on the grid, each with the places it could go. Changes no file.
+    List the theme entries that are not on the grid, each with the places it could go; with --word, the places
+    of that one word. Changes no file.
 
     An entry counts unless it is set aside, repeated, under three letters or longer than the grid. It is
     "on_grid" when a whole entry of the grid reads it, and "counts" says how many are ("words"), out of how
@@ -2577,6 +2584,7 @@ def theme_fit(
     "room" is the lowest of them. A crossing entry the word finishes has "finished" true and counts 1 when
     its letters are a word of the lists and 0 when they are not: the proof does not judge a finished entry,
     the 0 says it. Places that hold come first, the most room first, then those not tried, then the dead ends.
+    With --word, a place with a corner that has no fill comes after those not tried.
 
     "edge_to_edge" is how many of the crossing entries would still be open and run from edge to edge. Few words
     are that long, so above 0 the figures and the dead end say little of the place.
@@ -2596,9 +2604,26 @@ def theme_fit(
     --min-score, and "refuted_any" the same at any score: on a grid that is already a dead end nearly every
     place is flagged for that one reason.
 
+    \b
+    Plan page of 2026-12-25, "the places that work for one word"
+    (docs/superpowers/plans/2026-12-25-places-for-a-word.md).
+
+    --word WORD lists that word alone, in the form an entry of a theme set has ("Tina Fey" is TINAFEY), and does
+    not read the file's theme set. "entries" or "on_grid" has that one word, with "index" 0, and "counts" counts
+    it alone. A form under three letters is refused, else one longer than the grid is wide, else one with a
+    character outside A to Z, which theme place would refuse too. The answer gains "pattern_in", whether the
+    black squares are in, as grid-report --state gives it; "corners", what check-fill --corners answers for the
+    grid as it stands, null when "refuted" is true or "pattern_in" false; and "corners_timed_out". Each place
+    gains "corners": the same for the grid with the word written in, at the same minimum, or null when the place
+    was not searched. A place is searched when "pattern_in" is true and its "dead_end" false, in the order the
+    places have without the corners, until ten seconds have passed since the first of them began; a place that
+    has begun is finished. "corners_timed_out" is true when a place was left out for the time alone.
+
     One JSON object is printed: {"success": true, "refuted", "refuted_any", "dead_entry", "on_grid",
-    "counts", "entries", "timed_out"} with exit 0, or {"success": false, "code", "error"} with exit 1, the
-    code being INVALID_GRID, INVALID_THEME, INVALID_WORDLIST or NO_WORDLIST.
+    "counts", "entries", "timed_out"}, and with --word "pattern_in", "corners" and "corners_timed_out", with
+    exit 0, or {"success": false, "code", "error"} with exit 1, the code being INVALID_GRID, INVALID_THEME
+    (without --word), INVALID_WORD (a word under three letters, longer than the grid is wide or with a character
+    outside A to Z), INVALID_WORDLIST or NO_WORDLIST.
 
     \b
     Example:
@@ -2611,6 +2636,7 @@ def theme_fit(
             document,
             grid,
             _fill_check_index(wordlists, index_dir),
+            word=word,
             min_score=score_floor(min_score, any_score_up_to),
         )
     except FillCheckError as e:
