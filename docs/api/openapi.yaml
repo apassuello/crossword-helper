@@ -1746,6 +1746,81 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /theme/placed:
+    post:
+      tags:
+        - Theme Management
+      summary: The theme entries that are on the grid
+      description: |
+        Relays `crossword theme placed`. An entry of the set is on the grid when a
+        whole entry of the grid of three letters or more reads its grid form. The CLI
+        reference (`docs/specs/CLI_SPEC.md`, `theme placed`) says which entries are
+        reported. Nothing is written.
+      operationId: themePlaced
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grid, size, theme]
+              properties:
+                grid:
+                  type: array
+                  description: Rows of cells, `#` black, `.` empty, else a letter
+                  items:
+                    type: array
+                    items:
+                      type: string
+                size:
+                  type: integer
+                  description: The grid's side
+                theme:
+                  type: object
+                  description: The theme set, as in a grid file
+      responses:
+        '200':
+          description: The command's answer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  on_grid:
+                    type: array
+                    description: Indexes of the set's entries, counted from 0, in the set's order
+                    items:
+                      type: integer
+        '400':
+          description: |
+            Code `INVALID_REQUEST` for a missing or wrongly typed field, with the
+            message `'size' must be a whole number` or
+            `'grid' must be a list of rows and 'theme' an object`; `INVALID_GRID` or
+            `INVALID_THEME` when the command refuses, with its message;
+            plus the content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: |
+            Timeout. Code `TIMEOUT`, message `Looking for the theme words on the grid timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Internal error. Code `INTERNAL_ERROR`. Message
+            `Theme placed returned unreadable output` when the CLI output is
+            not one JSON object, otherwise `Looking for the theme words on the grid failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /theme/short-entries:
     post:
       tags:

@@ -273,7 +273,7 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 | `From file` | Adds the lines of a text file the same way and says `Added N entries`. Says `No entries in the file` when there is none. A file over 1 MB gives `File too large (max 1MB)` |
 | Summary line | `N in the set · 2×5, 1×8 · M theme letters · K without a partner`: the entries in the set, how many of each length, the letters of the entries that can go on the grid, how many have no partner. `Checking…` until the entries have been checked |
 | `What the guides say for 15 wide` | Opens the figures published guides give for a theme's size in a grid of this width. No verdict. `No guide gives a theme size for 11 wide.` when there are none |
-| An entry's row | The text as typed, the grid form, the length and the status, then `Revealer`, `Centre`, `Set aside` and `Remove` |
+| An entry's row | The text as typed, the grid form, the length and the status, then `Revealer`, `Centre`, `Set aside` and `Remove`. It also reads `on the grid` when a whole entry of the grid, across or down, reads the grid form, marked as a theme word or not; rows under `Set aside (N)` read it too. It follows a change after about half a second |
 | `Revealer`, `Centre` | Put a mark on the entry and, pressed again, take it off. Any number of revealers, at most one centre: marking another moves it. `Find placements` offers the `Centre` entry the middle first; a change of the centre mark drops the suggestions shown |
 | `Set aside`, `Bring back` | `Set aside` lists the entry under `Set aside (N)`, off the set and without its marks. `Bring back` returns it to its place, without marks |
 | `Remove` | Deletes the entry at once, with no question. `Undo` does not bring it back |

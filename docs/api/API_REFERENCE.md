@@ -44,7 +44,7 @@ membership of each):
 - Core Operations — pattern search, grid numbering, entry normalization, autofill
 - Grid Helpers — black square suggestions, grid validation, word verification/cleanup
 - Theme Management — placement suggestion, application, the place that faces a word, the short entries it leaves, the
-  theme report, the theme search and the places for the entries not yet on the grid
+  theme report, the theme search, the places for the entries not yet on the grid and which entries are on it
 - Theme Assistant — whether the optional assistant can run, the next step of the construction, a turn of its chat
 - Pause/Resume — pause, cancel, resume, and inspect saved autofill state
 - Progress Tracking — SSE streaming and manual progress-tracker endpoints
@@ -267,6 +267,16 @@ the CLI's report. The reply status codes and bodies are defined by `openapi.yaml
 
 ---
 
+## Theme Placed
+
+**[SPEC]**
+`POST /theme/placed` takes `{grid, size, theme}`, all three required, and relays `crossword theme placed`. The reply is
+the CLI's object, `{success, on_grid}`: the indexes of the entries of the set that a whole entry of the grid reads. The
+editor asks it for the `on the grid` of the Theme list's rows. The reply status codes and bodies are defined by
+`openapi.yaml`'s `/theme/placed` entry.
+
+---
+
 ## Theme Find
 
 **[SPEC]**
@@ -471,6 +481,7 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- Added `POST /theme/placed`, which relays `crossword theme placed`.
 - `POST /grid/import` and `POST /grid/export` carry `theme_cells`, the squares with a theme mark.
 - A fill's result, from the `complete` event of `/fill/with-progress` and from `/fill/resume`, has `ended`: why the
   run is over.
