@@ -279,7 +279,8 @@ def corner_states(
     ``col``, its ``size`` in rows and columns, and ``state``:
 
     - ``full``: no open entry runs through its empty squares.
-    - ``fill``: a fill of those entries was found. It is not put through the check, so it can clash with the rest.
+    - ``fill``: a fill of those entries was found that leaves every entry crossing them a word. It is not put through
+      the check, so it can clash with the rest.
     - ``no_fill``: every word was tried and there is none, so the grid as it stands cannot be filled.
     - ``not_settled``: ``seconds``, which each corner has to itself, passed.
     """

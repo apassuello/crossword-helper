@@ -116,7 +116,7 @@ class CLIAdapter:
         if not self.cli_path.is_file():
             raise ValueError(f"CLI path is not a file: {self.cli_path}")
 
-        self._newest: Optional[subprocess.Popen] = None  # the running command that a newer one replaces
+        self._newest: Dict[str, subprocess.Popen] = {}  # by command, the running one that a newer one replaces
         self._newest_lock = threading.Lock()
 
     def _run_command(
@@ -133,7 +133,7 @@ class CLIAdapter:
             args: Command arguments (e.g., ['pattern', 'C?T', '--json-output'])
             timeout: Timeout in seconds (uses default if None)
             check_success: Raise error if return code is non-zero
-            replaces_previous: End the command before it that was run with this too, if it is still running
+            replaces_previous: End the same command run with this before it, if it is still running
 
         Returns:
             Tuple of (stdout, stderr, return_code), the verdicts file's path read as its name in both
@@ -150,7 +150,7 @@ class CLIAdapter:
 
         try:
             if replaces_previous:
-                result = self._run_as_newest(cmd, timeout)
+                result = self._run_as_newest(args[0], cmd, timeout)
             else:
                 result = subprocess.run(
                     cmd,
@@ -173,16 +173,16 @@ class CLIAdapter:
                 stderr=getattr(e, "stderr", None),
             )
 
-    def _run_as_newest(self, cmd: List[str], timeout: int) -> "subprocess.CompletedProcess[str]":
-        """``subprocess.run`` for a command that ends the one this method ran before, if it is still running."""
+    def _run_as_newest(self, command: str, cmd: List[str], timeout: int) -> "subprocess.CompletedProcess[str]":
+        """``subprocess.run`` for ``cmd``, which ends the ``command`` this method ran before, if it is still running."""
         with self._newest_lock:
-            if self._newest is not None:
-                self._newest.kill()
-                self._newest = None
+            older = self._newest.pop(command, None)
+            if older is not None:
+                older.kill()
             process = subprocess.Popen(
                 cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=self.cli_path.parent
             )
-            self._newest = process
+            self._newest[command] = process
 
         # Waiting is outside the lock, or a newer command would wait for the one it is to end.
         try:
@@ -194,9 +194,9 @@ class CLIAdapter:
                     raise
         finally:
             with self._newest_lock:
-                replaced = self._newest is not process
+                replaced = self._newest.get(command) is not process
                 if not replaced:
-                    self._newest = None
+                    del self._newest[command]
         if replaced:
             raise SearchReplaced()
         return subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
@@ -663,7 +663,8 @@ class CLIAdapter:
                 (``--free-squares``)
             letters_at: The empty square, as ``[row, col]``, whose letters are wanted (``--letters-at``;
                 ``None``: not asked)
-            corners: Also search each corner for a fill of its own (``--corners``)
+            corners: Also search each corner for a fill of its own (``--corners``), and end the check before it
+                that was asked for this too, if it is still running
 
         Returns:
             The CLI's parsed JSON: ``{"success": True, "refuted", "entry", "counts", "tightest"}``, with
@@ -677,6 +678,7 @@ class CLIAdapter:
             FillCheckOutputError: If stdout is not one JSON object. Its message
                 carries none of the CLI's output.
             subprocess.TimeoutExpired: If command times out
+            SearchReplaced: If a newer check ended this one (only with ``corners``)
         """
         options = (
             (["--take-back"] if take_back else [])
@@ -687,7 +689,8 @@ class CLIAdapter:
             + _min_score_option(min_score)
             + _any_score_up_to_option(any_score_up_to)
         )
-        return self._ask_about_grid("check-fill", grid_data, wordlist_paths, options)
+        run_options: Dict[str, Any] = {"replaces_previous": True} if corners else {}
+        return self._ask_about_grid("check-fill", grid_data, wordlist_paths, options, **run_options)
 
     def grid_report(
         self,

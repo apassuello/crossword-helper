@@ -79,7 +79,7 @@ sentence, or names a corner in its place:
 |---|---|
 | `No dead end found. Each corner has a fill of its own.` | Words were found for every corner that still has empty squares. This is no promise: each corner is tried alone, so its fill can clash with the rest of the grid, or with another corner's. The middle and the sides are not searched |
 | `No dead end found. The top left corner was not settled.` | The app gave that corner two seconds and had no answer. The corner may have a fill or none. It is tried again after your next change |
-| `The bottom right corner can't be filled with words of 30 or more.` | Every word was tried and none fits, so the grid cannot be filled as it is. With the box unticked the line ends `as the grid stands`. It can name several corners |
+| `The bottom right corner can't be filled with words of 30 or more.` | Every word was tried. No set of words fills the corner and still leaves a word for each entry that crosses them, so the grid cannot be filled as it is. With the box unticked the line ends `as the grid stands`. It can name several corners |
 | Only the first sentence | The black squares are not in, the corners are not searched yet, every corner is already full, or the search failed |
 
 A corner that cannot be filled shows its empty squares in amber. The line names no word to take back and no square to make

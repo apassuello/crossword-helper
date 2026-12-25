@@ -904,6 +904,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            A newer check with `corners` ended this one, which had `corners`
+            too. Code `SEARCH_REPLACED`, message `A newer check of the corners
+            replaced this one`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '504':
           description: |
             Fill check timeout. Code `TIMEOUT`, message `Fill check timed out`.
@@ -5102,9 +5111,10 @@ components:
           enum: [full, fill, no_fill, not_settled]
           description: |
             `full`: no open entry runs through its empty squares. `fill`: a fill
-            of those entries was found, which is not put through the check of the
-            whole grid, so it is no promise. `no_fill`: every word was tried and
-            there is none, so the grid cannot be filled. `not_settled`: the
+            of those entries was found that leaves every entry crossing them a
+            word. It is not put through the check of the whole grid, so it is no
+            promise. `no_fill`: every word was tried and there is none, so the
+            grid cannot be filled. `not_settled`: the
             corner's time passed, which proves nothing.
 
     FillCheckCount:

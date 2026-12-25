@@ -3063,9 +3063,10 @@ def check_fill_command(
     open entry runs from edge to edge, and they are below the usual maximum of the size. Otherwise it has four
     objects, top left, top right, bottom left and bottom right, each with "corner" (its name), "row" and "col" (its
     first square, counted from 0), "size" (its rows and columns: half the grid's, seven at most) and "state".
-    "no_fill": every word was tried and the open entries through its empty squares have no fill, so the grid cannot
-    be filled, although the check above found no dead end. "fill": they have one, which can still clash with the rest
-    of the grid. "full": no open entry runs through them. "not_settled": two seconds passed, which proves nothing.
+    "no_fill": every word was tried, and the open entries through its empty squares have no fill that leaves every
+    entry crossing them a word, so the grid cannot be filled, although the check above found no dead end. "fill":
+    they have one, which can still clash with the rest of the grid. "full": no open entry runs through them.
+    "not_settled": two seconds passed, which proves nothing.
 
     "counts" has, for each open entry, where it starts ("row", "col"), its "direction" and "count":
     the words still possible for it once every crossing is taken into account. A word already in the

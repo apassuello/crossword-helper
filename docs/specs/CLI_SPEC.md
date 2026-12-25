@@ -1317,7 +1317,7 @@ entries of a corner are the open entries through its empty squares, each filled 
 |---|---|
 | `full` | No open entry runs through its empty squares |
 | `fill` | A fill of the corner's entries was found, one that leaves every entry crossing them a word. It is not put through the check of the whole grid, so it can clash with the rest of the grid or with another corner's fill |
-| `no_fill` | Every word was tried and there is none: the grid cannot be filled, although the check found no dead end |
+| `no_fill` | Every word was tried and there is none that leaves every entry crossing them a word: the grid cannot be filled, although the check found no dead end |
 | `not_settled` | The corner's time passed. This proves nothing either way |
 
 The words are those of the check: the same lists, `--min-score` and `--any-score-up-to`, with no word twice and none
