@@ -308,7 +308,8 @@ entry that would free the grid if they were black, each with its mirror. When th
 selected, the editor sends the same question once more with `letters_at`, that square as `[row, col]`, and shows the
 `letters` it can hold. After every answer with no dead end it also asks again with `corners: true`, whether each corner
 of the grid has a fill of its own: `corners` names the four and their `state`, and is `null` at a dead end and while the
-black squares are not in. A corner with `no_fill` proves that the grid has no fill, although `refuted` is `false`. The reply
+black squares are not in. A corner with `no_fill` proves that the grid has no fill, although `refuted` is `false`. A newer
+such question ends the one before it, which answers 409. The reply
 status codes and bodies are defined by `openapi.yaml`'s `/grid/check-fill` entry.
 
 **[SPEC]**

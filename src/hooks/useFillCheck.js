@@ -185,7 +185,8 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
               counts: Array.isArray(resp.counts) ? resp.counts : NO_COUNTS,
               tightest: resp.tightest || null,
             };
-            setAnswer(clear);
+            // The same question asked again keeps what was said of the corners until their new answer.
+            setAnswer((before) => (before?.sig === sig && before.corners ? { ...clear, corners: before.corners } : clear));
             api.checkFill({ ...payload, corners: true }).then(
               (again) => {
                 if (token === tokenRef.current && Array.isArray(again?.corners)) setAnswer({ ...clear, corners: again.corners });

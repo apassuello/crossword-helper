@@ -140,7 +140,8 @@ def check_fill():
     black, each with its mirror) and ``free_squares_timed_out``, and with ``letters_at`` also ``letters`` (the
     letters that square can hold, null while the grid is refuted) and ``letters_timed_out``, and with
     ``corners: true`` also ``corners`` (whether each corner has a fill of its own, null while the grid is refuted or
-    its black squares are not in).
+    its black squares are not in). The page has one such question at a time, so a check with ``corners`` ends the one
+    before it, which answers 409.
     ``refuted: false`` means no dead end was found, never that a fill exists. The grid is not
     checked here: the command judges it, and its refusal is a 400 with the command's own code.
     """
@@ -179,6 +180,8 @@ def check_fill():
         )
         return _reply(answer, names, paths)
 
+    except SearchReplaced:
+        return handle_error("SEARCH_REPLACED", "A newer check of the corners replaced this one", 409)
     except FillCheckOutputError:
         return handle_error("INTERNAL_ERROR", "Fill check returned unreadable output", 500)
     except subprocess.TimeoutExpired:

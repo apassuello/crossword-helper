@@ -23,7 +23,7 @@ changes that for the corners.
 
 ## The question
 
-"Has this corner any fill of its own?" Not "a fill that leaves no dead end elsewhere", which `search-area` asks. A corner
+"Has this corner any fill of its own?": words for its entries that leave every entry crossing them a word. Not "a fill that leaves no dead end elsewhere", which `search-area` asks. A corner
 without a fill of its own proves that the grid has none. A fill of its own promises nothing: it can still clash with the rest
 of the grid.
 
@@ -42,7 +42,9 @@ squares a side, 2 s a corner settled 83% of the corners and found 840 of the 891
    left, bottom right: `{"corner": "top left", "row", "col", "size", "state"}`. `row` and `col` are its first square, counted
    from 0, and `size` its number of rows.
 3. `state` is `full` (no open entry runs through it), `fill` (a fill was found), `no_fill` (every word was tried and there is
-   none) or `not_settled` (its time passed). Each corner has two seconds of its own.
+   none) or `not_settled` (its time passed). Each corner has two seconds of its own. A fill leaves each entry that crosses
+   the corner's entries a word, also where it crosses them outside the corner: a corner whose entries can be filled only by leaving
+   such an entry without a word is `no_fill`.
 4. The words are those of the check: the same lists, `--min-score` and `--any-score-up-to`; no word twice and none that is in
    the grid already. A fill found is not put through the check of the whole grid.
 5. Without `--corners` the answer is what it is today, without the key.
@@ -52,13 +54,17 @@ squares a side, 2 s a corner settled 83% of the corners and found 840 of the 891
 6. `check_fill(..., corners=False)` passes `--corners` when true. `POST /api/grid/check-fill` reads `corners`, false when
    absent; anything but true or false is a 400 `INVALID_REQUEST` with `'corners' must be true or false`. The answer is relayed
    unchanged.
-7. It ends no area search, and no area search ends it.
+7. It ends no area search, and no area search ends it. A newer check with corners ends the one before it, if that is still
+   running, as a newer area search ends an older one: the older request answers 409 `SEARCH_REPLACED`. A check without corners
+   ends nothing and is ended by nothing.
 
 **The page**
 
 8. An answer with no dead end is shown at once, as today. The hook then asks again with `corners: true`, by the rules of its
    second question at a dead end: the same token, so it is dropped after any change, and a failure leaves the line as it was.
-   So does `null`. The page does not judge the black squares itself.
+   So does `null`. The page does not judge the black squares itself. When the same question is asked again (the check switched
+   off and on, a letter typed and undone, the same grid in another document), what was said of the corners stays until the new
+   answer on them is in, and stays if that fails.
 9. `useFillCheck` returns `corners`: the list, and `[]` until it is in and in every status but `clear`. `status` stays `clear`
    over a dead corner, so the counts, the letters and the lists go on. `deadCells` then holds the empty squares of every corner
    with `no_fill`, which the grid draws in amber as it draws a dead entry.
