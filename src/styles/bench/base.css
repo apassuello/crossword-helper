@@ -39,7 +39,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .xw-primary-btn-sm { padding: 6px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
 .xw-save-wrap { position: relative; }
-.xw-save-prompt { position: absolute; top: calc(100% + 8px); right: 0; z-index: 1001; width: 260px; padding: 10px 12px; border: 1px solid var(--accent-60); border-radius: 3px; background: var(--card); display: flex; flex-direction: column; gap: 8px; }
+.xw-save-prompt { position: absolute; top: calc(100% + 8px); right: 0; z-index: 1002; width: 260px; padding: 10px 12px; border: 1px solid var(--accent-60); border-radius: 3px; background: var(--card); display: flex; flex-direction: column; gap: 8px; }
 .xw-save-prompt-label { font-family: var(--font-ui); font-size: 12px; color: var(--ink-4); }
 .xw-save-prompt-input { font-family: var(--font-ui); font-size: 13px; padding: 5px 8px; color: var(--ink); background: var(--paper); border: 1px solid var(--accent-60); border-radius: 3px; }
 .xw-save-prompt-actions { display: flex; gap: 8px; }
@@ -51,10 +51,13 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 /* Body grid */
 .xw-body { display: grid; grid-template-columns: var(--xw-left-pane) minmax(0, 1fr) var(--xw-right-pane); min-height: 0; overflow: hidden; position: relative; }
 
-/* The lines that change the panes' widths, above the Theme and Assistant panels (z-index 1000).
+/* The lines that change the panes' widths, above the Theme and Assistant panels (z-index 1000) and
+   below the save prompt (1002).
    Each lies beside its pane's or the grid's scroll bar, not over it. */
 .xw-pane-divider { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 1001; cursor: col-resize; touch-action: none; outline: none; }
 .xw-pane-divider::after { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: transparent; transition: background .15s; }
+.xw-pane-divider::before { content: ""; position: absolute; left: -1px; top: calc(50% - 18px); width: 4px; height: 36px; border-radius: 2px; background: var(--ink-4); transition: background .15s; }
+.xw-pane-divider:hover::before, .xw-pane-divider:active::before, .xw-pane-divider:focus-visible::before,
 .xw-pane-divider:hover::after, .xw-pane-divider:active::after, .xw-pane-divider:focus-visible::after { background: var(--accent); }
 .xw-pane-divider-left { left: calc(var(--xw-left-pane) - 1px); }
 .xw-pane-divider-left::after { left: 0; }
@@ -62,7 +65,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-pane-divider-right::after { left: 0; }
 
 /* Tool rail */
-.xw-toolrail { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 8px; border-right: 1px solid var(--card-edge); background: var(--paper); overflow-y: auto; }
+.xw-toolrail { display: flex; flex-direction: column; justify-content: space-between; padding: 12px 8px; border-right: 1px solid var(--card-edge); background: var(--paper); overflow-y: auto; }
 .xw-toolrail-top { display: flex; flex-direction: column; gap: 1px; }
 .xw-tool-btn {
   display: flex; flex-direction: column; align-items: center; gap: 5px;
@@ -76,8 +79,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-tool-btn.on::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; background: var(--accent); }
 .xw-tool-btn-small { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 6px 8px; text-transform: none; font-size: 11px; letter-spacing: 0; }
 .xw-tool-btn-small.on::before { display: none; }
-/* At the narrowest the word alone has room. */
-@container (max-width: 94px) { .xw-tool-btn-small svg { display: none; } }
+.xw-rail-narrow .xw-tool-btn-small svg { display: none; }
 .xw-toolrail-bottom { margin-top: auto; padding-top: 10px; }
 .xw-rail-section-label { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; color: var(--ink-4); padding: 0 8px 4px; text-transform: uppercase; font-family: var(--font-mono); }
 .xw-rail-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 3px; padding: 3px 8px; font-size: 10.5px; color: var(--ink-3); }
@@ -91,8 +93,9 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-rail-tightest-words { color: var(--ink-3); }
 
 /* Canvas */
-/* `safe`: a grid wider than its place starts at the left edge, where scrolling reaches all of it. */
-.xw-canvas { display: flex; flex-direction: column; align-items: safe center; padding: 24px 24px 40px; background: radial-gradient(1200px 600px at 50% -200px, var(--paper-2), transparent), var(--paper); overflow: auto; position: relative; }
+/* `safe`: a grid wider than its place starts at the left edge, where scrolling reaches all of it.
+   A browser that does not know it takes the value before it. */
+.xw-canvas { display: flex; flex-direction: column; align-items: center; align-items: safe center; padding: 24px 24px 40px; background: radial-gradient(1200px 600px at 50% -200px, var(--paper-2), transparent), var(--paper); overflow: auto; position: relative; }
 .xw-canvas-head { width: 100%; max-width: 780px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 4px 12px; border-bottom: 1px solid var(--card-edge); margin-bottom: 18px; }
 .xw-title-group { display: flex; flex-direction: column; gap: 4px; }
 .xw-title-kicker { font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: 0.18em; color: var(--accent); text-transform: uppercase; }
@@ -360,7 +363,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 
 /* Toast surface (Task 6, U1b) — spec 08 surface #2: red toast, top-right, ~6s auto-dismiss */
 .xw-toast-stack {
-  position: fixed; top: 66px; right: 20px; z-index: 1002;
+  position: fixed; top: 66px; right: 20px; z-index: 1003;
   display: flex; flex-direction: column; gap: 8px;
   pointer-events: none;
 }
