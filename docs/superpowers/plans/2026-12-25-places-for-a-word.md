@@ -61,7 +61,9 @@ corners_budget_seconds=…, clock=…)`, which calls `corner_states` by that nam
 1. The word's grid form is the one an entry of a theme set has (`Tina Fey` is `TINAFEY`). The file's `theme` is not read, so
    a set that `theme report` refuses is no refusal here. `entries` or `on_grid` has that word alone, with the keys of today
    (`index` 0), and `counts` counts it alone. A form under three letters is refused with `The word needs three letters or
-   more`, one longer than the grid is wide with `The word is longer than the grid is wide`: code `INVALID_WORD`, exit 1.
+   more`, one longer than the grid is wide with `The word is longer than the grid is wide`, and one of a length the grid
+   can take that holds a character outside A to Z with `The word can only have the letters A to Z` (a theme set may hold
+   such an entry; `theme place` refuses it): code `INVALID_WORD`, exit 1.
 2. The answer gains `pattern_in`, whether the black squares are in, as `grid-report --state` gives it; `corners`, what
    `check-fill --corners` answers for the grid as it stands (four objects, or `null` when `refuted` is true or `pattern_in`
    false); and `corners_timed_out`.
