@@ -61,7 +61,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const checks = () => checkSpy.mock.calls.map(([asked]) => asked).filter((q) => !q.lettersAt && !q.takeBack);
+const checks = () => checkSpy.mock.calls.map(([asked]) => asked).filter((q) => !q.lettersAt && !q.takeBack && !q.corners);
 
 describe('after never on a card of the assistant', () => {
   it('the grid is checked again, and no question goes to the assistant', async () => {

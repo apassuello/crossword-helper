@@ -220,3 +220,52 @@ describe('the live fill check in the App', () => {
     expect(checkSpy.mock.calls.length).toBe(asked);
   });
 });
+
+// docs/superpowers/plans/2026-12-25-corner-check.md: the corners of a grid with no dead end are searched too.
+describe('the corners in the App', () => {
+  const corner = (name, row, col, state) => ({ corner: name, row, col, size: 7, state });
+  const CORNERS = [
+    corner('top left', 0, 0, 'fill'),
+    corner('top right', 0, 8, 'fill'),
+    corner('bottom left', 8, 0, 'not_settled'),
+    corner('bottom right', 8, 8, 'no_fill'),
+  ];
+  const ONE_DEAD = "The bottom right corner can't be filled as the grid stands.";
+  const TIGHTEST = { row: 0, col: 0, direction: 'across', count: 7 };
+  const COUNTED = { ...CLEAR, counts: [TIGHTEST], tightest: TIGHTEST };
+
+  /** No check finds a dead end, and the bottom right corner of the 15x15 has no fill. */
+  async function openApp() {
+    checkSpy.mockImplementation(async ({ corners, lettersAt }) => {
+      if (corners) return { ...COUNTED, corners: CORNERS };
+      return lettersAt ? { ...COUNTED, letters: 'AEO', letters_timed_out: false } : COUNTED;
+    });
+    const user = userEvent.setup();
+    const view = render(<App />, { wrapper: ToastProvider });
+    await waitFor(() => expect(cells(view.container)).toHaveLength(225));
+    await waitFor(() => expect(line(view.container).textContent).toBe(ONE_DEAD), SLOW);
+    return { user, ...view };
+  }
+
+  it('names the corner, draws its empty squares amber, and keeps the counts and the letters', async () => {
+    const { user, container } = await openApp();
+    expect(line(container).getAttribute('data-status')).toBe('dead');
+    expect(amber(container)).toHaveLength(49);
+    expect(screen.getByRole('button', { name: 'Tightest entry: 1 Across, 7 words' })).toBeInTheDocument();
+
+    await user.click(cells(container)[3]);
+    await waitFor(() => expect(container.querySelector('p.xw-square-letters').textContent).toBe('This square can hold: A E O'), SLOW);
+    expect(line(container).textContent).toBe(ONE_DEAD);
+  });
+
+  it('takes the amber off with an edit, and leaves a square that holds a letter unlit', async () => {
+    const { user, container } = await openApp();
+    await user.click(cells(container)[8 * 15 + 8]);
+    await user.keyboard('Q');
+    expect(amber(container)).toHaveLength(0);
+    expect(line(container).textContent).toBe('');
+
+    await waitFor(() => expect(line(container).textContent).toBe(ONE_DEAD), SLOW);
+    expect(amber(container)).toHaveLength(48);
+  });
+});

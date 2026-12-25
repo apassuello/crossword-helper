@@ -179,7 +179,7 @@ let search;
 // The word rejected so far: the list of words no longer holds it.
 let gone;
 
-const checks = () => check.mock.calls.map(([asked]) => asked).filter((q) => !q.lettersAt && !q.takeBack);
+const checks = () => check.mock.calls.map(([asked]) => asked).filter((q) => !q.lettersAt && !q.takeBack && !q.corners);
 const rejecting = async (line) => {
   gone = line.word;
   return answerOf([line]);

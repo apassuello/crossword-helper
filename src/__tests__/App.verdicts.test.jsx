@@ -58,7 +58,7 @@ afterEach(() => {
 });
 
 /** The check's own questions: not the ones about the letters of a square, or about a dead end. */
-const checks = () => checkSpy.mock.calls.map(([asked]) => asked).filter((q) => !q.lettersAt && !q.takeBack);
+const checks = () => checkSpy.mock.calls.map(([asked]) => asked).filter((q) => !q.lettersAt && !q.takeBack && !q.corners);
 
 // Each way opens its panel, and gives back the one step that changes the verdicts.
 const WAYS = [
