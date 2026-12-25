@@ -107,6 +107,22 @@ export function routeReport(respond = (body) => reportFor(body), log = null) {
   return calls;
 }
 
+/**
+ * Route `/api/theme/placed`. Each request's body is recorded, in order, as `{ body, at }`;
+ * `respond(body, n)` answers like `routeReport`'s, by default that no entry is on the grid.
+ */
+export function routePlaced(respond = () => ({ success: true, on_grid: [] })) {
+  const calls = [];
+  server.use(
+    http.post('/api/theme/placed', async ({ request }) => {
+      const body = await request.json();
+      const n = calls.push({ body, at: Date.now() }) - 1;
+      return asResponse(await respond(body, n));
+    })
+  );
+  return calls;
+}
+
 /** One suggestion per word, so what a panel shows says which list it was asked about. */
 export const suggestionsFor = (words) =>
   words.map((word) => ({
