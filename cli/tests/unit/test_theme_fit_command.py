@@ -16,6 +16,7 @@ from click.testing import CliRunner
 from cli.src.cli import cli
 from cli.src.core import area_search
 from cli.src.core import theme_fit as theme_fit_module
+from cli.src.core.conventions import ConventionHelper
 from cli.src.core.fill_check import grid_of
 from cli.src.core.theme_fit import fit
 from cli.src.domain.letter_bitset import LetterBitsetIndex
@@ -585,6 +586,62 @@ class TestTheWord:
     def test_a_word_that_cannot_be_an_entry_is_refused(self, files, word, message):
         result = run(*files(), "--word", word)
         assert answer(result, exit_code=1) == {"success": False, "code": "INVALID_WORD", "error": message}
+
+    NOT_A_TO_Z = {"success": False, "code": "INVALID_WORD", "error": "The word can only have the letters A to Z"}
+    # A 7x7 whose only entries are of three letters, two in row 0 and two in row 6.
+    WALLED = ["...#...", *["#######"] * 5, "...#..."]
+
+    # A grid form keeps no digit and no punctuation; these are the sorts of other character it does keep.
+    @pytest.mark.parametrize(
+        "word, form",
+        [
+            ("Søn", "SØN"),
+            ("ωωω", "ΩΩΩ"),
+            ("abĸ", "ABĸ"),
+            ("東京都", "東京都"),
+            ("ʼab", "ʼAB"),
+        ],
+        ids=[
+            "a Latin capital that does not fold",
+            "another alphabet",
+            "a small letter with no capital",
+            "a script with no case",
+            "a modifier letter",
+        ],
+    )
+    def test_a_word_with_a_character_outside_a_to_z_is_refused(self, files, word, form):
+        assert ConventionHelper().normalize(word)[0] == form
+        assert answer(run(*files(rows=self.WALLED), "--word", word), exit_code=1) == self.NOT_A_TO_Z
+
+    def test_it_is_refused_where_no_entry_has_its_length_too(self, files):
+        assert answer(run(*files(rows=self.WALLED), "--word", "SØREN"), exit_code=1) == self.NOT_A_TO_Z
+
+    @pytest.mark.parametrize(
+        "word, message",
+        [("ØΩ", "The word needs three letters or more"), ("SØREN", "The word is longer than the grid is wide")],
+        ids=["too short", "too long"],
+    )
+    def test_the_length_is_judged_before_the_characters(self, files, word, message):
+        result = run(*files(), "--word", word)
+        assert answer(result, exit_code=1) == {"success": False, "code": "INVALID_WORD", "error": message}
+
+    def test_a_letter_that_folds_to_a_to_z_is_no_reason_to_refuse(self, files):
+        """A control: what is judged is the grid form, not the word as typed."""
+        assert [entry["normalized"] for entry in ask(files, "éàb")["entries"]] == ["EAB"]
+
+    def test_without_a_word_a_theme_set_with_such_an_entry_is_answered_as_before(self, files):
+        """A control."""
+        found = answer(run(*files(rows=self.WALLED, entries=["Søn"])))
+        assert set(found) == TODAY_KEYS
+        (entry,) = found["entries"]
+        assert entry["normalized"] == "SØN"
+        assert [(at(p), p["dead_end"]) for p in entry["places"]] == [
+            ((0, 0, "across"), False),
+            ((0, 4, "across"), False),
+            ((6, 0, "across"), False),
+            ((6, 4, "across"), False),
+        ]
+        assert not any("corners" in place for place in entry["places"])
 
 
 class TestTheCornersOfTheGridAsItStands:
