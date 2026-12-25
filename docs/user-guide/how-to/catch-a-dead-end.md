@@ -26,7 +26,9 @@ Below the line under the grid, `Count only words of 30 or more` makes the check 
 least the Autofill tool's `Min Score` (30 at first). Tick it when your list's scores are ones you trust and you fill at
 that minimum: the check then tells you what a fill at your minimum would meet, and the line names the score:
 
-`No dead end found, with words of 50 or more.`
+`No dead end found, with words of 50 or more. Each corner has a fill of its own.`
+
+The second sentence is about the corners ([step 4](#4-read-what-it-says-of-the-corners)).
 
 A word you have already typed counts whatever its score. Untick the box to see the answer with every word again.
 
@@ -34,7 +36,7 @@ A list's scores can leave its shortest words under your minimum: in the shipped 
 three or four letters reaches 50. With the box ticked, `except in entries of up to` counts every word in the entries of
 three, or four, letters or fewer, whatever the minimum:
 
-`No dead end found, with words of 50 or more (any score in entries of up to 4 letters).`
+`No dead end found, with words of 50 or more (any score in entries of up to 4 letters). Each corner has a fill of its own.`
 
 The box, the figure and that choice are kept when you change tool or reload. They apply to the check, the counts on the
 grid, the words in the Search tool, the Theme panel's `List where they fit` and the theme assistant; the last three go by
@@ -52,7 +54,7 @@ and this is the first entry it ran out of words for. Words can still match the e
 Search shows them: none of them can be part of a finished grid.
 
 `No dead end found.` is not a promise. The check proves that a grid cannot be filled; it never proves that one
-can.
+can. Once the black squares are in, a moment later the line says more, about the corners (step 4).
 
 When letters you typed or put in made the dead end, one square turns red a moment later: the letter after which the grid
 could no longer be filled. After a word typed fast, or written with one click, it is one letter of that word. The red
@@ -61,9 +63,42 @@ square can stand far from the amber entry. Change that letter first.
 If you correct it and the grid is still stuck because of a letter you typed since, the red moves to that letter. No square
 turns red when the grid was stuck before your letters, or after an undo, a black square or an autofill.
 
-### 4. Take a word back
+### 4. Read what it says of the corners
 
-A moment after the amber, the line can add up to three finished entries:
+The check can miss a corner that has no fill. So once the black squares are in, the app also searches each of the four
+corners by itself. The black squares are in when no unfinished entry runs from one edge of the grid to the other, or when
+you have reached the usual maximum (the figure after the slash beside `Black`). Until then nothing is said of the corners.
+
+A corner is the square of seven rows and seven columns in a 15×15 or a 21×21, and of five in an 11×11. The app tries to
+fill every entry that has an empty square in the corner, each to its end, with the words the line counts.
+
+The line shows its first sentence at once. A moment later, or after a few seconds when a corner is hard, it adds to that
+sentence, or names a corner in its place:
+
+| What the line says | What it means |
+|---|---|
+| `No dead end found. Each corner has a fill of its own.` | Words were found for every corner that still has empty squares. This is no promise: each corner is tried alone, so its fill can clash with the rest of the grid, or with another corner's. The middle and the sides are not searched |
+| `No dead end found. The top left corner was not settled.` | The app gave that corner two seconds and had no answer. The corner may have a fill or none. It is tried again after your next change |
+| `The bottom right corner can't be filled with words of 30 or more.` | Every word was tried and none fits, so the grid cannot be filled as it is. With the box unticked the line ends `as the grid stands`. It can name several corners |
+| Only the first sentence | The black squares are not in, the corners are not searched yet, every corner is already full, or the search failed |
+
+A corner that cannot be filled shows its empty squares in amber. The line names no word to take back and no square to make
+black, and no square turns red. Try one of these; the line answers again after each:
+
+- Take back the last word you put in that corner, or press `Undo`.
+- Lower the minimum: move `Min Score` down, or untick the box.
+- Change a black square there. Adding one can free the corner. [?] *Opening or moving one may too; that was not seen
+  when this page was tried.*
+
+The small numbers on the grid and `This square can hold` stay. They come from the check, which does not look at a corner by
+itself, so a letter listed there can still leave the corner without a fill.
+
+`List where they fit`, in the Theme tool, does not judge a place by the corners. A place can read `No dead end found.`, and
+the line then names a corner once the word is in. One `Undo` takes the word back.
+
+### 5. Take a word back
+
+A moment after an entry turns amber, the line can add up to three finished entries:
 
 `This grid can't be filled as it stands: the words run out at 23 Across. Taking back 14 Down or 20 Across would free it.`
 
@@ -76,7 +111,7 @@ If no entry is named, no single finished entry is enough on its own, or the sear
 found any. Often the amber entry is the cause itself: letters typed in it that no word has in those places.
 Change the red letter or the letters you typed last, or use `Undo`.
 
-### 5. Or add a black square
+### 6. Or add a black square
 
 When one black square in the amber entry is enough, the line names up to three to choose from:
 
@@ -87,7 +122,7 @@ Rows are counted from the top and columns from the left, starting at 1. Select t
 squares or cuts the grid in two. Often none is named: no single black square in that entry is enough, the grid is in
 separate pieces already, or the search stopped before it found one.
 
-### 6. Go on
+### 7. Go on
 
 Before you type in an empty square, select it and wait a moment: under the first line, `This square can hold: A E I O` gives
 the letters that make no dead end. `No letter fits here.` means that the grid is stuck at that square, although the check
@@ -97,7 +132,7 @@ The check runs after a change of black squares too. While autofill runs, it is o
 
 ## Final Result
 
-The line under the grid reads `No dead end found.`, and no entry is amber.
+The line under the grid starts with `No dead end found`, and nothing on the grid is amber.
 
 ## Known problems
 

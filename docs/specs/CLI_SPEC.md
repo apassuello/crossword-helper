@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.30.0**
+**Version 3.31.0**
 
 ---
 
@@ -91,7 +91,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `export` | Export a grid to a printable page (puzzle or solution), or to the web app's grid file (JSON) |
 | `import-grid` | Check a web-app grid file for import and print it normalized |
 | `analyze` | Show per-cell constraint / word-placement impact data |
-| `check-fill` | Check whether the grid, as it stands, can still be filled; name the entry that cannot |
+| `check-fill` | Check whether the grid, as it stands, can still be filled; name the entry that cannot, and with `--corners` the corners |
 | `grid-report` | Describe the grid entry by entry, and what squares blacked or opened in it would make of it |
 | `rank-words` | List the words that fit one entry, best first; leave out those that would block the grid |
 | `fill-area` | Fill one area of the grid a few ways, to choose from; write nothing |
@@ -1227,7 +1227,7 @@ python -m cli.src.cli analyze puzzle.json -w data/wordlists/comprehensive.txt --
 
 **[SPEC]**
 ```bash
-crossword check-fill GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--any-score-up-to N] [--take-back] [--written JSON] [--free-squares] [--letters-at JSON] [--index-dir DIR] [--json-output]
+crossword check-fill GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--any-score-up-to N] [--take-back] [--written JSON] [--free-squares] [--letters-at JSON] [--corners] [--index-dir DIR] [--json-output]
 ```
 
 Checks whether the grid, as it stands, can still be filled from the word lists, and changes no grid and no
@@ -1236,7 +1236,7 @@ list. It is the check the web app runs after each edit (milestone 2 core plan,
 single JSON object.
 
 The check is a proof that **no fill exists**. It never proves that one does: `"refuted": false` means no dead
-end was found, and says nothing more.
+end was found, not that a fill exists. `--corners` can still prove that there is none.
 
 - Every letter in the grid counts, typed or autofilled, locked or not. `GRID_FILE` may be of any size the
   grid reader accepts; only `size` and `grid` are read.
@@ -1252,7 +1252,7 @@ end was found, and says nothing more.
 
 | Outcome | Exit | Output |
 |---|---|---|
-| The check ran | `0` | `{"success": true, "refuted", "entry", "counts", "tightest"}`, plus `take_back` and `take_back_timed_out` with `--take-back`, `went_dead_at` and `went_dead_timed_out` with `--written`, `free_squares` and `free_squares_timed_out` with `--free-squares`, and `letters` and `letters_timed_out` with `--letters-at` |
+| The check ran | `0` | `{"success": true, "refuted", "entry", "counts", "tightest"}`, plus `take_back` and `take_back_timed_out` with `--take-back`, `went_dead_at` and `went_dead_timed_out` with `--written`, `free_squares` and `free_squares_timed_out` with `--free-squares`, `letters` and `letters_timed_out` with `--letters-at`, and `corners` with `--corners` |
 | The grid file is missing, is not JSON, or holds no grid the reader accepts | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
 | A list file is missing, is not UTF-8, or uses more than 64 distinct letters | `1` | `{"success": false, "code": "INVALID_WORDLIST", "error": "<message>"}` |
 | A square of `--written` is outside the grid or black, the square of `--letters-at` is not an empty square of the grid, or either value is not of the form below | `1` | `{"success": false, "code": "INVALID_SQUARE", "error": "<message>"}` |
@@ -1304,6 +1304,25 @@ string of those that make no dead end, in the alphabet's order. At the last empt
 finish a word of the lists are given, though the check would accept any, since it judges no finished entry. `letters` is `""` when no
 letter fits, and `null` when the grid is refuted or the square is in no entry. The search stops after about four seconds;
 `letters_timed_out` is then `true` and letters can be missing (section 6 of the design).
+
+**`--corners`.** Searches each corner of the grid for a fill of its own, which the check does not do
+([plan](../superpowers/plans/2026-12-25-corner-check.md)). `corners` is `null` when `refuted` is `true`, and while the
+black squares are not in: an open entry runs from edge to edge and the black squares are below the usual maximum of the
+size. Otherwise it has four objects, in the order top left, top right, bottom left, bottom right, each
+`{"corner", "row", "col", "size", "state"}`: `corner` is its name (`"top left"`), `row` and `col` its first square,
+counted from 0, and `size` its number of rows and of columns, half the grid's side (rounded down) and seven at most. The
+entries of a corner are the open entries through its empty squares, each filled to its end, so past the corner's edge.
+
+| `state` | Meaning |
+|---|---|
+| `full` | No open entry runs through its empty squares |
+| `fill` | A fill of the corner's entries was found, one that leaves every entry crossing them a word. It is not put through the check of the whole grid, so it can clash with the rest of the grid or with another corner's fill |
+| `no_fill` | Every word was tried and there is none: the grid cannot be filled, although the check found no dead end |
+| `not_settled` | The corner's time passed. This proves nothing either way |
+
+The words are those of the check: the same lists, `--min-score` and `--any-score-up-to`, with no word twice and none
+that is in the grid already. Each corner has two seconds of its own (`CORNER_SECONDS`, `cli/src/core/area_search.py`),
+so the four can add eight seconds to the check. Without `--corners` the answer has no `corners` key.
 
 **The saved index.** The first check of a set of lists prepares them and saves the result in the index
 folder: `--index-dir`, else `$CROSSWORD_INDEX_DIR`, else `/tmp/crossword_fill_index`. Later checks read it,
@@ -2309,6 +2328,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.31.0** — `check-fill` takes `--corners`: each corner is searched for a fill of its own (`corners`). Without it the
+  answer is as before.
 - **3.30.0** — the grid file has `theme_cells`, the squares with a theme mark: `import-grid` and `export` check it,
   `fill` and the pause states carry it.
 - **3.29.0** — `fill --json-output` has `ended`, why the run is over, and the text output of an unfilled fill has an

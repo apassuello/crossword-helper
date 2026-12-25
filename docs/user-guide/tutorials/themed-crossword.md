@@ -135,15 +135,20 @@ since the opposite square follows. Work from the middle outwards. (Some construc
 | At the top | Rows 1 and 2: column 5 |
 
 While you work, the line under the grid says that the grid can't be filled with words of 50 or more, and names an entry where the
-words run out. In the example that ends with the square in row 4: from there on it finds no dead end.
+words run out. In the example that ends with the square in row 4: from there on it finds no dead end. At that square the line
+can add that two corners were not settled, which the squares at the top change.
 
-![The finished pattern: 38 black squares, 76 words, and the line No dead end found, with words of 50 or more](../images/recipe-pattern.png)
+![The finished pattern: 38 black squares, 76 words, and the line No dead end found, with words of 50 or more. Each corner has a fill of its own](../images/recipe-pattern.png)
 
-**You should see:** `Black 38/38`, `Words 76/78`, `3-letter 10/20`, and `No dead end found, with words of 50 or more.` under the grid.
+**You should see:** `Black 38/38`, `Words 76/78`, `3-letter 10/20`, and `No dead end found, with words of 50 or more. Each corner has a fill of its own.` under the grid.
 `TIGHTEST`, on the left, names the entry with the fewest words left: `26 Down`, with 23.
 
+The second sentence comes a moment after the first. Once the black squares are in, the app also tries to fill each corner by
+itself ([what it does and does not promise](../how-to/catch-a-dead-end.md#4-read-what-it-says-of-the-corners)).
+
 > **Your own pattern.** Watch three things. The figures on the left show the usual maximum after the slash. `VIOLATIONS`, below
-> them, names any word that is too short. The line under the grid must end on `No dead end found`. If it names an
+> them, names any word that is too short. The line under the grid must start with `No dead end found`. If it
+> names a corner that can't be filled, change a black square in that corner. If it names an
 > entry, put a black square in or near that entry, or move one; sometimes the line says which squares would do. Aim for words
 > of 3 to 8 letters around your theme.
 

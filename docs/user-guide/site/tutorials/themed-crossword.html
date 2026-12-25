@@ -181,13 +181,17 @@ since the opposite square follows. Work from the middle outwards. (Some construc
 </tbody>
 </table></div>
 <p>While you work, the line under the grid says that the grid can't be filled with words of 50 or more, and names an entry where the
-words run out. In the example that ends with the square in row 4: from there on it finds no dead end.</p>
-<figure class="g-figure"><a href="../../images/recipe-pattern.png"><img alt="The finished pattern: 38 black squares, 76 words, and the line No dead end found, with words of 50 or more" src="../../images/recipe-pattern.png" width="876" height="834" loading="lazy"></a></figure>
-<p class="g-check"><strong>You should see:</strong> <code>Black 38/38</code>, <code>Words 76/78</code>, <code>3-letter 10/20</code>, and <code>No dead end found, with words of 50 or more.</code> under the grid.
+words run out. In the example that ends with the square in row 4: from there on it finds no dead end. At that square the line
+can add that two corners were not settled, which the squares at the top change.</p>
+<figure class="g-figure"><a href="../../images/recipe-pattern.png"><img alt="The finished pattern: 38 black squares, 76 words, and the line No dead end found, with words of 50 or more. Each corner has a fill of its own" src="../../images/recipe-pattern.png" width="876" height="834" loading="lazy"></a></figure>
+<p class="g-check"><strong>You should see:</strong> <code>Black 38/38</code>, <code>Words 76/78</code>, <code>3-letter 10/20</code>, and <code>No dead end found, with words of 50 or more. Each corner has a fill of its own.</code> under the grid.
 <code>TIGHTEST</code>, on the left, names the entry with the fewest words left: <code>26 Down</code>, with 23.</p>
+<p>The second sentence comes a moment after the first. Once the black squares are in, the app also tries to fill each corner by
+itself (<a href="../how-to/catch-a-dead-end.html#4-read-what-it-says-of-the-corners">what it does and does not promise</a>).</p>
 <blockquote>
 <p><strong>Your own pattern.</strong> Watch three things. The figures on the left show the usual maximum after the slash. <code>VIOLATIONS</code>, below
-them, names any word that is too short. The line under the grid must end on <code>No dead end found</code>. If it names an
+them, names any word that is too short. The line under the grid must start with <code>No dead end found</code>. If it
+names a corner that can't be filled, change a black square in that corner. If it names an
 entry, put a black square in or near that entry, or move one; sometimes the line says which squares would do. Aim for words
 of 3 to 8 letters around your theme.</p>
 <p><strong>Short theme words.</strong> This recipe has none, but if your set has some (<code>FOG</code>, <code>HAIL</code>), now is the time to place them:

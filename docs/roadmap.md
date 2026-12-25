@@ -145,7 +145,9 @@ filled.
   - Delivered: half a second after an edit, the first entry the proof leaves without a word turns amber, and
     a line under the grid names it and up to three placed words whose removal would free it. One dead entry
     is shown at a time: freeing it can reveal another. When the proof finds nothing the line reads "No dead
-    end found.", and after an error or five seconds "Not checked." A box beside the line, off at first, makes it
+    end found.", and after an error or five seconds "Not checked." Once the black squares are
+    in, each corner is then searched for a fill of its own, and the line names one that has none, or that was
+    not settled in time ([plan](superpowers/plans/2026-12-25-corner-check.md)). A box beside the line, off at first, makes it
     count only the words of the Autofill tool's `Min Score` or more, and the line then names the score. When letters
     made the dead end, the square after whose letter no fill exists turns red
     ([design](superpowers/specs/2026-12-22-red-square-and-letters-design.md), section 4), and the line names up to

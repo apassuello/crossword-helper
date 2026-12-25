@@ -10,7 +10,7 @@ like. Use this for a corner you are stuck on or tired of, while the rest of the 
 - A grid with its black squares in place ([Set up the grid](set-up-the-grid.md)). Letters and theme words may
   already be in it: every letter in the grid is kept.
 - The app is online (the top-bar status reads `online`).
-- The line under the grid reads `No dead end found.` From a dead end nothing can be filled
+- The line under the grid starts with `No dead end found`. From a dead end nothing can be filled
   ([Catch a dead end while you fill by hand](catch-a-dead-end.md)).
 
 ## Steps

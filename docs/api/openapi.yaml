@@ -671,6 +671,11 @@ paths:
         With `letters_at`, an empty square, the answer to a grid with no dead
         end also gives the letters that square can hold. Each is tried, so none
         of them makes a dead end.
+
+        With `corners: true` the answer also says, for each corner of the grid,
+        whether it has a fill of its own, which the check does not look for.
+        Each corner has two seconds, so the editor asks in a request of its
+        own, after an answer with no dead end is shown.
       operationId: checkFill
       requestBody:
         required: true
@@ -741,6 +746,10 @@ paths:
                   items:
                     type: integer
                   example: [2, 11]
+                corners:
+                  type: boolean
+                  default: false
+                  description: Also return `corners`
       responses:
         '200':
           description: The check ran
@@ -863,6 +872,20 @@ paths:
                       Only with `letters_at` in the request. True when the
                       search stopped on its clock with letters still untried, so
                       letters can be missing.
+                  corners:
+                    type: array
+                    nullable: true
+                    minItems: 4
+                    maxItems: 4
+                    description: |
+                      Only with `corners: true` in the request. Null when
+                      `refuted` is true, and while the black squares are not in:
+                      an open entry runs from edge to edge and the black squares
+                      are below the usual maximum of the size. Otherwise one
+                      object for each corner: top left, top right, bottom left,
+                      bottom right.
+                    items:
+                      $ref: '#/components/schemas/FillCheckCorner'
         '400':
           description: |
             Bad request. From the CLI, with its message: `INVALID_GRID` (a grid
@@ -873,8 +896,8 @@ paths:
             read; the list is named, never its path). From the backend, without
             running the CLI: `NO_WORDLIST` for an empty `wordlists`,
             `INVALID_REQUEST` when `wordlists` is not an array of strings or
-            `take_back` or `free_squares` is not a boolean, or `written` or
-            `letters_at` is not of its form,
+            `take_back`, `free_squares` or `corners` is not a boolean, or
+            `written` or `letters_at` is not of its form,
             `UNKNOWN_WORDLIST` with `details.unknown_wordlists`; plus the
             content-type, JSON and empty-body codes.
           content:
@@ -5052,6 +5075,37 @@ components:
             type: array
             items:
               type: integer
+
+    FillCheckCorner:
+      type: object
+      required:
+        - corner
+        - row
+        - col
+        - size
+        - state
+      properties:
+        corner:
+          type: string
+          enum: [top left, top right, bottom left, bottom right]
+        row:
+          type: integer
+          description: The row of the corner's first square, from 0
+        col:
+          type: integer
+          description: The column of the corner's first square, from 0
+        size:
+          type: integer
+          description: Its rows and columns, half the grid's side (rounded down) and seven at most
+        state:
+          type: string
+          enum: [full, fill, no_fill, not_settled]
+          description: |
+            `full`: no open entry runs through its empty squares. `fill`: a fill
+            of those entries was found, which is not put through the check of the
+            whole grid, so it is no promise. `no_fill`: every word was tried and
+            there is none, so the grid cannot be filled. `not_settled`: the
+            corner's time passed, which proves nothing.
 
     FillCheckCount:
       type: object

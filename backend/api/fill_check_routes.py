@@ -139,7 +139,8 @@ def check_fill():
     ``free_squares: true`` also ``free_squares`` (the squares of ``entry`` that would free the grid if they were
     black, each with its mirror) and ``free_squares_timed_out``, and with ``letters_at`` also ``letters`` (the
     letters that square can hold, null while the grid is refuted) and ``letters_timed_out``, and with
-    ``corners: true`` also ``corners`` (whether each corner has a fill of its own, null while the grid is refuted).
+    ``corners: true`` also ``corners`` (whether each corner has a fill of its own, null while the grid is refuted or
+    its black squares are not in).
     ``refuted: false`` means no dead end was found, never that a fill exists. The grid is not
     checked here: the command judges it, and its refusal is a 400 with the command's own code.
     """

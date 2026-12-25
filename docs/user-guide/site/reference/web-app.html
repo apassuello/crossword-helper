@@ -253,6 +253,10 @@ out too, as does the start of autofill or of <code>Apply All Best Placements</co
 stands, can still be filled from the word lists ticked in Autofill's Word Lists (the shipped
 <code>Comprehensive Dictionary</code> when none is ticked) and from <a href="#my-verdicts"><code>My verdicts</code></a>. Words of any score count until the
 box below the line is ticked, except rejected ones, which never count.
+Once the black squares are in (no unfinished entry runs from edge to edge, or their number has reached the usual maximum
+for the size), an answer with no dead end is followed by a search of each corner for a fill of its own, two seconds a
+corner at most. A corner is seven rows by seven columns (five by five in an 11×11), and its entries are filled to their
+ends.
 The check is off while autofill runs and while VIEW &gt; <code>Fill check</code> is off. The box below the line stays then: the
 Search tool, the Theme panel's <code>List where they fit</code> and the theme assistant go by it all the same.</p>
 <div class="g-table"><table>
@@ -285,7 +289,19 @@ Search tool, the Theme panel's <code>List where they fit</code> and the theme as
 </tr>
 <tr>
 <td><code>No dead end found.</code></td>
-<td>The check found nothing. This does not mean the grid can be filled</td>
+<td>The check found nothing. This does not mean the grid can be filled. It stands alone while the black squares are not in, until the corners are answered, when every corner is full, and when their search failed</td>
+</tr>
+<tr>
+<td><code>No dead end found. Each corner has a fill of its own.</code></td>
+<td>Words were found for every corner that has empty squares. Not a promise: each corner is tried alone, and its fill is not checked against the rest of the grid</td>
+</tr>
+<tr>
+<td><code>No dead end found. The top left corner was not settled.</code></td>
+<td>The corner got no answer in two seconds, which proves nothing. Several are named together: <code>The top left and top right corners were not settled.</code></td>
+</tr>
+<tr>
+<td><code>The bottom right corner can't be filled with words of 30 or more.</code>, in place of the lines above</td>
+<td>Every word was tried and the corner has no fill, so the grid cannot be filled. With the box unticked the line ends <code>as the grid stands</code>. Several are named together: <code>The top left and bottom right corners can't be filled …</code>. The corner's empty squares are amber, and the line looks as at a dead end. No word or black square is named and no square turns red. The numbers on the grid and the letters of a square stay, and take no account of the corners</td>
 </tr>
 <tr>
 <td><code>This square can hold: A E I O</code>, a second line</td>
@@ -301,7 +317,7 @@ Search tool, the Theme panel's <code>List where they fit</code> and the theme as
 </tr>
 <tr>
 <td><code>Count only words of 30 or more</code>, below the line</td>
-<td>Off at first. Ticked, the check, the numbers on the grid, the Search tool's list, the Theme panel's <code>List where they fit</code> and the theme assistant (what is sent with each message, and its looks at the grid) count only the words of the Autofill tool's <code>Min Score</code> or more, and the line names it: <code>No dead end found, with words of 50 or more.</code>, <code>This grid can't be filled with words of 50 or more: …</code>. A word already in the grid counts whatever its score. The box and the figure are kept across a reload</td>
+<td>Off at first. Ticked, the check, the search of the corners, the numbers on the grid, the Search tool's list, the Theme panel's <code>List where they fit</code> and the theme assistant (what is sent with each message, and its looks at the grid) count only the words of the Autofill tool's <code>Min Score</code> or more, and the line names it: <code>No dead end found, with words of 50 or more.</code>, <code>This grid can't be filled with words of 50 or more: …</code>. What is said of the corners follows as above. A word already in the grid counts whatever its score. The box and the figure are kept across a reload</td>
 </tr>
 <tr>
 <td><code>except in entries of up to</code> <code>—</code>, <code>3 letters</code>, <code>4 letters</code></td>

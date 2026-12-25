@@ -27,7 +27,7 @@ changes that for the corners.
 without a fill of its own proves that the grid has none. A fill of its own promises nothing: it can still clash with the rest
 of the grid.
 
-Measured on 2026-12-24 and 2026-12-25 on invented grids with random words. On the user guide's example every corner was
+Measured on 2026-12-24 and 2026-12-25 on invented grids with random words. On the finished pattern of the user guide's example every corner was
 settled within 0.2 s, where the question of `search-area` left a third open after 10 s. On random patterns of 11, 15 and 21
 squares a side, 2 s a corner settled 83% of the corners and found 840 of the 891 dead ones that 10 s found.
 
