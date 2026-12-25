@@ -4,7 +4,7 @@ The place that faces a word of the grid, and the entries of the theme set that f
 
 from typing import Any, Dict
 
-from ..domain.slot_model import SlotModel, fixed_from_grid, pattern
+from ..domain.slot_model import SlotModel, fixed_from_grid, pattern, whole_entries
 from .fill_check import FillCheckError
 from .grid import Grid
 from .theme_fit import listed_entries
@@ -26,7 +26,7 @@ def partner(document: Dict[str, Any], grid: Grid, row: int, col: int, direction:
     """
     model, fixed = SlotModel.from_grid(grid), fixed_from_grid(grid)
     letters = {(slot.row, slot.col, slot.direction): pattern(model, slot.id, fixed) for slot in model.slots}
-    on_grid = {word for word in letters.values() if "?" not in word}
+    on_grid = whole_entries(model, fixed)
     entries = [entry for entry in listed_entries(document, grid.size) if entry["status"] != "centre"]
 
     asked = (row, col, direction)

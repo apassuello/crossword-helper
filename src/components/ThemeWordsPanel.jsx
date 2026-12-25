@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { conflictText } from '../lib/conflictText';
 import { themeForCommands } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
+import { useThemePlaced } from '../hooks/useThemePlaced';
 import ThemeFitList from './ThemeFitList';
 import './ThemeWordsPanel.scss';
 
@@ -207,6 +208,15 @@ function ThemeWordsPanel({
   // the rows below them would jump otherwise.
   const lastReport = reportState && reportState.report;
   const guides = lastReport && lastReport.size === gridSize ? lastReport.theme_size.guides : null;
+
+  const onGrid = useThemePlaced({
+    grid,
+    gridSize,
+    entries,
+    docEpoch,
+    enabled: !covered,
+    waitMs: SUGGESTION_REFETCH_DEBOUNCE_MS,
+  });
 
   // Decision 26 (milestone-1 spec, section 6): the placeable list, known only from a report for what is
   // on screen. Between a change of the entries and that report's answer it is `null` (ruling K,
@@ -664,7 +674,7 @@ function ThemeWordsPanel({
   const asideRows = [];
 
   // Decision 21 (milestone-1 spec, section 6): the text as typed, then the grid form, the length and
-  // the status, shown only from a report for what is on screen; Decision 22: a set-aside row has no
+  // the status, shown only from a report for what is on screen, and whether the grid holds it; Decision 22: a set-aside row has no
   // status and two controls; Decision 23: Revealer and Centre toggle a mark; Decision 24: Remove deletes
   // at once; Decision 33 and ruling L: every control of the set is disabled while editing is paused or
   // Apply All runs.
@@ -680,6 +690,7 @@ function ThemeWordsPanel({
             {!aside && <span className="theme-entry-status">{statusText(fact, report)}</span>}
           </>
         )}
+        {onGrid.has(entry.text) && <span className="theme-entry-on-grid">on the grid</span>}
         <span className="theme-entry-controls">
           {aside ? (
             <button type="button" disabled={setControlsDisabled} onClick={() => onBringEntryBack(index)}>

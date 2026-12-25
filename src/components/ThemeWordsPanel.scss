@@ -195,7 +195,7 @@
       grid-template-columns: 1fr auto auto;
       grid-template-areas:
         'text form length'
-        'status status status'
+        'status placed placed'
         'controls controls controls';
       align-items: baseline;
       gap: 2px 10px;
@@ -227,6 +227,14 @@
         grid-area: status;
         font-size: 0.8rem;
         color: #777;
+      }
+
+      .theme-entry-on-grid {
+        grid-area: placed;
+        justify-self: end;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #2e7d32;
       }
 
       .theme-entry-controls {

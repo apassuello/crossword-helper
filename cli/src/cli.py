@@ -52,6 +52,7 @@ from .core.theme_partner import partner as partner_of_theme_word
 from .core.theme_place import PlacementConflict
 from .core.theme_place import place as place_theme_word
 from .core.theme_place import short_entries_left
+from .core.theme_placed import placed as theme_entries_placed
 from .core.theme_report import ThemeReportError, build_report
 from .core.theme_suggest import suggest as suggest_theme_places
 from .core.theme_try import PlacesRefused, read_places
@@ -2852,6 +2853,39 @@ def theme_partner(grid_file: str, row: int, col: int, direction: str, json_outpu
         sys.exit(1)
 
     click.echo(json.dumps({"success": True, **found}))
+
+
+@theme.command("placed")
+@click.argument("grid_file")
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def theme_placed(grid_file: str, json_output: bool):
+    """
+    Say which entries of the theme set are on the grid. Changes no file.
+
+    An entry is on the grid when a whole entry of the grid, three letters or more, reads its grid form, marked
+    as a theme word or not. "on_grid" has the indexes of those entries in the set, and one that is set aside
+    is reported like any other.
+
+    One JSON object is printed: {"success": true, "on_grid"} with exit 0, or {"success": false, "code",
+    "error"} with exit 1, the code being INVALID_GRID or INVALID_THEME.
+
+    \b
+    Example:
+        crossword theme placed puzzle.json
+    """
+    try:
+        document = read_document(grid_file)
+        found = theme_entries_placed(document, grid_of(document))
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps({"success": True, "on_grid": found}))
 
 
 @theme.command("short-entries")

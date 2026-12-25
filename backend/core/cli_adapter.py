@@ -857,6 +857,22 @@ class CLIAdapter:
         options = [f"--row={row}", f"--col={col}", f"--direction={direction}"]
         return self._ask_about_grid("theme partner", document, (), options)
 
+    def theme_placed(self, document: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Which entries of the theme set are on the grid, via ``crossword theme placed``.
+
+        Args:
+            document: The JSON object to read (``size``, ``grid`` and, when there is a set, ``theme``)
+
+        Returns:
+            The CLI's parsed JSON: ``{"success": True, "on_grid"}`` or ``{"success": False, "code", "error"}``
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object.
+            subprocess.TimeoutExpired: If command times out
+        """
+        return self._ask_about_grid("theme placed", document, (), [])
+
     def theme_short_entries(self, document: Dict[str, Any], squares: List[List[int]]) -> Dict[str, Any]:
         """
         The empty entries of one or two squares beside ``squares``, via ``crossword theme short-entries``.
