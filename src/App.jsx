@@ -62,6 +62,7 @@ import {
 import { TopBar } from './components/bench/TopBar';
 import SaveNamePrompt from './components/bench/SaveNamePrompt';
 import { ToolRail } from './components/bench/ToolRail';
+import { PaneDivider, Panes } from './components/bench/Panes';
 import ReviewList from './components/bench/ReviewList';
 import CrosswordGrid from './components/bench/CrosswordGrid';
 import RestoreBanner from './components/bench/RestoreBanner';
@@ -1397,7 +1398,7 @@ function App() {
   };
 
   return (
-    <div className="xw-app">
+    <Panes>
       {/* react-hot-toast surface — KEPT: Autofill/Theme/BlackSquare panels still call
           toast.* directly. App's own toasts use the bench ToastProvider (pushToast). */}
       <Toaster
@@ -1455,6 +1456,7 @@ function App() {
           tightest={railTightest}
           onSelectTightest={selectTightest}
         />
+        <PaneDivider side="left" />
 
         <main className="xw-canvas">
           {restoredBanner && (
@@ -1536,6 +1538,7 @@ function App() {
           )}
         </main>
 
+        <PaneDivider side="right" />
         <aside className="xw-inspector-shell">
           {currentTool === 'edit' && (
             <div className="xw-inspector">
@@ -1752,7 +1755,7 @@ function App() {
           />
         </div>
       )}
-    </div>
+    </Panes>
   );
 }
 

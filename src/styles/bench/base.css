@@ -49,10 +49,20 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-mode-btn:hover { color: var(--accent); background: var(--card); }
 
 /* Body grid */
-.xw-body { display: grid; grid-template-columns: 112px 1fr 460px; min-height: 0; overflow: hidden; position: relative; }
+.xw-body { display: grid; grid-template-columns: var(--xw-left-pane) minmax(0, 1fr) var(--xw-right-pane); min-height: 0; overflow: hidden; position: relative; }
+
+/* The lines that change the panes' widths, above the Theme and Assistant panels (z-index 1000).
+   Each lies beside its pane's or the grid's scroll bar, not over it. */
+.xw-pane-divider { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 1001; cursor: col-resize; touch-action: none; outline: none; }
+.xw-pane-divider::after { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: transparent; transition: background .15s; }
+.xw-pane-divider:hover::after, .xw-pane-divider:active::after, .xw-pane-divider:focus-visible::after { background: var(--accent); }
+.xw-pane-divider-left { left: calc(var(--xw-left-pane) - 1px); }
+.xw-pane-divider-left::after { left: 0; }
+.xw-pane-divider-right { right: calc(var(--xw-right-pane) - 7px); }
+.xw-pane-divider-right::after { left: 0; }
 
 /* Tool rail */
-.xw-toolrail { display: flex; flex-direction: column; justify-content: space-between; padding: 12px 8px; border-right: 1px solid var(--card-edge); background: var(--paper); overflow-y: auto; }
+.xw-toolrail { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 8px; border-right: 1px solid var(--card-edge); background: var(--paper); overflow-y: auto; }
 .xw-toolrail-top { display: flex; flex-direction: column; gap: 1px; }
 .xw-tool-btn {
   display: flex; flex-direction: column; align-items: center; gap: 5px;
@@ -66,6 +76,8 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-tool-btn.on::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; background: var(--accent); }
 .xw-tool-btn-small { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 6px 8px; text-transform: none; font-size: 11px; letter-spacing: 0; }
 .xw-tool-btn-small.on::before { display: none; }
+/* At the narrowest the word alone has room. */
+@container (max-width: 94px) { .xw-tool-btn-small svg { display: none; } }
 .xw-toolrail-bottom { margin-top: auto; padding-top: 10px; }
 .xw-rail-section-label { font-size: 9px; font-weight: 700; letter-spacing: 0.14em; color: var(--ink-4); padding: 0 8px 4px; text-transform: uppercase; font-family: var(--font-mono); }
 .xw-rail-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 3px; padding: 3px 8px; font-size: 10.5px; color: var(--ink-3); }
@@ -79,7 +91,8 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-rail-tightest-words { color: var(--ink-3); }
 
 /* Canvas */
-.xw-canvas { display: flex; flex-direction: column; align-items: center; padding: 24px 24px 40px; background: radial-gradient(1200px 600px at 50% -200px, var(--paper-2), transparent), var(--paper); overflow: auto; position: relative; }
+/* `safe`: a grid wider than its place starts at the left edge, where scrolling reaches all of it. */
+.xw-canvas { display: flex; flex-direction: column; align-items: safe center; padding: 24px 24px 40px; background: radial-gradient(1200px 600px at 50% -200px, var(--paper-2), transparent), var(--paper); overflow: auto; position: relative; }
 .xw-canvas-head { width: 100%; max-width: 780px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 4px 12px; border-bottom: 1px solid var(--card-edge); margin-bottom: 18px; }
 .xw-title-group { display: flex; flex-direction: column; gap: 4px; }
 .xw-title-kicker { font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: 0.18em; color: var(--accent); text-transform: uppercase; }
@@ -191,8 +204,8 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-clue-row.on { background: var(--accent-06); }
 /* Horizontal padding is zeroed here, not left to the cascade: index.scss loads after this file and gives every button 8px 16px, which made the column min-width + 32px + digits wide, so rows 10 and up sat 6.6px right of rows 1-9 (#115). The vertical 2px/8px keeps the numbers where they were. */
 .xw-clue-num { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--accent); min-width: 22px; text-align: right; padding: 2px 0 8px; }
-.xw-clue-body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-.xw-clue-pat { display: flex; gap: 2px; }
+.xw-clue-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.xw-clue-pat { display: flex; flex-wrap: wrap; gap: 2px; }
 .xw-clue-pat-box { width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 9.5px; font-weight: 500; border: 1px solid var(--card-edge); background: var(--card); }
 .xw-clue-pat-box.empty { color: var(--ink-4); }
 .xw-clue-input { padding: 3px 2px; font-family: var(--font-display); font-style: italic; font-size: 13px; color: var(--ink); background: transparent; border: 0; border-bottom: 1px dashed transparent; outline: none; }
@@ -227,7 +240,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-af-opts > .xw-af-section-head:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
 .xw-form-grid { display: flex; flex-direction: column; gap: 8px; }
 .xw-form-grid-condit { background: var(--card); padding: 8px 10px; border-radius: 4px; margin: 4px 0; border-left: 2px solid var(--accent); }
-.xw-form-row { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-2); }
+.xw-form-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-2); }
 .xw-form-row > span b { font-family: var(--font-mono); color: var(--ink); font-weight: 500; }
 .xw-form-row select, .xw-form-row input[type="text"], .xw-text-input { padding: 5px 8px; background: var(--card); border: 1px solid var(--card-edge); border-radius: 3px; font-size: 12.5px; color: var(--ink); }
 .xw-form-row input[type="range"] { accent-color: var(--accent); }
@@ -372,7 +385,6 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 ::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
 
 @media (max-width: 1200px) {
-  .xw-body { grid-template-columns: 92px 1fr 380px; }
   .xw-toolrail { padding: 10px 6px; }
   /* novice-readiness spec 0.2.7 §3.6 (TH5): at 1024 px the full brand wrapped and pushed
      Save out of the 54 px top bar; shed the subtitle and version pill instead. */
@@ -449,3 +461,8 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-saved-meta { grid-column: 1; font-family: var(--font-ui); font-size: 12px; color: var(--ink-3); }
 .xw-saved-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; }
 .xw-saved-actions .xw-ghost-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Theme and Assistant cover the page at this width (ThemeWordsPanel.scss), so there is no line to drag. */
+@media (max-width: 768px) {
+  .xw-pane-divider { display: none; }
+}
