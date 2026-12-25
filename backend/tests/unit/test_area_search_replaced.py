@@ -604,3 +604,86 @@ def test_requests_for_the_corners_and_for_an_area_never_end_each_other(app, comm
     for name, (call, _) in zip("CD", started[2:]):
         commands.release(name)
         _assert_answers_200(call, name)
+
+
+# A search for a word (docs/superpowers/plans/2026-12-25-places-for-a-word.md, point 6)
+
+FIT_URL = "/api/theme/fit"
+WORD_REPLACED = {"error": {"code": "SEARCH_REPLACED", "message": "A newer search for a word replaced this one"}}
+
+
+def _fit(commands, name, **options):
+    """``theme fit`` on the grid, its command running, as ``(call, record)``; ``word=`` makes it a search for one."""
+    call = commands.call(lambda: commands.adapter.theme_fit(_grid(name), [], **options))
+    return call, commands.started(name, call)
+
+
+def test_a_newer_search_for_a_word_ends_the_older_ones_process(commands, grid_files):
+    older, first = _fit(commands, "A", word="XYZ")
+    assert "--word" in first["argv"]
+    newer, second = _fit(commands, "B", word="ABC")
+
+    _assert_replaced(older)
+    _assert_gone(first["pid"])
+    assert not Path(first["grid_path"]).exists()
+    assert _alive(second["pid"])
+    commands.release("B")
+    _assert_answered(newer, "B")
+
+
+def test_the_list_of_the_whole_set_ends_no_search_and_is_ended_by_none(commands):
+    before, first = _fit(commands, "A")
+    older, second = _fit(commands, "B", word="XYZ")
+    between, _ = _fit(commands, "C")
+    assert _alive(first["pid"]) and _alive(second["pid"])
+
+    newer, _ = _fit(commands, "D", word="XYZ")
+
+    _assert_replaced(older)
+    for name, call in (("A", before), ("C", between), ("D", newer)):
+        commands.release(name)
+        _assert_answered(call, name)
+
+
+@pytest.mark.parametrize("kinds", INTERLEAVED, ids=["a check first", "an area search first"])
+def test_a_search_for_a_word_and_the_other_replacing_commands_never_end_each_other(commands, kinds):
+    other = "check" if kinds[0] == "check" else "search"
+
+    def start(name, kind):
+        if kind == kinds[0]:
+            if other == "check":
+                return _check(commands, name, corners=True)
+            return commands.running(name, replaces_previous=True)
+        return _fit(commands, name, word="XYZ")
+
+    started = [start(name, kind) for name, kind in zip("ABCD", kinds)]
+
+    for call, record in started[:2]:
+        _assert_replaced(call)
+        _assert_gone(record["pid"])
+    for name, (call, _) in zip("CD", started[2:]):
+        commands.release(name)
+        _assert_answered(call, name)
+
+
+def test_a_second_request_for_a_word_ends_the_firsts_which_answers_409(app, commands, monkeypatch):
+    from backend.api import theme_routes
+
+    monkeypatch.setattr(theme_routes.cli_adapter, "cli_path", commands.path)
+
+    def request(name, **more):
+        call = commands.call(lambda: app.test_client().post(FIT_URL, json={**_grid(name), **more}))
+        return call, commands.started(name, call)
+
+    whole_set, _ = request("A")
+    older, first = request("B", word="XYZ")
+    between, _ = request("C")
+    newer, _ = request("D", word="XYZ")
+
+    older.finish()
+    assert older.error is None, repr(older.error)
+    assert (older.result.status_code, older.result.get_json()) == (409, WORD_REPLACED)
+    _assert_gone(first["pid"])
+    for name, call in (("A", whole_set), ("C", between), ("D", newer)):
+        commands.release(name)
+        _assert_answers_200(call, name)

@@ -30,8 +30,8 @@ def adapter(tmp_path):
 def _call(adapter, lists=("/lists/one.txt",), stdout=None, returncode=0, **kwargs):
     seen = {}
 
-    def fake(args, timeout=None, check_success=True):
-        seen.update(argv=list(args), timeout=timeout, check_success=check_success)
+    def fake(args, timeout=None, check_success=True, **run_options):
+        seen.update(argv=list(args), timeout=timeout, check_success=check_success, run_options=run_options)
         seen["document"] = json.loads(Path(args[2]).read_text(encoding="utf-8"))
         return (json.dumps(ANSWER) if stdout is None else stdout), "", returncode
 
@@ -90,3 +90,19 @@ def test_output_that_is_not_one_json_object_raises_without_quoting_it(adapter, s
     with pytest.raises(cli_adapter_mod.FillCheckOutputError) as raised:
         _call(adapter, stdout=stdout)
     assert "CLI-OUTPUT-MARKER" not in str(raised.value)
+
+
+@pytest.mark.parametrize("word", ["Tina Fey", ""], ids=["a word", "an empty string"])
+def test_a_word_is_passed_as_given_and_its_run_replaces_the_one_before(adapter, word):
+    _, seen = _call(adapter, word=word)
+    argv = seen["argv"]
+    assert argv.count("--word") == 1
+    assert argv[argv.index("--word") + 1] == word
+    assert seen["run_options"] == {"replaces_previous": True}
+
+
+@pytest.mark.parametrize("kwargs", [{}, {"word": None}], ids=["left out", "None"])
+def test_without_a_word_none_is_passed_and_the_run_replaces_nothing(adapter, kwargs):
+    _, seen = _call(adapter, **kwargs)
+    assert "--word" not in seen["argv"]
+    assert seen["run_options"].get("replaces_previous", False) is False

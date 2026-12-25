@@ -14,6 +14,8 @@ import pytest
 from click.testing import CliRunner
 
 from cli.src.cli import cli
+from cli.src.core import area_search
+from cli.src.core import theme_fit as theme_fit_module
 from cli.src.core.fill_check import grid_of
 from cli.src.core.theme_fit import fit
 from cli.src.domain.letter_bitset import LetterBitsetIndex
@@ -426,3 +428,434 @@ class TestRefusals:
     def test_a_word_list_that_cannot_be_read(self, files, tmp_path):
         grid, _ = files(entries=["XYZ"])
         refusal(run(grid, str(tmp_path / "absent.txt")), "INVALID_WORDLIST")
+
+
+# What --word adds: docs/superpowers/plans/2026-12-25-places-for-a-word.md, "What must be true", items 1 to 5.
+
+NEW_KEYS = {"pattern_in", "corners", "corners_timed_out"}
+TODAY_KEYS = {"success", "refuted", "refuted_any", "dead_entry", "on_grid", "counts", "entries", "timed_out"}
+
+
+def corners(*states):
+    """The four corners of a 7x7 as ``check-fill --corners`` gives them."""
+    places = [("top left", 0, 0), ("top right", 0, 4), ("bottom left", 4, 0), ("bottom right", 4, 4)]
+    return [
+        {"corner": name, "row": row, "col": col, "size": 3, "state": state} for (name, row, col), state in zip(places, states)
+    ]
+
+
+def at(place):
+    return (place["row"], place["col"], place["direction"])
+
+
+def written(rows, place, word):
+    """The letters of ``word`` at ``place``, as ``{(row, col): letter}``."""
+    row, col, direction = place
+    down = direction == "down"
+    return {(row + i * down, col + i * (not down)): letter for i, letter in enumerate(word)}
+
+
+def check_corners(files, rows, words, letters=None, options=()):
+    """``check-fill --corners`` on the grid of ``rows`` with ``letters``: the answer the new keys are held to."""
+    grid, listed = files(rows=rows, words=words, letters=letters)
+    result = CliRunner().invoke(cli, ["check-fill", grid, "-w", listed, "--corners", *options])
+    return answer(result)
+
+
+def pattern_in_of(files, rows, words, letters=None):
+    grid, listed = files(rows=rows, words=words, letters=letters)
+    return answer(CliRunner().invoke(cli, ["grid-report", grid, "-w", listed, "--state"]))["pattern_in"]
+
+
+def ask(files, word, *options, rows=OPEN, words=LISTED, **kwargs):
+    return answer(run(*files(rows=rows, words=words, **kwargs), "--word", word, *options))
+
+
+PARITY = "AKA BKB ANA BNB AMA BMB ALB BLA".split()
+# Top left is the ring of test_area_search.py: a 3x3 with a black centre, K, M, N and L in the middle of its sides.
+# It has a fill only with ALA in its bottom entry. Written anywhere else, ALA is used up and the corner has none,
+# which the check does not see. Written at BLOCKED, ALA leaves the entry down column 5 as Q?L, which no word fits.
+TAKEN_ROWS = [".K.#...", "M#N#.##", ".L.#.##", "#######", "...##Q#", "#####.#", "####..."]
+TAKEN_WORDS = PARITY + ["ALA", "QGB", "XBX"]
+TOP_ACROSS, TOP_DOWN, IN_RING = (0, 4, "across"), (0, 4, "down"), (2, 0, "across")
+LEFT, BLOCKED = (4, 0, "across"), (6, 4, "across")
+TAKEN_STATES = {
+    TOP_ACROSS: ("no_fill", "fill", "fill", "fill"),
+    TOP_DOWN: ("no_fill", "fill", "fill", "fill"),
+    IN_RING: ("fill", "fill", "fill", "fill"),
+    LEFT: ("no_fill", "fill", "full", "fill"),
+}
+
+# Three places that hold, their room rising in reading order, and one dead end.
+CLOCK_ROWS = ["...#...", "####.##", "####Z##", "#######", "...#...", "##.#.##", "##Z#Y##"]
+CLOCK_WORDS = "QAZ SAZ SBZ SCZ MAY MOP AAS".split()
+NO_ROOM, ROOM_1, ROOM_3, DEAD = (0, 0, "across"), (0, 4, "across"), (4, 0, "across"), (4, 4, "across")
+TODAY = [ROOM_3, ROOM_1, NO_ROOM, DEAD]
+
+
+class CornerStates:
+    """
+    In place of ``corner_states``: notes the places searched, moves the clock ``step`` seconds for each and
+    ``standing`` seconds for the grid as it stands, whose search is no part of the ten seconds.
+    """
+
+    def __init__(self, now, step, states, standing):
+        self.now, self.step, self.states, self.standing = now, step, states, standing
+        self.searched, self.options = [], []
+
+    def __call__(self, grid, index, **options):
+        seen = ["".join(grid.get_cell(row, col) for col in range(7)) for row in range(7)]
+        if seen == CLOCK_ROWS:
+            self.now[0] += self.standing
+            return corners("fill", "fill", "fill", "fill")
+        for place in TODAY:
+            cells = [list(row) for row in CLOCK_ROWS]
+            for (row, col), letter in written(CLOCK_ROWS, place, "QRS").items():
+                cells[row][col] = letter
+            if seen == ["".join(row) for row in cells]:
+                self.searched.append(place)
+                self.options.append(options)
+                self.now[0] += self.step
+                return corners(*self.states.get(place, ("fill",) * 4))
+        raise AssertionError(f"corner_states was given a grid with no place written: {seen}")
+
+
+class TestTheWord:
+    """``--word WORD`` lists that word alone, whatever the theme set holds."""
+
+    ENTRY = {"index": 0, "text": "x-y z", "normalized": "XYZ", "length": 3}
+
+    def test_that_word_alone_is_listed_with_the_keys_of_today(self, files):
+        found = ask(files, "x-y z", entries=["Abc", "DEF", "Xyz"])
+        assert set(found) == TODAY_KEYS | NEW_KEYS
+        assert found["entries"] == [{**self.ENTRY, "places": [{**place, "corners": None} for place in XYZ_PLACES]}]
+        assert found["on_grid"] == []
+        assert found["counts"] == {"words": 0, "of": 1, "squares": 0}
+
+    def test_the_grid_form_is_that_of_an_entry_of_a_theme_set(self, files):
+        rows = ["." * 7, *["#" * 7] * 6]
+        found = ask(files, "Tina Fey", rows=rows, words=["ABCDEFG"])
+        assert [(e["text"], e["normalized"], e["length"]) for e in found["entries"]] == [("Tina Fey", "TINAFEY", 7)]
+
+    def test_an_entry_set_aside_in_the_file_is_no_bar_to_its_word(self, files):
+        found = ask(files, "XYZ", entries=[{"text": "XYZ", "aside": True}])
+        assert [entry["normalized"] for entry in found["entries"]] == ["XYZ"]
+
+    def test_the_entries_of_the_set_that_are_on_the_grid_are_not_counted(self, files):
+        letters = {(0, 0): "A", (0, 1): "B", (0, 2): "C"}
+        found = ask(files, "XYZ", entries=["ABC"], letters=letters)
+        assert (found["on_grid"], found["counts"]) == ([], {"words": 0, "of": 1, "squares": 0})
+
+    def test_a_word_a_whole_entry_of_the_grid_reads_is_on_the_grid(self, files):
+        letters = {(2, 0): "X", (2, 1): "Y", (2, 2): "Z"}
+        found = ask(files, "x-y z", entries=["Abc"], letters=letters)
+        assert found["on_grid"] == [{**self.ENTRY, "row": 2, "col": 0, "direction": "across"}]
+        assert found["entries"] == []
+        assert found["counts"] == {"words": 1, "of": 1, "squares": 3}
+
+    def test_a_word_no_entry_has_the_length_of_is_listed_with_no_place(self, files):
+        rows = ["...#...", *["#######"] * 5, "...#..."]
+        found = ask(files, "ABCDEFG", rows=rows)
+        assert [(entry["normalized"], entry["places"]) for entry in found["entries"]] == [("ABCDEFG", [])]
+
+    @pytest.mark.parametrize(
+        "theme",
+        [{"entries": [{"text": "ABC", "aside": "yes"}]}, "no theme at all"],
+        ids=["a bad entry", "not an object"],
+    )
+    def test_the_theme_set_of_the_file_is_not_read(self, tmp_path, theme):
+        grid, listed = tmp_path / "grid.json", tmp_path / "words.txt"
+        grid.write_text(json.dumps({**document(), "theme": theme}))
+        listed.write_text("".join(f"{word};50\n" for word in LISTED))
+        refusal(run(str(grid), str(listed)), "INVALID_THEME")
+        found = answer(run(str(grid), str(listed), "--word", "XYZ"))
+        assert [entry["normalized"] for entry in found["entries"]] == ["XYZ"]
+
+    @pytest.mark.parametrize(
+        "word, message",
+        [
+            ("AB", "The word needs three letters or more"),
+            ("a-b !", "The word needs three letters or more"),
+            ("1984", "The word needs three letters or more"),
+            ("", "The word needs three letters or more"),
+            ("ABCD", "The word is longer than the grid is wide"),
+        ],
+        ids=["two letters", "two once normalized", "no letter", "empty", "one over the width"],
+    )
+    def test_a_word_that_cannot_be_an_entry_is_refused(self, files, word, message):
+        result = run(*files(), "--word", word)
+        assert answer(result, exit_code=1) == {"success": False, "code": "INVALID_WORD", "error": message}
+
+
+class TestTheCornersOfTheGridAsItStands:
+    def test_the_fixture_has_places_whose_corner_has_no_fill_and_no_dead_end(self, files):
+        """A control: what the tests of ``TAKEN_ROWS`` rest on, read from the commands there were before."""
+        places = answer(run(*files(rows=TAKEN_ROWS, words=TAKEN_WORDS, entries=["ALA"])))["entries"][0]["places"]
+        assert [(at(p), p["dead_end"], p["room"]) for p in places] == [
+            (TOP_ACROSS, False, 4),
+            (TOP_DOWN, False, 4),
+            (IN_RING, False, 1),
+            (LEFT, False, None),
+            (BLOCKED, True, None),
+        ]
+        for place, states in TAKEN_STATES.items():
+            letters = written(TAKEN_ROWS, place, "ALA")
+            found = check_corners(files, TAKEN_ROWS, TAKEN_WORDS, letters)
+            assert (place, found["refuted"], found["corners"]) == (place, False, corners(*states))
+
+    def test_they_are_what_check_fill_answers(self, files):
+        found = ask(files, "ALA", rows=TAKEN_ROWS, words=TAKEN_WORDS)
+        expected = check_corners(files, TAKEN_ROWS, TAKEN_WORDS)["corners"]
+        assert expected is not None
+        assert found["corners"] == expected
+        assert found["pattern_in"] is True is pattern_in_of(files, TAKEN_ROWS, TAKEN_WORDS)
+        assert found["corners_timed_out"] is False
+
+    def test_a_refuted_grid_has_none_and_a_place_that_holds_on_it_is_still_searched(self, files):
+        # Row 4 reads XY?: no word fits it until XYZ finishes it.
+        letters = {(4, 0): "X", (4, 1): "Y"}
+        found = ask(files, "XYZ", rows=TAKEN_ROWS, words=TAKEN_WORDS, letters=letters)
+        with_word = check_corners(files, TAKEN_ROWS, TAKEN_WORDS, written(TAKEN_ROWS, LEFT, "XYZ"))
+        assert (found["refuted"], found["corners"], found["pattern_in"]) == (True, None, True)
+        places = {at(place): place for place in found["entries"][0]["places"]}
+        assert places[LEFT]["dead_end"] is False
+        assert with_word["corners"] is not None
+        assert places[LEFT]["corners"] == with_word["corners"]
+
+    # One entry from edge to edge, row 3, which the word itself finishes.
+    SPANNED = ["...####", "#######", "#######", ".......", "#######", "#######", "#######"]
+
+    def test_while_the_black_squares_are_not_in_no_corner_is_searched(self, files, monkeypatch):
+        words = ["ABC", "ABCDEFG"]
+        once_written = check_corners(files, self.SPANNED, words, written(self.SPANNED, (3, 0, "across"), "ABCDEFG"))
+        assert once_written["corners"] is not None
+        assert pattern_in_of(files, self.SPANNED, words) is False
+
+        def never(*args, **kwargs):
+            raise AssertionError("corner_states was called")
+
+        monkeypatch.setattr(theme_fit_module, "corner_states", never, raising=False)
+        found = ask(files, "ABCDEFG", rows=self.SPANNED, words=words)
+
+        assert (found["pattern_in"], found["corners"], found["corners_timed_out"]) == (False, None, False)
+        assert [(at(p), p["dead_end"], p["corners"]) for p in found["entries"][0]["places"]] == [
+            ((3, 0, "across"), False, None)
+        ]
+
+    @staticmethod
+    def with_black_squares(black):
+        """An open row 0 of an 11x11, a black row 1, then black squares up to ``black`` in all and entries of A."""
+        cells = ["#"] * (black - 11) + ["A"] * (11 * 10 - black)
+        return ["." * 11, "#" * 11, *["".join(cells[start : start + 11]) for start in range(0, len(cells), 11)]]
+
+    @pytest.mark.parametrize("black, is_in", [(19, False), (20, True)], ids=["under the maximum", "at the maximum"])
+    def test_with_an_entry_still_open_the_black_squares_are_in_at_the_usual_maximum(self, files, black, is_in):
+        rows, words, word = self.with_black_squares(black), ["B" * 11, "C" * 11], "D" * 11
+        assert sum(row.count("#") for row in rows) == black
+        place = (0, 0, "across")
+        as_it_stands = check_corners(files, rows, words)["corners"]
+        with_word = check_corners(files, rows, words, written(rows, place, word))["corners"]
+        assert pattern_in_of(files, rows, words) is is_in
+        assert (as_it_stands is not None, with_word is not None) == (is_in, True)
+
+        found = ask(files, word, rows=rows, words=words)
+
+        assert (found["pattern_in"], found["corners"]) == (is_in, as_it_stands)
+        assert [(at(p), p["corners"]) for p in found["entries"][0]["places"]] == [(place, with_word if is_in else None)]
+
+
+class TestTheCornersOfAPlace:
+    def test_they_are_what_check_fill_answers_with_the_word_written_there(self, files):
+        found = ask(files, "ALA", rows=TAKEN_ROWS, words=TAKEN_WORDS)
+        places = {at(place): place for place in found["entries"][0]["places"]}
+        assert set(places) == set(TAKEN_STATES) | {BLOCKED}
+        for place in TAKEN_STATES:
+            expected = check_corners(files, TAKEN_ROWS, TAKEN_WORDS, written(TAKEN_ROWS, place, "ALA"))["corners"]
+            assert (place, places[place]["corners"]) == (place, expected)
+        assert (places[BLOCKED]["dead_end"], places[BLOCKED]["corners"]) == (True, None)
+
+    # test_check_fill_command.py's ring, with an entry top right for the word. ALA, at 10, would fill the ring.
+    RING_ROWS = [".K.#...", "M#N####", ".L.####", "#######", "#######", "#######", "#######"]
+
+    @pytest.mark.parametrize(
+        "options, state",
+        [
+            ((), "fill"),
+            (("--min-score", "20"), "no_fill"),
+            (("--min-score", "20", "--any-score-up-to", "3"), "fill"),
+        ],
+        ids=["every word", "a minimum", "a cut-off"],
+    )
+    def test_they_are_searched_at_the_same_minimum(self, files, options, state):
+        words = PARITY + ["ALA;10"]
+        place = (0, 4, "across")
+        found = ask(files, "XYZ", *options, rows=self.RING_ROWS, words=words)
+        as_it_stands = check_corners(files, self.RING_ROWS, words, options=options)["corners"]
+        letters = written(self.RING_ROWS, place, "XYZ")
+        with_word = check_corners(files, self.RING_ROWS, words, letters, options)["corners"]
+        assert (as_it_stands[0]["state"], with_word[0]["state"]) == (state, state)
+        assert found["corners"] == as_it_stands
+        assert [(at(p), p["corners"]) for p in found["entries"][0]["places"]] == [(place, with_word)]
+
+
+class TestTheOrderOfTheWord:
+    def test_a_place_whose_corner_has_no_fill_comes_after_one_that_holds_with_less_room(self, files):
+        found = ask(files, "ALA", rows=TAKEN_ROWS, words=TAKEN_WORDS)
+        order = [at(place) for place in found["entries"][0]["places"]]
+        assert order[0] == IN_RING
+        assert set(order[1:4]) == {TOP_ACROSS, TOP_DOWN, LEFT}
+        assert order[4:] == [BLOCKED]
+
+
+class TestTheTenSeconds:
+    """A fake clock, and a stand-in for ``corner_states`` that moves it."""
+
+    def found(self, monkeypatch, *, step=0.0, states=None, standing=100.0, now=None, **options):
+        now = [0.0] if now is None else now
+        stand_in = CornerStates(now, step, states or {}, standing)
+        monkeypatch.setattr(theme_fit_module, "corner_states", stand_in, raising=False)
+        index = LetterBitsetIndex.from_word_list(WordList([(word, 50) for word in CLOCK_WORDS]))
+        data = document(rows=CLOCK_ROWS)
+        options.setdefault("budget_seconds", 1e9)
+        found = fit(data, grid_of(data), index, word="QRS", clock=lambda: now[0], **options)
+        return found, stand_in
+
+    @staticmethod
+    def places(found):
+        return found["entries"][0]["places"]
+
+    def searched(self, found):
+        return {at(place) for place in self.places(found) if place["corners"] is not None}
+
+    def test_the_module_holds_the_search_of_check_fill(self):
+        assert theme_fit_module.corner_states is area_search.corner_states
+
+    def test_the_places_are_searched_in_the_order_of_today_s_list(self, files, monkeypatch):
+        today = answer(run(*files(rows=CLOCK_ROWS, words=CLOCK_WORDS, entries=["QRS"])))["entries"][0]["places"]
+        assert [at(place) for place in today] == TODAY
+        assert [place["room"] for place in today] == [3, 1, None, None]
+
+        found, stand_in = self.found(monkeypatch)
+
+        assert stand_in.searched == [ROOM_3, ROOM_1, NO_ROOM]
+        assert [at(place) for place in self.places(found)] == TODAY
+        assert [place["corners"] for place in self.places(found)] == [corners(*["fill"] * 4)] * 3 + [None]
+        assert found["corners_timed_out"] is False
+
+    def test_a_place_that_has_begun_has_the_time_check_fill_gives_a_corner(self, monkeypatch):
+        # The last place begins with far less of the ten seconds left than a corner's own time.
+        _, stand_in = self.found(monkeypatch, step=4.9)
+        assert len(stand_in.options) == 3
+        for options in stand_in.options:
+            assert options.get("seconds", area_search.CORNER_SECONDS) == area_search.CORNER_SECONDS
+
+    @pytest.mark.parametrize(
+        "step, begun",
+        [(4.0, 3), (4.9, 3), (5.0, 2), (6.0, 2), (12.0, 1)],
+        ids=["all in time", "just inside", "ten seconds exactly", "past ten", "one alone"],
+    )
+    def test_places_begin_until_ten_seconds_have_passed_since_the_first_began(self, monkeypatch, step, begun):
+        found, stand_in = self.found(monkeypatch, step=step)
+        assert stand_in.searched == TODAY[:begun]
+        assert self.searched(found) == set(TODAY[:begun])
+        assert found["corners_timed_out"] is (begun < 3)
+
+    def test_the_seconds_can_be_given(self, monkeypatch):
+        found, stand_in = self.found(monkeypatch, step=4.0, corners_budget_seconds=3.0)
+        assert stand_in.searched == [ROOM_3]
+        assert found["corners_timed_out"] is True
+
+    def test_the_time_the_trials_take_does_not_count(self, monkeypatch):
+        now, trials = [0.0], []
+        real = theme_fit_module.placement
+
+        def slow(*args, **kwargs):
+            trials.append(1)
+            now[0] += 100.0
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(theme_fit_module, "placement", slow)
+        found, stand_in = self.found(monkeypatch, step=4.0, now=now)
+        assert trials
+        assert stand_in.searched == [ROOM_3, ROOM_1, NO_ROOM]
+        assert found["corners_timed_out"] is False
+
+    def test_a_place_not_tried_is_not_searched(self, monkeypatch):
+        found, stand_in = self.found(monkeypatch, budget_seconds=0.0)
+        assert [place["dead_end"] for place in self.places(found)] == [None] * 4
+        assert stand_in.searched == []
+        assert self.searched(found) == set()
+
+    def test_places_not_tried_were_not_left_out_for_the_ten_seconds(self, monkeypatch):
+        found, _ = self.found(monkeypatch, budget_seconds=0.0)
+        assert found["corners_timed_out"] is False
+
+    @pytest.mark.parametrize(
+        "states, order",
+        [
+            ({ROOM_3: ("no_fill", "fill", "fill", "fill")}, [ROOM_1, NO_ROOM, ROOM_3, DEAD]),
+            ({ROOM_1: ("fill", "fill", "fill", "no_fill")}, [ROOM_3, NO_ROOM, ROOM_1, DEAD]),
+            ({ROOM_3: ("fill", "no_fill", "full", "full")}, [ROOM_1, NO_ROOM, ROOM_3, DEAD]),
+            ({ROOM_3: ("not_settled", "full", "full", "full")}, TODAY),
+        ],
+        ids=["the first corner", "the last corner", "another corner", "not settled is no bar"],
+    )
+    def test_a_no_fill_in_any_corner_sends_a_place_down(self, monkeypatch, states, order):
+        found, _ = self.found(monkeypatch, states=states)
+        assert [at(place) for place in self.places(found)] == order
+
+    def test_a_place_left_out_for_the_time_stays_with_those_that_hold(self, monkeypatch):
+        states = {ROOM_3: ("no_fill", "fill", "fill", "fill")}
+        found, _ = self.found(monkeypatch, step=12.0, states=states)
+        assert [at(place) for place in self.places(found)] == [ROOM_1, NO_ROOM, ROOM_3, DEAD]
+
+    def test_those_not_tried_come_before_those_with_a_no_fill(self, monkeypatch):
+        now = [0.0]
+        real = theme_fit_module.placement
+
+        def timed(*args, **kwargs):
+            now[0] += 1.0
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(theme_fit_module, "placement", timed)
+        # Three of the four places are tried: one is not, and of ROOM_1 and NO_ROOM one or both are.
+        states = {place: ("no_fill", "fill", "fill", "fill") for place in (ROOM_1, NO_ROOM)}
+        found, _ = self.found(monkeypatch, states=states, standing=0.0, now=now, budget_seconds=2.5)
+
+        def tier(place):
+            if place["dead_end"]:
+                return 3
+            if place["dead_end"] is None:
+                return 1
+            return 2 if "no_fill" in [corner["state"] for corner in place["corners"]] else 0
+
+        tiers = [tier(place) for place in self.places(found)]
+        assert tiers == sorted(tiers)
+        assert {1, 2} <= set(tiers)
+
+
+class TestWithoutAWord:
+    """Without ``--word`` the answer is what it was, and no corner is searched: the grid here has some to search."""
+
+    @pytest.fixture
+    def never(self, monkeypatch):
+        def refuse(*args, **kwargs):
+            raise AssertionError("corner_states was called")
+
+        monkeypatch.setattr(theme_fit_module, "corner_states", refuse, raising=False)
+
+    @staticmethod
+    def check(found):
+        assert set(found) == TODAY_KEYS
+        places = found["entries"][0]["places"]
+        assert [at(place) for place in places] == [TOP_ACROSS, TOP_DOWN, IN_RING, LEFT, BLOCKED]
+        assert not any("corners" in place for place in places)
+
+    def test_the_command(self, files, never):
+        self.check(answer(run(*files(rows=TAKEN_ROWS, words=TAKEN_WORDS, entries=["ALA"]))))
+
+    @pytest.mark.parametrize("given", [{}, {"word": None}], ids=["left out", "None"])
+    def test_fit(self, never, given):
+        index = LetterBitsetIndex.from_word_list(WordList([(word, 50) for word in TAKEN_WORDS]))
+        data = document(rows=TAKEN_ROWS, entries=["ALA"])
+        self.check(fit(data, grid_of(data), index, **given))
