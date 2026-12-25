@@ -665,3 +665,33 @@ describe('api.themeReport against the default handler', () => {
     expect(out.lengths).toEqual([{ length: 7, indexes: [0] }]);
   });
 });
+
+// Places for a word (docs/superpowers/plans/2026-12-25-places-for-a-word.md): /api/theme/fit reads `word`.
+describe('api.themeFit and the word', () => {
+  let fetchMock;
+  const asked = { grid: [['.']], size: 1, wordlists: ['comprehensive'] };
+
+  beforeEach(() => {
+    fetchMock = vi.fn().mockResolvedValue(res({ success: true, entries: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('posts the word to /api/theme/fit when there is one', async () => {
+    await api.themeFit({ ...asked, word: 'Tina Fey' });
+    const [url, opts] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/theme/fit');
+    expect(opts.method).toBe('POST');
+    expect(JSON.parse(opts.body)).toStrictEqual({ ...asked, word: 'Tina Fey' });
+  });
+
+  it('sends no word key without one', async () => {
+    const theme = { entries: [{ text: 'OAK' }] };
+    await api.themeFit({ ...asked, theme });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toStrictEqual({ ...asked, theme });
+  });
+});
