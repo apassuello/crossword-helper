@@ -110,12 +110,16 @@ corners_budget_seconds=…, clock=…)`, which calls `corner_states` by that nam
    has no `corners` key and says what it says today.
 10. `Place`, when an entry of the set that is not set aside has the word's grid form: `api.themeApplyPlacement` and
     `onApplyPlacement`, as `ThemeFitList` does. Else `onWriteWord(word, { row, col, direction })`, which is what a click on
-    a listed word calls. Either way the message `Placed SUNRISE at 23 Across`. The help line under the places says `Place
-    writes it and marks it as a theme word; one Undo takes it back.` for the first and `Place writes it; one Undo takes it
-    back.` for the second, between the two sentences it has today.
+    a listed word calls. Either way the message `Placed SUNRISE at 23 Across`. The list's help line, where `ThemeFitList`
+    has it and only when there is a place, says `Place writes it and marks it as a theme word; one Undo takes it back.` for
+    the first and `Place writes it; one Undo takes it back.` for the second, between the two sentences it has today.
+    The grid forms of the set's entries are the command's to give: the section asks `api.themeReport` for the set as it
+    stands, as `addMarkedWord` in `App.jsx` does, when a list is shown and when the set changes, and asks nothing when no
+    entry is in use. Until that answer is in, and when it is refused or fails, the word is taken as not of the set.
 11. A change of the grid, the word, the ticked lists or the minimum drops the list; the word stays in the box. A word on the
     grid already gives `SUNRISE is on the grid, at 23 Across.`, and one with no place `No open entry of the grid takes it as
-    the grid stands.`
+    the grid stands.` A change of the set keeps the list. The box and the button stay above the result, the button off
+    while the section waits. The line `On the grid: …` of the Theme tool's list is not shown.
 
 ## Order
 
