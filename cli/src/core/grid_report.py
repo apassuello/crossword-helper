@@ -346,10 +346,21 @@ def pattern_in(found: Dict[str, Any]) -> bool:
 
     They are when no open entry runs from edge to edge, or when they are at the usual maximum of the size or above it.
     """
-    maximum = (usual_maximums(found["size"]) or {}).get("black_squares")
-    if maximum is not None and found["counts"]["black_squares"] >= maximum:
-        return True
-    return not any("left" in entry and entry["length"] == found["size"] for entry in found["entries"])
+    spans_open = any("left" in entry and entry["length"] == found["size"] for entry in found["entries"])
+    return _squares_are_in(found["size"], found["counts"]["black_squares"], spans_open)
+
+
+def grid_pattern_in(grid: Grid) -> bool:
+    """``pattern_in`` of a grid no ``report`` was made on, which costs no check."""
+    model = SlotModel.from_grid(grid)
+    fixed = fixed_from_grid(grid)
+    spans_open = any(slot.length == model.size and not all(fixed[cell] for cell in slot.cells) for slot in model.slots)
+    return _squares_are_in(model.size, len(model.blacks), spans_open)
+
+
+def _squares_are_in(size: int, black_squares: int, spans_open: bool) -> bool:
+    maximum = (usual_maximums(size) or {}).get("black_squares")
+    return not spans_open or (maximum is not None and black_squares >= maximum)
 
 
 def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]:
