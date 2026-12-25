@@ -37,7 +37,7 @@ def _call(adapter, grid=GRID, lists=("/lists/one.txt",), stdout=None, returncode
     the timeout and what the grid file held while the command ran."""
     seen = {}
 
-    def fake(args, timeout=None, check_success=True):
+    def fake(args, timeout=None, check_success=True, **options):
         seen.update(argv=list(args), timeout=timeout, check_success=check_success)
         seen["document"] = json.loads(Path(args[1]).read_text(encoding="utf-8"))
         return (json.dumps(ANSWER) if stdout is None else stdout), "", returncode

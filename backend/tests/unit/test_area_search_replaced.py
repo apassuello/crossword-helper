@@ -326,17 +326,70 @@ def test_another_command_is_neither_ended_nor_ends_a_search(commands):
         _assert_answered(call, name)
 
 
-def test_a_check_of_the_corners_is_neither_ended_nor_ends_a_search(commands):
-    def check_corners(name):
-        call = commands.call(lambda: commands.adapter.check_fill(_grid(name), [], corners=True))
-        assert "--corners" in commands.started(name, call)["argv"]
-        return call
+def _check(commands, name, **options):
+    """A check of the grid whose command is running, as ``(call, record)``."""
+    call = commands.call(lambda: commands.adapter.check_fill(_grid(name), [], **options))
+    return call, commands.started(name, call)
 
-    before = check_corners("A")
-    search, _ = commands.running("B", replaces_previous=True)
-    after = check_corners("C")
 
-    for name, call in (("A", before), ("B", search), ("C", after)):
+# The check of the corners (docs/superpowers/plans/2026-12-25-corner-check.md, point 7)
+
+
+def test_a_newer_check_of_the_corners_ends_the_older_ones_process(commands, grid_files):
+    older, first = _check(commands, "A", corners=True)
+    assert "--corners" in first["argv"]
+    newer, second = _check(commands, "B", corners=True)
+
+    _assert_replaced(older)
+    _assert_gone(first["pid"])
+    assert not Path(first["grid_path"]).exists()
+    assert _alive(second["pid"])
+    commands.release("B")
+    _assert_answered(newer, "B")
+
+
+def test_of_checks_of_the_corners_one_after_another_only_the_last_answers(commands, grid_files):
+    started = [_check(commands, name, corners=True) for name in "ABC"]
+
+    for call, record in started[:-1]:
+        _assert_replaced(call)
+        _assert_gone(record["pid"])
+    commands.release("C")
+    _assert_answered(started[-1][0], "C")
+    assert list(grid_files.iterdir()) == []
+
+
+def test_a_check_without_corners_ends_nothing_and_is_ended_by_nothing(commands):
+    before, first = _check(commands, "A")
+    older, second = _check(commands, "B", corners=True)
+    between, _ = _check(commands, "C")
+    assert _alive(first["pid"]) and _alive(second["pid"])
+
+    newer, _ = _check(commands, "D", corners=True)
+
+    _assert_replaced(older)
+    for name, call in (("A", before), ("C", between), ("D", newer)):
+        commands.release(name)
+        _assert_answered(call, name)
+
+
+# What runs, in the order started. Each of the first two is ended by the newer one of its kind, past the other kind.
+INTERLEAVED = [["check", "search", "check", "search"], ["search", "check", "search", "check"]]
+
+
+@pytest.mark.parametrize("kinds", INTERLEAVED, ids=["a check first", "a search first"])
+def test_a_check_of_the_corners_and_a_search_of_the_editor_never_end_each_other(commands, kinds):
+    def start(name, kind):
+        if kind == "check":
+            return _check(commands, name, corners=True)
+        return commands.running(name, replaces_previous=True)
+
+    started = [start(name, kind) for name, kind in zip("ABCD", kinds)]
+
+    for call, record in started[:2]:
+        _assert_replaced(call)
+        _assert_gone(record["pid"])
+    for name, (call, _) in zip("CD", started[2:]):
         commands.release(name)
         _assert_answered(call, name)
 
@@ -480,22 +533,74 @@ def test_the_assistant_does_not_ask_to_replace(monkeypatch):
     assert [options.get("replaces_previous", False) for options in asked] == [False]
 
 
-def test_a_check_of_the_corners_and_a_search_of_the_editor_leave_each_other_alone(app, commands, monkeypatch):
+def _requests(app, commands, monkeypatch):
+    """``request(name, kind)``: a request whose command is running, as ``(call, record)``."""
     from backend.api import fill_check_routes
 
     monkeypatch.setattr(fill_check_routes.cli_adapter, "cli_path", commands.path)
 
-    def request(url, name, body):
+    def request(name, kind):
+        url, body = {
+            "check": ("/api/grid/check-fill", {**_grid(name), "corners": True}),
+            "plain check": ("/api/grid/check-fill", _grid(name)),
+            "search": (URL, _body(name)),
+        }[kind]
         call = commands.call(lambda: app.test_client().post(url, json=body))
         return call, commands.started(name, call)
 
-    before, record = request("/api/grid/check-fill", "A", {**_grid("A"), "corners": True})
-    assert "--corners" in record["argv"]
-    search, _ = request(URL, "B", _body("B"))
-    after, _ = request("/api/grid/check-fill", "C", {**_grid("C"), "corners": True})
+    return request
 
-    for name, call in (("A", before), ("B", search), ("C", after)):
+
+def _assert_answers_409(call):
+    call.finish()
+    assert call.error is None, repr(call.error)
+    assert (call.result.status_code, call.result.get_json()["error"]["code"]) == (409, "SEARCH_REPLACED")
+
+
+def _assert_answers_200(call, name):
+    call.finish()
+    assert call.error is None, repr(call.error)
+    assert (call.result.status_code, call.result.get_json()["search"]) == (200, name)
+
+
+def test_a_second_check_of_the_corners_ends_the_firsts_which_answers_409(app, commands, monkeypatch):
+    request = _requests(app, commands, monkeypatch)
+
+    older, first = request("A", "check")
+    assert "--corners" in first["argv"]
+    newer, _ = request("B", "check")
+
+    _assert_answers_409(older)
+    _assert_gone(first["pid"])
+    commands.release("B")
+    _assert_answers_200(newer, "B")
+
+
+def test_a_request_for_a_check_without_corners_ends_nothing_and_is_ended_by_nothing(app, commands, monkeypatch):
+    request = _requests(app, commands, monkeypatch)
+
+    before, first = request("A", "plain check")
+    older, second = request("B", "check")
+    between, _ = request("C", "plain check")
+    assert _alive(first["pid"]) and _alive(second["pid"])
+
+    newer, _ = request("D", "check")
+
+    _assert_answers_409(older)
+    for name, call in (("A", before), ("C", between), ("D", newer)):
         commands.release(name)
-        call.finish()
-        assert call.error is None, repr(call.error)
-        assert (call.result.status_code, call.result.get_json()["search"]) == (200, name)
+        _assert_answers_200(call, name)
+
+
+@pytest.mark.parametrize("kinds", INTERLEAVED, ids=["a check first", "a search first"])
+def test_requests_for_the_corners_and_for_an_area_never_end_each_other(app, commands, monkeypatch, kinds):
+    request = _requests(app, commands, monkeypatch)
+
+    started = [request(name, kind) for name, kind in zip("ABCD", kinds)]
+
+    for call, record in started[:2]:
+        _assert_answers_409(call)
+        _assert_gone(record["pid"])
+    for name, (call, _) in zip("CD", started[2:]):
+        commands.release(name)
+        _assert_answers_200(call, name)

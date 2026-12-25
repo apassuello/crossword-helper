@@ -578,6 +578,24 @@ class TestCorners:
         found = self.states(black_but(5, [(0, 0, "across", 5)]), [("ABCDE", 50)])
         assert found == four_corners(5, 2, ["fill", "fill", "full", "full"])
 
+    def test_a_fill_that_leaves_a_crossing_entry_outside_the_corner_without_a_word_is_none(self):
+        """
+        The top left corner's entries are 1 Across (BBB or AAA) and 1 Down (BBAA or ABBB), which share their first
+        letter. The down entry of column 2 crosses 1 Across outside the corner, so it starts with that letter too.
+        Each letter starts one word of four, so that entry could only repeat the word of 1 Down.
+        """
+        rows = ["...#", ".#..", ".B..", "...."]
+        threes, fours = ["BBB", "AAA"], ["BBAA", "ABBB"]
+        own = [(across, down) for across, down in itertools.product(threes, fours) if across[0] == down[0]]
+        assert own == [("BBB", "BBAA"), ("AAA", "ABBB")]
+        assert [[word for word in fours if word[0] == across[2] and word != down] for across, down in own] == [[], []]
+        words = [(word, 50) for word in threes + fours]
+        assert not refuted(rows, words)
+
+        found = self.states(rows, words)
+
+        assert found[0] == {"corner": "top left", "row": 0, "col": 0, "size": 2, "state": "no_fill"}
+
     def test_a_corner_of_letters_alone_is_full(self):
         rows = black_but(7, [(0, 0, "across", 3)], letters={(0, 0): "A", (0, 1): "B", (0, 2): "C"})
         assert self.states(rows, [("XYZ", 50)]) == four_corners(7, 3, ["full"] * 4)

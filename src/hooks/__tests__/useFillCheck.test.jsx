@@ -1028,4 +1028,146 @@ describe('useFillCheck corners', () => {
     await wait(FILL_CHECK_WAIT_MS);
     expect([result.current.status, result.current.corners, result.current.deadCells.size]).toEqual(['unchecked', [], 0]);
   });
+
+  // Point 8: the same question asked again keeps what was said of the corners; a different one never shows it.
+  describe('asked about again', () => {
+    const OTHER = [
+      corner('top left', 0, 0, 'fill'),
+      corner('top right', 0, 3, 'fill'),
+      corner('bottom left', 3, 0, 'full'),
+      corner('bottom right', 3, 3, 'no_fill'),
+    ];
+    const OTHER_LIT = ['3-3', '3-4', '4-3', '4-4'];
+    const CHANGED = withLetter(LETTERED, 4, 4, 'Y');
+    const changed = () => gridFromRows(CHANGED);
+    const never = () => new Promise(() => {});
+    const failed = () => Promise.reject(new Error('boom'));
+
+    /** The corners of the lettered grid are in. `set` says what later checks, and later corner questions, get. */
+    async function inHand() {
+      const answers = { first: () => Promise.resolve(COUNTED), second: () => Promise.resolve(WITH_CORNERS) };
+      const checkFill = vi
+        .spyOn(api, 'checkFill')
+        .mockImplementation(({ corners }) => (corners ? answers.second() : answers.first()));
+      const view = run();
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(view.result.current.corners).toEqual(CORNERS);
+      return { ...view, checkFill, set: (next) => Object.assign(answers, next) };
+    }
+    const shown = (result) => [result.current.status, result.current.corners, lit(result)];
+    const KEPT = ['clear', CORNERS, LIT];
+    const NOTHING = ['clear', [], []];
+
+    const AGAIN = {
+      'the check switched off and on': async ({ rerender }) => {
+        rerender(lettered({ enabled: false }));
+        rerender(lettered());
+      },
+      'a letter typed and undone within the half second': async ({ result, rerender }) => {
+        rerender(props({ grid: changed() }));
+        expect(shown(result)).toEqual(['waiting', [], []]);
+        await wait(FILL_CHECK_WAIT_MS - 100);
+        rerender(lettered());
+      },
+      'the same grid in another document': async ({ rerender }) => {
+        rerender(lettered({ docEpoch: 1 }));
+      },
+    };
+
+    it.each(Object.keys(AGAIN))('keeps the corners until the new answer on them, and if it fails: %s', async (way) => {
+      const view = await inHand();
+      const second = d();
+      view.set({ second: () => second.p });
+
+      await AGAIN[way](view);
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(view.checkFill).toHaveBeenCalledTimes(4);
+      expect(shown(view.result)).toEqual(KEPT);
+
+      await act(async () => second.reject(new Error('boom')));
+      expect(shown(view.result)).toEqual(KEPT);
+    });
+
+    it('keeps them when the new answer on the corners is null', async () => {
+      const view = await inHand();
+      view.set({ second: () => Promise.resolve({ ...COUNTED, corners: null }) });
+      view.rerender(lettered({ docEpoch: 1 }));
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(view.checkFill).toHaveBeenCalledTimes(4);
+      expect(shown(view.result)).toEqual(KEPT);
+    });
+
+    it('replaces them by a new answer that says something else, and keeps that one from then on', async () => {
+      const view = await inHand();
+      const second = d();
+      view.set({ second: () => second.p });
+      view.rerender(lettered({ docEpoch: 1 }));
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(shown(view.result)).toEqual(KEPT);
+
+      await act(async () => second.resolve({ ...COUNTED, corners: OTHER }));
+      expect(shown(view.result)).toEqual(['clear', OTHER, OTHER_LIT]);
+
+      view.set({ second: failed });
+      view.rerender(lettered({ docEpoch: 2 }));
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(view.checkFill).toHaveBeenCalledTimes(6);
+      expect(shown(view.result)).toEqual(['clear', OTHER, OTHER_LIT]);
+    });
+
+    it.each([
+      ['a dead end', () => Promise.resolve(DEAD), 'dead', ['2-0', '2-1', '2-2', '2-3', '2-4']],
+      ['a failure', failed, 'unchecked', []],
+    ])('shows them in no other status, also when the same question ends in %s', async (_, first, status, cells) => {
+      const view = await inHand();
+      view.set({ second: never });
+      view.rerender(lettered({ docEpoch: 1 }));
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(shown(view.result)).toEqual(KEPT);
+
+      view.set({ first });
+      view.rerender(lettered({ docEpoch: 2 }));
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(shown(view.result)).toEqual([status, [], cells]);
+    });
+
+    it.each([
+      ['another grid', { grid: changed() }],
+      ['other lists', { wordlists: ['core/crosswordese'] }],
+      ['another minimum score', { minScore: 50 }],
+      ['another cut-off', { anyScoreUpTo: 4 }],
+      ['changed verdicts', { verdictsEpoch: 1 }],
+    ])('never shows the earlier corners for %s', async (_, difference) => {
+      const view = await inHand();
+      const second = d();
+      view.set({ second: never });
+      view.rerender(lettered({ docEpoch: 1 }));
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(shown(view.result)).toEqual(KEPT);
+
+      view.set({ second: () => second.p });
+      view.rerender(lettered({ docEpoch: 1, ...difference }));
+      expect(shown(view.result)).toEqual(['waiting', [], []]);
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(shown(view.result)).toEqual(NOTHING);
+      await act(async () => second.reject(new Error('boom')));
+      expect(shown(view.result)).toEqual(NOTHING);
+    });
+
+    it('never shows the earlier corners for a grid changed while the check was off', async () => {
+      const view = await inHand();
+      view.set({ second: never });
+      view.rerender(lettered({ enabled: false }));
+      view.rerender(lettered());
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(shown(view.result)).toEqual(KEPT);
+
+      view.rerender(lettered({ enabled: false }));
+      view.rerender(props({ grid: changed(), enabled: false }));
+      view.rerender(props({ grid: changed() }));
+      expect(shown(view.result)).toEqual(['waiting', [], []]);
+      await wait(FILL_CHECK_WAIT_MS);
+      expect(shown(view.result)).toEqual(NOTHING);
+    });
+  });
 });
