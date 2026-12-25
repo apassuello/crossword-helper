@@ -333,3 +333,15 @@ def pattern(model: SlotModel, slot_id: int, fixed: tuple[str, ...]) -> str:
         raise ValueError(f"fixed must have length {expected_length} for a {model.size}x{model.size} grid, got {len(fixed)}")
     slot = model.slots[slot_id]
     return "".join(fixed[cell] if fixed[cell] else WILDCARD for cell in slot.cells)
+
+
+def whole_entries(model: SlotModel, fixed: tuple[str, ...]) -> dict[str, Slot]:
+    """
+    The entries of the grid with a letter in every cell, each under its letters: a word is on the grid when it
+    is a key. Of two entries that read the same letters, the first in slot order.
+    """
+    found: dict[str, Slot] = {}
+    for slot in model.slots:
+        if all(fixed[cell] for cell in slot.cells):
+            found.setdefault(pattern(model, slot.id, fixed), slot)
+    return found

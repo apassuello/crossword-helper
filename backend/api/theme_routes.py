@@ -177,6 +177,35 @@ def partner():
         return handle_error("INTERNAL_ERROR", "Finding the partner failed", 500)
 
 
+@theme_api.route("/theme/placed", methods=["POST"])
+def placed():
+    """POST /api/theme/placed - which entries of the theme set are on the grid.
+
+    Reads ``grid``, ``size`` and ``theme``. 200 carries the answer of ``crossword theme placed`` unchanged; its
+    refusal is a 400 with its own code.
+    """
+    try:
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
+
+        if not _is_int(data.get("size")):
+            return handle_error("INVALID_REQUEST", "'size' must be a whole number", 400)
+        if not isinstance(data.get("grid"), list) or not isinstance(data.get("theme"), dict):
+            return handle_error("INVALID_REQUEST", "'grid' must be a list of rows and 'theme' an object", 400)
+
+        document = {key: data[key] for key in ("size", "grid", "theme")}
+        return _reply(cli_adapter.theme_placed(document), (), ())
+
+    except FillCheckOutputError:
+        return handle_error("INTERNAL_ERROR", "Theme placed returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Looking for the theme words on the grid timed out", 504)
+    except Exception:
+        logger.exception("Theme placed failed")
+        return handle_error("INTERNAL_ERROR", "Looking for the theme words on the grid failed", 500)
+
+
 @theme_api.route("/theme/short-entries", methods=["POST"])
 def short_entries():
     """

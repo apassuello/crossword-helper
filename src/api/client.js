@@ -442,6 +442,11 @@ export const api = {
     return post('/api/theme/partner', { grid, size, theme, row, col, direction });
   },
 
+  // Which entries of the set are on the grid, by index (`crossword theme placed`).
+  themePlaced({ grid, size, theme }) {
+    return post('/api/theme/placed', { grid, size, theme });
+  },
+
   // The theme entries not on the grid, each with the places it could go and what each place leaves
   // (`crossword theme fit`). `minScore` counts and flags with the words of that score or more; `anyScoreUpTo`
   // makes the entries of that many letters or fewer count every word.

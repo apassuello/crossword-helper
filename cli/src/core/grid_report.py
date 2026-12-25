@@ -44,7 +44,7 @@ def read_squares(text: str, option: str = "--add") -> List[Cell]:
     return [(row, col) for row, col in squares]
 
 
-def _set_entries(document: Dict[str, Any]) -> List[Dict[str, Any]]:
+def set_entries(document: Dict[str, Any]) -> List[Dict[str, Any]]:
     """The entries of the document's theme set as ``theme report`` reads them, or ``FillCheckError("INVALID_THEME")``."""
     if "theme" not in document:
         return []
@@ -61,7 +61,7 @@ def theme_forms(document: Dict[str, Any]) -> Set[str]:
     Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses.
     """
     helper = ConventionHelper()
-    return {helper.normalize(entry["text"])[0] for entry in _set_entries(document) if entry.get("aside") is not True}
+    return {helper.normalize(entry["text"])[0] for entry in set_entries(document) if entry.get("aside") is not True}
 
 
 def _inside(grid: Grid, squares: List[Cell]) -> None:
@@ -418,7 +418,7 @@ def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]
         return step("fill", f"fill. The tightest entry is {_label(tightest)}, {left} left.")
 
     helper = ConventionHelper()
-    in_set = {helper.normalize(entry["text"])[0] for entry in _set_entries(document)}
+    in_set = {helper.normalize(entry["text"])[0] for entry in set_entries(document)}
     stray = sum(not entry["in_lists"] and entry["pattern"] not in in_set for entry in finished)
     listed = f" {_count(stray, 'word is', 'words are')} in none of your lists." if stray else ""
     return step("review", f"review the full grid.{listed}")
@@ -476,7 +476,7 @@ def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
     off_grid: List[Dict[str, str]] = []
     aside: List[Dict[str, Any]] = []
     seen: Set[str] = set()
-    for element in _set_entries(document):
+    for element in set_entries(document):
         letters = helper.normalize(element["text"])[0]
         named = {"text": element["text"], "length": len(letters)}
         if element.get("aside") is True:

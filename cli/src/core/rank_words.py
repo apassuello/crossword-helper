@@ -36,7 +36,7 @@ from ..domain.propagator import MinScore
 from ..domain.ranking import RankedWord
 from ..domain.ranking import drop_blocking as drop_blocking_words
 from ..domain.ranking import placement, rank_words
-from ..domain.slot_model import SlotModel, fixed_from_grid, pattern
+from ..domain.slot_model import SlotModel, fixed_from_grid, pattern, whole_entries
 from .fill_check import FillCheckError, entry_json
 from .grid import Grid
 
@@ -157,7 +157,7 @@ def _set_first(
     if "?" not in letters:
         return [], False
     # A word a whole entry already reads is on the grid, as the theme list counts it.
-    on_grid = {pattern(model, other.id, fixed) for other in model.slots}
+    on_grid = whole_entries(model, fixed)
     scores = {word.text: word.score for word in words}
     themed = []
     start = clock()
