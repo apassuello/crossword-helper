@@ -114,8 +114,9 @@ block reads 4.0%.
 About a second later, small numbers appear in some squares, as in the picture above. Each is the number of words in
 your word list that still fit the entry starting there: `▾7` under the first Z means seven words are left for
 3-Down. Under `TIGHTEST` on the left, the app names the entry with the fewest, here `3 Down`, `7 words`. The line
-under the grid reads "No dead end found.": the app sees no entry that has run out of words. It is not a promise that
-the grid can be filled.
+under the grid reads "No dead end found. Each corner has a fill of its own.": the app sees no entry that has run out of
+words, and it found words for each of the four corners, each tried by itself. Neither is a promise that the grid can be
+filled.
 
 ### 6. Check the word with Verify words
 

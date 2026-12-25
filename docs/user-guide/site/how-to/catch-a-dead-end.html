@@ -69,12 +69,13 @@ except those you have <a href="reject-a-word.html">rejected</a>.</p>
 <p>Below the line under the grid, <code>Count only words of 30 or more</code> makes the check count only the words that score at
 least the Autofill tool's <code>Min Score</code> (30 at first). Tick it when your list's scores are ones you trust and you fill at
 that minimum: the check then tells you what a fill at your minimum would meet, and the line names the score:</p>
-<p><code>No dead end found, with words of 50 or more.</code></p>
+<p><code>No dead end found, with words of 50 or more. Each corner has a fill of its own.</code></p>
+<p>The second sentence is about the corners (<a href="#4-read-what-it-says-of-the-corners">step 4</a>).</p>
 <p>A word you have already typed counts whatever its score. Untick the box to see the answer with every word again.</p>
 <p>A list's scores can leave its shortest words under your minimum: in the shipped <code>Comprehensive Dictionary</code> no word of
 three or four letters reaches 50. With the box ticked, <code>except in entries of up to</code> counts every word in the entries of
 three, or four, letters or fewer, whatever the minimum:</p>
-<p><code>No dead end found, with words of 50 or more (any score in entries of up to 4 letters).</code></p>
+<p><code>No dead end found, with words of 50 or more (any score in entries of up to 4 letters). Each corner has a fill of its own.</code></p>
 <p>The box, the figure and that choice are kept when you change tool or reload. They apply to the check, the counts on the
 grid, the words in the Search tool, the Theme panel's <code>List where they fit</code> and the theme assistant; the last three go by
 them also while VIEW &gt; <code>Fill check</code> is off. The cut-off for short entries does not change how the Autofill tool fills.</p>
@@ -86,14 +87,60 @@ That entry turns amber on the grid. The check has proved that your lists cannot 
 and this is the first entry it ran out of words for. Words can still match the entry's own letters, and Pattern
 Search shows them: none of them can be part of a finished grid.</p>
 <p><code>No dead end found.</code> is not a promise. The check proves that a grid cannot be filled; it never proves that one
-can.</p>
+can. Once the black squares are in, a moment later the line says more, about the corners (step 4).</p>
 <p>When letters you typed or put in made the dead end, one square turns red a moment later: the letter after which the grid
 could no longer be filled. After a word typed fast, or written with one click, it is one letter of that word. The red
 square can stand far from the amber entry. Change that letter first.</p>
 <p>If you correct it and the grid is still stuck because of a letter you typed since, the red moves to that letter. No square
 turns red when the grid was stuck before your letters, or after an undo, a black square or an autofill.</p>
-<h3 id="4-take-a-word-back">4. Take a word back</h3>
-<p>A moment after the amber, the line can add up to three finished entries:</p>
+<h3 id="4-read-what-it-says-of-the-corners">4. Read what it says of the corners</h3>
+<p>The check can miss a corner that has no fill. So once the black squares are in, the app also searches each of the four
+corners by itself. The black squares are in when no unfinished entry runs from one edge of the grid to the other, or when
+you have reached the usual maximum (the figure after the slash beside <code>Black</code>). Until then nothing is said of the corners.</p>
+<p>A corner is the square of seven rows and seven columns in a 15×15 or a 21×21, and of five in an 11×11. The app tries to
+fill every entry that has an empty square in the corner, each to its end, with the words the line counts.</p>
+<p>The line shows its first sentence at once. A moment later, or after a few seconds when a corner is hard, it adds to that
+sentence, or names a corner in its place:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>What the line says</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>No dead end found. Each corner has a fill of its own.</code></td>
+<td>Words were found for every corner that still has empty squares. This is no promise: each corner is tried alone, so its fill can clash with the rest of the grid, or with another corner's. The middle and the sides are not searched</td>
+</tr>
+<tr>
+<td><code>No dead end found. The top left corner was not settled.</code></td>
+<td>The app gave that corner two seconds and had no answer. The corner may have a fill or none. It is tried again after your next change</td>
+</tr>
+<tr>
+<td><code>The bottom right corner can't be filled with words of 30 or more.</code></td>
+<td>Every word was tried and none fits, so the grid cannot be filled as it is. With the box unticked the line ends <code>as the grid stands</code>. It can name several corners</td>
+</tr>
+<tr>
+<td>Only the first sentence</td>
+<td>The black squares are not in, the corners are not searched yet, every corner is already full, or the search failed</td>
+</tr>
+</tbody>
+</table></div>
+<p>A corner that cannot be filled shows its empty squares in amber. The line names no word to take back and no square to make
+black, and no square turns red. Try one of these; the line answers again after each:</p>
+<ul>
+<li>Take back the last word you put in that corner, or press <code>Undo</code>.</li>
+<li>Lower the minimum: move <code>Min Score</code> down, or untick the box.</li>
+<li>Change a black square there. Adding one can free the corner. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>Opening or moving one may too; that was not seen
+  when this page was tried.</em></li>
+</ul>
+<p>The small numbers on the grid and <code>This square can hold</code> stay. They come from the check, which does not look at a corner by
+itself, so a letter listed there can still leave the corner without a fill.</p>
+<p><code>List where they fit</code>, in the Theme tool, does not judge a place by the corners. A place can read <code>No dead end found.</code>, and
+the line then names a corner once the word is in. One <code>Undo</code> takes the word back.</p>
+<h3 id="5-take-a-word-back">5. Take a word back</h3>
+<p>A moment after an entry turns amber, the line can add up to three finished entries:</p>
 <p><code>This grid can't be filled as it stands: the words run out at 23 Across. Taking back 14 Down or 20 Across would free it.</code></p>
 <p>Each of them is enough on its own. Pick one and clear its letters, leaving those that a crossing finished
 entry also uses. The amber goes at once, and the next check tells you whether another entry is stuck: one
@@ -102,20 +149,20 @@ entry is shown at a time. When an entry named is a marked theme word,
 <p>If no entry is named, no single finished entry is enough on its own, or the search for one stopped before it
 found any. Often the amber entry is the cause itself: letters typed in it that no word has in those places.
 Change the red letter or the letters you typed last, or use <code>Undo</code>.</p>
-<h3 id="5-or-add-a-black-square">5. Or add a black square</h3>
+<h3 id="6-or-add-a-black-square">6. Or add a black square</h3>
 <p>When one black square in the amber entry is enough, the line names up to three to choose from:</p>
 <p><code>This grid can't be filled as it stands: the words run out at 29 Across. A black square at row 15, column 9, 10 or 11, with its mirror, would free it.</code></p>
 <p>Rows are counted from the top and columns from the left, starting at 1. Select the square and press <code>.</code>; with VIEW &gt;
 <code>Symmetry</code> on, its mirror square turns black with it. No square named goes over a letter, leaves an entry of one or two
 squares or cuts the grid in two. Often none is named: no single black square in that entry is enough, the grid is in
 separate pieces already, or the search stopped before it found one.</p>
-<h3 id="6-go-on">6. Go on</h3>
+<h3 id="7-go-on">7. Go on</h3>
 <p>Before you type in an empty square, select it and wait a moment: under the first line, <code>This square can hold: A E I O</code> gives
 the letters that make no dead end. <code>No letter fits here.</code> means that the grid is stuck at that square, although the check
 found no dead end.</p>
 <p>The check runs after a change of black squares too. While autofill runs, it is off.</p>
 <h2 id="final-result">Final Result</h2>
-<p>The line under the grid reads <code>No dead end found.</code>, and no entry is amber.</p>
+<p>The line under the grid starts with <code>No dead end found</code>, and nothing on the grid is amber.</p>
 <h2 id="known-problems">Known problems</h2>
 <ul>
 <li><code>Not checked.</code> appears when the check fails or takes more than five seconds. The first check with a large
@@ -142,7 +189,7 @@ found no dead end.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-choose-the-word-lists">1. Choose the word lists</a></li><li><a href="#2-choose-the-words-that-count">2. Choose the words that count</a></li><li><a href="#3-type-and-watch-the-line-under-the-grid">3. Type, and watch the line under the grid</a></li><li><a href="#4-take-a-word-back">4. Take a word back</a></li><li><a href="#5-or-add-a-black-square">5. Or add a black square</a></li><li><a href="#6-go-on">6. Go on</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-choose-the-word-lists">1. Choose the word lists</a></li><li><a href="#2-choose-the-words-that-count">2. Choose the words that count</a></li><li><a href="#3-type-and-watch-the-line-under-the-grid">3. Type, and watch the line under the grid</a></li><li><a href="#4-read-what-it-says-of-the-corners">4. Read what it says of the corners</a></li><li><a href="#5-take-a-word-back">5. Take a word back</a></li><li><a href="#6-or-add-a-black-square">6. Or add a black square</a></li><li><a href="#7-go-on">7. Go on</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

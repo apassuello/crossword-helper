@@ -423,7 +423,7 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
         blacken(page, RECIPE_MIDDLE)
         wait_text(page, "This grid can't be filled with words of 50 or more")
         blacken(page, RECIPE_OUTER)
-        wait_text(page, "No dead end found, with words of 50 or more.")
+        wait_text(page, "No dead end found, with words of 50 or more. Each corner has a fill of its own.")
         for figure in ("38/38", "76/78", "10/20", "26 Down", "23 words"):
             page.locator(".xw-toolrail-bottom", has_text=figure).wait_for(timeout=15000)
         page.wait_for_timeout(1500)
@@ -463,6 +463,7 @@ def _recipe_flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Pat
             page.wait_for_timeout(500)
             if words[0] == "POINTER":
                 wait_text(page, "This square can hold: D L P R T")
+                wait_text(page, "No dead end found, with words of 70 or more. Each corner has a fill of its own.")
                 s.full("recipe-corner")
             choice.click()
             wait_text(page, "This entry is full.")
@@ -507,7 +508,8 @@ def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> N
         page.keyboard.press("Space")
     click_cell(page, 1, 1)
     page.keyboard.type("JAZZ")
-    page.get_by_text("No dead end found.").wait_for(timeout=20000)  # the counts come with this line
+    # The counts come with the first sentence; the second follows, once the corners are searched.
+    page.get_by_text("No dead end found. Each corner has a fill of its own.").wait_for(timeout=20000)
     s.region("tutorial-grid", page.locator(".xw-toolrail-bottom"), page.locator(".xw-grid-wrap"))
 
     button(page, "Verify words", exact=False).click()

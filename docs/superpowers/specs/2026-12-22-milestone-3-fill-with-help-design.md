@@ -1,6 +1,6 @@
 # Fill with help: the design of what milestone 3 still lacks
 
-**Version 0.1.9** · Claude with Arthur Passuello · 2026-12-23 · status: proposed. The owner approved the scope on
+**Version 0.1.10** · Claude with Arthur Passuello · 2026-12-25 · status: proposed. The owner approved the scope on
 2026-12-22 ("scope is good, go on now", 14:37) and ruled on decisions 1, 4, 5 and 7 of section 9 and on the order of
 section 8 (15:25, 15:26), and at 17:07 brought the review's check on obscure crossings back in as a sixth piece (section 8).
 At 17:45 he approved the one-page plans of the six pieces and ruled on decisions 3, 7 (its order of trying) and 9.
@@ -95,6 +95,8 @@ he sees.
 One tool carries three of the four pieces: the area search. The check answers for the whole grid in under a second and
 proves only the dead ends it can see. The search is exact inside an area of about a corner. This design gives the search
 the questions the check cannot answer and leaves the check where it is.
+Since 2026-12-25 that holds for the grid as a whole only: the check also searches the four corners by itself
+([plan of 2026-12-25](../plans/2026-12-25-corner-check.md)).
 
 ## 4. Piece 1: which list's score a word gets
 
@@ -378,3 +380,5 @@ wins" with the order shown and
 - 2026-12-23, Claude: 0.1.9, the verdicts are built. Sections 4 and 6 say that a verdict above 0 keeps a word in play
   and that a "never" word is out of it, and section 6 what the `never` on an area's fill does and which two tools do not
   read `My verdicts`. No decision is changed.
+- 2026-12-25, Claude: 0.1.10, section 3 points to the plan of 2026-12-25: the check under the grid now searches the four
+  corners too. No decision of this document is changed.

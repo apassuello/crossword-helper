@@ -295,7 +295,7 @@ defined by `openapi.yaml`'s `/theme/fit` entry.
 
 **[SPEC]**
 `POST /grid/check-fill` takes `{grid, size, wordlists, take_back, min_score, any_score_up_to, written, free_squares,
-letters_at}` (all but `grid` optional) and relays `crossword check-fill` over the named lists; with `min_score`, a whole number from 0 to 100, only
+letters_at, corners}` (all but `grid` optional) and relays `crossword check-fill` over the named lists; with `min_score`, a whole number from 0 to 100, only
 the words of that score or more count, except in the entries of `any_score_up_to` letters or fewer (0 to 25), which
 count every word. The editor sends it while the box beside the line under the grid
 is ticked. The CLI decides; the route resolves the list names and
@@ -306,7 +306,9 @@ also carries `written`, the squares written since the last answer with no dead e
 reply names the one whose letter made the dead end (`went_dead_at`); and `free_squares: true`, for the squares of the dead
 entry that would free the grid if they were black, each with its mirror. When there is no dead end and an empty square is
 selected, the editor sends the same question once more with `letters_at`, that square as `[row, col]`, and shows the
-`letters` it can hold. The reply
+`letters` it can hold. After every answer with no dead end it also asks again with `corners: true`, whether each corner
+of the grid has a fill of its own: `corners` names the four and their `state`, and is `null` at a dead end and while the
+black squares are not in. A corner with `no_fill` proves that the grid has no fill, although `refuted` is `false`. The reply
 status codes and bodies are defined by `openapi.yaml`'s `/grid/check-fill` entry.
 
 **[SPEC]**
