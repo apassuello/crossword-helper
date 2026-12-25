@@ -15,6 +15,10 @@ changes that for the corners.
 - `List where they fit` does not search corners: the word is placed, the line then names the corner, one Undo takes it back.
   This is Claude's recommendation, taken as the default: "sure" answered a question that offered it and its alternative, a
   search before each place is offered, at up to half a second a place.
+- The corners are searched once the black squares are in, by the rule of the `Next:` line (`pattern_in`,
+  `cli/src/core/grid_report.py`): no open entry runs from edge to edge, or the black squares are at the usual maximum of the
+  size. Claude's default, 2026-12-25, after a walk in the browser: on a blank 15x15 the line said that all four corners can't
+  be filled, which is true and of no use to anyone.
 - Left out: the middle and the sides, what would free a dead corner, the theme assistant.
 
 ## The question
@@ -33,7 +37,8 @@ squares a side, 2 s a corner settled 83% of the corners and found 840 of the 891
 
 1. A corner is the square of `min(7, size // 2)` rows and columns at each corner of the grid. Its entries are the open
    entries through its empty squares, each filled to its end, as in `search-area`.
-2. The answer gains `corners`: `null` when `refuted` is true, else four objects in the order top left, top right, bottom
+2. The answer gains `corners`: `null` when `refuted` is true, and while the black squares are not in (a black square counts
+   towards the maximum, and an entry is open when it has an empty square, as for `pattern_in`), else four objects in the order top left, top right, bottom
    left, bottom right: `{"corner": "top left", "row", "col", "size", "state"}`. `row` and `col` are its first square, counted
    from 0, and `size` its number of rows.
 3. `state` is `full` (no open entry runs through it), `fill` (a fill was found), `no_fill` (every word was tried and there is
@@ -53,6 +58,7 @@ squares a side, 2 s a corner settled 83% of the corners and found 840 of the 891
 
 8. An answer with no dead end is shown at once, as today. The hook then asks again with `corners: true`, by the rules of its
    second question at a dead end: the same token, so it is dropped after any change, and a failure leaves the line as it was.
+   So does `null`. The page does not judge the black squares itself.
 9. `useFillCheck` returns `corners`: the list, and `[]` until it is in and in every status but `clear`. `status` stays `clear`
    over a dead corner, so the counts, the letters and the lists go on. `deadCells` then holds the empty squares of every corner
    with `no_fill`, which the grid draws in amber as it draws a dead entry.
