@@ -5,6 +5,8 @@ Each expected answer is derived by hand from the grid and the words beside it, b
 ``TestAgainstBruteForce``, which compares the search with a plain enumeration on small random grids.
 """
 
+import inspect
+import itertools
 import random
 
 import pytest
@@ -483,3 +485,152 @@ class TestAgainstBruteForce:
         along = [tuple(cell) for cell in differ["cells"]]
         ways = len({"".join(fill[cell] for cell in along) for fill in expected})
         assert len({"".join(fill[cell] for cell in along) for fill in fills[:ways]}) == ways
+
+
+def black_but(size, runs=(), blocks=(), letters=None):
+    """
+    Rows of a black grid with ``runs`` (``(row, col, direction, length)``) and ``blocks`` (``(row, col, side)``,
+    open squares) cut into it, and ``letters`` (``{(row, col): letter}``) typed in.
+    """
+    cells = [["#"] * size for _ in range(size)]
+    for row, col, direction, length in runs:
+        for i in range(length):
+            cells[row + (i if direction == "down" else 0)][col + (i if direction == "across" else 0)] = "."
+    for row, col, side in blocks:
+        for i, j in itertools.product(range(side), repeat=2):
+            cells[row + i][col + j] = "."
+    for (row, col), letter in (letters or {}).items():
+        cells[row][col] = letter
+    return ["".join(row) for row in cells]
+
+
+def refuted(rows, words, min_score=0):
+    grid = grid_of(rows)
+    return check_fill(SlotModel.from_grid(grid), index_of(words), fixed_from_grid(grid), min_score=min_score).refuted
+
+
+def four_corners(size, side, states):
+    """The answer for a ``size`` grid whose corners have ``side`` rows: top left, top right, bottom left, bottom right."""
+    far = size - side
+    places = [("top left", 0, 0), ("top right", 0, far), ("bottom left", far, 0), ("bottom right", far, far)]
+    return [
+        {"corner": name, "row": row, "col": col, "size": side, "state": state}
+        for (name, row, col), state in zip(places, states)
+    ]
+
+
+def ticking(step):
+    ticks = itertools.count()
+    return lambda: next(ticks) * step
+
+
+class TestCorners:
+    """
+    ``corner_states`` (docs/superpowers/plans/2026-12-25-corner-check.md, points 1 to 4): has each corner a fill of its
+    own? The corners here are walled off by black squares, so that no entry crosses one of theirs from outside it.
+    """
+
+    # A 3x3 with a black centre: four entries of three.
+    RING_SQUARES = (0, 0, "across", 3), (0, 0, "down", 3), (0, 2, "down", 3), (2, 0, "across", 3)
+    # K, M, N and L in the middle of the sides give each entry two words of its own.
+    MIDDLES = {(0, 1): "K", (1, 0): "M", (1, 2): "N", (2, 1): "L"}
+    PARITY = [(word, 50) for word in "AKA BKB ANA BNB AMA BMB ALB BLA".split()]
+
+    @staticmethod
+    def states(rows, words, **options):
+        from cli.src.core.area_search import corner_states
+
+        return corner_states(grid_of(rows), index_of(words), **options)
+
+    def test_each_corner_has_two_seconds_by_default(self):
+        from cli.src.core.area_search import CORNER_SECONDS, corner_states
+
+        assert CORNER_SECONDS == 2.0
+        assert inspect.signature(corner_states).parameters["seconds"].default == 2.0
+
+    @pytest.mark.parametrize("size, side", [(3, 1), (5, 2), (7, 3), (11, 5), (13, 6), (14, 7), (15, 7), (21, 7)])
+    def test_a_corner_is_half_the_grid_and_seven_squares_at_most(self, size, side):
+        assert self.states(black_but(size), [("ABC", 50)]) == four_corners(size, side, ["full"] * 4)
+
+    # The entry lies on the innermost row or column of one corner, then one further in, where no corner is.
+    @pytest.mark.parametrize(
+        "size, inside, outside, state",
+        [
+            (5, (1, 0, "across"), (2, 0, "across"), ["fill", "full", "full", "full"]),
+            (13, (5, 0, "across"), (6, 0, "across"), ["fill", "full", "full", "full"]),
+            (13, (5, 10, "across"), (6, 10, "across"), ["full", "fill", "full", "full"]),
+            (13, (7, 0, "across"), (6, 0, "across"), ["full", "full", "fill", "full"]),
+            (13, (7, 10, "across"), (6, 10, "across"), ["full", "full", "full", "fill"]),
+            (13, (0, 5, "down"), (0, 6, "down"), ["fill", "full", "full", "full"]),
+            (13, (0, 7, "down"), (0, 6, "down"), ["full", "fill", "full", "full"]),
+            (21, (6, 0, "across"), (7, 0, "across"), ["fill", "full", "full", "full"]),
+            (21, (14, 18, "across"), (13, 18, "across"), ["full", "full", "full", "fill"]),
+        ],
+    )
+    def test_only_the_entries_through_the_corners_squares_are_searched(self, size, inside, outside, state):
+        side = {5: 2, 13: 6, 21: 7}[size]
+        words = [("ABC", 50)]
+        assert self.states(black_but(size, [(*inside, 3)]), words) == four_corners(size, side, state)
+        assert self.states(black_but(size, [(*outside, 3)]), words) == four_corners(size, side, ["full"] * 4)
+
+    def test_an_entry_that_leaves_the_corner_is_filled_to_its_end(self):
+        # No word of the list is as short as the two squares of the row that a corner holds.
+        found = self.states(black_but(5, [(0, 0, "across", 5)]), [("ABCDE", 50)])
+        assert found == four_corners(5, 2, ["fill", "fill", "full", "full"])
+
+    def test_a_corner_of_letters_alone_is_full(self):
+        rows = black_but(7, [(0, 0, "across", 3)], letters={(0, 0): "A", (0, 1): "B", (0, 2): "C"})
+        assert self.states(rows, [("XYZ", 50)]) == four_corners(7, 3, ["full"] * 4)
+
+    def test_empty_squares_in_no_entry_of_three_letters_leave_a_corner_full(self):
+        assert self.states(black_but(7, blocks=[(0, 0, 2)]), [("ABC", 50)]) == four_corners(7, 3, ["full"] * 4)
+
+    def test_an_open_entry_whose_empty_squares_all_lie_outside_the_corner_is_not_one_of_its(self):
+        rows = black_but(7, [(0, 0, "across", 7)], letters={(0, 0): "A", (0, 1): "B", (0, 2): "C"})
+        assert self.states(rows, [("ABCDEFG", 50)]) == four_corners(7, 3, ["full", "fill", "full", "full"])
+
+    def test_the_minimum_may_be_a_function_of_the_length(self):
+        # ALA alone gives the two bottom squares the same letter, which the ring needs.
+        rows = black_but(7, self.RING_SQUARES, letters=self.MIDDLES)
+        words = self.PARITY + [("ALA", 10)]
+        for minimum, state in [(0, "fill"), (20, "no_fill"), (score_floor(20, 3), "fill")]:
+            assert not refuted(rows, words, min_score=minimum)
+            found = self.states(rows, words, min_score=minimum)
+            assert found == four_corners(7, 3, [state, "full", "full", "full"])
+
+    # A 5x5 of open squares with a list that takes hundreds of steps to search, and words of three letters.
+    HARD = sorted({"".join(rnd.choice("ABCDEFG") for _ in range(5)) for rnd in [random.Random(3)] for _ in range(150)})
+    THREES = [("ABC", 50), ("DEF", 50), ("GHI", 50)]
+    HARD_WORDS = [(word, 50) for word in HARD] + THREES
+
+    def test_a_corner_whose_time_passed_is_not_settled_and_a_full_one_is_still_full(self):
+        rows = black_but(11, blocks=[(0, 0, 5)])
+        assert not refuted(rows, self.HARD_WORDS)
+        found = self.states(rows, self.HARD_WORDS, clock=ticking(1000.0))
+        assert found == four_corners(11, 5, ["not_settled", "full", "full", "full"])
+
+    @pytest.mark.parametrize("hard", [0, 1], ids=["the first corner", "the second corner"])
+    def test_a_corner_that_runs_out_of_time_takes_none_from_the_others(self, hard):
+        # For some number of clock ticks the hard corner is out of time and the three of one entry each are not.
+        block = (0, 0, 5) if hard == 0 else (0, 6, 5)
+        easy = [(0, 0), (0, 8), (8, 0), (8, 8)]
+        rows = black_but(11, [(row, col, "across", 3) for i, (row, col) in enumerate(easy) if i != hard], [block])
+        assert not refuted(rows, self.HARD_WORDS)
+        expected = ["not_settled" if i == hard else "fill" for i in range(4)]
+
+        assert any(
+            self.states(rows, self.HARD_WORDS, seconds=seconds, clock=ticking(1)) == four_corners(11, 5, expected)
+            for seconds in range(1, 100)
+        )
+
+    def test_the_four_states_stand_side_by_side(self):
+        ring = [(0, 8, "across", 3), (0, 8, "down", 3), (0, 10, "down", 3), (2, 8, "across", 3)]
+        letters = {(row, col + 8): letter for (row, col), letter in self.MIDDLES.items()}
+        letters.update({(8, 0): "D", (8, 1): "E", (8, 2): "F"})
+        rows = black_but(11, ring + [(8, 0, "across", 3), (8, 8, "across", 3)], [(0, 0, 5)], letters)
+        words = [(word, 50) for word in self.HARD] + self.PARITY + self.THREES
+        assert not refuted(rows, words)
+
+        expected = four_corners(11, 5, ["not_settled", "no_fill", "full", "fill"])
+
+        assert any(self.states(rows, words, seconds=seconds, clock=ticking(1)) == expected for seconds in range(1, 100))

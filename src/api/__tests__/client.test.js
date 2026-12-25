@@ -244,6 +244,18 @@ describe('api client', () => {
     expect(plain).toEqual(question);
   });
 
+  it('checkFill sends corners only when the corners are to be searched', async () => {
+    fetchMock.mockResolvedValue(res({ success: true, refuted: false, entry: null }));
+    const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'] };
+    await api.checkFill({ ...question, corners: true });
+    await api.checkFill({ ...question, corners: false });
+    await api.checkFill(question);
+    const [asked, unwanted, plain] = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(asked).toEqual({ ...question, corners: true });
+    expect(unwanted).toEqual(question);
+    expect(plain).toEqual(question);
+  });
+
   it('checkFill sends letters_at only when the letters of a square are asked for', async () => {
     fetchMock.mockResolvedValue(res({ success: true, refuted: false, entry: null }));
     const question = { grid: [['.']], size: 1, wordlists: ['comprehensive'] };

@@ -290,3 +290,97 @@ describe('the cut-off select', () => {
     expect(select().value).toBe('7');
   });
 });
+
+// docs/superpowers/plans/2026-12-25-corner-check.md, points 10 and 11.
+describe('the corners in the line', () => {
+  const PLACES = [['top left', 0, 0], ['top right', 0, 3], ['bottom left', 3, 0], ['bottom right', 3, 3]];
+  /** A clear check whose corners have these states: top left, top right, bottom left, bottom right. */
+  const clear = (...states) => ({
+    status: 'clear',
+    entry: null,
+    corners: states.map((state, i) => {
+      const [corner, row, col] = PLACES[i];
+      return { corner, row, col, size: 2, state };
+    }),
+  });
+  const say = (states, ...score) => fillCheckMessage(clear(...states), numbered(), ...score);
+  const CUT = '(any score in entries of up to 4 letters)';
+
+  it('names the one corner that has no fill, and the words it was searched with', () => {
+    const states = ['full', 'fill', 'fill', 'no_fill'];
+    expect(say(states)).toBe("The bottom right corner can't be filled as the grid stands.");
+    expect(say(states, null, 4)).toBe("The bottom right corner can't be filled as the grid stands.");
+    expect(say(states, 40)).toBe("The bottom right corner can't be filled with words of 40 or more.");
+    expect(say(states, 40, 4)).toBe(`The bottom right corner can't be filled with words of 40 or more ${CUT}.`);
+  });
+
+  it('names two or three corners that have no fill', () => {
+    expect(say(['no_fill', 'fill', 'full', 'no_fill'])).toBe(
+      "The top left and bottom right corners can't be filled as the grid stands."
+    );
+    expect(say(['no_fill', 'no_fill', 'no_fill', 'fill'], 40)).toBe(
+      "The top left, top right and bottom left corners can't be filled with words of 40 or more."
+    );
+  });
+
+  it('names only the corner with no fill when others were not settled', () => {
+    expect(say(['not_settled', 'no_fill', 'not_settled', 'fill'])).toBe(
+      "The top right corner can't be filled as the grid stands."
+    );
+  });
+
+  it("says after today's sentence which corners were not settled", () => {
+    const one = ['not_settled', 'fill', 'full', 'fill'];
+    expect(say(one)).toBe('No dead end found. The top left corner was not settled.');
+    expect(say(one, 40)).toBe('No dead end found, with words of 40 or more. The top left corner was not settled.');
+    expect(say(['not_settled', 'not_settled', 'full', 'full'])).toBe(
+      'No dead end found. The top left and top right corners were not settled.'
+    );
+    expect(say(['full', 'full', 'not_settled', 'not_settled'], 40, 4)).toBe(
+      `No dead end found, with words of 40 or more ${CUT}. The bottom left and bottom right corners were not settled.`
+    );
+  });
+
+  it('says that each corner has a fill of its own when every one was filled or is full', () => {
+    expect(say(['fill', 'full', 'full', 'full'])).toBe('No dead end found. Each corner has a fill of its own.');
+    expect(say(['fill', 'fill', 'fill', 'fill'], 40, 4)).toBe(
+      `No dead end found, with words of 40 or more ${CUT}. Each corner has a fill of its own.`
+    );
+  });
+
+  it("is today's sentence alone while the corners are not in, and when all are full", () => {
+    const today = 'No dead end found, with words of 40 or more.';
+    // The same words are followed by the corners' own sentence once a corner has been filled.
+    expect(say(['fill', 'fill', 'fill', 'fill'], 40)).toBe(`${today} Each corner has a fill of its own.`);
+    expect(say(['full', 'full', 'full', 'full'], 40)).toBe(today);
+    expect(say(['full', 'full', 'full', 'full'])).toBe('No dead end found.');
+    expect(say([], 40)).toBe(today);
+    expect(fillCheckMessage({ status: 'clear', entry: null }, numbered(), 40)).toBe(today);
+  });
+
+  const line = (check, props = {}) => (
+    <FillCheckLine check={check} grid={numbered()} minScore={40} onAtMinScoreChange={() => {}} {...props} />
+  );
+
+  it('looks as at a dead end over a corner with no fill, by the box as the box stands', () => {
+    const check = clear('full', 'full', 'full', 'no_fill');
+    const held = { letters: 'AE', timedOut: false };
+    const { container, rerender } = render(line(check, { atMinScore: true, onEmptySquare: true, squareLetters: held }));
+    expect(screen.getByRole('status').textContent).toBe("The bottom right corner can't be filled with words of 40 or more.");
+    expect(screen.getByRole('status').getAttribute('data-status')).toBe('dead');
+    expect(container.querySelector('p.xw-square-letters').textContent).toBe('This square can hold: A E');
+
+    rerender(line(check, { atMinScore: false }));
+    expect(screen.getByRole('status').textContent).toBe("The bottom right corner can't be filled as the grid stands.");
+    expect(screen.getByRole('status').getAttribute('data-status')).toBe('dead');
+  });
+
+  it.each([
+    ['not_settled', 'No dead end found. The top left corner was not settled.'],
+    ['fill', 'No dead end found. Each corner has a fill of its own.'],
+  ])('stays clear over a corner that is %s', (state, text) => {
+    render(line(clear(state, 'full', 'full', 'full')));
+    expect(screen.getByRole('status').textContent).toBe(text);
+    expect(screen.getByRole('status').getAttribute('data-status')).toBe('clear');
+  });
+});

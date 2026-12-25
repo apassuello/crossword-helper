@@ -87,7 +87,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const checks = () => checkSpy.mock.calls.map(([asked]) => asked).filter((q) => !q.lettersAt && !q.takeBack);
+const checks = () => checkSpy.mock.calls.map(([asked]) => asked).filter((q) => !q.lettersAt && !q.takeBack && !q.corners);
 const shownWords = (list) => Array.from(list.querySelectorAll('.xw-ranked-text'), (n) => n.textContent);
 
 // An open list of proposed words: how it is opened, its requests, and whether it shows the answer after the change.

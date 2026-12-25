@@ -10,14 +10,18 @@ The grid is FIX-A of ``test_fillability.py`` (5x5, black squares at cells 3, 8, 
 its fourteen words, so each expected entry is the one that file's ``TestCheckFill`` derives by hand.
 """
 
+import itertools
 import json
 
 import pytest
 from click.testing import CliRunner
 
 from cli.src.cli import cli
+from cli.src.core.area_search import search_area
 from cli.src.core.fill_check import squares_to_try, tightest_of
 from cli.src.core.grid import Grid
+from cli.src.domain.letter_bitset import LetterBitsetIndex
+from cli.src.fill.word_list import WordList
 
 FIX_A = [
     "...#.",
@@ -577,6 +581,145 @@ class TestTheLettersOfASquare:
     @pytest.mark.parametrize("square", ["", "x", "3", "[]", "[1]", "[1, 2, 3]", "[true, 1]", '["0", 1]', "[[0, 1]]", "{}"])
     def test_a_value_of_another_form_is_refused(self, tmp_path, square):
         refusal(self.ask(tmp_path, square), "INVALID_SQUARE")
+
+
+# Four corners of a 7x7, walled off by black squares. Top left is a 3x3 with a black centre, its four sides the
+# entries; K, M, N and L in the middle of the sides give each side two words of its own. Top right is one open entry.
+CORNERS = [".K.#...", "M#N####", ".L.####", "#######", "#######", "#######", "#######"]
+# Rows 0 and 2 across, columns 0 and 2 down. No fill: row 0 makes its two ends the same letter (AKA or BKB), and so
+# do column 0 (AMA, BMB) and column 2 (ANA, BNB), so both bottom squares are that letter, while row 2 (ALB, BLA)
+# needs two different ones. Every word still has a partner in each crossing entry, which is all the check looks at.
+PARITY = [(word, 50) for word in "AKA BKB ANA BNB AMA BMB ALB BLA".split()]
+
+
+def corners(*states, size=7, side=3):
+    """The ``corners`` of an answer: top left, top right, bottom left, bottom right."""
+    far = size - side
+    places = [("top left", 0, 0), ("top right", 0, far), ("bottom left", far, 0), ("bottom right", far, far)]
+    return [
+        {"corner": name, "row": row, "col": col, "size": side, "state": state}
+        for (name, row, col), state in zip(places, states)
+    ]
+
+
+def fills_by_hand(words, patterns, repeats=False):
+    """Every way to give the entries of ``patterns`` (``.`` for an empty square) crossing words of the ring."""
+    fits = [[w for w, _ in words if all(p in (".", c) for p, c in zip(pattern, w))] for pattern in patterns]
+    return [
+        (top, left, right, bottom)
+        for top, left, right, bottom in itertools.product(*fits)
+        if (top[0], top[2], bottom[0], bottom[2]) == (left[0], right[0], left[2], right[2])
+        and (repeats or len({top, left, right, bottom}) == 4)
+    ]
+
+
+def top_left_search(rows, words):
+    """What ``search_area``, which was there before, finds in the top left corner of a 7x7."""
+    grid = Grid.from_dict({"size": 7, "grid": [list(row) for row in rows]}, strict_size=False)
+    cells = [(row, col) for row in range(3) for col in range(3)]
+    return search_area(grid, LetterBitsetIndex.from_word_list(WordList(list(words))), cells, seconds=60)
+
+
+class TestCorners:
+    """``--corners`` (docs/superpowers/plans/2026-12-25-corner-check.md, points 1 to 5)."""
+
+    @staticmethod
+    def ask(tmp_path, words, *options, rows=CORNERS, letters=None):
+        grid = write_grid(tmp_path, letters, rows=rows)
+        return answer(run(grid, "-w", write_list(tmp_path, "words.txt", words), *options))
+
+    def test_a_corner_with_no_fill_is_named_where_the_check_finds_no_dead_end(self, tmp_path):
+        """
+        The top left corner has no fill: its bottom squares must hold one letter and two different ones at once
+        (see ``PARITY``). The check sees each entry's words still crossing some word, so it finds no dead end.
+        """
+        assert fills_by_hand(PARITY, [".K.", ".M.", ".N.", ".L."], repeats=True) == []
+        search = top_left_search(CORNERS, PARITY)
+        assert (search["ended"], search["fills"], search["dropped"]) == ("exhausted", [], 0)
+
+        plain = self.ask(tmp_path, PARITY)
+        assert plain["refuted"] is False
+        assert set(plain) == {"success", "refuted", "entry", "counts", "tightest"}
+
+        found = self.ask(tmp_path, PARITY, "--corners")
+
+        assert found == {**plain, "corners": corners("no_fill", "fill", "full", "full")}
+
+    def test_a_corner_whose_every_fill_clashes_elsewhere_has_a_fill(self, tmp_path):
+        # Three entries that cross nothing, and two words: whichever one a corner takes, the other two entries are
+        # left to share one word. So search_area drops both fills of the top left corner.
+        rows = ["...#...", "#######", "#######", "#######", "...####", "#######", "#######"]
+        words = [("ABC", 50), ("DEF", 50)]
+        search = top_left_search(rows, words)
+        assert (search["ended"], search["fills"], search["dropped"]) == ("exhausted", [], 2)
+
+        found = self.ask(tmp_path, words, "--corners", rows=rows)
+
+        assert found["refuted"] is False
+        assert found["corners"] == corners("fill", "fill", "fill", "full")
+
+    def test_a_fill_has_no_word_twice(self, tmp_path):
+        # A to B to C to A, and D to E to F to D: each letter leads to one, so row 0 and column 0 would be one word.
+        words = [(word, 50) for word in "AKB BKC CKA DKE EKF FKD".split()]
+        assert fills_by_hand(words, ["..."] * 4, repeats=True)
+        assert fills_by_hand(words, ["..."] * 4) == []
+        rows = ["...#...", ".#.####", "...####", "#######", "#######", "#######", "#######"]
+
+        found = self.ask(tmp_path, words, "--corners", rows=rows)
+
+        assert found["refuted"] is False
+        assert found["corners"] == corners("no_fill", "fill", "full", "full")
+
+    def test_a_word_already_in_the_grid_is_not_used_again(self, tmp_path):
+        # ALA in the two bottom squares' entry would fill the ring. The bottom left corner is that word's row.
+        words = PARITY + [("ALA", 50)]
+        open_row = [*CORNERS[:4], "...####", *CORNERS[5:]]
+        ala = {(4, 0): "A", (4, 1): "L", (4, 2): "A"}
+
+        free = self.ask(tmp_path, words, "--corners", rows=open_row)
+        placed_already = self.ask(tmp_path, words, "--corners", rows=open_row, letters=ala)
+
+        assert (free["refuted"], free["corners"]) == (False, corners("fill", "fill", "fill", "full"))
+        assert (placed_already["refuted"], placed_already["corners"]) == (False, corners("no_fill", "fill", "full", "full"))
+
+    @pytest.mark.parametrize(
+        "options, state",
+        [
+            ((), "fill"),
+            (("--min-score", "20"), "no_fill"),
+            (("--min-score", "20", "--any-score-up-to", "3"), "fill"),
+        ],
+        ids=["every word", "a minimum", "a cut-off"],
+    )
+    def test_the_words_of_a_corner_are_those_of_the_check(self, tmp_path, options, state):
+        found = self.ask(tmp_path, PARITY + [("ALA", 10)], "--corners", *options)
+        assert found["refuted"] is False
+        assert found["corners"] == corners(state, "fill", "full", "full")
+
+    def test_every_list_given_is_used(self, tmp_path):
+        grid = write_grid(tmp_path, rows=CORNERS)
+        parity = write_list(tmp_path, "parity.txt", PARITY)
+        more = write_list(tmp_path, "more.txt", [("ALA", 50)])
+
+        found = answer(run(grid, "-w", parity, "-w", more, "--corners"))
+
+        assert found["corners"] == corners("fill", "fill", "full", "full")
+
+    def test_the_corners_stand_beside_the_rest_of_the_answer(self, tmp_path):
+        words = write_list(tmp_path, "words.txt", WORDS)
+        assert answer(run(write_grid(tmp_path), "-w", words, "--corners", "--json-output")) == {
+            "success": True,
+            "refuted": False,
+            "entry": None,
+            "counts": FIX_A_COUNTS,
+            "tightest": EARN_DOWN,
+            "corners": corners("fill", "fill", "fill", "fill", size=5, side=2),
+        }
+
+    def test_a_grid_with_a_dead_end_has_no_corners(self, tmp_path):
+        words = write_list(tmp_path, "words.txt", WORDS)
+        found = answer(run(write_grid(tmp_path, {(0, 4): "A"}), "-w", words, "--corners"))
+        assert found == {"success": True, "refuted": True, "entry": ROW_2_ACROSS, **NO_COUNTS, "corners": None}
 
 
 class TestTheSavedIndex:

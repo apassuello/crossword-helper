@@ -389,3 +389,71 @@ def test_a_short_entry_cut_off_reaches_the_command_and_lifts_the_dead_end_for_th
     resp = _post(client, {**body, "any_score_up_to": 5})
     assert resp.status_code == 200
     assert resp.get_json()["refuted"] is False
+
+
+# Top left of this 7x7 is a 3x3 with a black centre that has no fill, with a letter in the middle of each side, though
+# the check finds no dead end; top right is one open entry, and the two bottom corners are black. As in
+# test_check_fill_command.py, which derives it.
+CORNER_ROWS = [list(row) for row in [".K.#...", "M#N####", ".L.####", *["#######"] * 4]]
+CORNER_WORDS = "AKA;50\nBKB;50\nANA;50\nBNB;50\nAMA;50\nBMB;50\nALB;50\nBLA;50\n"
+CORNER_ANSWER = {
+    "success": True,
+    "refuted": False,
+    "entry": None,
+    "counts": [
+        {"row": row, "col": col, "direction": direction, "count": count}
+        for row, col, direction, count in [
+            (0, 0, "across", 2),
+            (0, 4, "across", 8),
+            (2, 0, "across", 2),
+            (0, 0, "down", 2),
+            (0, 2, "down", 2),
+        ]
+    ],
+    "tightest": {"row": 0, "col": 0, "direction": "across", "count": 2},
+}
+CORNERS = [
+    {"corner": "top left", "row": 0, "col": 0, "size": 3, "state": "no_fill"},
+    {"corner": "top right", "row": 0, "col": 4, "size": 3, "state": "fill"},
+    {"corner": "bottom left", "row": 4, "col": 0, "size": 3, "state": "full"},
+    {"corner": "bottom right", "row": 4, "col": 4, "size": 3, "state": "full"},
+]
+
+
+def test_argv_contract_real_click_parser_accepts_the_corners_flag(tmp_path):
+    from cli.src.cli import cli
+
+    words = tmp_path / "words.txt"
+    words.write_text(CORNER_WORDS)
+    seen = {}
+
+    def fake(args, timeout=None, check_success=True):
+        seen["argv"] = list(args)
+        seen["result"] = CliRunner().invoke(cli, list(args))
+        return seen["result"].stdout, "", seen["result"].exit_code
+
+    with patch.object(CLIAdapter, "_run_command", side_effect=fake):
+        answer = CLIAdapter().check_fill({"size": 7, "grid": CORNER_ROWS}, [str(words)], corners=True)
+
+    assert "--corners" in seen["argv"]
+    assert seen["result"].exit_code == 0, seen["result"].output
+    assert answer == {**CORNER_ANSWER, "corners": CORNERS}
+
+
+def test_the_corner_with_no_fill_reaches_the_browser_on_real_subprocesses(client, own_lists):
+    (own_lists / "comprehensive.txt").write_text(CORNER_WORDS)
+    body = {"grid": CORNER_ROWS, "size": 7, "wordlists": ["comprehensive"]}
+
+    plain = _post(client, body)
+    assert (plain.status_code, plain.get_json()) == (200, CORNER_ANSWER)
+
+    resp = _post(client, {**body, "corners": True})
+    assert resp.status_code == 200
+    assert resp.get_json() == {**CORNER_ANSWER, "corners": CORNERS}
+
+
+def test_a_dead_end_reaches_the_browser_with_corners_null(client, own_lists):
+    body = {"grid": _with({(0, 4): "A"}), "size": 5, "wordlists": ["comprehensive"], "corners": True}
+    resp = _post(client, body)
+    assert resp.status_code == 200
+    assert resp.get_json() == {"success": True, "refuted": True, "entry": ROW_2_ACROSS, **NO_COUNTS, "corners": None}

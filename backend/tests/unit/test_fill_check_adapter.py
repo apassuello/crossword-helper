@@ -86,6 +86,14 @@ def test_the_square_whose_letters_are_wanted_is_sent_only_when_given(adapter):
     assert json.loads(argv[argv.index("--letters-at") + 1]) == [0, 1]
 
 
+def test_the_corners_are_searched_only_when_wanted(adapter):
+    for kwargs in ({"corners": False}, {}):
+        _, seen = _call(adapter, **kwargs)
+        assert "--corners" not in seen["argv"]
+    _, seen = _call(adapter, corners=True)
+    assert seen["argv"].count("--corners") == 1
+
+
 def test_the_squares_written_are_sent_only_when_given_an_empty_list_too(adapter):
     _, seen = _call(adapter)
     assert "--written" not in seen["argv"]

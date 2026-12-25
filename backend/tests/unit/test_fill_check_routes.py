@@ -143,6 +143,32 @@ def test_free_squares_that_is_not_a_boolean_is_refused(client, free_squares):
     assert "argv" not in seen
 
 
+def test_corners_reach_the_command_only_when_true_and_its_answer_the_browser(client):
+    corner = {"corner": "top left", "row": 0, "col": 0, "size": 1, "state": "no_fill"}
+    with_corners = {"success": True, "refuted": False, "entry": None, "corners": [corner]}
+    patched, seen = _answering(with_corners)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "corners": True})
+        assert resp.status_code == 200
+        assert resp.get_json() == with_corners
+        assert seen["argv"].count("--corners") == 1
+        assert seen["document"] == {"size": 3, "grid": GRID}
+
+        for body in ({}, {"corners": False}):
+            assert _post(client, {"grid": GRID, "size": 3, **body}).status_code == 200
+            assert "--corners" not in seen["argv"]
+
+
+@pytest.mark.parametrize("corners", ["true", "", 1, 0, None, []])
+def test_corners_that_is_not_a_boolean_is_refused(client, corners):
+    patched, seen = _answering(REFUTED)
+    with patched:
+        resp = _post(client, {"grid": GRID, "size": 3, "corners": corners})
+    assert resp.status_code == 400
+    assert _error(resp) == ("INVALID_REQUEST", "'corners' must be true or false")
+    assert "argv" not in seen
+
+
 def test_letters_at_reaches_the_command_and_its_letters_the_browser(client):
     with_letters = {**REFUTED, "letters": None, "letters_timed_out": False}
     patched, seen = _answering(with_letters)

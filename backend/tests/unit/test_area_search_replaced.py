@@ -326,6 +326,21 @@ def test_another_command_is_neither_ended_nor_ends_a_search(commands):
         _assert_answered(call, name)
 
 
+def test_a_check_of_the_corners_is_neither_ended_nor_ends_a_search(commands):
+    def check_corners(name):
+        call = commands.call(lambda: commands.adapter.check_fill(_grid(name), [], corners=True))
+        assert "--corners" in commands.started(name, call)["argv"]
+        return call
+
+    before = check_corners("A")
+    search, _ = commands.running("B", replaces_previous=True)
+    after = check_corners("C")
+
+    for name, call in (("A", before), ("B", search), ("C", after)):
+        commands.release(name)
+        _assert_answered(call, name)
+
+
 # S5: a search that had finished
 
 
@@ -463,3 +478,24 @@ def test_the_assistant_does_not_ask_to_replace(monkeypatch):
     tools.run("search_area", {"top_left": square, "bottom_right": square, "keep": [], "without": []})
 
     assert [options.get("replaces_previous", False) for options in asked] == [False]
+
+
+def test_a_check_of_the_corners_and_a_search_of_the_editor_leave_each_other_alone(app, commands, monkeypatch):
+    from backend.api import fill_check_routes
+
+    monkeypatch.setattr(fill_check_routes.cli_adapter, "cli_path", commands.path)
+
+    def request(url, name, body):
+        call = commands.call(lambda: app.test_client().post(url, json=body))
+        return call, commands.started(name, call)
+
+    before, record = request("/api/grid/check-fill", "A", {**_grid("A"), "corners": True})
+    assert "--corners" in record["argv"]
+    search, _ = request(URL, "B", _body("B"))
+    after, _ = request("/api/grid/check-fill", "C", {**_grid("C"), "corners": True})
+
+    for name, call in (("A", before), ("B", search), ("C", after)):
+        commands.release(name)
+        call.finish()
+        assert call.error is None, repr(call.error)
+        assert (call.result.status_code, call.result.get_json()["search"]) == (200, name)
