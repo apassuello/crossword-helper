@@ -2,7 +2,9 @@
 // under the grid that reports the live fill check. The check proves that no fill exists and
 // never that one does, so the line says "No dead end found." and never "fillable". A dead end
 // names the first entry the proof emptied (`_first_emptied`), which can still have words of its
-// own: the line says the grid cannot be filled, never that no word fits that entry.
+// own: the line says the grid cannot be filled, never that no word fits that entry. Where the check finds
+// nothing, the line names the corners that a search found to have no fill
+// (docs/superpowers/plans/2026-12-25-corner-check.md).
 
 const DIRECTION = { across: 'Across', down: 'Down' };
 
@@ -20,9 +22,28 @@ export function entryLabel(entry, grid) {
   return `the ${entry.direction} entry at row ${entry.row + 1}, column ${entry.col + 1}`;
 }
 
-function oneOf(labels) {
+function listed(labels, joint) {
   if (labels.length === 1) return labels[0];
-  return `${labels.slice(0, -1).join(', ')} or ${labels[labels.length - 1]}`;
+  return `${labels.slice(0, -1).join(', ')} ${joint} ${labels[labels.length - 1]}`;
+}
+
+const oneOf = (labels) => listed(labels, 'or');
+
+const cornersIn = (corners, state) => corners.filter((corner) => corner.state === state).map(({ corner }) => corner);
+
+/** "The top left corner", "The top left and bottom right corners". */
+const cornersLabel = (names) => `The ${listed(names, 'and')} corner${names.length > 1 ? 's' : ''}`;
+
+/** The line's text where the check found no dead end: what the search of the corners adds to it, or puts in its place. */
+function clearMessage(corners, minScore, anyScoreUpTo) {
+  const dead = cornersIn(corners, 'no_fill');
+  if (dead.length > 0) {
+    return `${cornersLabel(dead)} can't be filled ${minScore === null ? 'as the grid stands' : wordsCounted(minScore, anyScoreUpTo)}.`;
+  }
+  const clear = minScore === null ? NO_DEAD_END : `No dead end found, ${wordsCounted(minScore, anyScoreUpTo)}.`;
+  const open = cornersIn(corners, 'not_settled');
+  if (open.length > 0) return `${clear} ${cornersLabel(open)} ${open.length > 1 ? 'were' : 'was'} not settled.`;
+  return cornersIn(corners, 'fill').length > 0 ? `${clear} Each corner has a fill of its own.` : clear;
 }
 
 /**
@@ -48,8 +69,8 @@ export function wordsCounted(minScore, anyScoreUpTo = 0) {
  * With a `minScore` the line says which words the check counted, and with `anyScoreUpTo` which entries
  * counted every word.
  */
-export function fillCheckMessage({ status, entry, takeBack = [], freeSquares = [] }, grid, minScore = null, anyScoreUpTo = 0) {
-  if (status === 'clear') return minScore === null ? NO_DEAD_END : `No dead end found, ${wordsCounted(minScore, anyScoreUpTo)}.`;
+export function fillCheckMessage({ status, entry, takeBack = [], freeSquares = [], corners = [] }, grid, minScore = null, anyScoreUpTo = 0) {
+  if (status === 'clear') return clearMessage(corners, minScore, anyScoreUpTo);
   if (status === 'unchecked') return 'Not checked.';
   if (status !== 'dead' || !entry) return '';
   const cannot = minScore === null ? 'as it stands' : wordsCounted(minScore, anyScoreUpTo);
@@ -92,11 +113,12 @@ export default function FillCheckLine({
 }) {
   // A remembered length that is not one of the choices is still shown, not replaced by another.
   const lengths = CUT_OFFS.includes(anyScoreUpTo) || anyScoreUpTo === 0 ? CUT_OFFS : [...CUT_OFFS, anyScoreUpTo].sort((a, b) => a - b);
+  const deadCorner = check.status === 'clear' && cornersIn(check.corners ?? [], 'no_fill').length > 0;
   return (
     <>
       {check.status !== 'off' && (
         <>
-          <p className="xw-fill-check" role="status" data-status={check.status}>
+          <p className="xw-fill-check" role="status" data-status={deadCorner ? 'dead' : check.status}>
             {fillCheckMessage(check, grid, atMinScore ? minScore : null, atMinScore ? anyScoreUpTo : 0)}
           </p>
           <p className="xw-square-letters">{onEmptySquare ? lettersMessage(check.status, squareLetters) : ''}</p>

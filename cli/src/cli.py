@@ -16,7 +16,7 @@ import click
 from click.core import ParameterSource
 
 from .core.area_search import SECONDS as SEARCH_SECONDS
-from .core.area_search import TRIAL_SECONDS, WAY_SECONDS, read_differ_in, read_keep, read_without
+from .core.area_search import TRIAL_SECONDS, WAY_SECONDS, corner_states, read_differ_in, read_keep, read_without
 from .core.area_search import search_area as search_grid_area
 from .core.area_search import ways_out as ways_out_of_area
 from .core.clues import CluesError, carry_clues, clue_checks, clue_statuses, engine_carry, validate_clues
@@ -2992,6 +2992,12 @@ def _fill_check_index(wordlists: tuple, index_dir: Optional[str]) -> LetterBitse
     help="Also give the letters this empty square can hold, as JSON [row, col]; none while there is a dead end.",
 )
 @click.option(
+    "--corners",
+    is_flag=True,
+    default=False,
+    help="Also search each corner for a fill of its own (two seconds a corner at most).",
+)
+@click.option(
     "--json-output",
     is_flag=True,
     default=False,
@@ -3007,6 +3013,7 @@ def check_fill_command(
     written: Optional[str],
     with_free_squares: bool,
     letters_at: Optional[str],
+    corners: bool,
     json_output: bool,
 ):
     """
@@ -3052,6 +3059,13 @@ def check_fill_command(
     refuted or the square is in no entry. "letters_timed_out": true means the search stopped after about four seconds,
     so letters can be missing.
 
+    --corners adds "corners", which is null when the grid is refuted. Otherwise it has four objects, top left, top
+    right, bottom left and bottom right, each with "corner" (its name), "row" and "col" (its first square, counted
+    from 0), "size" (its rows and columns: half the grid's, seven at most) and "state". "no_fill": every word was
+    tried and the open entries through its empty squares have no fill, so the grid cannot be filled, although the
+    check above found no dead end. "fill": they have one, which can still clash with the rest of the grid. "full":
+    no open entry runs through them. "not_settled": two seconds passed, which proves nothing.
+
     "counts" has, for each open entry, where it starts ("row", "col"), its "direction" and "count":
     the words still possible for it once every crossing is taken into account. A word already in the
     grid is not counted, and a finished entry has no count. "tightest" is the entry of "counts" with
@@ -3072,15 +3086,19 @@ def check_fill_command(
         grid = read_fill_check_grid(grid_file)
         squares = None if written is None else read_written(written, grid)
         square = None if letters_at is None else read_empty_square(letters_at, grid)
+        index = _fill_check_index(wordlists, index_dir)
+        floor = score_floor(min_score, any_score_up_to)
         answer = check_grid_fill(
             grid,
-            _fill_check_index(wordlists, index_dir),
+            index,
             with_take_back=take_back,
-            min_score=score_floor(min_score, any_score_up_to),
+            min_score=floor,
             written=squares,
             with_free_squares=with_free_squares,
             letters_at=square,
         )
+        if corners:
+            answer["corners"] = None if answer["refuted"] else corner_states(grid, index, min_score=floor)
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)

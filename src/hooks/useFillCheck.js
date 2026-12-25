@@ -37,6 +37,11 @@
  * at once, the check switched off or not: a redo, or the next letter, must not bring them back. So does another
  * document (`docEpoch`), whose grid can be the same to the letter; it is asked about again.
  *
+ * An answer with no dead end is asked about again too, with `corners`: each corner is searched for a fill of its
+ * own, which the check does not do (docs/superpowers/plans/2026-12-25-corner-check.md). That takes up to two
+ * seconds a corner, and goes by the rules of the second question at a dead end. A corner without a fill proves that
+ * the grid has none, yet the status stays 'clear': the counts and the letters are those of the check.
+ *
  * `status` is one of:
  *   'off'        not asked: switched off, an autofill is running, or there is no grid
  *   'waiting'    the grid changed and no answer for it is in yet
@@ -45,7 +50,8 @@
  *                `tightest` the entry with the fewest (plan of 2026-12-18, item A,
  *                docs/superpowers/plans/2026-12-18-counts-area-fill-placement.md). Both come
  *                in the same answer and leave the screen with it. In every other status
- *                `counts` is empty and `tightest` is null.
+ *                `counts` is empty and `tightest` is null. `corners` is the command's list, empty until
+ *                it is in, and `deadCells` the empty squares of the corners that have no fill
  *   'dead'       no fill exists; `entry` is the entry to show, `deadCells` its cells and
  *                `takeBack` the words to take back and `freeSquares` the squares, empty until they are in
  *   'unchecked'  an error, or no answer within five seconds
@@ -67,6 +73,17 @@ const NO_CELLS = new Set();
 const NO_WORDS = [];
 const NO_COUNTS = [];
 const NO_SQUARES = [];
+const NO_CORNERS = [];
+
+function emptySquaresOf({ row, col, size }, grid) {
+  const keys = [];
+  for (let r = row; r < row + size; r++) {
+    for (let c = col; c < col + size; c++) {
+      if (!grid[r][c].isBlack && !grid[r][c].letter) keys.push(`${r}-${c}`);
+    }
+  }
+  return keys;
+}
 
 /**
  * @param {{grid: object[][]|null, gridSize: number, wordlists: string[], minScore?: number|null,
@@ -74,6 +91,7 @@ const NO_SQUARES = [];
  *   `docEpoch` counts document replacements, `verdictsEpoch` changes of the verdicts.
  * @returns {{status: string, entry: object|null, deadCells: Set<string>, takeBack: object[],
  *   freeSquares: {row: number, col: number}[],
+ *   corners: {corner: string, row: number, col: number, size: number, state: string}[],
  *   counts: {row: number, col: number, direction: string, count: number}[], tightest: object|null,
  *   redSquare: {row: number, col: number}|null, checked: object|null,
  *   noteLetters: (before: object[][], after: object[][]) => void}}
@@ -83,7 +101,7 @@ const NO_SQUARES = [];
  *   a write of letters, and is stable.
  */
 export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anyScoreUpTo = null, enabled = true, docEpoch = 0, verdictsEpoch = 0 }) {
-  const [answer, setAnswer] = useState(null); // { sig, status, entry, takeBack?, freeSquares? } | null
+  const [answer, setAnswer] = useState(null); // { sig, status, entry, takeBack?, freeSquares?, corners? } | null
   const [redSquare, setRedSquare] = useState(null);
   const tokenRef = useRef(0);
   const chainRef = useRef(NOTHING_WRITTEN);
@@ -160,13 +178,22 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
           } else {
             chainRef.current = noDeadEndAt(payload.grid);
             setRedSquare(null);
-            setAnswer({
+            const clear = {
               sig,
               status: 'clear',
               entry: null,
               counts: Array.isArray(resp.counts) ? resp.counts : NO_COUNTS,
               tightest: resp.tightest || null,
-            });
+            };
+            setAnswer(clear);
+            api.checkFill({ ...payload, corners: true }).then(
+              (again) => {
+                if (token === tokenRef.current && Array.isArray(again?.corners)) setAnswer({ ...clear, corners: again.corners });
+              },
+              () => {
+                // The line stays as shown: nothing is said of the corners.
+              }
+            );
           }
         },
         () => {
@@ -185,10 +212,12 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
 
   const current = sig !== null && answer && answer.sig === sig ? answer : null;
   const entry = current ? current.entry : null;
-  const deadCells = useMemo(
-    () => (entry ? new Set(entry.cells.map(([r, c]) => `${r}-${c}`)) : NO_CELLS),
-    [entry]
-  );
+  const corners = (current && current.corners) || NO_CORNERS;
+  const deadCells = useMemo(() => {
+    if (entry) return new Set(entry.cells.map(([r, c]) => `${r}-${c}`));
+    const dead = corners.filter(({ state }) => state === 'no_fill');
+    return dead.length > 0 ? new Set(dead.flatMap((corner) => emptySquaresOf(corner, grid))) : NO_CELLS;
+  }, [entry, corners, grid]);
 
   let status = 'off';
   if (sig !== null) status = current ? current.status : 'waiting';
@@ -198,6 +227,7 @@ export function useFillCheck({ grid, gridSize, wordlists, minScore = null, anySc
     deadCells,
     takeBack: (current && current.takeBack) || NO_WORDS,
     freeSquares: (current && current.freeSquares) || NO_SQUARES,
+    corners,
     counts: (current && current.counts) || NO_COUNTS,
     tightest: (current && current.tightest) || null,
     redSquare: status === 'waiting' || status === 'dead' ? redSquare : null,
