@@ -427,7 +427,7 @@ def test_argv_contract_real_click_parser_accepts_the_corners_flag(tmp_path):
     words.write_text(CORNER_WORDS)
     seen = {}
 
-    def fake(args, timeout=None, check_success=True):
+    def fake(args, timeout=None, check_success=True, **options):
         seen["argv"] = list(args)
         seen["result"] = CliRunner().invoke(cli, list(args))
         return seen["result"].stdout, "", seen["result"].exit_code

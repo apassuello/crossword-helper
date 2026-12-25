@@ -44,7 +44,7 @@ def _answering(answer, returncode=0):
     """A _run_command replacement that records what it was handed and prints ``answer``."""
     seen = {}
 
-    def fake(args, timeout=None, check_success=True):
+    def fake(args, timeout=None, check_success=True, **options):
         seen["argv"] = list(args)
         seen["document"] = json.loads(Path(args[1]).read_text(encoding="utf-8"))
         return (answer if isinstance(answer, str) else json.dumps(answer)), "", returncode
