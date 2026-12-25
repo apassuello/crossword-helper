@@ -39,6 +39,21 @@ scrolling reaches them.
 For the tests: the element `.xw-app` carries the two widths as the style properties `--xw-left-pane` and `--xw-right-pane` (`112px`), which the
 columns and the two panels read. Points 9 (the drawing) and 11 are layout, which jsdom does not have: they are tried in a real browser.
 
+## Added after the review (2026-12-26)
+
+12. **What moves nothing on screen changes nothing that is kept.** A key that cannot move the line (`ArrowLeft` or `Home` on a left line already at
+    92, `ArrowLeft` or `End` on a right line already at its largest) leaves the kept width as it was, `null` included. So does a drag that ends
+    where it began, and one that only pushes against a limit the pane is already at. Example: 900 is kept, the window is 1000 wide and shows 588;
+    `ArrowLeft`, or a drag 40 pixels to the left, or one pixel to the right and back, leaves 900 kept, and the window made 1440 wide shows 900.
+    Example: a left pane never changed, in a window of 1200, `ArrowLeft`; the window made 1440 wide shows 112.
+13. **Keys with Ctrl, Cmd or Alt** on a line are not taken: nothing moves, and the browser's own action is not prevented. A key that is taken
+    (point 3) has its default action prevented, also where the line cannot move.
+14. **A drag ends** also when the line loses the pointer without a release (`lostpointercapture`).
+15. **Above and below.** The `Name this grid` prompt lies above the lines: in the styles, the `z-index` of `.xw-save-prompt` is greater than that of
+    `.xw-pane-divider`, which is greater than that of the `Theme` and `Assistant` panels.
+16. **The lines can be seen at rest**: a small grip in the middle of each. On a left pane too narrow for both, `Symmetry` and `Fill check` show the word
+    without its icon. Both are tried in the browser.
+
 ## Defaults taken
 
 The mechanics were left to the session. Not asked for and not built: hiding a pane, a size control for the grid, widths kept per tool or per
