@@ -1,13 +1,17 @@
 /**
  * The left and right panes can be made wider or narrower (plan of 2026-12-25,
  * docs/superpowers/plans/2026-12-25-pane-widths.md; "point N" below is a point under "What must be
- * true"). Real App, driven through the rendered page: the two separators, their aria values, the two
- * style properties on `.xw-app` and the two storage keys.
+ * true" or "Added after the review"). Real App, driven through the rendered page: the two separators,
+ * their aria values, the two style properties on `.xw-app` and the two storage keys. Point 15 alone
+ * reads the style files.
  *
  * The window is `window.innerWidth` plus a `resize` event (`matchMedia` answers from the same
  * number). Every window here is wider than 768, where the plan has lines to drag.
  */
 import React from 'react';
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import path from 'path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -193,6 +197,11 @@ function press(side, { button = 0, buttons = 1 } = {}) {
     hover: (dx) => pointer(element, 'pointermove', x + dx, { button: -1, buttons: 0 }),
     release: (dx = 0) => end('pointerup', dx),
     cancel: (dx = 0) => end('pointercancel', dx),
+    /** The line loses the pointer with no release: the button is still down. */
+    lose: (dx = 0) => {
+      captured.delete(1);
+      pointer(element, 'lostpointercapture', x + dx, { button: -1, buttons: 1 });
+    },
   };
 }
 
@@ -904,5 +913,277 @@ describe('nothing else changes (point 10)', () => {
       }
       await bothShow(112, 460);
     });
+  });
+});
+
+// ---------- added after the review ----------
+
+/** A drag through the distances of `way` from the press, showing each `[dx, width]` on the way. */
+async function dragThrough(side, way) {
+  const gesture = press(side);
+  for (const [dx, width] of way) {
+    gesture.move(dx);
+    await shows(side, width);
+  }
+  gesture.release(way[way.length - 1][0]);
+  await settle();
+}
+const key = (name) => (user, side) => keyOn(user, side, `{${name}}`);
+/** A drag that only goes `dx` against the limit the pane is at. */
+const push = (dx) => (_, side) => drag(side, dx);
+/** One pixel inwards (`dx`) and back to where it began. */
+const outAndBack = (dx, start, out) => (_, side) =>
+  dragThrough(side, [
+    [dx, out],
+    [0, start],
+  ]);
+
+describe('what moves nothing on screen changes nothing that is kept (point 12)', () => {
+  it.each([
+    ['ArrowLeft', key('ArrowLeft')],
+    ['End', key('End')],
+    ['a drag 40 pixels to the left', push(-40)],
+    ['a drag one pixel to the right and back', outAndBack(1, 588, 587)],
+  ])('900 kept and 588 shown: %s leaves 900 kept, and 1440 shows it', async (_, change) => {
+    const { user } = await boot({ width: 1000, stored: { [KEY.right]: '900' } });
+    await shows('right', 588);
+
+    await change(user, 'right');
+    await settle();
+    await shows('right', 588);
+    expect(kept('right')).toBe(900);
+    resize(1440);
+    await shows('right', 900);
+  });
+
+  it.each([
+    ['ArrowLeft', key('ArrowLeft')],
+    ['Home', key('Home')],
+    ['a drag 40 pixels to the left', push(-40)],
+    ['a drag one pixel to the right and back', outAndBack(1, 92, 93)],
+  ])('a left pane never changed, at 92: %s keeps nothing, and 1440 shows 112', async (_, change) => {
+    const { user } = await boot({ width: 1200 });
+    await shows('left', 92);
+
+    await change(user, 'left');
+    await settle();
+    await shows('left', 92);
+    expect(kept('left')).toBeNull();
+    resize(1440);
+    await shows('left', 112);
+  });
+
+  it.each([
+    ['ArrowLeft', key('ArrowLeft')],
+    ['End', key('End')],
+    ['a drag 40 pixels to the left', push(-40)],
+    ['a drag one pixel to the right and back', outAndBack(1, 368, 367)],
+  ])('a standard right pane held at 368 by the window: %s keeps nothing', async (_, change) => {
+    const { user } = await boot({ width: 780 });
+    await bothShow(92, 368);
+    await limits('right', 320, 368);
+
+    await change(user, 'right');
+    await settle();
+    await shows('right', 368);
+    expect(kept('right')).toBeNull();
+    resize(1440);
+    await shows('right', 460);
+  });
+
+  it.each([
+    ['ArrowLeft', key('ArrowLeft')],
+    ['ArrowRight', key('ArrowRight')],
+    ['Home', key('Home')],
+    ['End', key('End')],
+    ['a drag to the left', push(-40)],
+    ['a drag to the right', push(40)],
+  ])('a right pane with 320 as both limits: %s leaves 700 kept', async (_, change) => {
+    const { user } = await boot({ width: 800, stored: { [KEY.left]: '240', [KEY.right]: '700' } });
+    await bothShow(240, 320);
+    await limits('right', 320, 320);
+
+    await change(user, 'right');
+    await settle();
+    await shows('right', 320);
+    expect(kept('right')).toBe(700);
+    resize(1440);
+    await shows('right', 700);
+  });
+
+  it.each([
+    // what, window, stored, line, start, dx, width out there, kept after, next window, width there
+    ['a left pane never changed', 1440, {}, 'left', 112, 40, 152, null, 1200, 92],
+    ['a right pane never changed', 1440, {}, 'right', 460, -40, 500, null, 1200, 380],
+    ['a kept left width', 1440, { [KEY.left]: '200' }, 'left', 200, 30, 230, 200, 1200, 200],
+    ['a kept right width shown narrower', 1000, { [KEY.right]: '900' }, 'right', 588, 40, 548, 900, 1440, 900],
+  ])(
+    'a drag out and back keeps what was kept: %s',
+    async (_, width, stored, side, start, dx, out, keptAfter, next, there) => {
+      await boot({ width, stored });
+      await shows(side, start);
+
+      await dragThrough(side, [
+        [dx, out],
+        [0, start],
+      ]);
+      await shows(side, start);
+      expect(kept(side)).toBe(keptAfter);
+      resize(next);
+      await shows(side, there);
+    }
+  );
+
+  it.each([
+    // what, window, stored, line, start (a limit), push, inwards, width there
+    ['900 kept, shown at its largest', 1000, { [KEY.right]: '900' }, 'right', 588, -40, 40, 548],
+    ['a left pane never changed, at 92', 1200, {}, 'left', 92, -40, 40, 132],
+    ['a standard right pane held at 368', 780, {}, 'right', 368, -40, 40, 328],
+    ['a left pane at 240', 1440, { [KEY.left]: '240' }, 'left', 240, 40, -40, 200],
+  ])(
+    'a drag that pushes against a limit and then comes back inwards does change the width: %s',
+    async (_, width, stored, side, start, against, inwards, end) => {
+      await boot({ width, stored });
+      await shows(side, start);
+
+      await dragThrough(side, [
+        [against, start],
+        [inwards, end],
+      ]);
+      await shows(side, end);
+      expect(kept(side)).toBe(end);
+      resize(1440);
+      await shows(side, end);
+    }
+  );
+});
+
+describe('a drag back to where it began (point 2)', () => {
+  it.each([
+    ['left', 112, 40, 152],
+    ['right', 460, -40, 500],
+  ])('shows the %s pane at its starting width again', async (side, start, dx, out) => {
+    await boot();
+    await shows(side, start);
+
+    const gesture = press(side);
+    gesture.move(dx);
+    await shows(side, out);
+    gesture.move(0);
+    await shows(side, start);
+    gesture.release(0);
+    await settle();
+    await shows(side, start);
+  });
+});
+
+const TAKEN = ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'];
+
+describe('keys with Ctrl, Cmd or Alt are not taken (point 13)', () => {
+  it.each(
+    [
+      ['Ctrl', 'ctrlKey'],
+      ['Cmd', 'metaKey'],
+      ['Alt', 'altKey'],
+    ].flatMap(([name, flag]) => [
+      [name, 'left', 200, flag],
+      [name, 'right', 600, flag],
+    ])
+  )('%s on the %s line: nothing moves and the default is not prevented', async (_, side, width, flag) => {
+    await boot({ stored: { [KEY.left]: '200', [KEY.right]: '600' } });
+    await bothShow(200, 600);
+    act(() => line(side).focus());
+
+    const seen = TAKEN.map((name) => {
+      const leftAlone = fireEvent.keyDown(line(side), { key: name, [flag]: true });
+      return { key: name, leftAlone, width: widthNow(side), kept: kept(side) };
+    });
+    expect(seen).toEqual(TAKEN.map((name) => ({ key: name, leftAlone: true, width, kept: width })));
+  });
+});
+
+/** Each key fired on the line, and whether its default was prevented. */
+const preventedBy = (side, keys) =>
+  keys.map((name) => ({ key: name, prevented: !fireEvent.keyDown(line(side), { key: name }) }));
+const allPrevented = (keys) => keys.map((name) => ({ key: name, prevented: true }));
+
+describe('a key that is taken has its default prevented (point 13)', () => {
+  it.each(['left', 'right'])('on the %s line, where it moves the line', async (side) => {
+    await boot({ stored: { [KEY.left]: '200', [KEY.right]: '600' } });
+    await bothShow(200, 600);
+    act(() => line(side).focus());
+
+    expect(preventedBy(side, TAKEN)).toEqual(allPrevented(TAKEN));
+  });
+
+  it.each([
+    ['the left line at 92', 1200, {}, 'left', 92, ['ArrowLeft', 'Home', 'Enter']],
+    ['the left line at 240', 1440, { [KEY.left]: '240' }, 'left', 240, ['ArrowRight', 'End']],
+    ['the right line at its largest', 780, {}, 'right', 368, ['ArrowLeft', 'End']],
+    [
+      'the right line with 320 as both limits',
+      800,
+      { [KEY.left]: '240', [KEY.right]: '700' },
+      'right',
+      320,
+      ['ArrowLeft', 'ArrowRight', 'Home', 'End'],
+    ],
+  ])('also where the line cannot move: %s', async (_, width, stored, side, shown, keys) => {
+    await boot({ width, stored });
+    await shows(side, shown);
+    act(() => line(side).focus());
+
+    expect(preventedBy(side, keys)).toEqual(allPrevented(keys));
+    await settle();
+    await shows(side, shown);
+  });
+});
+
+describe('a line that loses the pointer (point 14)', () => {
+  it.each([
+    ['left', 112, 40, 152],
+    ['right', 460, -40, 500],
+  ])('ends the %s drag without a release', async (side, start, dx, during) => {
+    await boot();
+    await shows(side, start);
+    const gesture = press(side);
+    gesture.move(dx);
+    await shows(side, during);
+
+    gesture.lose(dx);
+    await settle();
+    const after = widthNow(side);
+    const keptAfter = kept(side);
+    gesture.move(dx * 2);
+    gesture.move(-dx);
+    await settle();
+    await shows(side, after);
+    expect(kept(side)).toBe(keptAfter);
+  });
+});
+
+// Source guard, as themePanelLayout.test.js: jsdom lays nothing out, so this pins the order of the
+// `z-index` values in the styles, not what the browser draws.
+describe('the Name this grid prompt lies above the lines, the lines above the panels (point 15)', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  /** `z-index` of the first rule that names `selector`, alone or in a list, and sets one. */
+  const zIndex = (file, selector) => {
+    const src = readFileSync(path.join(repoRoot, file), 'utf-8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    for (const [, head, body] of src.matchAll(/([^{};]+)\{([^{}]*)/g)) {
+      const found = body.match(/z-index:\s*(\d+)/);
+      if (found && head.split(',').some((one) => one.trim() === selector)) return Number(found[1]);
+    }
+    return null;
+  };
+
+  it.each(['.theme-words-panel', '.assistant-panel'])('%s < .xw-pane-divider < .xw-save-prompt', (selector) => {
+    const panel = zIndex('src/components/ThemeWordsPanel.scss', selector);
+    const divider = zIndex('src/styles/bench/base.css', '.xw-pane-divider');
+    const prompt = zIndex('src/styles/bench/base.css', '.xw-save-prompt');
+    expect([panel, divider, prompt]).not.toContain(null);
+    expect(divider).toBeGreaterThan(panel);
+    expect(divider).toBeLessThan(prompt);
   });
 });
