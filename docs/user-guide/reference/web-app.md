@@ -30,6 +30,35 @@ What each control in the web app is called, what it does, and its default. For i
 | TIGHTEST | The open entry with the fewest words left, as in `23 Across` and `3 words`: see [Fill check](#fill-check). Clicking it selects the entry, ready for typing. Shown only while the fill check finds no dead end |
 | VIOLATIONS | Messages about the pattern: limit lines (only on 11×11, 15×15 and 21×21: a count of black squares, words or three-letter words above the usual maximum for that size) and warnings about the grid itself (isolated white regions, a word under three letters, with positions counted from 0). Shown only when there are any; tagged `(unverified)` while a check is pending. Never blocks anything |
 
+## Pane widths
+
+The left rail and the right-hand panel can each be made wider or narrower: drag the line on its inner edge. A small grip
+in the middle of that edge marks it, and the whole line shows when the pointer is on it or the `Tab` key has reached it.
+Rest the pointer on it to read `Drag to change the width; double-click for the standard width`.
+
+| Control | What it does |
+|---|---|
+| The line between the left rail and the grid | Drag it right for a wider rail, left for a narrower one. The rail can be 92 to 240 pixels wide |
+| The line between the grid and the right-hand panel | Drag it left for a wider panel, right for a narrower one. The panel can be 320 pixels wide or more, up to the width that leaves the grid 320 pixels. In a window too narrow for both, the panel stays at 320 |
+| Double-click on a line | Gives that side its standard width back |
+| Left and right arrow keys on a line | Moves the line a small step that way |
+| `Home`, `End`, `Enter` on a line | The narrowest width, the widest, the standard one |
+
+`Tab` reaches the left line after the buttons of the left rail, and the right line just before the right-hand panel.
+While a square is selected and the grid has the keyboard, `Tab` goes to the next word instead. Dragging or
+double-clicking a line leaves the keyboard where it was, so you can go on typing in the grid.
+
+The app remembers both widths in the browser, for every grid, and they are still there after a reload. A side you never
+changed, or gave back its standard width, takes the standard width for your window, which is a little smaller in a
+narrow window. When the window is too narrow for the panel width you chose, the panel is shown narrower; your width
+comes back when the window is wide again.
+
+`Theme` and `Assistant` are as wide as the right-hand panel, and its line works while either is open. In a window 768
+pixels wide or less they cover the page, and there are no lines to drag.
+
+A grid too wide for the space between the two sides, as a `21×21` can be, scrolls sideways, and every column of it can
+be reached.
+
 ## Grid tool
 
 | Control | What it does |

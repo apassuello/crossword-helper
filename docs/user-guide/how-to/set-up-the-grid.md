@@ -20,6 +20,10 @@ Open the **Grid** tool in the left rail. Under **New grid**, click `11×11`, `15
 If the current grid has any content, the app first asks `Replace the current grid? Unsaved changes are lost.`
 Click `Replace` to continue or `Cancel` to keep your work. The app opens with an empty 15×15 grid.
 
+A `21×21` grid can be wider than the space between the left rail and the right-hand panel. To make more room, drag the small grip
+on the left edge of that panel to the right, or scroll the grid sideways
+([Pane widths](../reference/web-app.md#pane-widths)).
+
 ### 2. Turn squares black
 
 Click a square, then press `Space` or `.`. Press the same key again to turn it white. The `Black square`
