@@ -421,6 +421,54 @@ describe('a background write that fails', () => {
   });
 });
 
+describe('the writes of one document go one after the other', () => {
+  /** The first write stays unanswered until the test answers or fails it. */
+  const holdFirst = () => {
+    const first = {};
+    const held = new Promise((resolve, reject) => {
+      first.answer = () => act(async () => resolve({ list: LIST }));
+      first.fail = () =>
+        act(async () =>
+          reject(new ApiError({ status: 500, code: 'CANNOT_WRITE', message: 'Disk is full' }))
+        );
+    });
+    writes.mockReturnValueOnce(held);
+    return first;
+  };
+
+  it.each([
+    ['answered', (first) => first.answer()],
+    ['failed', (first) => first.fail()],
+  ])('a further change waits until the first is %s, then the newest set is sent', async (_n, end) => {
+    const first = holdFirst();
+    await boot(<App />);
+    await addEntry('Tina Fey');
+    await writeDelay();
+    await addEntry('Kenneth');
+    await writeDelay();
+    await addEntry('TV');
+    await advance(5000);
+    expect(writes).toHaveBeenCalledTimes(1);
+    await end(first);
+    await advance(5000);
+    expect(writes.mock.calls.length).toBeGreaterThan(1);
+    expect(lastSent().theme.entries.map((e) => e.text)).toEqual(['Tina Fey', 'Kenneth', 'TV']);
+  });
+
+  it('another grid opened meanwhile is written without waiting', async () => {
+    const other = { title: 'Puzzle B', entries: [{ text: 'Jenna' }] };
+    holdFirst();
+    seed({ name: 'Save A', theme: LISTLESS }, { name: 'Save B', theme: other });
+    await boot(<App />);
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(1);
+    await openSaved('Save B');
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(2);
+    expect(lastSent()).toEqual({ size: 15, theme: other, saveName: 'Save B' });
+  });
+});
+
 describe('while an autofill run holds the editing', () => {
   it('no write starts; the one a change asked for is made when the run is over', async () => {
     let run;
