@@ -531,29 +531,31 @@ function costOfChange(turns, { model, effort }) {
 function ModelAndEffort({ models, efforts, shown, onModel, onEffort, change }) {
   return (
     <div className="assistant-settings">
-      <label>
-        Model
-        <select value={shown.model.id} onChange={(e) => onModel(e.target.value)}>
-          {models.map(({ id, label }) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Effort
-        <select value={shown.effort} onChange={(e) => onEffort(e.target.value)}>
-          {efforts.map((effort) => (
-            <option key={effort}>{effort}</option>
-          ))}
-        </select>
-      </label>
-      {change !== null && (
-        <p className="assistant-note" role="status">
-          {`Changed since the last answer. The next message can cost ${costOf(change)} more, once: the whole conversation is read anew.`}
-        </p>
-      )}
+      <div>
+        <label>
+          Model
+          <select value={shown.model.id} onChange={(e) => onModel(e.target.value)}>
+            {models.map(({ id, label }) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Effort
+          <select value={shown.effort} onChange={(e) => onEffort(e.target.value)}>
+            {efforts.map((effort) => (
+              <option key={effort}>{effort}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {/* Always there: a screen reader announces a change in it, and may not a region that comes with its text. */}
+      <p className="assistant-note" role="status">
+        {change !== null &&
+          `Changed since the last answer it remembers. The next message reads the whole conversation anew, which can cost ${costOf(change)} on top of its answer, once.`}
+      </p>
     </div>
   );
 }
@@ -678,6 +680,18 @@ export default function AssistantView({
     />
   );
 
+  const saveAsText = (
+    <button
+      type="button"
+      disabled={running}
+      onClick={() => downloadFile('assistant-conversation.txt', conversationText({ turns, cost }), 'text/plain')}
+    >
+      Save as text
+    </button>
+  );
+  // The conversation is hidden while the assistant cannot run; its words can be had all the same.
+  const saveAlone = turns.length > 0 && <div className="assistant-conversation-buttons">{saveAsText}</div>;
+
   if (!status) return <div className="assistant-view">{nextStep}</div>;
   if (status.unreachable) {
     return (
@@ -687,6 +701,7 @@ export default function AssistantView({
         <button type="button" className="assistant-button" onClick={readStatus}>
           Retry
         </button>
+        {saveAlone}
       </div>
     );
   }
@@ -699,6 +714,7 @@ export default function AssistantView({
             {MISSING[item]}
           </p>
         ))}
+        {saveAlone}
       </div>
     );
   }
@@ -728,13 +744,7 @@ export default function AssistantView({
       {nextStep}
       {turns.length > 0 && (
         <div className="assistant-conversation-buttons">
-          <button
-            type="button"
-            disabled={running}
-            onClick={() => downloadFile('assistant-conversation.txt', conversationText({ turns, cost }), 'text/plain')}
-          >
-            Save as text
-          </button>
+          {saveAsText}
           <button type="button" onClick={thenType(startOver)}>
             New conversation
           </button>

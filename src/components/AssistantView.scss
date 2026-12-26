@@ -363,12 +363,15 @@
 }
 
 .assistant-settings {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
   padding: 10px 20px 0;
   border-top: 1px solid var(--card-edge);
   font-size: 0.85rem;
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
 
   label {
     display: flex;
@@ -387,8 +390,11 @@
   }
 
   p {
-    flex-basis: 100%;
     margin: 0;
+
+    &:not(:empty) {
+      margin-top: 6px;
+    }
   }
 
   + .assistant-input {
