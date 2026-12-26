@@ -1,19 +1,22 @@
 """
 Theme word API routes.
 
-Placement suggestions, applying one, the theme report, the theme search, and the list of the entries not
-yet on the grid or of the places for one word: each asks a command of the CLI.
+Placement suggestions, applying one, the theme report, the theme search, the list of the entries not yet on
+the grid or of the places for one word, and the theme list file: each asks a command of the CLI.
 """
 
 import logging
+import re
 import subprocess
+from datetime import datetime
 
 from flask import Blueprint, jsonify, request
 
 from backend.api.errors import handle_error
-from backend.api.fill_check_routes import _is_int, _named_lists, _reply, score_problem
+from backend.api.fill_check_routes import _is_int, _named_lists, _reply, _with_list_names, score_problem
 from backend.api.grid_file_routes import _json_body
 from backend.api.validators import normalize_grid_to_cli
+from backend.api.wordlist_routes import wordlist_manager
 from backend.core.cli_adapter import (
     FillCheckOutputError,
     SearchReplaced,
@@ -28,6 +31,10 @@ logger = logging.getLogger(__name__)
 theme_api = Blueprint("theme", __name__)
 
 cli_adapter = get_adapter()
+
+_LIST_PREFIX = "custom/theme_"
+_LIST_STEM_LENGTH = 60
+_LIST_NAME = re.compile(rf"{_LIST_PREFIX}[a-z0-9_]{{1,{_LIST_STEM_LENGTH}}}")
 
 
 @theme_api.route("/theme/suggest-placements", methods=["POST"])
@@ -399,3 +406,74 @@ def theme_fit():
     except Exception:
         logger.exception("Theme fit failed")
         return handle_error("INTERNAL_ERROR", "Theme fit failed", 500)
+
+
+@theme_api.route("/theme/list", methods=["PUT"])
+def write_theme_list():
+    """PUT /api/theme/list - write the open grid's theme set as a custom word list.
+
+    Reads ``size``, ``theme`` and, when there is one, ``save_name``. 200 carries ``list``, the name of the list
+    written: ``theme.list`` when the set has it, else one made here (Decision 6, theme list file design), and
+    with a number added when a file the app did not write has that name (Decision 8). The register of lists is
+    not written (Decision 9).
+    """
+    try:
+        data = _json_body()
+        if isinstance(data, tuple):
+            return data
+
+        size, theme, save_name = data.get("size"), data.get("theme"), data.get("save_name")
+        if not _is_int(size) or not isinstance(theme, dict):
+            return handle_error("INVALID_REQUEST", "'size' must be a whole number and 'theme' an object", 400)
+        if save_name is not None and not isinstance(save_name, str):
+            return handle_error("INVALID_REQUEST", "'save_name' must be text", 400)
+        if "list" in theme:
+            wanted = theme["list"]
+            if not isinstance(wanted, str) or not _LIST_NAME.fullmatch(wanted):
+                return handle_error("INVALID_REQUEST", '"theme.list" must name a theme list file', 400)
+        else:
+            wanted = _made_list_name(size, theme.get("title"), save_name)
+
+        for number in range(1, 10):
+            name = wanted if number == 1 else _numbered(wanted, number)
+            try:
+                path = wordlist_manager.path_for(name).absolute()
+            except ValueError as e:
+                return handle_error("INVALID_REQUEST", str(e), 400)
+            answer = cli_adapter.theme_list_file({"size": size, "theme": theme}, path)
+            if answer.get("success") is True:
+                wordlist_manager._cache.clear()
+                return jsonify({"list": name}), 200
+            if answer.get("code") == "CANNOT_WRITE":
+                message = _with_list_names(str(answer.get("error", "")), [name], [str(path)])
+                return handle_error("CANNOT_WRITE", message, 500)
+            if answer.get("code") != "NOT_A_THEME_LIST":
+                return _reply(answer, [name], [str(path)])
+        return handle_error("THEME_LIST_NAME_TAKEN", f"Other files already have the name {wanted} and its numbers", 409)
+
+    except FillCheckOutputError:
+        return handle_error("INTERNAL_ERROR", "Theme list file returned unreadable output", 500)
+    except subprocess.TimeoutExpired:
+        return handle_error("TIMEOUT", "Writing the theme list timed out", 504)
+    except Exception:
+        logger.exception("Theme list file failed")
+        return handle_error("INTERNAL_ERROR", "Writing the theme list failed", 500)
+
+
+def _made_list_name(size, title, save_name):
+    """A name from the set's title, else the save's, else the size and the local date and time."""
+    # A title that is not text is the command's to refuse.
+    short = _short_form(title if isinstance(title, str) else "") or _short_form(save_name or "")
+    return _LIST_PREFIX + (short or f"{size}x{size}_{datetime.now():%Y%m%d_%H%M}")
+
+
+def _short_form(text):
+    from cli.src.fill.word_list import fold_letters
+
+    return re.sub(r"[^a-z0-9]+", "_", fold_letters(text).lower()).strip("_")[:40].strip("_")
+
+
+def _numbered(name, number):
+    """``name`` with ``_<number>``, cut where it must be to stay a name ``_LIST_NAME`` takes."""
+    end = f"_{number}"
+    return name[: len(_LIST_PREFIX) + _LIST_STEM_LENGTH - len(end)] + end
