@@ -69,12 +69,15 @@ class SearchReplaced(Exception):
 AREA_FILL_TIMEOUT = 6 * 30 + 60
 
 # ``theme fit`` tries the places within 8 seconds in all (``BUDGET_SECONDS``, ``cli/src/core/theme_fit.py``), the second
-# round at any score included. A search for a word (``--word``) then searches corners, four to a grid and 2 seconds each
-# at most (``CORNER_SECONDS``, ``cli/src/core/area_search.py``): of the grid as it stands, then of the places, which start
-# within 10 seconds (``CORNERS_BUDGET_SECONDS``), the last of them still having its four corners to go. That is
-# 8 + 4 * 2 + 10 + 4 * 2 = 34 seconds of budgets. The rest is for reading or building the index of the lists, and for
-# the checks and the last trial, which no budget cuts short.
-THEME_FIT_TIMEOUT = 90
+# round at any score included, after reading or building the index of the lists.
+THEME_FIT_TIMEOUT = 60
+
+# A search for a word (``theme fit --word``) has the same trials and then searches corners, four to a grid and 2 seconds
+# each at most (``CORNER_SECONDS``, ``cli/src/core/area_search.py``): of the grid as it stands, then of the places, which
+# start within 10 seconds (``CORNERS_BUDGET_SECONDS``, ``cli/src/core/theme_fit.py``), the last of them still having its
+# four corners to go. That is 8 + 4 * 2 + 10 + 4 * 2 = 34 seconds of budgets. The rest is for reading or building the
+# index of the lists, and for the checks and the last trial, which no budget cuts short.
+THEME_FIT_WORD_TIMEOUT = 90
 
 # ``search-area --ways-out`` searches for 10 seconds, then tries four parts of 12 seconds each (``SECONDS`` and
 # ``WAY_SECONDS``, ``cli/src/core/area_search.py``). The rest is for reading the lists.
@@ -746,8 +749,8 @@ class CLIAdapter:
         ``crossword theme fit``.
 
         The exits are as in ``check_fill``, whose saved index this reads. The command's trials stop at its
-        own budget, both rounds of a minimum score included, and its corner searches for a word at theirs; it
-        gets ``THEME_FIT_TIMEOUT`` seconds.
+        own budget, both rounds of a minimum score included, and its corner searches for a word at theirs. The
+        list of the whole set gets ``THEME_FIT_TIMEOUT`` seconds, a search for a word ``THEME_FIT_WORD_TIMEOUT``.
 
         Plan page of 2026-12-25, "the places that work for one word": a search for a word ends the one before
         it, if that is still running. The list of the whole set ends nothing and is ended by nothing.
@@ -772,8 +775,10 @@ class CLIAdapter:
         """
         options = [] if word is None else ["--word", word]
         options += _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
-        run_options: Dict[str, Any] = {} if word is None else {"replaces_previous": True}
-        return self._ask_about_grid("theme fit", document, wordlist_paths, options, timeout=THEME_FIT_TIMEOUT, **run_options)
+        run_options: Dict[str, Any] = {"timeout": THEME_FIT_TIMEOUT}
+        if word is not None:
+            run_options = {"timeout": THEME_FIT_WORD_TIMEOUT, "replaces_previous": True}
+        return self._ask_about_grid("theme fit", document, wordlist_paths, options, **run_options)
 
     def theme_suggest(self, document: Dict[str, Any], max_suggestions: int) -> Dict[str, Any]:
         """
