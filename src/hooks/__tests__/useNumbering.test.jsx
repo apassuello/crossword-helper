@@ -641,8 +641,8 @@ describe('useNumbering countsOutdated', () => {
 // A line names the letters of its short entry, so while there are lines a letter asks for them again.
 describe('useNumbering lines of short entries', () => {
   const lineFor = (letters) =>
-    `1 Across, at row 1, column 1, has 2 squares${letters} and needs at least 3. ` +
-    'Turn row 1, column 3 white, with its mirror square (the . key).';
+    `1 Across (row 1, column 1) has 2 squares${letters} and needs 3. ` +
+    'Turn row 1, column 3 white, and its mirror (. key).';
   const answer = (...warnings) => ({
     warnings,
     suggestions: [],
