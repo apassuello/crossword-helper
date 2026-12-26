@@ -518,6 +518,47 @@ function NextStepLine({ line, canAsk, askOff, onAsk }) {
 }
 
 /**
+ * What the next message can cost more after a change of model or effort, in dollars, or null when the lists show what
+ * the last remembered answer ran on. A model has a cache of its own, so the conversation is written to it anew.
+ */
+function costOfChange(turns, { model, effort }) {
+  const last = turns.filter((turn) => !turn.failure && turn.tokens && turn.model).pop();
+  if (!last || (last.model === model.id && last.effort === effort)) return null;
+  return (last.tokens * model.prices.cache_write) / 1_000_000;
+}
+
+/** The two lists above the message box (Decision 62). `shown` is what the next message runs on. */
+function ModelAndEffort({ models, efforts, shown, onModel, onEffort, change }) {
+  return (
+    <div className="assistant-settings">
+      <label>
+        Model
+        <select value={shown.model.id} onChange={(e) => onModel(e.target.value)}>
+          {models.map(({ id, label }) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Effort
+        <select value={shown.effort} onChange={(e) => onEffort(e.target.value)}>
+          {efforts.map((effort) => (
+            <option key={effort}>{effort}</option>
+          ))}
+        </select>
+      </label>
+      {change !== null && (
+        <p className="assistant-note" role="status">
+          {`Changed since the last answer. The next message can cost ${costOf(change)} more, once: the whole conversation is read anew.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
  * What the assistant's panel shows (theme-assistant spec, section 5). `chat` is what `useAssistant`
  * returns; `onAdd` takes the text of one entry for the set, and `onChangeSquares` two lists of [row, col]
  * pairs, counted from 0: the squares to open, then those to blacken. `grid` is the document's. `area` is the
@@ -568,7 +609,7 @@ export default function AssistantView({
     onVerdictsChanged?.();
   };
   const { turns, running, cost, notKept, conversationKey, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore, anyScoreUpTo } = chat;
-  const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
+  const [status, setStatus] = useState(null); // { missing, commands, models, efforts, defaults } | { unreachable: true } | null while asked
   const endRef = useRef(null);
   // Whether the conversation's end was in sight when it was last scrolled, or a line of it opened: that fires no scroll.
   const atEndRef = useRef(true);
@@ -578,11 +619,22 @@ export default function AssistantView({
   const readStatus = useCallback(() => {
     setStatus(null);
     api.assistantStatus().then(
-      ({ missing, commands }) => setStatus({ missing, commands: commands ?? [] }),
+      ({ missing, commands, models, efforts, defaults }) =>
+        setStatus({ missing, commands: commands ?? [], models: models ?? [], efforts, defaults }),
       () => setStatus({ unreachable: true })
     );
   }, []);
   useEffect(readStatus, [readStatus]);
+
+  const { model, effort, setModel, setEffort } = chat;
+  const models = status?.models ?? [];
+  const efforts = status?.efforts ?? [];
+  const lostModel = models.length > 0 && model !== null && !models.some(({ id }) => id === model);
+  const lostEffort = models.length > 0 && effort !== null && !efforts.includes(effort);
+  useEffect(() => {
+    if (lostModel) setModel(null);
+    if (lostEffort) setEffort(null);
+  }, [lostModel, lostEffort, setModel, setEffort]);
 
   useEffect(() => {
     onShown?.(true);
@@ -655,6 +707,12 @@ export default function AssistantView({
   const texts = new Set((themeSet?.entries ?? []).map((entry) => entry.text.trim()));
   const inSet = (text) => texts.has(text.trim());
   const lacks = (command) => !hasWhatItNeeds(command, { draft, themeSet, grid, area });
+
+  const shown = models.length > 0 && {
+    model: models.find(({ id }) => id === model) ?? models.find(({ id }) => id === status.defaults.model),
+    effort: lostEffort ? status.defaults.effort : (effort ?? status.defaults.effort),
+  };
+  const labelOf = (id) => models.find((offered) => offered.id === id)?.label ?? id;
 
   const now = { grid, lists: wordlists, minScore, anyScoreUpTo, verdictsEpoch };
 
@@ -798,6 +856,9 @@ export default function AssistantView({
                   {turn.failure}
                 </p>
               )}
+              {!isRunning && turn.model && (
+                <p className="assistant-ran-on">{`${labelOf(turn.model)} · ${turn.effort} · ${costOf(turn.cost)}`}</p>
+              )}
             </div>
           );
         })}
@@ -820,6 +881,16 @@ export default function AssistantView({
             </button>
           ))}
         </div>
+      )}
+      {shown && (
+        <ModelAndEffort
+          models={models}
+          efforts={efforts}
+          shown={shown}
+          onModel={setModel}
+          onEffort={setEffort}
+          change={running ? null : costOfChange(turns, shown)}
+        />
       )}
       <div className="assistant-input">
         <textarea

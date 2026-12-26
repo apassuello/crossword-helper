@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 # How long the cached conversation lives. An hour, Decision 53 (theme-assistant spec 0.1.17, section 1): a pause of more
 # than five minutes between messages would otherwise write the whole conversation again.
 CACHE_TTL = "1h"
-# The models a turn may run on, in the page's order: Decision 62 (theme-assistant spec 0.1.31, section 1). Prices are
+# The models a turn may run on, in the page's order: Decision 62 (theme-assistant spec 0.1.30, section 1). Prices are
 # dollars per million tokens (Anthropic's pricing page, read 2026-12-26), a cache write's for CACHE_TTL.
 MODELS = {
     "claude-opus-5-5": {
