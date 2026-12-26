@@ -2415,8 +2415,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
-- **3.34.0** — `validate`: the line of an entry under three letters names it by its number, counts rows and columns from
-  1, gives its letters and says what removes it. Which entries are reported and the exit codes are as before.
+- **3.34.0** — `validate`: the line of an entry under three letters names it, by its number when it has two squares,
+  counts rows and columns from 1, gives its letters and says what removes it. Which entries are reported and the exit codes are as before.
 - **3.33.0** — `theme fit` takes `--word`: the places of one word, in the theme set or not, with the corners searched
   for each place that holds (`pattern_in`, `corners`, `corners_timed_out` and a place's `corners`), and the refusal
   `INVALID_WORD`. Without it the answer is as before.
