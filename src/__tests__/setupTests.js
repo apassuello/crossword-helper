@@ -47,6 +47,7 @@ beforeAll(() => server.listen({
 afterEach(() => {
   server.resetHandlers();
   cleanup(); // Cleanup React Testing Library after each test
+  window.sessionStorage.clear(); // the assistant's conversations: a test that opens the same saved grid would get them back
   failOnUnhandledRequests();
 });
 
