@@ -37,7 +37,7 @@ from .core.grid_file import (
     read_grid_document,
     write_grid_document,
 )
-from .core.grid_report import change_squares, grid_pattern_in, read_squares
+from .core.grid_report import change_squares, grid_pattern_in, locked_cells, read_squares
 from .core.grid_report import report as report_on_grid
 from .core.grid_report import state as state_of_grid
 from .core.grid_report import theme_forms
@@ -55,6 +55,7 @@ from .core.theme_place import short_entries_left
 from .core.theme_placed import placed as theme_entries_placed
 from .core.theme_report import ThemeReportError, build_report
 from .core.theme_suggest import suggest as suggest_theme_places
+from .core.theme_swap import read_swap, swap_words
 from .core.theme_try import PlacesRefused, read_places
 from .core.theme_try import try_places as try_theme_places
 from .core.validator import GridValidator
@@ -3190,6 +3191,12 @@ def check_fill_command(
     help="Black squares to open first, before those of --add go in, as a JSON list like that of --add.",
 )
 @click.option(
+    "--swap",
+    default=None,
+    help="Two theme words to change places first, as a JSON list of two [row, col, direction], a square of each counted "
+    'from 0, such as \'[[0, 0, "across"], [4, 0, "across"]]\'.',
+)
+@click.option(
     "--state",
     "compact",
     is_flag=True,
@@ -3227,6 +3234,7 @@ def grid_report_command(
     wordlists: tuple,
     squares: Optional[str],
     opened: Optional[str],
+    swap: Optional[str],
     compact: bool,
     min_score: int,
     any_score_up_to: int,
@@ -3234,8 +3242,8 @@ def grid_report_command(
     json_output: bool,
 ):
     """
-    Describe the grid as it stands, entry by entry, and what black squares would make of it. Changes no
-    grid and no list.
+    Describe the grid as it stands, entry by entry, and what black squares, or a swap of two theme words, would
+    make of it. Changes no grid and no list.
 
     "entries" has every entry of three letters or more: its "number", "direction", "row" and "col" counted
     from 0, "length" and "pattern". An open entry adds "fits", the words its letters allow, and "left", the
@@ -3260,6 +3268,13 @@ def grid_report_command(
     With either option "removed" lists the squares that were opened, "added" those that turned black, and
     "refused" the others with "why".
 
+    --swap writes two theme words into each other's squares before the report, by the rules of the app's own swap. Both
+    must be complete, of one length, and marked: every square of them in the file's "locked" list. It is refused while an
+    entry that would get another letter holds a letter that is not locked, or is itself a marked, complete word. "swap" has
+    "done"; "why", the reason of a refusal, or null; "words", the two as they stood, null for one that is no entry of three
+    letters or more; and "blocked", the entries in the way. A refused swap leaves the report that of the grid as it
+    stands. It does not go together with --add or --remove.
+
     --state prints the compact state of the grid, small enough to send with every message, in place of
     "entries". It keeps "size", "rows", "counts", "usual_limits", "over_limits", "symmetric", "connected",
     "short", "refuted" and "dead_entry" as above. "limits" is the maximums of "usual_limits" as numbers, under
@@ -3272,24 +3287,29 @@ def grid_report_command(
     is the finished entries that are in no list and are not a theme entry. "pattern_in" is true when no open entry
     runs from edge to edge, or the black squares are at the usual maximum or above it. "next" is the next step of the
     construction, with "step", its name, and "text", the line to show for it. With --add or --remove it is the
-    state of the grid after the try, with "removed", "added" and "refused" as above. A "locked" list the grid
-    cannot hold, one of the wrong shape or naming a square outside it, is refused as INVALID_GRID; a lock on a
-    square that holds no letter, empty or black, is ignored.
+    state of the grid after the try, with "removed", "added" and "refused" as above; with --swap it has "swap" too.
+    A "locked" list the grid cannot hold, one of the wrong shape or naming a square outside it, is refused as
+    INVALID_GRID, with --state and with --swap; a lock on a square that holds no letter, empty or black, is ignored.
 
     One JSON object is printed, with exit 0, or {"success": false, "code", "error"} with exit 1, the code
-    being INVALID_GRID, INVALID_THEME, INVALID_SQUARE, INVALID_WORDLIST or NO_WORDLIST.
+    being INVALID_GRID, INVALID_THEME, INVALID_SQUARE, INVALID_SWAP, INVALID_WORDLIST or NO_WORDLIST.
 
     \b
     Example:
         crossword grid-report puzzle.json -w data/wordlists/comprehensive.txt --add "[[0, 4], [0, 10]]"
         crossword grid-report puzzle.json -w data/wordlists/comprehensive.txt --remove "[[3, 7]]" --add "[[3, 8]]"
+        crossword grid-report puzzle.json -w data/wordlists/comprehensive.txt --swap '[[0, 0, "across"], [4, 0, "across"]]'
         crossword grid-report puzzle.json -w data/wordlists/comprehensive.txt --state
     """
     try:
         document = read_document(grid_file)
         grid = grid_of(document)
         theme = theme_forms(document)
-        if squares is None and opened is None:
+        if swap is not None:
+            if squares is not None or opened is not None:
+                raise FillCheckError("INVALID_SWAP", "--swap does not go together with --add or --remove")
+            tried = {"swap": swap_words(grid, locked_cells(document), read_swap(swap))}
+        elif squares is None and opened is None:
             tried = {}
         else:
             add = [] if squares is None else read_squares(squares)
