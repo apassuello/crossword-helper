@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.29** · Claude with Arthur Passuello · 2026-12-26 · status: proposed by Claude, except where the
+**Version 0.1.30** · Claude with Arthur Passuello · 2026-12-26 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat,
 which has its own place in the tool rail. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -77,7 +77,7 @@ The matter and the options are in Claude's words.
 | # | Matter | The owner's words | What it beat |
 |---|---|---|---|
 | 11 | `theme find` gets an HTTP route in its first cut, with its API description and its tests, though nothing in the browser calls it yet | "1. b" | No route until a screen needs one, which Claude had proposed and recommended (`docs/out-of-scope/theme-find-without-a-route.md`) |
-| 15 | The model is `claude-opus-5-5`, set in one place in the backend | "2. a" | `claude-sonnet-5-5` first, at half the price |
+| 15 | The model is `claude-opus-5-5`, set in one place in the backend (the default since Decision 62, which lets the constructor choose) | "2. a" | `claude-sonnet-5-5` first, at half the price |
 | 18 | Only a turn that ends normally is remembered: the view takes the conversation only from a turn that ends with `end`. A turn that is stopped, fails, is declined or is cut off stays on screen, marked as not remembered, and its typed message returns to the input. Such a turn loses the tool work it did, and asking again pays for it again | "5. a" | Keeping a turn that ended early, cut back to its last finished step (`docs/out-of-scope/remembering-a-turn-that-ended-early.md`) |
 | 21 | The chat searches `broda.owl` as well as the lists selected for autofill | "3. a" | `broda.owl` alone (`docs/out-of-scope/assistant-searching-the-phrase-list-alone.md`) |
 | 35 | Expand has no stated limit: this document does not rule on whether the model proposes ideas when it expands | "4. c - I don't care if the model ends up doing that, I want us to focus on making sure it does the others things we want it to do. This is a non-issue." | A stated limit, that Expand proposes no ideas, which was proposal 34 of version 0.1.3; no Expand command (`docs/out-of-scope/theme-idea-finding.md`) |
@@ -149,7 +149,7 @@ to him in the tab of `worker-session-1`, which he answered with two tokens, "5a 
 | # | Matter | The owner's words | What it beat |
 |---|---|---|---|
 | 51 | The grid's state goes with every message the constructor sends, in words, and stays in the conversation as sent | "the state of the grid should always be provided, along with the list of words and their placement", 2026-12-21 12:55, coordinator tab, part of the argument of his handoff command: "We need to have a session working on improving the assistant workflow / interactions WHILE building the crossword. Including suggesting adding theme words, lack squares, etc. Something more intuitive and better integrated (e.g. the state of the grid should always be provided, along with the list of words and their placement)" | The grid seen only when the assistant looks at it with `grid_report` |
-| 52 | The effort is `high`, and a request silent for `SILENCE_SECONDS` (120) ends | "Default to all, for q9 cost is secondary, performance is more important", 2026-12-21 13:46, coordinator tab (as the coordinator session reports them); then "5a 7a", 2026-12-21 19:13, `worker-session-1`'s tab, to a table whose row 7 read "How hard the assistant thinks (effort)", with the options "a. `high`, with the limit at 120 s" and "b. Keep `medium` and 60 s" | Effort `medium` with 60 seconds (the note of section 4.5 as written on 2026-12-13). A more powerful model (Fable 5.2) is not part of it |
+| 52 | The effort is `high` (the default since Decision 62), and a request silent for `SILENCE_SECONDS` (120) ends | "Default to all, for q9 cost is secondary, performance is more important", 2026-12-21 13:46, coordinator tab (as the coordinator session reports them); then "5a 7a", 2026-12-21 19:13, `worker-session-1`'s tab, to a table whose row 7 read "How hard the assistant thinks (effort)", with the options "a. `high`, with the limit at 120 s" and "b. Keep `medium` and 60 s" | Effort `medium` with 60 seconds (the note of section 4.5 as written on 2026-12-13). A more powerful model (Fable 5.2) is not part of it |
 | 53 | The conversation is cached for an hour, and a cache write is priced at that rate | "5a 7a", 2026-12-21 19:13, `worker-session-1`'s tab, to row 5 of the same table, "How long the assistant's prompt cache lasts", with the options "a. One hour" and "b. Keep five minutes" | The five-minute cache; and, before that, replacing the old looks by one line (withdrawn: the documentation names editing earlier messages as a case that breaks the model's thinking) and having the API clear the old looks (dropped 2026-12-21 at 14:12: no saving over the one-hour cache) |
 | 55 | The grid's state counts the words the box beside the line under the grid counts: with a minimum score ticked, those of that score or more, short entries by the cut-off. The state and every look say which words they counted | "go, A, and post the replies after the fix", 2026-12-22 13:00, `worker-session-3`'s tab, to "A: the summary sent to the assistant follows the minimum-score box (recommended). B: it counts words of any score." | The state at any score, as slice 1 built it (`docs/out-of-scope/assistant-state-at-any-score.md`) |
 
@@ -167,6 +167,7 @@ at 17:33 and "D1 - 2" at 19:47. Both answers, and the options they chose among, 
 | 59 | While an answer is being made, the page shows the model's own summary of its thinking as it arrives, under words that say it is not checked (sections 4.4, 4.5 and 5) | "1a 2a 3a", 2026-12-22 21:03, `worker-session-1`'s tab, of which "3a" answered the third question of the [plan](../plans/2026-12-22-assistant-five-pieces.md), what shows during the wait. Claude's defaults and not his words: how the summary folds, `What it considered` and the other particulars of the plan's section B | One short title at a time (`docs/out-of-scope/thinking-shown-as-titles.md`) |
 | 60 | Places for theme words that the assistant tried together are written with one button, `Place`, or `Place all` for several, which writes exactly what was tried as one Undo step (sections 4.6 and 5) | "go A, A", 2026-12-23 00:09, the session that built the cards, to the [plan](../plans/2026-12-22-assistant-five-pieces.md)'s question "Several places tried together: one button or one each?". Claude's defaults and not his words: the two tools, the command `theme try`, what a card and the line above the cards say, when a place is judged and the count beside a proposed entry (section C of the plan) | A button on each card (`docs/out-of-scope/assistant-a-button-on-each-place.md`) |
 | 61 | The conversation is kept through a reload until the tab closes. When another save is opened it is put away with its document, and comes back when that one is opened again in the tab. A `Save as text` button downloads it (sections 4.1 and 5). No conversation is shown on another document, as Decision 36 ruled for the reason it gave; its new conversation at each replacement is amended | "go with recommendations", 2026-12-26 14:27, `worker-session-2`'s tab, to a table whose rows 4 to 6 were these three matters. Claude's and not the owner's words: the rest, as the [plan](../plans/2026-12-26-assistant-conversation-kept.md) has it, among it what a new import and a new id do, which conversations are dropped when the tab's storage is full, how the cards of a conversation that came back behave, and what the text file holds | The other options of that table: kept after the browser is closed too, or lost at a reload as before; the old text left readable while the assistant forgets it, or ended at each replacement as before (Decision 36); no button. A conversation staying on another puzzle stays rejected (`docs/out-of-scope/assistant-conversation-kept-across-a-replaced-document.md`) |
+| 62 | The constructor chooses the model, Opus 5.5, Opus 5.6, Sonnet 5.6 or Fable 5.2, and the effort, `low`, `medium` or `high`. The assistant starts as before, on Opus 5.5 at `high` (Decisions 15 and 52). Both can change in the middle of a conversation, and the view shows the estimated cost of a change before anything is sent (sections 4.2 to 4.5 and 5) | "would be nice to be able to select model and effort in the assistant tab's parameters", 2026-12-26 11:26, coordinator tab (as the coordinator session reports it); "go with recommendations", 2026-12-26 14:27, `worker-session-2`'s tab, to a table whose rows 1 to 3 were the models, the efforts and the change in mid-conversation. Claude's and not the owner's words: that the choice is kept in the browser for every document, the line under each answer, the words of the estimate, and what is said when the API refuses a model or a conversation | The other options of that table. The efforts `xhigh` and `max`, which the four models also take, are not offered |
 
 **[NOTE]**
 
@@ -448,7 +449,10 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
 
 ### 4.2 Whether it can run
 
-`GET /api/assistant/status` answers 200 with `available`, `missing` and `commands`.
+`GET /api/assistant/status` answers 200 with `available`, `missing` and `commands`, and with what a turn may choose
+(Decision 62), whatever is missing: `models`, each with its `id`, its `label` and its `prices` in dollars per million
+tokens (`input`, `output`, `cache_write`, `cache_read`), `efforts`, and `defaults`, the `model` and the `effort` of a turn
+that names none.
 
 `missing` lists what stops the assistant: `python` (below 3.10), `package` (the SDK cannot be imported) and
 `credentials` (the variable `ANTHROPIC_API_KEY` is absent from the environment or empty). It lists every <!-- docs-check: allow (the Anthropic SDK's variable, not a name of this repo) -->
@@ -473,7 +477,8 @@ that field, its default included) and, all optional, `min_score` and `any_score_
 short-entry cut-off, as the fill check takes them; absent, every word counts), `locked` (the squares the constructor has marked, each as `[row, col]`
 counted from 0; a lock on a square without a letter is ignored) and `selected` (the label of the entry the constructor has
 selected, `"<number> Across"` or `"<number> Down"`, as the app shows it) and `area` (the rectangle the constructor has chosen on
-the grid, `top`, `left`, `bottom` and `right` counted from 0, its edges part of it; the state names it). A command sent without what section 4.6 says it needs is a body that
+the grid, `top`, `left`, `bottom` and `right` counted from 0, its edges part of it; the state names it), `model` (the `id`
+of one of the status answer's `models`) and `effort` (one of its `efforts`), each its default when absent. A command sent without what section 4.6 says it needs is a body that
 is not as described.
 
 A refusal is decided before the stream starts and is an ordinary JSON answer, built by `handle_error` in
@@ -518,7 +523,7 @@ function of `src/api/`. Each object has a `type`.
 | `thinking` | `text` | A piece of the model's summary of its thinking, in its place among the other events; never part of the reply's text. A piece with no text sends no event. Blocks of thinking with neither a tool nor text between them are one stretch, and the first piece of a later block starts with an empty line (Decision 59) |
 | `searching` | nothing | `search_area` starts its search, which can take up to a minute. It comes before that call's `tool` event. A call the tool refuses before it searches (a rectangle outside the grid) sends none, and no other tool sends it |
 | `tool` | `name`, `summary`, `result`, `failed` | A tool ran. `summary` is one line built by the backend from the result. Reading a note is a tool like the others |
-| `usage` | `input`, `output`, `cache_write`, `cache_read`, `cost` | After each finished request of the turn: the tokens it used, by the four kinds the API counts, and its cost in dollars. A request that ended in `declined` or `cut` has one; a stopped turn has none for the request it cut off. See section 4.5 |
+| `usage` | `model`, `effort`, `input`, `output`, `cache_write`, `cache_read`, `cost` | After each finished request of the turn: the model and the effort it was asked for, the tokens it used, by the four kinds the API counts, and its cost in dollars. A request that ended in `declined` or `cut` has one; a stopped turn has none for the request it cut off. See section 4.5 |
 | `done` | `stop`, and `conversation` when `stop` is `end` | The turn ended: `end`, `declined`, `cut` (the reply hit its length limit) or `limit` (too many tool rounds) |
 | `error` | `code`, `message` | The turn failed. `message` is plain words for the constructor |
 
@@ -562,14 +567,23 @@ The loop is written by hand on the Messages API, with streaming, and uses no bet
    added.
 
 After each request that finished, whatever its stop, the turn sends a `usage` event. Its `cost` is the tokens times
-`PRICE_INPUT`, `PRICE_OUTPUT`, `PRICE_CACHE_WRITE` and `PRICE_CACHE_READ`, constants beside `MODEL` in
-`backend/assistant/loop.py`, in dollars per million tokens; the cache write is priced at the rate of `CACHE_TTL`. The
-prices were read from Anthropic's pricing page on 2026-12-21 and are not looked up while the app runs: a change of
-price, or of `MODEL`, is a change of those constants. The turn also sets effort `high` (`EFFORT`; Decision 52).
+the prices of the turn's model in `MODELS` (`backend/assistant/loop.py`), in dollars per million tokens; the cache write is
+priced at the rate of `CACHE_TTL`. The prices were read from Anthropic's pricing page on 2026-12-26 and are not looked up
+while the app runs: a change of price, or of the models offered, is a change of `MODELS`. Every request of a turn asks for
+the turn's model and effort (Decision 62). Nothing else in it depends on them.
+
+A conversation may go on with another model. Its blocks go back unchanged (section 4.1, rule 4): the API leaves out,
+without an error or a charge, the thinking the new model cannot read, and reads it again after a switch back (Anthropic's
+"Preserved thinking", read 2026-12-26). The cache belongs to one model, so the first request after a change writes the
+whole conversation to the cache again; a change of effort can do the same.
 
 An API failure ends the turn with an `error` event whose message says which kind: credentials rejected, too
 many requests, no connection, the conversation too long (with the advice to start a new one), a request that went
-silent, or another failure with its status.
+silent, or another failure with its status. Two more came with the choice of model (Decision 62). A model that needs
+Anthropic's 30-day data retention, as Opus 5.6 and Fable 5.2 do, refuses an account without it: the message says to choose
+another model. And thinking is tied to the system prompt and the tools it was written under, so a conversation begun
+before an update of the app that changed either is refused by Opus 5.6, Sonnet 5.6 and Fable 5.2, and may be by Opus 5.5:
+the message says to start a new one.
 
 A request that goes `SILENCE_SECONDS` (`backend/assistant/loop.py`; Decision 52) without a byte ends the turn. The SDK's
 own limit on a silent stream is more than twice as long. Before Anthropic accepts a request the SDK sends it again by itself, so that
@@ -936,10 +950,20 @@ Top to bottom, the Assistant view then shows:
    `under $0.01` when the sum is under half a cent. It is hidden before the first `usage` event. It goes with the
    conversation: `New conversation` resets it, and each document's conversation has its own (Decision 61). It is the
    app's own sum of the prices of section 4.5, an estimate of what Anthropic bills and not Anthropic's figure.
+
+   Under each answer that has ended, well, stopped or failed, a line `Opus 5.5 · high · about $0.21`: the model and the
+   effort its `usage` events name, and the sum of their `cost` in the same words (Decision 62). A turn without a `usage`
+   event has none, nor has one kept from before there was a choice.
 3. **The command buttons**, from `commands`, and above them the area: `Choose an area`, after which a drag on the
    grid marks a rectangle, then its rows and columns with `Choose another` and `Clear` (Decision 56). It is sent as `area`
    with each message until it is cleared.
-4. **The input**, with Send. While a turn runs Send is replaced by Stop, which ends the request, and the
+4. **The model and the effort**, two lists, `Model` and `Effort`, from the status answer (Decision 62). They show the
+   constructor's choice, kept in `localStorage` for every document, or the default. A choice the backend no longer offers
+   is dropped. They stay on while a turn runs, and count from the next message. When what they show differs from what the
+   last remembered answer ran on, and no turn runs, a sentence says what the change can cost before anything is sent:
+   `Changed since the last answer. The next message can cost about $0.41 more, once: the whole conversation is read anew.`
+   The amount is the tokens of that answer's last request, sent and written, at the new model's price of a cache write.
+5. **The input**, with Send. While a turn runs Send is replaced by Stop, which ends the request, and the
    command buttons are disabled. "New conversation" clears the view and starts one; while a turn runs it
    stops the turn first. Once the conversation has a turn, `Save as text` stands beside it, off while a turn runs
    (Decision 61). It downloads `assistant-conversation.txt`: a heading, the cost as the view words it when one is known,
@@ -1113,6 +1137,11 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-26, Claude: 0.1.30, Decision 62, which makes the model of Decision 15 and the effort of Decision 52 the defaults
+  of a choice. `models`, `efforts` and `defaults` in the status answer, `model` and `effort` in a turn and in its `usage`
+  events, two API refusals worded (sections 4.2 to 4.5); the two lists, the line under an answer and the cost of a change
+  (section 5). His: the wish, and the models, the efforts and the change in mid-conversation, taken as recommended.
+  Claude's and not the owner's words: the rest.
 - 2026-12-26, Claude: 0.1.29, Decision 61, which amends Decision 36. The conversation is kept in the tab's storage for
   each document: back after a reload, put away with its document at a replacement, moved with a new id (sections 4.1 and
   5). `Save as text`, and what the cards of a conversation that came back offer (sections 4.6 and 5); section 7's line on

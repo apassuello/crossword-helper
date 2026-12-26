@@ -64,7 +64,8 @@ key. The chat is optional. Everything else in the app works without it.</p>
   again with each message. Above the conversation the chat shows <code>This conversation so far: about $…</code>, the sum of
   its answers at the prices the app has in it. It is an estimate, not Anthropic's bill. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>Those tries were made
   before the assistant was set to think harder and to keep a conversation for an hour. Two were repeated with those
-  settings: <code>Black squares</code> cost 20 cents, and an <code>Expand</code> that made eleven searches 48.</em></li>
+  settings: <code>Black squares</code> cost 20 cents, and an <code>Expand</code> that made eleven searches 48.</em> All of these ran on Opus 5.5. You
+  can <a href="#choose-the-model-and-the-effort">choose another model</a>: it changes the price.</li>
 <li><strong>What is sent.</strong> Your messages, your theme set with its title, what the assistant finds in your word lists, and your
   grid with every message: a description of it in words (how many black squares and words it has, where each theme word
   stands, the entries with the fewest words left, its rows), the squares you have marked as theme words, the entry you
@@ -130,7 +131,7 @@ conversation, what you have typed in its box and an answer being written are all
 shown, it covers that panel and does not close it: what you typed there stays, a running <code>Apply All Best Placements</code> goes
 on, and <code>×</code> or <code>Theme</code> shows the panel again. Any other tool closes the Theme panel too, as it always does. What a
 reload or another grid keeps is under <a href="#keep-a-conversation">Keep a conversation</a>.</p>
-<figure class="g-figure is-narrow"><a href="../../images/assistant-ready.png"><img alt="The Assistant panel: the line naming the next step at the top, the command buttons, and a message typed in the box" src="../../images/assistant-ready.png" width="450" height="646" loading="lazy"></a><figcaption>The chat before the first message, with no theme set and an empty grid. The line at the top reads <code>Next: a theme. Add its
+<figure class="g-figure is-narrow"><a href="../../images/assistant-ready.png"><img alt="The Assistant panel: the line naming the next step at the top, the command buttons, the Model and Effort lists, and a message typed in the box" src="../../images/assistant-ready.png" width="450" height="680" loading="lazy"></a><figcaption>The chat before the first message, with no theme set and an empty grid. The line at the top reads <code>Next: a theme. Add its
 entries under Theme, or start on the black squares.</code>, and has no <code>Ask</code>. <code>Expand</code> is on because something is typed. The
 others are grey until there is a set, a grid or a chosen area for them to work on.</figcaption></figure>
 <h2 id="use-it-in-the-order-of-the-work">Use it, in the order of the work</h2>
@@ -515,6 +516,50 @@ now be filled.</p>
 <h3 id="ask-in-your-own-words">Ask in your own words</h3>
 <p>Type a question and press <code>Enter</code> or <code>Send</code>. <code>Shift+Enter</code> starts a new line. The assistant remembers the
 conversation, so "why not row 3?" works. <code>New conversation</code> starts afresh, which also makes the next answers cheaper.</p>
+<h3 id="choose-the-model-and-the-effort">Choose the model and the effort</h3>
+<p>Two lists above the message box say which Claude answers, and how hard it thinks. The app starts on Opus 5.5 at <code>high</code>.
+Your choice counts from the next message, for all your grids, and stays in this browser.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th><code>Model</code></th>
+<th>Price, against Opus 5.5</th>
+<th>Good to know</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Opus 5.5</code></td>
+<td></td>
+<td>The one the assistant was tried with</td>
+</tr>
+<tr>
+<td><code>Opus 5.6</code></td>
+<td>The same</td>
+<td>Its thinking shows only after each stretch of it has ended, so <code>Thinking…</code> stays longer. Needs an account that lets Anthropic keep your data for 30 days</td>
+</tr>
+<tr>
+<td><code>Sonnet 5.6</code></td>
+<td>Half</td>
+<td>Its thinking shows late in the same way</td>
+</tr>
+<tr>
+<td><code>Fable 5.2</code></td>
+<td>Double, except for reading back what it has kept of the conversation, which costs the same</td>
+<td>Needs an account that lets Anthropic keep your data for 30 days</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are prices for the same amount of text. Each model writes and thinks more or less than another, so an answer may
+not cost half or double. <code>Effort</code> is <code>low</code>, <code>medium</code> or <code>high</code>: with less effort Claude thinks less, which is quicker and
+cheaper, and may miss more.</p>
+<p>Under each answer a line says what it ran on and what it cost, such as <code>Opus 5.5 · high · about $0.21</code>. An answer you
+stopped shows what its finished steps cost.</p>
+<p>You can change either in the middle of a conversation. The new model reads the whole conversation from the start, once, and
+in a long conversation that can cost more than the answer. So before you send, a sentence under the lists gives an
+estimate: <code>Changed since the last answer. The next message can cost about $0.41 more, once: the whole conversation is read
+anew.</code> Put the lists back and it goes. After a change of <code>Effort</code> alone it may cost less than that. The new model does not
+always see what the other one thought, only what it said.</p>
 <h3 id="keep-a-conversation">Keep a conversation</h3>
 <p>Each grid has its own conversation. The app keeps it in your browser, for this tab only. It is not saved with the grid
 and is not in an export.</p>
@@ -537,8 +582,9 @@ and is not in an export.</p>
 </ul>
 <p><strong>After an update of the app</strong> a conversation begun before it may be refused. Anthropic ties a conversation to the
 instructions the app gave the assistant at the time, and an update can change them. Every further message then fails with
-<code>Anthropic could not answer (status 400).</code> The words stay on screen: click <code>Save as text</code> to keep them, then
-<code>New conversation</code>. If a conversation matters to you, finish it before you update.</p>
+<code>The assistant was updated since this conversation began, and this model cannot go on with it. Start a new one.</code> The words
+stay on screen: click <code>Save as text</code> to keep them, then <code>New conversation</code>. If a conversation matters to you, finish it
+before you update.</p>
 <p>A reload reopens your most recent save. If you were on an older one and had not changed it, you see the newer grid and
 its conversation. Open yours with <code>Open saved</code>, and its conversation comes with it.</p>
 <p>Let an answer finish before you open a grid or reload. When you open a grid, even the one already open, an answer still
@@ -629,7 +675,15 @@ message that failed and keeps the conversation before it. The last one is not a 
 </tr>
 <tr>
 <td><code>Anthropic could not answer (status …).</code></td>
-<td>The fault is at Anthropic's end. Try later. With <code>status 400</code> on every message after an update of the app, see <a href="#keep-a-conversation">Keep a conversation</a></td>
+<td>The fault is at Anthropic's end. Try later</td>
+</tr>
+<tr>
+<td><code>The assistant was updated since this conversation began, and this model cannot go on with it.</code></td>
+<td>Click <code>New conversation</code>. To keep the words, click <code>Save as text</code> first</td>
+</tr>
+<tr>
+<td><code>This model needs an account that lets Anthropic keep data for 30 days, and yours does not.</code></td>
+<td>Choose <code>Opus 5.5</code> or <code>Sonnet 5.6</code> in <code>Model</code>, then send again</td>
 </tr>
 <tr>
 <td><code>The conversation is too long for the assistant.</code></td>
@@ -665,7 +719,7 @@ there by your own clicks.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#before-you-decide">Before you decide</a></li><li><a href="#set-it-up-once">Set it up, once</a><ul><li><a href="#1-check-the-python-version">1. Check the Python version</a></li><li><a href="#2-install-its-package">2. Install its package</a></li><li><a href="#3-get-a-key-from-anthropic">3. Get a key from Anthropic</a></li><li><a href="#4-start-the-app-with-the-key">4. Start the app with the key</a></li><li><a href="#5-open-the-chat">5. Open the chat</a></li></ul></li><li><a href="#use-it-in-the-order-of-the-work">Use it, in the order of the work</a><ul><li><a href="#see-what-comes-next-the-line-at-the-top">See what comes next: the line at the top</a></li><li><a href="#find-entries-expand">Find entries: Expand</a></li><li><a href="#mend-the-lengths-repair">Mend the lengths: Repair</a></li><li><a href="#look-for-the-odd-one-out-check">Look for the odd one out: Check</a></li><li><a href="#choose-prune">Choose: Prune</a></li><li><a href="#place-the-entries-place-theme">Place the entries: Place theme</a></li><li><a href="#start-the-black-squares-black-squares">Start the black squares: Black squares</a></li><li><a href="#move-or-take-out-black-squares">Move or take out black squares</a></li><li><a href="#fill-a-corner-fill-this-area">Fill a corner: Fill this area</a></li><li><a href="#ask-in-your-own-words">Ask in your own words</a></li><li><a href="#keep-a-conversation">Keep a conversation</a></li><li><a href="#save-the-words-save-as-text">Save the words: Save as text</a></li></ul></li><li><a href="#its-limits">Its limits</a></li><li><a href="#when-no-answer-comes">When no answer comes</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#before-you-decide">Before you decide</a></li><li><a href="#set-it-up-once">Set it up, once</a><ul><li><a href="#1-check-the-python-version">1. Check the Python version</a></li><li><a href="#2-install-its-package">2. Install its package</a></li><li><a href="#3-get-a-key-from-anthropic">3. Get a key from Anthropic</a></li><li><a href="#4-start-the-app-with-the-key">4. Start the app with the key</a></li><li><a href="#5-open-the-chat">5. Open the chat</a></li></ul></li><li><a href="#use-it-in-the-order-of-the-work">Use it, in the order of the work</a><ul><li><a href="#see-what-comes-next-the-line-at-the-top">See what comes next: the line at the top</a></li><li><a href="#find-entries-expand">Find entries: Expand</a></li><li><a href="#mend-the-lengths-repair">Mend the lengths: Repair</a></li><li><a href="#look-for-the-odd-one-out-check">Look for the odd one out: Check</a></li><li><a href="#choose-prune">Choose: Prune</a></li><li><a href="#place-the-entries-place-theme">Place the entries: Place theme</a></li><li><a href="#start-the-black-squares-black-squares">Start the black squares: Black squares</a></li><li><a href="#move-or-take-out-black-squares">Move or take out black squares</a></li><li><a href="#fill-a-corner-fill-this-area">Fill a corner: Fill this area</a></li><li><a href="#ask-in-your-own-words">Ask in your own words</a></li><li><a href="#choose-the-model-and-the-effort">Choose the model and the effort</a></li><li><a href="#keep-a-conversation">Keep a conversation</a></li><li><a href="#save-the-words-save-as-text">Save the words: Save as text</a></li></ul></li><li><a href="#its-limits">Its limits</a></li><li><a href="#when-no-answer-comes">When no answer comes</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>
