@@ -1051,7 +1051,7 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 <td>Beside it: how hard Claude thinks, <code>low</code>, <code>medium</code> or <code>high</code> (the default). Counts and is kept in the same way</td>
 </tr>
 <tr>
-<td><code>Changed since the last answer. The next message can cost about $… more, once: …</code></td>
+<td><code>Changed since the last answer it remembers. The next message reads the whole conversation anew, which can cost about $… on top of its answer, once.</code></td>
 <td>Under the two lists, when either differs from what the last remembered answer ran on: an estimate of what reading the conversation anew costs. Not shown while an answer is being written</td>
 </tr>
 <tr>
@@ -1148,7 +1148,7 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 </tr>
 <tr>
 <td><code>Save as text</code></td>
-<td>Beside <code>New conversation</code>, once the conversation has a message; off while an answer is being written. Downloads <code>assistant-conversation.txt</code>: the cost, the messages (a command's name in brackets), the answers, one line for each look-up, and why an answer was not finished. The thinking, the <code>Sent with it:</code> lines and the cards are not in it. It cannot be loaded back</td>
+<td>Beside <code>New conversation</code>, once the conversation has a message; off while an answer is being written. Alone under the reason when the chat cannot be shown because the backend cannot be reached or something is missing. Downloads <code>assistant-conversation.txt</code>: the cost, the messages (a command's name in brackets), the answers, one line for each look-up, and why an answer was not finished. The thinking, the <code>Sent with it:</code> lines and the cards are not in it. It cannot be loaded back</td>
 </tr>
 <tr>
 <td><code>This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.</code></td>

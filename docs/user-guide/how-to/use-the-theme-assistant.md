@@ -440,7 +440,9 @@ Your choice counts from the next message, for all your grids, and stays in this 
 | `Fable 5.2` | Double, except for reading back what it has kept of the conversation, which costs the same | Needs an account that lets Anthropic keep your data for 30 days |
 
 These are prices for the same amount of text. Each model writes and thinks more or less than another, so an answer may
-not cost half or double. `Effort` is `low`, `medium` or `high`: with less effort Claude thinks less, which is quicker and
+not cost half or double. In one try each on 26 December 2026, `Check` as the first message, on a made-up theme of five entries
+at `high`, cost 10 cents on Opus 5.6, 6 on Sonnet 5.6 and 22 on Fable 5.2. A first message costs more than the ones that
+follow it closely, because Claude reads the app's instructions for the first time. `Effort` is `low`, `medium` or `high`: with less effort Claude thinks less, which is quicker and
 cheaper, and may miss more.
 
 Under each answer a line says what it ran on and what it cost, such as `Opus 5.5 · high · about $0.21`. An answer you
@@ -448,8 +450,9 @@ stopped shows what its finished steps cost.
 
 You can change either in the middle of a conversation. The new model reads the whole conversation from the start, once, and
 in a long conversation that can cost more than the answer. So before you send, a sentence under the lists gives an
-estimate: `Changed since the last answer. The next message can cost about $0.41 more, once: the whole conversation is read
-anew.` Put the lists back and it goes. After a change of `Effort` alone it may cost less than that. The new model does not
+estimate: `Changed since the last answer it remembers. The next message reads the whole conversation anew, which can cost
+about $0.41 on top of its answer, once.` Put the lists back and it goes. The answers themselves cost what the new choice
+costs. After a change of `Effort` alone the reading may cost less than that. The new model does not
 always see what the other one thought, only what it said.
 
 ### Keep a conversation
@@ -473,11 +476,10 @@ It is lost:
   after a reload, and neither is its conversation. Click `Save grid` to keep both, before or after you ask. An import is
   always a new grid, even of a file you have imported before.
 
-**After an update of the app** a conversation begun before it may be refused. Anthropic ties a conversation to the
-instructions the app gave the assistant at the time, and an update can change them. Every further message then fails with
-`The assistant was updated since this conversation began, and this model cannot go on with it. Start a new one.` The words
-stay on screen: click `Save as text` to keep them, then `New conversation`. If a conversation matters to you, finish it
-before you update.
+**After an update of the app** you can go on with a conversation begun before it. Anthropic ties Claude's thinking to the
+instructions the app gave the assistant at the time, and an update can change them. The assistant then goes on with all
+the messages, answers and look-ups, but without what it thought before the update. The next message costs more, because the
+whole conversation is read anew.
 
 A reload reopens your most recent save. If you were on an older one and had not changed it, you see the newer grid and
 its conversation. Open yours with `Open saved`, and its conversation comes with it.
@@ -513,7 +515,8 @@ Answers to the messages you send from then on behave as usual.
 `Save as text`, above the conversation beside `New conversation`, downloads `assistant-conversation.txt`. It holds the
 cost, your messages (a button's name stands in brackets), the answers, one line for each thing the assistant looked up,
 and why an answer was not finished. The thinking, the `Sent with it:` lines and the cards are not in it. It is a text to
-read: the app cannot load it back. The button is off while an answer is being written.
+read: the app cannot load it back. The button is off while an answer is being written. It is there too when the panel says
+that the backend cannot be reached or that something is missing, while the conversation itself is hidden.
 
 ## Its limits
 
