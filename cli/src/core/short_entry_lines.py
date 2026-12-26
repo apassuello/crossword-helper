@@ -37,11 +37,11 @@ def _what_it_is(grid: Grid, numbers: Dict[Cell, int], run: Run) -> str:
         # A square alone in this direction starts no entry, so a number in it is that of the other direction.
         name = f"The {direction.capitalize()} entry at row {row + 1}, column {col + 1} has 1 square"
     else:
-        name = f"{numbers[cells[0]]} {direction.capitalize()}, at row {row + 1}, column {col + 1}, has {len(cells)} squares"
+        name = f"{numbers[cells[0]]} {direction.capitalize()} (row {row + 1}, column {col + 1}) has {len(cells)} squares"
     letters = ""
     if any(grid.has_letter(*cell) for cell in cells):
         letters = f" ({''.join(grid.get_cell(*cell) if grid.has_letter(*cell) else '?' for cell in cells)})"
-    return f"{name}{letters} and needs at least {MIN_ENTRY_LENGTH}."
+    return f"{name}{letters} and needs {MIN_ENTRY_LENGTH}."
 
 
 class _Changes:
@@ -67,11 +67,11 @@ class _Changes:
             white = f"row {row + 1}, column {col + 1} white"
             if can_blacken:
                 mirrors = len(opened) > 1 or len(blackened) > len(cells)
-                return f"Turn {white}, or {own} black{', with the mirror squares' if mirrors else ''} (the . key)."
-            return f"Turn {white}{', with its mirror square' if len(opened) > 1 else ''} (the . key)."
+                return f"Turn {white}, or {own} black{', and the mirrors' if mirrors else ''} (. key)."
+            return f"Turn {white}{', and its mirror' if len(opened) > 1 else ''} (. key)."
         if can_blacken:
-            mirrored = ", with its mirror square" if one else ", with their mirror squares"
-            return f"Turn {own} black{mirrored if len(blackened) > len(cells) else ''} (the . key)."
+            mirrored = ", and its mirror" if one else ", and their mirrors"
+            return f"Turn {own} black{mirrored if len(blackened) > len(cells) else ''} (. key)."
         return NO_CHANGE
 
     def _with_mirrors(self, cells: Iterable[Cell]) -> FrozenSet[Cell]:
