@@ -1,6 +1,6 @@
 // The conversation kept over a reload and put away with its puzzle
 // (docs/superpowers/plans/2026-12-26-assistant-conversation-kept.md).
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useAssistant } from '../useAssistant';
@@ -53,9 +53,18 @@ const used = (cost) => ({ type: 'usage', input: 10, output: 5, cache_write: 0, c
 const messages = (hook) => hook.result.current.turns.map((turn) => turn.message);
 
 /** The hook on the puzzle `docId`: `open` replaces the document, `rename` gives the same one a new id. */
-function mountAt(docId, { wrapper, ...over } = {}) {
+function mountAt(docId, { wrapper, onCommit, ...over } = {}) {
   let props = { ...PROPS, ...over, docId };
-  const hook = renderHook((given) => useAssistant(given), { initialProps: props, wrapper });
+  const hook = renderHook(
+    (given) => {
+      const value = useAssistant(given);
+      useLayoutEffect(() => {
+        onCommit?.({ docId: given.docId, running: value.running });
+      });
+      return value;
+    },
+    { initialProps: props, wrapper }
+  );
   const change = (next) => {
     props = { ...props, ...next };
     hook.rerender(props);
@@ -373,6 +382,37 @@ describe('an answer still being written', () => {
     hook.open('a');
     expect(hook.result.current.turns).toEqual([]);
     expect(hook.result.current.cost).toBeNull();
+  });
+
+  it('that ends in the very render that brings another puzzle is kept for the puzzle it was asked on', async () => {
+    const commits = [];
+    const hook = mountAt('a', { onCommit: (commit) => commits.push(commit) });
+    await answer(hook, 'One', { cost: 0.1 });
+    const turn = ask(hook, 'Two');
+    turn.say(text('All of it.'));
+    turn.say(used(0.2));
+    turn.say({ type: 'done', stop: 'end', conversation: conversation('Two') });
+
+    commits.length = 0;
+    // One act, so React renders nothing until both have happened.
+    await act(async () => {
+      await turn.end();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      hook.open('b');
+    });
+    // The first commit since shows both, so the end of the answer had none of its own.
+    expect(commits[0]).toEqual({ docId: 'b', running: false });
+    expect(turn.signal.aborted).toBe(false);
+
+    expect(await keptMessages('a')).toEqual(['One', 'Two']);
+    expect((await kept('a')).conversation).toEqual(conversation('Two'));
+    expect((await kept('a')).cost).toBeCloseTo(0.3);
+    expect(await keptMessages('b')).toEqual([]);
+    expect(hook.result.current.turns).toEqual([]);
+    expect(hook.result.current.cost).toBeNull();
+
+    hook.open('a');
+    await restored(hook, ['One', 'Two']);
   });
 });
 
