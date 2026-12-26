@@ -1333,6 +1333,7 @@ function App() {
     anyScoreUpTo: checkAnyScoreUpTo,
     verdictsEpoch,
     docEpoch,
+    docId,
     selectedCell,
     area,
   });

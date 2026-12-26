@@ -4,12 +4,14 @@ import { toCliStrings } from '../api/gridCodec';
 import { lettersToWrite } from '../lib/areaFill';
 import { useNextStep } from '../hooks/useNextStep';
 import { hasWhatItNeeds } from '../lib/assistantNeeds';
+import { conversationText, costOf } from '../lib/conversationText';
+import { downloadFile } from '../lib/downloadFile';
 import { holdsThemeLock, writeTriedSquares } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
 import { fillCheckMessage, numberLabel } from './bench/FillCheckLine';
 import ChosenArea from './ChosenArea';
 import NeverButton, { useNever } from './bench/Never';
-import PlaceCards from './PlaceCards';
+import PlaceCards, { CAME_BACK } from './PlaceCards';
 import './AssistantView.scss';
 
 // Section 4.2 of the theme-assistant spec: what stops the assistant, and what to do about it.
@@ -126,11 +128,13 @@ const placesInGrid = (count) => `fits ${count === 0 ? 'no place' : `${count} pla
 
 /**
  * The entries of a report after those of the set it was asked with (theme-assistant spec, section 4.6). How many
- * places the grid has for one is said only while `asSent`: it was counted on the grid the turn was sent with.
+ * places the grid has for one is said only while `asSent`: it was counted on the grid the turn was sent with. In a
+ * `restored` turn an entry can be added only while the set still has all it was asked with (Decision 36).
  */
-function Candidates({ report, setLength, inSet, onAdd, addDisabled, asSent }) {
+function Candidates({ report, setLength, inSet, onAdd, addDisabled, asSent, restored }) {
   const candidates = report.entries.slice(setLength);
   if (candidates.length === 0) return null;
+  const canAdd = !restored || report.entries.slice(0, setLength).every((entry) => inSet(entry.text));
 
   const statusOf = (entry) => {
     if (entry.status !== 'paired') return STATUS_TEXT[entry.status] ?? entry.status;
@@ -154,9 +158,11 @@ function Candidates({ report, setLength, inSet, onAdd, addDisabled, asSent }) {
             (inSet(entry.text) ? (
               <span className="assistant-entry-added">in your set</span>
             ) : (
-              <button type="button" disabled={addDisabled} onClick={() => onAdd(entry.text)}>
-                Add to set
-              </button>
+              canAdd && (
+                <button type="button" disabled={addDisabled} onClick={() => onAdd(entry.text)}>
+                  Add to set
+                </button>
+              )
             ))}
         </li>
       ))}
@@ -165,8 +171,6 @@ function Candidates({ report, setLength, inSet, onAdd, addDisabled, asSent }) {
 }
 
 /** `about $0.42`: two decimals, and a sum that is not nothing but rounds to nothing says so. */
-const costOf = (dollars) => (dollars > 0 && dollars < 0.005 ? 'under $0.01' : `about $${dollars.toFixed(2)}`);
-
 const placesOf = (squares) => squares.map(({ row, col }) => `Row ${row}, column ${col}.`).join(' ');
 const countOf = (count) => `${count} square${count === 1 ? '' : 's'}`;
 
@@ -278,8 +282,11 @@ function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, verdictsEpoch
             ))
           ) : (
             <p className="assistant-note">
-              What the check found in this try is not shown: the click would not give the grid that was tried, with the
-              word lists, verdicts and minimum score it was tried with.
+              {`What the check found in this try is not shown: ${
+                turn.restored
+                  ? 'it is from before the page was reloaded or another grid was opened.'
+                  : 'the click would not give the grid that was tried, with the word lists, verdicts and minimum score it was tried with.'
+              }`}
             </p>
           )}
         </>
@@ -293,9 +300,13 @@ function TriedSquares({ turn, grid, lists, minScore, anyScoreUpTo, verdictsEpoch
   );
 }
 
-/** Whether the grid, the lists, the minimum score and the short-entry cut-off are those the turn was sent with. */
+/**
+ * Whether the grid, the lists, the minimum score and the short-entry cut-off are those the turn was sent with. Never
+ * for a `restored` turn: whether a verdict changed since it was sent cannot be told.
+ */
 function isAsSent(turn, { grid, lists, minScore, anyScoreUpTo }) {
   return (
+    !turn.restored &&
     Boolean(grid) &&
     JSON.stringify(toCliStrings(grid).map((row) => row.join(''))) === JSON.stringify(turn.rows) &&
     JSON.stringify(turn.wordlists ?? []) === JSON.stringify(lists ?? []) &&
@@ -304,7 +315,7 @@ function isAsSent(turn, { grid, lists, minScore, anyScoreUpTo }) {
   );
 }
 
-const isSameVerdicts = (turn, verdictsEpoch) => (turn.verdictsEpoch ?? 0) === verdictsEpoch;
+const isSameVerdicts = (turn, verdictsEpoch) => !turn.restored && (turn.verdictsEpoch ?? 0) === verdictsEpoch;
 
 /**
  * Whether what the check counted for the turn still holds: it counts with `My verdicts` too. The fills found do not ask
@@ -344,7 +355,9 @@ function FoundFills({ turn, grid, lists, minScore, anyScoreUpTo, onPreview, onWr
   const under = (score) => score !== null && score < (turn.minScore ?? 0);
   const letterings = fills.map(({ words }) => lettersToWrite(grid, words));
   const applied = letterings.findIndex((letters) => letters?.length === 0);
-  let note = 'These fills were found with another grid, other word lists or another minimum score than now. Ask again to apply one.';
+  let note = turn.restored
+    ? CAME_BACK
+    : 'These fills were found with another grid, other word lists or another minimum score than now. Ask again to apply one.';
   const gone = [...rejected].filter((word) => fills.some(({ words }) => words.some((w) => w.word === word)));
   if (gone.length > 0) {
     note = `${gone.join(', ')} ${gone.length === 1 ? 'is' : 'are'} rejected. Ask again for fills without ${gone.length === 1 ? 'it' : 'them'}.`;
@@ -456,7 +469,9 @@ function WaysOut({ turn, grid, lists, minScore, anyScoreUpTo, verdictsEpoch, onP
       <p className="assistant-note">
         {asFound
           ? 'Each of these leaves a fill for the area. Point at one to see it.'
-          : 'These were found with another grid, other word lists, other verdicts or another minimum score than now. Ask again to use one.'}
+          : turn.restored
+            ? CAME_BACK
+            : 'These were found with another grid, other word lists, other verdicts or another minimum score than now. Ask again to use one.'}
       </p>
       <ul aria-label="Ways out">
         {ways.map(({ text, isTheme, emptied, blacked, fill }, at) => {
@@ -552,7 +567,7 @@ export default function AssistantView({
     setRejected((words) => new Set(words).add(word));
     onVerdictsChanged?.();
   };
-  const { turns, running, cost, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore, anyScoreUpTo } = chat;
+  const { turns, running, cost, notKept, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore, anyScoreUpTo } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
   // Whether the conversation's end was in sight when it was last scrolled, or a line of it opened: that fires no scroll.
@@ -654,12 +669,26 @@ export default function AssistantView({
     <div className="assistant-view">
       {nextStep}
       {turns.length > 0 && (
-        <button type="button" className="assistant-start-over" onClick={thenType(startOver)}>
-          New conversation
-        </button>
+        <div className="assistant-conversation-buttons">
+          <button
+            type="button"
+            disabled={running}
+            onClick={() => downloadFile('assistant-conversation.txt', conversationText({ turns, cost }), 'text/plain')}
+          >
+            Save as text
+          </button>
+          <button type="button" onClick={thenType(startOver)}>
+            New conversation
+          </button>
+        </div>
       )}
       {cost !== null && cost !== undefined && (
         <p className="assistant-cost">{`This conversation so far: ${costOf(cost)}`}</p>
+      )}
+      {notKept && (
+        <p className="assistant-cost">
+          This conversation is too long to be kept over a reload. Save as text keeps its words.
+        </p>
       )}
       <div className="assistant-conversation" role="log" aria-label="Conversation" onScroll={noteWhereTheEndIs} onToggleCapture={noteWhereTheEndIs}>
         {turns.length === 0 && (
@@ -704,6 +733,7 @@ export default function AssistantView({
                         onAdd={onAdd}
                         addDisabled={addDisabled}
                         asSent={isAsCounted(turn, now)}
+                        restored={turn.restored}
                       />
                     )}
                   </React.Fragment>

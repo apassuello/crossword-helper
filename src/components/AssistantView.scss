@@ -34,12 +34,14 @@
   }
 }
 
-.assistant-start-over {
-  align-self: flex-end;
+.assistant-conversation-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
   margin: 8px 20px 0;
 }
 
-.assistant-start-over,
+.assistant-conversation-buttons button,
 .assistant-commands button {
   padding: 4px 10px;
   border: 1px solid var(--card-edge);
@@ -49,6 +51,11 @@
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;
+}
+
+.assistant-conversation-buttons button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .assistant-cost {
