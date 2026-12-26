@@ -17,6 +17,7 @@ import { useEffect, useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, renderHook, act } from '@testing-library/react';
 import { localNumber, structuralSigOf, useNumbering } from '../useNumbering';
+import { toCliStrings } from '../../api/gridCodec';
 import { allSlots } from '../useGridGeometry';
 import { api } from '../../api/client';
 import { gridFromRows } from './gridFixtures';
@@ -634,5 +635,236 @@ describe('useNumbering countsOutdated', () => {
     });
     expect(result.current.counts.words).toBe(10);
     expect(result.current.countsOutdated).toBe(true);
+  });
+});
+
+// A line names the letters of its short entry, so while there are lines a letter asks for them again.
+describe('useNumbering lines of short entries', () => {
+  const lineFor = (letters) =>
+    `1 Across, at row 1, column 1, has 2 squares${letters} and needs at least 3. ` +
+    'Turn row 1, column 3 white, with its mirror square (the . key).';
+  const answer = (...warnings) => ({
+    warnings,
+    suggestions: [],
+    word_count: 10,
+    three_letter_word_count: 0,
+    limits: null,
+  });
+  const EMPTY = ['..#..', '.....', '.....', '.....', '..#..'];
+  const A = ['A.#..', '.....', '.....', '.....', '..#..'];
+  const AB = ['AB#..', '.....', '.....', '.....', '..#..'];
+  const MORE_BLACK = ['..#..', '.....', '..#..', '.....', '..#..'];
+  const MORE_BLACK_A = ['A.#..', '.....', '..#..', '.....', '..#..'];
+  const MORE_BLACK_AB = ['AB#..', '.....', '..#..', '.....', '..#..'];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  const wait = (ms = 150) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+
+  const settle = (deferred, value) =>
+    act(async () => {
+      deferred.r(value);
+      await Promise.resolve();
+    });
+
+  // Mounted and answered: the panel holds `lines`.
+  const start = async (rows = EMPTY, lines = [lineFor('')]) => {
+    const numberGrid = vi.spyOn(api, 'numberGrid').mockResolvedValue({ numbering: {} });
+    const validateGrid = vi.spyOn(api, 'validateGrid').mockResolvedValue(answer(...lines));
+    const base = { gridSize: 5, setGrid: vi.fn(), pushToast: vi.fn() };
+    const hook = renderHook((props) => useNumbering(props), {
+      initialProps: { ...base, grid: gridFromRows(rows) },
+    });
+    await wait();
+    expect(hook.result.current.violations).toEqual(lines);
+    const show = (nextRows, more = {}) => hook.rerender({ ...base, ...more, grid: gridFromRows(nextRows) });
+    return { ...hook, show, numberGrid, validateGrid };
+  };
+
+  const asked = (rows) => ({ grid: toCliStrings(gridFromRows(rows)), gridSize: 5 });
+
+  it('a letter typed asks for the lines again after the wait, and for nothing else', async () => {
+    const { result, show, numberGrid, validateGrid } = await start();
+
+    // Neither the arrival of the lines nor the same letters in a new grid object asks.
+    await wait(1000);
+    show(EMPTY);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(1);
+
+    const again = d();
+    validateGrid.mockReturnValueOnce(again.p);
+    show(A);
+    expect(result.current.unverified).toBe(false);
+    expect(result.current.countsOutdated).toBe(false);
+    await wait(149);
+    expect(validateGrid).toHaveBeenCalledTimes(1);
+    await wait(1);
+
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(A));
+    expect(numberGrid).toHaveBeenCalledTimes(1);
+    expect(result.current.unverified).toBe(false);
+    expect(result.current.countsOutdated).toBe(false);
+
+    await settle(again, answer(lineFor(' (A?)')));
+    expect(result.current.violations).toEqual([lineFor(' (A?)')]);
+    expect(result.current.unverified).toBe(false);
+    expect(result.current.countsOutdated).toBe(false);
+    await wait(1000);
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+  });
+
+  it('a letter cleared asks for the lines again', async () => {
+    const { result, show, validateGrid } = await start(A, [lineFor(' (A?)')]);
+    validateGrid.mockResolvedValue(answer(lineFor('')));
+
+    show(EMPTY);
+    await wait();
+
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(EMPTY));
+    expect(result.current.violations).toEqual([lineFor('')]);
+  });
+
+  it('letters typed within the wait ask once, with all of them', async () => {
+    const { show, validateGrid } = await start();
+
+    show(A);
+    await wait(100);
+    show(AB);
+    await wait(1000);
+
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(AB));
+  });
+
+  it('once the lines are gone, a letter asks nothing', async () => {
+    const { result, show, validateGrid } = await start();
+    validateGrid.mockResolvedValue(answer());
+
+    show(A);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+    expect(result.current.violations).toEqual([]);
+
+    show(AB);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+  });
+
+  it('an older answer for one letter never replaces the answer for the next', async () => {
+    const { result, show, validateGrid } = await start();
+    const older = d();
+    const newer = d();
+    validateGrid.mockReturnValueOnce(older.p).mockReturnValueOnce(newer.p);
+
+    show(A);
+    await wait();
+    show(AB);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(3);
+
+    await settle(newer, answer(lineFor(' (AB)')));
+    await settle(older, answer(lineFor(' (A?)')));
+    expect(result.current.violations).toEqual([lineFor(' (AB)')]);
+  });
+
+  it('an older answer for a black square never replaces the answer for a letter typed after it', async () => {
+    const { result, show, validateGrid } = await start();
+    const forSquare = d();
+    const forLetter = d();
+    validateGrid.mockReturnValueOnce(forSquare.p).mockReturnValueOnce(forLetter.p);
+
+    show(MORE_BLACK);
+    await wait();
+    show(MORE_BLACK_A);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(3);
+
+    await settle(forLetter, answer(lineFor(' (A?)')));
+    await settle(forSquare, answer(lineFor('')));
+    expect(result.current.violations).toEqual([lineFor(' (A?)')]);
+    expect(result.current.countsOutdated).toBe(false);
+    expect(result.current.unverified).toBe(false);
+  });
+
+  it('an older answer for a letter never replaces the answer for a black square placed after it', async () => {
+    const { result, show, validateGrid } = await start();
+    const forLetter = d();
+    validateGrid.mockReturnValueOnce(forLetter.p);
+
+    show(A);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+    validateGrid.mockResolvedValue(answer(lineFor(' (A?)'), 'a second line'));
+    show(MORE_BLACK_A);
+    await wait();
+
+    await settle(forLetter, answer(lineFor(' (A?)')));
+    expect(result.current.violations).toEqual([lineFor(' (A?)'), 'a second line']);
+    expect(result.current.countsOutdated).toBe(false);
+  });
+
+  it('a letter typed while the new numbers are on their way does not lose them', async () => {
+    const { result, show, numberGrid, validateGrid } = await start();
+    const numbers = d();
+    numberGrid.mockReturnValueOnce(numbers.p);
+
+    show(MORE_BLACK);
+    await wait();
+    show(MORE_BLACK_A);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(3);
+    expect(numberGrid).toHaveBeenCalledTimes(2);
+
+    await settle(numbers, { numbering: { '(0,0)': 42 } });
+    expect(result.current.numbering).toEqual({ '0,0': 42 });
+    expect(result.current.unverified).toBe(false);
+  });
+
+  it('a letter typed within the wait of a black square leaves its numbering to be asked', async () => {
+    const { result, show, numberGrid, validateGrid } = await start();
+
+    show(MORE_BLACK);
+    await wait(50);
+    show(MORE_BLACK_A);
+    await wait(1000);
+    expect(numberGrid).toHaveBeenCalledTimes(2);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(MORE_BLACK_A));
+    expect(result.current.unverified).toBe(false);
+    expect(result.current.countsOutdated).toBe(false);
+
+    validateGrid.mockClear();
+    show(MORE_BLACK_AB);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(1);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(MORE_BLACK_AB));
+    expect(numberGrid).toHaveBeenCalledTimes(2);
+  });
+
+  it('muted, nothing is asked: not for a letter still waiting, nor for one typed then', async () => {
+    const { show, validateGrid } = await start();
+    show(A);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+
+    show(AB);
+    await wait(50);
+    show(AB, { enabled: false });
+    await wait(1000);
+    show(EMPTY, { enabled: false });
+    await wait(1000);
+    expect(validateGrid).toHaveBeenCalledTimes(2);
   });
 });

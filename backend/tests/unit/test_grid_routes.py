@@ -27,6 +27,20 @@ class TestValidateGridStructuralChecks:
         data = resp.get_json()
         assert data["valid"] is False and any("isolated" in w.lower() for w in data["warnings"])
 
+    def test_validate_warns_of_a_two_square_entry_with_its_name_and_what_removes_it(self, client):
+        grid = [["." for _ in range(11)] for _ in range(11)]
+        grid[0][2] = grid[10][8] = "#"
+        resp = client.post("/api/grid/validate", json={"grid": grid, "grid_size": 11})
+        assert resp.status_code == 200, resp_diag(resp)
+        data = resp.get_json()
+        assert data["valid"] is False
+        assert data["warnings"] == [
+            "1 Across, at row 1, column 1, has 2 squares and needs at least 3."
+            " Turn row 1, column 3 white, or its 2 squares black, with the mirror squares (the . key).",
+            "22 Across, at row 11, column 10, has 2 squares and needs at least 3."
+            " Turn row 11, column 9 white, or its 2 squares black, with the mirror squares (the . key).",
+        ]
+
     def test_validate_clean_grid_unaffected(self, client):
         grid = [["." for _ in range(11)] for _ in range(11)]
         resp = client.post("/api/grid/validate", json={"grid": grid, "grid_size": 11})
