@@ -168,6 +168,7 @@ at 17:33 and "D1 - 2" at 19:47. Both answers, and the options they chose among, 
 | 60 | Places for theme words that the assistant tried together are written with one button, `Place`, or `Place all` for several, which writes exactly what was tried as one Undo step (sections 4.6 and 5) | "go A, A", 2026-12-23 00:09, the session that built the cards, to the [plan](../plans/2026-12-22-assistant-five-pieces.md)'s question "Several places tried together: one button or one each?". Claude's defaults and not his words: the two tools, the command `theme try`, what a card and the line above the cards say, when a place is judged and the count beside a proposed entry (section C of the plan) | A button on each card (`docs/out-of-scope/assistant-a-button-on-each-place.md`) |
 | 61 | The conversation is kept through a reload until the tab closes. When another save is opened it is put away with its document, and comes back when that one is opened again in the tab. A `Save as text` button downloads it (sections 4.1 and 5). No conversation is shown on another document, as Decision 36 ruled for the reason it gave; its new conversation at each replacement is amended | "go with recommendations", 2026-12-26 14:27, `worker-session-2`'s tab, to a table whose rows 4 to 6 were these three matters. Claude's and not the owner's words: the rest, as the [plan](../plans/2026-12-26-assistant-conversation-kept.md) has it, among it what a new import and a new id do, which conversations are dropped when the tab's storage is full, how the cards of a conversation that came back behave, and what the text file holds | The other options of that table: kept after the browser is closed too, or lost at a reload as before; the old text left readable while the assistant forgets it, or ended at each replacement as before (Decision 36); no button. A conversation staying on another puzzle stays rejected (`docs/out-of-scope/assistant-conversation-kept-across-a-replaced-document.md`) |
 | 62 | The constructor chooses the model, Opus 5.5, Opus 5.6, Sonnet 5.6 or Fable 5.2, and the effort, `low`, `medium` or `high`. The assistant starts as before, on Opus 5.5 at `high` (Decisions 15 and 52). Both can change in the middle of a conversation, and the view shows the estimated cost of a change before anything is sent (sections 4.2 to 4.5 and 5) | "would be nice to be able to select model and effort in the assistant tab's parameters", 2026-12-26 11:26, coordinator tab (as the coordinator session reports it); "go with recommendations", 2026-12-26 14:27, `worker-session-2`'s tab, to a table whose rows 1 to 3 were the models, the efforts and the change in mid-conversation. Claude's and not the owner's words: that the choice is kept in the browser for every document, the line under each answer, the words of the estimate, and what is said when the API refuses a model or a conversation | The other options of that table. The efforts `xhigh` and `max`, which the four models also take, are not offered |
+| 63 | A conversation that the API refuses because the assistant's prompt or tools changed since it began goes on without the model's old thinking (section 4.5) | "accept both", 2026-12-26 15:56, `worker-session-3`'s tab, to a table whose row 2 offered "a. Carry on without Claude's old thinking, using a beta setting only after a refusal" and "b. Stop with a message telling you to start a new one", with a recommended | Option b: the turn ends, and the constructor starts a new conversation |
 
 **[NOTE]**
 
@@ -582,7 +583,12 @@ many requests, no connection, the conversation too long (with the advice to star
 silent, or another failure with its status. Two more came with the choice of model (Decision 62). A model that needs
 Anthropic's 30-day data retention, as Opus 5.6 and Fable 5.2 do, refuses an account without it: the message says to choose
 another model. And thinking is tied to the system prompt and the tools it was written under, so a conversation begun
-before an update of the app that changed either is refused by Opus 5.6, Sonnet 5.6 and Fable 5.2, and may be by Opus 5.5:
+before an update of the app that changed either is refused by Opus 5.6, Sonnet 5.6 and Fable 5.2, and may be by Opus 5.5.
+The turn then sends the same request again, with the beta setting that has the API leave out the thinking that no longer
+holds (`prefix_mismatch_behavior: "drop_block"`), and so do its later requests (Decision 63). The messages, the answers
+and the look-ups all stay, and the conversation the view holds is not changed, so the next turn is refused once and sent
+again in the same way. A refusal costs nothing. No other request carries the setting: Anthropic advises against it as a
+standing one, since it would hide a conversation the app had altered by mistake. If the second request is refused too,
 the message says to start a new one.
 
 A request that goes `SILENCE_SECONDS` (`backend/assistant/loop.py`; Decision 52) without a byte ends the turn. The SDK's
@@ -598,7 +604,7 @@ view holds stays as it was before the turn.
 **[NOTE]**
 
 What the Anthropic guidance, read 2026-12-13, fixes for this model: reasoning cannot be turned off and its
-depth is set by an effort setting whose default is medium, so the request sets effort itself, `high` since Decision 52 (it was medium when this note was written); a tool call
+depth is set by an effort setting whose default is medium, so the request sets effort itself, the constructor's choice since Decision 62 (it was medium when this note was written); a tool call
 cannot be forced; replies must be stored and replayed with every block unchanged, and removing the end of a
 conversation is allowed where editing its middle is not; a declined request is an ordinary reply with its
 own stop reason. The task writer reads the guidance again, since the SDK moves faster than this document.
@@ -836,7 +842,7 @@ documents are dropped, the one longest unchanged first, until this one fits. If 
 nothing of it is kept, an older version included, and the view says
 `This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.` A browser that refuses storage gives the same sentence. A kept record that cannot
 be read counts as none. What is kept is sent back untouched, but its thinking blocks are bound to the system prompt and the tools they were
-written with: after an update of the app that changes either, Anthropic may refuse every further turn of that conversation.
+written with: after an update of the app that changes either, the turn goes on without them (section 4.5, Decision 63).
 
 **The next-step line** stands above everything listed below (Decision 58): the `text` of `/api/assistant/next-step`
 (section 4.7), and a button `Ask`. The line shows above whatever the panel says, the reasons the assistant cannot run
@@ -961,7 +967,8 @@ Top to bottom, the Assistant view then shows:
    constructor's choice, kept in `localStorage` for every document, or the default. A choice the backend no longer offers
    is dropped. They stay on while a turn runs, and count from the next message. When what they show differs from what the
    last remembered answer ran on, and no turn runs, a sentence says what the change can cost before anything is sent:
-   `Changed since the last answer. The next message can cost about $0.41 more, once: the whole conversation is read anew.`
+   `Changed since the last answer it remembers. The next message reads the whole conversation anew, which can cost about
+   $0.41 on top of its answer, once.`
    The amount is the tokens of that answer's last request, sent and written, at the new model's price of a cache write.
 5. **The input**, with Send. While a turn runs Send is replaced by Stop, which ends the request, and the
    command buttons are disabled. "New conversation" clears the view and starts one; while a turn runs it
@@ -978,7 +985,8 @@ of the selected entry, only when it has a number and two squares or more (sectio
 
 When the assistant cannot run, the conversation, the command buttons and the input are replaced by one
 plain sentence for each item of `missing`, saying what to do. When the status call itself fails, the view
-says the backend could not be reached and offers Retry.
+says the backend could not be reached and offers Retry. In both, `Save as text` stands under the reason when there is a
+conversation, since the download needs no backend.
 
 A turn that ends with anything but `end`, a turn that is stopped and a turn whose stream is cut off stay on
 screen with a line saying why and that the turn is not remembered, and the typed message is put back in the
@@ -1141,7 +1149,8 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
   of a choice. `models`, `efforts` and `defaults` in the status answer, `model` and `effort` in a turn and in its `usage`
   events, two API refusals worded (sections 4.2 to 4.5); the two lists, the line under an answer and the cost of a change
   (section 5). His: the wish, and the models, the efforts and the change in mid-conversation, taken as recommended.
-  Claude's and not the owner's words: the rest.
+  Claude's and not the owner's words: the rest. With it Decision 63, his: a conversation refused after an update goes on
+  without the old thinking (section 4.5).
 - 2026-12-26, Claude: 0.1.29, Decision 61, which amends Decision 36. The conversation is kept in the tab's storage for
   each document: back after a reload, put away with its document at a replacement, moved with a new id (sections 4.1 and
   5). `Save as text`, and what the cards of a conversation that came back offer (sections 4.6 and 5); section 7's line on

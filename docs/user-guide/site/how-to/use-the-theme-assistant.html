@@ -551,14 +551,17 @@ Your choice counts from the next message, for all your grids, and stays in this 
 </tbody>
 </table></div>
 <p>These are prices for the same amount of text. Each model writes and thinks more or less than another, so an answer may
-not cost half or double. <code>Effort</code> is <code>low</code>, <code>medium</code> or <code>high</code>: with less effort Claude thinks less, which is quicker and
+not cost half or double. In one try each on 26 December 2026, <code>Check</code> as the first message, on a made-up theme of five entries
+at <code>high</code>, cost 10 cents on Opus 5.6, 6 on Sonnet 5.6 and 22 on Fable 5.2. A first message costs more than the ones that
+follow it closely, because Claude reads the app's instructions for the first time. <code>Effort</code> is <code>low</code>, <code>medium</code> or <code>high</code>: with less effort Claude thinks less, which is quicker and
 cheaper, and may miss more.</p>
 <p>Under each answer a line says what it ran on and what it cost, such as <code>Opus 5.5 · high · about $0.21</code>. An answer you
 stopped shows what its finished steps cost.</p>
 <p>You can change either in the middle of a conversation. The new model reads the whole conversation from the start, once, and
 in a long conversation that can cost more than the answer. So before you send, a sentence under the lists gives an
-estimate: <code>Changed since the last answer. The next message can cost about $0.41 more, once: the whole conversation is read
-anew.</code> Put the lists back and it goes. After a change of <code>Effort</code> alone it may cost less than that. The new model does not
+estimate: <code>Changed since the last answer it remembers. The next message reads the whole conversation anew, which can cost
+about $0.41 on top of its answer, once.</code> Put the lists back and it goes. The answers themselves cost what the new choice
+costs. After a change of <code>Effort</code> alone the reading may cost less than that. The new model does not
 always see what the other one thought, only what it said.</p>
 <h3 id="keep-a-conversation">Keep a conversation</h3>
 <p>Each grid has its own conversation. The app keeps it in your browser, for this tab only. It is not saved with the grid
@@ -580,11 +583,10 @@ and is not in an export.</p>
   after a reload, and neither is its conversation. Click <code>Save grid</code> to keep both, before or after you ask. An import is
   always a new grid, even of a file you have imported before.</li>
 </ul>
-<p><strong>After an update of the app</strong> a conversation begun before it may be refused. Anthropic ties a conversation to the
-instructions the app gave the assistant at the time, and an update can change them. Every further message then fails with
-<code>The assistant was updated since this conversation began, and this model cannot go on with it. Start a new one.</code> The words
-stay on screen: click <code>Save as text</code> to keep them, then <code>New conversation</code>. If a conversation matters to you, finish it
-before you update.</p>
+<p><strong>After an update of the app</strong> you can go on with a conversation begun before it. Anthropic ties Claude's thinking to the
+instructions the app gave the assistant at the time, and an update can change them. The assistant then goes on with all
+the messages, answers and look-ups, but without what it thought before the update. The next message costs more, because the
+whole conversation is read anew.</p>
 <p>A reload reopens your most recent save. If you were on an older one and had not changed it, you see the newer grid and
 its conversation. Open yours with <code>Open saved</code>, and its conversation comes with it.</p>
 <p>Let an answer finish before you open a grid or reload. When you open a grid, even the one already open, an answer still
@@ -631,7 +633,8 @@ date, even when you have changed nothing. Ask again for fresh ones.</p>
 <p><code>Save as text</code>, above the conversation beside <code>New conversation</code>, downloads <code>assistant-conversation.txt</code>. It holds the
 cost, your messages (a button's name stands in brackets), the answers, one line for each thing the assistant looked up,
 and why an answer was not finished. The thinking, the <code>Sent with it:</code> lines and the cards are not in it. It is a text to
-read: the app cannot load it back. The button is off while an answer is being written.</p>
+read: the app cannot load it back. The button is off while an answer is being written. It is there too when the panel says
+that the backend cannot be reached or that something is missing, while the conversation itself is hidden.</p>
 <h2 id="its-limits">Its limits</h2>
 <ul>
 <li>As of December 2026 it has been tried on 15×15 grids only, and nobody has taken its advice from an empty grid to a finished
