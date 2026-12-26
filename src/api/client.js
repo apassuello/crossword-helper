@@ -437,6 +437,12 @@ export const api = {
     return post('/api/theme/report', { size, theme });
   },
 
+  // Writes the set as a custom word list (`crossword theme list-file`) and answers the list's name, `{ list }`.
+  // `saveName` is null for a grid never saved.
+  writeThemeList({ size, theme, saveName }) {
+    return put('/api/theme/list', { size, theme, save_name: saveName });
+  },
+
   // The place that faces the word at (row, col), and the entries of the set that fit there (`crossword theme partner`).
   themePartner({ grid, size, theme, row, col, direction }) {
     return post('/api/theme/partner', { grid, size, theme, row, col, direction });

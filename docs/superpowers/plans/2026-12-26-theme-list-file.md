@@ -72,7 +72,9 @@ one JSON object.
   `15×15 2026-12-26 18:56`, gives `custom/theme_15_15_2026_12_26_18_56`.
 - The path comes from `WordListManager.path_for`, never from joining strings.
 - On `NOT_A_THEME_LIST` the route tries the name with `_2`, then `_3`, up to `_9`; if all are refused, 409
-  `THEME_LIST_NAME_TAKEN`. The `list` it answers is the one written, whether it was given or made.
+  `THEME_LIST_NAME_TAKEN`. The `list` it answers is the one written, whether it was given or made. A name too long to
+  take the number is cut, so that the pattern still takes it.
+- `CANNOT_WRITE` from the CLI: 500 with that code and the CLI's message, the list's name in place of the file's path.
 - A missing `theme`, or one that is not an object: 400 `INVALID_REQUEST`. `INVALID_THEME` from the CLI: 400 with the CLI's message.
 - After a write the route empties the list manager's memory of list words (its `_cache`). It never calls `save_metadata`,
   and no test or commit changes `data/wordlists/metadata.json`.
@@ -90,8 +92,11 @@ one JSON object.
 - `Verify words` and `Clean grid` first wait for a write of the set as it is, then send the ticked lists (or the default
   one) followed by `list`, once even if it is also ticked. If the write fails the check is not sent, and the existing
   message says why: `Failed to verify words: …`, `Failed to clean grid: …`. A grid with no set sends what it sends today.
-- The key that drops a late answer of the two checks, and the pending confirmation of `Clean grid`, takes in the
-  list's name and the set, beside the names of the ticked lists.
+- The key that drops a late answer of the two checks, and the pending confirmation of `Clean grid`, takes in the set
+  beside the names of the ticked lists. The list's name is not in it: a name that changes alone stands for the same words.
+- While an autofill run holds the editing no write starts; the one a change asked for is made about a second after the run.
+- The writes of one document go one after the other, so an older set never lands over a newer one. Another document's
+  do not wait for them.
 
 ## Traps
 
