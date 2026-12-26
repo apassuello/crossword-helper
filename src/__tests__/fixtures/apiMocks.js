@@ -380,6 +380,10 @@ export const handlers = [
     });
   }),
 
+  // The theme list file (theme_routes.write_theme_list): never answered. A name answered would be stored in
+  // the set of every test that holds one, and leave its document unsaved; a test of the file gives its own.
+  http.put(`${API_BASE}/theme/list`, () => new Promise(() => {})),
+
   // The partner slot (theme_routes.partner): no entry faces the word, unless a test says otherwise
   http.post(`${API_BASE}/theme/partner`, () =>
     HttpResponse.json({ success: true, word: '', place: null, entries: [] })
