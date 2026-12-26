@@ -60,7 +60,9 @@ shows as a custom list. Giving it to the fills and the other checks always was o
 piece to put to him; it is not ruled out.
 
 **Decision 8: his own files are never written over, and nothing is deleted.** A file of the wanted name that the app did
-not write is left as it is and the name gets `_2`. Emptying the set leaves the file where it is.
+not write is left as it is and the name gets `_2`. A set with no word left to write has a file holding its first line
+alone. When the whole set is removed, its name goes with it: the file keeps its last words, and nothing reads it for
+that grid.
 
 **Decision 9: the register of lists is never written.** A file in `data/wordlists/custom/` is listed without an entry
 in `data/wordlists/metadata.json`, so this piece writes none and its commits do not change that file. An update of an
