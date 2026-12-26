@@ -23,7 +23,7 @@ from ..domain.fillability import check_fill
 from ..domain.letter_bitset import LetterBitsetIndex
 from ..domain.propagator import MinScore
 from ..domain.ranking import Placement, crossing_ids, placement
-from ..domain.slot_model import Slot, SlotModel, fixed_from_grid, pattern
+from ..domain.slot_model import Slot, SlotModel, fixed_from_grid, pattern, whole_entries
 from .area_search import corner_states
 from .conventions import ConventionHelper
 from .fill_check import FillCheckError, entry_json
@@ -116,7 +116,7 @@ def fit(
     model = SlotModel.from_grid(grid)
     fixed = fixed_from_grid(grid)
     patterns = [pattern(model, slot.id, fixed) for slot in model.slots]
-    full = {letters: slot for slot, letters in reversed(list(zip(model.slots, patterns))) if "?" not in letters}
+    whole = whole_entries(model, fixed)
 
     on_grid: List[Dict[str, Any]] = []
     entries: List[Dict[str, Any]] = []
@@ -126,15 +126,15 @@ def fit(
     for entry in wanted:
         named = {key: entry[key] for key in ("index", "text", "normalized", "length")}
         form = entry["normalized"]
-        if form in full:
-            slot = full[form]
+        if form in whole:
+            slot = whole[form]
             covered.update(slot.cells)
             on_grid.append({**named, "row": int(slot.row), "col": int(slot.col), "direction": slot.direction})
             continue
         places = [
             {"slot": slot.id, "form": form, "at": None, "any": None}
             for slot, letters in zip(model.slots, patterns)
-            # A full entry that agrees with the word reads it, and that case is on_grid above.
+            # A whole entry that agrees with the word reads it, and that case is on_grid above.
             if slot.length == len(form) and all(have in ("?", want) for have, want in zip(letters, form))
         ]
         trials.extend(places)
