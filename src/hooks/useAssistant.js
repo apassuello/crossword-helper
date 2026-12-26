@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { sendAssistantTurn } from '../api/assistant';
 import { toCliStrings } from '../api/gridCodec';
 import { numberLabel } from '../components/bench/FillCheckLine';
 import { hasWhatItNeeds } from '../lib/assistantNeeds';
+import { forget, keep, move, recall } from '../lib/assistantStore';
 import { slotAt } from './useGridGeometry';
 
 const EMPTY_SET = { entries: [] };
@@ -59,12 +60,18 @@ function withPiece(parts, { type, text }) {
  * run. `cost` is the dollars every `usage` event of the conversation has added up to, `null` before the first; it lives
  * and ends with the conversation. What goes back to the model is the conversation of the last turn that ended well,
  * untouched (section 4.1, rule 4).
+ *
+ * `docId` is the open puzzle's id. The conversation is kept under it as each turn ends, so that a reload, or opening
+ * the puzzle again in the same tab, brings it back, each of its turns then `restored`; `notKept` says that it did not
+ * fit. Without `docId` nothing is kept.
  */
-export function useAssistant({ size, grid, themeSet, wordlists, minScore = null, anyScoreUpTo = null, verdictsEpoch = 0, docEpoch, selectedCell, area = null }) {
+export function useAssistant({ size, grid, themeSet, wordlists, minScore = null, anyScoreUpTo = null, verdictsEpoch = 0, docEpoch, docId, selectedCell, area = null }) {
   const [turns, setTurns] = useState([]);
   const [running, setRunning] = useState(false);
   const [draft, setDraft] = useState('');
   const [cost, setCost] = useState(null);
+  const [notKept, setNotKept] = useState(false);
+  const [endedTurns, noteTurnEnded] = useReducer((n) => n + 1, 0);
   const conversationRef = useRef(undefined);
   // The running turn's AbortController. A turn that is not this one any more changes nothing.
   const turnRef = useRef(null);
@@ -131,6 +138,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
     if (turnRef.current !== turn) return;
     turnRef.current = null;
     setRunning(false);
+    noteTurnEnded();
     if (turn.signal.aborted) failure = notRemembered('You stopped this answer.');
     if (!failure) return;
     changeLast(() => ({ failure, unavailable }));
@@ -142,24 +150,49 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
 
   const stop = useCallback(() => turnRef.current?.abort(), []);
 
-  const startOver = useCallback(() => {
+  const clear = useCallback(() => {
     turnRef.current?.abort();
     turnRef.current = null;
     conversationRef.current = undefined;
     setRunning(false);
     setTurns([]);
     setCost(null);
+    setNotKept(false);
   }, []);
 
-  // Decision 36: a candidate row holds for the set its turn was sent with, so a new document starts a new conversation.
-  const epochRef = useRef(docEpoch);
-  useEffect(() => {
-    if (epochRef.current === docEpoch) return;
-    epochRef.current = docEpoch;
-    startOver();
-  }, [docEpoch, startOver]);
+  const startOver = useCallback(() => {
+    clear();
+    if (docId) forget(docId);
+  }, [clear, docId]);
 
-  return { turns, running, cost, draft, setDraft, send, sendCommand: run, stop, startOver, wordlists, minScore, anyScoreUpTo };
+  // The document the turns belong to. The first effect stays before the second: on the render that replaces the
+  // document, a turn that has just ended is still kept under the id it belongs to.
+  const ownerRef = useRef({ docEpoch, docId });
+  useEffect(() => {
+    const owner = ownerRef.current.docId;
+    if (!owner || turns.length === 0) return;
+    setNotKept(!keep(owner, { turns, conversation: conversationRef.current, cost }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each turn that ends, not for each piece of it
+  }, [endedTurns]);
+
+  // Decision 36: a candidate row holds for the set its turn was sent with, so a conversation stays with its puzzle.
+  useEffect(() => {
+    const owner = ownerRef.current;
+    if (owner.docEpoch === docEpoch && owner.docId === docId) return;
+    ownerRef.current = { docEpoch, docId };
+    if (owner.docEpoch === docEpoch) {
+      if (owner.docId && docId) move(owner.docId, docId);
+      return;
+    }
+    clear();
+    const kept = docId ? recall(docId) : null;
+    if (!kept) return;
+    conversationRef.current = kept.conversation;
+    setTurns(kept.turns.map((turn) => ({ ...turn, restored: true })));
+    setCost(kept.cost);
+  }, [docEpoch, docId, clear]);
+
+  return { turns, running, cost, notKept, draft, setDraft, send, sendCommand: run, stop, startOver, wordlists, minScore, anyScoreUpTo };
 }
 
 export default useAssistant;

@@ -3,6 +3,7 @@ import React, { useState, useRef } from 'react';
 import './ExportPanel.scss';
 import ProgressIndicator from './ProgressIndicator';
 import { api } from '../api/client';
+import { downloadFile } from '../lib/downloadFile';
 
 // The formats the CLI writes: what the request adds, and the downloaded file. Text is the browser's own.
 const CLI_FORMATS = {
@@ -97,18 +98,6 @@ function ExportPanel({ grid, gridSize, clues, theme }) {
       downloadFile('crossword.txt', generateText(gridData), 'text/plain');
       setIsExporting(false);
     }, 500);
-  };
-
-  const downloadFile = (filename, content, mimeType) => {
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
   };
 
   const generateText = (gridData) => {

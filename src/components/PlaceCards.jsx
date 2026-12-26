@@ -4,6 +4,9 @@ import { holdsThemeLock } from '../lib/gridEdits';
 import { numberLabel } from './bench/FillCheckLine';
 import { figureOf, wordsLeft } from './ThemeFitList';
 
+/** Under the cards of a turn that came back from storage: they are out of date, whatever is in force now. */
+export const CAME_BACK = 'From before the page was reloaded or another grid was opened. Ask again to use one.';
+
 const labelOf = ({ number, direction }) => numberLabel(number, direction);
 const fromZero = (squares) => squares.map(([row, col]) => [row - 1, col - 1]);
 const isFinishedAtZero = ({ finished, count }) => finished && count === 0;
@@ -105,8 +108,9 @@ export default function PlaceCards({ turn, grid, asSent, onPreview, onPlace, add
       )}
       {!asSent && !places.every(isIn) && (
         <p className="assistant-note">
-          These places were tried on another grid, other word lists, other verdicts, another minimum score or another
-          setting for short entries than now. Ask again to use them.
+          {turn.restored
+            ? CAME_BACK
+            : 'These places were tried on another grid, other word lists, other verdicts, another minimum score or another setting for short entries than now. Ask again to use them.'}
         </p>
       )}
       <ul aria-label="Places tried">
