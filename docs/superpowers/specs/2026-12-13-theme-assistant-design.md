@@ -821,7 +821,8 @@ for the document, and closing the tab forgets all of it. When the storage has no
 documents are dropped, the one longest unchanged first, until this one fits. If it does not fit alone, the others stay,
 nothing of it is kept, an older version included, and the view says
 `This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.` A browser that refuses storage gives the same sentence. A kept record that cannot
-be read counts as none.
+be read counts as none. What is kept is sent back untouched, but its thinking blocks are bound to the system prompt and the tools they were
+written with: after an update of the app that changes either, Anthropic may refuse every further turn of that conversation.
 
 **The next-step line** stands above everything listed below (Decision 58): the `text` of `/api/assistant/next-step`
 (section 4.7), and a button `Ask`. The line shows above whatever the panel says, the reasons the assistant cannot run

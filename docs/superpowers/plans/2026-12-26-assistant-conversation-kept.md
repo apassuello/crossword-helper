@@ -17,6 +17,8 @@ are true of the set its turn sent, so no conversation is ever shown on another p
 6. An answer that failed or was stopped is kept as it looked, with its cost, and is still not remembered by the assistant.
 7. What is typed in the box is not kept over a reload. It stays when another grid is opened, as today.
 
+8. An update of the app that changes the assistant's prompt or tools can make Anthropic refuse a conversation begun before it. The page keeps it all the same; only the guide says so in this piece.
+
 ## Cards of a conversation that came back
 
 The page cannot tell whether a verdict changed meanwhile, so every card that came back counts as out of date:

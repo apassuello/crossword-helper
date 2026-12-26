@@ -535,6 +535,10 @@ and is not in an export.</p>
   after a reload, and neither is its conversation. Click <code>Save grid</code> to keep both, before or after you ask. An import is
   always a new grid, even of a file you have imported before.</li>
 </ul>
+<p><strong>After an update of the app</strong> a conversation begun before it may be refused. Anthropic ties a conversation to the
+instructions the app gave the assistant at the time, and an update can change them. Every further message then fails with
+<code>Anthropic could not answer (status 400).</code> The words stay on screen: click <code>Save as text</code> to keep them, then
+<code>New conversation</code>. If a conversation matters to you, finish it before you update.</p>
 <p>A reload reopens your most recent save. If you were on an older one and had not changed it, you see the newer grid and
 its conversation. Open yours with <code>Open saved</code>, and its conversation comes with it.</p>
 <p>Let an answer finish before you open a grid or reload. When you open a grid, even the one already open, an answer still
@@ -625,7 +629,7 @@ message that failed and keeps the conversation before it. The last one is not a 
 </tr>
 <tr>
 <td><code>Anthropic could not answer (status …).</code></td>
-<td>The fault is at Anthropic's end. Try later</td>
+<td>The fault is at Anthropic's end. Try later. With <code>status 400</code> on every message after an update of the app, see <a href="#keep-a-conversation">Keep a conversation</a></td>
 </tr>
 <tr>
 <td><code>The conversation is too long for the assistant.</code></td>
