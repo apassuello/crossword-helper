@@ -2,6 +2,7 @@
 
 import json
 import re
+from pathlib import Path
 
 import pytest
 
@@ -168,3 +169,70 @@ def test_a_note_names_no_tool_that_does_not_exist():
     assert {word for _, word in named} & tools, "no note names a real tool: the pattern is blind to them"
     unknown = {(name, word) for name, word in named if word not in tools | RESULT_KEYS}
     assert not unknown, f"notes name a tool or key that does not exist: {sorted(unknown)}"
+
+
+# The app's own swap of two theme words: the line over its buttons, and where the app holds its labels.
+SWAP_LINE = "Swap … with:"
+REPAIR_MOVES = Path(__file__).resolve().parents[3] / "src" / "components" / "bench" / "RepairMoves.jsx"
+
+
+def _passage(text, mark):
+    """The paragraphs and list items of ``text`` that hold ``mark``, each in one line, joined; "" when none does.
+
+    One ends at a blank line, at a heading or at the next item that starts at the left edge, so an item's indented
+    lines belong to it and its neighbours do not.
+    """
+    blocks = [[]]
+    for line in text.splitlines():
+        heading = line.startswith("#")
+        if heading or not line.strip() or re.match(r"([-*]|\d+\.) ", line):
+            blocks.append([])
+        if not heading:
+            blocks[-1].append(line)
+    joined = (" ".join(" ".join(block).split()) for block in blocks)
+    return " ".join(block for block in joined if mark in block)
+
+
+def test_the_prompt_names_the_apps_own_swap():
+    """In a paragraph of SYSTEM, which is sent whether or not a note is read."""
+    passage = _passage(SYSTEM, SWAP_LINE)
+    missing = [shown for shown in (SWAP_LINE, "Grid tool", "Repair moves") if shown not in passage]
+    assert not missing, f"the prompt's passage on the swap does not name {missing}"
+
+
+def test_the_prompt_says_that_no_tool_tries_a_swap():
+    assert "No tool tries a swap" in " ".join(SYSTEM.split())
+
+
+def test_the_dead_end_note_names_the_swap_and_how_to_take_it_back():
+    passage = _passage(NOTES["fill-dead-end"]["text"], SWAP_LINE)
+    missing = [shown for shown in (SWAP_LINE, "Grid tool", "Repair moves") if shown not in passage]
+    assert not missing, f"the note's passage on the swap does not name {missing}"
+    assert re.search(r"\bone `?Undo\b", passage, re.IGNORECASE), "the passage does not say that one Undo takes it back"
+
+
+def test_the_dead_end_note_says_when_the_swap_is_offered_and_when_it_is_refused():
+    passage = _passage(NOTES["fill-dead-end"]["text"], SWAP_LINE)
+    missing = [term for term in ("both", "marked", "complete") if term not in passage.lower()]
+    if not re.search(r"same length|equal length|as many letters", passage):
+        missing.append("the same length")
+    assert not missing, f"the passage does not give the button's conditions: {missing}"
+    missing = [term for term in ("crossing", "letters", "clear") if term not in passage.lower()]
+    if "Not swapped" not in passage:
+        missing.append("Not swapped")
+    assert not missing, f"the passage does not say when the app refuses and what to do then: {missing}"
+
+
+def test_the_repair_note_sends_a_swap_to_the_dead_end_note():
+    assert "fill-dead-end" in _passage(NOTES["repair"]["text"].lower(), "swap")
+
+
+def _gone_from_the_app(source):
+    """Which of the quoted labels ``source``, the text of the app's component, no longer shows."""
+    shown = {"Repair moves": r">Repair moves<", "Swap … with:": r"`Swap \$\{[^}]+\} with:`", "Not swapped": r"`Not swapped:"}
+    return [label for label, pattern in shown.items() if not re.search(pattern, source)]
+
+
+def test_the_app_still_shows_the_labels_of_the_swap_that_the_model_is_told():
+    gone = _gone_from_the_app(REPAIR_MOVES.read_text(encoding="utf-8"))
+    assert not gone, f"{REPAIR_MOVES.name} no longer shows {gone}"
