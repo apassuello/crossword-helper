@@ -10,7 +10,7 @@
 import React from 'react';
 import { toCliStrings } from '../api/gridCodec';
 import { themeForCommands } from '../lib/gridEdits';
-import { FitNotes, FitWord, PlacesHelp, applyThemeWord, useFitAnswer, usePlacePreview } from './FitPlaces';
+import { FitNotes, FitStatus, FitWord, PlacesHelp, applyThemeWord, useFitAnswer, usePlacePreview } from './FitPlaces';
 
 export { figureOf, placeText, wordsLeft } from './FitPlaces';
 
@@ -50,8 +50,7 @@ export default function ThemeFitList({
           <button type="button" className="theme-fit-ask" disabled={loading || !question || entries.length === 0} onClick={ask}>
             List where they fit
           </button>
-          {loading && <p className="theme-fit-wait">Looking for places…</p>}
-          {current && current.error && <div className="theme-fit-error">{current.error}</div>}
+          <FitStatus loading={loading} current={current} />
         </>
       )}
       {list && (

@@ -21,7 +21,7 @@ export function figureOf({ count, count_any: any }, label) {
 }
 
 /**
- * What one place says: `verdict` is 'dead', 'untried', 'corner', 'nonword', 'under' or 'holds', with its
+ * What one place says: `kind` is 'dead', 'untried', 'corner', 'nonword', 'under' or 'holds', `verdict` is its
  * sentence, and `figures` has each crossing entry's count, empty when the proof gave none.
  *
  * A place searched for the corners has `corners`: the four of them, or null when it was not searched, which
@@ -64,9 +64,12 @@ export function placeText(place, grid, { patternIn = false } = {}) {
  * The answer of `api.themeFit` to `question` (null: there is nothing to ask). An answer is shown only while
  * the question is the one it was asked with, and one that arrives after the question changed is dropped.
  * `current` is `{ list }`, `{ error }` or null; `allShown` has true for an entry once `showAll` was called.
+ *
+ * `epoch` is not sent. It counts the changes that alter the answer to the same question and only goes up, so
+ * an answer asked before such a change is never shown again.
  */
-export function useFitAnswer(question) {
-  const key = JSON.stringify(question);
+export function useFitAnswer(question, epoch) {
+  const key = JSON.stringify([question, epoch]);
   const keyRef = useRef(key);
   keyRef.current = key;
 
@@ -140,6 +143,16 @@ export async function applyThemeWord(placement, { grid, docId, onApplyPlacement 
     const details = Array.isArray(error.details) && error.details.length > 0 ? error.details[0] : null;
     toast.error(details || error.message || 'Failed to place the word');
   }
+}
+
+/** The wait for an answer, and why the command gave none. */
+export function FitStatus({ loading, current }) {
+  return (
+    <>
+      {loading && <p className="theme-fit-wait">Looking for places…</p>}
+      {current && current.error && <div className="theme-fit-error">{current.error}</div>}
+    </>
+  );
 }
 
 /** The lines above the places: the words counted, a grid that is a dead end already, and the time. */

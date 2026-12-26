@@ -1602,6 +1602,7 @@ function App() {
                 onWriteWord={handleRankedSelect}
                 onPreviewPlacement={setPreviewedPlacement}
                 editingPaused={editingPaused}
+                verdictsEpoch={verdictsEpoch}
               />
               <PatternMatcher
                 selectedCell={selectedCell}

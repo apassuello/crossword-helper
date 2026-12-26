@@ -8,7 +8,8 @@
 
 const DIRECTION = { across: 'Across', down: 'Down' };
 
-// Shared with what the assistant's view says of a try (AssistantView), which has its own numbers.
+// Shared with what the assistant's view says of a try (AssistantView), which has its own numbers; a place
+// with no dead end (FitPlaces) starts with NO_DEAD_END too.
 export const NO_DEAD_END = 'No dead end found.';
 export const numberLabel = (number, direction) => `${number} ${DIRECTION[direction]}`;
 

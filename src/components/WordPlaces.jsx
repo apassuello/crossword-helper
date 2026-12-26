@@ -3,14 +3,16 @@
 // The rows are those of `ThemeFitList`, shared through `FitPlaces`.
 //
 // The list is asked for by a button or by Enter in the box. A change of the grid, the word, the ticked lists
-// or the minimum drops it. The theme set is not part of the question: it only decides what Place does, so a
-// change of the set keeps the list.
+// or the minimum drops it, and it shows again when the question comes back; a change of My verdicts drops it
+// for good. The theme set is not part of the question: it only decides what Place does, so a change of the
+// set keeps the list.
 import React, { useEffect, useId, useState } from 'react';
 import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
 import { cornersIn, entryLabel, fillCheckMessage } from './bench/FillCheckLine';
 import {
   FitNotes,
+  FitStatus,
   FitWord,
   PlacesHelp,
   applyThemeWord,
@@ -57,13 +59,14 @@ export default function WordPlaces({
   onWriteWord,
   onPreviewPlacement,
   editingPaused = false,
+  verdictsEpoch = 0,
 }) {
   const boxId = useId();
   const [typed, setTyped] = useState('');
   const word = typed.trim();
   const scores = { ...(minScore !== null && { minScore }), ...(anyScoreUpTo !== null && { anyScoreUpTo }) };
   const question = grid && word ? { grid: toCliStrings(grid), size: gridSize, word, wordlists, ...scores } : null;
-  const { current, loading, ask, allShown, showAll } = useFitAnswer(question);
+  const { current, loading, ask, allShown, showAll } = useFitAnswer(question, verdictsEpoch);
   const list = current && current.list ? current.list : null;
   const setPointed = usePlacePreview(!!list, editingPaused, onPreviewPlacement);
   const ofTheSet = useSetWords(list, gridSize, themeSet);
@@ -84,7 +87,7 @@ export default function WordPlaces({
     toastPlaced(placement, grid);
   };
 
-  const deadCorners = !!list && cornersIn(list.corners ?? [], 'no_fill').length > 0;
+  // The lines above the places are said only when there is a place for them to stand above.
   const withPlaces = list ? list.entries.find((entry) => entry.places.length > 0) : undefined;
 
   return (
@@ -105,26 +108,29 @@ export default function WordPlaces({
             Find places
           </button>
         </form>
-        {loading && <p className="theme-fit-wait">Looking for places…</p>}
-        {current && current.error && <div className="theme-fit-error">{current.error}</div>}
+        <FitStatus loading={loading} current={current} />
         {list && (
           <>
-            <FitNotes list={list} grid={grid} minScore={minScore} anyScoreUpTo={anyScoreUpTo} />
-            {deadCorners && (
-              <p className="theme-fit-refuted">
-                {fillCheckMessage({ status: 'clear', corners: list.corners }, grid, minScore, anyScoreUpTo ?? 0)} Nearly
-                every place below is ruled out for that reason.
-              </p>
-            )}
-            {list.pattern_in === false && (
-              <p className="theme-fit-no-pattern">The corners are searched once the black squares are in.</p>
-            )}
             {list.on_grid.map((entry) => (
               <p key={entry.index} className="theme-fit-none">
                 {entry.normalized} is on the grid, at {entryLabel(entry, grid)}.
               </p>
             ))}
-            {withPlaces && <PlacesHelp marks={ofTheSet(withPlaces.normalized)} />}
+            {withPlaces && (
+              <>
+                <FitNotes list={list} grid={grid} minScore={minScore} anyScoreUpTo={anyScoreUpTo} />
+                {cornersIn(list.corners ?? [], 'no_fill').length > 0 && (
+                  <p className="theme-fit-refuted">
+                    {fillCheckMessage({ status: 'clear', corners: list.corners }, grid, minScore, anyScoreUpTo ?? 0)}{' '}
+                    Nearly every place below is ruled out for that reason.
+                  </p>
+                )}
+                {list.pattern_in === false && (
+                  <p className="theme-fit-no-pattern">The corners are searched once the black squares are in.</p>
+                )}
+                <PlacesHelp marks={ofTheSet(withPlaces.normalized)} />
+              </>
+            )}
             {list.entries.map((entry) => (
               <FitWord
                 key={entry.index}
