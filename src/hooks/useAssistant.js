@@ -63,7 +63,7 @@ function withPiece(parts, { type, text }) {
  *
  * `docId` is the open puzzle's id. The conversation is kept under it as each turn ends, so that a reload, or opening
  * the puzzle again in the same tab, brings it back, each of its turns then `restored`; `notKept` says that it did not
- * fit. Without `docId` nothing is kept.
+ * fit. Without `docId` nothing is kept. `conversationKey` changes when another conversation takes the screen.
  */
 export function useAssistant({ size, grid, themeSet, wordlists, minScore = null, anyScoreUpTo = null, verdictsEpoch = 0, docEpoch, docId, selectedCell, area = null }) {
   const [turns, setTurns] = useState([]);
@@ -71,6 +71,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
   const [draft, setDraft] = useState('');
   const [cost, setCost] = useState(null);
   const [notKept, setNotKept] = useState(false);
+  const [conversationKey, nextConversation] = useReducer((n) => n + 1, 0);
   const [endedTurns, noteTurnEnded] = useReducer((n) => n + 1, 0);
   const conversationRef = useRef(undefined);
   // The running turn's AbortController. A turn that is not this one any more changes nothing.
@@ -158,6 +159,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
     setTurns([]);
     setCost(null);
     setNotKept(false);
+    nextConversation();
   }, []);
 
   const startOver = useCallback(() => {
@@ -192,7 +194,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
     setCost(kept.cost);
   }, [docEpoch, docId, clear]);
 
-  return { turns, running, cost, notKept, draft, setDraft, send, sendCommand: run, stop, startOver, wordlists, minScore, anyScoreUpTo };
+  return { turns, running, cost, notKept, conversationKey, draft, setDraft, send, sendCommand: run, stop, startOver, wordlists, minScore, anyScoreUpTo };
 }
 
 export default useAssistant;

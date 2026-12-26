@@ -567,7 +567,7 @@ export default function AssistantView({
     setRejected((words) => new Set(words).add(word));
     onVerdictsChanged?.();
   };
-  const { turns, running, cost, notKept, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore, anyScoreUpTo } = chat;
+  const { turns, running, cost, notKept, conversationKey, draft, setDraft, send, sendCommand, stop, startOver, wordlists, minScore, anyScoreUpTo } = chat;
   const [status, setStatus] = useState(null); // { missing, commands } | { unreachable: true } | null while asked
   const endRef = useRef(null);
   // Whether the conversation's end was in sight when it was last scrolled, or a line of it opened: that fires no scroll.
@@ -687,10 +687,10 @@ export default function AssistantView({
       )}
       {notKept && (
         <p className="assistant-cost">
-          This conversation is too long to be kept over a reload. Save as text keeps its words.
+          This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.
         </p>
       )}
-      <div className="assistant-conversation" role="log" aria-label="Conversation" onScroll={noteWhereTheEndIs} onToggleCapture={noteWhereTheEndIs}>
+      <div key={conversationKey} className="assistant-conversation" role="log" aria-label="Conversation" onScroll={noteWhereTheEndIs} onToggleCapture={noteWhereTheEndIs}>
         {turns.length === 0 && (
           <p className="assistant-note">
             Your messages, your theme set and your grid, with every message, are sent to Anthropic.
