@@ -81,7 +81,9 @@ corners_budget_seconds=…, clock=…)`, which calls `corner_states` by that nam
    newer search for a word ends the one before it, if that is still running, and never the list of the whole set.
    `POST /api/theme/fit` reads `word`: anything but a string is a 400 `INVALID_REQUEST` with `'word' must be a string`; a
    search that a newer one ended is a 409 `SEARCH_REPLACED` with `A newer search for a word replaced this one`; the command's
-   refusal is a 400 with its own code. The answer is relayed unchanged.
+   refusal is a 400 with its own code. The answer is relayed unchanged. A search for a word can last as long as the
+   trials, the corners of the grid as it stands, the ten seconds and one more place: the adapter waits
+   `THEME_FIT_WORD_TIMEOUT` for it, and the list of the whole set keeps `THEME_FIT_TIMEOUT`, unchanged.
 
 **The page**
 
@@ -92,7 +94,7 @@ corners_budget_seconds=…, clock=…)`, which calls `corner_states` by that nam
    `themeSet`, `wordlists`, `minScore`, `anyScoreUpTo`, `docId`, `onApplyPlacement`, `onWriteWord`, `onPreviewPlacement`,
    `editingPaused`. The rows are those of `ThemeFitList`, shared, not copied, and the words about the corners come from the
    functions of `FillCheckLine.jsx`.
-8. Above the places, each only when it applies, in this order: `Counted with words of 50 or more.`; today's line for a grid
+8. Above the places, and only when the word has a place, each only when it applies, in this order: `Counted with words of 50 or more.`; today's line for a grid
    that is already a dead end; `Not every place was checked.`; for a `no_fill` corner of the grid as it stands, the sentence
    of the line under the grid and then ` Nearly every place below is ruled out for that reason.`; when `pattern_in` is false,
    `The corners are searched once the black squares are in.`
@@ -121,7 +123,10 @@ corners_budget_seconds=…, clock=…)`, which calls `corner_states` by that nam
 11. A change of the grid, the word, the ticked lists or the minimum drops the list; the word stays in the box. A word on the
     grid already gives `SUNRISE is on the grid, at 23 Across.`, and one with no place `No open entry of the grid takes it as
     the grid stands.` A change of the set keeps the list. The box and the button stay above the result, the button off
-    while the section waits. The line `On the grid: …` of the Theme tool's list is not shown.
+    while the section waits. The line `On the grid: …` of the Theme tool's list is not shown. A change of `My verdicts`
+    (a word rejected or scored: App's `verdictsEpoch`, a twelfth prop, which is not sent) drops the list for good. Apart
+    from that the list of an earlier question shows again when the question comes back (an Undo, the same word typed
+    again), as the Theme tool's list does.
 
 ## Order
 
