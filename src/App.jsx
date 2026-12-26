@@ -437,6 +437,7 @@ function App() {
     gridSize,
     setGrid,
     pushToast,
+    symmetryEnabled,
     enabled: !editingPaused,
   });
   invalidateNumberingRef.current = invalidate;

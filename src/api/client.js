@@ -175,8 +175,8 @@ export const api = {
     return post('/api/grid/export', clean({ size, grid, clues, theme, theme_cells, format, solution }));
   },
 
-  validateGrid({ grid, gridSize }) {
-    return post('/api/grid/validate', clean({ grid, grid_size: gridSize }));
+  validateGrid({ grid, gridSize, symmetry }) {
+    return post('/api/grid/validate', clean({ grid, grid_size: gridSize, symmetry }));
   },
 
   // ---- pattern search ----

@@ -205,8 +205,12 @@ def validate_grid():
     Request:
     {
         "grid": [[...], ...],
-        "grid_size": 15
+        "grid_size": 15,
+        "symmetry": true
     }
+
+    ``symmetry``, optional, is the app's switch: whether a black square is put in and taken out with its mirror square,
+    which is how the lines on short entries try what they suggest. Without it, or with null, the grid's shape decides.
 
     Response:
     {
@@ -246,6 +250,9 @@ def validate_grid():
             return jsonify({"error": f"grid_size must be a positive integer, got {grid_size!r}"}), 400
         if not isinstance(grid, list) or not grid or not all(isinstance(row, list) for row in grid):
             return jsonify({"error": "grid must be a non-empty 2D array"}), 400
+        symmetry = data.get("symmetry")
+        if symmetry is not None and not isinstance(symmetry, bool):
+            return jsonify({"error": f"symmetry must be true or false, got {symmetry!r}"}), 400
 
         # Validate grid structure
         validation = validate_grid_for_black_squares(grid, grid_size)
@@ -264,7 +271,7 @@ def validate_grid():
             from cli.src.core.validator import GridValidator
 
             structural_grid = Grid.from_dict({"grid": grid, "size": grid_size}, strict_size=False)
-            structural_valid, structural_errors = GridValidator.validate_structural(structural_grid)
+            structural_valid, structural_errors = GridValidator.validate_structural(structural_grid, mirrored=symmetry)
             limit_warnings = GridValidator.limit_warnings(structural_grid)
             counts = GridValidator.limit_counts(structural_grid)
         except Exception as exc:

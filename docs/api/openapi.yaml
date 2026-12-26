@@ -574,6 +574,13 @@ paths:
                 grid_size:
                   type: integer
                   default: 15
+                symmetry:
+                  type: boolean
+                  nullable: true
+                  description: |
+                    Whether a black square is put in and taken out with its mirror square, as the app
+                    does while its `Symmetry` switch is on: the changes a line on a short entry
+                    suggests are tried so. Absent or null, they are when the grid is symmetric.
       responses:
         '200':
           description: Grid validation results

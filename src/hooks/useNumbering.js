@@ -102,6 +102,8 @@ export function structuralSigOf(size, grid) {
 
 const DEBOUNCE_MS = 150;
 
+const validationSigOf = (cells, symmetry) => JSON.stringify([cells, symmetry]);
+
 /**
  * useNumbering — the Task 8C hook. Server-authoritative numbering + validation,
  * layered on the pure helpers above (plan Task 8/F2, DD1–DD3 + concurrency
@@ -137,8 +139,9 @@ const DEBOUNCE_MS = 150;
  * structural edit until its answer is in, and for as long as that answer fails or is not asked
  * (muted). The rail greys the figures then, so an old count never passes for a current one.
  *
- * A line about a short entry quotes its letters, so while there are violations a letter edit asks for
- * the validation again, after the same wait, and for no numbering. Validation has a token of its own:
+ * A line about a short entry quotes its letters, and what it suggests is tried with the mirror squares the
+ * `Symmetry` switch adds. So while there are violations, a letter edit or a turn of the switch asks for the
+ * validation again, after the same wait, and for no numbering. Validation has a token of its own:
  * its newer answer must not discard numbers still on their way.
  *
  * `enabled` (default `true`) mutes both effects — no optimistic paint, no
@@ -149,13 +152,13 @@ const DEBOUNCE_MS = 150;
  * the CURRENT `sig`, catching up any structural drift that accumulated while
  * muted — no special-casing needed beyond the dep-array re-fire.
  *
- * @param {{grid: object[][]|null, gridSize: number, setGrid: (g: object[][] | ((prev: object[][]) => object[][])) => void, pushToast: (t: {kind: string, key?: string, message: string}) => void, enabled?: boolean}} params
+ * @param {{grid: object[][]|null, gridSize: number, setGrid: (g: object[][] | ((prev: object[][]) => object[][])) => void, pushToast: (t: {kind: string, key?: string, message: string}) => void, symmetryEnabled?: boolean, enabled?: boolean}} params
  * @returns {{numbering: Record<string, number>, violations: string[], unverified: boolean, invalidate: () => void,
  *   counts: {size: number, words: number, threeLetter: number|null,
  *     limits: {words: number|null, black: number|null, threeLetter: number|null}|null}|null,
  *   countsOutdated: boolean}}
  */
-export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = true }) {
+export function useNumbering({ grid, gridSize, setGrid, pushToast, symmetryEnabled, enabled = true }) {
   const [numbering, setNumbering] = useState({});
   const [violations, setViolations] = useState([]);
   const [unverified, setUnverified] = useState(false);
@@ -165,21 +168,27 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
   // Latest grid, read at resolution time so a mid-flight letter edit survives.
   const gridRef = useRef(grid);
   gridRef.current = grid;
+  const symmetryRef = useRef(symmetryEnabled);
+  symmetryRef.current = symmetryEnabled;
 
   // Monotonic request token — the newest structural edit always wins.
   const tokenRef = useRef(0);
   const validationTokenRef = useRef(0);
-  const askedCellsRef = useRef(null); // the cells the newest validation request was sent with
+  const askedRef = useRef(null); // what the newest validation request was sent with, as `validationSig` has it
 
   const sig = useMemo(() => structuralSigOf(gridSize, grid), [gridSize, grid]);
-  const cellsSig = useMemo(() => (grid ? JSON.stringify(toCliStrings(grid)) : null), [grid]);
+  const validationSig = useMemo(
+    () => (grid ? validationSigOf(toCliStrings(grid), symmetryEnabled) : null),
+    [grid, symmetryEnabled]
+  );
 
   // Validation: surfaces advisory violations and the counts, for the pattern `sig`.
   const askValidation = () => {
     const token = ++validationTokenRef.current;
     const cliGrid = toCliStrings(gridRef.current);
-    askedCellsRef.current = JSON.stringify(cliGrid);
-    api.validateGrid({ grid: cliGrid, gridSize }).then(
+    const symmetry = symmetryRef.current;
+    askedRef.current = validationSigOf(cliGrid, symmetry);
+    api.validateGrid({ grid: cliGrid, gridSize, symmetry }).then(
       (resp) => {
         if (token !== validationTokenRef.current) return;
         setViolations([...(resp.warnings || []), ...(resp.suggestions || [])]);
@@ -263,14 +272,14 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
 
   const hasLines = violations.length > 0;
   useEffect(() => {
-    if (!enabled || !hasLines || cellsSig === null) return undefined;
+    if (!enabled || !hasLines || validationSig === null) return undefined;
     const handle = setTimeout(() => {
-      // A structural edit in the same wait has asked with these cells already.
-      if (askedCellsRef.current !== cellsSig) askValidation();
+      // A structural edit in the same wait has asked with these already.
+      if (askedRef.current !== validationSig) askValidation();
     }, DEBOUNCE_MS);
     return () => clearTimeout(handle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cellsSig, hasLines, enabled]);
+  }, [validationSig, hasLines, enabled]);
 
   // Increments the two tokens and nothing else, so every already-issued numbering /
   // validation resolution fails its token guard (used by the autofill Start so a
