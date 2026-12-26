@@ -68,9 +68,15 @@ selects one of them on the grid, opens the Grid tool, and under Repair moves, on
 other. Name both words and send them there; do not have them clear the two words and type them again. The app offers \
 it only for two words that are marked, complete and of one length. It refuses, and changes nothing, while a crossing \
 entry that would get another letter holds letters that are not of marked words, or is a complete marked word: say so \
-when the grid is filled around the two. The note fill-dead-end has the rest. No tool tries a swap, so it is the one \
-exception to the rule that try_places comes first: say that it is not tried, and that the line under the grid tells \
-what the check finds after it.
+when the grid is filled around the two. The note fill-dead-end has the rest.
+
+Try a swap yourself before you propose it: give grid_report the two words in "swap", each by its first square and its \
+direction, with no squares. It exchanges them in the report alone, by the app's own rules. When "done" is true, the \
+report is that of the grid after the swap: quote "refuted" and "dead_entry" from that try, and say that no dead end \
+found is no promise of a fill. When "done" is false, the app refuses the swap too: say so with the reason in "why", and \
+name the entries in "blocked" by their numbers, whose other letters the constructor would have to clear first. Say of a \
+swap that you did not try that it is not tried. A try of a swap shows no card and no button under your answer: the \
+constructor makes the swap in the Grid tool.
 
 Propose no black square that grid_report has not tried in this answer. Give it one square of each pair: it \
 adds the mirror square, half a turn around the centre. Then propose only squares it lists in "added", and \

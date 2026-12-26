@@ -137,7 +137,10 @@ TOOLS = [
         "whether a dead end was found. Given squares, it first blacks them out, each with its mirror square, in the "
         "report alone: the constructor's grid does not change. Given squares to open, it first makes those black "
         "squares empty ones, each with its mirror square, then blacks out the squares given to black: the two lists "
-        "together try a move.",
+        "together try a move. Given a swap, it first writes two theme words of the grid into each other's squares, in "
+        'the report alone and by the app\'s own rules. "swap" then says whether that was "done"; if not, the report is that '
+        'of the grid as it is, "why" gives the reason and "blocked" the entries in the way. A swap is tried by itself, '
+        "without squares.",
         {
             "squares": {
                 "type": "array",
@@ -148,6 +151,20 @@ TOOLS = [
                 "type": "array",
                 "items": _SQUARE,
                 "description": "Black squares of the grid to try open, one of each pair. Empty opens none.",
+            },
+            "swap": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "row": {"type": "integer", "description": "The row of the word's first square, counted from 1."},
+                        "col": {"type": "integer", "description": "The column of that square, counted from 1."},
+                        "direction": {"type": "string", "enum": ["across", "down"], "description": "Which way it runs."},
+                    },
+                    "required": ["row", "col", "direction"],
+                    "additionalProperties": False,
+                },
+                "description": "The two theme words to try in each other's place, exactly two. Empty swaps none.",
             },
         },
     ),
@@ -231,7 +248,8 @@ class Tools:
     ``lists`` are those a theme search reads, each path with its name; ``fill_lists`` the paths among them
     whose words a fill may use, which leaves out the phrase list added to every search. ``min_score`` is the
     turn's: the look at the grid counts the words of that score or more (``None``: every word), except in an
-    entry of ``any_score_up_to`` letters or fewer, which counts every word. The turn sets ``counts_places`` when the
+    entry of ``any_score_up_to`` letters or fewer, which counts every word. ``locked`` is the squares marked as theme
+    words, counted from 0, which a swap goes by. The turn sets ``counts_places`` when the
     places of a proposed entry can be counted: with the black squares in and no dead end in the grid.
     """
 
@@ -244,8 +262,10 @@ class Tools:
         fill_lists: List[str],
         min_score: Optional[int] = None,
         any_score_up_to: Optional[int] = None,
+        locked: Optional[List[List[int]]] = None,
     ):
         self._size = size
+        self._locked = locked or []
         self._min_score = min_score
         self._any_score_up_to = any_score_up_to
         self._theme = theme
@@ -274,7 +294,7 @@ class Tools:
         elif name == "try_places":
             result, summary = self._try(**arguments)
         elif name == "grid_report":
-            result, summary = self._look(arguments["squares"], arguments["open"])
+            result, summary = self._look(arguments["squares"], arguments["open"], arguments["swap"])
         elif name == "search_area":
             result, summary = self._search(on_search, **arguments)
         else:
@@ -393,9 +413,17 @@ class Tools:
             found += f", first {len(result['results'])} listed"
         return result, f"Searched for “{word}”{where}: {found}"
 
-    def _look(self, squares: List[Dict[str, int]], opened: List[Dict[str, int]]):
-        self._check_places([*squares, *opened])
+    def _look(self, squares: List[Dict[str, int]], opened: List[Dict[str, int]], swap: List[Dict[str, Any]]):
+        self._check_places([*squares, *opened, *swap])
+        if swap and len(swap) != 2:
+            raise InputError("'swap' must hold two theme words, or none")
+        if swap and (squares or opened):
+            raise InputError("'swap' is tried by itself: give no 'squares' and no 'open' with it")
         document = {"size": self._size, "grid": self._grid, "theme": self._theme}
+        asked_swap = {}
+        if swap:
+            document["locked"] = self._locked
+            asked_swap = {"swap": [[word["row"] - 1, word["col"] - 1, word["direction"]] for word in swap]}
         add, remove = ([[square["row"] - 1, square["col"] - 1] for square in asked] for asked in (squares, opened))
         result = _asked(
             lambda: get_adapter().grid_report(
@@ -405,12 +433,15 @@ class Tools:
                 remove=remove or None,
                 min_score=self._min_score,
                 any_score_up_to=self._any_score_up_to,
+                **asked_swap,
             ),
             "The look at the grid",
         )
         if result.get("success") is not True:
             return name_lists(result, self._lists), ""
         report = {**_from_one(result), "counted": counted_words(self._min_score, self._any_score_up_to)}
+        if swap:
+            return report, _tried_swap(report["swap"])
         if not squares and not opened:
             return report, "Looked at the grid"
         return report, _tried(len(result["removed"]), len(result["added"]), bool(opened))
@@ -632,6 +663,13 @@ def _tried(opened: int, blacked: int, asked_to_open: bool) -> str:
     else:
         did = f"opening {opened} black square{'' if opened == 1 else 's'}" + (f" and blacking {blacked}" if blacked else "")
     return f"Tried {did} in the grid, mirror squares included"
+
+
+def _tried_swap(swap: Dict[str, Any]) -> str:
+    """The line of a try of a swap, naming the two words when both are entries of the grid."""
+    words = swap["words"]
+    named = f" of {words[0]['pattern']} and {words[1]['pattern']}" if all(words) else ""
+    return f"Tried a swap{named}{'' if swap['done'] else ': the app refuses it'}"
 
 
 def _from_one(value: Any) -> Any:
