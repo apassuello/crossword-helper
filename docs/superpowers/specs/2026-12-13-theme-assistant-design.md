@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.30** · Claude with Arthur Passuello · 2026-12-26 · status: proposed by Claude, except where the
+**Version 0.1.31** · Claude with Arthur Passuello · 2026-12-26 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat,
 which has its own place in the tool rail. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -169,6 +169,7 @@ at 17:33 and "D1 - 2" at 19:47. Both answers, and the options they chose among, 
 | 61 | The conversation is kept through a reload until the tab closes. When another save is opened it is put away with its document, and comes back when that one is opened again in the tab. A `Save as text` button downloads it (sections 4.1 and 5). No conversation is shown on another document, as Decision 36 ruled for the reason it gave; its new conversation at each replacement is amended | "go with recommendations", 2026-12-26 14:27, `worker-session-2`'s tab, to a table whose rows 4 to 6 were these three matters. Claude's and not the owner's words: the rest, as the [plan](../plans/2026-12-26-assistant-conversation-kept.md) has it, among it what a new import and a new id do, which conversations are dropped when the tab's storage is full, how the cards of a conversation that came back behave, and what the text file holds | The other options of that table: kept after the browser is closed too, or lost at a reload as before; the old text left readable while the assistant forgets it, or ended at each replacement as before (Decision 36); no button. A conversation staying on another puzzle stays rejected (`docs/out-of-scope/assistant-conversation-kept-across-a-replaced-document.md`) |
 | 62 | The constructor chooses the model, Opus 5.5, Opus 5.6, Sonnet 5.6 or Fable 5.2, and the effort, `low`, `medium` or `high`. The assistant starts as before, on Opus 5.5 at `high` (Decisions 15 and 52). Both can change in the middle of a conversation, and the view shows the estimated cost of a change before anything is sent (sections 4.2 to 4.5 and 5) | "would be nice to be able to select model and effort in the assistant tab's parameters", 2026-12-26 11:26, coordinator tab (as the coordinator session reports it); "go with recommendations", 2026-12-26 14:27, `worker-session-2`'s tab, to a table whose rows 1 to 3 were the models, the efforts and the change in mid-conversation. Claude's and not the owner's words: that the choice is kept in the browser for every document, the line under each answer, the words of the estimate, and what is said when the API refuses a model or a conversation | The other options of that table. The efforts `xhigh` and `max`, which the four models also take, are not offered |
 | 63 | A conversation that the API refuses because the assistant's prompt or tools changed since it began goes on without the model's old thinking (section 4.5) | "accept both", 2026-12-26 15:56, `worker-session-3`'s tab, to a table whose row 2 offered "a. Carry on without Claude's old thinking, using a beta setting only after a refusal" and "b. Stop with a message telling you to start a new one", with a recommended | Option b: the turn ends, and the constructor starts a new conversation |
+| 64 | At a dead end that two theme words changing places might free, the assistant tries the swap itself: `grid_report` takes `swap`, which `grid-report --swap` runs on a copy of the grid by the rules of the app's own swap. The constructor makes the swap by a click of their own in the Grid tool; the try has no card and no button (section 4.6) | "yes to recommendations", 2026-12-26 18:08, `worker-session-4`'s tab, to the two choices of a one-page plan that answered "Couldn't you try and find out yourself ?": who tries, with "The Assistant, as above" recommended, and how the swap is made, with "His click in the Grid tool, which exists" recommended. Claude's and not the owner's words: the rest, among it the command's option, the reasons it gives for a refusal, the line on the page and what the prompt says | Who tries: the Grid tool alone, saying beside each word in `Swap … with:` whether the check finds a dead end after it, free and without the assistant (the plan's ruling leaves it to be offered after this), or both at once. How the swap is made: a card with a button under the answer |
 
 **[NOTE]**
 
@@ -620,10 +621,12 @@ own stop reason. The task writer reads the guidance again, since the SDK moves f
 
 A third tool, `read_note`, takes `name`, one of the notes, and returns that note. <!-- docs-check: allow (planned by this spec, not built yet) -->
 
-A fourth, `grid_report`, takes `squares`, the black squares to try as `row` and `col` counted from 1, and `open`, the
-black squares of the grid to try open, in the same form (Decision 50); both empty to look at the grid as it is. It runs
-`grid-report` on the turn's grid, set and named lists, at the turn's minimum score and short-entry cut-off, the squares
-of `open` as `--remove`, and returns the command's answer with every row and column counted from 1, as the app shows
+A fourth, `grid_report`, takes `squares`, the black squares to try as `row` and `col` counted from 1; `open`, the
+black squares of the grid to try open, in the same form (Decision 50); and `swap`, two theme words to try in each other's
+place, each as the `row` and `col` of a square of it, counted from 1, and its `direction` (Decision 64). All three are
+empty to look at the grid as it is. It runs `grid-report` on the turn's grid, set and named lists, at the turn's minimum
+score and short-entry cut-off, the squares of `squares` as `--add`, those of `open` as `--remove` and the words of `swap`
+as `--swap`, and returns the command's answer with every row and column counted from 1, as the app shows
 them, and with `counted`, which words the figures count, in the words the state uses (Decision 55). The system prompt
 says that under a minimum score an entry with no word left may still have words of a lower score. The squares of `open` are opened before those of
 `squares` are blacked, so one call tries a move. The command leaves black the square at the end of a finished entry of
@@ -633,6 +636,22 @@ one in an earlier message may no longer be true, since the constructor edits the
 an earlier answer may no longer be true either; to propose no square, and no opening, that the
 tool has not tried in the same answer (a black square found in a search's `ways_out` counts as tried, below); to say of a try only what its own result says; and to let its last try hold exactly
 the changes it proposes, or none, since those are the ones the view offers.
+
+A swap is tried by itself. One entry, more than two, a square outside the grid, or a swap with a square in `squares` or
+`open` is refused to the model as a tool input, and nothing runs. The marked squares go with a swap: `Tools` holds those
+the turn was sent, counted from 0, and the document handed to the command has them as `locked` only when a swap is asked;
+without one the call is as before. The result's `swap` has `done`, `why`, `words` and `blocked`, as the
+[CLI reference](../../specs/CLI_SPEC.md), `grid-report`, defines them, with every place counted from 1. When `done` is
+false the report is that of the grid as it stands. The line is `Tried a swap of START and COMET`; for a swap that is
+refused, `Tried a swap of START and COMET: the app refuses it`; when one of the two is no entry,
+`Tried a swap: the app refuses it`. A try of a swap has no card and no button under the answer: the constructor makes the
+swap in the Grid tool, under `Repair moves`.
+
+The system prompt says to try a swap with `grid_report` before proposing it; when `done` is true, to quote `refuted` and
+`dead_entry` from that try and to say that no dead end found is no promise of a fill; when it is false, to say that the
+app refuses the swap too, with the reason in `why` and the entries in `blocked`; and to say of a swap it did not try that
+it is not tried; and to try black squares it proposes as well after the swap, since the view offers those of the last look
+only. The note `fill-dead-end` says the same of the try.
 
 A fifth, `search_area`, takes a rectangle, `top_left` and `bottom_right` as `row` and `col` counted from 1, words to
 `keep`, each with the start and direction of its entry, and words to leave out, `without` (Decision 56). It runs
@@ -762,7 +781,7 @@ copied from a source. The system prompt carries the index: each note's name and 
 | Freshness | Where to look for earlier puzzles | none | |
 | Fill order | Where to start the fill and what comes next; Berry's three rules; not corner after corner | none | |
 | Open corner | How big is too big; making it smaller first; filling a stack layer by layer | none | |
-| Fill dead end | What every author shares, where they differ, and the ways each gives; weak words with no dead end; the score; the app's own swap of two theme words, when it is offered and when it is refused | none | |
+| Fill dead end | What every author shares, where they differ, and the ways each gives; weak words with no dead end; the score; the app's own swap of two theme words, when it is offered and when it is refused, and trying it on a copy before proposing it | none | |
 | Full grid | The last once-over: theme entries, repeated words, the three worst entries | none | |
 | Fill an area | Searching an area and steering the search; what to look at in a fill; what to say when there is none | Fill this area | An area chosen on the grid |
 
@@ -1145,6 +1164,11 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-26, Claude: 0.1.31, Decision 64. `grid_report` takes `swap`, run by `grid-report --swap` with the turn's marked
+  squares; the system prompt and the note `fill-dead-end` say to try a swap before proposing it, and no longer that no
+  tool tries one (section 4.6, and the row of the notes table). His: who tries, the assistant, and how the swap is made,
+  a click in the Grid tool, both taken as recommended. Claude's and not the owner's words: the rest, as section 4.6 has
+  it.
 - 2026-12-26, Claude: 0.1.30, Decision 62, which makes the model of Decision 15 and the effort of Decision 52 the defaults
   of a choice. `models`, `efforts` and `defaults` in the status answer, `model` and `effort` in a turn and in its `usage`
   events, two API refusals worded (sections 4.2 to 4.5); the two lists, the line under an answer and the cost of a change
