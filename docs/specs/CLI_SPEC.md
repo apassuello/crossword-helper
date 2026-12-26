@@ -162,7 +162,9 @@ The last sentence stands in the place of `Turn ...` when no change does. Two cha
 their mirror squares when the grid is symmetric: a black square at an end of the entry turned white, and the entry's own
 squares turned black. One is named only when it leaves no new entry under three squares and no more separate regions than
 before; the first also only when it lengthens no finished entry, the second only when no letter goes. The `.` is the web
-app's key for a black square. `/api/grid/validate` returns the same lines (`cli/src/core/short_entry_lines.py`).
+app's key for a black square. `/api/grid/validate` returns the same lines (`cli/src/core/short_entry_lines.py`), but for
+the mirror squares: the app sends its `Symmetry` switch with the grid, and they are tried when it is on, whatever the
+grid's shape, since the key turns them too. The mirrors are named only when one of them would change colour.
 
 ```
 ============================================================

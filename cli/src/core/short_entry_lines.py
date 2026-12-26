@@ -21,9 +21,14 @@ class _Look(NamedTuple):
     pieces: int
 
 
-def short_entry_lines(grid: Grid) -> List[str]:
-    """One line for each run of one or two squares, in the order of ``Grid.enumerate_white_runs``. ``grid`` is not changed."""
-    changes = _Changes(grid)
+def short_entry_lines(grid: Grid, mirrored: Optional[bool] = None) -> List[str]:
+    """
+    One line for each run of one or two squares, in the order of ``Grid.enumerate_white_runs``. ``grid`` is not changed.
+
+    ``mirrored`` says whether a black square is put in and taken out with its mirror square, as the app does while its
+    ``Symmetry`` switch is on, whatever shape the grid has. ``None``: they are when the grid is symmetric.
+    """
+    changes = _Changes(grid, grid.check_symmetry() if mirrored is None else mirrored)
     if not changes.now.short:
         return []
     numbers = GridNumbering.auto_number(grid)
@@ -47,23 +52,23 @@ def _what_it_is(grid: Grid, numbers: Dict[Cell, int], run: Run) -> str:
 class _Changes:
     """The changes tried on copies of one grid; several entries can share one, so each is looked at once."""
 
-    def __init__(self, grid: Grid):
+    def __init__(self, grid: Grid, mirrored: bool):
         self.grid = grid
-        self.symmetric = grid.check_symmetry()
+        self.mirrored = mirrored
         self.now = _look(grid)
         self._opened: Dict[FrozenSet[Cell], Optional[int]] = {}
 
     def what_removes(self, run: Run) -> str:
         cells = run[1]
         opening = self._best_opening(run)
-        blackened = self._with_mirrors(cells)
+        blackened = self._changed(cells, to_black=True)
         can_blacken = self._blackens(blackened)
 
         one = len(cells) == 1
         own = "its square" if one else f"its {len(cells)} squares"
         if opening is not None:
             row, col = opening
-            opened = self._with_mirrors([opening])
+            opened = self._changed([opening], to_black=False)
             white = f"row {row + 1}, column {col + 1} white"
             if can_blacken:
                 mirrors = len(opened) > 1 or len(blackened) > len(cells)
@@ -74,11 +79,12 @@ class _Changes:
             return f"Turn {own} black{mirrored if len(blackened) > len(cells) else ''} (. key)."
         return NO_CHANGE
 
-    def _with_mirrors(self, cells: Iterable[Cell]) -> FrozenSet[Cell]:
-        changed = set(cells)
-        if self.symmetric:
-            changed |= {mirror_square(self.grid.size, *cell) for cell in changed}
-        return frozenset(changed)
+    def _changed(self, cells: Iterable[Cell], to_black: bool) -> FrozenSet[Cell]:
+        """The squares that change colour when ``cells`` do: a mirror square that has the new colour already is not one."""
+        squares = set(cells)
+        if self.mirrored:
+            squares |= {mirror_square(self.grid.size, *cell) for cell in squares}
+        return frozenset(cell for cell in squares if self.grid.is_black(*cell) != to_black)
 
     def _best_opening(self, run: Run) -> Optional[Cell]:
         """The black square at an end of ``run`` whose opening leaves the fewest short entries, the one before it first."""
@@ -92,7 +98,7 @@ class _Changes:
 
     def _short_after_opening(self, square: Cell) -> Optional[int]:
         """How many short entries opening ``square`` leaves; None when it leaves a new one, or lengthens a finished entry."""
-        opened = self._with_mirrors([square])
+        opened = self._changed([square], to_black=False)
         if opened not in self._opened:
             tried = self.grid.clone()
             for cell in opened:
