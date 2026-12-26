@@ -458,7 +458,7 @@ def test_the_tools_count_with_the_turns_minimum_score(client, model, monkeypatch
     monkeypatch.setattr("backend.assistant.loop.Tools", Recorded)
     model(lambda body: reply("Hi"))
     _events(client.post(URL, json={**BODY, **sent}))
-    assert built == [{"min_score": given, "any_score_up_to": None}]
+    assert [(named["min_score"], named["any_score_up_to"]) for named in built] == [(given, None)]
 
 
 @pytest.mark.parametrize("sent, given", [({}, None), ({"any_score_up_to": 3}, 3), ({"any_score_up_to": 0}, 0)])
@@ -472,7 +472,7 @@ def test_the_tools_count_with_the_turns_short_entry_cut_off(client, model, monke
     monkeypatch.setattr("backend.assistant.loop.Tools", Recorded)
     model(lambda body: reply("Hi"))
     _events(client.post(URL, json={**BODY, **sent}))
-    assert built == [{"min_score": None, "any_score_up_to": given}]
+    assert [(named["min_score"], named["any_score_up_to"]) for named in built] == [(None, given)]
 
 
 def test_each_message_carries_the_state_of_its_own_grid_and_no_clue_reaches_the_model(client, model, monkeypatch):
@@ -973,7 +973,7 @@ def test_a_search_is_announced_while_it_runs(client, model, canned_cli, monkeypa
         pytest.param(NOTE_CALL, ["read_note"], id="a note"),
         pytest.param(REPORT_CALL, ["theme_report"], id="a report on the set"),
         pytest.param(("theme_find", {"word": "moon", "at": "any", "lengths": []}), ["theme_find"], id="a theme search"),
-        pytest.param(("grid_report", {"squares": [], "open": []}), ["grid_report"], id="a look at the grid"),
+        pytest.param(("grid_report", {"squares": [], "open": [], "swap": []}), ["grid_report"], id="a look at the grid"),
         pytest.param(_search_call({"row": 16, "col": 2}), [], id="a rectangle outside the grid"),
     ],
 )
@@ -985,6 +985,32 @@ def test_only_a_search_that_is_run_is_announced(client, model, canned_cli, other
 
     named = [event.get("name", event["type"]) for event in events if event["type"] in ("tool", "searching")]
     assert named == [*shown, "searching", "search_area"]
+
+
+@pytest.mark.parametrize("sent, locked", [({}, []), ({"locked": [[14, 0], [14, 1]]}, [[14, 0], [14, 1]])])
+def test_a_swap_is_tried_with_the_marked_squares_the_turn_was_sent(client, model, monkeypatch, sent, locked):
+    asked = []
+
+    class Cli:
+        def grid_report(self, document, wordlist_paths, swap=None, **options):
+            asked.append((document, swap))
+            refused = {"done": False, "why": "a word is not complete", "words": [None, None], "blocked": []}
+            return {**GRID_ANSWER, **({"swap": refused} if swap else {})}
+
+    monkeypatch.setattr("backend.assistant.tools.get_adapter", Cli)
+    entries = [{"row": 15, "col": 1, "direction": "across"}, {"row": 1, "col": 1, "direction": "across"}]
+    tried = ("grid_report", {"squares": [], "open": [], "swap": entries})
+    looked = ("grid_report", {"squares": [], "open": [], "swap": []})
+    replies = [reply(tools=[tried, looked]), reply("Done.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    events = _events(client.post(URL, json={**BODY, **sent}))
+
+    assert [event["failed"] for event in events if event["type"] == "tool"] == [False, False]
+    (with_swap, swap), (without, no_swap) = asked
+    assert swap == [[14, 0, "across"], [0, 0, "across"]]
+    assert with_swap.get("locked", []) == locked
+    assert "locked" not in without
+    assert not no_swap
 
 
 THINKING_REQUEST = {"type": "adaptive", "display": "summarized"}

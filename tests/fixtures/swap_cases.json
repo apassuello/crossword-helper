@@ -1,0 +1,181 @@
+{
+  "description": "Swaps of two theme words, read by cli/tests/unit/test_grid_report_swap.py and src/lib/__tests__/gridMoves.table.test.js. rows: '#' black, '.' empty; locks: '*' locked; first and second: [row, col, direction] of an entry's first square, counted from 0. A case has one of: after (the rows once swapped), blocked (the entries in the way, in order), offered false (the page does not offer the second word for the first).",
+  "cases": [
+    {
+      "name": "two marked words change places",
+      "rows": ["START", ".#...", ".....", "...#.", "COMET"],
+      "locks": ["*****", ".....", ".....", ".....", "*****"],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "after": ["COMET", ".#...", ".....", "...#.", "START"]
+    },
+    {
+      "name": "an unlocked letter in the way",
+      "rows": ["START", "A#...", ".....", "...#.", "COMET"],
+      "locks": ["*****", ".....", ".....", ".....", "*****"],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "blocked": [[0, 0, "down"]]
+    },
+    {
+      "name": "an unlocked letter where the letter stays the same",
+      "rows": ["START", ".#..A", ".....", "...#.", "COMET"],
+      "locks": ["*****", ".....", ".....", ".....", "*****"],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "after": ["COMET", ".#..A", ".....", "...#.", "START"]
+    },
+    {
+      "name": "a two-square crossing entry with an unlocked letter",
+      "rows": ["START", "A....", "#....", ".....", "COMET"],
+      "locks": ["*****", ".....", ".....", ".....", "*****"],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "blocked": [[0, 0, "down"]]
+    },
+    {
+      "name": "a two-square crossing entry of locked letters is no marked word",
+      "rows": ["START", "A....", "#....", ".....", "COMET"],
+      "locks": ["*****", "*....", ".....", ".....", "*****"],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "after": ["COMET", "A....", "#....", ".....", "START"]
+    },
+    {
+      "name": "a crossing of locked letters only",
+      "rows": ["START", ".#...", "L....", "...#.", "COMET"],
+      "locks": ["*****", ".....", "*....", ".....", "*****"],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "after": ["COMET", ".#...", "L....", "...#.", "START"]
+    },
+    {
+      "name": "a marked crossing word",
+      "rows": ["START", "A#...", "L....", "I..#.", "COMET"],
+      "locks": ["*****", "*....", "*....", "*....", "*****"],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "blocked": [[0, 0, "down"]]
+    },
+    {
+      "name": "a marked crossing word of three letters",
+      "rows": ["START", ".#.U.", "...M.", "...#.", "COMET"],
+      "locks": ["*****", "...*.", "...*.", ".....", "*****"],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "blocked": [[0, 3, "down"]]
+    },
+    {
+      "name": "a marked crossing word whose letters stay",
+      "rows": ["START", ".#..O", "....A", "...#S", "COMET"],
+      "locks": ["*****", "....*", "....*", "....*", "*****"],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "after": ["COMET", ".#..O", "....A", "...#S", "START"]
+    },
+    {
+      "name": "five entries in the way, the later word given first",
+      "rows": ["START", "A#AAA", ".....", ".A.#.", "COMIC"],
+      "locks": ["*****", ".....", ".....", ".....", "*****"],
+      "first": [4, 0, "across"],
+      "second": [0, 0, "across"],
+      "blocked": [[0, 0, "down"], [0, 2, "down"], [0, 3, "down"], [0, 4, "down"], [2, 1, "down"]]
+    },
+    {
+      "name": "two down words and an across entry in the way",
+      "rows": ["SA..C", "T#..O", "A...M", "R..#E", "T...T"],
+      "locks": ["*...*", "*...*", "*...*", "*...*", "*...*"],
+      "first": [0, 0, "down"],
+      "second": [0, 4, "down"],
+      "blocked": [[0, 0, "across"]]
+    },
+    {
+      "name": "an across and a down entry in the way from one square",
+      "rows": ["K...P", "....E", "....A", "CUB##", "....."],
+      "locks": ["....*", "....*", "....*", "***..", "....."],
+      "first": [3, 0, "across"],
+      "second": [0, 4, "down"],
+      "blocked": [[0, 0, "across"], [0, 0, "down"]]
+    },
+    {
+      "name": "an across word with a down word",
+      "rows": ["CAT#.", "....#", "....D", "....O", "....G"],
+      "locks": ["***..", ".....", "....*", "....*", "....*"],
+      "first": [0, 0, "across"],
+      "second": [2, 4, "down"],
+      "after": ["DOG#.", "....#", "....C", "....A", "....T"]
+    },
+    {
+      "name": "two that cross and agree on the shared square",
+      "rows": ["START", ".S...", ".A...", ".R...", ".S..."],
+      "locks": ["*****", ".*...", ".*...", ".*...", ".*..."],
+      "first": [0, 0, "across"],
+      "second": [0, 1, "down"],
+      "after": ["TSARS", ".T...", ".A...", ".R...", ".T..."]
+    },
+    {
+      "name": "two that cross and do not agree",
+      "rows": ["START", "..B..", "..O..", "..U..", "..T.."],
+      "locks": ["*****", "..*..", "..*..", "..*..", "..*.."],
+      "first": [0, 0, "across"],
+      "second": [0, 2, "down"],
+      "blocked": [[0, 0, "across"], [0, 2, "down"]]
+    },
+    {
+      "name": "two that cross and do not agree, a letter in the way besides",
+      "rows": ["START", "X.B..", "..O..", "..U..", "..T.."],
+      "locks": ["*****", "..*..", "..*..", "..*..", "..*.."],
+      "first": [0, 0, "across"],
+      "second": [0, 2, "down"],
+      "blocked": [[0, 0, "across"], [0, 2, "down"]]
+    },
+    {
+      "name": "a word that is not marked",
+      "rows": ["START", ".#...", ".....", "...#.", "COMET"],
+      "locks": ["*****", ".....", ".....", ".....", "....."],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "offered": false
+    },
+    {
+      "name": "a word locked on four of its five squares",
+      "rows": ["START", ".#...", ".....", "...#.", "COMET"],
+      "locks": ["*****", ".....", ".....", ".....", "****."],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "offered": false
+    },
+    {
+      "name": "a word that is not complete",
+      "rows": ["START", ".#...", ".....", "...#.", "COM.T"],
+      "locks": ["*****", ".....", ".....", ".....", "*****"],
+      "first": [0, 0, "across"],
+      "second": [4, 0, "across"],
+      "offered": false
+    },
+    {
+      "name": "words of another length",
+      "rows": ["START", ".#.U.", "...M.", "...#.", "COMET"],
+      "locks": ["*****", "...*.", "...*.", ".....", "*****"],
+      "first": [0, 0, "across"],
+      "second": [0, 3, "down"],
+      "offered": false
+    },
+    {
+      "name": "a word and itself",
+      "rows": ["START", ".#...", ".....", "...#.", "COMET"],
+      "locks": ["*****", ".....", ".....", ".....", "*****"],
+      "first": [0, 0, "across"],
+      "second": [0, 0, "across"],
+      "offered": false
+    },
+    {
+      "name": "two words of two squares",
+      "rows": ["AB#CD", ".....", ".....", ".....", "....."],
+      "locks": ["**.**", ".....", ".....", ".....", "....."],
+      "first": [0, 0, "across"],
+      "second": [0, 3, "across"],
+      "offered": false
+    }
+  ]
+}

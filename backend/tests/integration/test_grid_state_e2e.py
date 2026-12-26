@@ -111,7 +111,9 @@ def test_the_state_and_the_look_agree_at_the_turns_minimum_score_on_the_real_com
 
     def both(**score):
         state = read_state(5, {"entries": []}, lists, rows, [words], [], None, **score)
-        look = Tools(5, {"entries": []}, lists, rows, [words], **score).run("grid_report", {"squares": [], "open": []})
+        look = Tools(5, {"entries": []}, lists, rows, [words], **score).run(
+            "grid_report", {"squares": [], "open": [], "swap": []}
+        )
         return state, look["result"]
 
     any_state, any_look = both()

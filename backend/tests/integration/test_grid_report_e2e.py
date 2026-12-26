@@ -74,7 +74,7 @@ def test_the_tool_on_the_real_command_opens_squares_and_blacks_none(words):
     grid = [list(row) for row in ("SEA#.", ".....", "#...#", ".....", ".#...")]
     tools = Tools(5, {"entries": [{"text": "Sea"}]}, {words: "mine"}, grid, [words])
 
-    run = tools.run("grid_report", {"squares": [], "open": [{"row": 1, "col": 4}, {"row": 3, "col": 1}]})
+    run = tools.run("grid_report", {"squares": [], "open": [{"row": 1, "col": 4}, {"row": 3, "col": 1}], "swap": []})
 
     assert run["failed"] is False, run
     result = run["result"]
@@ -90,7 +90,7 @@ def test_the_tool_on_the_real_command_counts_rows_and_columns_from_one(words):
     grid[2] = list("ARISE")
     tools = Tools(5, {"entries": [{"text": "Arise"}]}, {words: "mine"}, grid, [words])
 
-    run = tools.run("grid_report", {"squares": [{"row": 1, "col": 5}, {"row": 3, "col": 1}], "open": []})
+    run = tools.run("grid_report", {"squares": [{"row": 1, "col": 5}, {"row": 3, "col": 1}], "open": [], "swap": []})
 
     assert run["failed"] is False, run
     result = run["result"]
@@ -105,7 +105,7 @@ def test_a_refusal_of_the_command_is_a_failed_run_that_names_the_list_not_its_pa
     broken = tmp_path / "broken.txt"
     broken.write_bytes(b"caf\xe9;50\n")
     run = Tools(5, {"entries": []}, {str(broken): "mine"}, BLANK, [str(broken)]).run(
-        "grid_report", {"squares": [], "open": []}
+        "grid_report", {"squares": [], "open": [], "swap": []}
     )
     assert run["failed"] is True
     assert run["summary"] == "mine is not UTF-8 text"
@@ -130,7 +130,7 @@ def test_argv_contract_real_click_parser_accepts_a_minimum_score(words):
 
 
 def test_the_tool_on_the_real_command_counts_the_words_of_the_turn_s_minimum(words):
-    look = {"squares": [], "open": []}
+    look = {"squares": [], "open": [], "swap": []}
     every = Tools(5, {"entries": []}, {words: "mine"}, BLANK, [words]).run("grid_report", look)
     at_75 = Tools(5, {"entries": []}, {words: "mine"}, BLANK, [words], min_score=75).run("grid_report", look)
     assert (every["failed"], at_75["failed"]) == (False, False)
@@ -156,8 +156,30 @@ def test_argv_contract_real_click_parser_accepts_a_short_entry_cut_off(words):
 
 
 def test_the_tool_on_the_real_command_counts_every_word_of_a_short_entry(words):
-    look = {"squares": [], "open": []}
+    look = {"squares": [], "open": [], "swap": []}
     at_75 = Tools(5, {"entries": []}, {words: "mine"}, BLANK, [words], min_score=75).run("grid_report", look)
     cut = Tools(5, {"entries": []}, {words: "mine"}, BLANK, [words], min_score=75, any_score_up_to=5).run("grid_report", look)
     assert (at_75["failed"], cut["failed"]) == (False, False)
     assert (at_75["result"]["entries"][0]["fits"], cut["result"]["entries"][0]["fits"]) == (2, 3)
+
+
+def test_the_tool_on_the_real_command_swaps_two_marked_words(words):
+    grid = [list(row) for row in ("START", ".#...", ".....", "...#.", "COMET")]
+    marked = [[row, col] for row in (0, 4) for col in range(5)]
+    theme = {"entries": [{"text": "Start"}, {"text": "Comet"}]}
+    tools = Tools(5, theme, {words: "mine"}, grid, [words], locked=marked)
+    swap = [{"row": 1, "col": 3, "direction": "across"}, {"row": 5, "col": 1, "direction": "across"}]
+
+    run = tools.run("grid_report", {"squares": [], "open": [], "swap": swap})
+
+    assert run["failed"] is False, run
+    result = run["result"]
+    assert result["rows"] == ["COMET", ".#...", ".....", "...#.", "START"]
+    shape = {"direction": "across", "col": 1, "length": 5, "complete": True, "marked": True}
+    assert result["swap"] == {
+        "done": True,
+        "why": None,
+        "words": [{**shape, "number": 1, "row": 1, "pattern": "START"}, {**shape, "number": 9, "row": 5, "pattern": "COMET"}],
+        "blocked": [],
+    }
+    assert run["summary"] == "Tried a swap of START and COMET"

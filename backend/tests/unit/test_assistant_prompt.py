@@ -204,12 +204,41 @@ def test_the_prompt_names_the_apps_own_swap():
     assert not missing, f"the prompt alone does not say when the swap is offered and refused: {missing}"
 
 
-def test_the_prompt_says_that_no_tool_tries_a_swap():
-    assert "No tool tries a swap" in " ".join(SYSTEM.split())
-    # So a swap is outside the rule that no place is named for a theme word untried by try_places.
-    passage = _passage(SYSTEM, SWAP_LINE)
-    missing = [term for term in ("try_places", "exception") if term not in passage]
-    assert not missing, f"the prompt does not say that a swap is the exception to the rule on places: {missing}"
+TOLD_OF_SWAPS = {"the prompt": SYSTEM, "the note fill-dead-end": NOTES["fill-dead-end"]["text"]}
+
+
+def _on_swaps(text):
+    """The paragraphs and list items of ``text`` that speak of a swap, in either case of the word."""
+    return _passage(text.replace("Swap", "swap"), "swap")
+
+
+@pytest.mark.parametrize("where", TOLD_OF_SWAPS)
+def test_nothing_says_that_a_swap_cannot_be_tried(where):
+    passage = _on_swaps(TOLD_OF_SWAPS[where])
+    assert passage, f"{where} no longer speaks of a swap"
+    assert "No tool tries a swap" not in " ".join(TOLD_OF_SWAPS[where].split())
+    assert "exception" not in passage, f"{where} still makes a swap an exception"
+
+
+@pytest.mark.parametrize("where", TOLD_OF_SWAPS)
+def test_a_swap_is_tried_with_grid_report_before_it_is_proposed(where):
+    passage = _on_swaps(TOLD_OF_SWAPS[where])
+    facts = {
+        "the tool": r"grid_report",
+        "its field": r"""[`"]swap[`"]""",
+        "before proposing": r"\bbefore\b",
+        "done": r"\bdone\b",
+        "why": r"\bwhy\b",
+        "blocked": r"\bblocked\b",
+        "refuted": r"\brefuted\b",
+        "dead_entry": r"\bdead_entry\b",
+        "the app refuses it too": r"\brefuses\b",
+        "the Grid tool": r"Grid tool",
+        "no promise of a fill": r"promise|can be filled",
+        "no card": r"\bcards?\b",
+    }
+    missing = [fact for fact, said in facts.items() if not re.search(said, passage)]
+    assert not missing, f"{where} does not say, where it speaks of a swap: {missing}"
 
 
 def test_the_dead_end_note_names_the_swap_and_how_to_take_it_back():
