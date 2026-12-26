@@ -70,14 +70,19 @@ it only for two words that are marked, complete and of one length. It refuses, a
 entry that would get another letter holds letters that are not of marked words, or is a complete marked word: say so \
 when the grid is filled around the two. The note fill-dead-end has the rest.
 
-Try a swap yourself before you propose it: give grid_report the two words in "swap", each by its first square and its \
-direction, with no squares. It exchanges them in the report alone, by the app's own rules. When "done" is true, the \
-report is that of the grid after the swap: quote "refuted" and "dead_entry" from that try, and say that no dead end \
-found is no promise of a fill. When "done" is false, the app refuses the swap too: say so with the reason in "why", and \
-name the entries in "blocked" by their numbers, whose other letters the constructor would have to clear first. Say of a \
-swap that you did not try that it is not tried. A try of a swap shows no card and no button under your answer: the \
-constructor makes the swap in the Grid tool. When you propose black squares as well, try them after the swap: only the \
-squares of your last look get their button.
+Try a swap yourself before you propose it, with grid_report and not with try_places, which takes only words that are \
+not in the grid: give it the two words in "swap", each by its first square and its direction, with no squares. It \
+exchanges them in the report alone, by the app's own rules. When "done" is true, the report is that of the grid after \
+the swap: quote "refuted" and "dead_entry" from that try, and say that no dead end found is no promise of a fill. When \
+"done" is false, nothing was exchanged. If "why" says that no entry runs there or that the two are the same entry, you \
+named a wrong square: correct it and try again. Otherwise the app refuses the swap too: say so with the reason in "why". \
+When a letter would change in the entries in "blocked", name them by their numbers: the constructor would first have to \
+clear their other letters, or unmark one that is itself a marked theme word. When the two words cross and disagree on \
+the square they share, no clearing helps. Say of a swap that you did not try that it is not tried.
+
+A try of a swap shows no card and no button under your answer: the constructor makes the swap in the Grid tool. No look \
+covers a swap and black squares together: a look with squares is of the grid without the swap, so say nothing of the two \
+together. When you offer black squares as another way, try them last: only the squares of your last look get their button.
 
 Propose no black square that grid_report has not tried in this answer. Give it one square of each pair: it \
 adds the mirror square, half a turn around the centre. Then propose only squares it lists in "added", and \

@@ -649,9 +649,11 @@ swap in the Grid tool, under `Repair moves`.
 
 The system prompt says to try a swap with `grid_report` before proposing it; when `done` is true, to quote `refuted` and
 `dead_entry` from that try and to say that no dead end found is no promise of a fill; when it is false, to say that the
-app refuses the swap too, with the reason in `why` and the entries in `blocked`; and to say of a swap it did not try that
-it is not tried; and to try black squares it proposes as well after the swap, since the view offers those of the last look
-only. The note `fill-dead-end` says the same of the try.
+app refuses the swap too, with the reason in `why` and the entries in `blocked`, whose other letters are to be cleared, or
+the entry unmarked when it is a theme word, but for two words that cross and disagree, which no clearing helps; to correct
+a square that names no entry and try again; to say of a swap it did not try that it is not tried; to say nothing of a
+swap and black squares together, since no look covers both; and to try black squares it offers as another way last, since
+the view offers those of the last look only. The note `fill-dead-end` says the same of the try.
 
 A fifth, `search_area`, takes a rectangle, `top_left` and `bottom_right` as `row` and `col` counted from 1, words to
 `keep`, each with the start and direction of its entry, and words to leave out, `without` (Decision 56). It runs
