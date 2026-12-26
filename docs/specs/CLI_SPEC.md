@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.32.0**
+**Version 3.33.0**
 
 ---
 
@@ -79,7 +79,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `number` | Auto-number a grid's cells |
 | `clues check` | Validate a grid file's clues; report each clue's status, the entries with no clue and the clues that contain their answer or wait for letters |
 | `theme report` | Report on a grid file's theme set: each entry's grid form, length and status |
-| `theme fit` | List the theme set's entries that are not on the grid, each with the places it could go |
+| `theme fit` | List the theme set's entries that are not on the grid, each with the places it could go; with `--word`, the places of one word |
 | `theme find` | Search word lists for entries that hold a word, each labelled `exact`, `word` or `letters` |
 | `theme suggest` | Suggest places for the entries of a grid file's theme set |
 | `theme place` | Say what writing one word into the grid changes: its letters and black squares |
@@ -658,13 +658,14 @@ python -m cli.src.cli theme report puzzle.json
 
 **[SPEC]**
 ```bash
-crossword theme fit GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--any-score-up-to L] [--index-dir DIR] [--json-output]
+crossword theme fit GRID_FILE -w/--wordlists PATH [...] [--min-score N] [--any-score-up-to L] [--word WORD] [--index-dir DIR] [--json-output]
 ```
 
-Lists the entries of a grid file's theme set that are not on the grid, each with the places it could go, and writes
-nothing (plan of 2026-12-20 for the theme entries still in the set once the black squares are in). The set is read as
-by `theme report`, the grid, the lists and the saved index as by `check-fill`. With or without `--json-output` it prints
-the same single JSON object.
+Lists the entries of a grid file's theme set that are not on the grid, each with the places it could go, or with
+`--word` the places of one word of the caller's, and writes nothing (plan of 2026-12-20 for the theme entries still in
+the set once the black squares are in; [plan of 2026-12-25](../superpowers/plans/2026-12-25-places-for-a-word.md) for
+one word). The set is read as by `theme report`, the grid, the lists and the saved index as by `check-fill`. With or
+without `--json-output` it prints the same single JSON object.
 
 - **Which entries.** Those `theme report` gives the status `orphan`, `paired` or `centre`. One that a whole entry of
   the grid reads, marked or not, is in `on_grid` with where it is; the others are in `entries`, in the set's order.
@@ -695,17 +696,49 @@ the same single JSON object.
   and `refuted_any` the same at any score: on a grid that is already a dead end nearly every place is flagged for that
   reason.
 
+**`--word WORD`.** The list is of that word alone. All of the above holds for it, but for what follows.
+
+- **The word.** It takes the grid form an entry of a theme set has (`Tina Fey` is `TINAFEY`). It may be in the set, in
+  the lists, or in neither. The file's `theme` is not read, so a set that `theme report` refuses is no refusal here.
+  `entries`, or `on_grid`, has that word alone, with `index` `0` and `text` the word as given, and `counts` counts it
+  alone.
+- **The corners.** The corners, and their states, are those of [`check-fill --corners`](#check-fill), at the same
+  minimum score and cut-off. The answer gains `pattern_in`, whether the black squares of the grid are in, as
+  `grid-report --state` gives it; `corners`, those of the grid as it stands, `null` when `refuted` is `true` or
+  `pattern_in` is `false`; and `corners_timed_out`.
+- **The corners of each place.** Each place gains `corners`: those of the grid with the word written in, or `null` when
+  the place was not searched. A place is searched when `pattern_in` is `true` and its `dead_end` is `false`, also on a
+  grid that is `refuted` as it stands. The places are searched in the order they have without the corners, until ten
+  seconds (`CORNERS_BUDGET_SECONDS`, `cli/src/core/theme_fit.py`) have passed since the first of these searches began.
+  A place that has begun is finished. `corners_timed_out` is `true` when a place was left out for that time alone. Each
+  corner has two seconds of its own, as in `check-fill`.
+- **Order.** Four groups: the places with no dead end and no corner whose state is `no_fill`, the most `room` first;
+  then those not tried; then those with a `no_fill` corner; the dead ends last.
+
+The word is refused with exit `1` and the code `INVALID_WORD`. The first of these that applies is the answer, each
+about the grid form:
+
+| The grid form | `error` |
+|---|---|
+| Has fewer than three letters (`7 Up` is `UP`: digits are dropped) | `The word needs three letters or more` |
+| Is longer than the grid is wide | `The word is longer than the grid is wide` |
+| Holds a character outside A to Z, such as `Æ`, which `theme place` would refuse | `The word can only have the letters A to Z` |
+
 | Outcome | Exit | Output |
 |---|---|---|
-| The set was read | `0` | `{"success": true, "refuted", "refuted_any", "dead_entry", "on_grid", "counts", "entries", "timed_out"}` |
-| The grid, the set or a list is refused, or no `-w` is given | `1` | `{"success": false, "code", "error"}`, the code being `INVALID_GRID`, `INVALID_THEME`, `INVALID_WORDLIST` or `NO_WORDLIST` |
+| The set was read (without `--word`) | `0` | `{"success": true, "refuted", "refuted_any", "dead_entry", "on_grid", "counts", "entries", "timed_out"}` |
+| With `--word`, the word was taken | `0` | The same keys, and `"pattern_in"`, `"corners"`, `"corners_timed_out"` |
+| With `--word`, the word is refused | `1` | `{"success": false, "code": "INVALID_WORD", "error"}` |
+| The grid, the set or a list is refused, or no `-w` is given | `1` | `{"success": false, "code", "error"}`, the code being `INVALID_GRID`, `INVALID_THEME` (without `--word`), `INVALID_WORDLIST` or `NO_WORDLIST` |
 
 An item of `entries` is `{"index", "text", "normalized", "length", "places"}`; a place is `{"row", "col", "direction",
 "dead_end", "dead_end_any", "room", "crossings", "edge_to_edge"}`, and a crossing `{"row", "col", "direction", "count", "count_any",
-"finished"}`, rows and columns counted from 0.
+"finished"}`, rows and columns counted from 0. With `--word` a place also has `corners`, a list of four
+`{"corner", "row", "col", "size", "state"}` or `null`, and the answer's `corners` has the same form.
 
 ```bash
 python -m cli.src.cli theme fit puzzle.json -w data/wordlists/comprehensive.txt --min-score 50
+python -m cli.src.cli theme fit puzzle.json -w data/wordlists/comprehensive.txt --word SUNRISE
 ```
 
 ---
@@ -2367,6 +2400,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.33.0** — `theme fit` takes `--word`: the places of one word, in the theme set or not, with the corners searched
+  for each place that holds (`pattern_in`, `corners`, `corners_timed_out` and a place's `corners`), and the refusal
+  `INVALID_WORD`. Without it the answer is as before.
 - **3.32.0** — Added `theme placed`: the entries of the theme set that a whole entry of the grid reads. It changes no
   file.
 - **3.31.0** — `check-fill` takes `--corners`: each corner is searched for a fill of its own (`corners`). Without it the

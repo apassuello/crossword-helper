@@ -266,7 +266,8 @@ square that does not follow a letter, and while autofill or <code>Apply All Best
 </tbody>
 </table></div>
 <h2 id="partner-slot">Partner slot</h2>
-<p>After one theme word goes in (<code>✓ Apply This Placement</code>, <code>Place</code> in <code>List where they fit</code>, or <code>Mark as theme word</code>, not
+<p>After one theme word goes in (<code>✓ Apply This Placement</code>, <code>Place</code> in <code>List where they fit</code>, <code>Place</code> for a word of the set
+under <a href="#where-a-word-fits"><code>Where does a word fit?</code></a>, or <code>Mark as theme word</code>, not
 <code>Apply All Best Placements</code>), the app shows the entries of the set that fit the place that faces it, where a half turn
 of the grid puts the word. When none fits, or the word faces itself, nothing is shown.</p>
 <div class="g-table"><table>
@@ -303,7 +304,8 @@ for the size), an answer with no dead end is followed by a search of each corner
 corner at most. A corner is seven rows by seven columns (five by five in an 11×11), and its entries are filled to their
 ends.
 The check is off while autofill runs and while VIEW &gt; <code>Fill check</code> is off. The box below the line stays then: the
-Search tool, the Theme panel's <code>List where they fit</code> and the theme assistant go by it all the same.</p>
+Search tool, its <code>Where does a word fit?</code>, the Theme panel's <code>List where they fit</code> and the theme assistant go by it all
+the same.</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -362,7 +364,7 @@ Search tool, the Theme panel's <code>List where they fit</code> and the theme as
 </tr>
 <tr>
 <td><code>Count only words of 30 or more</code>, below the line</td>
-<td>Off at first. Ticked, the check, the search of the corners, the numbers on the grid, the Search tool's list, the Theme panel's <code>List where they fit</code> and the theme assistant (what is sent with each message, and its looks at the grid) count only the words of the Autofill tool's <code>Min Score</code> or more, and the line names it: <code>No dead end found, with words of 50 or more.</code>, <code>This grid can't be filled with words of 50 or more: …</code>. What is said of the corners follows as above. A word already in the grid counts whatever its score. The box and the figure are kept across a reload</td>
+<td>Off at first. Ticked, the check, the search of the corners, the numbers on the grid, the Search tool's list, its <code>Where does a word fit?</code>, the Theme panel's <code>List where they fit</code> and the theme assistant (what is sent with each message, and its looks at the grid) count only the words of the Autofill tool's <code>Min Score</code> or more, and the line names it: <code>No dead end found, with words of 50 or more.</code>, <code>This grid can't be filled with words of 50 or more: …</code>. What is said of the corners follows as above. A word already in the grid counts whatever its score. The box and the figure are kept across a reload</td>
 </tr>
 <tr>
 <td><code>except in entries of up to</code> <code>—</code>, <code>3 letters</code>, <code>4 letters</code></td>
@@ -389,7 +391,8 @@ shaded amber, even when it is not in the lists (a name, a word of your own); a h
 an autofill result have reds of their own, which can share a square with the amber: they are what that check or that run
 found, and the amber is the grid as it is now.</p>
 <h2 id="search-tool">Search tool</h2>
-<p>The panel has three parts, from the top: the marked area, the words for the selected entry, and <code>Pattern Search</code>.
+<p>The panel has four parts, from the top: the marked area, the words for the selected entry,
+<a href="#where-a-word-fits"><code>Where does a word fit?</code></a>, and <code>Pattern Search</code>.
 The words and the pattern search use the same ticked word lists, read <a href="#my-verdicts"><code>My verdicts</code></a> too, and offer no
 rejected word. The list holds the words that fit the selected entry, words of any score, or of the minimum while the box
 below the line under the grid is ticked. How to use it:
@@ -556,7 +559,7 @@ While autofill runs there is no block; it is back when the run ends.</p>
 <p>The list starts again from the first word when you select another entry or change the grid, the ticked word lists,
 the box below the line under the grid or its figure, the cut-off beside it, or the theme set (a change of the set's title alone does not count).</p>
 <p>While autofill runs, the list stays as it was, its words cannot be clicked and <code>Check more</code> is not shown.</p>
-<p>The third part, <code>Pattern Search</code>, searches by a pattern you type:</p>
+<p>The last part, <code>Pattern Search</code>, searches by a pattern you type:</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -598,6 +601,90 @@ the box below the line under the grid or its figure, the cut-off beside it, or t
 </tr>
 </tbody>
 </table></div>
+<h3 id="where-a-word-fits">Where a word fits</h3>
+<p>The part headed <code>Where does a word fit?</code> takes one word of your choice, in the theme set or not, and lists the places
+of the grid where it could go. It counts the words of the ticked lists and <a href="#my-verdicts"><code>My verdicts</code></a>, of any score,
+or of the minimum, with its cut-off, while the box below the line under the grid is ticked, also while VIEW &gt;
+<code>Fill check</code> is off. How to use it:
+<a href="../how-to/pick-a-word-for-an-entry.html#find-the-places-for-a-word">Find the places for a word</a>.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Control or line</th>
+<th>What it does, or when it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>A word to place</code></td>
+<td>The box for the word. The word is read as a theme entry is: capitals and letters only</td>
+</tr>
+<tr>
+<td><code>Find places</code></td>
+<td>Lists the places; <code>Enter</code> in the box does the same. Greyed out while the box is empty and while the app looks</td>
+</tr>
+<tr>
+<td><code>Looking for places…</code></td>
+<td>The app is looking. One answer comes when all is done</td>
+</tr>
+<tr>
+<td><code>SUNRISE (7 letters) · 6 places</code></td>
+<td>The word in its grid form, its length and the number of places; <code>no place</code> when there is none</td>
+</tr>
+<tr>
+<td>A place</td>
+<td>An entry of the grid as it stands that can take the word. It reads <code>Not checked.</code>, the <code>Dead end: …</code> sentence, <code>The bottom right corner can't be filled with the word here.</code>, one of the two <code>Would finish …</code> sentences, or <code>No dead end found.</code>; after the last can stand <code>Each corner has a fill of its own.</code>, <code>The top left corner was not settled.</code> or <code>Corners not searched.</code>, then <code>Tightest crossing: N words.</code> The words left for each crossing entry are below it. Five places, then <code>Show all N</code></td>
+</tr>
+<tr>
+<td><code>Place</code></td>
+<td>Writes the word, one <code>Undo</code> step, and says <code>Placed SUNRISE at 23 Across</code>. A word whose grid form an entry of the theme set has, not set aside, is marked and locked too, says <code>Applied "SUNRISE" to grid!</code> as well, and can light the <a href="#partner-slot">partner slot</a>; any other word is neither marked nor locked. Greyed out while autofill runs</td>
+</tr>
+<tr>
+<td>The line above the places</td>
+<td>Says which of the two <code>Place</code> does: <code>Place writes it and marks it as a theme word; one Undo takes it back.</code> or <code>Place writes it; one Undo takes it back.</code></td>
+</tr>
+<tr>
+<td><code>Counted with words of 50 or more.</code></td>
+<td>The box below the line under the grid is ticked</td>
+</tr>
+<tr>
+<td><code>The grid can't be filled as it stands: …</code></td>
+<td>The grid is a dead end before the word goes in</td>
+</tr>
+<tr>
+<td><code>Not every place was checked.</code></td>
+<td>The trials of the places ran out of time</td>
+</tr>
+<tr>
+<td><code>The bottom right corner can't be filled as the grid stands. Nearly every place below is ruled out for that reason.</code></td>
+<td>A corner has no fill before the word goes in; with the box ticked the sentence names the score</td>
+</tr>
+<tr>
+<td><code>The corners are searched once the black squares are in.</code></td>
+<td>No corner was searched</td>
+</tr>
+<tr>
+<td><code>SUNRISE is on the grid, at 23 Across.</code></td>
+<td>An entry reads the word already</td>
+</tr>
+<tr>
+<td><code>No open entry of the grid takes it as the grid stands.</code></td>
+<td>No entry of the word's length agrees with it</td>
+</tr>
+<tr>
+<td><code>The word needs three letters or more</code>, <code>The word is longer than the grid is wide</code>, <code>The word can only have the letters A to Z</code></td>
+<td>The app cannot use the word</td>
+</tr>
+<tr>
+<td><code>A newer search for a word replaced this one</code></td>
+<td>Another search for a word, from another window, ended this one</td>
+</tr>
+</tbody>
+</table></div>
+<p>Places with no dead end and no corner that can't be filled come first, the highest tightest crossing first; then those
+not checked; then those with such a corner; dead ends last. A change of the grid, the word, the ticked lists, the box
+below the line under the grid or its figure, or the cut-off beside it drops the list. A change of the theme set keeps
+it, and so does opening the Theme or the Assistant panel. Another tool empties the box and drops the list.</p>
 <h2 id="autofill-tool">Autofill tool</h2>
 <div class="g-table"><table>
 <thead>
@@ -831,7 +918,7 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 </tr>
 <tr>
 <td>A place</td>
-<td><code>No dead end found. Tightest crossing: N words.</code>, <code>Would finish 31 Down as letters that are in none of the lists.</code>, <code>Would finish 31 Down as a word under the minimum score.</code> (with the box beside the line under the grid ticked) or <code>Dead end: the grid can't be filled with the word here.</code> (listed last), and below it the words each crossing entry would still have (<code>46 Across 283 · 53 Across 162</code>), with the words the line under the grid counts: at any score, or with the box beside it ticked at the minimum, the figure at any score beside it where it differs (<code>46 Across 12 (283 at any score)</code>). Pointing at it, or reaching its <code>Place</code> with the Tab key, shows the word on the grid; <code>Place</code> writes it and marks it as a theme word, one <code>Undo</code> step. Five places a word, then <code>Show all N</code></td>
+<td><code>No dead end found. Tightest crossing: N words.</code>, <code>Would finish 31 Down as letters that are in none of the lists.</code>, <code>Would finish 31 Down as a word under the minimum score.</code> (with the box beside the line under the grid ticked) or <code>Dead end: the grid can't be filled with the word here.</code> (listed last), and below it the words each crossing entry would still have (<code>46 Across 283 · 53 Across 162</code>), with the words the line under the grid counts: at any score, or with the box beside it ticked at the minimum, the figure at any score beside it where it differs (<code>46 Across 12 (283 at any score)</code>). Pointing at it, or reaching its <code>Place</code> with the Tab key, shows the word on the grid; <code>Place</code> writes it and marks it as a theme word, one <code>Undo</code> step. Five places a word, then <code>Show all N</code>. The corners are not searched here: <a href="#where-a-word-fits"><code>Where does a word fit?</code></a> does that for one word</td>
 </tr>
 <tr>
 <td><code>No open entry of the grid takes it as the grid stands.</code></td>
@@ -1273,7 +1360,7 @@ every ticked list, so their scores win, and a score of 0 means never. How to use
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#pane-widths">Pane widths</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a><ul><li><a href="#marked-area">Marked area</a></li><li><a href="#words-and-patterns">Words and patterns</a></li></ul></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#assistant">Assistant</a><ul><li><a href="#the-next-step-line">The next-step line</a></li><li><a href="#the-chat">The chat</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a><ul><li><a href="#my-verdicts">My verdicts</a></li></ul></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
+    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#pane-widths">Pane widths</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a><ul><li><a href="#marked-area">Marked area</a></li><li><a href="#words-and-patterns">Words and patterns</a></li><li><a href="#where-a-word-fits">Where a word fits</a></li></ul></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#assistant">Assistant</a><ul><li><a href="#the-next-step-line">The next-step line</a></li><li><a href="#the-chat">The chat</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a><ul><li><a href="#my-verdicts">My verdicts</a></li></ul></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

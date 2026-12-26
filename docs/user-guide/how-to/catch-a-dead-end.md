@@ -39,8 +39,8 @@ three, or four, letters or fewer, whatever the minimum:
 `No dead end found, with words of 50 or more (any score in entries of up to 4 letters). Each corner has a fill of its own.`
 
 The box, the figure and that choice are kept when you change tool or reload. They apply to the check, the counts on the
-grid, the words in the Search tool, the Theme panel's `List where they fit` and the theme assistant; the last three go by
-them also while VIEW > `Fill check` is off. The cut-off for short entries does not change how the Autofill tool fills.
+grid, the words in the Search tool, its `Where does a word fit?`, the Theme panel's `List where they fit` and the theme
+assistant; the last four go by them also while VIEW > `Fill check` is off. The cut-off for short entries does not change how the Autofill tool fills.
 
 ### 3. Type, and watch the line under the grid
 
@@ -94,7 +94,9 @@ The small numbers on the grid and `This square can hold` stay. They come from th
 itself, so a letter listed there can still leave the corner without a fill.
 
 `List where they fit`, in the Theme tool, does not judge a place by the corners. A place can read `No dead end found.`, and
-the line then names a corner once the word is in. One `Undo` takes the word back.
+the line then names a corner once the word is in. One `Undo` takes the word back. `Where does a word fit?`, in the Search
+tool, does search the corners, for one word at a time:
+[Find the places for a word](pick-a-word-for-an-entry.md#find-the-places-for-a-word).
 
 ### 5. Take a word back
 

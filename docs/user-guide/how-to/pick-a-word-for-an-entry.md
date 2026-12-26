@@ -4,7 +4,8 @@
 
 Fill one entry by hand from a list of the words that fit it, best first, without the words that would make the
 grid impossible to finish. In a corner of the grid, you can also
-[mark the area](#in-a-corner-mark-the-area) to see which words have a fill of the whole corner.
+[mark the area](#in-a-corner-mark-the-area) to see which words have a fill of the whole corner. When you start
+from a word and want to know where it can go, see [Find the places for a word](#find-the-places-for-a-word).
 
 ## Prerequisites
 
@@ -152,6 +153,112 @@ block and its grey letters go.
 There is no block without a rectangle, or when the selected entry has no empty square inside it. There is none either
 when the app cannot start a search, because the grid is a dead end already: the line above the list then says which
 entry to free first.
+
+## Find the places for a word
+
+When you have a word and want to know where it can go, use `Where does a word fit?` in the Search tool, below the
+words for the selected entry and above `Pattern Search`. The word can be one of your theme set, a word of your lists,
+or neither. No entry needs to be selected.
+
+### 1. Type the word
+
+Click **Search** in the left rail, type the word in the box `A word to place`, and click `Find places` or press
+`Enter`. The button is greyed out while the box is empty. The app reads the word as it reads a theme entry
+([the grid form](add-theme-words.md#3-read-the-rows)): capitals and letters only, so `Tina Fey` is `TINAFEY`. It
+counts the words the line under the grid counts: those of your ticked lists and `My verdicts`, of any score, or of your
+minimum while the box under the grid is ticked.
+
+The app tries the word in each entry that can take it. Once the black squares are in, it also searches the corners of
+the grid with the word written in each place that has no dead end. While it works, the line reads
+`Looking for places…`, and one answer comes when all is done. The corner searches can take some seconds: the app
+starts no new place after ten seconds of them, and finishes the one it has started.
+
+A word the app cannot use gets one of these lines instead:
+
+| The line | What it means |
+|---|---|
+| `The word needs three letters or more` | Its grid form is too short. Digits are dropped, so `7 Up` is `UP` |
+| `The word is longer than the grid is wide` | No entry of this grid can hold it |
+| `The word can only have the letters A to Z` | It has a letter with no plain form, such as `Æ` or `Ø` |
+
+### 2. Read the places
+
+The answer is headed by the word, its length and the number of places, as `SUNRISE (7 letters) · 6 places`. A place
+is a whole entry of the grid as it stands, of the word's length, whose letters already there agree with the word. No
+black square is added or moved and nothing is cleared. Places are named as on the grid (`23 Across`). Five are shown;
+`Show all 12` shows the rest.
+
+Each place says one of these. When more than one is true, you see the one higher in the table:
+
+| The place reads, for example | What it means |
+|---|---|
+| `Not checked.` | The app ran out of time before it tried the place |
+| `Dead end: the grid can't be filled with the word here.` | The check proves that no fill is left with the word there. With the box under the grid ticked, `It holds with words of any score.` can follow: then only your minimum rules the place out |
+| `The bottom right corner can't be filled with the word here.` | Every word was tried, and with the word there that corner has no fill. So the grid cannot be filled. Several corners are named together: `The top left and bottom right corners can't be filled with the word here.` |
+| `Would finish 31 Down as letters that are in none of the lists.` | The word would complete a crossing entry as letters that are not a word of your lists |
+| `Would finish 31 Down as a word under the minimum score.` | With the box ticked: the word would complete a crossing entry as a word of your lists that scores under the minimum |
+| `No dead end found. Each corner has a fill of its own. Tightest crossing: 41 words.` | No dead end, and words were found for every corner that still has empty squares |
+| `No dead end found. The top left corner was not settled. Tightest crossing: 12 words.` | No dead end, but the app gave that corner two seconds and had no answer. It may have a fill or none |
+| `No dead end found. Corners not searched. Tightest crossing: 12 words.` | No dead end, but the ten seconds had passed before this place's turn: nothing is known of its corners |
+| `No dead end found. Tightest crossing: 12 words.` | No dead end. Nothing is said of the corners: the black squares are not in, or every corner is full |
+
+The two `Would finish` lines say nothing of the corners. When a corner can't be filled, you see that line instead. The
+tightest crossing is the fewest words any crossing entry would still have. Under the line, each crossing entry has its
+own figure, as `46 Across 283 · 53 Across 162`.
+
+The places come in four groups:
+
+1. No dead end and no corner that can't be filled, the highest tightest crossing first. The `Would finish` places are
+   in this group, low in it.
+2. `Not checked.`
+3. A corner that can't be filled.
+4. Dead ends.
+
+Lines above the places tell you about the whole answer:
+
+| Above the places | What it means |
+|---|---|
+| `Counted with words of 50 or more.` | The box under the grid is ticked: the places and their corners are judged with the words of that score or more |
+| `The grid can't be filled as it stands: the words run out at 23 Across. Nearly every place below is a dead end for that reason.` | The grid is stuck before your word goes in. Free that entry first ([Catch a dead end](catch-a-dead-end.md)) |
+| `Not every place was checked.` | The app ran out of time trying the places. Those it did not try read `Not checked.` |
+| `The bottom right corner can't be filled as the grid stands. Nearly every place below is ruled out for that reason.` | The corner has no fill before your word goes in. With the box ticked, `with words of 50 or more` stands in place of `as the grid stands`. Free that corner first |
+| `The corners are searched once the black squares are in.` | No corner was searched. When the black squares count as in: [Catch a dead end](catch-a-dead-end.md#4-read-what-it-says-of-the-corners) |
+
+In place of a list of places you can see:
+
+| The line | What it means |
+|---|---|
+| `SUNRISE is on the grid, at 23 Across.` | An entry reads the word already |
+| `No open entry of the grid takes it as the grid stands.` | No entry has the word's length and agrees with its letters |
+
+### 3. Put it in
+
+Point at a place, or reach its `Place` with the `Tab` key, to see the word on the grid. Click `Place` to write it.
+The message `Placed SUNRISE at 23 Across` says where it went. What `Place` does depends on your theme set, and the line
+above the places says which:
+
+| The line says | The word | What `Place` does |
+|---|---|---|
+| `Place writes it and marks it as a theme word; one Undo takes it back.` | An entry of the set that is not set aside has its grid form | Writes it, marks it as a theme word and locks its squares, as `Place` in the Theme tool does |
+| `Place writes it; one Undo takes it back.` | Any other word | Writes it as a click on a listed word does: not marked, not locked. Press `Cmd+L` on it to mark it as a theme word |
+
+For a word of the set you also see `Applied "SUNRISE" to grid!`, and the app then looks at
+[the place that faces it](add-theme-words.md#6-place-the-words).
+
+### 4. Know what is not promised
+
+`No dead end found` is not a promise that the grid fills. `Each corner has a fill of its own.` tries each corner
+alone: its fill can clash with the rest of the grid or with another corner's, and the middle and the sides are not
+searched. To see the corners of a place that reads `Corners not searched.`, put the word in and read the line under
+the grid, which searches them while VIEW > `Fill check` is on. `Undo` takes the word back.
+
+### 5. Know what ends the list
+
+The list goes when you change the grid (placing a word is a change), the word in the box, the ticked word lists, the
+`Count only words of 50 or more` box or its figure, or the cut-off beside it. The word stays in the box: click
+`Find places` again. A change of the theme set keeps the list, and changes only what `Place` does. The Theme and
+Assistant panels open over the Search tool and keep the box and the list. Another tool, such as `Grid` or `Autofill`,
+empties both.
 
 ## Known problems
 

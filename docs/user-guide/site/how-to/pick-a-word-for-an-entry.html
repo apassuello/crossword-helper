@@ -53,7 +53,8 @@
 <h2 id="goal">Goal</h2>
 <p>Fill one entry by hand from a list of the words that fit it, best first, without the words that would make the
 grid impossible to finish. In a corner of the grid, you can also
-<a href="#in-a-corner-mark-the-area">mark the area</a> to see which words have a fill of the whole corner.</p>
+<a href="#in-a-corner-mark-the-area">mark the area</a> to see which words have a fill of the whole corner. When you start
+from a word and want to know where it can go, see <a href="#find-the-places-for-a-word">Find the places for a word</a>.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>A grid with its black squares in place (<a href="set-up-the-grid.html">Set up the grid</a>).</li>
@@ -212,6 +213,194 @@ block and its grey letters go.</p>
 <p>There is no block without a rectangle, or when the selected entry has no empty square inside it. There is none either
 when the app cannot start a search, because the grid is a dead end already: the line above the list then says which
 entry to free first.</p>
+<h2 id="find-the-places-for-a-word">Find the places for a word</h2>
+<p>When you have a word and want to know where it can go, use <code>Where does a word fit?</code> in the Search tool, below the
+words for the selected entry and above <code>Pattern Search</code>. The word can be one of your theme set, a word of your lists,
+or neither. No entry needs to be selected.</p>
+<h3 id="1-type-the-word">1. Type the word</h3>
+<p>Click <strong>Search</strong> in the left rail, type the word in the box <code>A word to place</code>, and click <code>Find places</code> or press
+<code>Enter</code>. The button is greyed out while the box is empty. The app reads the word as it reads a theme entry
+(<a href="add-theme-words.html#3-read-the-rows">the grid form</a>): capitals and letters only, so <code>Tina Fey</code> is <code>TINAFEY</code>. It
+counts the words the line under the grid counts: those of your ticked lists and <code>My verdicts</code>, of any score, or of your
+minimum while the box under the grid is ticked.</p>
+<p>The app tries the word in each entry that can take it. Once the black squares are in, it also searches the corners of
+the grid with the word written in each place that has no dead end. While it works, the line reads
+<code>Looking for places…</code>, and one answer comes when all is done. The corner searches can take some seconds: the app
+starts no new place after ten seconds of them, and finishes the one it has started.</p>
+<p>A word the app cannot use gets one of these lines instead:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>The line</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>The word needs three letters or more</code></td>
+<td>Its grid form is too short. Digits are dropped, so <code>7 Up</code> is <code>UP</code></td>
+</tr>
+<tr>
+<td><code>The word is longer than the grid is wide</code></td>
+<td>No entry of this grid can hold it</td>
+</tr>
+<tr>
+<td><code>The word can only have the letters A to Z</code></td>
+<td>It has a letter with no plain form, such as <code>Æ</code> or <code>Ø</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="2-read-the-places">2. Read the places</h3>
+<p>The answer is headed by the word, its length and the number of places, as <code>SUNRISE (7 letters) · 6 places</code>. A place
+is a whole entry of the grid as it stands, of the word's length, whose letters already there agree with the word. No
+black square is added or moved and nothing is cleared. Places are named as on the grid (<code>23 Across</code>). Five are shown;
+<code>Show all 12</code> shows the rest.</p>
+<p>Each place says one of these. When more than one is true, you see the one higher in the table:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>The place reads, for example</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Not checked.</code></td>
+<td>The app ran out of time before it tried the place</td>
+</tr>
+<tr>
+<td><code>Dead end: the grid can't be filled with the word here.</code></td>
+<td>The check proves that no fill is left with the word there. With the box under the grid ticked, <code>It holds with words of any score.</code> can follow: then only your minimum rules the place out</td>
+</tr>
+<tr>
+<td><code>The bottom right corner can't be filled with the word here.</code></td>
+<td>Every word was tried, and with the word there that corner has no fill. So the grid cannot be filled. Several corners are named together: <code>The top left and bottom right corners can't be filled with the word here.</code></td>
+</tr>
+<tr>
+<td><code>Would finish 31 Down as letters that are in none of the lists.</code></td>
+<td>The word would complete a crossing entry as letters that are not a word of your lists</td>
+</tr>
+<tr>
+<td><code>Would finish 31 Down as a word under the minimum score.</code></td>
+<td>With the box ticked: the word would complete a crossing entry as a word of your lists that scores under the minimum</td>
+</tr>
+<tr>
+<td><code>No dead end found. Each corner has a fill of its own. Tightest crossing: 41 words.</code></td>
+<td>No dead end, and words were found for every corner that still has empty squares</td>
+</tr>
+<tr>
+<td><code>No dead end found. The top left corner was not settled. Tightest crossing: 12 words.</code></td>
+<td>No dead end, but the app gave that corner two seconds and had no answer. It may have a fill or none</td>
+</tr>
+<tr>
+<td><code>No dead end found. Corners not searched. Tightest crossing: 12 words.</code></td>
+<td>No dead end, but the ten seconds had passed before this place's turn: nothing is known of its corners</td>
+</tr>
+<tr>
+<td><code>No dead end found. Tightest crossing: 12 words.</code></td>
+<td>No dead end. Nothing is said of the corners: the black squares are not in, or every corner is full</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two <code>Would finish</code> lines say nothing of the corners. When a corner can't be filled, you see that line instead. The
+tightest crossing is the fewest words any crossing entry would still have. Under the line, each crossing entry has its
+own figure, as <code>46 Across 283 · 53 Across 162</code>.</p>
+<p>The places come in four groups:</p>
+<ol>
+<li>No dead end and no corner that can't be filled, the highest tightest crossing first. The <code>Would finish</code> places are
+   in this group, low in it.</li>
+<li><code>Not checked.</code></li>
+<li>A corner that can't be filled.</li>
+<li>Dead ends.</li>
+</ol>
+<p>Lines above the places tell you about the whole answer:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Above the places</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Counted with words of 50 or more.</code></td>
+<td>The box under the grid is ticked: the places and their corners are judged with the words of that score or more</td>
+</tr>
+<tr>
+<td><code>The grid can't be filled as it stands: the words run out at 23 Across. Nearly every place below is a dead end for that reason.</code></td>
+<td>The grid is stuck before your word goes in. Free that entry first (<a href="catch-a-dead-end.html">Catch a dead end</a>)</td>
+</tr>
+<tr>
+<td><code>Not every place was checked.</code></td>
+<td>The app ran out of time trying the places. Those it did not try read <code>Not checked.</code></td>
+</tr>
+<tr>
+<td><code>The bottom right corner can't be filled as the grid stands. Nearly every place below is ruled out for that reason.</code></td>
+<td>The corner has no fill before your word goes in. With the box ticked, <code>with words of 50 or more</code> stands in place of <code>as the grid stands</code>. Free that corner first</td>
+</tr>
+<tr>
+<td><code>The corners are searched once the black squares are in.</code></td>
+<td>No corner was searched. When the black squares count as in: <a href="catch-a-dead-end.html#4-read-what-it-says-of-the-corners">Catch a dead end</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>In place of a list of places you can see:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>The line</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SUNRISE is on the grid, at 23 Across.</code></td>
+<td>An entry reads the word already</td>
+</tr>
+<tr>
+<td><code>No open entry of the grid takes it as the grid stands.</code></td>
+<td>No entry has the word's length and agrees with its letters</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="3-put-it-in">3. Put it in</h3>
+<p>Point at a place, or reach its <code>Place</code> with the <code>Tab</code> key, to see the word on the grid. Click <code>Place</code> to write it.
+The message <code>Placed SUNRISE at 23 Across</code> says where it went. What <code>Place</code> does depends on your theme set, and the line
+above the places says which:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>The line says</th>
+<th>The word</th>
+<th>What <code>Place</code> does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Place writes it and marks it as a theme word; one Undo takes it back.</code></td>
+<td>An entry of the set that is not set aside has its grid form</td>
+<td>Writes it, marks it as a theme word and locks its squares, as <code>Place</code> in the Theme tool does</td>
+</tr>
+<tr>
+<td><code>Place writes it; one Undo takes it back.</code></td>
+<td>Any other word</td>
+<td>Writes it as a click on a listed word does: not marked, not locked. Press <code>Cmd+L</code> on it to mark it as a theme word</td>
+</tr>
+</tbody>
+</table></div>
+<p>For a word of the set you also see <code>Applied "SUNRISE" to grid!</code>, and the app then looks at
+<a href="add-theme-words.html#6-place-the-words">the place that faces it</a>.</p>
+<h3 id="4-know-what-is-not-promised">4. Know what is not promised</h3>
+<p><code>No dead end found</code> is not a promise that the grid fills. <code>Each corner has a fill of its own.</code> tries each corner
+alone: its fill can clash with the rest of the grid or with another corner's, and the middle and the sides are not
+searched. To see the corners of a place that reads <code>Corners not searched.</code>, put the word in and read the line under
+the grid, which searches them while VIEW &gt; <code>Fill check</code> is on. <code>Undo</code> takes the word back.</p>
+<h3 id="5-know-what-ends-the-list">5. Know what ends the list</h3>
+<p>The list goes when you change the grid (placing a word is a change), the word in the box, the ticked word lists, the
+<code>Count only words of 50 or more</code> box or its figure, or the cut-off beside it. The word stays in the box: click
+<code>Find places</code> again. A change of the theme set keeps the list, and changes only what <code>Place</code> does. The Theme and
+Assistant panels open over the Search tool and keep the box and the list. Another tool, such as <code>Grid</code> or <code>Autofill</code>,
+empties both.</p>
 <h2 id="known-problems">Known problems</h2>
 <ul>
 <li><code>Free 23 Across first.</code> means the grid, as it stands, can no longer be filled, so there is nothing to rank:
@@ -234,7 +423,7 @@ entry to free first.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-choose-the-word-lists">1. Choose the word lists</a></li><li><a href="#2-select-the-entry">2. Select the entry</a></li><li><a href="#3-read-the-list">3. Read the list</a></li><li><a href="#4-put-a-word-in">4. Put a word in</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#in-a-corner-mark-the-area">In a corner: mark the area</a><ul><li><a href="#1-mark-the-area">1. Mark the area</a></li><li><a href="#2-select-an-entry-in-it">2. Select an entry in it</a></li><li><a href="#3-see-a-fill-before-you-choose">3. See a fill before you choose</a></li></ul></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-choose-the-word-lists">1. Choose the word lists</a></li><li><a href="#2-select-the-entry">2. Select the entry</a></li><li><a href="#3-read-the-list">3. Read the list</a></li><li><a href="#4-put-a-word-in">4. Put a word in</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#in-a-corner-mark-the-area">In a corner: mark the area</a><ul><li><a href="#1-mark-the-area">1. Mark the area</a></li><li><a href="#2-select-an-entry-in-it">2. Select an entry in it</a></li><li><a href="#3-see-a-fill-before-you-choose">3. See a fill before you choose</a></li></ul></li><li><a href="#find-the-places-for-a-word">Find the places for a word</a><ul><li><a href="#1-type-the-word">1. Type the word</a></li><li><a href="#2-read-the-places">2. Read the places</a></li><li><a href="#3-put-it-in">3. Put it in</a></li><li><a href="#4-know-what-is-not-promised">4. Know what is not promised</a></li><li><a href="#5-know-what-ends-the-list">5. Know what ends the list</a></li></ul></li><li><a href="#known-problems">Known problems</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

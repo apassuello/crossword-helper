@@ -162,7 +162,8 @@ and lock that word.
 ![Diagram: placing COMET writes and locks its letters and adds a black square at its open end](../images/diagram-theme-placement.svg)
 
 **The place that faces it.** After one theme word goes in, by `✓ Apply This Placement`, by `Place` in the list of
-step 9 or by marking a word you typed (step 8), the app looks at the place that faces it: where a half turn of the grid
+step 9, by `Place` for a word of the set under `Where does a word fit?` in the Search tool, or by marking a word you
+typed (step 8), the app looks at the place that faces it: where a half turn of the grid
 puts it. When entries of your set fit there, that place is lit on the grid, and a line under the grid reads, for
 example, `Faces STARLIGHT:`, followed by one button for each of those entries.
 
@@ -274,6 +275,10 @@ back. Any change of the grid, of the set's entries, of the ticked word lists or 
 `List where they fit` again for the next word. While the app works, the line reads `Looking for places…`.
 
 The same words come first in the Search tool: see [Pick a word for an entry](pick-a-word-for-an-entry.md).
+
+`List where they fit` does not search the corners of the grid: a place can read `No dead end found.` and still leave
+a corner that has no fill. For one word at a time, `Where does a word fit?` in the Search tool searches the corners
+too: see [Find the places for a word](pick-a-word-for-an-entry.md#find-the-places-for-a-word).
 
 ### 10. Swap two theme words
 

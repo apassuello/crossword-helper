@@ -100,7 +100,8 @@ square that does not follow a letter, and while autofill or `Apply All Best Plac
 
 ## Partner slot
 
-After one theme word goes in (`✓ Apply This Placement`, `Place` in `List where they fit`, or `Mark as theme word`, not
+After one theme word goes in (`✓ Apply This Placement`, `Place` in `List where they fit`, `Place` for a word of the set
+under [`Where does a word fit?`](#where-a-word-fits), or `Mark as theme word`, not
 `Apply All Best Placements`), the app shows the entries of the set that fit the place that faces it, where a half turn
 of the grid puts the word. When none fits, or the word faces itself, nothing is shown.
 
@@ -124,7 +125,8 @@ for the size), an answer with no dead end is followed by a search of each corner
 corner at most. A corner is seven rows by seven columns (five by five in an 11×11), and its entries are filled to their
 ends.
 The check is off while autofill runs and while VIEW > `Fill check` is off. The box below the line stays then: the
-Search tool, the Theme panel's `List where they fit` and the theme assistant go by it all the same.
+Search tool, its `Where does a word fit?`, the Theme panel's `List where they fit` and the theme assistant go by it all
+the same.
 
 | On screen | Meaning |
 |---|---|
@@ -140,7 +142,7 @@ Search tool, the Theme panel's `List where they fit` and the theme assistant go 
 | `This square can hold: A E I O`, a second line | For the selected square, when it is empty and no dead end was found: the letters that make no dead end there. Each was tried. At the last empty square of an entry, only letters that finish a word of the lists are given. `This square can hold at least: …` when the search stopped after about four seconds |
 | `No letter fits here.` | Each letter that the words of the lists allow in the selected square makes a dead end: the grid cannot be filled from the lists, though the check did not find it |
 | `Letters are not shown while a dead end stands.` | The selected square is empty and an entry is amber |
-| `Count only words of 30 or more`, below the line | Off at first. Ticked, the check, the search of the corners, the numbers on the grid, the Search tool's list, the Theme panel's `List where they fit` and the theme assistant (what is sent with each message, and its looks at the grid) count only the words of the Autofill tool's `Min Score` or more, and the line names it: `No dead end found, with words of 50 or more.`, `This grid can't be filled with words of 50 or more: …`. What is said of the corners follows as above. A word already in the grid counts whatever its score. The box and the figure are kept across a reload |
+| `Count only words of 30 or more`, below the line | Off at first. Ticked, the check, the search of the corners, the numbers on the grid, the Search tool's list, its `Where does a word fit?`, the Theme panel's `List where they fit` and the theme assistant (what is sent with each message, and its looks at the grid) count only the words of the Autofill tool's `Min Score` or more, and the line names it: `No dead end found, with words of 50 or more.`, `This grid can't be filled with words of 50 or more: …`. What is said of the corners follows as above. A word already in the grid counts whatever its score. The box and the figure are kept across a reload |
 | `except in entries of up to` `—`, `3 letters`, `4 letters` | Beside the box, used while it is ticked: the entries of that length or shorter count every word, whatever the minimum. The line then adds `(any score in entries of up to 4 letters)`. Kept across a reload |
 | A small number in the first square of an entry, as in `12▸` (Across, bottom right) or `▾7` (Down, bottom left) | The words still possible for that entry, once the letters around it and every crossing entry are taken into account. Only entries with an empty square and fewer than 100 words left show one; `1` is in the accent colour. A word already in the grid is not counted. The number is not a promise: an entry with words left can still have none that leads to a full grid, and the Search tool's list for that entry then says so |
 | `Not checked.` | The check failed or took more than five seconds. The first check with a large list is slower, because the list is prepared and saved for the next ones |
@@ -155,7 +157,8 @@ found, and the amber is the grid as it is now.
 
 ## Search tool
 
-The panel has three parts, from the top: the marked area, the words for the selected entry, and `Pattern Search`.
+The panel has four parts, from the top: the marked area, the words for the selected entry,
+[`Where does a word fit?`](#where-a-word-fits), and `Pattern Search`.
 The words and the pattern search use the same ticked word lists, read [`My verdicts`](#my-verdicts) too, and offer no
 rejected word. The list holds the words that fit the selected entry, words of any score, or of the minimum while the box
 below the line under the grid is ticked. How to use it:
@@ -223,7 +226,7 @@ the box below the line under the grid or its figure, the cut-off beside it, or t
 
 While autofill runs, the list stays as it was, its words cannot be clicked and `Check more` is not shown.
 
-The third part, `Pattern Search`, searches by a pattern you type:
+The last part, `Pattern Search`, searches by a pattern you type:
 
 | Control | Default | Notes |
 |---|---|---|
@@ -233,6 +236,38 @@ The third part, `Pattern Search`, searches by a pattern you type:
 | `Sort by` | `Score` | Or `Alphabetical`, `Length`; applied when you click `Search` |
 | `Min Score` | 0 | Filters the results; applied when you click `Search` |
 | Results | | `Results (N)`; each shows word, score, source (the file name of the first ticked list that holds the word; the score can come [from another](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets); `my_verdicts` for a word that has a line in `My verdicts`) and length. A search returns at most 50 words. Clicking a result writes it into the grid from the selected square in the selected direction |
+
+### Where a word fits
+
+The part headed `Where does a word fit?` takes one word of your choice, in the theme set or not, and lists the places
+of the grid where it could go. It counts the words of the ticked lists and [`My verdicts`](#my-verdicts), of any score,
+or of the minimum, with its cut-off, while the box below the line under the grid is ticked, also while VIEW >
+`Fill check` is off. How to use it:
+[Find the places for a word](../how-to/pick-a-word-for-an-entry.md#find-the-places-for-a-word).
+
+| Control or line | What it does, or when it shows |
+|---|---|
+| `A word to place` | The box for the word. The word is read as a theme entry is: capitals and letters only |
+| `Find places` | Lists the places; `Enter` in the box does the same. Greyed out while the box is empty and while the app looks |
+| `Looking for places…` | The app is looking. One answer comes when all is done |
+| `SUNRISE (7 letters) · 6 places` | The word in its grid form, its length and the number of places; `no place` when there is none |
+| A place | An entry of the grid as it stands that can take the word. It reads `Not checked.`, the `Dead end: …` sentence, `The bottom right corner can't be filled with the word here.`, one of the two `Would finish …` sentences, or `No dead end found.`; after the last can stand `Each corner has a fill of its own.`, `The top left corner was not settled.` or `Corners not searched.`, then `Tightest crossing: N words.` The words left for each crossing entry are below it. Five places, then `Show all N` |
+| `Place` | Writes the word, one `Undo` step, and says `Placed SUNRISE at 23 Across`. A word whose grid form an entry of the theme set has, not set aside, is marked and locked too, says `Applied "SUNRISE" to grid!` as well, and can light the [partner slot](#partner-slot); any other word is neither marked nor locked. Greyed out while autofill runs |
+| The line above the places | Says which of the two `Place` does: `Place writes it and marks it as a theme word; one Undo takes it back.` or `Place writes it; one Undo takes it back.` |
+| `Counted with words of 50 or more.` | The box below the line under the grid is ticked |
+| `The grid can't be filled as it stands: …` | The grid is a dead end before the word goes in |
+| `Not every place was checked.` | The trials of the places ran out of time |
+| `The bottom right corner can't be filled as the grid stands. Nearly every place below is ruled out for that reason.` | A corner has no fill before the word goes in; with the box ticked the sentence names the score |
+| `The corners are searched once the black squares are in.` | No corner was searched |
+| `SUNRISE is on the grid, at 23 Across.` | An entry reads the word already |
+| `No open entry of the grid takes it as the grid stands.` | No entry of the word's length agrees with it |
+| `The word needs three letters or more`, `The word is longer than the grid is wide`, `The word can only have the letters A to Z` | The app cannot use the word |
+| `A newer search for a word replaced this one` | Another search for a word, from another window, ended this one |
+
+Places with no dead end and no corner that can't be filled come first, the highest tightest crossing first; then those
+not checked; then those with such a corner; dead ends last. A change of the grid, the word, the ticked lists, the box
+below the line under the grid or its figure, or the cut-off beside it drops the list. A change of the theme set keeps
+it, and so does opening the Theme or the Assistant panel. Another tool empties the box and drops the list.
 
 ## Autofill tool
 
@@ -312,7 +347,7 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 | `Theme words not on the grid` > `List where they fit` | Lists each entry of the set that no whole entry of the grid reads, except those set aside, with every open entry of its length whose letters agree with it (`47 Down`), no black square added. `Looking for places…` while it works. Disabled while the set is empty. Any change of the grid, of the set's entries, of the ticked word lists or of the minimum score the checks count with clears the list (a change of the title does not) |
 | `On the grid: N of M · S squares` | How many entries of the set a whole entry of the grid reads, out of those that can go on it, and the squares they cover |
 | `Counted with words of 50 or more.` | Shown while the box beside the line under the grid is ticked: the places were judged and counted at that minimum, and with the cut-off `(any score in entries of up to 3 letters)` |
-| A place | `No dead end found. Tightest crossing: N words.`, `Would finish 31 Down as letters that are in none of the lists.`, `Would finish 31 Down as a word under the minimum score.` (with the box beside the line under the grid ticked) or `Dead end: the grid can't be filled with the word here.` (listed last), and below it the words each crossing entry would still have (`46 Across 283 · 53 Across 162`), with the words the line under the grid counts: at any score, or with the box beside it ticked at the minimum, the figure at any score beside it where it differs (`46 Across 12 (283 at any score)`). Pointing at it, or reaching its `Place` with the Tab key, shows the word on the grid; `Place` writes it and marks it as a theme word, one `Undo` step. Five places a word, then `Show all N` |
+| A place | `No dead end found. Tightest crossing: N words.`, `Would finish 31 Down as letters that are in none of the lists.`, `Would finish 31 Down as a word under the minimum score.` (with the box beside the line under the grid ticked) or `Dead end: the grid can't be filled with the word here.` (listed last), and below it the words each crossing entry would still have (`46 Across 283 · 53 Across 162`), with the words the line under the grid counts: at any score, or with the box beside it ticked at the minimum, the figure at any score beside it where it differs (`46 Across 12 (283 at any score)`). Pointing at it, or reaching its `Place` with the Tab key, shows the word on the grid; `Place` writes it and marks it as a theme word, one `Undo` step. Five places a word, then `Show all N`. The corners are not searched here: [`Where does a word fit?`](#where-a-word-fits) does that for one word |
 | `No open entry of the grid takes it as the grid stands.` | No place for that entry |
 | `The grid can't be filled as it stands: the words run out at 23 Across. …` | The grid is a dead end before any word is written: nearly every place is flagged for that reason |
 | `Not every place was checked.` | The trials ran out of time; a place not tried reads `Not checked.` and has no figures |

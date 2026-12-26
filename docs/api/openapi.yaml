@@ -1994,7 +1994,7 @@ paths:
     post:
       tags:
         - Theme Management
-      summary: List the theme entries not on the grid, each with the places it could go
+      summary: List the theme entries not on the grid, or one word, each with the places it could go
       description: |
         Relays `crossword theme fit`. An entry of the set counts unless it is
         set aside, repeated, under three letters or longer than the grid. It is
@@ -2020,6 +2020,18 @@ paths:
         makes the entries of that many letters or fewer count every word
         wherever `min_score` is read, as in `POST /grid/check-fill`. If `wordlists` is
         omitted, the default wordlist (`comprehensive`) alone is used.
+
+        With `word` (the command's `--word`) the answer is about that word alone,
+        in the set or not, and `theme` is not read: `entries`, or `on_grid`, has
+        it, with `index` 0, and `counts` counts it alone. The corners are then
+        searched too, those of `POST /grid/check-fill` with `corners`: the answer
+        has `pattern_in`, `corners` and `corners_timed_out`, and each place has
+        `corners`. A place is searched when the black squares are in and its
+        `dead_end` is false, so long as the command's time for this lasts. A
+        place with a `no_fill` corner is listed after those not tried and before
+        the dead ends. A request with `word` ends the one with `word` before it,
+        if that is still running, which then answers 409. A request without
+        `word` ends none and is ended by none.
       operationId: themeFit
       requestBody:
         required: true
@@ -2041,7 +2053,13 @@ paths:
                   description: The grid's side; any size the CLI's grid reader accepts
                 theme:
                   type: object
-                  description: The theme set, as a grid file holds it; absent lists nothing
+                  description: The theme set, as a grid file holds it; absent lists nothing. Not read with `word`
+                word:
+                  type: string
+                  description: |
+                    List the places of this word alone, in the set or not. The
+                    command reads it in the grid form a theme entry has and
+                    refuses a form it cannot use
                 wordlists:
                   type: array
                   description: List names, as `GET /wordlists` gives them
@@ -2060,7 +2078,7 @@ paths:
                   description: With `min_score`, the entries of this many letters or fewer count every word; absent or 0, none
       responses:
         '200':
-          description: The grid and the set were read
+          description: The grid was read, and the set or the word
           content:
             application/json:
               schema:
@@ -2122,7 +2140,7 @@ paths:
                         description: The squares the entries on the grid cover, a shared one once
                   entries:
                     type: array
-                    description: The entries not on the grid, in the set's order
+                    description: The entries not on the grid, in the set's order; with `word`, that word or nothing
                     items:
                       type: object
                       required: [index, text, normalized, length, places]
@@ -2139,7 +2157,9 @@ paths:
                           type: array
                           description: |
                             Places with no dead end first, the most `room`
-                            first; then those not tried; the dead ends last
+                            first; then those not tried; the dead ends last.
+                            With `word`, those with a `no_fill` corner come
+                            between those not tried and the dead ends
                           items:
                             type: object
                             required: [row, col, direction, dead_end, dead_end_any, room, crossings, edge_to_edge]
@@ -2207,16 +2227,54 @@ paths:
                                   the word written in and are as long as the grid
                                   is wide. It changes neither the order nor any
                                   other figure
+                              corners:
+                                type: array
+                                nullable: true
+                                description: |
+                                  Only with `word` in the request: the four
+                                  corners of the grid with the word written in,
+                                  at the same minimum. Null when the place was
+                                  not searched
+                                items:
+                                  $ref: '#/components/schemas/FillCheckCorner'
                   timed_out:
                     type: boolean
                     description: True when some place was not tried for want of time
+                  pattern_in:
+                    type: boolean
+                    description: Only with `word`. Whether the black squares of the grid are in
+                  corners:
+                    type: array
+                    nullable: true
+                    description: |
+                      Only with `word`: the four corners of the grid as it
+                      stands. Null when `refuted` is true or `pattern_in` false
+                    items:
+                      $ref: '#/components/schemas/FillCheckCorner'
+                  corners_timed_out:
+                    type: boolean
+                    description: |
+                      Only with `word`. True when some place was not searched
+                      for want of time alone
         '400':
           description: |
             Bad request. From the CLI, with its message: `INVALID_GRID`,
-            `INVALID_THEME` and `INVALID_WORDLIST`. From the backend, without
-            running the CLI: `NO_WORDLIST`, `UNKNOWN_WORDLIST` with
-            `details.unknown_wordlists`, and `INVALID_REQUEST` for a field of the
-            wrong kind; plus the content-type, JSON and empty-body codes.
+            `INVALID_THEME` (without `word`), `INVALID_WORD` (a `word` whose
+            grid form is under three letters, longer than the grid is wide or
+            holds a character outside A to Z) and `INVALID_WORDLIST`. From the
+            backend, without running the CLI: `NO_WORDLIST`, `UNKNOWN_WORDLIST`
+            with `details.unknown_wordlists`, and `INVALID_REQUEST` for a field
+            of the wrong kind (`'word' must be a string`); plus the
+            content-type, JSON and empty-body codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            A newer request with `word` ended this one, which had `word` too.
+            Code `SEARCH_REPLACED`, message `A newer search for a word replaced
+            this one`.
           content:
             application/json:
               schema:

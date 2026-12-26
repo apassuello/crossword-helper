@@ -98,6 +98,10 @@ filled.
     `rank-words` commands do the work.
   - Delivered too: with the box beside the line under the grid ticked, the list judges and counts at its minimum and
     short-entry cut-off, the figure at any score beside each count where they differ.
+  - Delivered too: for one word of your choice, in the theme set or not, `Where does a word fit?` in the Search panel
+    lists the entries it fits, searches the corners for each place with no dead end, so long as its time lasts, and
+    names a corner that has no fill with the word there. `List where they fit` searches no corners. `theme fit --word`
+    does the work ([plan](superpowers/plans/2026-12-25-places-for-a-word.md)).
   - Set aside, 2026-12-22: a word is placed one click at a time
     ([why](out-of-scope/theme-short-entries-placed-in-one-go.md)); the area fill does not
     try the set's words first ([why](out-of-scope/area-fill-trying-the-theme-set-first.md)).
