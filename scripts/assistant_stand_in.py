@@ -45,8 +45,8 @@ def _move(looked):
         col = line.find("#") + 1
         if col:
             after = [{"row": row, "col": col + 1}] if col < len(line) else []
-            return [("grid_report", {"squares": after, "open": [{"row": row, "col": col}]})]
-    return [("grid_report", {"squares": [], "open": []})]
+            return [("grid_report", {"squares": after, "open": [{"row": row, "col": col}], "swap": []})]
+    return [("grid_report", {"squares": [], "open": [], "swap": []})]
 
 
 def _fill(state):
@@ -71,15 +71,15 @@ def _place(found):
 # from the result of the round before, or in the first round from the grid's state.
 TURNS = {
     "move": [
-        (["Let me look at your grid."], [("grid_report", {"squares": [], "open": []})]),
+        (["Let me look at your grid."], [("grid_report", {"squares": [], "open": [], "swap": []})]),
         (["Now I move its first black square one square to the right."], _move),
         (["This is the stand-in, not Claude. The move it tried is below."], []),
     ],
     "black squares": [
-        (["Let me look at your grid."], [("grid_report", {"squares": [], "open": []})]),
+        (["Let me look at your grid."], [("grid_report", {"squares": [], "open": [], "swap": []})]),
         (
             ["Now I try three squares."],
-            [("grid_report", {"squares": [{"row": row, "col": 5} for row in (1, 2, 3)], "open": []})],
+            [("grid_report", {"squares": [{"row": row, "col": 5} for row in (1, 2, 3)], "open": [], "swap": []})],
         ),
         (["This is the stand-in, not Claude. The squares it tried are below."], []),
     ],

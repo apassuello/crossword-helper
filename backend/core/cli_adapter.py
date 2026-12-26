@@ -707,20 +707,24 @@ class CLIAdapter:
         remove: Optional[List[List[int]]] = None,
         min_score: Optional[int] = None,
         any_score_up_to: Optional[int] = None,
+        swap: Optional[List[List[Any]]] = None,
     ) -> Dict[str, Any]:
         """
-        Describe a grid entry by entry, and with squares tried in it, via ``crossword grid-report``.
+        Describe a grid entry by entry, and with squares or a swap tried in it, via ``crossword grid-report``.
 
         The exits and the timeout are as in ``check_fill``, whose saved index this reads.
 
         Args:
-            document: The JSON object to read (``size``, ``grid`` and, when there is a set, ``theme``)
+            document: The JSON object to read (``size``, ``grid``, ``theme`` when there is a set and, for a swap,
+                ``locked``, the squares marked as theme words)
             wordlist_paths: The list files whose words may fill the grid
             squares: The black squares to try, as ``[row, col]`` pairs counted from 0; none tries nothing
             remove: The black squares to open first, in the same form (``--remove``); none opens nothing
             min_score: Count only the words of this score or more (``None``: the command's default, every word)
             any_score_up_to: Entries of this many letters or fewer count every word, whatever ``min_score``
                 (``None``: the command's default, none)
+            swap: The two theme words to change places, each ``[row, col, direction]`` counted from 0 (``--swap``);
+                none swaps nothing. It does not go together with ``squares`` or ``remove``
 
         Returns:
             The CLI's parsed JSON, or ``{"success": False, "code", "error"}``. A refusal's message can hold
@@ -733,6 +737,8 @@ class CLIAdapter:
         options = ["--add", json.dumps(squares)] if squares else []
         if remove:
             options += ["--remove", json.dumps(remove)]
+        if swap:
+            options += ["--swap", json.dumps(swap)]
         options += _min_score_option(min_score) + _any_score_up_to_option(any_score_up_to)
         return self._ask_about_grid("grid-report", document, wordlist_paths, options)
 
