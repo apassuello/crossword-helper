@@ -465,8 +465,8 @@ def _short_words_from_runs(grid: Grid) -> list:
 
 
 def _short_words_from_slots(grid: Grid) -> list:
-    """Short (length 1-2) words as found by Grid.get_word_slots(min_length=1) — the
-    walker _check_minimum_word_length uses (the surviving implementation)."""
+    """Short (length 1-2) words as found by Grid.get_word_slots(min_length=1), which filters
+    Grid.enumerate_white_runs(); _check_minimum_word_length reads those runs itself."""
     return sorted(
         (slot["direction"], slot["row"], slot["col"], slot["length"])
         for slot in grid.get_word_slots(min_length=1)
@@ -1337,6 +1337,13 @@ class TestBlackThatCounts:
             " Turn row 9, column 7 white, or its 2 squares black, and the mirrors (. key).",
         )
 
+    def test_not_one_that_would_make_a_third_piece_of_a_grid_already_in_two(self):
+        """Column 3 keeps the two halves apart, and the entry is all that joins the left one."""
+        grid = _drawn("...#...", "...#...", "...#...", "#..#...", "...#...", "...#...", "...#...")
+        assert not grid.check_symmetry() and _short_runs(grid) == [("across", 3, 1, 2)]
+
+        _assert_lines(grid, "11 Across (row 4, column 2) has 2 squares and needs 3. Turn row 4, column 1 white (. key).")
+
 
 class TestShortEntryLineAndMirrors:
     """The words about mirrors are left out when there is no other square to change."""
@@ -1369,6 +1376,26 @@ class TestShortEntryLineAndMirrors:
         _assert_lines(
             self._centre("CAT#.#DOG"),
             "The Across entry at row 5, column 5 has 1 square and needs 3. Turn its square black (. key).",
+        )
+
+    def test_the_mirrors_are_named_when_only_the_opened_square_has_one(self):
+        _assert_lines(
+            self._centre("...#.#..."),
+            "The Across entry at row 5, column 5 has 1 square and needs 3."
+            " Turn row 5, column 4 white, or its square black, and the mirrors (. key).",
+        )
+
+    def test_the_mirrors_are_named_when_only_the_blackened_squares_have_them(self):
+        """Before the second entry is the middle square, its own mirror."""
+        grid = _drawn(*["..........."] * 5, "...#.#.#...", *["..........."] * 5)
+        assert grid.check_symmetry() and _short_runs(grid) == [("across", 5, 4, 1), ("across", 5, 6, 1)]
+
+        _assert_lines(
+            grid,
+            "The Across entry at row 6, column 5 has 1 square and needs 3."
+            " Turn row 6, column 4 white, or its square black, and the mirrors (. key).",
+            "The Across entry at row 6, column 7 has 1 square and needs 3."
+            " Turn row 6, column 6 white, or its square black, and the mirrors (. key).",
         )
 
     def test_two_openings_that_give_the_same_grid_name_the_square_before(self):
