@@ -198,10 +198,18 @@ def test_the_prompt_names_the_apps_own_swap():
     passage = _passage(SYSTEM, SWAP_LINE)
     missing = [shown for shown in (SWAP_LINE, "Grid tool", "Repair moves") if shown not in passage]
     assert not missing, f"the prompt's passage on the swap does not name {missing}"
+    missing = [term for term in ("marked", "complete", "refuse", "crossing", "letters") if term not in passage.lower()]
+    if not re.search(r"one length|same length|equal length", passage):
+        missing.append("one length")
+    assert not missing, f"the prompt alone does not say when the swap is offered and refused: {missing}"
 
 
 def test_the_prompt_says_that_no_tool_tries_a_swap():
     assert "No tool tries a swap" in " ".join(SYSTEM.split())
+    # So a swap is outside the rule that no place is named for a theme word untried by try_places.
+    passage = _passage(SYSTEM, SWAP_LINE)
+    missing = [term for term in ("try_places", "exception") if term not in passage]
+    assert not missing, f"the prompt does not say that a swap is the exception to the rule on places: {missing}"
 
 
 def test_the_dead_end_note_names_the_swap_and_how_to_take_it_back():
@@ -217,7 +225,10 @@ def test_the_dead_end_note_says_when_the_swap_is_offered_and_when_it_is_refused(
     if not re.search(r"same length|equal length|as many letters", passage):
         missing.append("the same length")
     assert not missing, f"the passage does not give the button's conditions: {missing}"
-    missing = [term for term in ("crossing", "letters", "clear") if term not in passage.lower()]
+    missing = [term for term in ("crossing", "letters", "unmark") if term not in passage.lower()]
+    # "cleared" also says that the two words stay, so it is not the remedy.
+    if not re.search(r"\bclears?\b", passage, re.IGNORECASE):
+        missing.append("clears")
     if "Not swapped" not in passage:
         missing.append("Not swapped")
     assert not missing, f"the passage does not say when the app refuses and what to do then: {missing}"
