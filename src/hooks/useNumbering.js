@@ -107,8 +107,8 @@ const DEBOUNCE_MS = 150;
  * layered on the pure helpers above (plan Task 8/F2, DD1–DD3 + concurrency
  * contract).
  *
- * On every STRUCTURAL grid edit (size or isBlack layout change — never a letter
- * edit; see structuralSigOf / plan Global Constraint 3):
+ * On every STRUCTURAL grid edit (size or isBlack layout change, not a letter
+ * edit, but for the lines below; see structuralSigOf / plan Global Constraint 3):
  *   1. Optimistic paint — `localNumber(grid)` → `setGrid` SYNCHRONOUSLY +
  *      `unverified=true`, for instant display before any round-trip (DD2).
  *   2. After a 150ms debounce, fire `/api/number` and `/api/grid/validate`
@@ -137,6 +137,10 @@ const DEBOUNCE_MS = 150;
  * structural edit until its answer is in, and for as long as that answer fails or is not asked
  * (muted). The rail greys the figures then, so an old count never passes for a current one.
  *
+ * A line about a short entry quotes its letters, so while there are violations a letter edit asks for
+ * the validation again, after the same wait, and for no numbering. Validation has a token of its own:
+ * its newer answer must not discard numbers still on their way.
+ *
  * `enabled` (default `true`) mutes the entire effect — no optimistic paint, no
  * API calls — while `false` (Task 11C: paused during a running/submitting
  * autofill, whose own `onGridUpdate` adds black squares mid-fill and would
@@ -164,8 +168,42 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
 
   // Monotonic request token — the newest structural edit always wins.
   const tokenRef = useRef(0);
+  const validationTokenRef = useRef(0);
+  const askedCellsRef = useRef(null); // the cells the newest validation request was sent with
 
   const sig = useMemo(() => structuralSigOf(gridSize, grid), [gridSize, grid]);
+  const cellsSig = useMemo(() => (grid ? JSON.stringify(toCliStrings(grid)) : null), [grid]);
+
+  // Validation: surfaces advisory violations and the counts, for the pattern `sig`.
+  const askValidation = () => {
+    const token = ++validationTokenRef.current;
+    const cliGrid = toCliStrings(gridRef.current);
+    askedCellsRef.current = JSON.stringify(cliGrid);
+    api.validateGrid({ grid: cliGrid, gridSize }).then(
+      (resp) => {
+        if (token !== validationTokenRef.current) return;
+        setViolations([...(resp.warnings || []), ...(resp.suggestions || [])]);
+        if (typeof resp.word_count === 'number') {
+          const limits = resp.limits || null;
+          setCounts({
+            size: gridSize,
+            words: resp.word_count,
+            threeLetter: resp.three_letter_word_count ?? null,
+            limits: limits && {
+              words: limits.word_ceiling ?? null,
+              black: limits.black_limit ?? null,
+              threeLetter: limits.three_letter_words ?? null,
+            },
+          });
+          setCountsSig(sig);
+        }
+      },
+      () => {
+        if (token !== validationTokenRef.current) return;
+        pushToast({ kind: 'error', message: 'Grid validation failed.' });
+      }
+    );
+  };
 
   useEffect(() => {
     // Muted (e.g. autofill running): no optimistic paint, no API calls.
@@ -180,6 +218,7 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
     // leave tokenRef stale until timer2 fires, letting call1 wrongly reconcile
     // onto grid2 and falsely clear `unverified`. Newest edit always wins.
     const token = ++tokenRef.current;
+    ++validationTokenRef.current;
 
     // 1. Optimistic paint — synchronous, before the debounce or any request.
     // Functional: a VALUE built from gridRef (the last render's grid) is queued after any
@@ -212,31 +251,7 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
         }
       );
 
-      // Validation — independent; surfaces advisory violations.
-      api.validateGrid({ grid: cliGrid, gridSize }).then(
-        (resp) => {
-          if (token !== tokenRef.current) return;
-          setViolations([...(resp.warnings || []), ...(resp.suggestions || [])]);
-          if (typeof resp.word_count === 'number') {
-            const limits = resp.limits || null;
-            setCounts({
-              size: gridSize,
-              words: resp.word_count,
-              threeLetter: resp.three_letter_word_count ?? null,
-              limits: limits && {
-                words: limits.word_ceiling ?? null,
-                black: limits.black_limit ?? null,
-                threeLetter: limits.three_letter_words ?? null,
-              },
-            });
-            setCountsSig(sig);
-          }
-        },
-        () => {
-          if (token !== tokenRef.current) return;
-          pushToast({ kind: 'error', message: 'Grid validation failed.' });
-        }
-      );
+      askValidation(); // independent of the numbering
     }, DEBOUNCE_MS);
 
     return () => clearTimeout(handle);
@@ -246,11 +261,23 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig, enabled]);
 
+  const hasLines = violations.length > 0;
+  useEffect(() => {
+    if (!enabled || !hasLines || cellsSig === null) return undefined;
+    const handle = setTimeout(() => {
+      // A structural edit in the same wait has asked with these cells already.
+      if (askedCellsRef.current !== cellsSig) askValidation();
+    }, DEBOUNCE_MS);
+    return () => clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cellsSig, hasLines, enabled]);
+
   // Increments the token and nothing else, so every already-issued numbering /
   // validation resolution fails its token guard (used by the autofill Start so a
   // reconcile cannot land mid-run).
   const invalidate = useCallback(() => {
     ++tokenRef.current;
+    ++validationTokenRef.current;
   }, []);
 
   return { numbering, violations, unverified, invalidate, counts, countsOutdated: counts !== null && countsSig !== sig };
