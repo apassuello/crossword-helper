@@ -96,7 +96,8 @@ one JSON object.
   beside the names of the ticked lists. The list's name is not in it: a name that changes alone stands for the same words.
 - While an autofill run holds the editing no write starts; the one a change asked for is made about a second after the run.
 - The writes of one document go one after the other, so an older set never lands over a newer one. Another document's
-  do not wait for them.
+  do not wait for them. A write with no answer after 65 seconds is given up, so that it holds back neither the next
+  write nor a check, which then says so.
 
 ## Traps
 
