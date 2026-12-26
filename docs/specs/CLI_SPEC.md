@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.34.0**
+**Version 3.35.0**
 
 ---
 
@@ -93,7 +93,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `import-grid` | Check a web-app grid file for import and print it normalized |
 | `analyze` | Show per-cell constraint / word-placement impact data |
 | `check-fill` | Check whether the grid, as it stands, can still be filled; name the entry that cannot, and with `--corners` the corners |
-| `grid-report` | Describe the grid entry by entry, and what squares blacked or opened in it would make of it |
+| `grid-report` | Describe the grid entry by entry, and what squares blacked or opened in it, or two theme words changing places, would make of it |
 | `rank-words` | List the words that fit one entry, best first; leave out those that would block the grid |
 | `fill-area` | Fill one area of the grid a few ways, to choose from; write nothing |
 | `search-area` | Find whole fills of the entries through one area, or prove that there are none and, if asked, say what would free it; write nothing |
@@ -1441,7 +1441,7 @@ python -m cli.src.cli check-fill puzzle.json -w words.txt --take-back
 
 **[SPEC]**
 ```bash
-crossword grid-report GRID_FILE -w/--wordlists PATH [...] [--add JSON] [--remove JSON] [--state] [--min-score N] [--any-score-up-to N] [--index-dir DIR] [--json-output]
+crossword grid-report GRID_FILE -w/--wordlists PATH [...] [--add JSON] [--remove JSON] [--swap JSON] [--state] [--min-score N] [--any-score-up-to N] [--index-dir DIR] [--json-output]
 ```
 
 Describes the grid as it stands and changes no grid and no list. It is what the web app's optional assistant looks at
@@ -1470,19 +1470,52 @@ before the report, in the report alone. A pair goes in whole or not at all, and 
 **`--remove`.** A list of the same form: black squares to open, each with its mirror square, in the report alone. They
 are opened before the squares of `--add` go in, so the two options together try a move. An opened square is empty. A pair
 is opened whole or not at all, and stays black when either square ends a finished entry whose letters are those of an
-entry of the theme set that is not set aside: open, it would make that entry longer. The theme set is all the command
-knows of theme words; a lock on a letter is not read (`--state` reads locks for one purpose, below). A pair that both
-options name, by either of its squares, is refused in both.
+entry of the theme set that is not set aside: open, it would make that entry longer. The theme set is all `--remove`
+knows of theme words; it reads no lock on a letter (`--state` and `--swap` do, below). A pair that both options name, by
+either of its squares, is refused in both.
 
 With either option the answer has three more keys, whichever option was given: `removed`, the squares that were opened,
 and `added`, those that turned black, both in reading order; and `refused`, the squares that stayed as they were, each
 with `why`: the squares of a pair that both options name first, then the others of `--remove`, then the others of `--add`.
 
+**`--swap`.** A JSON list of two `[row, col, direction]`: any square of each of the two entries, from 0, and `"across"` or
+`"down"`, such as `[[0, 0, "across"], [4, 0, "across"]]`. Before the report, and in the report alone, each of the two
+words is written into the other's squares, by the rules of the web app's own swap (`swapChoices` and `swapThemeWords` in
+`src/lib/gridMoves.js`; here `cli/src/core/theme_swap.py`; `tests/fixtures/swap_cases.json` holds the grids both sides
+are tested on). Letters are compared in upper case. The locks stay where they are: the same squares are locked after the
+swap. A refused swap changes nothing, so the report is that of the grid as it stands, and the command still exits `0`.
+`--swap` does not go together with `--add` or `--remove`.
+
+With `--swap` the answer has one more key, `swap`, and no `removed`, `added` or `refused`:
+
+| Field of `swap` | Holds |
+|---|---|
+| `done` | `true` or `false` |
+| `why` | `null` when done, else one of the reasons below |
+| `words` | The two entries in the order given, as they stood before the swap: `number`, `direction`, `row`, `col` (the first square, from 0), `length`, `pattern` (`?` for an empty square), `complete` (no empty square) and `marked` (every square is in the file's `locked` list; a lock on a square without a letter is ignored, so an entry that is not complete is not marked). `null` in place of an entry when no entry of three letters or more runs that way through the square |
+| `blocked` | The entries in the way: `number`, `direction`, `row`, `col`, `length`, `pattern`, each once, in reading order (by row, then column, across before down). `[]` when there are none |
+
+The reason given is the first of these that applies:
+
+| `why` | When | `blocked` |
+|---|---|---|
+| `no entry of three letters or more runs there` | One of `words` is `null` | `[]` |
+| `the two are the same entry` | Both name one entry | `[]` |
+| `a word is not complete` | A word has an empty square | `[]` |
+| `a word is not marked as a theme word` | A word has a square that is not locked | `[]` |
+| `the two words differ in length` | Their lengths differ | `[]` |
+| `the two words cross, and the square they share would need two letters` | The swap would put two different letters on the shared square | The two words |
+| `it would change a letter in an entry that holds other letters` | A crossing entry is in the way | Those entries |
+
+A crossing entry of two squares or more, other than the two words, is in the way when the swap would change a letter of
+it and it holds a letter on a square that is not locked, or is itself a complete, marked word of three squares or more.
+
 **`--state`.** Prints the compact state of the grid in place of the report: one object, small enough to send with every
 message of a conversation, and derived from the report, so the two cannot disagree. It has the keys of the report that
 say how the grid stands, with the same values (`success`, `size`, `rows`, `counts`, `usual_limits`, `over_limits`,
 `symmetric`, `connected`, `short`, `refuted`, `dead_entry`), not `entries`, and six of its own. With `--add` or `--remove` it
-is the state of the grid after the try, and the answer has `removed`, `added` and `refused` as above.
+is the state of the grid after the try, and the answer has `removed`, `added` and `refused` as above. With `--swap` it is
+the state of the grid after the swap, or of the grid as it stands when the swap is refused, and the answer has `swap`.
 
 | Key | Holds |
 |---|---|
@@ -1494,11 +1527,13 @@ is the state of the grid after the try, and the answer has `removed`, `added` an
 | `pattern_in` | `true` or `false`: whether the black squares are in, which they are when no open entry runs from edge to edge, or when they are at the usual maximum of the size or above it. It is the rule `next` goes by |
 
 An entry of the set is matched to the grid by its letters, as `theme report` forms them. `locked` is true when every
-square of the entry is in the file's `locked` list, the form `fill` reads (`[[row, col], ...]`). It is the one place this
-command reads that key: no refusal of `--remove` depends on it, and the report does not read it. A `locked` list of the
-wrong shape, or one that names a square outside the grid, is refused as for `fill`, with the code `INVALID_GRID`. A lock
-on a square that holds no letter, an empty one or a black one, is ignored: the state is sent with every message, and a
-mark the constructor's letters have outlived must not cost it. (`fill` still refuses such a list.)
+square of the entry is in the file's `locked` list, the form `fill` reads (`[[row, col], ...]`).
+
+This command reads that key with `--state` and with `--swap` only: without them the report reads no lock, and no refusal
+of `--remove` depends on one. With either, a `locked` list of the wrong shape, or one that names a square outside the
+grid, is refused as for `fill`, with the code `INVALID_GRID`. A lock on a square that holds no letter, an empty one or a
+black one, is ignored: the state is sent with every message, and a mark the constructor's letters have outlived must not
+cost it. (`fill` still refuses such a list.)
 
 `next` is the first of these steps that applies:
 
@@ -1528,10 +1563,11 @@ mark the constructor's letters have outlived must not cost it. (`fill` still ref
 
 | Outcome | Exit | Output |
 |---|---|---|
-| The grid was read | `0` | `{"success": true, ...}`, plus `removed`, `added` and `refused` with `--add` or `--remove` |
+| The grid was read | `0` | `{"success": true, ...}`, plus `removed`, `added` and `refused` with `--add` or `--remove`, or `swap` with `--swap`, whether the swap is done or refused |
 | `--add` or `--remove` is not such a list, is empty, or names a square outside the grid | `1` | `{"success": false, "code": "INVALID_SQUARE", "error": "<message>"}` |
+| `--swap` is not a list of two `[row, col, direction]`, names a square outside the grid, or comes with `--add` or `--remove` | `1` | The same, with the code `INVALID_SWAP` |
 | The theme set is one `theme report` refuses | `1` | The same, with the code `INVALID_THEME` |
-| With `--state`, the file's `locked` list is of the wrong shape or names a square outside the grid | `1` | The same, with the code `INVALID_GRID` |
+| With `--state` or `--swap`, the file's `locked` list is of the wrong shape or names a square outside the grid | `1` | The same, with the code `INVALID_GRID` |
 | The grid or a list is refused, or no `-w` is given | `1` | As for `check-fill` |
 
 ---
@@ -2417,6 +2453,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.35.0** — `grid-report` takes `--swap`: two theme words tried in each other's place on a copy of the grid, by the
+  rules of the web app's own swap, answered under `swap`, with the refusal `INVALID_SWAP`. Without it the answer is as
+  before.
 - **3.34.0** — `validate`: the line of an entry under three letters names it, by its number when it has two squares,
   counts rows and columns from 1, gives its letters and says what removes it. Which entries are reported and the exit codes are as before.
 - **3.33.0** — `theme fit` takes `--word`: the places of one word, in the theme set or not, with the corners searched

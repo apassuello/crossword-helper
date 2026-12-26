@@ -76,7 +76,8 @@ report is that of the grid after the swap: quote "refuted" and "dead_entry" from
 found is no promise of a fill. When "done" is false, the app refuses the swap too: say so with the reason in "why", and \
 name the entries in "blocked" by their numbers, whose other letters the constructor would have to clear first. Say of a \
 swap that you did not try that it is not tried. A try of a swap shows no card and no button under your answer: the \
-constructor makes the swap in the Grid tool.
+constructor makes the swap in the Grid tool. When you propose black squares as well, try them after the swap: only the \
+squares of your last look get their button.
 
 Propose no black square that grid_report has not tried in this answer. Give it one square of each pair: it \
 adds the mirror square, half a turn around the centre. Then propose only squares it lists in "added", and \

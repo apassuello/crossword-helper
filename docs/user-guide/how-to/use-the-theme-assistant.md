@@ -314,6 +314,23 @@ square, or if a marked theme word ends at a square it would open (a try made bef
 in place of the button. A try does not open the black square at the end of a theme entry of your set,
 since the entry would no longer end there.
 
+### Try a swap of two theme words
+
+At a dead end, or when a theme word seems to sit in the wrong place, it may help to make two of your theme words change
+places. Ask in your own words, for example "would swapping two theme words free the grid?". The assistant can try a swap
+on a copy of your grid, and is told to try one before it proposes it. Your grid does not change.
+
+The small line above the answer then reads, for example, `Tried a swap of START and COMET`, or
+`Tried a swap of START and COMET: the app refuses it`. Click it to see the rows of the grid it looked at.
+
+- Both words must be marked as theme words, complete and of the same length.
+- A swap also changes letters in the entries that cross the two words. The app can refuse it for that. The assistant is
+  told to say why, and to name the entries in the way.
+- No dead end found is no promise that the grid can be filled.
+
+A try has no card and no button. You make the swap yourself, in the Grid tool:
+[Swap two theme words](add-theme-words.md#10-swap-two-theme-words).
+
 ### Fill a corner: `Fill this area`
 
 Click `Choose an area` above the buttons and drag a rectangle on the grid, then press `Fill this area`. The app searches the word

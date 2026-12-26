@@ -297,8 +297,9 @@ def locked_cells(document: Dict[str, Any]) -> Set[Cell]:
     The squares the document's ``"locked"`` key names, none when it has none, as ``Grid.from_dict`` reads them.
 
     ``grid_of`` leaves the key out, so ``report`` never reads a lock; ``state`` reads it to say whether a theme
-    word is marked. A lock on a square that holds no letter, empty or black, is left out: the state goes with
-    every message, and a mark the constructor's letters have outlived must not cost it. Raises
+    word is marked, and ``--swap`` to know which words may change places (``swap_words``). A lock on a square that
+    holds no letter, empty or black, is left out: the state goes with every message, and a mark the constructor's
+    letters have outlived must not cost it. Raises
     ``FillCheckError("INVALID_GRID")`` for a key ``Grid.from_dict`` refuses by its shape, or a square outside the grid.
     """
     if "locked" not in document:
