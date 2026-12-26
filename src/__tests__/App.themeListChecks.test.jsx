@@ -213,6 +213,26 @@ describe.each(CHECKS)('%s with a theme set', (_title, button, spy, failure) => {
   });
 });
 
+describe('a write given up for want of an answer', () => {
+  it('Verify words says so, and a later press writes again and sends the check', async () => {
+    writes.mockRejectedValue(
+      new ApiError({ status: 0, code: 'TIMEOUT', message: 'No answer after 65 seconds' })
+    );
+    await restored(LISTLESS);
+    await press(VERIFY);
+    await writeDelay();
+    expect(screen.getByText('Failed to verify words: No answer after 65 seconds')).toBeInTheDocument();
+    expect(verifySpy).not.toHaveBeenCalled();
+    writes.mockReset();
+    writes.mockResolvedValue({ list: LIST });
+    await press(VERIFY);
+    await writeDelay();
+    expect(writes).toHaveBeenCalled();
+    expect(verifySpy).toHaveBeenCalledTimes(1);
+    expect(verifySpy.mock.calls[0][0].wordlists).toEqual(['comprehensive', LIST]);
+  });
+});
+
 describe('a check on a set that gets its name while being asked', () => {
   it('Verify words applies its answer', async () => {
     verifySpy.mockResolvedValue(flagged);
