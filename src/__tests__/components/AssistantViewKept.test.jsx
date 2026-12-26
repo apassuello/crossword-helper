@@ -2,7 +2,7 @@
 // (docs/superpowers/plans/2026-12-26-assistant-conversation-kept.md).
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '../fixtures/apiMocks';
@@ -493,5 +493,45 @@ describe('a conversation that cannot be kept', () => {
     expect(screen.getByText('Hello.')).toBeInTheDocument();
     rerender(viewOf({ turns: [HELLO], state: { notKept: false } }));
     expect(screen.queryByText(TOO_LONG)).toBeNull();
+  });
+});
+
+describe('what was opened or said in one conversation', () => {
+  const thought = (words) => turnOf([{ type: 'thinking', text: words }, text(`About ${words}.`)]);
+  const considered = () => screen.getByText('What it considered').closest('details');
+  const inConversation = (conversationKey, turns, state) => ({ turns, state: { conversationKey, ...state } });
+
+  it('has What it considered closed at the same place of another one, and open while the same one goes on', async () => {
+    const mine = thought('mine');
+    const { rerender } = await show(inConversation(1, [mine]));
+    await userEvent.setup().click(screen.getByText('What it considered'));
+    expect(considered().open).toBe(true);
+
+    rerender(viewOf(inConversation(1, [mine, turnOf([], { message: 'More' })], { running: true })));
+    expect(considered().open).toBe(true);
+    rerender(viewOf(inConversation(1, [mine, turnOf([text('Yes.')], { message: 'More' })])));
+    expect(considered().open).toBe(true);
+
+    rerender(viewOf(inConversation(2, [cameBack(thought('theirs'))])));
+    expect(screen.getByText('About theirs.')).toBeInTheDocument();
+    expect(considered().open).toBe(false);
+  });
+
+  it('has a never that failed said no more in the next one', async () => {
+    vi.spyOn(api, 'setVerdict').mockRejectedValue(new Error('disk full'));
+    const fills = () => turnOf([search([ONE])]);
+    const failure = 'AB was not rejected: disk full';
+    const { rerender } = await show(inConversation(1, [fills()]));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Never offer AB again' }));
+    });
+    expect(await screen.findByText(failure)).toBeInTheDocument();
+
+    rerender(viewOf(inConversation(1, [fills(), turnOf([text('Yes.')])])));
+    expect(screen.getByText(failure)).toBeInTheDocument();
+
+    rerender(viewOf(inConversation(2, [cameBack(fills())])));
+    expect(screen.getByRole('list', { name: 'Fills found' })).toBeInTheDocument();
+    expect(screen.queryByText(failure)).toBeNull();
   });
 });

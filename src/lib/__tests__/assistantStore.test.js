@@ -151,6 +151,23 @@ describe('a kept record that cannot be read', () => {
     ['is an empty list', () => '[]'],
     ['is an empty object', () => '{}'],
     ['has turns that are no list', () => '{"turns":"none"}'],
+    ['has a turn with nothing in it', () => '{"turns":[{}]}'],
+    ['has a turn that is null', () => '{"turns":[null]}'],
+    ['has a turn that is a string', () => '{"turns":["x"]}'],
+    [
+      'has a good turn followed by a bad one',
+      (value) => {
+        const record = JSON.parse(value);
+        return JSON.stringify({ ...record, turns: [...record.turns, {}] });
+      },
+    ],
+    [
+      'has a turn whose parts are no list',
+      (value) => {
+        const record = JSON.parse(value);
+        return JSON.stringify({ ...record, turns: [{ ...record.turns[0], parts: 'none' }] });
+      },
+    ],
   ])('counts as none when it %s', (_, spoil) => {
     spoilA(spoil);
     expect(store.recall('a')).toBeNull();

@@ -10,10 +10,10 @@ are true of the set its turn sent, so no conversation is ever shown on another p
 ## What the constructor sees
 
 1. After a reload that reopens the same puzzle, the conversation is there again: messages, answers, look-ups, cards and cost. The next message continues it.
-2. Opening another save, a new grid or an import puts the conversation away with its puzzle. The other puzzle shows its own conversation, or none. Reopening the first puzzle in the same tab brings its conversation back. Opening again the puzzle already open keeps it too.
-3. Saving under a new name, or a save that becomes a `(copy)`, keeps the conversation with the grid on screen: it moves to the new save, and the old name has none.
+2. Opening another save, a new grid or an import puts the conversation away with its puzzle. The other puzzle shows its own conversation, or none. Reopening the first puzzle in the same tab brings its conversation back. Opening again the puzzle already open keeps it too, unless there is no room for it (below).
+3. Saving under a new name, or a save that becomes a `(copy)`, keeps the conversation with the grid on screen: it moves to the new save, and the old name has none. So does a `(copy)` made by the save as the page is left: after the reload it is there with the copy.
 4. `New conversation` also forgets the kept one. Closing the tab forgets all of them.
-5. An answer still being written at the reload, or when another grid is opened, is lost with its question. The conversation before it is kept. The cost of the lost answer is not in the sum.
+5. An answer still being written when another grid is opened is lost with its question, and its cost is not in the sum. At a reload it depends on the browser: Firefox ends the answer before the page goes, so it is kept as one that was cut off, with its cost; Chrome does not, and it is lost with its question. Either way the conversation before it is kept and goes on.
 6. An answer that failed or was stopped is kept as it looked, with its cost, and is still not remembered by the assistant.
 7. What is typed in the box is not kept over a reload. It stays when another grid is opened, as today.
 
@@ -33,8 +33,8 @@ Turns sent after the conversation came back are ordinary ones.
 
 The browser gives a tab limited storage. When a conversation does not fit, the ones of other puzzles are dropped, the
 one longest unchanged first, until it does. If it does not fit alone, the others stay, nothing of it is kept, no older version either, and
-the panel says: `This conversation is too long to be kept over a reload. Save as text keeps its words.` The conversation on
-screen goes on. A browser that refuses storage altogether gives the same sentence. A kept record that cannot be read counts as none.
+the panel says: `This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.` The conversation on
+screen goes on. A browser that refuses storage altogether gives the same sentence. A kept record that cannot be read, or whose turns are not turns (each an object with its `parts` in a list), counts as none.
 
 ## `Save as text`
 
@@ -58,6 +58,7 @@ thinking is left out. The file cannot be loaded back.
 ## Names
 
 - `useAssistant` takes `docId`, the open puzzle's id, beside `docEpoch`. A change of `docEpoch` means the document was replaced; a change of `docId` alone means the same document under a new id. Without `docId` nothing is kept. It also returns `notKept`, true while the sentence above applies.
+- `useAssistant` also returns `conversationKey`, a number that changes whenever the screen goes to another conversation or to a new one, and not while one goes on. The view uses it so that nothing opened or said in one conversation (`What it considered`, a failed `never`) is still open in the next.
 - A turn that came back has `restored: true`; other turns lack the key.
 - `src/lib/assistantStore.js`: `keep(docId, { turns, conversation, cost })` returns whether it was kept; `recall(docId)` returns that object or `null`; `move(fromId, toId)`; `forget(docId)`. It uses `sessionStorage`, one key per puzzle, each starting with `crossword_assistant:`. No function throws.
 - `src/lib/conversationText.js`: `conversationText({ turns, cost })` returns the file's text, ending with one newline.
