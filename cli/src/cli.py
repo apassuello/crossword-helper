@@ -32,6 +32,7 @@ from .core.grid_file import (
     NO_THEME,
     NO_THEME_CELLS,
     GridFileError,
+    check_size,
     check_theme,
     check_theme_cells,
     read_grid_document,
@@ -48,6 +49,7 @@ from .core.theme_find import ThemeFindError
 from .core.theme_find import find as find_theme_entries
 from .core.theme_fit import fit as fit_theme_entries
 from .core.theme_fit import listed_entries as listed_theme_entries
+from .core.theme_list import theme_list_text, theme_list_words, write_theme_list
 from .core.theme_partner import partner as partner_of_theme_word
 from .core.theme_place import PlacementConflict
 from .core.theme_place import place as place_theme_word
@@ -2913,6 +2915,47 @@ def theme_placed(grid_file: str, json_output: bool):
         sys.exit(1)
 
     click.echo(json.dumps({"success": True, "on_grid": found}))
+
+
+@theme.command("list-file")
+@click.argument("grid_file")
+@click.option("--out", required=True, help="The word list file to write")
+@click.option(
+    "--json-output",
+    is_flag=True,
+    default=False,
+    help="Output JSON format (accepted for API compatibility; output is always JSON)",
+)
+def theme_list_file(grid_file: str, out: str, json_output: bool):
+    """
+    Write the theme set's words as a word list file.
+
+    The words are the grid forms of the entries that can go on the grid, in the set's order, each with the score
+    100. An entry set aside, repeated, under three letters or longer than the grid is left out, and so is one the
+    list reader refuses: over 21 letters, or with a letter outside A to Z. Only the grid file's "size" and "theme"
+    are read. A file this command wrote is written over whole; any other file is left as it is.
+
+    One JSON object is printed: {"success": true, "words"} with exit 0, or {"success": false, "code", "error"}
+    with exit 1, the code being INVALID_GRID, INVALID_THEME, NOT_A_THEME_LIST or CANNOT_WRITE.
+
+    \b
+    Example:
+        crossword theme list-file puzzle.json --out data/wordlists/custom/theme_thirty_rock.txt
+    """
+    try:
+        document = read_document(grid_file)
+        size = document.get("size")
+        try:
+            check_size(size)
+        except GridFileError as e:
+            raise FillCheckError("INVALID_GRID", str(e)) from None
+        words = theme_list_words(document, size)
+        write_theme_list(Path(out), theme_list_text(document.get("theme", {}).get("title"), words))
+    except FillCheckError as e:
+        click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
+        sys.exit(1)
+
+    click.echo(json.dumps({"success": True, "words": words}))
 
 
 @theme.command("short-entries")
