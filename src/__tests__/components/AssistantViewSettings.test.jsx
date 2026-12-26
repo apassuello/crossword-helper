@@ -148,7 +148,7 @@ describe('the Model and Effort lists', () => {
     const { chat: given } = await show({ turns, model: 'claude-sonnet-5-6', draft: 'Hello' }, status);
     expect(screen.queryByRole('combobox', { name: 'Model' })).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Effort' })).toBeNull();
-    expect(screen.queryByText(/Changed since the last answer/)).toBeNull();
+    expect(screen.queryByText(/Changed since the last answer it remembers/)).toBeNull();
     expect(screen.getByText('About One.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Check' }));
     expect(given.sendCommand).toHaveBeenCalledWith(CHECK);
@@ -278,8 +278,8 @@ describe('the line under each answer', () => {
 
 describe('what a change of model or effort can cost', () => {
   const sentence = (amount) =>
-    `Changed since the last answer. The next message can cost ${amount} more, once: the whole conversation is read anew.`;
-  const anySentence = () => screen.queryByText(/Changed since the last answer/);
+    `Changed since the last answer it remembers. The next message reads the whole conversation anew, which can cost ${amount} on top of its answer, once.`;
+  const anySentence = () => screen.queryByText(/Changed since the last answer it remembers/);
   // 102500 tokens at the cache_write price: Opus $0.82, Sonnet $0.41, Fable $1.64.
   const LAST = turnOf('One', OPUS_HIGH(102500));
 
@@ -294,6 +294,44 @@ describe('what a change of model or effort can cost', () => {
     again(choice);
     expect(screen.getByText(sentence(amount))).toBeInTheDocument();
     expect(within(screen.getByRole('log', { name: 'Conversation' })).queryByText(sentence(amount))).toBeNull();
+  });
+
+  it('appears inside an element with role status that stands there empty before and after', async () => {
+    const { again } = await show();
+    // Other status elements may stand elsewhere in the panel: it is one of the empty ones.
+    const empty = screen.queryAllByRole('status').filter((element) => element.textContent === '');
+    again({ turns: [LAST], model: 'claude-sonnet-5-6' });
+    const said = screen.getByText(sentence('about $0.41'));
+    const region = empty.find((element) => element.contains(said));
+    expect(region).toBeDefined();
+    expect(region.textContent).toBe(sentence('about $0.41'));
+
+    const nothingToSay = [
+      { turns: [LAST], model: null },
+      { turns: [], model: 'claude-sonnet-5-6' },
+      { turns: [LAST], model: 'claude-sonnet-5-6', running: true },
+    ];
+    nothingToSay.forEach((change) => {
+      again(change);
+      expect(region).toBeInTheDocument();
+      expect(region).toBeEmptyDOMElement();
+    });
+    again({ turns: [LAST], model: 'claude-fable-5-2' });
+    expect(region).toBeInTheDocument();
+    expect(region.textContent).toBe(sentence('about $1.64'));
+  });
+
+  it.each([
+    ['no models', { models: undefined, efforts: undefined, defaults: undefined }],
+    ['an empty list of models', { models: [] }],
+  ])('has no status element of its own in a panel without the lists: a status with %s', async (_, status) => {
+    // Nothing is changed here, so the two panels differ in the lists and what stands with them only.
+    const usual = await show({ turns: [LAST] });
+    const withLists = screen.queryAllByRole('status').length;
+    usual.unmount();
+
+    await show({ turns: [LAST] }, status);
+    expect(withLists - screen.queryAllByRole('status').length).toBe(1);
   });
 
   it('is gone when the old values are chosen again', async () => {
