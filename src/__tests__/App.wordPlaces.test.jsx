@@ -14,6 +14,7 @@ import { ToastProvider } from '../components/bench/Toast';
 import { api } from '../api/client';
 import storage from '../lib/storage';
 import { reportFor } from './themeWorkbench';
+import { mockVerdictApi } from './verdictsApi';
 
 vi.mock('react-hot-toast', () => ({
   default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), loading: vi.fn(), dismiss: vi.fn() }),
@@ -225,6 +226,42 @@ describe('where a word fits, in the App', () => {
     await user.click(undo());
     expect(letters(container)).toEqual(['Q']);
     expect(locks(container)).toBe(0);
+  });
+
+  it('never on a word of the list above takes the places away, until Find places is pressed again', async () => {
+    const listed = 'CROSSWORDPUZZLE';
+    api.rankWords.mockResolvedValue({
+      success: true,
+      refuted: false,
+      dead_entry: null,
+      total: 1,
+      next: null,
+      left_out: 0,
+      timed_out: false,
+      not_tried: 0,
+      words: [{ word: listed, score: 90, room: 12 }],
+    });
+    const verdicts = mockVerdictApi();
+    try {
+      const { user, container } = await boot();
+      await user.click(cells(container)[15 + 6]); // the list above is for the selected entry
+      await openSearch(user);
+      const never = await screen.findByRole('button', { name: `Never offer ${listed} again` });
+      await findSunrise(user);
+
+      await user.click(never);
+      await waitFor(() => expect(verdicts.setVerdict).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(document.querySelector('.theme-fit-place')).toBeNull());
+      expect(box()).toHaveValue('sunrise');
+      expect(api.themeFit).toHaveBeenCalledTimes(1);
+
+      await user.click(findButton());
+      await screen.findByText('16 Across', { selector: '.theme-fit-where' });
+      expect(api.themeFit).toHaveBeenCalledTimes(2);
+      expect('verdictsEpoch' in api.themeFit.mock.calls[1][0]).toBe(false);
+    } finally {
+      verdicts.restore();
+    }
   });
 
   it('pointing at a place shows the word on the grid, and leaving it takes it away', async () => {
