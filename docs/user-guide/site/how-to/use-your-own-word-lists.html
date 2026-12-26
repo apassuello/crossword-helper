@@ -95,8 +95,8 @@ for this page.</em></p>
 <li><strong>To make a fill prefer it:</strong> in Autofill, a ticked custom list shows a <code>Priority theme list</code> choice; select it
   (<a href="autofill-a-grid.html">Autofill a grid</a>).</li>
 <li><strong>What else follows the ticks:</strong> <code>Verify words</code> and <code>Clean grid</code> use them too (the <code>Comprehensive Dictionary</code> when
-  none is ticked), so the words of a ticked list count as valid
-  (<a href="check-and-clean-a-grid.html">Check and clean a grid</a>).</li>
+  none is ticked), and the grid's <a href="#6-the-theme-list">theme list</a> whether it is ticked or not, so the words of those
+  lists count as valid (<a href="check-and-clean-a-grid.html">Check and clean a grid</a>).</li>
 </ul>
 <h3 id="4-which-lists-score-a-word-gets">4. Which list's score a word gets</h3>
 <p>A list can give a word a score (<code>ZEBRA;80</code>) or only name it (<code>ZEBRA</code>). In the <strong>Lists</strong> tool each list says which
@@ -143,6 +143,22 @@ show it. A list you tick goes to the end of the order, and the app remembers the
 dialog, <code>Delete wordlist "custom/&lt;name&gt;"? This cannot be undone.</code></p>
 <p>The shipped lists are read-only. The app refuses to overwrite or delete them and tells you to create a
 custom list instead.</p>
+<h3 id="6-the-theme-list">6. The theme list</h3>
+<p>The app keeps the words of a grid's <a href="add-theme-words.html">theme set</a> as a custom list, named from the set, such as
+<code>Theme Thirty Rock</code> (<code>data/wordlists/custom/theme_thirty_rock.txt</code>). It shows the next time you open <strong>Lists</strong>,
+<strong>Search</strong> or <strong>Autofill</strong>.</p>
+<ul>
+<li><code>Verify words</code> and <code>Clean grid</code> read the open grid's theme list without a tick. Every other tool reads it only when
+  you tick it, like any list.</li>
+<li>The app rewrites it from the set, so change the words in the Theme tool: a change made in the file is lost.</li>
+<li>Do not use <code>Add Words</code> on it. That removes the line that marks the file as the app's: the app then leaves the file as
+  it is and writes the set to another list, ending in <code>_2</code>.</li>
+<li>The ticks are the same for every grid: a ticked theme list stays ticked, with its words, when you open another puzzle.</li>
+<li>Two sets named from the same title share one list, which holds the set written last.</li>
+<li>Remove every entry and the title, and the file keeps its last words. The app deletes no theme list: use the delete
+  button.</li>
+</ul>
+<p>It is not the <code>Priority theme list</code> of step 3, a choice you can make for any ticked custom list.</p>
 <h2 id="final-result">Final Result</h2>
 <p>Your list appears in Search and in Autofill's Word Lists, and a search for a pattern that your words fit
 returns them with your list's file name shown as the source.</p>
@@ -157,7 +173,7 @@ returns them with your list's file name shown as the source.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-prepare-the-file">1. Prepare the file</a></li><li><a href="#2-upload-it-in-the-app">2. Upload it in the app</a></li><li><a href="#3-use-it">3. Use it</a></li><li><a href="#4-which-lists-score-a-word-gets">4. Which list's score a word gets</a></li><li><a href="#5-change-or-remove-a-custom-list">5. Change or remove a custom list</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-prepare-the-file">1. Prepare the file</a></li><li><a href="#2-upload-it-in-the-app">2. Upload it in the app</a></li><li><a href="#3-use-it">3. Use it</a></li><li><a href="#4-which-lists-score-a-word-gets">4. Which list's score a word gets</a></li><li><a href="#5-change-or-remove-a-custom-list">5. Change or remove a custom list</a></li><li><a href="#6-the-theme-list">6. The theme list</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.35.0**
+**Version 3.36.0**
 
 ---
 
@@ -86,6 +86,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `theme try` | Try several words at places of the grid, all together, and say what they leave; write nothing |
 | `theme partner` | Say which place faces a word of the grid, and which entries of the theme set fit there |
 | `theme placed` | Say which entries of the theme set are on the grid |
+| `theme list-file` | Write the theme set's words as a word list file |
 | `theme short-entries` | List the empty entries of one or two squares beside given black squares |
 | `normalize` | Normalize a clue entry (spaces, punctuation) |
 | `show` | Print a grid to the terminal |
@@ -1144,6 +1145,53 @@ python -m cli.src.cli theme placed puzzle.json
 ```
 ```json
 {"success": true, "on_grid": [0, 2]}
+```
+
+---
+
+### `theme list-file`
+
+**[SPEC]**
+```bash
+crossword theme list-file GRID_FILE --out FILE [--json-output]
+```
+
+Writes the words of the theme set to FILE as a [word list file](#wordlist-file-format). It reads the grid file's `size`
+and `theme` only. With or without `--json-output` it prints the same single JSON object.
+
+| Argument or option | Meaning |
+|---|---|
+| `GRID_FILE` | A grid file (see [Grid File Format](#grid-file-format)) |
+| `--out FILE` | Required. The file to write |
+
+The file's first line holds `Written by the app from the theme set`, and names the set's `title` when there is one. Then
+comes one `WORD;100` line for each entry, in the set's order: its grid form, as `theme report` makes it. Left out are an
+entry that is set aside, repeated, under three letters or longer than the grid, and a grid form over 21 letters or with a
+letter outside A to Z. A FILE whose first line holds that sentence is replaced whole; any other existing file is left as
+it is.
+
+| Outcome | Exit | Output |
+|---|---|---|
+| The file is written | `0` | `{"success": true, "words"}`: the words written. No `theme` gives `"words": []` and a file of the first line alone |
+| The file cannot be read or is not a JSON object, or `size` is missing or out of range | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
+| The set is one `theme report` refuses, or `theme` is not an object | `1` | The same, with the code `INVALID_THEME` |
+| FILE exists and its first line does not hold the sentence | `1` | The same, with the code `NOT_A_THEME_LIST` |
+| FILE cannot be read or written | `1` | The same, with the code `CANNOT_WRITE` |
+| `GRID_FILE` or `--out` is not given | `2` | Click's own message, and no JSON |
+
+With `puzzle.json` holding `{"size": 15, "theme": {...}}`, the set titled `Thirty Rock` with the entries `Tina Fey`,
+`Kenneth` (`centre`), `Amy Poehler` (`aside`), `TV` and `kenneth`:
+```bash
+python -m cli.src.cli theme list-file puzzle.json --out theme_thirty_rock.txt
+```
+```json
+{"success": true, "words": ["TINAFEY", "KENNETH"]}
+```
+and `theme_thirty_rock.txt` holds:
+```text
+# Theme list of "Thirty Rock". Written by the app from the theme set: change it in the Theme tool, a change made here is lost.
+TINAFEY;100
+KENNETH;100
 ```
 
 ---
@@ -2255,6 +2303,8 @@ at most one entry holds `centre: true`), and `title` on the `theme` object, a st
 `crossword theme report` reads all four, `theme suggest` gives the `centre` entry a centre place first, and `export
 --format html` reads `title` for the page's heading. `fill` and
 the pause states carry the whole `theme` object, and `import-grid` and `export` check only that `theme` is an object.
+The web app also keeps `list` there, the name of the grid's theme list; no command reads it, and
+[`theme list-file`](#theme-list-file) writes where `--out` says.
 
 **[SPEC]** Optional key `"theme_cells": [[row, col], ...]` (zero-based cells): the squares that hold a letter and a
 theme mark, the web app's theme lock. It is not `theme`, the theme set, nor `locked`, the lock set of a fill. `fill`
@@ -2453,6 +2503,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.36.0** — Added `theme list-file`: the words of the theme set as a word list file. It never writes over a file it
+  did not write.
 - **3.35.0** — `grid-report` takes `--swap`: two theme words tried in each other's place on a copy of the grid, by the
   rules of the web app's own swap, answered under `swap`, with the refusal `INVALID_SWAP`. Without it the answer is as
   before.

@@ -128,8 +128,9 @@ Autofill does not change letters you typed or theme words you locked.
 
 Click `Verify words` in the top bar. Entries that are not in the word list are flagged and listed in a
 message; see [Check and clean a grid](check-and-clean-a-grid.md). `Verify words` and `Clean grid` use the
-lists ticked in Word Lists (the `Comprehensive Dictionary` by default, and when none is ticked), so words that
-come only from a list you left unticked are flagged and `Clean grid` would blank them. To run again, click `Reset`, clear some squares if the grid is full, and click
+lists ticked in Word Lists (the `Comprehensive Dictionary` by default, and when none is ticked) and the grid's
+[theme list](use-your-own-word-lists.md#6-the-theme-list). Words that come only from another list you left unticked are flagged, and
+`Clean grid` would blank them. To run again, click `Reset`, clear some squares if the grid is full, and click
 `Start Autofill`; results differ from run to run.
 
 ## Final Result

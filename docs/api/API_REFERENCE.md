@@ -277,6 +277,18 @@ editor asks it for the `on the grid` of the Theme list's rows. The reply status 
 
 ---
 
+## Theme List
+
+**[SPEC]**
+`PUT /theme/list` takes `{size, theme, save_name}` (`save_name` optional) and relays `crossword theme list-file`, which
+writes the set's words to a list of the `custom` category. The reply is `{list}`, the name of the list written:
+`theme.list` when the set has it, else one the route makes from the set's title, else from `save_name`, else from the
+size, date and time. When a file the app did not write has that name, `_2` to `_9` are tried. The editor sends it about a
+second after the set or the open grid changes, and before `/grid/verify-words` and `/grid/clean`, to whose `wordlists`
+it adds the name. The reply status codes and bodies are defined by `openapi.yaml`'s `/theme/list` entry.
+
+---
+
 ## Theme Find
 
 **[SPEC]**
@@ -489,6 +501,7 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- Added `PUT /theme/list`, which relays `crossword theme list-file`.
 - Added `POST /theme/placed`, which relays `crossword theme placed`.
 - `POST /grid/import` and `POST /grid/export` carry `theme_cells`, the squares with a theme mark.
 - A fill's result, from the `complete` event of `/fill/with-progress` and from `/fill/resume`, has `ended`: why the

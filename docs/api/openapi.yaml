@@ -1838,7 +1838,7 @@ paths:
         Relays `crossword theme list-file`, which writes the words of the set that can
         go on the grid to a word list file of the `custom` category. The file is named
         by `theme.list` when the set has it, else from the set's title, else from
-        `save_name`, else from the size and the date. When a file the app did not write
+        `save_name`, else from the size, date and time. When a file the app did not write
         has that name, it is left as it is and `_2` to `_9` are tried.
       operationId: writeThemeList
       requestBody:

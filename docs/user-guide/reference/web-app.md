@@ -13,7 +13,7 @@ What each control in the web app is called, what it does, and its default. For i
 |---|---|
 | Status label | `online` when the backend is healthy, `degraded` when the backend reports itself unhealthy, `offline` when it cannot be reached |
 | `Undo`, `Redo` | Step back and forward through your edits. Disabled when there is nothing to undo or redo, while autofill runs, or while `Apply All Best Placements` runs |
-| `Verify words` | Checks every slot against the ticked word lists (the shipped `Comprehensive Dictionary` when none is ticked) and flags entries that are in none of them. It does not read [`My verdicts`](#my-verdicts), and neither does `Clean grid`. Disabled when `offline` or while autofill runs |
+| `Verify words` | Checks every slot against the ticked word lists (the shipped `Comprehensive Dictionary` when none is ticked) and the open grid's [theme list](../how-to/use-your-own-word-lists.md#6-the-theme-list), ticked or not, and flags entries that are in none of them. It does not read [`My verdicts`](#my-verdicts), and neither does `Clean grid`. Disabled when `offline` or while autofill runs |
 | `Clean grid` | Clears the squares `Verify words` marks red, except theme-locked ones, after asking `Clean will remove N letters`. Disabled when `offline` or while autofill runs |
 | `Save grid` | Opens the `Name this grid` prompt (`Save`, `Cancel`) and saves the grid in the browser |
 | Saved label | `unsaved changes`, `saving…`, then `saved locally · just now` and later `saved locally · Nm ago`; `offline — will retry` if a save fails. Autosave runs about 30 seconds after you start editing |
@@ -463,7 +463,7 @@ twice more, so the message can take about six minutes.
 
 The finished entries of the grid, worst first, the words it uses more than once and the squares where two obscure
 entries cross. The words are scored by [`My verdicts`](#my-verdicts) and the lists ticked in the Autofill tool's Word
-Lists (`Verify words` uses the ticked lists alone), and words of any score are listed
+Lists (`Verify words` also reads the theme list, and not `My verdicts`), and words of any score are listed
 ([which list's score a word gets](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets)). See
 [Check and clean a grid](../how-to/check-and-clean-a-grid.md#4-review-the-finished-entries).
 
@@ -488,6 +488,7 @@ letters. The 40 cannot be changed on the screen.
 |---|---|
 | `Upload Wordlist` (`Cancel Upload`) | Opens the upload form: `Wordlist Name:`, `Select File:`, `Upload` (shows a `Preview`), then `Confirm` or `Cancel`. A confirmed list is ticked, and a line says so |
 | `Categories`, list names | Browse the shipped and custom lists |
+| `Theme …` among the custom lists | A grid's [theme list](../how-to/use-your-own-word-lists.md#6-the-theme-list), written by the app from its theme set |
 | Tick beside a list name | One set of ticks for the whole app, the same as in Search and Autofill. Ticking a list does not open it. The order of ticking decides [which list's score a word gets](../how-to/use-your-own-word-lists.md#4-which-lists-score-a-word-gets) |
 | `scores of its own`, `scored by its letters` | On the line under a list's name, after its difficulty badge when it has one: at least one of its words has a score in the file (`scores of its own`), or none has (`scored by its letters`). Neither when the app could not count the list |
 | `Show Stats`, `Add Words`, delete | For a custom list: statistics; `Add Words` opens a box (`Enter words (one per line)`) that you submit with `Add Words to List`; delete asks with a browser dialog (`Delete wordlist "custom/<name>"? This cannot be undone.`). Shipped lists are read-only |

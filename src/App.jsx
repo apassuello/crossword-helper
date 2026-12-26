@@ -99,6 +99,7 @@ import './styles/App.scss';
 // grid after a clean reported success. (#102) The selection is the one ticked
 // in Autofill's Word Lists, held here so it outlives the panel; nothing ticked
 // falls back to the shipped list, never to [] (which would let the server choose).
+// `listsWithTheme` adds the open grid's theme list for both.
 const DEFAULT_WORDLISTS = ['comprehensive'];
 const validationWordlists = (selected) => (selected.length > 0 ? selected : DEFAULT_WORDLISTS);
 /** The ticked lists as stored; anything but an array of names throws, which counts as nothing stored. */
@@ -118,7 +119,7 @@ const parseAnyScoreUpTo = (raw) => {
   const length = JSON.parse(raw);
   return Number.isInteger(length) && length >= 0 && length <= 25 ? length : 0;
 };
-// Value-stable key of the lists Verify and Clean send (ticks append, so equal selections have
+// Value-stable key of the ticked lists Verify and Clean send (ticks append, so equal selections have
 // equal order); a string, so effects and guards compare by value, never by array identity.
 const listsKey = (selected) => validationWordlists(selected).join('\n');
 // Decision 7 (theme list file design): Verify and Clean read the open grid's theme list too, ticked or not.

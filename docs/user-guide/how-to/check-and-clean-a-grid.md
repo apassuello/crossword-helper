@@ -14,10 +14,11 @@ losing the good words around them. Use this after an autofill, or any time you h
 
 ### 1. Verify the words
 
-Click `Verify words` in the top bar. The app checks every slot against the word lists ticked in Autofill's Word Lists section:
+Click `Verify words` in the top bar. The app checks every slot against the word lists ticked in Autofill's Word Lists section, and against the
+grid's [theme list](use-your-own-word-lists.md#6-the-theme-list):
 
-- A completely filled slot is **invalid** if that exact word is not in the list.
-- A partly filled slot is **unfillable** if no word in the list fits the letters you have.
+- A completely filled slot is **invalid** if that exact word is in none of them.
+- A partly filled slot is **unfillable** if no word of theirs fits the letters you have.
 - An empty slot is skipped.
 
 If everything passes, a message reads `All N words valid!`. Otherwise it reads, for example,
@@ -26,11 +27,16 @@ each blank. The letters of flagged words turn red on the grid.
 
 ![A filled grid after Verify words: flagged letters in red and the list of invalid words](../images/verify-flagged.png)
 
-Verify and Clean use the lists ticked in Autofill's Word Lists: the shipped `Comprehensive Dictionary` by default, and
-also when none is ticked. To have a word that exists only in your own list count as valid, tick that list there first.
+Verify and Clean use the lists ticked in Autofill's Word Lists (the shipped `Comprehensive Dictionary` by default, and
+also when none is ticked) and the open grid's [theme list](use-your-own-word-lists.md#6-the-theme-list), ticked or not. It holds the words of
+your theme set. An entry you have set aside is not in it ([which entries are](../reference/file-formats.md#theme-list-file)).
+To have a word that exists only in another list of your own count as valid, tick that list there first.
 
-They do not read [`My verdicts`](reject-a-word.md). A word you rejected still passes when a ticked list holds it. A
-word you approved there that no ticked list holds is flagged, and `Clean grid` erases it.
+Both write the theme list before they check. If that fails, nothing is checked, and `Failed to verify words:` or
+`Failed to clean grid:` says why.
+
+They do not read [`My verdicts`](reject-a-word.md). A word you rejected still passes when one of these lists holds it. A
+word you approved there that none of them holds is flagged, and `Clean grid` erases it.
 
 ### 2. Clean the grid
 
