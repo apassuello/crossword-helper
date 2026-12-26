@@ -688,7 +688,7 @@ describe('useNumbering lines of short entries', () => {
     await wait();
     expect(hook.result.current.violations).toEqual(lines);
     const show = (nextRows, more = {}) => hook.rerender({ ...base, ...more, grid: gridFromRows(nextRows) });
-    return { ...hook, show, numberGrid, validateGrid };
+    return { ...hook, show, numberGrid, validateGrid, pushToast: base.pushToast };
   };
 
   const asked = (rows) => ({ grid: toCliStrings(gridFromRows(rows)), gridSize: 5 });
@@ -851,6 +851,61 @@ describe('useNumbering lines of short entries', () => {
     expect(validateGrid).toHaveBeenCalledTimes(1);
     expect(validateGrid).toHaveBeenLastCalledWith(asked(MORE_BLACK_AB));
     expect(numberGrid).toHaveBeenCalledTimes(2);
+  });
+
+  // An answer nothing should take: other lines and another word count.
+  const stale = { ...answer('a stale line'), word_count: 99 };
+
+  it('invalidate() leaves the lines and counts of an answer already asked for untaken', async () => {
+    const { result, show, validateGrid } = await start();
+    const onItsWay = d();
+    validateGrid.mockReturnValueOnce(onItsWay.p);
+    show(MORE_BLACK);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+
+    act(() => {
+      result.current.invalidate();
+    });
+    await settle(onItsWay, stale);
+
+    expect(result.current.violations).toEqual([lineFor('')]);
+    expect(result.current.counts.words).toBe(10);
+    expect(result.current.countsOutdated).toBe(true);
+  });
+
+  it('a black square discards the answer on its way before asking for its own', async () => {
+    const { result, show, validateGrid } = await start();
+    const onItsWay = d();
+    validateGrid.mockReturnValueOnce(onItsWay.p);
+    show(A);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+
+    show(MORE_BLACK_A);
+    await wait(50);
+    await settle(onItsWay, stale);
+
+    expect(validateGrid).toHaveBeenCalledTimes(2); // its own request has not left
+    expect(result.current.violations).toEqual([lineFor('')]);
+    expect(result.current.counts.words).toBe(10);
+    expect(result.current.countsOutdated).toBe(true);
+  });
+
+  it('failures in a row are toasted under one key, so each replaces the last', async () => {
+    const { show, validateGrid, pushToast } = await start();
+    validateGrid.mockRejectedValue(new Error('down'));
+
+    show(A);
+    await wait();
+    show(AB);
+    await wait();
+
+    expect(pushToast).toHaveBeenCalledTimes(2);
+    const [[first], [second]] = pushToast.mock.calls;
+    expect([first.message, second.message]).toEqual(['Grid validation failed.', 'Grid validation failed.']);
+    expect(first.key).toEqual(expect.stringMatching(/./));
+    expect(second.key).toBe(first.key);
   });
 
   it('muted, nothing is asked: not for a letter still waiting, nor for one typed then', async () => {
