@@ -54,6 +54,10 @@ columns and the two panels read. Points 9 (the drawing) and 11 are layout, which
 16. **The lines can be seen at rest**: a small grip in the middle of each. On a left pane too narrow for both, `Symmetry` and `Fill check` show the word
     without its icon. Both are tried in the browser.
 
+17. **One drag follows one pointer.** While a line is dragged, another pointer (a second finger, with its own `pointerId`) pressed, moved, released,
+    cancelled or lost on the same line changes nothing: the pane follows the first pointer, from where that one began, until it is released,
+    cancelled or lost. After that, a new press starts a new drag, whichever pointer it is. (Greptile on #246, 2026-12-26.)
+
 ## Defaults taken
 
 The mechanics were left to the session. Not asked for and not built: hiding a pane, a size control for the grid, widths kept per tool or per

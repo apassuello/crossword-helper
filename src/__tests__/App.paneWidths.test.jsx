@@ -161,11 +161,11 @@ const settle = () => act(() => new Promise((done) => setTimeout(done, 60)));
 
 // ---------- pointer and keys ----------
 
-function pointer(element, type, clientX, { button = 0, buttons = 1 } = {}) {
+function pointer(element, type, clientX, { button = 0, buttons = 1, pointerId = 1 } = {}) {
   const event = new window.PointerEvent(type, {
     bubbles: true,
     cancelable: type !== 'lostpointercapture',
-    pointerId: 1,
+    pointerId,
     clientX,
     screenX: clientX,
     clientY: 300,
@@ -173,34 +173,37 @@ function pointer(element, type, clientX, { button = 0, buttons = 1 } = {}) {
     button,
     buttons,
   });
-  Object.defineProperties(event, { isPrimary: { value: true }, pointerType: { value: 'mouse' } });
+  // Pointer 1 is the mouse; any other is a finger, the only one of its kind and so primary too.
+  const pointerType = pointerId === 1 ? 'mouse' : 'touch';
+  Object.defineProperties(event, { isPrimary: { value: true }, pointerType: { value: pointerType } });
   fireEvent(element, event);
 }
 
 /**
  * A button pressed on the line, where the line is. The moves and the end are given as distances from
- * that point, positive to the right.
+ * that point, positive to the right. `id` is the pointer, `off` how far into the line it lands.
  */
-function press(side, { button = 0, buttons = 1 } = {}) {
+function press(side, { button = 0, buttons = 1, id: pointerId = 1, off = 2 } = {}) {
   const element = line(side);
-  const x = side === 'left' ? widthNow(side) + 2 : window.innerWidth - widthNow(side) - 2;
-  pointer(element, 'pointerdown', x, { button, buttons });
+  const x = side === 'left' ? widthNow(side) + off : window.innerWidth - widthNow(side) - off;
+  const send = (type, at, how) => pointer(element, type, at, { ...how, pointerId });
+  send('pointerdown', x, { button, buttons });
   const end = (type, dx) => {
-    pointer(element, type, x + dx, { button: type === 'pointerup' ? button : -1, buttons: 0 });
-    if (captured.get(1) === element) {
-      captured.delete(1);
-      pointer(element, 'lostpointercapture', x + dx, { button: -1, buttons: 0 });
+    send(type, x + dx, { button: type === 'pointerup' ? button : -1, buttons: 0 });
+    if (captured.get(pointerId) === element) {
+      captured.delete(pointerId);
+      send('lostpointercapture', x + dx, { button: -1, buttons: 0 });
     }
   };
   return {
-    move: (dx) => pointer(element, 'pointermove', x + dx, { button: -1, buttons }),
-    hover: (dx) => pointer(element, 'pointermove', x + dx, { button: -1, buttons: 0 }),
+    move: (dx) => send('pointermove', x + dx, { button: -1, buttons }),
+    hover: (dx) => send('pointermove', x + dx, { button: -1, buttons: 0 }),
     release: (dx = 0) => end('pointerup', dx),
     cancel: (dx = 0) => end('pointercancel', dx),
     /** The line loses the pointer with no release: the button is still down. */
     lose: (dx = 0) => {
-      captured.delete(1);
-      pointer(element, 'lostpointercapture', x + dx, { button: -1, buttons: 1 });
+      captured.delete(pointerId);
+      send('lostpointercapture', x + dx, { button: -1, buttons: 1 });
     },
   };
 }
@@ -1185,5 +1188,102 @@ describe('the Name this grid prompt lies above the lines, the lines above the pa
     expect([panel, divider, prompt]).not.toContain(null);
     expect(divider).toBeGreaterThan(panel);
     expect(divider).toBeLessThan(prompt);
+  });
+});
+
+// ---------- one drag, one pointer ----------
+
+describe('one drag follows one pointer (point 17)', () => {
+  /** Outwards, which widens the pane: to the right on the left line, to the left on the right one. */
+  const outwards = { left: 1, right: -1 };
+
+  it('the pointer events of these tests reach a React handler with their own pointerId', () => {
+    const seen = [];
+    const note = (event) => seen.push([event.type, event.pointerId]);
+    const view = render(
+      <div
+        data-testid="probe"
+        onPointerDown={note}
+        onPointerMove={note}
+        onPointerUp={note}
+        onPointerCancel={note}
+        onLostPointerCapture={note}
+      />
+    );
+    const types = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'];
+    types.forEach((type, i) => pointer(view.getByTestId('probe'), type, 10, { pointerId: i + 2 }));
+    expect(seen).toEqual(types.map((type, i) => [type, i + 2]));
+  });
+
+  it.each(['left', 'right'])('a second pointer pressed and moved leaves the %s drag as it was', async (side) => {
+    const out = outwards[side];
+    await boot();
+    await bothShow(112, 460);
+    const start = widthNow(side);
+
+    const first = press(side);
+    first.move(out * 40);
+    await shows(side, start + 40);
+    const second = press(side, { id: 2, off: 6 });
+    second.move(out * 100);
+    await settle();
+    await shows(side, start + 40);
+
+    first.move(out * 60);
+    await shows(side, start + 60);
+    first.release(out * 60);
+    second.move(out * 10);
+    await settle();
+    await shows(side, start + 60);
+    expect(kept(side)).toBe(start + 60);
+  });
+
+  it.each([
+    ['released', 'release'],
+    ['cancelled', 'cancel'],
+    ['lost', 'lose'],
+  ])('a second pointer %s does not end the drag, on either line', async (_, end) => {
+    await boot();
+    await bothShow(112, 460);
+    for (const side of ['left', 'right']) {
+      const out = outwards[side];
+      const start = widthNow(side);
+
+      const first = press(side);
+      first.move(out * 20);
+      await shows(side, start + 20);
+      press(side, { id: 2, off: 6 })[end](out * 100);
+      await settle();
+      await shows(side, start + 20);
+
+      first.move(out * 50);
+      await shows(side, start + 50);
+      first.release(out * 50);
+      await settle();
+      await shows(side, start + 50);
+      expect(kept(side)).toBe(start + 50);
+    }
+  });
+
+  it('once a drag has ended, a press by any pointer starts a new one', async () => {
+    await boot();
+    await bothShow(112, 460);
+    for (const side of ['left', 'right']) {
+      const out = outwards[side];
+      // Each pointer follows a drag that another one had, ended in each of the three ways.
+      for (const [id, end] of [
+        [1, 'release'],
+        [2, 'cancel'],
+        [3, 'lose'],
+        [2, 'release'],
+      ]) {
+        const before = widthNow(side);
+        const gesture = press(side, { id });
+        gesture.move(out * 16);
+        await shows(side, before + 16);
+        gesture[end](out * 16);
+        await settle();
+      }
+    }
   });
 });
