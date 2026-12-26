@@ -52,9 +52,10 @@ one JSON object.
 
 - `words`: the `normalized` of each entry `listed_entries(document, size)` returns, each once, without those the list
   reader refuses (over 21 letters, or a letter outside A to Z). They are the lines written.
-- A refusal is `{"success": false, "code", "error"}` with exit 1: `INVALID_GRID` and `INVALID_THEME` as `theme placed`
-  gives them; `NOT_A_THEME_LIST` when FILE exists and is not the app's (it is left as it is); `CANNOT_WRITE` when the
-  write fails. A document with no `theme` writes the first line alone.
+- A refusal is `{"success": false, "code", "error"}` with exit 1: `INVALID_GRID` when the document cannot be read, is not
+  a JSON object, or its `size` is missing, no whole number or out of range (`grid` is never read, so it never refuses);
+  `INVALID_THEME` for a set `theme report` refuses; `NOT_A_THEME_LIST` when FILE exists and is not the app's (it is left
+  as it is); `CANNOT_WRITE` when the write fails. A document with no `theme` writes the first line alone.
 - A new module in `cli/src/core/` beside the other theme modules holds two functions: one from a document and a size to
   the words, one from a title and the words to the file's text. It calls `listed_entries` and changes nothing in `theme_fit.py`.
 
