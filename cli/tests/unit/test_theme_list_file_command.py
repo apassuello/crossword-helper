@@ -263,6 +263,15 @@ def test_a_path_under_a_file_cannot_be_written(grid_file, lists):
     assert os.listdir(lists) == ["in_the_way"]
 
 
+def test_a_title_that_utf8_cannot_hold_cannot_be_written(grid_file, out, lists):
+    out.write_bytes(OLD_FILE)
+    # Half of a surrogate pair: the grid file holds it as the escape "\ud800", which is valid JSON.
+    path = grid_file(document_of([{"text": "ZAF"}], title="Thirty \ud800 Rock"))
+    assert_refused(list_file(path, out), "CANNOT_WRITE")
+    assert out.read_bytes() == OLD_FILE
+    assert os.listdir(lists) == [out.name]
+
+
 @pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs a folder that refuses writes")
 @pytest.mark.parametrize("old", [None, OLD_FILE], ids=["no file yet", "a file of the apps"])
 def test_a_folder_that_takes_no_new_file_cannot_be_written(grid_file, out, lists, old):
