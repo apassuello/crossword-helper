@@ -45,7 +45,7 @@ export function Panes({ children }) {
 /** The line on a pane's inner edge that changes its width. `side` is `left` or `right`. */
 export function PaneDivider({ side }) {
   const { width, min, max, kept, keep } = useContext(PanesContext)[side];
-  const drag = useRef(null); // { x, width, kept } where the drag began
+  const drag = useRef(null); // { pointer, x, width, kept } where the drag began
   const outward = side === 'left' ? 1 : -1; // the way the line moves when the pane grows
 
   // A move that ends at the width shown before it leaves what was kept as it was: a window too narrow
@@ -53,17 +53,20 @@ export function PaneDivider({ side }) {
   const move = (from, to) => keep(to === from.width ? from.kept : to);
   const moved = (from, by) => Math.min(Math.max(from + by * outward, min), max);
 
+  // A second finger on the line, while the first drags it, is left out.
+  const isOther = (e) => drag.current !== null && drag.current.pointer !== e.pointerId;
+
   const onPointerDown = (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || isOther(e)) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    drag.current = { x: e.clientX, width, kept };
+    drag.current = { pointer: e.pointerId, x: e.clientX, width, kept };
   };
   const onPointerMove = (e) => {
-    if (!drag.current) return;
+    if (!drag.current || isOther(e)) return;
     move(drag.current, moved(drag.current.width, Math.round(e.clientX - drag.current.x)));
   };
-  const endDrag = () => {
-    drag.current = null;
+  const endDrag = (e) => {
+    if (!isOther(e)) drag.current = null;
   };
 
   const onKeyDown = (e) => {
