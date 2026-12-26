@@ -128,7 +128,8 @@ question that Terminal asks was seen, but could not be answered by the script th
 <p>The panel lies over the tool on the right. Any other tool in the rail closes it, and <code>×</code> shows what was there before. Your
 conversation, what you have typed in its box and an answer being written are all kept. Opened while the Theme panel is
 shown, it covers that panel and does not close it: what you typed there stays, a running <code>Apply All Best Placements</code> goes
-on, and <code>×</code> or <code>Theme</code> shows the panel again. Any other tool closes the Theme panel too, as it always does.</p>
+on, and <code>×</code> or <code>Theme</code> shows the panel again. Any other tool closes the Theme panel too, as it always does. What a
+reload or another grid keeps is under <a href="#keep-a-conversation">Keep a conversation</a>.</p>
 <figure class="g-figure is-narrow"><a href="../../images/assistant-ready.png"><img alt="The Assistant panel: the line naming the next step at the top, the command buttons, and a message typed in the box" src="../../images/assistant-ready.png" width="450" height="646" loading="lazy"></a><figcaption>The chat before the first message, with no theme set and an empty grid. The line at the top reads <code>Next: a theme. Add its
 entries under Theme, or start on the black squares.</code>, and has no <code>Ask</code>. <code>Expand</code> is on because something is typed. The
 others are grey until there is a set, a grid or a chosen area for them to work on.</figcaption></figure>
@@ -147,7 +148,7 @@ theme words are on it, the black squares and words against the usual maximums, w
 of 50 or more</code> while the box under the grid is ticked), and the entry you had selected. The assistant reads the grid as it stood at each message, so after you change the grid, send a new
 message and it sees the change. If the app could not read the grid, the line says why instead, and the assistant answers
 without it. Above the conversation, <code>This conversation so far</code> gives what the answers have cost. It starts with the first
-answer, and <code>New conversation</code> or another grid sets it back.</p>
+answer. Each grid's conversation has its own sum, and <code>New conversation</code> sets it back.</p>
 <h3 id="see-what-comes-next-the-line-at-the-top">See what comes next: the line at the top</h3>
 <p>At the top of the panel a line starts with <code>Next:</code> and names the next step of the construction, from your grid, your theme
 set and your ticked word lists. The app works it out itself, not Claude: it shows without a key and sends nothing to
@@ -513,8 +514,74 @@ passed the check for dead ends. Press <code>Fill this area</code> again once it 
 now be filled.</p>
 <h3 id="ask-in-your-own-words">Ask in your own words</h3>
 <p>Type a question and press <code>Enter</code> or <code>Send</code>. <code>Shift+Enter</code> starts a new line. The assistant remembers the
-conversation, so "why not row 3?" works. <code>New conversation</code> starts afresh, which also makes the next answers cheaper. The
-conversation is not saved with the grid: it is lost when you open another grid or start a new one, and when you reload the page.</p>
+conversation, so "why not row 3?" works. <code>New conversation</code> starts afresh, which also makes the next answers cheaper.</p>
+<h3 id="keep-a-conversation">Keep a conversation</h3>
+<p>Each grid has its own conversation. The app keeps it in your browser, for this tab only. It is not saved with the grid
+and is not in an export.</p>
+<ul>
+<li><strong>After a reload</strong> that reopens the same grid, the conversation is there again: your messages, the answers, the small
+  lines, the cards and the cost. Your next message continues it.</li>
+<li><strong>When you open another grid</strong>, with <code>Open saved</code>, <code>New grid</code> or an import, the conversation is put away with its grid.
+  The other grid shows its own conversation, or none. Open the first grid again in the same tab and its conversation is
+  back.</li>
+<li><strong>When you save under a new name</strong>, or a save becomes a <code>(copy)</code>, the conversation stays with the grid on screen. The
+  old name has none.</li>
+</ul>
+<p>It is lost:</p>
+<ul>
+<li>when you close the tab, with the conversations of all your grids;</li>
+<li>when you click <code>New conversation</code>, which forgets this grid's conversation and leaves those of your other grids;</li>
+<li>when its grid cannot be got back. A new or imported grid that you have not changed is not saved, so it is not there
+  after a reload, and neither is its conversation. Click <code>Save grid</code> to keep both, before or after you ask. An import is
+  always a new grid, even of a file you have imported before.</li>
+</ul>
+<p>A reload reopens your most recent save. If you were on an older one and had not changed it, you see the newer grid and
+its conversation. Open yours with <code>Open saved</code>, and its conversation comes with it.</p>
+<p>Let an answer finish before you open a grid or reload. When you open a grid, even the one already open, an answer still
+being written is lost, and your message with it; the sum leaves its cost out. At a reload it depends on the browser:
+Firefox keeps your message and what had come of the answer, marked as cut off, and Chrome loses both. The conversation
+before it is kept either way. An answer that was cut off, that failed or that you stopped is kept as it looked, with its
+cost, and the assistant still does not remember it. What you have typed in the box stays
+when you open another grid, but not over a reload.</p>
+<p>The browser gives a tab only so much room. When it runs short, the app drops the conversations of your other grids, the
+one unchanged the longest first, without saying so. If one conversation does not fit even alone, none of it is kept, and
+the panel says <code>This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.</code>
+You can go on with it on screen until then.</p>
+<h4 id="cards-of-a-conversation-that-came-back">Cards of a conversation that came back</h4>
+<p>The app cannot tell whether a word verdict has changed in the meantime. So every card that came back counts as out of
+date, even when you have changed nothing. Ask again for fresh ones.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>What came back</th>
+<th>What you can still do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fills and ways out</td>
+<td>Nothing on them can be applied, and pointing draws nothing. A line reads <code>From before the page was reloaded or another grid was opened. Ask again to use one.</code> Under fills, a line about a rejected word, or about a fill already in your grid, is shown in its place</td>
+</tr>
+<tr>
+<td>Places tried</td>
+<td>No line above the cards about dead ends, no <code>Place</code> or <code>Place all</code>, and pointing draws nothing. The same line shows, unless every card is already in your grid</td>
+</tr>
+<tr>
+<td>Proposed black squares</td>
+<td><code>Add these squares</code> or <code>Make these changes</code> stays, and pointing still draws the squares. In place of what the check found, a line reads <code>What the check found in this try is not shown: it is from before the page was reloaded or another grid was opened.</code></td>
+</tr>
+<tr>
+<td>Proposed entries</td>
+<td><code>Add to set</code> stays while your set still has every entry it had when you sent that message, so adding one proposal leaves the others their button. Once you take out or change one of those entries, the button goes. <code>fits 4 places in the grid</code> is not shown</td>
+</tr>
+</tbody>
+</table></div>
+<p>Answers to the messages you send from then on behave as usual.</p>
+<h3 id="save-the-words-save-as-text">Save the words: <code>Save as text</code></h3>
+<p><code>Save as text</code>, above the conversation beside <code>New conversation</code>, downloads <code>assistant-conversation.txt</code>. It holds the
+cost, your messages (a button's name stands in brackets), the answers, one line for each thing the assistant looked up,
+and why an answer was not finished. The thinking, the <code>Sent with it:</code> lines and the cards are not in it. It is a text to
+read: the app cannot load it back. The button is off while an answer is being written.</p>
 <h2 id="its-limits">Its limits</h2>
 <ul>
 <li>As of December 2026 it has been tried on 15×15 grids only, and nobody has taken its advice from an empty grid to a finished
@@ -526,8 +593,8 @@ conversation is not saved with the grid: it is lost when you open another grid o
   area are made one at a time.</li>
 </ul>
 <h2 id="when-no-answer-comes">When no answer comes</h2>
-<p>After each of these, what you typed is back in the box, so you can send it again. The assistant forgets the message that
-failed and keeps the conversation before it.</p>
+<p>After each of these but the last, what you typed is back in the box, so you can send it again. The assistant forgets the
+message that failed and keeps the conversation before it. The last one is not a missing answer.</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -562,7 +629,7 @@ failed and keeps the conversation before it.</p>
 </tr>
 <tr>
 <td><code>The conversation is too long for the assistant.</code></td>
-<td>Click <code>New conversation</code></td>
+<td>Click <code>New conversation</code>. To keep the words, click <code>Save as text</code> first</td>
 </tr>
 <tr>
 <td><code>The assistant stopped: it used its tools too many times …</code></td>
@@ -571,6 +638,10 @@ failed and keeps the conversation before it.</p>
 <tr>
 <td><code>The backend could not be reached.</code></td>
 <td>The app itself has stopped. Start it again in Terminal, then send again, or press <code>Retry</code> if the panel shows it</td>
+</tr>
+<tr>
+<td><code>This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.</code></td>
+<td>The conversation on screen goes on, but a reload or opening a grid loses it. Click <code>Save as text</code> to keep its words. A browser that refuses to store anything gives the same message. See <a href="#keep-a-conversation">Keep a conversation</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -590,7 +661,7 @@ there by your own clicks.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#before-you-decide">Before you decide</a></li><li><a href="#set-it-up-once">Set it up, once</a><ul><li><a href="#1-check-the-python-version">1. Check the Python version</a></li><li><a href="#2-install-its-package">2. Install its package</a></li><li><a href="#3-get-a-key-from-anthropic">3. Get a key from Anthropic</a></li><li><a href="#4-start-the-app-with-the-key">4. Start the app with the key</a></li><li><a href="#5-open-the-chat">5. Open the chat</a></li></ul></li><li><a href="#use-it-in-the-order-of-the-work">Use it, in the order of the work</a><ul><li><a href="#see-what-comes-next-the-line-at-the-top">See what comes next: the line at the top</a></li><li><a href="#find-entries-expand">Find entries: Expand</a></li><li><a href="#mend-the-lengths-repair">Mend the lengths: Repair</a></li><li><a href="#look-for-the-odd-one-out-check">Look for the odd one out: Check</a></li><li><a href="#choose-prune">Choose: Prune</a></li><li><a href="#place-the-entries-place-theme">Place the entries: Place theme</a></li><li><a href="#start-the-black-squares-black-squares">Start the black squares: Black squares</a></li><li><a href="#move-or-take-out-black-squares">Move or take out black squares</a></li><li><a href="#fill-a-corner-fill-this-area">Fill a corner: Fill this area</a></li><li><a href="#ask-in-your-own-words">Ask in your own words</a></li></ul></li><li><a href="#its-limits">Its limits</a></li><li><a href="#when-no-answer-comes">When no answer comes</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#before-you-decide">Before you decide</a></li><li><a href="#set-it-up-once">Set it up, once</a><ul><li><a href="#1-check-the-python-version">1. Check the Python version</a></li><li><a href="#2-install-its-package">2. Install its package</a></li><li><a href="#3-get-a-key-from-anthropic">3. Get a key from Anthropic</a></li><li><a href="#4-start-the-app-with-the-key">4. Start the app with the key</a></li><li><a href="#5-open-the-chat">5. Open the chat</a></li></ul></li><li><a href="#use-it-in-the-order-of-the-work">Use it, in the order of the work</a><ul><li><a href="#see-what-comes-next-the-line-at-the-top">See what comes next: the line at the top</a></li><li><a href="#find-entries-expand">Find entries: Expand</a></li><li><a href="#mend-the-lengths-repair">Mend the lengths: Repair</a></li><li><a href="#look-for-the-odd-one-out-check">Look for the odd one out: Check</a></li><li><a href="#choose-prune">Choose: Prune</a></li><li><a href="#place-the-entries-place-theme">Place the entries: Place theme</a></li><li><a href="#start-the-black-squares-black-squares">Start the black squares: Black squares</a></li><li><a href="#move-or-take-out-black-squares">Move or take out black squares</a></li><li><a href="#fill-a-corner-fill-this-area">Fill a corner: Fill this area</a></li><li><a href="#ask-in-your-own-words">Ask in your own words</a></li><li><a href="#keep-a-conversation">Keep a conversation</a></li><li><a href="#save-the-words-save-as-text">Save the words: Save as text</a></li></ul></li><li><a href="#its-limits">Its limits</a></li><li><a href="#when-no-answer-comes">When no answer comes</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

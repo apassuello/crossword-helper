@@ -157,6 +157,8 @@ theme-assistant specification ("5a 7a", 2026-12-21 19:13): effort `high`, and th
 Defaults Claude took, not put to him as choices: the grid's letters go to Anthropic with every message, and the view
 says so before the first one; the marks go with the grid; the cost of the conversation so far is shown in the view; the
 six buttons stay and one is added for the next thing; a new document still starts a new conversation.
+(Amended on 2026-12-26 by Decision 61 of the theme-assistant specification: the conversation before is put away with its
+document and comes back with it.)
 
 ## 5. Slices
 

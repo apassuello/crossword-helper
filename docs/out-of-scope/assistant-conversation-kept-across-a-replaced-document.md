@@ -10,4 +10,10 @@ list load answering after the document was replaced is dropped. Claude recommend
 each replacement and the owner answered "Accept all" (2026-12-14, 11:54): Decision 36 of the
 [theme-assistant spec](../superpowers/specs/2026-12-13-theme-assistant-design.md).
 
-**Came up.** 2026-12-14.
+**What was built instead.** Each puzzle keeps its own conversation in the browser tab: put away when the
+document is replaced, back when that puzzle is opened again, and kept over a reload. A `Save as text` button
+downloads it. The reason above still holds, so no conversation is shown on another puzzle. The owner took
+the recommendation with "go with recommendations" (2026-12-26, 14:27): Decision 61 of the same specification,
+which amends Decision 36.
+
+**Came up.** 2026-12-14; 2026-12-26.

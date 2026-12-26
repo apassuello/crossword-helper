@@ -18,4 +18,8 @@ view to learn that a restart had lost the conversation.
 **What would bring it back.** Stage 2 of the spec starts by proving the one-request stream on the project's
 own server. If that proof fails, this is the design to return to.
 
+**Since 2026-12-26** a reload no longer loses the conversation: the view keeps it in the tab's own storage
+(Decision 61 of the same specification), and the backend still keeps none. The reason above against the three
+requests stands without that half.
+
 **Came up.** 2026-12-13.
