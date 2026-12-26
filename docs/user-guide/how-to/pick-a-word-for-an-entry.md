@@ -214,7 +214,7 @@ The places come in four groups:
 3. A corner that can't be filled.
 4. Dead ends.
 
-Lines above the places tell you about the whole answer:
+When the word has a place, lines above the places can tell you about the whole answer:
 
 | Above the places | What it means |
 |---|---|
@@ -224,7 +224,8 @@ Lines above the places tell you about the whole answer:
 | `The bottom right corner can't be filled as the grid stands. Nearly every place below is ruled out for that reason.` | The corner has no fill before your word goes in. With the box ticked, `with words of 50 or more` stands in place of `as the grid stands`. Free that corner first |
 | `The corners are searched once the black squares are in.` | No corner was searched. When the black squares count as in: [Catch a dead end](catch-a-dead-end.md#4-read-what-it-says-of-the-corners) |
 
-In place of a list of places you can see:
+With no place, or with the word on the grid already, none of the lines above the places shows. You see only one of
+these:
 
 | The line | What it means |
 |---|---|
@@ -256,9 +257,14 @@ the grid, which searches them while VIEW > `Fill check` is on. `Undo` takes the 
 
 The list goes when you change the grid (placing a word is a change), the word in the box, the ticked word lists, the
 `Count only words of 50 or more` box or its figure, or the cut-off beside it. The word stays in the box: click
-`Find places` again. A change of the theme set keeps the list, and changes only what `Place` does. The Theme and
-Assistant panels open over the Search tool and keep the box and the list. Another tool, such as `Grid` or `Autofill`,
-empties both.
+`Find places` to ask again. If you set all of these back as they were before you ask for another list, with `Undo` or
+by typing the same word again, the earlier list shows again by itself.
+
+A change of `My verdicts`, such as `never` beside a word listed for an entry, drops the list for good: nothing brings
+it back. Click `Find places` to ask again.
+
+A change of the theme set keeps the list, and changes only what `Place` does. The Theme and Assistant panels open over
+the Search tool and keep the box and the list. Another tool, such as `Grid` or `Autofill`, empties both.
 
 ## Known problems
 

@@ -265,9 +265,17 @@ or of the minimum, with its cut-off, while the box below the line under the grid
 | `A newer search for a word replaced this one` | Another search for a word, from another window, ended this one |
 
 Places with no dead end and no corner that can't be filled come first, the highest tightest crossing first; then those
-not checked; then those with such a corner; dead ends last. A change of the grid, the word, the ticked lists, the box
-below the line under the grid or its figure, or the cut-off beside it drops the list. A change of the theme set keeps
-it, and so does opening the Theme or the Assistant panel. Another tool empties the box and drops the list.
+not checked; then those with such a corner; dead ends last.
+
+The line about `Place`, and the lines from `Counted with words of 50 or more.` to
+`The corners are searched once the black squares are in.`, stand above the places only when the word has a place. With
+no place, or with the word on the grid already, only the sentence for that case shows.
+
+A change of the grid, the word, the ticked lists, the box below the line under the grid or its figure, or the cut-off
+beside it drops the list. When all of these are back as they were, after `Undo` or with the same word typed again, the
+last list asked for shows again without asking. A change of [`My verdicts`](#my-verdicts) drops it for good. A change
+of the theme set keeps it, and so does opening the Theme or the Assistant panel. Another tool empties the box and drops
+the list.
 
 ## Autofill tool
 
