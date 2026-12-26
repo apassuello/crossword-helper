@@ -90,12 +90,14 @@ class StandIn:
     ``answer`` is given a request's body and returns its steps: an event (a dict) is written, a
     number is a pause in seconds, a ``threading.Event`` is waited for, and HOLD ends the script.
     Nothing is sent, the headers included, before the first event. ``(status, body)`` in place of
-    the steps is an API error. ``requests`` holds the bodies received, and ``client_left`` is set
-    once a client ends a reply before its script does.
+    the steps is an API error. ``requests`` holds the bodies received, ``headers`` the headers of
+    each, their names in lower case, and ``client_left`` is set once a client ends a reply before
+    its script does.
     """
 
     def __init__(self, answer):
         self.requests = []
+        self.headers = []
         self.client_left = threading.Event()
         stand_in = self
 
@@ -108,6 +110,7 @@ class StandIn:
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                stand_in.headers.append({name.lower(): value for name, value in self.headers.items()})
                 stand_in.requests.append(body)
                 steps = answer(body)
                 if isinstance(steps, tuple):

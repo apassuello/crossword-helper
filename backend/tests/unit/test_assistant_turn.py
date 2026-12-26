@@ -635,9 +635,10 @@ def test_a_reply_cut_while_it_asks_for_a_tool_runs_nothing(client, model, tool_r
     ],
 )
 def test_an_api_failure_says_which_kind_it_is(client, model, caplog, status, body, says):
-    model(lambda sent: (status, body))
+    stand_in = model(lambda sent: (status, body))
     error = _failed(_events(client.post(URL, json=BODY)))
     assert says in error["message"]
+    assert len(stand_in.requests) == 1
     assert KEY not in json.dumps(error)
     assert KEY not in caplog.text
     assert "Assistant turn failed" in caplog.text
@@ -650,13 +651,27 @@ BOUND_ELSEWHERE = (
 NO_RETENTION = "In order to access this model, your organization or workspace must have data retention enabled."
 
 
+REFUSAL = (400, _api_error("invalid_request_error", BOUND_ELSEWHERE))
+BINDING_BETA = "thinking-binding-controls-2026-08-01"
+# How a request asks for the thinking, and whether it carries the beta header: as ever, and after that refusal.
+PLAIN = ({"type": "adaptive", "display": "summarized"}, False)
+DROPPING = ({**PLAIN[0], "block_binding": {"prefix_mismatch_behavior": "drop_block"}}, True)
+
+
+def _how_asked(stand_in):
+    return [
+        (sent["thinking"], BINDING_BETA in headers.get("anthropic-beta", "").replace(" ", "").split(","))
+        for sent, headers in zip(stand_in.requests, stand_in.headers)
+    ]
+
+
 @pytest.mark.parametrize(
-    "said, says",
-    [(BOUND_ELSEWHERE, "Start a new one"), (NO_RETENTION, "Choose another model")],
+    "said, says, asked",
+    [(BOUND_ELSEWHERE, "Start a new one", [PLAIN, DROPPING]), (NO_RETENTION, "Choose another model", [PLAIN])],
     ids=["the conversation began before an update", "data retention"],
 )
-def test_a_400_the_app_knows_gets_its_own_sentence(client, model, caplog, said, says):
-    model(lambda sent: (400, _api_error("invalid_request_error", f"{said} marker-93c1")))
+def test_a_400_the_app_knows_gets_its_own_sentence(client, model, caplog, said, says, asked):
+    stand_in = model(lambda sent: (400, _api_error("invalid_request_error", f"{said} marker-93c1")))
     error = _failed(_events(client.post(URL, json=BODY)))
 
     assert says in error["message"]
@@ -667,6 +682,116 @@ def test_a_400_the_app_knows_gets_its_own_sentence(client, model, caplog, said, 
         assert theirs not in json.dumps(error)
     assert KEY not in caplog.text
     assert "Assistant turn failed" in caplog.text
+    assert _how_asked(stand_in) == asked
+
+
+@pytest.mark.parametrize(
+    "chosen, cost",
+    [({}, 0.00044), ({"model": "claude-fable-5-2", "effort": "low"}, 0.00088)],
+    ids=["the defaults", "a chosen model and effort"],
+)
+def test_a_refused_conversation_is_sent_again_without_the_thinking_the_api_cannot_use(client, model, caplog, chosen, cost):
+    model(lambda body: reply("Hi", thinking=[["Which ", "pairs?"]]))
+    begun = _events(client.post(URL, json={**BODY, **chosen}))[-1]["conversation"]
+    # The app has been updated: the API takes this conversation only with leave to drop what it cannot use.
+    stand_in = model(lambda body: reply("Still here.") if "block_binding" in body["thinking"] else REFUSAL)
+    events = _events(client.post(URL, json={**BODY, **chosen, "message": "And now?", "conversation": begun}))
+
+    assert [event["type"] for event in events] == ["state", "text", "usage", "done"]
+    assert _how_asked(stand_in) == [PLAIN, DROPPING]
+    refused, again = stand_in.requests
+    assert {**again, "thinking": PLAIN[0]} == refused
+    assert refused["messages"][:2] == begun
+    usage = {**USAGE_EVENT, **chosen, "cost": pytest.approx(cost)}
+    assert events[:3] == [STATE_EVENT, {"type": "text", "text": "Still here."}, usage]
+    done = events[-1]
+    assert done["stop"] == "end"
+    assert done["conversation"][:-1] == again["messages"]
+    assert done["conversation"][-1]["content"][-1] == {"type": "text", "text": "Still here."}
+    assert KEY not in caplog.text
+
+
+def test_once_refused_every_later_request_of_the_turn_asks_for_that_from_the_start(client, model, tool_runs):
+    replies = [REFUSAL, reply(tools=[REPORT_CALL]), reply(tools=[REPORT_CALL]), reply("Done.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    events = _events(client.post(URL, json=BODY))
+
+    assert [event["type"] for event in events] == ["state", "usage", "tool", "usage", "tool", "text", "usage", "done"]
+    assert _how_asked(stand_in) == [PLAIN, DROPPING, DROPPING, DROPPING]
+    assert events[-1]["stop"] == "end"
+    assert len(tool_runs) == 2
+
+
+def test_a_later_request_of_a_turn_that_is_refused_is_sent_again_too(client, model, tool_runs):
+    replies = [reply(tools=[REPORT_CALL]), REFUSAL, reply(tools=[REPORT_CALL]), reply("Done.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    events = _events(client.post(URL, json=BODY))
+
+    assert [event["type"] for event in events] == ["state", "usage", "tool", "usage", "tool", "text", "usage", "done"]
+    assert _how_asked(stand_in) == [PLAIN, PLAIN, DROPPING, DROPPING]
+    refused, again = stand_in.requests[1:3]
+    assert {**again, "thinking": PLAIN[0]} == refused
+    # The tools asked for before the refusal are not run a second time.
+    assert len(tool_runs) == 2
+
+
+def test_a_request_that_already_asks_for_it_is_not_sent_again(client, model, tool_runs):
+    replies = [REFUSAL, reply(tools=[REPORT_CALL]), REFUSAL, reply("Never asked for.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    error = _failed(_events(client.post(URL, json=BODY)))
+
+    assert "Start a new one" in error["message"]
+    assert _how_asked(stand_in) == [PLAIN, DROPPING, DROPPING]
+
+
+def test_the_turn_after_a_refused_one_starts_plain_again(client, model):
+    replies = [REFUSAL, reply("Still here."), reply("And again.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    first = _events(client.post(URL, json=BODY))
+    assert [event["type"] for event in first] == ["state", "text", "usage", "done"]
+    _events(client.post(URL, json={**BODY, "message": "And now?", "conversation": first[-1]["conversation"]}))
+
+    assert _how_asked(stand_in) == [PLAIN, DROPPING, PLAIN]
+
+
+@pytest.mark.parametrize(
+    "second, says",
+    [
+        ((429, _api_error("rate_limit_error")), "too many requests"),
+        ((529, _api_error("overloaded_error")), "(status 529)"),
+        ((400, _api_error("invalid_request_error", "messages.0: bad")), "(status 400)"),
+        ((400, _api_error("invalid_request_error", NO_RETENTION)), "Choose another model"),
+    ],
+    ids=["too many requests", "overloaded", "another 400", "data retention"],
+)
+def test_a_second_request_that_fails_otherwise_is_told_as_that_failure(client, model, second, says):
+    stand_in = model(lambda body: second if "block_binding" in body["thinking"] else REFUSAL)
+    error = _failed(_events(client.post(URL, json=BODY)))
+
+    assert says in error["message"]
+    assert KEY not in json.dumps(error)
+    assert _how_asked(stand_in) == [PLAIN, DROPPING]
+
+
+def test_a_turn_stopped_between_the_refusal_and_the_second_request_sends_no_second(client, model):
+    """The refusal leaves the stand-in only after the turn has been stopped, so the stop cannot come too late."""
+    stopped = threading.Event()
+
+    def answer(body):
+        if "block_binding" in body["thinking"]:
+            return reply("late")
+        stopped.wait(3)
+        return REFUSAL
+
+    stand_in = model(answer)
+    resp = client.post(URL, json=BODY)
+    next(resp.iter_encoded())
+    assert _wait_until(lambda: stand_in.requests)
+    resp.close()
+    stopped.set()
+
+    assert _wait_until(lambda: not _turn_threads())
+    assert len(stand_in.requests) == 1
 
 
 @pytest.mark.parametrize("kind, says", [("rate_limit_error", "too many requests"), ("overloaded_error", "(overloaded_error)")])
@@ -969,6 +1094,8 @@ def test_every_request_of_a_turn_asks_for_the_thinking_as_a_summary_and_changes_
         today = ["cache_control", "max_tokens", "messages", "model", "output_config", "stream", "system", "tools"]
         assert sorted(sent) == sorted([*today, "thinking"])
         assert sent["output_config"] == {"effort": "high"}
+    assert ["anthropic-version" in headers for headers in stand_in.headers] == [True, True]
+    assert _how_asked(stand_in) == [PLAIN, PLAIN]
 
 
 def test_each_piece_of_thinking_is_an_event_in_its_place(client, model, tool_runs):
