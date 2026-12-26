@@ -11,7 +11,7 @@ from backend.api.fill_check_routes import _document, _named_lists, _reply, score
 from backend.api.grid_file_routes import _json_body
 from backend.assistant.availability import missing_items
 from backend.assistant.commands import COMMANDS, NEXT_NOTES
-from backend.assistant.loop import Turn
+from backend.assistant.loop import DEFAULT_EFFORT, DEFAULT_MODEL, EFFORTS, MODELS, Turn
 from backend.core.cli_adapter import FillCheckOutputError, get_adapter
 from backend.core.wordlist_resolver import resolve_wordlist_paths_strict, theme_search_lists
 
@@ -22,10 +22,22 @@ assistant_api = Blueprint("assistant", __name__)
 
 @assistant_api.route("/assistant/status", methods=["GET"])
 def assistant_status():
-    """GET /api/assistant/status - whether the assistant can run, and what stops it."""
+    """GET /api/assistant/status - whether the assistant can run, what stops it, and what a turn may choose."""
     missing = missing_items()
     commands = [{"id": name, "label": command["label"], "needs": command["needs"]} for name, command in COMMANDS.items()]
-    return jsonify({"available": not missing, "missing": missing, "commands": commands}), 200
+    return (
+        jsonify(
+            {
+                "available": not missing,
+                "missing": missing,
+                "commands": commands,
+                "models": [{"id": name, **model} for name, model in MODELS.items()],
+                "efforts": EFFORTS,
+                "defaults": {"model": DEFAULT_MODEL, "effort": DEFAULT_EFFORT},
+            }
+        ),
+        200,
+    )
 
 
 @assistant_api.route("/assistant/next-step", methods=["POST"])
@@ -116,6 +128,8 @@ def assistant_turn():
         any_score_up_to=data.get("any_score_up_to"),
         area=data.get("area"),
         next_step=data.get("next"),
+        model=data.get("model", DEFAULT_MODEL),
+        effort=data.get("effort", DEFAULT_EFFORT),
     )
     return Response(
         turn.stream(),
@@ -171,6 +185,9 @@ def _problem(data):
         return "'selected' must be an entry's number and direction, such as '59 Across'"
     if not isinstance(data.get("conversation", []), list):
         return "'conversation' must be an array"
+    for field, offered in (("model", MODELS), ("effort", EFFORTS)):
+        if field in data and not (isinstance(data[field], str) and data[field] in offered):
+            return f"'{field}' must be one of {', '.join(offered)}"
     names = data.get("wordlists", [])
     if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
         return "'wordlists' must be an array of list names"
