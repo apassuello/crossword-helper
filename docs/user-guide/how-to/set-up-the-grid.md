@@ -51,8 +51,8 @@ rail shows `Total`, `Black` (count and percentage of the grid), `Filled` and `Wo
 **VIOLATIONS** block lists messages about the pattern. Some are limit lines, which appear only on an 11×11,
 15×15 or 21×21 grid and only when a count is above the usual maximum for that size, such as "40 black squares:
 the usual maximum for 15x15 is 38."; others are warnings about the grid itself, such as isolated white regions
-or an entry under three squares. The line of a short entry says where it is, with rows and columns counted from 1, and
-which squares to turn white or black to remove it: select the square named and press `.`; with VIEW > `Symmetry` on, its
+or an entry under three squares. The line of a short entry says where it is, with rows and columns counted from 1, and,
+when one change removes it, which squares to turn white or black: select a square named and press `.`; with VIEW > `Symmetry` on, its
 mirror follows. None of them stops you from editing,
 filling or exporting.
 

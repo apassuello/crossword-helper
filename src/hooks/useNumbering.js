@@ -10,7 +10,7 @@
  *
  * The HOOK (Task 8C): `useNumbering` wraps those helpers, detecting structural
  * changes via `structuralSigOf` and driving the optimistic → server-reconcile
- * flow under a shared request token with a 150ms debounce.
+ * flow with a 150ms debounce and a request token each for numbering and validation.
  *
  * The pure functions here are immutable (no input mutation), mirroring
  * gridCodec.applyNumbering's contract.
@@ -112,7 +112,7 @@ const DEBOUNCE_MS = 150;
  *   1. Optimistic paint — `localNumber(grid)` → `setGrid` SYNCHRONOUSLY +
  *      `unverified=true`, for instant display before any round-trip (DD2).
  *   2. After a 150ms debounce, fire `/api/number` and `/api/grid/validate`
- *      together under ONE shared request token (`++tokenRef.current`). Rapid
+ *      together, each under its own request token. Rapid
  *      edits within the window coalesce to a single call pair.
  *   3. Each async branch first guards `if (token !== tokenRef.current) return;`
  *      so an out-of-order/stale resolution can neither reconcile nor toast.
@@ -141,7 +141,7 @@ const DEBOUNCE_MS = 150;
  * the validation again, after the same wait, and for no numbering. Validation has a token of its own:
  * its newer answer must not discard numbers still on their way.
  *
- * `enabled` (default `true`) mutes the entire effect — no optimistic paint, no
+ * `enabled` (default `true`) mutes both effects — no optimistic paint, no
  * API calls — while `false` (Task 11C: paused during a running/submitting
  * autofill, whose own `onGridUpdate` adds black squares mid-fill and would
  * otherwise churn numbering on a deliberately-incomplete grid). It joins the
@@ -149,7 +149,7 @@ const DEBOUNCE_MS = 150;
  * the CURRENT `sig`, catching up any structural drift that accumulated while
  * muted — no special-casing needed beyond the dep-array re-fire.
  *
- * @param {{grid: object[][]|null, gridSize: number, setGrid: (g: object[][] | ((prev: object[][]) => object[][])) => void, pushToast: (t: {kind: string, message: string}) => void, enabled?: boolean}} params
+ * @param {{grid: object[][]|null, gridSize: number, setGrid: (g: object[][] | ((prev: object[][]) => object[][])) => void, pushToast: (t: {kind: string, key?: string, message: string}) => void, enabled?: boolean}} params
  * @returns {{numbering: Record<string, number>, violations: string[], unverified: boolean, invalidate: () => void,
  *   counts: {size: number, words: number, threeLetter: number|null,
  *     limits: {words: number|null, black: number|null, threeLetter: number|null}|null}|null,
@@ -200,7 +200,7 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
       },
       () => {
         if (token !== validationTokenRef.current) return;
-        pushToast({ kind: 'error', message: 'Grid validation failed.' });
+        pushToast({ kind: 'error', key: 'grid-validation', message: 'Grid validation failed.' });
       }
     );
   };
@@ -272,7 +272,7 @@ export function useNumbering({ grid, gridSize, setGrid, pushToast, enabled = tru
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cellsSig, hasLines, enabled]);
 
-  // Increments the token and nothing else, so every already-issued numbering /
+  // Increments the two tokens and nothing else, so every already-issued numbering /
   // validation resolution fails its token guard (used by the autofill Start so a
   // reconcile cannot land mid-run).
   const invalidate = useCallback(() => {

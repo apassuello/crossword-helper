@@ -422,7 +422,8 @@ function App() {
 
   // Server-authoritative numbering + validation (Task 8, F2). Replaces the former
   // client-only word-start numbering pass and the validation stub: fires on
-  // STRUCTURAL edits only (size / black-square layout — never letter edits),
+  // STRUCTURAL edits (size / black-square layout; a letter edit asks for the validation
+  // alone, and only while there are violations, whose lines quote letters),
   // renumbers server-wins after an optimistic local paint, and surfaces advisory
   // `violations`. `unverified` is true while an optimistic pass awaits reconcile.
   // `enabled` mutes numbering while an autofill run is submitting/running (Task
