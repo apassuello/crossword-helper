@@ -16,6 +16,7 @@ import { mirrorOf, slotAt } from './hooks/useGridGeometry';
 import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumbering';
 import { useFillCheck } from './hooks/useFillCheck';
 import { useSquareLetters } from './hooks/useSquareLetters';
+import { useThemeListFile } from './hooks/useThemeListFile';
 import { useAreaFill } from './hooks/useAreaFill';
 import { useAreaWords } from './hooks/useAreaWords';
 import { usePartnerSlot } from './hooks/usePartnerSlot';
@@ -120,6 +121,10 @@ const parseAnyScoreUpTo = (raw) => {
 // Value-stable key of the lists Verify and Clean send (ticks append, so equal selections have
 // equal order); a string, so effects and guards compare by value, never by array identity.
 const listsKey = (selected) => validationWordlists(selected).join('\n');
+// Decision 7 (theme list file design): Verify and Clean read the open grid's theme list too, ticked or not.
+const listsWithTheme = (selected, themeList) => [
+  ...new Set([...validationWordlists(selected), ...(themeList ? [themeList] : [])]),
+];
 
 /**
  * A stored entry becomes the live document only if `size` is an integer the importer accepts
@@ -470,8 +475,17 @@ function App() {
   docIdRef.current = docId;
   const liveSigRef = useRef(liveSig);
   liveSigRef.current = liveSig;
-  // #102 (PR #129 review): the ticked lists as they are NOW, for the same post-await guards.
-  const listsKeyNow = listsKey(autofillWordlists);
+  const { setKey: themeSetKey, writeNow: writeThemeListNow } = useThemeListFile({
+    size: gridSize,
+    themeSet,
+    setThemeSet,
+    docId,
+    docEpoch,
+    held: editingPaused,
+  });
+  // #102 (PR #129 review): the ticked lists and the theme set as they are NOW, for the same post-await guards.
+  // The set's key leaves its list's name out: a name that changes alone stands for the same words.
+  const listsKeyNow = `${listsKey(autofillWordlists)}\n${themeSetKey}`;
   const listsKeyRef = useRef(listsKeyNow);
   listsKeyRef.current = listsKeyNow;
   // novice-readiness spec 0.2.7 §3.5 (G5): Clean's pending confirm, { blanks, cleaned, message, sig }.
@@ -479,7 +493,7 @@ function App() {
   // Dismissed, applying nothing, when the live signature leaves the one recorded at open (an
   // isError-only change is not a signature change, PD-6-G11) or a run starts (editingPaused).
   useEffect(() => {
-    // #102: also dismissed when the ticked lists differ from the ones the removals were planned with.
+    // #102: also dismissed when the ticked lists or the theme set differ from the ones the removals were planned with.
     if (pendingClean && (editingPaused || liveSig !== pendingClean.sig || listsKeyNow !== pendingClean.listsKey)) {
       setPendingClean(null);
     }
@@ -1095,20 +1109,26 @@ function App() {
     const requestLists = listsKeyRef.current;
 
     try {
+      const writing = writeThemeListNow();
+      const themeList = writing && (await writing);
+      // The guards below, for what changed while the theme list was being written.
+      if (editingPausedRef.current) return;
+      if (docIdRef.current !== requestDocId || listsKeyRef.current !== requestLists) return;
+
       const { invalid_words, invalid_count, total_checked, wordlist_size } = await api.verifyWords({
         grid: grid.map(row => row.map(cell => ({
           letter: cell.letter || '',
           isBlack: cell.isBlack || false
         }))),
         size: gridSize,
-        wordlists: validationWordlists(autofillWordlists)
+        wordlists: listsWithTheme(autofillWordlists, themeList)
       });
 
       // D1: a response that lands after Start writes nothing (no grid, no toast).
       if (editingPausedRef.current) return;
       // novice-readiness spec 0.2.7 §2.3 (PD-6-G12): a response for another document writes nothing.
       if (docIdRef.current !== requestDocId) return;
-      // #102: a response checked against lists that are no longer the ticked ones writes nothing.
+      // #102: a response checked against lists that are no longer the ticked ones, or a set since changed, writes nothing.
       if (listsKeyRef.current !== requestLists) return;
 
       // Build set of cells that belong to invalid words
@@ -1141,7 +1161,7 @@ function App() {
       console.error('Verify words failed:', error);
       pushToast({ kind: 'error', message: 'Failed to verify words: ' + (error.message || error.code) });
     }
-  }, [grid, gridSize, pushToast, autofillWordlists]);
+  }, [grid, gridSize, pushToast, autofillWordlists, writeThemeListNow]);
 
   const handleCleanGrid = useCallback(async () => {
     if (editingPausedRef.current) return;
@@ -1154,17 +1174,23 @@ function App() {
     })));
 
     try {
+      const writing = writeThemeListNow();
+      const themeList = writing && (await writing);
+      // The guards below, for what changed while the theme list was being written.
+      if (editingPausedRef.current) return;
+      if (docIdRef.current !== requestDocId || listsKeyRef.current !== requestLists) return;
+
       const { grid: cleanedGrid, removed_count } = await api.cleanGrid({
         grid: sent,
         size: gridSize,
-        wordlists: validationWordlists(autofillWordlists)
+        wordlists: listsWithTheme(autofillWordlists, themeList)
       });
 
       // D1: a response that lands after Start writes nothing (no grid, no toast).
       if (editingPausedRef.current) return;
       // novice-readiness spec 0.2.7 §2.3 (PD-6-G12): a response for another document writes nothing.
       if (docIdRef.current !== requestDocId) return;
-      // #102: a response checked against lists that are no longer the ticked ones writes nothing.
+      // #102: a response checked against lists that are no longer the ticked ones, or a set since changed, writes nothing.
       if (listsKeyRef.current !== requestLists) return;
 
       // The server echoes the cell shape it was sent ({ letter, isBlack }); a string cell
@@ -1197,7 +1223,7 @@ function App() {
       console.error('Clean grid failed:', error);
       pushToast({ kind: 'error', message: 'Failed to clean grid: ' + (error.message || error.code) });
     }
-  }, [grid, gridSize, pushToast, autofillWordlists]);
+  }, [grid, gridSize, pushToast, autofillWordlists, writeThemeListNow]);
 
   const acceptClean = useCallback(() => {
     if (editingPausedRef.current || !pendingClean) return;
