@@ -138,6 +138,16 @@ class TestTheList:
         assert found["counts"] == {"words": 1, "of": 2, "squares": 3}
         assert [entry["normalized"] for entry in found["entries"]] == ["ABC"]
 
+    def test_a_word_two_entries_of_the_grid_read_is_on_the_grid_once_at_the_first_in_slot_order(self, files):
+        # Row 2 and column 2 both read XYZ. The across entry is first in slot order, the down one starts higher.
+        letters = {(2, 0): "X", (2, 1): "Y", (2, 2): "Z", (0, 2): "X", (1, 2): "Y"}
+        found = answer(run(*files(letters=letters, entries=["XYZ"])))
+        assert found["on_grid"] == [
+            {"index": 0, "text": "XYZ", "normalized": "XYZ", "length": 3, "row": 2, "col": 0, "direction": "across"}
+        ]
+        assert found["counts"] == {"words": 1, "of": 1, "squares": 3}
+        assert found["entries"] == []
+
     def test_squares_counts_a_square_two_theme_entries_share_once(self, files):
         letters = {(2, 0): "X", (2, 1): "Y", (2, 2): "Z", (0, 2): "C", (1, 2): "F"}
         found = answer(run(*files(letters=letters, entries=["XYZ", "CFZ"])))
