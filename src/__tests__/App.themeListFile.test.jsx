@@ -1,0 +1,452 @@
+/**
+ * The theme list file, the page's writes: when `api.writeThemeList` is called, with what, and what
+ * becomes of the answer (docs/superpowers/plans/2026-12-26-theme-list-file.md, "The page").
+ */
+import React from 'react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { screen, fireEvent, act } from '@testing-library/react';
+import App from '../App';
+import { api, ApiError } from '../api/client';
+import { captureDownloads } from './importExportHelpers';
+import {
+  DIRTY,
+  LIST,
+  install,
+  uninstall,
+  writes,
+  sent,
+  lastSent,
+  holdWrites,
+  deferred,
+  madeName,
+  advance,
+  writeDelay,
+  cells,
+  focusEl,
+  press,
+  boot,
+  themeOp,
+  addEntry,
+  shownSet,
+  seed,
+  stored,
+  openSaved,
+  saveGrid,
+  newGrid,
+} from './themeListHarness';
+
+vi.mock('react-hot-toast', () => ({
+  default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), loading: vi.fn() }),
+  Toaster: () => null,
+}));
+vi.mock('../components/ThemeWordsPanel', async () => {
+  const { probe } = await import('./themeListHarness');
+  return {
+    default: (props) => {
+      probe.theme = props;
+      return <div className="theme-words-panel" />;
+    },
+    SUGGESTION_REFETCH_DEBOUNCE_MS: 400,
+  };
+});
+
+beforeEach(install);
+afterEach(uninstall);
+
+const THIRTY = {
+  title: 'Thirty Rock',
+  entries: [
+    { text: 'Tina Fey' },
+    { text: 'Kenneth', centre: true },
+    { text: 'Amy Poehler', aside: true },
+  ],
+  list: LIST,
+};
+const LISTLESS = { title: 'Thirty Rock', entries: [{ text: 'Tina Fey' }] };
+/** Restored at the start, and its own first write already sent and forgotten. */
+const restoredAndWritten = async (theme, name = 'Thirty Rock') => {
+  seed({ name, theme });
+  const view = await boot(<App />);
+  await writeDelay();
+  expect(writes).toHaveBeenCalledTimes(1);
+  writes.mockClear();
+  return view;
+};
+
+describe('a change of the set is written about a second later', () => {
+  it('nothing is sent for 700 ms; by 1500 ms the set is sent, with save_name null on a grid never saved', async () => {
+    await boot(<App />);
+    await addEntry('Tina Fey');
+    await advance(699);
+    expect(writes).not.toHaveBeenCalled();
+    await advance(801);
+    expect(sent()).toEqual([
+      { size: 15, theme: { entries: [{ text: 'Tina Fey' }] }, saveName: null },
+    ]);
+  });
+
+  it('several changes within the delay give one write, of the last set', async () => {
+    await boot(<App />);
+    await addEntry('Tina Fey');
+    await advance(200);
+    await addEntry('Kenneth');
+    await advance(200);
+    await addEntry('TV');
+    await advance(5000);
+    expect(sent().map((body) => body.theme.entries)).toEqual([
+      [{ text: 'Tina Fey' }, { text: 'Kenneth' }, { text: 'TV' }],
+    ]);
+  });
+
+  it.each([
+    ['removing an entry', (p) => p.onRemoveEntry(0)],
+    ['setting an entry aside', (p) => p.onSetEntryAside(0)],
+    ['bringing an entry back', (p) => p.onBringEntryBack(2)],
+    ['moving the centre mark', (p) => p.onToggleCentre(0)],
+    ['marking a revealer', (p) => p.onToggleRevealer(0)],
+    ['changing the title', (p) => p.onSetTitle('30 Rock')],
+  ])('%s in the Theme tool writes the set as it now is', async (_name, operate) => {
+    await restoredAndWritten(THIRTY);
+    await themeOp(operate);
+    const changed = await shownSet();
+    expect(changed).not.toEqual(THIRTY);
+    await writeDelay();
+    expect(sent()).toEqual([{ size: 15, theme: changed, saveName: 'Thirty Rock' }]);
+  });
+
+  it('Mark as theme word writes the set holding the word', async () => {
+    const { container } = await boot(<App />);
+    fireEvent.click(cells(container)[0]);
+    for (const key of 'ABCDEFGHIJKLMNO') fireEvent.keyDown(focusEl(container), { key });
+    fireEvent.click(cells(container)[1]);
+    fireEvent.keyDown(focusEl(container), { key: 'l', ctrlKey: true });
+    await writeDelay();
+    expect(sent()).toEqual([
+      { size: 15, theme: { entries: [{ text: 'ABCDEFGHIJKLMNO' }] }, saveName: null },
+    ]);
+  });
+});
+
+describe('opening and importing a grid write its set', () => {
+  it('an opened save is written with its size, its whole theme object and its name', async () => {
+    const theme = {
+      title: 'Thirty Rock',
+      entries: [{ text: 'TV', aside: true }, { text: 'Kenneth', centre: true, note: 'page' }],
+      list: LIST,
+      source: 'invented',
+    };
+    seed({ name: 'Blank' }, { name: 'Thirty Rock v2', size: 13, theme });
+    await boot(<App />);
+    await openSaved('Thirty Rock v2');
+    await writeDelay();
+    expect(sent()).toEqual([{ size: 13, theme, saveName: 'Thirty Rock v2' }]);
+  });
+
+  it('a save under its automatic name sends that name', async () => {
+    seed({ name: '15×15 2026-12-26 18:56', theme: THIRTY });
+    await boot(<App />);
+    await writeDelay();
+    expect(sent()).toEqual([{ size: 15, theme: THIRTY, saveName: '15×15 2026-12-26 18:56' }]);
+  });
+
+  it('a grid saved for the first time sends the save name with its next change', async () => {
+    await boot(<App />);
+    await addEntry('Tina Fey');
+    await writeDelay();
+    await saveGrid();
+    const [entry] = stored();
+    await addEntry('Kenneth');
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(2);
+    expect(lastSent().saveName).toBe(entry.name);
+    expect(entry.name).toBe('15×15 2026-12-26 18:56');
+  });
+
+  const importGrid = async (theme) => {
+    const grid = Array.from({ length: 13 }, () => Array(13).fill('.'));
+    vi.spyOn(api, 'importGrid').mockResolvedValue({ size: 13, grid, theme });
+    await press(/^import$/i);
+    await press(/paste json/i);
+    fireEvent.change(screen.getByLabelText(/paste json data/i), {
+      target: { value: JSON.stringify({ size: 13, grid, theme }) },
+    });
+    await press(/validate json/i);
+    await press(/import grid/i);
+    const replace = screen.queryByRole('button', { name: 'Replace' });
+    if (replace) fireEvent.click(replace);
+    await advance(400);
+  };
+
+  it.each([
+    ['without a list name', LISTLESS],
+    ['with the file’s own list name', { ...LISTLESS, list: 'custom/theme_from_file' }],
+  ])('an imported set %s is written as it is, with no save name', async (_name, theme) => {
+    seed({ name: 'Blank' });
+    await boot(<App />);
+    await importGrid(theme);
+    await writeDelay();
+    expect(sent()).toEqual([{ size: 13, theme, saveName: null }]);
+  });
+});
+
+describe('which sets are written', () => {
+  it('a set with a list name and no entry left is still written', async () => {
+    await restoredAndWritten({ ...LISTLESS, list: LIST });
+    await themeOp((p) => p.onRemoveEntry(0));
+    await writeDelay();
+    expect(sent().map((body) => body.theme)).toEqual([
+      { title: 'Thirty Rock', entries: [], list: LIST },
+    ]);
+  });
+
+  it('a set whose only entry is set aside is written', async () => {
+    seed({ name: 'Aside', theme: { entries: [{ text: 'Tina Fey', aside: true }] } });
+    await boot(<App />);
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+
+  it('a grid with no set is not written; its first entry is', async () => {
+    await boot(<App />);
+    await advance(5000);
+    expect(writes).not.toHaveBeenCalled();
+    await addEntry('Tina Fey');
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+
+  it('removing the whole set writes nothing more', async () => {
+    await restoredAndWritten({ entries: [{ text: 'Tina Fey' }], list: LIST });
+    await themeOp((p) => p.onRemoveEntry(0));
+    await advance(5000);
+    expect(writes).not.toHaveBeenCalled();
+  });
+
+  it('a title alone, with no list name, asks for no write until there is an entry', async () => {
+    await boot(<App />);
+    await themeOp((p) => p.onSetTitle('Thirty Rock'));
+    await advance(5000);
+    expect(writes).not.toHaveBeenCalled();
+    await addEntry('Tina Fey');
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the list name answered', () => {
+  it('is stored in the set and sent with the next write', async () => {
+    await boot(<App />);
+    await addEntry('Tina Fey');
+    await writeDelay();
+    expect((await shownSet()).list).toBe('custom/theme_tina_fey');
+    await addEntry('Kenneth');
+    await writeDelay();
+    expect(lastSent().theme.list).toBe('custom/theme_tina_fey');
+  });
+
+  it('asks for no second write by being stored', async () => {
+    await boot(<App />);
+    await addEntry('Tina Fey');
+    await advance(10000);
+    expect((await shownSet()).list).toBe('custom/theme_tina_fey');
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a clean document unsaved once, and saved again it stays so', async () => {
+    seed({ name: 'Thirty Rock', theme: LISTLESS });
+    await boot(<App />);
+    expect(screen.queryByText(DIRTY)).toBeNull();
+    await writeDelay();
+    expect(screen.getByText(DIRTY)).toBeInTheDocument();
+    await saveGrid();
+    await advance(5000);
+    expect(screen.queryByText(DIRTY)).toBeNull();
+    expect(stored()[0].theme.list).toBe('custom/theme_thirty_rock');
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+
+  it('that the set already has leaves the document saved', async () => {
+    await restoredAndWritten(THIRTY);
+    expect(screen.queryByText(DIRTY)).toBeNull();
+  });
+
+  it('that differs from the set’s replaces it, with no further write', async () => {
+    writes.mockResolvedValue({ list: `${LIST}_2` });
+    seed({ name: 'Thirty Rock', theme: THIRTY });
+    await boot(<App />);
+    await advance(10000);
+    expect(await shownSet()).toEqual({ ...THIRTY, list: `${LIST}_2` });
+    expect(screen.getByText(DIRTY)).toBeInTheDocument();
+    expect(writes).toHaveBeenCalledTimes(1);
+  });
+
+  it('is carried by an export', async () => {
+    const downloads = captureDownloads();
+    const exportSpy = vi.spyOn(api, 'exportGrid').mockResolvedValue({ content: '{}' });
+    await boot(<App />);
+    await addEntry('Tina Fey');
+    await writeDelay();
+    await press(/^export$/i);
+    fireEvent.click(document.querySelector('.export-panel .export-btn'));
+    await advance();
+    expect(exportSpy.mock.calls[0][0].theme.list).toBe('custom/theme_tina_fey');
+    downloads.restore();
+  });
+
+  it('is kept by a save under a new name, which the next write sends', async () => {
+    await restoredAndWritten(THIRTY, 'Thirty Rock v1');
+    await saveGrid('Thirty Rock v2');
+    await addEntry('TV');
+    await writeDelay();
+    expect(lastSent().saveName).toBe('Thirty Rock v2');
+    expect(lastSent().theme.list).toBe(LIST);
+  });
+
+  it('is dropped when the set has changed since it was asked for', async () => {
+    const first = deferred();
+    writes.mockReturnValueOnce(first.promise);
+    await boot(<App />);
+    await addEntry('Tina Fey');
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(1);
+    await addEntry('Kenneth');
+    await first.resolve({ list: 'custom/theme_stale' });
+    await advance();
+    expect((await shownSet()).list).toBeUndefined();
+    await writeDelay();
+    expect(lastSent().theme).toEqual({ entries: [{ text: 'Tina Fey' }, { text: 'Kenneth' }] });
+    expect((await shownSet()).list).not.toBe('custom/theme_stale');
+  });
+});
+
+describe('another grid opened while a write is waiting or in flight', () => {
+  const A = { title: 'Puzzle A', entries: [{ text: 'Tina Fey' }] };
+  const B = { title: 'Puzzle B', entries: [{ text: 'Liz Lemon' }, { text: 'Jenna' }] };
+  const seedBoth = (listA, listB) => {
+    seed(
+      { name: 'Save A', theme: { ...A, ...listA } },
+      { name: 'Save B', size: 13, theme: { ...B, ...listB } }
+    );
+  };
+
+  it('each body pairs one grid’s words with its own size, list name and save name', async () => {
+    const listA = { list: 'custom/theme_puzzle_a' };
+    const listB = { list: 'custom/theme_puzzle_b' };
+    seedBoth(listA, listB);
+    await boot(<App />);
+    await advance(300);
+    await openSaved('Save B');
+    await advance(5000);
+    const bodyA = { size: 15, theme: { ...A, ...listA }, saveName: 'Save A' };
+    const bodyB = { size: 13, theme: { ...B, ...listB }, saveName: 'Save B' };
+    sent().forEach((body) => expect([bodyA, bodyB]).toContainEqual(body));
+    expect(lastSent()).toEqual(bodyB);
+  });
+
+  it('A’s answer arriving before B is written is not stored in B', async () => {
+    seedBoth({}, {});
+    const first = deferred();
+    writes.mockReturnValueOnce(first.promise);
+    await boot(<App />);
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(1);
+    await openSaved('Save B');
+    await first.resolve({ list: madeName(A) });
+    await advance();
+    expect(await shownSet()).toEqual(B);
+    expect(screen.queryByText(DIRTY)).toBeNull();
+    await writeDelay();
+    expect(lastSent()).toEqual({ size: 13, theme: B, saveName: 'Save B' });
+    expect((await shownSet()).list).toBe(madeName(B));
+  });
+
+  it('A’s answer arriving after B’s leaves B’s list name', async () => {
+    const listB = { list: 'custom/theme_puzzle_b' };
+    seedBoth({}, listB);
+    const first = deferred();
+    writes.mockReturnValueOnce(first.promise);
+    await boot(<App />);
+    await writeDelay();
+    await openSaved('Save B');
+    await writeDelay();
+    expect(lastSent()).toEqual({ size: 13, theme: { ...B, ...listB }, saveName: 'Save B' });
+    await first.resolve({ list: madeName(A) });
+    await advance(5000);
+    expect(await shownSet()).toEqual({ ...B, ...listB });
+    expect(screen.queryByText(DIRTY)).toBeNull();
+  });
+
+  it('an answer for another grid holding the same set is not stored in this one', async () => {
+    seed({ name: 'Save A', theme: A }, { name: 'Copy of A', theme: A });
+    const first = deferred();
+    writes.mockReturnValueOnce(first.promise);
+    await boot(<App />);
+    await writeDelay();
+    await openSaved('Copy of A');
+    await first.resolve({ list: 'custom/theme_from_save_a' });
+    await advance();
+    expect(await shownSet()).toEqual(A);
+    await writeDelay();
+    expect(lastSent()).toEqual({ size: 15, theme: A, saveName: 'Copy of A' });
+  });
+
+  it('a New grid then takes none of the old set’s words or names', async () => {
+    seed({ name: 'Save A', theme: A });
+    await boot(<App />);
+    await advance(300);
+    await newGrid();
+    await advance(5000);
+    writes.mockClear();
+    await addEntry('Jenna');
+    await writeDelay();
+    expect(sent()).toEqual([{ size: 15, theme: { entries: [{ text: 'Jenna' }] }, saveName: null }]);
+  });
+});
+
+describe('a background write that fails', () => {
+  it('stores nothing, leaves the page usable, and a later change writes again', async () => {
+    writes.mockRejectedValueOnce(
+      new ApiError({ status: 500, code: 'CANNOT_WRITE', message: 'Disk is full' })
+    );
+    seed({ name: 'Thirty Rock', theme: LISTLESS });
+    await boot(<App />);
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(1);
+    expect(await shownSet()).toEqual(LISTLESS);
+    expect(screen.queryByText(DIRTY)).toBeNull();
+    await addEntry('Kenneth');
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(2);
+    expect((await shownSet()).list).toBe('custom/theme_thirty_rock');
+  });
+});
+
+describe('while an autofill run holds the editing', () => {
+  it('no write starts; the one a change asked for is made when the run is over', async () => {
+    let run;
+    vi.spyOn(api, 'startFill').mockResolvedValue({ task_id: 't1', ceiling_seconds: 300 });
+    vi.spyOn(api, 'openProgress').mockImplementation((_id, handlers) => {
+      run = handlers;
+      return { close() {} };
+    });
+    await boot(<App />);
+    await addEntry('Tina Fey');
+    await advance(300);
+    await press(/^autofill$/i);
+    await press(/start autofill/i);
+    expect(run).toBeTruthy();
+    await advance(5000);
+    expect(writes).not.toHaveBeenCalled();
+    const grid = Array.from({ length: 15 }, () => Array(15).fill('.'));
+    await act(async () =>
+      run.onEvent({
+        status: 'complete',
+        data: { success: true, grid, slots_filled: 1, total_slots: 1 },
+      })
+    );
+    await writeDelay();
+    expect(sent()).toEqual([
+      { size: 15, theme: { entries: [{ text: 'Tina Fey' }] }, saveName: null },
+    ]);
+  });
+});
