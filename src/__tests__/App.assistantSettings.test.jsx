@@ -90,7 +90,7 @@ const send = async (user, words) => {
 };
 const modelList = () => screen.getByRole('combobox', { name: 'Model' });
 const effortList = () => screen.getByRole('combobox', { name: 'Effort' });
-const changed = () => screen.queryByText(/Changed since the last answer/);
+const changed = () => screen.queryByText(/Changed since the last answer it remembers/);
 
 describe('the assistant’s model and effort in the app', () => {
   it('are posted once chosen, and the change is priced before the message is sent', async () => {
@@ -104,7 +104,7 @@ describe('the assistant’s model and effort in the app', () => {
     await user.selectOptions(modelList(), 'Sonnet 5.6');
     expect(
       screen.getByText(
-        'Changed since the last answer. The next message can cost about $0.41 more, once: the whole conversation is read anew.'
+        'Changed since the last answer it remembers. The next message reads the whole conversation anew, which can cost about $0.41 on top of its answer, once.'
       )
     ).toBeInTheDocument();
     await user.selectOptions(effortList(), 'low');

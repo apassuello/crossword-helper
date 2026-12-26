@@ -484,6 +484,95 @@ describe('Save as text', () => {
   });
 });
 
+// ---------- Save as text where the chat is not shown ----------
+
+// The download needs no backend, so a conversation the panel cannot show can still be saved.
+const statusOf = (missing) => () => HttpResponse.json({ available: missing.length === 0, missing, commands: [] });
+const UNREACHABLE = /backend could not be reached/;
+const NO_PYTHON = /needs Python 3\.10 or later/;
+const NO_PACKAGE = /package is not installed/;
+const NO_KEY = /no Anthropic API key/;
+const NOT_SHOWN = [
+  ['the backend cannot be reached', () => HttpResponse.error(), [UNREACHABLE]],
+  ['the status call is refused', () => new HttpResponse(null, { status: 500 }), [UNREACHABLE]],
+  ['Python is missing', statusOf(['python']), [NO_PYTHON]],
+  ['the package is missing', statusOf(['package']), [NO_PACKAGE]],
+  ['the key is missing', statusOf(['credentials']), [NO_KEY]],
+  ['two things are missing', statusOf(['package', 'credentials']), [NO_PACKAGE, NO_KEY]],
+];
+/** The panel once it says why there is no chat; `said` is the lines that say it. */
+const showWithout = async (answer, lines, options) => {
+  server.use(http.get('*/api/assistant/status', answer));
+  const view = render(viewOf(options));
+  const said = [];
+  for (const line of lines) said.push(await screen.findByText(line));
+  return { ...view, said };
+};
+
+describe.each(NOT_SHOWN)('Save as text when %s', (_, answer, lines) => {
+  it('is below what is wrong and downloads the conversation, which stays hidden', async () => {
+    const startOver = vi.fn();
+    const [first, second] = EXAMPLE_TURNS;
+    const { said } = await showWithout(answer, lines, {
+      turns: [cameBack(first), second],
+      state: { cost: 0.21, startOver },
+    });
+    expect(saveAsText()).toBeEnabled();
+    said.forEach((line) =>
+      expect(line.compareDocumentPosition(saveAsText()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    );
+    expect(screen.queryByRole('log', { name: 'Conversation' })).toBeNull();
+    expect(screen.queryByText('why not row 3?')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New conversation' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
+
+    const { files, restore } = captureFiles();
+    try {
+      await userEvent.setup().click(saveAsText());
+      await waitFor(() => expect(files).toHaveLength(1));
+      expect(files[0].name).toBe('assistant-conversation.txt');
+      expect(await readBlob(files[0].blob)).toBe(EXAMPLE_TEXT);
+    } finally {
+      restore();
+    }
+    expect(startOver).not.toHaveBeenCalled();
+  });
+
+  it('is off while an answer runs', async () => {
+    const { rerender } = await showWithout(answer, lines, { turns: [HELLO], state: { running: true } });
+    expect(saveAsText()).toBeDisabled();
+    rerender(viewOf({ turns: [HELLO], state: { running: false } }));
+    expect(saveAsText()).toBeEnabled();
+  });
+
+  it('is not there with no turn', async () => {
+    const { rerender } = await showWithout(answer, lines, { turns: [HELLO] });
+    expect(saveAsText()).toBeInTheDocument();
+    rerender(viewOf({ turns: [] }));
+    expect(saveAsText()).toBeNull();
+    lines.forEach((line) => expect(screen.getByText(line)).toBeInTheDocument());
+  });
+});
+
+describe('Retry beside Save as text', () => {
+  it('reads the status again, and the chat comes back with one Save as text', async () => {
+    let calls = 0;
+    await showWithout(
+      () => {
+        calls += 1;
+        return calls === 1 ? HttpResponse.error() : statusOf([])();
+      },
+      [UNREACHABLE],
+      { turns: [cameBack(HELLO)] }
+    );
+    expect(saveAsText()).toBeEnabled();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await input()).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Save as text' })).toHaveLength(1);
+    expect(screen.getByText('Hello.')).toBeInTheDocument();
+  });
+});
+
 describe('a conversation that cannot be kept', () => {
   it('is said to be too long to be kept while notKept is true, and stays on screen', async () => {
     const { rerender } = await show({ turns: [HELLO] });
