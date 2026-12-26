@@ -65,9 +65,12 @@ class Adapter:
     def theme_find(self, word, wordlist_paths, **options):
         return self._answer((word, wordlist_paths, options))
 
-    def grid_report(self, document, wordlist_paths, squares=None, remove=None, min_score=None, any_score_up_to=None):
+    def grid_report(
+        self, document, wordlist_paths, squares=None, remove=None, min_score=None, any_score_up_to=None, swap=None
+    ):
         self.min_score = min_score
         self.any_score_up_to = any_score_up_to
+        self.swap = swap
         return self._answer((document, wordlist_paths, squares, remove))
 
     def search_area(self, grid_data, wordlist_paths, cells, **options):
@@ -135,7 +138,7 @@ def test_the_stand_in_scripts_canned_calls_are_as_the_tools_define_them(adapter)
 def test_the_stand_ins_move_opens_the_first_black_square_and_blacks_the_square_after_it():
     script = _stand_in_script()
     calls = _calls_of(script, script.TURNS["move"])
-    assert calls[-1] == ("grid_report", {"squares": [{"row": 1, "col": 4}], "open": [{"row": 1, "col": 3}]})
+    assert calls[-1] == ("grid_report", {"squares": [{"row": 1, "col": 4}], "open": [{"row": 1, "col": 3}], "swap": []})
 
 
 def test_the_definitions_are_strict_and_leave_no_field_optional():
@@ -308,23 +311,23 @@ class TestGridReport:
     def test_the_grid_goes_to_the_command_with_the_set_and_the_lists_a_fill_uses(self, adapter):
         """The phrase list is added to a theme search only: no fill places its entries."""
         adapter.answer = GRID_ANSWER
-        run = _tools().run("grid_report", {"squares": [], "open": []})
+        run = _tools().run("grid_report", {"squares": [], "open": [], "swap": []})
         assert adapter.asked == [({"size": 15, "grid": GRID, "theme": THEME}, FILL_LISTS, None, None)]
         assert (run["summary"], run["failed"]) == ("Looked at the grid", False)
 
     def test_the_look_counts_with_the_turns_minimum_score(self, adapter):
         adapter.answer = GRID_ANSWER
-        _tools().run("grid_report", {"squares": [], "open": []})
+        _tools().run("grid_report", {"squares": [], "open": [], "swap": []})
         assert adapter.min_score is None
-        Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50).run("grid_report", {"squares": [], "open": []})
+        Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50).run("grid_report", {"squares": [], "open": [], "swap": []})
         assert adapter.min_score == 50
 
     def test_the_look_counts_every_word_of_a_short_entry_with_the_turns_cut_off(self, adapter):
         adapter.answer = GRID_ANSWER
-        _tools().run("grid_report", {"squares": [], "open": []})
+        _tools().run("grid_report", {"squares": [], "open": [], "swap": []})
         assert adapter.any_score_up_to is None
         Tools(15, THEME, LISTS, GRID, FILL_LISTS, min_score=50, any_score_up_to=3).run(
-            "grid_report", {"squares": [], "open": []}
+            "grid_report", {"squares": [], "open": [], "swap": []}
         )
         assert (adapter.min_score, adapter.any_score_up_to) == (50, 3)
 
@@ -340,16 +343,18 @@ class TestGridReport:
     @pytest.mark.parametrize("squares", [[], [{"row": 1, "col": 5}]])
     def test_the_result_says_which_words_it_counted(self, adapter, squares, score, counted):
         adapter.answer = {**GRID_ANSWER, "removed": [], "added": [], "refused": []}
-        run = Tools(15, THEME, LISTS, GRID, FILL_LISTS, **score).run("grid_report", {"squares": squares, "open": []})
+        run = Tools(15, THEME, LISTS, GRID, FILL_LISTS, **score).run(
+            "grid_report", {"squares": squares, "open": [], "swap": []}
+        )
         assert run["result"]["counted"] == counted
 
     def test_a_refused_look_counted_nothing(self, adapter):
         adapter.answer = {"success": False, "code": "INVALID_GRID", "error": "no"}
-        assert "counted" not in _tools().run("grid_report", {"squares": [], "open": []})["result"]
+        assert "counted" not in _tools().run("grid_report", {"squares": [], "open": [], "swap": []})["result"]
 
     def test_rows_and_columns_count_from_one_for_the_model_and_from_zero_for_the_command(self, adapter):
         adapter.answer = {**GRID_ANSWER, "removed": [], "added": [{"row": 0, "col": 4}, {"row": 14, "col": 10}], "refused": []}
-        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 5}], "open": []})
+        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 5}], "open": [], "swap": []})
         assert adapter.asked[0][2] == [[0, 4]]
         assert run["result"]["added"] == [{"row": 1, "col": 5}, {"row": 15, "col": 11}]
         assert (run["result"]["entries"][0]["row"], run["result"]["entries"][0]["col"]) == (1, 15)
@@ -363,12 +368,12 @@ class TestGridReport:
             "added": [],
             "refused": [{"row": 0, "col": 4, "why": "it holds a letter"}],
         }
-        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 5}], "open": []})
+        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 5}], "open": [], "swap": []})
         assert run["summary"] == "Tried black squares in the grid: none could go in"
 
     def test_squares_to_open_go_to_the_command_apart_from_those_to_black(self, adapter):
         adapter.answer = {**GRID_ANSWER, "removed": [{"row": 0, "col": 4}, {"row": 14, "col": 10}], "added": [], "refused": []}
-        run = _tools().run("grid_report", {"squares": [], "open": [{"row": 1, "col": 5}]})
+        run = _tools().run("grid_report", {"squares": [], "open": [{"row": 1, "col": 5}], "swap": []})
         assert adapter.asked[0][2:] == (None, [[0, 4]])
         assert run["result"]["removed"] == [{"row": 1, "col": 5}, {"row": 15, "col": 11}]
         assert run["summary"] == "Tried opening 2 black squares in the grid, mirror squares included"
@@ -380,13 +385,13 @@ class TestGridReport:
             "added": [{"row": 0, "col": 5}, {"row": 14, "col": 9}],
             "refused": [],
         }
-        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 6}], "open": [{"row": 1, "col": 5}]})
+        run = _tools().run("grid_report", {"squares": [{"row": 1, "col": 6}], "open": [{"row": 1, "col": 5}], "swap": []})
         assert adapter.asked[0][2:] == ([[0, 5]], [[0, 4]])
         assert run["summary"] == "Tried opening 2 black squares and blacking 2 in the grid, mirror squares included"
 
     def test_one_square_opened_is_said_in_the_singular(self, adapter):
         adapter.answer = {**GRID_ANSWER, "removed": [{"row": 7, "col": 7}], "added": [], "refused": []}
-        run = _tools().run("grid_report", {"squares": [], "open": [{"row": 8, "col": 8}]})
+        run = _tools().run("grid_report", {"squares": [], "open": [{"row": 8, "col": 8}], "swap": []})
         assert run["summary"] == "Tried opening 1 black square in the grid, mirror squares included"
 
     def test_a_try_with_squares_to_open_that_changes_nothing_is_said_so(self, adapter):
@@ -396,7 +401,7 @@ class TestGridReport:
             "added": [],
             "refused": [{"row": 0, "col": 4, "why": "it is open already"}],
         }
-        run = _tools().run("grid_report", {"squares": [], "open": [{"row": 1, "col": 5}]})
+        run = _tools().run("grid_report", {"squares": [], "open": [{"row": 1, "col": 5}], "swap": []})
         assert run["summary"] == "Tried squares in the grid: none could be changed"
 
     def test_the_squares_to_open_are_asked_for_in_every_call(self, adapter):
@@ -407,20 +412,184 @@ class TestGridReport:
     @pytest.mark.parametrize("square", [{"row": 0, "col": 1}, {"row": 1, "col": 16}, {"row": -3, "col": 1}])
     def test_a_square_to_open_outside_the_grid_is_told_to_the_model_and_not_run(self, adapter, square):
         with pytest.raises(InputError, match="from 1 to 15"):
-            _tools().run("grid_report", {"squares": [], "open": [square]})
+            _tools().run("grid_report", {"squares": [], "open": [square], "swap": []})
         assert adapter.asked == []
 
     @pytest.mark.parametrize("square", [{"row": 0, "col": 1}, {"row": 1, "col": 16}, {"row": -3, "col": 1}])
     def test_a_square_outside_the_grid_is_told_to_the_model_and_not_run(self, adapter, square):
         with pytest.raises(InputError, match="from 1 to 15"):
-            _tools().run("grid_report", {"squares": [square], "open": []})
+            _tools().run("grid_report", {"squares": [square], "open": [], "swap": []})
         assert adapter.asked == []
 
     @pytest.mark.parametrize("squares", [[[1, 5]], [{"row": 1}], [{"row": "1", "col": 5}], [{"row": 1, "col": 5, "why": ""}]])
     def test_a_square_not_as_defined_is_not_run(self, adapter, squares):
         with pytest.raises(InputError):
-            _tools().run("grid_report", {"squares": squares, "open": []})
+            _tools().run("grid_report", {"squares": squares, "open": [], "swap": []})
         assert adapter.asked == []
+
+
+def _swap_word(number, row, col, pattern, direction="across"):
+    return {
+        "number": number,
+        "direction": direction,
+        "row": row,
+        "col": col,
+        "length": len(pattern),
+        "pattern": pattern,
+        "complete": True,
+        "marked": True,
+    }
+
+
+def _swapped(words, done=True, why=None, blocked=()):
+    """The command's answer to a swap: no ``removed``, ``added`` or ``refused``."""
+    return {**GRID_ANSWER, "swap": {"done": done, "why": why, "words": list(words), "blocked": list(blocked)}}
+
+
+START_WORD = _swap_word(1, 0, 0, "START")
+COMET_WORD = _swap_word(9, 4, 0, "COMET")
+IN_THE_WAY = "it would change a letter in an entry that holds other letters"
+NO_ENTRY = "no entry of three letters or more runs there"
+
+
+def _at(row, col, direction="across"):
+    return {"row": row, "col": col, "direction": direction}
+
+
+def _swap_input(*entries, squares=(), opened=()):
+    return {"squares": list(squares), "open": list(opened), "swap": list(entries)}
+
+
+TWO = _swap_input(_at(1, 3), _at(5, 3, "down"))
+LOCKED = [[0, 0], [0, 1], [0, 2], [4, 0]]
+
+
+class TestGridReportSwap:
+    def test_the_definition_has_swap_as_a_third_required_list_of_entries(self):
+        (tool,) = [tool for tool in TOOLS if tool["name"] == "grid_report"]
+        schema = tool["input_schema"]
+        assert list(schema["properties"]) == ["squares", "open", "swap"]
+        assert schema["required"] == ["squares", "open", "swap"]
+        swap = schema["properties"]["swap"]
+        assert swap["type"] == "array"
+        entry = swap["items"]
+        assert (entry["type"], entry["additionalProperties"]) == ("object", False)
+        assert entry["required"] == ["row", "col", "direction"]
+        assert {name: field["type"] for name, field in entry["properties"].items()} == {
+            "row": "integer",
+            "col": "integer",
+            "direction": "string",
+        }
+        assert entry["properties"]["direction"]["enum"] == ["across", "down"]
+
+    def test_swap_is_asked_for_in_every_call(self, adapter):
+        adapter.answer = GRID_ANSWER
+        with pytest.raises(InputError, match="squares, open, swap"):
+            _tools().run("grid_report", {"squares": [], "open": []})
+        assert adapter.asked == []
+
+    def test_the_entries_go_to_the_command_counted_from_zero(self, adapter):
+        adapter.answer = _swapped([START_WORD, COMET_WORD])
+        run = _tools().run("grid_report", TWO)
+        assert adapter.swap == [[0, 2, "across"], [4, 2, "down"]]
+        ((_, lists, squares, remove),) = adapter.asked
+        assert (lists, squares, remove) == (FILL_LISTS, None, None)
+        assert run["failed"] is False
+        assert run["result"]["counted"] == "words of any score"
+
+    def test_a_swap_takes_the_marked_squares_to_the_command(self, adapter):
+        adapter.answer = _swapped([START_WORD, COMET_WORD])
+        Tools(15, THEME, LISTS, GRID, FILL_LISTS, locked=LOCKED).run("grid_report", TWO)
+        ((document, *_),) = adapter.asked
+        assert document == {"size": 15, "grid": GRID, "theme": THEME, "locked": LOCKED}
+
+    def test_with_no_marked_squares_given_a_swap_marks_none(self, adapter):
+        adapter.answer = _swapped([START_WORD, COMET_WORD])
+        _tools().run("grid_report", TWO)
+        ((document, *_),) = adapter.asked
+        assert document.get("locked", []) == []
+
+    def test_without_a_swap_the_call_is_as_before_marked_squares_or_not(self, adapter):
+        adapter.answer = GRID_ANSWER
+        Tools(15, THEME, LISTS, GRID, FILL_LISTS, locked=LOCKED).run("grid_report", _swap_input())
+        assert adapter.asked == [({"size": 15, "grid": GRID, "theme": THEME}, FILL_LISTS, None, None)]
+        assert not adapter.swap
+
+    def test_the_places_of_the_swap_count_from_one(self, adapter):
+        across = {"number": 1, "direction": "across", "row": 0, "col": 0, "length": 5, "pattern": "K???P"}
+        down = {"number": 7, "direction": "down", "row": 2, "col": 1, "length": 3, "pattern": "?AO"}
+        adapter.answer = _swapped([START_WORD, COMET_WORD], False, IN_THE_WAY, [across, down])
+        run = _tools().run("grid_report", TWO)
+        assert run["result"]["swap"] == {
+            "done": False,
+            "why": IN_THE_WAY,
+            "words": [{**START_WORD, "row": 1, "col": 1}, {**COMET_WORD, "row": 5, "col": 1}],
+            "blocked": [{**across, "row": 1, "col": 1}, {**down, "row": 3, "col": 2}],
+        }
+
+    def test_an_entry_that_does_not_exist_stays_null(self, adapter):
+        adapter.answer = _swapped([None, COMET_WORD], False, NO_ENTRY)
+        run = _tools().run("grid_report", TWO)
+        assert run["result"]["swap"]["words"] == [None, {**COMET_WORD, "row": 5, "col": 1}]
+
+    @pytest.mark.parametrize(
+        "answer, line",
+        [
+            (_swapped([START_WORD, COMET_WORD]), "Tried a swap of START and COMET"),
+            (_swapped([COMET_WORD, START_WORD]), "Tried a swap of COMET and START"),
+            (
+                _swapped([START_WORD, COMET_WORD], False, IN_THE_WAY),
+                "Tried a swap of START and COMET: the app refuses it",
+            ),
+            (_swapped([None, COMET_WORD], False, NO_ENTRY), "Tried a swap: the app refuses it"),
+            (_swapped([START_WORD, None], False, NO_ENTRY), "Tried a swap: the app refuses it"),
+            (_swapped([None, None], False, NO_ENTRY), "Tried a swap: the app refuses it"),
+        ],
+        ids=["done", "the order given", "refused", "no first entry", "no second entry", "no entry at all"],
+    )
+    def test_the_line(self, adapter, answer, line):
+        adapter.answer = answer
+        run = _tools().run("grid_report", TWO)
+        assert (run["summary"], run["failed"]) == (line, False)
+
+    @pytest.mark.parametrize(
+        "arguments",
+        [
+            _swap_input(_at(1, 1)),
+            _swap_input(_at(1, 1), _at(5, 1), _at(1, 1)),
+            _swap_input(_at(0, 1), _at(5, 1)),
+            _swap_input(_at(1, 1), _at(5, 0)),
+            _swap_input(_at(16, 1), _at(5, 1)),
+            _swap_input(_at(1, 1), _at(5, 16)),
+            _swap_input(_at(1, 1), _at(5, 1), squares=[{"row": 8, "col": 8}]),
+            _swap_input(_at(1, 1), _at(5, 1), opened=[{"row": 8, "col": 8}]),
+            _swap_input(_at(1, 1), {"row": 5, "col": 1}),
+            _swap_input(_at(1, 1), _at(5, 1, "diagonal")),
+            _swap_input(_at(1, 1), {**_at(5, 1), "word": "COMET"}),
+            _swap_input(_at(1, 1), [5, 1, "across"]),
+        ],
+        ids=[
+            "one entry",
+            "three entries",
+            "row 0",
+            "col 0",
+            "row past the grid",
+            "col past the grid",
+            "with a square to black",
+            "with a square to open",
+            "no direction",
+            "no such direction",
+            "a field too many",
+            "not an object",
+        ],
+    )
+    def test_what_is_not_two_entries_alone_is_told_to_the_model_and_not_run(self, adapter, arguments):
+        """A good swap first, so that the refusal is not of the field itself."""
+        adapter.answer = _swapped([START_WORD, COMET_WORD])
+        _tools().run("grid_report", TWO)
+        with pytest.raises(InputError):
+            _tools().run("grid_report", arguments)
+        assert len(adapter.asked) == 1
 
 
 def _entry(number, direction, row, col, pattern, **more):

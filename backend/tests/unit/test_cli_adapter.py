@@ -966,3 +966,28 @@ class TestParseWordlist:
     def test_empty_path_raises(self, adapter):
         with pytest.raises(ValueError, match="empty"):
             adapter.parse_wordlist("  ")
+
+
+# ===========================================================================
+# grid_report() with a swap
+# ===========================================================================
+
+
+class TestGridReportSwap:
+    DOCUMENT = {"size": 5, "grid": [["."] * 5 for _ in range(5)], "locked": []}
+
+    def _argv(self, adapter, **options):
+        with patch.object(CLIAdapter, "_run_command", return_value=('{"success": true}', "", 0)) as mock:
+            adapter.grid_report(self.DOCUMENT, ["/lists/words.txt"], **options)
+        return mock.call_args[0][0]
+
+    def test_two_entries_become_the_swap_option(self, adapter):
+        swap = [[0, 0, "across"], [4, 2, "down"]]
+        argv = self._argv(adapter, swap=swap)
+        assert argv.count("--swap") == 1
+        assert json.loads(argv[argv.index("--swap") + 1]) == swap
+        assert "--add" not in argv and "--remove" not in argv
+
+    @pytest.mark.parametrize("swap", [None, []])
+    def test_no_entries_add_no_option(self, adapter, swap):
+        assert "--swap" not in self._argv(adapter, swap=swap)
