@@ -176,3 +176,33 @@ def test_the_marked_squares_and_the_selected_entry_go_to_the_turn(client, monkey
     assert client.post(URL, json={**BODY, **change}).status_code == 200
     (named,) = asked
     assert (named["locked"], named["selected"]) == (locked, selected)
+
+
+@pytest.mark.parametrize(
+    "change, field",
+    [
+        ({"model": "claude-haiku-5-5"}, "model"),
+        ({"model": "claude-opus-5-5-20260101"}, "model"),
+        ({"model": ""}, "model"),
+        ({"model": None}, "model"),
+        ({"model": 7}, "model"),
+        ({"model": ["claude-opus-5-5"]}, "model"),
+        ({"model": {"id": "claude-opus-5-5"}}, "model"),
+        ({"effort": "xhigh"}, "effort"),
+        ({"effort": "max"}, "effort"),
+        ({"effort": "High"}, "effort"),
+        ({"effort": ""}, "effort"),
+        ({"effort": None}, "effort"),
+        ({"effort": 2}, "effort"),
+        ({"effort": ["high"]}, "effort"),
+        ({"effort": {"effort": "high"}}, "effort"),
+        ({"model": "claude-fable-5-2", "effort": "max"}, "effort"),
+        ({"model": "claude-haiku-5-5", "effort": "low"}, "model"),
+    ],
+)
+def test_a_model_or_effort_that_is_not_offered(client, monkeypatch, change, field):
+    built = []
+    monkeypatch.setattr("backend.api.assistant_routes.Turn", lambda *given, **named: built.append(given) or _NoStream())
+    error = _refused(client.post(URL, json={**BODY, **change}), 400, "INVALID_REQUEST")
+    assert field in error["message"]
+    assert built == []

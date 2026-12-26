@@ -36,8 +36,18 @@ STATE = GridState("The grid as it stands with this message (stand-in).", "black 
 # Every answer's stream opens with the line under the constructor's message.
 STATE_EVENT = {"type": "state", "summary": STATE.summary, "read": True}
 STATE_CHUNK = f"data: {json.dumps(STATE_EVENT)}\n\n".encode()
-# What a stand-in reply used, 10 tokens in and 20 out, at $4 and $20 a million.
-USAGE_EVENT = {"type": "usage", "input": 10, "output": 20, "cache_write": 0, "cache_read": 0, "cost": 0.00044}
+# What a stand-in reply used, 10 tokens in and 20 out, at $4 and $20 a million, in a turn that names no model and no
+# effort. Both are the request's: the reply itself names the model "stand-in".
+USAGE_EVENT = {
+    "type": "usage",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "input": 10,
+    "output": 20,
+    "cache_write": 0,
+    "cache_read": 0,
+    "cost": 0.00044,
+}
 
 
 @pytest.fixture(autouse=True)
@@ -619,6 +629,8 @@ def test_a_reply_cut_while_it_asks_for_a_tool_runs_nothing(client, model, tool_r
         (400, _api_error("invalid_request_error", "prompt is too long: 1000001 tokens > 1000000 maximum"), "Start a new one"),
         (413, _api_error("request_too_large"), "Start a new one"),
         (400, _api_error("invalid_request_error", "messages.0: bad"), "(status 400)"),
+        # A bad signature that is not said to belong to another conversation is any other 400.
+        (400, _api_error("invalid_request_error", "messages.1.content.0: Invalid `signature`"), "(status 400)"),
         (529, _api_error("overloaded_error"), "(status 529)"),
     ],
 )
@@ -627,6 +639,32 @@ def test_an_api_failure_says_which_kind_it_is(client, model, caplog, status, bod
     error = _failed(_events(client.post(URL, json=BODY)))
     assert says in error["message"]
     assert KEY not in json.dumps(error)
+    assert KEY not in caplog.text
+    assert "Assistant turn failed" in caplog.text
+
+
+BOUND_ELSEWHERE = (
+    "messages.1.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation. "
+    'Remove the block, or set `thinking.block_binding.prefix_mismatch_behavior` to "drop_block".'
+)
+NO_RETENTION = "In order to access this model, your organization or workspace must have data retention enabled."
+
+
+@pytest.mark.parametrize(
+    "said, says",
+    [(BOUND_ELSEWHERE, "Start a new one"), (NO_RETENTION, "Choose another model")],
+    ids=["the conversation began before an update", "data retention"],
+)
+def test_a_400_the_app_knows_gets_its_own_sentence(client, model, caplog, said, says):
+    model(lambda sent: (400, _api_error("invalid_request_error", f"{said} marker-93c1")))
+    error = _failed(_events(client.post(URL, json=BODY)))
+
+    assert says in error["message"]
+    # Neither of the sentences the app has for other failures.
+    assert "(status 400)" not in error["message"]
+    assert "too long" not in error["message"]
+    for theirs in (KEY, "marker-93c1", "messages.1.content.0", "block_binding", "In order to access this model"):
+        assert theirs not in json.dumps(error)
     assert KEY not in caplog.text
     assert "Assistant turn failed" in caplog.text
 
@@ -729,15 +767,8 @@ def test_each_finished_request_says_what_it_used_and_cost(client, model, tool_ru
     usages = [event for event in _events(client.post(URL, json=BODY)) if event["type"] == "usage"]
 
     assert usages[0] == USAGE_EVENT
-    second = usages[1]
-    assert {key: second[key] for key in ("input", "output", "cache_write", "cache_read")} == {
-        "input": 10,
-        "output": 20,
-        "cache_write": 3000,
-        "cache_read": 50000,
-    }
     # 10 x $4 + 20 x $20 + 3000 x $8 (a one-hour write) + 50000 x $0.20, a million tokens each.
-    assert second["cost"] == pytest.approx(0.03444)
+    assert usages[1] == {**USAGE_EVENT, "cache_write": 3000, "cache_read": 50000, "cost": pytest.approx(0.03444)}
     assert len(usages) == 2
 
 
@@ -832,6 +863,92 @@ def test_only_a_search_that_is_run_is_announced(client, model, canned_cli, other
 
 
 THINKING_REQUEST = {"type": "adaptive", "display": "summarized"}
+
+
+def _asked_for(sent):
+    return sent["model"], sent["output_config"]
+
+
+@pytest.mark.parametrize(
+    "chosen, name, effort",
+    [
+        ({"model": "claude-opus-5-6"}, "claude-opus-5-6", "high"),
+        ({"model": "claude-sonnet-5-6"}, "claude-sonnet-5-6", "high"),
+        ({"model": "claude-fable-5-2"}, "claude-fable-5-2", "high"),
+        ({"effort": "low"}, "claude-opus-5-5", "low"),
+        ({"effort": "medium"}, "claude-opus-5-5", "medium"),
+        ({"model": "claude-opus-5-5", "effort": "low"}, "claude-opus-5-5", "low"),
+        ({"model": "claude-fable-5-2", "effort": "high"}, "claude-fable-5-2", "high"),
+        ({"model": "claude-sonnet-5-6", "effort": "medium"}, "claude-sonnet-5-6", "medium"),
+    ],
+)
+def test_every_request_of_a_turn_goes_to_the_chosen_model_with_the_chosen_effort(
+    client, model, tool_runs, chosen, name, effort
+):
+    replies = [reply(tools=[REPORT_CALL]), reply("Done.")]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    _events(client.post(URL, json={**BODY, **chosen}))
+
+    assert [_asked_for(sent) for sent in stand_in.requests] == [(name, {"effort": effort})] * 2
+
+
+@pytest.mark.parametrize(
+    "name, effort", [("claude-opus-5-6", "medium"), ("claude-sonnet-5-6", "low"), ("claude-fable-5-2", "low")]
+)
+def test_nothing_else_in_a_request_depends_on_the_model_or_the_effort(client, model, tool_runs, name, effort):
+    stand_in = model(lambda body: reply(tools=[REPORT_CALL]) if len(stand_in.requests) % 2 else reply("Done."))
+    _events(client.post(URL, json=BODY))
+    _events(client.post(URL, json={**BODY, "model": name, "effort": effort}))
+
+    usual, chosen = stand_in.requests[:2], stand_in.requests[2:]
+    for one, other in zip(usual, chosen):
+        assert sorted(one) == sorted(other)
+        for key in set(one) - {"model", "output_config", "messages"}:
+            assert one[key] == other[key], key
+    # Later requests carry tool calls, whose ids the stand-in never repeats.
+    assert usual[0]["messages"] == chosen[0]["messages"]
+    assert [_asked_for(sent) for sent in chosen] == [(name, {"effort": effort})] * 2
+
+
+@pytest.mark.parametrize(
+    "name, effort, cost",
+    [
+        # 10 input, 20 output, 3000 cache write and 50000 cache read tokens, at each model's four prices.
+        ("claude-opus-5-6", "medium", 0.03444),
+        ("claude-sonnet-5-6", "low", 0.01722),
+        ("claude-fable-5-2", "medium", 0.05888),
+    ],
+)
+def test_a_usage_names_the_turns_model_and_effort_and_is_at_that_models_prices(client, model, tool_runs, name, effort, cost):
+    used = {"cache_creation_input_tokens": 3000, "cache_read_input_tokens": 50000}
+    replies = [reply(tools=[REPORT_CALL], usage=used), reply("Done.", usage=used)]
+    stand_in = model(lambda body: replies[len(stand_in.requests) - 1])
+    events = _events(client.post(URL, json={**BODY, "model": name, "effort": effort}))
+
+    counts = {"input": 10, "output": 20, "cache_write": 3000, "cache_read": 50000}
+    usage = {"type": "usage", "model": name, "effort": effort, **counts, "cost": pytest.approx(cost)}
+    assert [event for event in events if event["type"] == "usage"] == [usage, usage]
+    assert [sent["model"] for sent in stand_in.requests] == [name, name]
+
+
+@pytest.mark.parametrize(
+    "first, then, before, after",
+    [
+        ({}, {"model": "claude-fable-5-2"}, ("claude-opus-5-5", "high"), ("claude-fable-5-2", "high")),
+        ({"model": "claude-sonnet-5-6"}, {}, ("claude-sonnet-5-6", "high"), ("claude-opus-5-5", "high")),
+        ({}, {"effort": "low"}, ("claude-opus-5-5", "high"), ("claude-opus-5-5", "low")),
+    ],
+    ids=["another model", "back to the default", "another effort"],
+)
+def test_a_conversation_goes_on_with_another_choice_and_is_sent_as_it_came_back(client, model, first, then, before, after):
+    stand_in = model(lambda body: reply("Hi", thinking=[["Which ", "pairs?"]]))
+    begun = _events(client.post(URL, json={**BODY, **first}))[-1]["conversation"]
+    done = _events(client.post(URL, json={**BODY, "message": "And now?", "conversation": begun, **then}))[-1]
+
+    assert begun[1]["content"][0] == {"type": "thinking", "thinking": "Which pairs?", "signature": "c2lnbmVk"}
+    assert stand_in.requests[1]["messages"][:2] == begun
+    assert done["conversation"][:2] == begun
+    assert [_asked_for(sent) for sent in stand_in.requests] == [(name, {"effort": effort}) for name, effort in (before, after)]
 
 
 def _thinking(piece):

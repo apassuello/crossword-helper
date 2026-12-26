@@ -27,6 +27,23 @@ COMMANDS = [
 ]
 
 
+def _model(name, label, *dollars):
+    return {"id": name, "label": label, "prices": dict(zip(("input", "output", "cache_write", "cache_read"), dollars))}
+
+
+# What the constructor may choose, whether or not the assistant can run. Prices are dollars per million tokens.
+OFFERED = {
+    "models": [
+        _model("claude-opus-5-5", "Opus 5.5", 4, 20, 8, 0.20),
+        _model("claude-opus-5-6", "Opus 5.6", 4, 20, 8, 0.20),
+        _model("claude-sonnet-5-6", "Sonnet 5.6", 2, 10, 4, 0.10),
+        _model("claude-fable-5-2", "Fable 5.2", 8, 40, 16, 0.20),
+    ],
+    "efforts": ["low", "medium", "high"],
+    "defaults": {"model": "claude-opus-5-5", "effort": "high"},
+}
+
+
 @pytest.fixture
 def client():
     with create_app(testing=True).test_client() as c:
@@ -49,7 +66,7 @@ def _status(client):
 
 
 def test_everything_there_is_available(client, able):
-    assert _status(client) == {"available": True, "missing": [], "commands": COMMANDS}
+    assert _status(client) == {"available": True, "missing": [], "commands": COMMANDS, **OFFERED}
 
 
 def test_python_3_10_is_enough(client, able):
@@ -61,12 +78,12 @@ def test_old_python_is_the_only_item_even_with_the_rest_missing(client, able):
     able.setattr("backend.assistant.availability.PYTHON", (3, 9))
     able.setitem(sys.modules, "anthropic", None)
     able.delenv("ANTHROPIC_API_KEY")
-    assert _status(client) == {"available": False, "missing": ["python"], "commands": COMMANDS}
+    assert _status(client) == {"available": False, "missing": ["python"], "commands": COMMANDS, **OFFERED}
 
 
 def test_package_that_cannot_be_imported(client, able):
     able.setitem(sys.modules, "anthropic", None)
-    assert _status(client) == {"available": False, "missing": ["package"], "commands": COMMANDS}
+    assert _status(client) == {"available": False, "missing": ["package"], "commands": COMMANDS, **OFFERED}
 
 
 @pytest.mark.parametrize("value", [None, ""])
@@ -75,7 +92,7 @@ def test_key_absent_or_empty(client, able, value):
         able.delenv("ANTHROPIC_API_KEY")
     else:
         able.setenv("ANTHROPIC_API_KEY", value)
-    assert _status(client) == {"available": False, "missing": ["credentials"], "commands": COMMANDS}
+    assert _status(client) == {"available": False, "missing": ["credentials"], "commands": COMMANDS, **OFFERED}
 
 
 def test_another_credential_of_the_sdk_does_not_count(client, able):
