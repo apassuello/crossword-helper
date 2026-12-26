@@ -11,10 +11,11 @@ three-letter words, from ``profile.py``) is a warning line, see ``GridValidator.
 (Decision 17, milestone-1 spec, section 5).
 """
 
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from .grid import Grid
 from .profile import limit_lines, limits_for
+from .short_entry_lines import short_entry_lines
 
 
 class GridValidator:
@@ -135,42 +136,29 @@ class GridValidator:
         return len(visited) == white_count
 
     @staticmethod
-    def validate_structural(grid: Grid) -> Tuple[bool, List[str]]:
+    def validate_structural(grid: Grid, mirrored: Optional[bool] = None) -> Tuple[bool, List[str]]:
         """Connectivity + short-word(<3) only. Excludes symmetry (owned elsewhere) and the limits per
         size, which are warnings, not errors: ``limit_warnings`` builds them (Decision 17,
         milestone-1 spec, section 5).
         Short-word detection routes through _check_minimum_word_length -- the single
         implementation of the min-word-length rule (see #10). There is no separate
         run-length walker; both call paths share the same messages and the same
-        underlying Grid.enumerate_white_runs() walk."""
+        underlying Grid.enumerate_white_runs() walk. ``mirrored`` is that of ``short_entry_lines``."""
         errors = []
         if not GridValidator._check_connectivity(grid):
             errors.append("Grid has isolated white square regions")
-        errors.extend(GridValidator._check_minimum_word_length(grid))
+        errors.extend(GridValidator._check_minimum_word_length(grid, mirrored))
         return (len(errors) == 0, errors)
 
     @staticmethod
-    def _check_minimum_word_length(grid: Grid) -> List[str]:
+    def _check_minimum_word_length(grid: Grid, mirrored: Optional[bool] = None) -> List[str]:
         """
         Check that all words are at least 3 letters.
 
         Returns:
-            List of error messages for short words
+            List of error messages for short words, each with what removes it (``short_entry_lines``)
         """
-        errors = []
-        # min_length=1 so runs of 1-2 cells are visible here
-        # (the default get_word_slots() filters them out for autofill use)
-        slots = grid.get_word_slots(min_length=1)
-
-        for slot in slots:
-            if slot["length"] < 3:
-                errors.append(
-                    f"{slot['direction'].capitalize()} word at "
-                    f"({slot['row']}, {slot['col']}) is only {slot['length']} "
-                    f"letter{'s' if slot['length'] != 1 else ''} (minimum is 3)"
-                )
-
-        return errors
+        return short_entry_lines(grid, mirrored)
 
     @staticmethod
     def _get_black_square_percentage(grid: Grid) -> float:

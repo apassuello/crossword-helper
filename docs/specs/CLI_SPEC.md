@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.33.0**
+**Version 3.34.0**
 
 ---
 
@@ -148,6 +148,23 @@ crossword validate GRID_FILE [--allow-nonstandard]
 
 Checks: 180° rotational symmetry, all-white-square connectivity, no
 words under 3 letters, grid size in {11,15,21} unless `--allow-nonstandard`.
+
+An entry of one or two squares has a line that names it, with rows and columns counted from 1, its letters when it has
+any (`?` for an empty square), and what removes it:
+
+```
+36 Across (row 6, column 11) has 2 squares (A?) and needs 3. Turn row 6, column 13 white, and its mirror (. key).
+The Down entry at row 2, column 5 has 1 square and needs 3. Turn its square black, and its mirror (. key).
+No single change here removes it: move the black squares around it.
+```
+
+The last sentence stands in the place of `Turn ...` when no change does. Two changes are tried on a copy of the grid, with
+their mirror squares when the grid is symmetric: a black square at an end of the entry turned white, and the entry's own
+squares turned black. One is named only when it leaves no new entry under three squares and no more separate regions than
+before; the first also only when it lengthens no finished entry, the second only when no letter goes. The `.` is the web
+app's key for a black square. `/api/grid/validate` returns the same lines (`cli/src/core/short_entry_lines.py`), but for
+the mirror squares: the app sends its `Symmetry` switch with the grid, and they are tried when it is on, whatever the
+grid's shape, since the key turns them too. The mirrors are named only when one of them would change colour.
 
 ```
 ============================================================
@@ -2400,6 +2417,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.34.0** — `validate`: the line of an entry under three letters names it, by its number when it has two squares,
+  counts rows and columns from 1, gives its letters and says what removes it. Which entries are reported and the exit codes are as before.
 - **3.33.0** — `theme fit` takes `--word`: the places of one word, in the theme set or not, with the corners searched
   for each place that holds (`pattern_in`, `corners`, `corners_timed_out` and a place's `corners`), and the refusal
   `INVALID_WORD`. Without it the answer is as before.

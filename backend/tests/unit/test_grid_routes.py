@@ -27,6 +27,20 @@ class TestValidateGridStructuralChecks:
         data = resp.get_json()
         assert data["valid"] is False and any("isolated" in w.lower() for w in data["warnings"])
 
+    def test_validate_warns_of_a_two_square_entry_with_its_name_and_what_removes_it(self, client):
+        grid = [["." for _ in range(11)] for _ in range(11)]
+        grid[0][2] = grid[10][8] = "#"
+        resp = client.post("/api/grid/validate", json={"grid": grid, "grid_size": 11})
+        assert resp.status_code == 200, resp_diag(resp)
+        data = resp.get_json()
+        assert data["valid"] is False
+        assert data["warnings"] == [
+            "1 Across (row 1, column 1) has 2 squares and needs 3."
+            " Turn row 1, column 3 white, or its 2 squares black, and the mirrors (. key).",
+            "22 Across (row 11, column 10) has 2 squares and needs 3."
+            " Turn row 11, column 9 white, or its 2 squares black, and the mirrors (. key).",
+        ]
+
     def test_validate_clean_grid_unaffected(self, client):
         grid = [["." for _ in range(11)] for _ in range(11)]
         resp = client.post("/api/grid/validate", json={"grid": grid, "grid_size": 11})
@@ -44,6 +58,70 @@ class TestValidateGridStructuralChecks:
         data = resp.get_json()
         assert data["valid"] is True
         assert data["warnings"] == []
+
+
+# The app's Symmetry switch, sent as ``symmetry``: whether a change is tried with its mirror squares.
+
+FIRST_LINE = "1 Across (row 1, column 1) has 2 squares and needs 3. Turn row 1, column 3 white"
+SECOND_LINE = "22 Across (row 11, column 10) has 2 squares and needs 3. Turn row 11, column 9 white"
+ALONE = ", or its 2 squares black (. key)."
+MIRRORED = ", or its 2 squares black, and the mirrors (. key)."
+
+SYMMETRIC_MIRRORED = [FIRST_LINE + MIRRORED, SECOND_LINE + MIRRORED]
+SYMMETRIC_ALONE = [FIRST_LINE + ALONE, SECOND_LINE + ALONE]
+
+
+def _lopsided_11(letter_on_the_mirror):
+    """One black square at row 1, column 3; ``Z`` at row 11, column 11 is the mirror of the first square."""
+    grid = [["." for _ in range(11)] for _ in range(11)]
+    grid[0][2] = "#"
+    if letter_on_the_mirror:
+        grid[10][10] = "Z"
+    return grid
+
+
+def _symmetric_11():
+    grid = [["." for _ in range(11)] for _ in range(11)]
+    grid[0][2] = grid[10][8] = "#"
+    return grid
+
+
+def _warnings(client, grid, **body):
+    resp = client.post("/api/grid/validate", json={"grid": grid, "grid_size": 11, **body})
+    assert resp.status_code == 200, resp_diag(resp)
+    return resp.get_json()["warnings"]
+
+
+class TestValidateGridSymmetrySwitch:
+    def test_true_on_a_grid_with_no_symmetry_leaves_a_mirrored_letter_alone(self, client):
+        assert _warnings(client, _lopsided_11(True), symmetry=True) == [FIRST_LINE + " (. key)."]
+
+    def test_true_on_a_grid_with_no_symmetry_names_the_mirrors(self, client):
+        assert _warnings(client, _lopsided_11(False), symmetry=True) == [FIRST_LINE + MIRRORED]
+
+    def test_false_on_a_symmetric_grid_tries_no_mirror(self, client):
+        assert _warnings(client, _symmetric_11(), symmetry=False) == SYMMETRIC_ALONE
+
+    def test_true_on_a_symmetric_grid_is_as_without_it(self, client):
+        assert _warnings(client, _symmetric_11(), symmetry=True) == SYMMETRIC_MIRRORED
+
+    def test_false_on_a_grid_with_no_symmetry_is_as_without_it(self, client):
+        assert _warnings(client, _lopsided_11(True), symmetry=False) == [FIRST_LINE + ALONE]
+
+    @pytest.mark.parametrize("body", [{}, {"symmetry": None}], ids=["absent", "null"])
+    def test_absent_or_null_goes_by_the_shape_of_the_grid(self, client, body):
+        assert _warnings(client, _symmetric_11(), **body) == SYMMETRIC_MIRRORED
+        assert _warnings(client, _lopsided_11(True), **body) == [FIRST_LINE + ALONE]
+
+    @pytest.mark.parametrize(
+        "value, shown",
+        [("true", "'true'"), ("", "''"), (1, "1"), (0, "0"), ([], "[]")],
+        ids=["string", "empty string", "one", "zero", "list"],
+    )
+    def test_any_other_value_is_400(self, client, value, shown):
+        resp = client.post("/api/grid/validate", json={"grid": _symmetric_11(), "grid_size": 11, "symmetry": value})
+        assert resp.status_code == 400, resp_diag(resp)
+        assert resp.get_json() == {"error": f"symmetry must be true or false, got {shown}"}
 
 
 class TestValidateGridRejectsBadShape:

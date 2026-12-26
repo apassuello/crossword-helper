@@ -296,6 +296,31 @@ describe('App black squares and hint line (§3.3)', () => {
   });
 });
 
+// The VIOLATIONS lines say what the `.` key would do, so the validation is told whether it mirrors.
+describe('App Symmetry switch and the validation', () => {
+  beforeEach(() => {
+    global.localStorage.getItem.mockReturnValue(null);
+  });
+
+  it('sends the switch with the validation, and turned while there are lines, sends it again', async () => {
+    const validate = vi
+      .spyOn(api, 'validateGrid')
+      .mockResolvedValue({ warnings: ['a line about a short entry'], suggestions: [] });
+    try {
+      const user = userEvent.setup();
+      renderApp();
+      await screen.findByText('a line about a short entry');
+      expect(validate.mock.lastCall[0].symmetry).toBe(true);
+
+      await user.click(screen.getByRole('button', { name: 'Symmetry' }));
+
+      await waitFor(() => expect(validate.mock.lastCall[0].symmetry).toBe(false));
+    } finally {
+      validate.mockRestore();
+    }
+  });
+});
+
 // novice-readiness spec 0.2.7 §3.2 (#55): New grid, end to end through App.
 describe('App New grid (§3.2)', () => {
   const SIZE = 15;

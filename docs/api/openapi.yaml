@@ -557,7 +557,8 @@ paths:
       description: |
         Validate grid quality metrics including word count and black square percentage.
         `warnings` carries the structural errors and a line for each count above the limits
-        of the grid size (`limits`); `suggestions` is an empty list.
+        of the grid size (`limits`); `suggestions` is an empty list. The line of an entry under
+        three squares names it, counts rows and columns from 1 and says what removes it.
       operationId: validateGrid
       requestBody:
         required: true
@@ -573,6 +574,13 @@ paths:
                 grid_size:
                   type: integer
                   default: 15
+                symmetry:
+                  type: boolean
+                  nullable: true
+                  description: |
+                    Whether a black square is put in and taken out with its mirror square, as the app
+                    does while its `Symmetry` switch is on: the changes a line on a short entry
+                    suggests are tried so. Absent or null, they are when the grid is symmetric.
       responses:
         '200':
           description: Grid validation results

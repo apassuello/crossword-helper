@@ -271,9 +271,8 @@ class Grid:
         Args:
             min_length: Minimum run length to include (default: 3). The default
                 hides 1-2 cell runs because autofill must not treat them as
-                fillable slots; validation passes min_length=1 precisely to see
-                them, since a run shorter than 3 is the error it reports
-                (cli/src/core/validator.py).
+                fillable slots; the error lines about such runs read
+                ``enumerate_white_runs`` (cli/src/core/short_entry_lines.py).
 
         Returns:
             List of word slot dictionaries with keys:
