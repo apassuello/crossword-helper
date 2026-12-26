@@ -447,6 +447,11 @@ It is lost:
   after a reload, and neither is its conversation. Click `Save grid` to keep both, before or after you ask. An import is
   always a new grid, even of a file you have imported before.
 
+**After an update of the app** a conversation begun before it may be refused. Anthropic ties a conversation to the
+instructions the app gave the assistant at the time, and an update can change them. Every further message then fails with
+`Anthropic could not answer (status 400).` The words stay on screen: click `Save as text` to keep them, then
+`New conversation`. If a conversation matters to you, finish it before you update.
+
 A reload reopens your most recent save. If you were on an older one and had not changed it, you see the newer grid and
 its conversation. Open yours with `Open saved`, and its conversation comes with it.
 
@@ -505,7 +510,7 @@ message that failed and keeps the conversation before it. The last one is not a 
 | `Anthropic rejected the API key.` | Start the app again with the right key |
 | `Anthropic reports a problem with your account's billing.` | Look at the Billing page of the Claude Console |
 | `… too many requests, or that your spending limit is reached.` | Wait, or look at your limit in the Console |
-| `Anthropic could not answer (status …).` | The fault is at Anthropic's end. Try later |
+| `Anthropic could not answer (status …).` | The fault is at Anthropic's end. Try later. With `status 400` on every message after an update of the app, see [Keep a conversation](#keep-a-conversation) |
 | `The conversation is too long for the assistant.` | Click `New conversation`. To keep the words, click `Save as text` first |
 | `The assistant stopped: it used its tools too many times …` | Ask for less at once |
 | `The backend could not be reached.` | The app itself has stopped. Start it again in Terminal, then send again, or press `Retry` if the panel shows it |
