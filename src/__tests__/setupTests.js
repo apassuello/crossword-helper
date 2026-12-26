@@ -11,7 +11,7 @@
 import '@testing-library/jest-dom';
 import { act, cleanup } from '@testing-library/react';
 import { configure } from '@testing-library/dom';
-import { afterEach, beforeAll, afterAll, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 import { server } from './fixtures/apiMocks';
 
 // @testing-library/react 14 bundles its own @testing-library/dom (9.x), so the dom copy that
@@ -41,13 +41,16 @@ beforeAll(() => server.listen({
   },
 }));
 
+// The assistant's conversations: a test that opens the same saved grid as the one before it would get them back.
+// Before and not after: a test may leave a storage that refuses, until its own file's afterEach.
+beforeEach(() => window.sessionStorage.clear());
+
 // Reset any request handlers that we may add during the tests,
 // so they don't affect other tests. Clean up first, then fail on an unmocked request, so a
 // failing test still leaves the next one a clean slate.
 afterEach(() => {
   server.resetHandlers();
   cleanup(); // Cleanup React Testing Library after each test
-  window.sessionStorage.clear(); // the assistant's conversations: a test that opens the same saved grid would get them back
   failOnUnhandledRequests();
 });
 
