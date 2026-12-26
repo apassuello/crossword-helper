@@ -45,6 +45,12 @@ DEFAULT_EFFORT = "high"
 # Decision 59 (theme-assistant spec 0.1.24, section 1): "summarized" has the thinking come back in words, at the same
 # price; "adaptive" is what the model does unasked.
 THINKING = {"type": "adaptive", "display": "summarized"}
+# Decision 63 (theme-assistant spec 0.1.30, section 1): thinking holds only with the prompt and the tools it was written
+# under. For a conversation refused because the app changed them, this has the API leave out what no longer holds.
+LEAVE_OUT_OLD_THINKING = {
+    "thinking": {**THINKING, "block_binding": {"prefix_mismatch_behavior": "drop_block"}},
+    "betas": ["thinking-binding-controls-2026-08-01"],
+}
 MAX_TOKENS = 16000
 MAX_TOOL_ROUNDS = 12
 
@@ -105,6 +111,7 @@ class Turn:
         self._events: "queue.Queue[Dict[str, Any]]" = queue.Queue()
         self._stopped = threading.Event()
         self._model_stream = None
+        self._leaves_out_old_thinking = False
         # Whether the last thing shown is thinking, so that another block of it belongs to the same stretch.
         self._in_stretch = False
 
@@ -179,15 +186,30 @@ class Turn:
                 self._messages.append({"role": "user", "content": self._run_tools(reply["content"])})
 
     def _ask(self, client) -> Optional[Dict[str, Any]]:
+        """The reply to the conversation, as ``_send`` gives it; one refused for its old thinking is sent again without."""
+        import anthropic
+
+        try:
+            return self._send(client)
+        except anthropic.BadRequestError as error:
+            if self._leaves_out_old_thinking or not _is_bound_elsewhere(error):
+                raise
+        self._leaves_out_old_thinking = True
+        return self._send(client)
+
+    def _send(self, client) -> Optional[Dict[str, Any]]:
         """Send the conversation, pass the reply's thinking and text on; the whole reply, or None once the turn is stopped."""
         import anthropic
 
         if self._stopped.is_set():
             return None
-        with client.messages.stream(
+        messages, asking = client.messages, {"thinking": THINKING}
+        if self._leaves_out_old_thinking:
+            messages, asking = client.beta.messages, LEAVE_OUT_OLD_THINKING
+        with messages.stream(
             model=self._model,
             max_tokens=MAX_TOKENS,
-            thinking=THINKING,
+            **asking,
             output_config={"effort": self._effort},
             cache_control={"type": "ephemeral", "ttl": CACHE_TTL},
             system=SYSTEM,
@@ -257,6 +279,11 @@ def _failed(message: str = "The assistant could not finish its answer.") -> Dict
     return {"type": "error", "code": "ASSISTANT_FAILED", "message": message}
 
 
+def _is_bound_elsewhere(error) -> bool:
+    """Whether the API refused thinking written under another prompt or other tools. Only its wording says so."""
+    return "bound to a different conversation" in (error.api_message or "")
+
+
 def _what_failed(error: Exception) -> str:
     """Section 4.5: which kind of failure this is, for the constructor. Nothing the API or the SDK says is repeated."""
     import anthropic
@@ -280,8 +307,7 @@ def _what_failed(error: Exception) -> str:
     said = error.api_message or ""
     if status == 413 or "prompt is too long" in said:
         return TOO_LONG
-    # The model's earlier thinking holds only with the prompt and the tools it was written under.
-    if "bound to a different conversation" in said:
+    if _is_bound_elsewhere(error):
         return "The assistant was updated since this conversation began, and this model cannot go on with it. Start a new one."
     if "data retention" in said:
         return (
