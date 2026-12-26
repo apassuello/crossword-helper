@@ -1224,30 +1224,34 @@ class TestOpeningThatCounts:
 
         _assert_lines(grid, f"{_TOP} {_TOP_BOTH}", f"{_BOTTOM} {_BOTTOM_BOTH}")
 
-    def test_not_one_that_leaves_the_entry_at_two_squares(self):
-        grid = _drawn("#.#....", ".......", ".......", ".......", ".......", ".......", ".......")
-        assert not grid.check_symmetry() and _short_runs(grid) == [("across", 0, 1, 1)]
+    @pytest.mark.parametrize(
+        "row0, tail",
+        [
+            (".#.....", "Turn row 1, column 2 white, or its square black (the . key)."),
+            (".##....", "Turn its square black (the . key)."),
+        ],
+        ids=["it gives a long entry", "it gives two squares"],
+    )
+    def test_not_one_that_leaves_the_entry_at_two_squares(self, row0, tail):
+        grid = _drawn(row0, *["......."] * 6)
+        assert not grid.check_symmetry() and _short_runs(grid) == [("across", 0, 0, 1)]
 
-        _assert_lines(
-            grid,
-            "The Across entry at row 1, column 2 has 1 square and needs at least 3."
-            " Turn row 1, column 3 white, or its square black (the . key).",
-        )
+        _assert_lines(grid, f"The Across entry at row 1, column 1 has 1 square and needs at least 3. {tail}")
 
     @pytest.mark.parametrize(
-        "row1, column",
-        [("..........", 4), ("...#......", 7)],
-        ids=["no new short entry: the square before", "a new one-square entry down: the square after"],
+        "row1, tail",
+        [
+            ("..........", "Turn row 1, column 4 white, or its 2 squares black (the . key)."),
+            ("...#......", "Turn its 2 squares black (the . key)."),
+        ],
+        ids=["no new short entry", "a new one-square entry down"],
     )
-    def test_not_one_that_makes_a_new_short_entry(self, row1, column):
-        grid = _drawn("...#..#...", row1, *[".........."] * 8)
+    def test_not_one_that_makes_a_new_short_entry(self, row1, tail):
+        """The square after the entry would make CAT longer, so only the one before it is in question."""
+        grid = _drawn("...#..#CAT", row1, *[".........."] * 8)
         assert not grid.check_symmetry() and _short_runs(grid) == [("across", 0, 4, 2)]
 
-        _assert_lines(
-            grid,
-            "4 Across, at row 1, column 5, has 2 squares and needs at least 3."
-            f" Turn row 1, column {column} white, or its 2 squares black (the . key).",
-        )
+        _assert_lines(grid, f"4 Across, at row 1, column 5, has 2 squares and needs at least 3. {tail}")
 
     def test_of_two_the_one_that_leaves_fewer_short_entries(self):
         """Opening (0,6) removes both short entries, opening (0,3) only the first."""
