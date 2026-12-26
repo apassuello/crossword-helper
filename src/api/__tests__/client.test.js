@@ -77,6 +77,17 @@ describe('api client', () => {
     expect(Object.keys(JSON.parse(fetchMock.mock.calls[0][1].body))).toEqual(['grid', 'size', 'wordlists']);
   });
 
+  it.each([true, false])('validateGrid sends symmetry %s in the body of /api/grid/validate', async (symmetry) => {
+    fetchMock.mockResolvedValue(res({ valid: true, warnings: [], suggestions: [] }));
+
+    await api.validateGrid({ grid: [['A']], gridSize: 1, symmetry });
+
+    const [url, opts] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/grid/validate');
+    expect(opts.method).toBe('POST');
+    expect(JSON.parse(opts.body)).toEqual({ grid: [['A']], grid_size: 1, symmetry });
+  });
+
   it('pauseFill POSTs to /api/fill/pause/<id> with no body', async () => {
     fetchMock.mockResolvedValue(res({ success: true, task_id: 't1' }));
 

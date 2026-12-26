@@ -7,6 +7,7 @@ import json
 import pytest
 from click.testing import CliRunner
 from src.core.grid import Grid
+from src.core.short_entry_lines import short_entry_lines
 from src.core.validator import GridValidator
 
 import cli.src.cli as cli_module
@@ -1432,3 +1433,184 @@ class TestShortEntryLineChangesNothingElse:
         assert result.exit_code == 1, (result.output, result.exception)
         line = f"{_TOP} Turn row 1, column 3 white, or its 2 squares black (. key)."
         assert line in result.output, result.output
+
+
+# --- The mirrors follow the app's Symmetry switch ----------------------------------------------------
+#
+# ``mirrored`` says whether each change is tried with its mirror squares: True, False, or None (the
+# default) for "when the grid is symmetric". All grids here are in one piece.
+
+
+def _assert_mirrored(grid, mirrored, *lines):
+    assert short_entry_lines(grid, mirrored=mirrored) == list(lines)
+    assert GridValidator.validate_structural(grid, mirrored=mirrored) == (False, list(lines))
+
+
+def _lopsided(row0="..#........", last="..........."):
+    """11x11, one black square at (0,2), so no symmetry: its mirror (10,8) is white unless ``last`` says otherwise."""
+    grid = _drawn(row0, *["..........."] * 9, last)
+    assert not grid.check_symmetry()
+    return grid
+
+
+class TestShortEntryLineWithMirrorsAsked:
+    """``mirrored=True`` and ``mirrored=False`` whatever the grid's shape."""
+
+    FIRST = "1 Across (row 1, column 1) has 2 squares and needs 3."
+    BOTH_ALONE = "Turn row 1, column 3 white, or its 2 squares black (. key)."
+    BOTH_MIRRORED = "Turn row 1, column 3 white, or its 2 squares black, and the mirrors (. key)."
+    OPEN_ALONE = "Turn row 1, column 3 white (. key)."
+
+    def test_true_does_not_offer_to_blacken_a_mirror_square_that_holds_a_letter(self):
+        grid = _lopsided(last="..........Z")
+        assert _short_runs(grid) == [("across", 0, 0, 2)]
+
+        _assert_mirrored(grid, True, f"{self.FIRST} {self.OPEN_ALONE}")
+        _assert_mirrored(grid, False, f"{self.FIRST} {self.BOTH_ALONE}")
+
+    def test_true_tries_the_mirrors_on_a_grid_with_no_symmetry_and_names_them(self):
+        grid = _lopsided()
+        assert _short_runs(grid) == [("across", 0, 0, 2)]
+
+        _assert_mirrored(grid, True, f"{self.FIRST} {self.BOTH_MIRRORED}")
+        _assert_mirrored(grid, False, f"{self.FIRST} {self.BOTH_ALONE}")
+
+    def test_a_mirror_square_white_already_is_left_with_its_letter_when_its_square_opens(self):
+        """Row 11 is a finished entry through the mirror of the opened square: emptied or blackened,
+        it would no longer be one, and the opening would not count."""
+        grid = _lopsided(last="ABCDEFGHIJK")
+        assert _short_runs(grid) == [("across", 0, 0, 2)]
+
+        _assert_mirrored(grid, True, f"{self.FIRST} {self.OPEN_ALONE}")
+
+    def test_an_opening_whose_mirror_would_leave_a_new_one_square_entry_is_not_offered(self):
+        """Opening (10,8) with (0,2) leaves it alone between black squares. The mirrors of the two
+        squares of the entry are black already, so blackening it changes no mirror and names none."""
+        grid = _lopsided(last=".......####")
+        assert _short_runs(grid) == [("across", 0, 0, 2)]
+
+        _assert_mirrored(grid, True, f"{self.FIRST} Turn its 2 squares black (. key).")
+        _assert_mirrored(grid, False, f"{self.FIRST} {self.BOTH_ALONE}")
+
+    def test_no_mirror_is_named_when_neither_change_would_turn_one(self):
+        """The mirror of the opened square is white already and those of the entry black already."""
+        grid = _lopsided(last=".........##")
+        assert _short_runs(grid) == [("across", 0, 0, 2)]
+
+        _assert_mirrored(grid, True, f"{self.FIRST} {self.BOTH_ALONE}")
+
+    def test_a_blackening_whose_mirrors_would_leave_a_new_two_square_entry_is_not_offered(self):
+        """Black at (10,9) and (10,10), with (10,6), leaves (10,7) and (10,8) as an entry of two."""
+        grid = _lopsided(last="......#....")
+        assert _short_runs(grid) == [("across", 0, 0, 2)]
+
+        _assert_mirrored(grid, True, f"{self.FIRST} {self.OPEN_ALONE}")
+        _assert_mirrored(grid, False, f"{self.FIRST} {self.BOTH_ALONE}")
+
+    @staticmethod
+    def _two_entries(row0):
+        """11x11, black squares at (0,2) and its mirror (10,8), and one at (4,4) with no mirror."""
+        grid = _drawn(row0, *["..........."] * 3, "....#......", *["..........."] * 5, "........#..")
+        assert not grid.check_symmetry() and _short_runs(grid) == [("across", 0, 0, 2), ("across", 10, 9, 2)]
+        return grid
+
+    def test_true_opens_and_blackens_the_mirrors_on_a_grid_with_no_symmetry(self):
+        grid = self._two_entries("..#........")
+        second = "24 Across (row 11, column 10) has 2 squares and needs 3."
+
+        _assert_mirrored(
+            grid,
+            True,
+            f"{self.FIRST} {self.BOTH_MIRRORED}",
+            f"{second} Turn row 11, column 9 white, or its 2 squares black, and the mirrors (. key).",
+        )
+        _assert_mirrored(
+            grid,
+            False,
+            f"{self.FIRST} {self.BOTH_ALONE}",
+            f"{second} Turn row 11, column 9 white, or its 2 squares black (. key).",
+        )
+
+    def test_true_names_the_mirror_that_opening_turns_white(self):
+        grid = self._two_entries("AB#........")
+        first = "1 Across (row 1, column 1) has 2 squares (AB) and needs 3."
+        second = "24 Across (row 11, column 10) has 2 squares and needs 3."
+
+        _assert_mirrored(
+            grid,
+            True,
+            f"{first} Turn row 1, column 3 white, and its mirror (. key).",
+            f"{second} Turn row 11, column 9 white, and its mirror (. key).",
+        )
+        _assert_mirrored(
+            grid,
+            False,
+            f"{first} {self.OPEN_ALONE}",
+            f"{second} Turn row 11, column 9 white, or its 2 squares black (. key).",
+        )
+
+    def test_true_names_the_mirrors_that_blackening_turns_black(self):
+        """Opening would lengthen the finished entry after the two squares, so blackening is all there is."""
+        grid = _lopsided(row0="..#ABCDEFGH")
+        assert _short_runs(grid) == [("across", 0, 0, 2)]
+
+        _assert_mirrored(grid, True, f"{self.FIRST} Turn its 2 squares black, and their mirrors (. key).")
+        _assert_mirrored(grid, False, f"{self.FIRST} Turn its 2 squares black (. key).")
+
+    def test_false_blackens_no_mirror_on_a_symmetric_grid(self):
+        """The Z is on the mirror of the first entry: only a change tried with mirrors touches it."""
+        grid = _around("..#....", last="....#.Z")
+        assert grid.check_symmetry() and _short_runs(grid) == _AROUND_RUNS
+
+        _assert_mirrored(
+            grid,
+            False,
+            f"{_TOP} {self.BOTH_ALONE}",
+            "14 Across (row 7, column 6) has 2 squares (?Z) and needs 3. Turn row 7, column 5 white (. key).",
+        )
+
+    def test_false_opens_no_mirror_on_a_symmetric_grid(self):
+        """Opening the second entry's end alone leaves WORD as long as it is; with its mirror it would not."""
+        grid = _around("..#WORD")
+        assert grid.check_symmetry() and _short_runs(grid) == _AROUND_RUNS
+
+        _assert_mirrored(
+            grid,
+            False,
+            f"{_TOP} Turn its 2 squares black (. key).",
+            f"{_BOTTOM} Turn row 7, column 5 white, or its 2 squares black (. key).",
+        )
+
+    @pytest.mark.parametrize("asked", [{}, {"mirrored": None}], ids=["not said", "None"])
+    def test_left_unsaid_a_symmetric_grid_is_mirrored(self, asked):
+        grid = _around("..#....")
+        assert grid.check_symmetry() and _short_runs(grid) == _AROUND_RUNS
+        lines = [f"{_TOP} {_TOP_BOTH}", f"{_BOTTOM} {_BOTTOM_BOTH}"]
+
+        assert short_entry_lines(grid, **asked) == lines
+        assert GridValidator.validate_structural(grid, **asked) == (False, lines)
+
+    @pytest.mark.parametrize("asked", [{}, {"mirrored": None}], ids=["not said", "None"])
+    def test_left_unsaid_a_grid_with_no_symmetry_is_not_mirrored(self, asked):
+        grid = _lopsided()
+        assert _short_runs(grid) == [("across", 0, 0, 2)]
+        lines = [f"{self.FIRST} {self.BOTH_ALONE}"]
+
+        assert short_entry_lines(grid, **asked) == lines
+        assert GridValidator.validate_structural(grid, **asked) == (False, lines)
+
+    def test_the_grid_passed_in_is_left_as_it_was_when_mirrors_are_asked(self):
+        grid = self._two_entries("..#........")
+        grid.set_letter(0, 4, "A", lock=True)
+        cells, locked = grid.cells.copy(), set(grid.locked_cells)
+
+        _assert_mirrored(
+            grid,
+            True,
+            f"{self.FIRST} {self.BOTH_MIRRORED}",
+            "24 Across (row 11, column 10) has 2 squares and needs 3."
+            " Turn row 11, column 9 white, or its 2 squares black, and the mirrors (. key).",
+        )
+
+        assert (grid.cells == cells).all()
+        assert grid.locked_cells == locked
