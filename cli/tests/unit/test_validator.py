@@ -118,7 +118,7 @@ class TestMinimumWordLength:
         is_valid, errors = GridValidator.validate_all(grid)
 
         assert not is_valid
-        assert any(e.startswith("1 Across, at row 1, column 1, has 2 squares and needs at least 3. ") for e in errors), errors
+        assert any(e.startswith("1 Across (row 1, column 1) has 2 squares and needs 3. ") for e in errors), errors
 
     def test_grid_with_short_down_word_fails(self):
         """Test that grid with 2-letter down word fails with a word-length error."""
@@ -130,7 +130,7 @@ class TestMinimumWordLength:
         is_valid, errors = GridValidator.validate_all(grid)
 
         assert not is_valid
-        assert any(e.startswith("1 Down, at row 1, column 1, has 2 squares and needs at least 3. ") for e in errors), errors
+        assert any(e.startswith("1 Down (row 1, column 1) has 2 squares and needs 3. ") for e in errors), errors
 
     def test_single_letter_word_fails(self):
         """Test that grid with 1-letter word fails."""
@@ -144,7 +144,7 @@ class TestMinimumWordLength:
         # This fails connectivity (isolated cell) AND minimum word length
         assert not is_valid
         for direction in ("Across", "Down"):
-            what = f"The {direction} entry at row 1, column 1 has 1 square and needs at least 3. "
+            what = f"The {direction} entry at row 1, column 1 has 1 square and needs 3. "
             assert any(e.startswith(what) for e in errors), errors
 
     def test_symmetric_grid_with_short_word_fails(self):
@@ -162,10 +162,10 @@ class TestMinimumWordLength:
 
         assert not is_valid
         assert errors == [
-            "1 Across, at row 1, column 1, has 2 squares and needs at least 3."
-            " Turn row 1, column 3 white, or its 2 squares black, with the mirror squares (the . key).",
-            "22 Across, at row 11, column 10, has 2 squares and needs at least 3."
-            " Turn row 11, column 9 white, or its 2 squares black, with the mirror squares (the . key).",
+            "1 Across (row 1, column 1) has 2 squares and needs 3."
+            " Turn row 1, column 3 white, or its 2 squares black, and the mirrors (. key).",
+            "22 Across (row 11, column 10) has 2 squares and needs 3."
+            " Turn row 11, column 9 white, or its 2 squares black, and the mirrors (. key).",
         ]
 
 
@@ -330,8 +330,8 @@ class TestValidateStructural:
         ok, errors = GridValidator.validate_structural(grid)
         assert ok is False
         assert errors == [
-            "1 Across, at row 1, column 1, has 2 squares and needs at least 3."
-            " Turn row 1, column 3 white, or its 2 squares black (the . key)."
+            "1 Across (row 1, column 1) has 2 squares and needs 3."
+            " Turn row 1, column 3 white, or its 2 squares black (. key)."
         ]
 
 
@@ -1054,13 +1054,13 @@ def _around(row0, last="....#.."):
     return _drawn(row0, ".......", ".......", ".......", ".......", ".......", last)
 
 
-_TOP = "1 Across, at row 1, column 1, has 2 squares and needs at least 3."
-_BOTTOM = "14 Across, at row 7, column 6, has 2 squares and needs at least 3."
-_TOP_BOTH = "Turn row 1, column 3 white, or its 2 squares black, with the mirror squares (the . key)."
-_BOTTOM_BOTH = "Turn row 7, column 5 white, or its 2 squares black, with the mirror squares (the . key)."
-_TOP_OPEN = "Turn row 1, column 3 white, with its mirror square (the . key)."
-_BOTTOM_OPEN = "Turn row 7, column 5 white, with its mirror square (the . key)."
-_BLACK_2 = "Turn its 2 squares black, with their mirror squares (the . key)."
+_TOP = "1 Across (row 1, column 1) has 2 squares and needs 3."
+_BOTTOM = "14 Across (row 7, column 6) has 2 squares and needs 3."
+_TOP_BOTH = "Turn row 1, column 3 white, or its 2 squares black, and the mirrors (. key)."
+_BOTTOM_BOTH = "Turn row 7, column 5 white, or its 2 squares black, and the mirrors (. key)."
+_TOP_OPEN = "Turn row 1, column 3 white, and its mirror (. key)."
+_BOTTOM_OPEN = "Turn row 7, column 5 white, and its mirror (. key)."
+_BLACK_2 = "Turn its 2 squares black, and their mirrors (. key)."
 _NEITHER = "No single change here removes it: move the black squares around it."
 _AROUND_RUNS = [("across", 0, 0, 2), ("across", 6, 5, 2)]
 
@@ -1080,10 +1080,10 @@ class TestShortEntryLineNamesTheEntry:
 
         _assert_lines(
             grid,
-            "1 Down, at row 1, column 1, has 2 squares and needs at least 3."
-            " Turn row 3, column 1 white, or its 2 squares black, with the mirror squares (the . key).",
-            "13 Down, at row 6, column 7, has 2 squares and needs at least 3."
-            " Turn row 5, column 7 white, or its 2 squares black, with the mirror squares (the . key).",
+            "1 Down (row 1, column 1) has 2 squares and needs 3."
+            " Turn row 3, column 1 white, or its 2 squares black, and the mirrors (. key).",
+            "13 Down (row 6, column 7) has 2 squares and needs 3."
+            " Turn row 5, column 7 white, or its 2 squares black, and the mirrors (. key).",
         )
 
     @pytest.mark.parametrize(
@@ -1097,7 +1097,7 @@ class TestShortEntryLineNamesTheEntry:
 
         _assert_lines(
             grid,
-            f"1 Across, at row 1, column 1, has 2 squares ({letters}) and needs at least 3. {_TOP_OPEN}",
+            f"1 Across (row 1, column 1) has 2 squares ({letters}) and needs 3. {_TOP_OPEN}",
             f"{_BOTTOM} {_BOTTOM_OPEN}",
         )
 
@@ -1117,18 +1117,18 @@ class TestShortEntryLineNamesTheEntry:
 
         _assert_lines(
             grid,
-            "16 Across, at row 6, column 1, has 2 squares and needs at least 3."
-            " Turn row 6, column 3 white, or its 2 squares black (the . key).",
-            "6 Down, at row 1, column 6, has 2 squares and needs at least 3."
-            " Turn row 3, column 6 white, or its 2 squares black (the . key).",
+            "16 Across (row 6, column 1) has 2 squares and needs 3."
+            " Turn row 6, column 3 white, or its 2 squares black (. key).",
+            "6 Down (row 1, column 6) has 2 squares and needs 3."
+            " Turn row 3, column 6 white, or its 2 squares black (. key).",
         )
 
 
 class TestShortEntryOfOneSquare:
     """A one-square run has no number of its own, and "its square" for "its 2 squares"."""
 
-    TOP = "The Across entry at row 1, column 1 has 1 square and needs at least 3."
-    BOTTOM = "The Across entry at row 7, column 7 has 1 square and needs at least 3."
+    TOP = "The Across entry at row 1, column 1 has 1 square and needs 3."
+    BOTTOM = "The Across entry at row 7, column 7 has 1 square and needs 3."
 
     @staticmethod
     def _grid(row0):
@@ -1144,8 +1144,8 @@ class TestShortEntryOfOneSquare:
 
         _assert_lines(
             grid,
-            f"{self.TOP} Turn row 1, column 2 white, or its square black, with the mirror squares (the . key).",
-            f"{self.BOTTOM} Turn row 7, column 6 white, or its square black, with the mirror squares (the . key).",
+            f"{self.TOP} Turn row 1, column 2 white, or its square black, and the mirrors (. key).",
+            f"{self.BOTTOM} Turn row 7, column 6 white, or its square black, and the mirrors (. key).",
         )
 
     def test_open_only_and_the_letter_after_the_count(self):
@@ -1154,9 +1154,9 @@ class TestShortEntryOfOneSquare:
 
         _assert_lines(
             grid,
-            "The Across entry at row 1, column 1 has 1 square (Q) and needs at least 3."
-            " Turn row 1, column 2 white, with its mirror square (the . key).",
-            f"{self.BOTTOM} Turn row 7, column 6 white, with its mirror square (the . key).",
+            "The Across entry at row 1, column 1 has 1 square (Q) and needs 3."
+            " Turn row 1, column 2 white, and its mirror (. key).",
+            f"{self.BOTTOM} Turn row 7, column 6 white, and its mirror (. key).",
         )
 
     def test_black_only(self):
@@ -1165,8 +1165,8 @@ class TestShortEntryOfOneSquare:
 
         _assert_lines(
             grid,
-            f"{self.TOP} Turn its square black, with its mirror square (the . key).",
-            f"{self.BOTTOM} Turn its square black, with its mirror square (the . key).",
+            f"{self.TOP} Turn its square black, and its mirror (. key).",
+            f"{self.BOTTOM} Turn its square black, and its mirror (. key).",
         )
 
     def test_neither(self):
@@ -1175,7 +1175,7 @@ class TestShortEntryOfOneSquare:
 
         _assert_lines(
             grid,
-            f"The Across entry at row 1, column 1 has 1 square (Q) and needs at least 3. {_NEITHER}",
+            f"The Across entry at row 1, column 1 has 1 square (Q) and needs 3. {_NEITHER}",
             f"{self.BOTTOM} {_NEITHER}",
         )
 
@@ -1185,10 +1185,10 @@ class TestShortEntryOfOneSquare:
 
         _assert_lines(
             grid,
-            "The Down entry at row 1, column 1 has 1 square and needs at least 3."
-            " Turn row 2, column 1 white, or its square black, with the mirror squares (the . key).",
-            "The Down entry at row 7, column 7 has 1 square and needs at least 3."
-            " Turn row 6, column 7 white, or its square black, with the mirror squares (the . key).",
+            "The Down entry at row 1, column 1 has 1 square and needs 3."
+            " Turn row 2, column 1 white, or its square black, and the mirrors (. key).",
+            "The Down entry at row 7, column 7 has 1 square and needs 3."
+            " Turn row 6, column 7 white, or its square black, and the mirrors (. key).",
         )
 
 
@@ -1227,8 +1227,8 @@ class TestOpeningThatCounts:
     @pytest.mark.parametrize(
         "row0, tail",
         [
-            (".#.....", "Turn row 1, column 2 white, or its square black (the . key)."),
-            (".##....", "Turn its square black (the . key)."),
+            (".#.....", "Turn row 1, column 2 white, or its square black (. key)."),
+            (".##....", "Turn its square black (. key)."),
         ],
         ids=["it gives a long entry", "it gives two squares"],
     )
@@ -1236,13 +1236,13 @@ class TestOpeningThatCounts:
         grid = _drawn(row0, *["......."] * 6)
         assert not grid.check_symmetry() and _short_runs(grid) == [("across", 0, 0, 1)]
 
-        _assert_lines(grid, f"The Across entry at row 1, column 1 has 1 square and needs at least 3. {tail}")
+        _assert_lines(grid, f"The Across entry at row 1, column 1 has 1 square and needs 3. {tail}")
 
     @pytest.mark.parametrize(
         "row1, tail",
         [
-            ("..........", "Turn row 1, column 4 white, or its 2 squares black (the . key)."),
-            ("...#......", "Turn its 2 squares black (the . key)."),
+            ("..........", "Turn row 1, column 4 white, or its 2 squares black (. key)."),
+            ("...#......", "Turn its 2 squares black (. key)."),
         ],
         ids=["no new short entry", "a new one-square entry down"],
     )
@@ -1251,18 +1251,18 @@ class TestOpeningThatCounts:
         grid = _drawn("...#..#CAT", row1, *[".........."] * 8)
         assert not grid.check_symmetry() and _short_runs(grid) == [("across", 0, 4, 2)]
 
-        _assert_lines(grid, f"4 Across, at row 1, column 5, has 2 squares and needs at least 3. {tail}")
+        _assert_lines(grid, f"4 Across (row 1, column 5) has 2 squares and needs 3. {tail}")
 
     def test_of_two_the_one_that_leaves_fewer_short_entries(self):
         """Opening (0,6) removes both short entries, opening (0,3) only the first."""
         grid = _drawn("...#..#..", *["........."] * 8)
         assert not grid.check_symmetry() and _short_runs(grid) == [("across", 0, 4, 2), ("across", 0, 7, 2)]
 
-        tail = "Turn row 1, column 7 white, or its 2 squares black (the . key)."
+        tail = "Turn row 1, column 7 white, or its 2 squares black (. key)."
         _assert_lines(
             grid,
-            f"4 Across, at row 1, column 5, has 2 squares and needs at least 3. {tail}",
-            f"6 Across, at row 1, column 8, has 2 squares and needs at least 3. {tail}",
+            f"4 Across (row 1, column 5) has 2 squares and needs 3. {tail}",
+            f"6 Across (row 1, column 8) has 2 squares and needs 3. {tail}",
         )
 
 
@@ -1277,7 +1277,7 @@ class TestBlackThatCounts:
         _assert_lines(
             lettered,
             f"{_TOP} {_TOP_OPEN}",
-            f"14 Across, at row 7, column 6, has 2 squares (?Z) and needs at least 3. {_BOTTOM_OPEN}",
+            f"14 Across (row 7, column 6) has 2 squares (?Z) and needs 3. {_BOTTOM_OPEN}",
         )
 
     def test_neither_change_counts(self):
@@ -1286,15 +1286,15 @@ class TestBlackThatCounts:
 
         _assert_lines(
             grid,
-            f"1 Across, at row 1, column 1, has 2 squares (AB) and needs at least 3. {_NEITHER}",
+            f"1 Across (row 1, column 1) has 2 squares (AB) and needs 3. {_NEITHER}",
             f"{_BOTTOM} {_NEITHER}",
         )
 
     @pytest.mark.parametrize(
         "row3, tail",
         [
-            (".........", "Turn row 1, column 3 white, or its 2 squares black (the . key)."),
-            ("#........", "Turn row 1, column 3 white (the . key)."),
+            (".........", "Turn row 1, column 3 white, or its 2 squares black (. key)."),
+            ("#........", "Turn row 1, column 3 white (. key)."),
         ],
         ids=["no new short entry", "a new two-square entry down"],
     )
@@ -1302,7 +1302,7 @@ class TestBlackThatCounts:
         grid = _drawn("..#......", ".........", ".........", row3, *["........."] * 5)
         assert not grid.check_symmetry() and _short_runs(grid) == [("across", 0, 0, 2)]
 
-        _assert_lines(grid, f"1 Across, at row 1, column 1, has 2 squares and needs at least 3. {tail}")
+        _assert_lines(grid, f"1 Across (row 1, column 1) has 2 squares and needs 3. {tail}")
 
     def test_not_one_that_cuts_the_grid_and_of_two_equal_openings_the_one_before(self):
         """Black on either entry and its mirror fills row 3. Both openings of each entry leave no
@@ -1312,9 +1312,8 @@ class TestBlackThatCounts:
 
         _assert_lines(
             grid,
-            "10 Across, at row 4, column 2, has 2 squares and needs at least 3."
-            " Turn row 4, column 1 white, with its mirror square (the . key).",
-            "11 Across, at row 4, column 5, has 2 squares and needs at least 3. Turn row 4, column 4 white (the . key).",
+            "10 Across (row 4, column 2) has 2 squares and needs 3." " Turn row 4, column 1 white, and its mirror (. key).",
+            "11 Across (row 4, column 5) has 2 squares and needs 3. Turn row 4, column 4 white (. key).",
         )
 
     def test_counts_on_a_grid_already_in_two_pieces_that_it_leaves_at_two(self):
@@ -1334,8 +1333,8 @@ class TestBlackThatCounts:
         _assert_lines(
             grid,
             f"{_TOP} {_TOP_BOTH}",
-            "25 Across, at row 9, column 8, has 2 squares and needs at least 3."
-            " Turn row 9, column 7 white, or its 2 squares black, with the mirror squares (the . key).",
+            "25 Across (row 9, column 8) has 2 squares and needs 3."
+            " Turn row 9, column 7 white, or its 2 squares black, and the mirrors (. key).",
         )
 
 
@@ -1345,10 +1344,10 @@ class TestShortEntryLineAndMirrors:
     @pytest.mark.parametrize(
         "row0, last, count, tail",
         [
-            ("..#....", ".......", "", "Turn row 1, column 3 white, or its 2 squares black (the . key)."),
-            ("..#....", "......Z", "", "Turn row 1, column 3 white, or its 2 squares black (the . key)."),
-            ("AB#....", ".......", " (AB)", "Turn row 1, column 3 white (the . key)."),
-            ("..#WORD", ".......", "", "Turn its 2 squares black (the . key)."),
+            ("..#....", ".......", "", "Turn row 1, column 3 white, or its 2 squares black (. key)."),
+            ("..#....", "......Z", "", "Turn row 1, column 3 white, or its 2 squares black (. key)."),
+            ("AB#....", ".......", " (AB)", "Turn row 1, column 3 white (. key)."),
+            ("..#WORD", ".......", "", "Turn its 2 squares black (. key)."),
             ("AB#WORD", ".......", " (AB)", _NEITHER),
         ],
         ids=["both", "a letter opposite blocks nothing", "open only", "black only", "neither"],
@@ -1357,7 +1356,7 @@ class TestShortEntryLineAndMirrors:
         grid = _around(row0, last=last)
         assert not grid.check_symmetry() and _short_runs(grid) == [("across", 0, 0, 2)]
 
-        _assert_lines(grid, f"1 Across, at row 1, column 1, has 2 squares{count} and needs at least 3. {tail}")
+        _assert_lines(grid, f"1 Across (row 1, column 1) has 2 squares{count} and needs 3. {tail}")
 
     @staticmethod
     def _centre(row4):
@@ -1369,14 +1368,14 @@ class TestShortEntryLineAndMirrors:
     def test_the_middle_square_blackened_is_its_own_mirror(self):
         _assert_lines(
             self._centre("CAT#.#DOG"),
-            "The Across entry at row 5, column 5 has 1 square and needs at least 3. Turn its square black (the . key).",
+            "The Across entry at row 5, column 5 has 1 square and needs 3. Turn its square black (. key).",
         )
 
     def test_two_openings_that_give_the_same_grid_name_the_square_before(self):
         _assert_lines(
             self._centre("...#Q#..."),
-            "The Across entry at row 5, column 5 has 1 square (Q) and needs at least 3."
-            " Turn row 5, column 4 white, with its mirror square (the . key).",
+            "The Across entry at row 5, column 5 has 1 square (Q) and needs 3."
+            " Turn row 5, column 4 white, and its mirror (. key).",
         )
 
 
@@ -1388,7 +1387,7 @@ class TestShortEntryLineChangesNothingElse:
 
         _assert_lines(
             grid,
-            f"1 Across, at row 1, column 1, has 2 squares (A?) and needs at least 3. {_TOP_OPEN}",
+            f"1 Across (row 1, column 1) has 2 squares (A?) and needs 3. {_TOP_OPEN}",
             f"{_BOTTOM} {_BOTTOM_OPEN}",
         )
 
@@ -1404,5 +1403,5 @@ class TestShortEntryLineChangesNothingElse:
         result = CliRunner().invoke(cli_module.cli, ["validate", str(path), "--allow-nonstandard"])
 
         assert result.exit_code == 1, (result.output, result.exception)
-        line = f"{_TOP} Turn row 1, column 3 white, or its 2 squares black (the . key)."
+        line = f"{_TOP} Turn row 1, column 3 white, or its 2 squares black (. key)."
         assert line in result.output, result.output

@@ -35,10 +35,10 @@ class TestValidateGridStructuralChecks:
         data = resp.get_json()
         assert data["valid"] is False
         assert data["warnings"] == [
-            "1 Across, at row 1, column 1, has 2 squares and needs at least 3."
-            " Turn row 1, column 3 white, or its 2 squares black, with the mirror squares (the . key).",
-            "22 Across, at row 11, column 10, has 2 squares and needs at least 3."
-            " Turn row 11, column 9 white, or its 2 squares black, with the mirror squares (the . key).",
+            "1 Across (row 1, column 1) has 2 squares and needs 3."
+            " Turn row 1, column 3 white, or its 2 squares black, and the mirrors (. key).",
+            "22 Across (row 11, column 10) has 2 squares and needs 3."
+            " Turn row 11, column 9 white, or its 2 squares black, and the mirrors (. key).",
         ]
 
     def test_validate_clean_grid_unaffected(self, client):
