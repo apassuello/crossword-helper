@@ -106,22 +106,25 @@ async function request(method, path, body, { signal } = {}) {
 
 const get = (path) => request('GET', path);
 const post = (path, body, options) => request('POST', path, body, options);
-const put = (path, body) => request('PUT', path, body);
+const put = (path, body, options) => request('PUT', path, body, options);
 const del = (path, options) => request('DELETE', path, undefined, options);
 
 // Longer than the backend's own limit on the command it runs before it writes a verdict (`normalize` in
 // cli_adapter.py), so that a change given up here is not written after the next one.
 export const VERDICT_LIMIT_MS = 10000;
 
-/** The answer of `send(signal)`, or an ApiError `TIMEOUT` once VERDICT_LIMIT_MS have passed without all of it. */
-async function withinVerdictLimit(send) {
+// Likewise longer than the backend's limit on `crossword theme list-file` (60 s): a write given up here has ended.
+const THEME_LIST_LIMIT_MS = 65000;
+
+/** The answer of `send(signal)`, or an ApiError `TIMEOUT` once `limitMs` have passed without all of it. */
+async function withinLimit(limitMs, send) {
   const controller = new AbortController();
   let timer;
   const limit = new Promise((_, reject) => {
     timer = setTimeout(() => {
-      reject(new ApiError({ status: 0, code: 'TIMEOUT', message: `No answer after ${VERDICT_LIMIT_MS / 1000} seconds` }));
+      reject(new ApiError({ status: 0, code: 'TIMEOUT', message: `No answer after ${limitMs / 1000} seconds` }));
       controller.abort();
-    }, VERDICT_LIMIT_MS);
+    }, limitMs);
   });
   try {
     return await Promise.race([send(controller.signal), limit]);
@@ -414,11 +417,11 @@ export const api = {
   },
 
   setVerdict({ word, score }) {
-    return withinVerdictLimit((signal) => post('/api/wordlists/verdicts', { word, score }, { signal }));
+    return withinLimit(VERDICT_LIMIT_MS, (signal) => post('/api/wordlists/verdicts', { word, score }, { signal }));
   },
 
   removeVerdict(word) {
-    return withinVerdictLimit((signal) => del('/api/wordlists/verdicts/' + encodeURIComponent(word), { signal }));
+    return withinLimit(VERDICT_LIMIT_MS, (signal) => del('/api/wordlists/verdicts/' + encodeURIComponent(word), { signal }));
   },
 
   // ---- theme ----
@@ -440,7 +443,9 @@ export const api = {
   // Writes the set as a custom word list (`crossword theme list-file`) and answers the list's name, `{ list }`.
   // `saveName` is null for a grid never saved.
   writeThemeList({ size, theme, saveName }) {
-    return put('/api/theme/list', { size, theme, save_name: saveName });
+    return withinLimit(THEME_LIST_LIMIT_MS, (signal) =>
+      put('/api/theme/list', { size, theme, save_name: saveName }, { signal })
+    );
   },
 
   // The place that faces the word at (row, col), and the entries of the set that fit there (`crossword theme partner`).
