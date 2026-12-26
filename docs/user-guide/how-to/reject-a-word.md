@@ -100,10 +100,11 @@ letters.
 
 ## Known problems
 
-`Verify words` and `Clean grid` do not read `My verdicts`; they look only at the ticked word lists.
+`Verify words` and `Clean grid` do not read `My verdicts`; they look only at the ticked word lists and the grid's
+[theme list](use-your-own-word-lists.md#6-the-theme-list).
 
-- A rejected word that a ticked list holds still passes `Verify words`.
-- A word you approved that no ticked list holds is flagged as invalid, **and `Clean grid` erases it** (it asks first).
+- A rejected word that one of those lists holds still passes `Verify words`.
+- A word you approved that none of those lists holds is flagged as invalid, **and `Clean grid` erases it** (it asks first).
   To keep it, add the word to [a word list of your own](use-your-own-word-lists.md) and tick that list.
 
 If the file of your verdicts is damaged, `My verdicts` shows `my_verdicts could not be read`, and checks that need your

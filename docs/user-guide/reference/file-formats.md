@@ -65,7 +65,13 @@ the puzzle's title; it is not an entry. An absent key means `false`, or no title
 "theme": {"title": "Thirty Rock", "entries": [{"text": "TINAFEY"}, {"text": "Kenneth", "centre": true}]}
 ```
 
-A set that the app read from a file or a saved grid is written back as it was read until you change it. So a set
+A fifth key, `list`, a string on the `theme` object, names the grid's [theme list file](#theme-list-file), as
+`custom/theme_thirty_rock`. The app adds it and keeps it with the set; the CLI carries it without reading it. It is
+`custom/theme_` and 1 to 60 of `a`-`z`, `0`-`9` and `_`. With any other value the Import tool still takes the file, but
+no theme list is written, and `Verify words` and `Clean grid` fail with `"theme.list" must name a theme list file`.
+
+A set that the app read from a file or a saved grid is written back as it was read, apart from a `list` the app
+adds, until you change it. So a set
 read with a title and no `entries` is exported without `entries`, and a mark read as `false` stays, until the first
 change. From the first change on, the app writes `entries` always, in the order the entries were added; `title` only
 when it is not empty; in an entry, `text` and, only when the mark is on, `centre`, `revealer` and `aside`. A mark
@@ -178,6 +184,27 @@ Which score a word gets when several ticked lists hold it:
 
 Uploaded lists are stored as text files under `data/wordlists/custom/` in the project folder. The shipped
 lists are read-only.
+
+## Theme list file
+
+A [word list file](#word-list-file) the app writes from the open grid's theme set, in `data/wordlists/custom/`, under
+the name in the set's `list`. For the title `Thirty Rock` and the entries `Tina Fey`, `Kenneth`, `Amy Poehler` (set
+aside), `TV` and `kenneth`:
+
+```text
+# Theme list of "Thirty Rock". Written by the app from the theme set: change it in the Theme tool, a change made here is lost.
+TINAFEY;100
+KENNETH;100
+```
+
+| Rule | Detail |
+|---|---|
+| First line | Names the title; with no title it starts `# Theme list. Written by the app`. A file counts as the app's while its first line holds `Written by the app from the theme set` |
+| Words | The grid form of each entry, in the set's order, once, with the score 100. Left out: an entry set aside, under 3 letters, longer than the grid or than 21 letters, or with a letter outside A-Z (`Æ`, `Ø`). With no word left, the first line alone |
+| Written | Whole, about a second after you open a grid with theme entries or change its set, and before `Verify words` and `Clean grid` |
+| Name | Made once: `theme_` and the title, else the save's name, else the size, date and time, in small letters, digits and `_`, accents folded, cut at 40 characters |
+| A file of that name that the app did not write | Left as it is. The name gets `_2`, up to `_9`; with all of them taken, the list is not written |
+| Deleting | The app deletes none |
 
 ## Saved grids
 

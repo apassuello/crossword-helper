@@ -59,8 +59,8 @@ Your list is ticked as soon as it is stored. The app has one set of ticks, which
 - **To make a fill prefer it:** in Autofill, a ticked custom list shows a `Priority theme list` choice; select it
   ([Autofill a grid](autofill-a-grid.md)).
 - **What else follows the ticks:** `Verify words` and `Clean grid` use them too (the `Comprehensive Dictionary` when
-  none is ticked), so the words of a ticked list count as valid
-  ([Check and clean a grid](check-and-clean-a-grid.md)).
+  none is ticked), and the grid's [theme list](#6-the-theme-list) whether it is ticked or not, so the words of those
+  lists count as valid ([Check and clean a grid](check-and-clean-a-grid.md)).
 
 ### 4. Which list's score a word gets
 
@@ -101,6 +101,24 @@ dialog, `Delete wordlist "custom/<name>"? This cannot be undone.`
 
 The shipped lists are read-only. The app refuses to overwrite or delete them and tells you to create a
 custom list instead.
+
+### 6. The theme list
+
+The app keeps the words of a grid's [theme set](add-theme-words.md) as a custom list, named from the set, such as
+`Theme Thirty Rock` (`data/wordlists/custom/theme_thirty_rock.txt`). It shows the next time you open **Lists**,
+**Search** or **Autofill**.
+
+- `Verify words` and `Clean grid` read the open grid's theme list without a tick. Every other tool reads it only when
+  you tick it, like any list.
+- The app rewrites it from the set, so change the words in the Theme tool: a change made in the file is lost.
+- Do not use `Add Words` on it. That removes the line that marks the file as the app's: the app then leaves the file as
+  it is and writes the set to another list, ending in `_2`.
+- The ticks are the same for every grid: a ticked theme list stays ticked, with its words, when you open another puzzle.
+- Two sets named from the same title share one list, which holds the set written last.
+- Remove every entry and the title, and the file keeps its last words. The app deletes no theme list: use the delete
+  button.
+
+It is not the `Priority theme list` of step 3, a choice you can make for any ticked custom list.
 
 ## Final Result
 

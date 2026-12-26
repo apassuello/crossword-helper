@@ -129,7 +129,12 @@ entry of a <code>duplicate</code>. On the <code>theme</code> object, <code>title
 the puzzle's title; it is not an entry. An absent key means <code>false</code>, or no title.</p>
 <pre><code class="language-json">&quot;theme&quot;: {&quot;title&quot;: &quot;Thirty Rock&quot;, &quot;entries&quot;: [{&quot;text&quot;: &quot;TINAFEY&quot;}, {&quot;text&quot;: &quot;Kenneth&quot;, &quot;centre&quot;: true}]}
 </code></pre>
-<p>A set that the app read from a file or a saved grid is written back as it was read until you change it. So a set
+<p>A fifth key, <code>list</code>, a string on the <code>theme</code> object, names the grid's <a href="#theme-list-file">theme list file</a>, as
+<code>custom/theme_thirty_rock</code>. The app adds it and keeps it with the set; the CLI carries it without reading it. It is
+<code>custom/theme_</code> and 1 to 60 of <code>a</code>-<code>z</code>, <code>0</code>-<code>9</code> and <code>_</code>. With any other value the Import tool still takes the file, but
+no theme list is written, and <code>Verify words</code> and <code>Clean grid</code> fail with <code>"theme.list" must name a theme list file</code>.</p>
+<p>A set that the app read from a file or a saved grid is written back as it was read, apart from a <code>list</code> the app
+adds, until you change it. So a set
 read with a title and no <code>entries</code> is exported without <code>entries</code>, and a mark read as <code>false</code> stays, until the first
 change. From the first change on, the app writes <code>entries</code> always, in the order the entries were added; <code>title</code> only
 when it is not empty; in an entry, <code>text</code> and, only when the mark is on, <code>centre</code>, <code>revealer</code> and <code>aside</code>. A mark
@@ -313,6 +318,48 @@ them in the <code>Add</code> box.</p>
 <a href="../how-to/use-your-own-word-lists.html#4-which-lists-score-a-word-gets">Use your own word lists</a>.</p>
 <p>Uploaded lists are stored as text files under <code>data/wordlists/custom/</code> in the project folder. The shipped
 lists are read-only.</p>
+<h2 id="theme-list-file">Theme list file</h2>
+<p>A <a href="#word-list-file">word list file</a> the app writes from the open grid's theme set, in <code>data/wordlists/custom/</code>, under
+the name in the set's <code>list</code>. For the title <code>Thirty Rock</code> and the entries <code>Tina Fey</code>, <code>Kenneth</code>, <code>Amy Poehler</code> (set
+aside), <code>TV</code> and <code>kenneth</code>:</p>
+<pre><code class="language-text"># Theme list of &quot;Thirty Rock&quot;. Written by the app from the theme set: change it in the Theme tool, a change made here is lost.
+TINAFEY;100
+KENNETH;100
+</code></pre>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First line</td>
+<td>Names the title; with no title it starts <code># Theme list. Written by the app</code>. A file counts as the app's while its first line holds <code>Written by the app from the theme set</code></td>
+</tr>
+<tr>
+<td>Words</td>
+<td>The grid form of each entry, in the set's order, once, with the score 100. Left out: an entry set aside, under 3 letters, longer than the grid or than 21 letters, or with a letter outside A-Z (<code>Æ</code>, <code>Ø</code>). With no word left, the first line alone</td>
+</tr>
+<tr>
+<td>Written</td>
+<td>Whole, about a second after you open a grid with theme entries or change its set, and before <code>Verify words</code> and <code>Clean grid</code></td>
+</tr>
+<tr>
+<td>Name</td>
+<td>Made once: <code>theme_</code> and the title, else the save's name, else the size, date and time, in small letters, digits and <code>_</code>, accents folded, cut at 40 characters</td>
+</tr>
+<tr>
+<td>A file of that name that the app did not write</td>
+<td>Left as it is. The name gets <code>_2</code>, up to <code>_9</code>; with all of them taken, the list is not written</td>
+</tr>
+<tr>
+<td>Deleting</td>
+<td>The app deletes none</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="saved-grids">Saved grids</h2>
 <p><code>Save grid</code> does not create a file: saved grids are stored in the browser's local storage for this site (see
 <a href="../how-to/save-open-and-recover.html">Save, reopen and recover your work</a>). To get a file, use <code>Export</code>.</p>
@@ -322,7 +369,7 @@ lists are read-only.</p>
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#grid-file-json">Grid file (JSON)</a><ul><li><a href="#the-clues-object">The clues object</a></li><li><a href="#the-theme-object">The theme object</a></li><li><a href="#the-theme_cells-list">The theme_cells list</a></li></ul></li><li><a href="#printable-pages">Printable pages</a></li><li><a href="#text-export">Text export</a></li><li><a href="#theme-word-file">Theme word file</a></li><li><a href="#word-list-file">Word list file</a></li><li><a href="#saved-grids">Saved grids</a></li></ul>
+    <ul><li><a href="#grid-file-json">Grid file (JSON)</a><ul><li><a href="#the-clues-object">The clues object</a></li><li><a href="#the-theme-object">The theme object</a></li><li><a href="#the-theme_cells-list">The theme_cells list</a></li></ul></li><li><a href="#printable-pages">Printable pages</a></li><li><a href="#text-export">Text export</a></li><li><a href="#theme-word-file">Theme word file</a></li><li><a href="#word-list-file">Word list file</a></li><li><a href="#theme-list-file">Theme list file</a></li><li><a href="#saved-grids">Saved grids</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

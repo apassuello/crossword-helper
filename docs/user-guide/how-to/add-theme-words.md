@@ -28,6 +28,12 @@ Click **Theme** in the left rail. The panel is headed `Theme`, with `×` to clos
 The title, the entries and their marks are called the set. The set is saved with the grid. It holds more entries
 than the grid needs if you like: you choose later which ones to place.
 
+The app also keeps the set's words as a [word list](use-your-own-word-lists.md#6-the-theme-list), which `Verify words`
+and `Clean grid` read. It writes the list about a second after a change of the set. The list's name is fixed at the
+first write, just after your first entry: from the `Title`, else from the name the grid is saved under, else from the
+grid size, date and time. For a readable name, type the `Title`, or `Save grid` under a name of your own, before you add
+entries.
+
 ### 2. Add entries
 
 Type or paste into the box, one entry per line, and click `Add`. Each line that has something on it becomes one
@@ -110,6 +116,9 @@ The marks are kept with the set. `Centre` changes where `Find placements` sugges
 The set is saved with the grid. A change to it marks the grid as having unsaved changes, and the next save keeps
 it, title and marks included. When you open the saved grid, the Theme tool shows the set again. A new grid starts
 with none. ([Save, reopen and recover your work](save-open-and-recover.md).)
+
+The word list's name is saved with the set. A saved grid that has entries but no list name gets one when you open it,
+and reads `unsaved changes` once.
 
 ### 5. Find placements
 

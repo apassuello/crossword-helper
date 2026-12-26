@@ -60,20 +60,25 @@ losing the good words around them. Use this after an autofill, or any time you h
 </ul>
 <h2 id="steps">Steps</h2>
 <h3 id="1-verify-the-words">1. Verify the words</h3>
-<p>Click <code>Verify words</code> in the top bar. The app checks every slot against the word lists ticked in Autofill's Word Lists section:</p>
+<p>Click <code>Verify words</code> in the top bar. The app checks every slot against the word lists ticked in Autofill's Word Lists section, and against the
+grid's <a href="use-your-own-word-lists.html#6-the-theme-list">theme list</a>:</p>
 <ul>
-<li>A completely filled slot is <strong>invalid</strong> if that exact word is not in the list.</li>
-<li>A partly filled slot is <strong>unfillable</strong> if no word in the list fits the letters you have.</li>
+<li>A completely filled slot is <strong>invalid</strong> if that exact word is in none of them.</li>
+<li>A partly filled slot is <strong>unfillable</strong> if no word of theirs fits the letters you have.</li>
 <li>An empty slot is skipped.</li>
 </ul>
 <p>If everything passes, a message reads <code>All N words valid!</code>. Otherwise it reads, for example,
 <code>7 of 42 words flagged — 7 invalid: STEFAR, ITKINS, …</code>, and unfillable slots are listed too, with <code>_</code> for
 each blank. The letters of flagged words turn red on the grid.</p>
 <figure class="g-figure"><a href="../../images/verify-flagged.png"><img alt="A filled grid after Verify words: flagged letters in red and the list of invalid words" src="../../images/verify-flagged.png" width="1440" height="900" loading="lazy"></a></figure>
-<p>Verify and Clean use the lists ticked in Autofill's Word Lists: the shipped <code>Comprehensive Dictionary</code> by default, and
-also when none is ticked. To have a word that exists only in your own list count as valid, tick that list there first.</p>
-<p>They do not read <a href="reject-a-word.html"><code>My verdicts</code></a>. A word you rejected still passes when a ticked list holds it. A
-word you approved there that no ticked list holds is flagged, and <code>Clean grid</code> erases it.</p>
+<p>Verify and Clean use the lists ticked in Autofill's Word Lists (the shipped <code>Comprehensive Dictionary</code> by default, and
+also when none is ticked) and the open grid's <a href="use-your-own-word-lists.html#6-the-theme-list">theme list</a>, ticked or not. It holds the words of
+your theme set. An entry you have set aside is not in it (<a href="../reference/file-formats.html#theme-list-file">which entries are</a>).
+To have a word that exists only in another list of your own count as valid, tick that list there first.</p>
+<p>Both write the theme list before they check. If that fails, nothing is checked, and <code>Failed to verify words:</code> or
+<code>Failed to clean grid:</code> says why.</p>
+<p>They do not read <a href="reject-a-word.html"><code>My verdicts</code></a>. A word you rejected still passes when one of these lists holds it. A
+word you approved there that none of them holds is flagged, and <code>Clean grid</code> erases it.</p>
 <h3 id="2-clean-the-grid">2. Clean the grid</h3>
 <p>Click <code>Clean grid</code>. It clears exactly the squares Verify marks red, except theme-locked squares, which it
 never blanks. Before it removes any letters, the app asks <code>Clean will remove N letters</code>. Click <code>Clean</code> to
