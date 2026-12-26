@@ -23,6 +23,7 @@ import { writeAreaLetters } from './lib/areaFill';
 import { placementPreviewOf } from './lib/placementPreview';
 import { conflictText } from './lib/conflictText';
 import { mintDocId } from './lib/docId';
+import { move as moveConversation } from './lib/assistantStore';
 import storage from './lib/storage';
 import { toSavedGrid, normalizeSavedGrid } from './api/gridCodec';
 import {
@@ -513,6 +514,8 @@ function App() {
   const onForked = useCallback(
     (info) => {
       autofill.adoptForkedDocId(docIdRef.current, info.id);
+      // Now, not only on the next render: a save made as the page is left has none.
+      moveConversation(docIdRef.current, info.id);
       setDocId(info.id);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -8,7 +8,7 @@ const keyOf = (docId) => PREFIX + docId;
 const parsed = (raw) => {
   try {
     const record = JSON.parse(raw);
-    return Array.isArray(record?.turns) ? record : null;
+    return Array.isArray(record?.turns) && record.turns.every((turn) => Array.isArray(turn?.parts)) ? record : null;
   } catch {
     return null;
   }
