@@ -5,7 +5,7 @@
 import { vi } from 'vitest';
 
 export const PREFIX = 'crossword_assistant:';
-export const TOO_LONG = 'This conversation is too long to be kept over a reload. Save as text keeps its words.';
+export const TOO_LONG = 'This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.';
 export const CAME_BACK_NOTE = 'From before the page was reloaded or another grid was opened. Ask again to use one.';
 export const TRY_NOT_SHOWN =
   'What the check found in this try is not shown: it is from before the page was reloaded or another grid was opened.';

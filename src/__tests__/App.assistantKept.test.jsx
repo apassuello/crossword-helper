@@ -7,15 +7,16 @@
 import { transferableAbortController } from 'node:util';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
 import { api } from '../api/client';
 import { SAVE_KEY } from '../lib/storage';
+import { recall } from '../lib/assistantStore';
 import { server } from './fixtures/apiMocks';
-import { cells, letters, entryOf, saveGrid } from './appClues';
+import { cells, letters, entryOf, saveGrid, DIRTY } from './appClues';
 import { importFile, fileOf } from './appCluesImport';
 import { readBlob } from './importExportHelpers';
 import { TOO_LONG, captureFiles, refuseStorage } from './assistantKeptHelpers';
@@ -84,7 +85,8 @@ const seed = (...entries) => store.set(SAVE_KEY, JSON.stringify(entries));
 const load = async (name) => {
   const user = userEvent.setup();
   const view = render(<App />, { wrapper: ToastProvider });
-  if (name) await screen.findByText(new RegExp(`^Restored "${name}"`), {}, UNDER_LOAD);
+  const restored = name && new RegExp(`^Restored "${name.replace(/[()]/g, '\\$&')}"`);
+  if (name) await screen.findByText(restored, {}, UNDER_LOAD);
   else await waitFor(() => expect(cells(view.container)).toHaveLength(225), UNDER_LOAD);
   return { user, ...view };
 };
@@ -389,6 +391,45 @@ describe('the assistant’s conversation when the grid is saved as another', () 
     await openSaved(page, 'Alpha (copy)', 'A');
     await openAssistant(page.user);
     await shows([1], '0.10');
+  });
+});
+
+describe('the assistant’s conversation when the page is left', () => {
+  const keptMessages = (id) => recall(id)?.turns.map((turn) => turn.message) ?? null;
+
+  it('has moved to a (copy) made by the save then, before the page renders again', async () => {
+    seed(ALPHA());
+    const page = await load('Alpha');
+    await ask(page.user, 'What pairs?');
+    await page.user.click(cells(page.container)[1]);
+    fireEvent.keyDown(page.container.querySelector('.xw-grid-focus'), { key: 'Z' });
+    await waitFor(() => expect(screen.getByText(DIRTY)).toBeInTheDocument(), UNDER_LOAD);
+    // Another tab saved this grid meanwhile.
+    seed({ ...ALPHA(), savedAt: '2026-12-01T00:00:00.000Z' });
+    expect(keptMessages('alpha')).toEqual(['What pairs?']);
+
+    // A page that is left renders no more. act holds React's renders back until it ends, and the page is taken down
+    // inside it, so what is read is what the event and its microtasks did. Dispatching outside act would not do:
+    // here `window.event` stays on the last click, and React then renders in a microtask.
+    let atCopy;
+    let atAlpha;
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+      for (let microtask = 0; microtask < 50; microtask += 1) await null;
+      const copy = stored().find((entry) => entry.name === 'Alpha (copy)');
+      atCopy = copy ? keptMessages(copy.id) : 'no copy was made';
+      atAlpha = keptMessages('alpha');
+      page.unmount();
+    });
+    expect(atCopy).toEqual(['What pairs?']);
+    expect(atAlpha).toBeNull();
+
+    const second = await load('Alpha (copy)');
+    await openAssistant(second.user);
+    await shows([1], '0.10');
+    await openSaved(second, 'Alpha', 'A');
+    await openAssistant(second.user);
+    await shows([], null);
   });
 });
 

@@ -326,19 +326,37 @@ describe('a conversation when the puzzle changes', () => {
 });
 
 describe('an answer still being written', () => {
-  it('is lost with its question at a reload, and the conversation before it is kept without its cost', async () => {
+  it('is lost with its question at a reload that ends nothing, as in Chrome, and the conversation before it is kept without its cost', async () => {
     const hook = mountAt('a');
     await answer(hook, 'One', { cost: 0.1 });
     const running = ask(hook, 'Two');
     running.say(text('half'));
     running.say(used(0.5));
 
-    // Not unmounted: a reload runs nothing of the page it leaves.
+    // The request neither answers nor fails. Not unmounted: a page that goes is not taken down.
     const back = reload('a');
     await restored(back, ['One']);
     expect(back.result.current.cost).toBeCloseTo(0.1);
     expect(back.result.current.running).toBe(false);
     expect(back.result.current.draft).toBe('');
+    expect(nextSends(back, 'Three')).toEqual(conversation('One'));
+  });
+
+  it('is kept as cut off, with its cost, when the browser ends it before the page goes, as Firefox does', async () => {
+    const hook = mountAt('a');
+    await answer(hook, 'One', { cost: 0.1 });
+    const running = ask(hook, 'Two');
+    running.say(text('half'));
+    running.say(used(0.5));
+    await running.fail(new ApiError({ status: 0, code: 'CUT_OFF', message: 'The answer was cut off.' }));
+
+    // Not unmounted, as above.
+    const back = reload('a');
+    await restored(back, ['One', 'Two']);
+    expect(back.result.current.turns[1].parts).toEqual([text('half')]);
+    expect(back.result.current.turns[1].failure).toMatch(/^The answer was cut off\. .*not remembered/);
+    expect(back.result.current.cost).toBeCloseTo(0.6);
+    expect(back.result.current.running).toBe(false);
     expect(nextSends(back, 'Three')).toEqual(conversation('One'));
   });
 
@@ -523,6 +541,79 @@ describe('New conversation', () => {
     await answer(hook, 'Fresh', { cost: 0.01 });
     await waitFor(async () => expect(await keptMessages('a')).toEqual(['Fresh']));
     expect((await kept('a')).cost).toBeCloseTo(0.01);
+  });
+});
+
+describe('conversationKey', () => {
+  const keyOf = (hook) => hook.result.current.conversationKey;
+  /** Does `move` and says that the screen has gone to another conversation. */
+  const changesOn = (hook, move) => {
+    const before = keyOf(hook);
+    move();
+    expect(typeof keyOf(hook)).toBe('number');
+    expect(keyOf(hook)).not.toBe(before);
+  };
+
+  it('is a number that stays while one conversation goes on: a turn sent, streaming, ended, failed, stopped, a new id', async () => {
+    const hook = mountAt('a');
+    const key = keyOf(hook);
+    expect(typeof key).toBe('number');
+
+    const turn = ask(hook, 'One');
+    expect(keyOf(hook)).toBe(key);
+    turn.say(text('Half.'));
+    turn.say(used(0.1));
+    expect(keyOf(hook)).toBe(key);
+    turn.say({ type: 'done', stop: 'end', conversation: conversation('One') });
+    await turn.end();
+    expect(keyOf(hook)).toBe(key);
+
+    const failed = ask(hook, 'Two');
+    failed.say({ type: 'error', code: 'ASSISTANT_FAILED', message: 'It broke.' });
+    await failed.end();
+    expect(keyOf(hook)).toBe(key);
+
+    ask(hook, 'Three');
+    await act(async () => hook.result.current.stop());
+    expect(keyOf(hook)).toBe(key);
+
+    hook.rename('copy');
+    expect(messages(hook)).toEqual(['One', 'Two', 'Three']);
+    expect(keyOf(hook)).toBe(key);
+  });
+
+  it('changes on another puzzle, with a kept conversation or none, and on coming back', async () => {
+    const hook = mountAt('a');
+    await answer(hook, 'One');
+
+    changesOn(hook, () => hook.open('b'));
+    const onB = keyOf(hook);
+    await answer(hook, 'Two');
+    expect(keyOf(hook)).toBe(onB);
+
+    changesOn(hook, () => hook.open('a'));
+    expect(messages(hook)).toEqual(['One']);
+    const back = keyOf(hook);
+    await answer(hook, 'More');
+    expect(keyOf(hook)).toBe(back);
+
+    changesOn(hook, () => hook.open('b'));
+    expect(messages(hook)).toEqual(['Two']);
+    changesOn(hook, () => hook.open('c'));
+    expect(messages(hook)).toEqual([]);
+  });
+
+  it('changes with New conversation, also while an answer runs', async () => {
+    const hook = mountAt('a');
+    await answer(hook, 'One');
+
+    changesOn(hook, () => act(() => hook.result.current.startOver()));
+    const fresh = keyOf(hook);
+    ask(hook, 'Two');
+    expect(keyOf(hook)).toBe(fresh);
+
+    changesOn(hook, () => act(() => hook.result.current.startOver()));
+    expect(messages(hook)).toEqual([]);
   });
 });
 
