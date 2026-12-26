@@ -961,6 +961,11 @@ have chosen.</p>
 <p>Any other tool in the rail closes the panel, and <code>×</code> shows what was there before. The conversation, the typed message and
 an answer being written are kept. Opened while the Theme panel is shown, it covers that panel without closing it: text
 typed there stays and a running <code>Apply All Best Placements</code> goes on.</p>
+<p>Each grid has its own conversation, kept in the browser for this tab until the tab is closed. It is back after a reload
+that reopens the grid, and when the grid is opened again in the tab. A grid saved under a new name, or as a <code>(copy)</code>,
+takes it along. An answer being written when a grid is opened is lost with its message, and its cost is not added; at a
+reload Firefox keeps it as cut off, and Chrome loses it. The typed message is not kept over a reload.
+<a href="../how-to/use-the-theme-assistant.html#keep-a-conversation">Keep a conversation</a> has the rest.</p>
 <h3 id="the-next-step-line">The next-step line</h3>
 <p>The line at the top of the panel. It is worked out on your computer: it needs no key and sends nothing to Anthropic. It
 shows the first of these that applies.</p>
@@ -1083,7 +1088,7 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 </tr>
 <tr>
 <td><code>Add to set</code></td>
-<td>Beside an entry the assistant checked: adds it to your set</td>
+<td>Beside an entry the assistant checked: adds it to your set. In a conversation that came back, shown only while the set still has every entry it had when that message was sent</td>
 </tr>
 <tr>
 <td><code>fits 4 places in the grid</code>, <code>fits no place in the grid</code></td>
@@ -1119,11 +1124,23 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 </tr>
 <tr>
 <td><code>This conversation so far: about $…</code></td>
-<td>Above the conversation, from the first answer: what the answers have cost, as the app adds them up (<code>under $0.01</code> for less than half a cent). <code>New conversation</code> and another grid clear it</td>
+<td>Above the conversation, from the first answer: what the answers have cost, as the app adds them up (<code>under $0.01</code> for less than half a cent). Each grid's conversation has its own sum. <code>New conversation</code> clears it</td>
 </tr>
 <tr>
 <td><code>Stop</code>, <code>New conversation</code></td>
-<td>End the answer being written; clear the chat and start again</td>
+<td>End the answer being written; clear the chat and start again, forgetting the conversation kept for this grid</td>
+</tr>
+<tr>
+<td><code>Save as text</code></td>
+<td>Beside <code>New conversation</code>, once the conversation has a message; off while an answer is being written. Downloads <code>assistant-conversation.txt</code>: the cost, the messages (a command's name in brackets), the answers, one line for each look-up, and why an answer was not finished. The thinking, the <code>Sent with it:</code> lines and the cards are not in it. It cannot be loaded back</td>
+</tr>
+<tr>
+<td><code>This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.</code></td>
+<td>The conversation did not fit in the tab's storage even with those of other grids dropped, or the browser refuses storage. It goes on on screen; a reload or opening a grid loses it</td>
+</tr>
+<tr>
+<td>Cards of a conversation that came back</td>
+<td>After a reload, or once its grid is opened again. Fills and ways out cannot be applied and draw nothing; places tried have no verdict, no <code>Place</code> and no drawing. Their line reads <code>From before the page was reloaded or another grid was opened. Ask again to use one.</code>, except that a line on a rejected word or on a fill already in the grid comes first. <code>Add these squares</code> and <code>Make these changes</code> stay, without what the check found. <code>fits … places in the grid</code> is not shown</td>
 </tr>
 <tr>
 <td><code>Retry</code></td>

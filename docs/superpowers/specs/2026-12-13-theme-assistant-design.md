@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.28** · Claude with Arthur Passuello · 2026-12-26 · status: proposed by Claude, except where the
+**Version 0.1.29** · Claude with Arthur Passuello · 2026-12-26 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat,
 which has its own place in the tool rail. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -95,7 +95,7 @@ the text of versions 0.1.3 and 0.1.4, without a number.
 | 19 | A candidate row has "Add to set" and no Copy action. How the set takes the candidate is fixed with slice 4's section | No other option was put to him |
 | 22 | The view has four command buttons: Expand, Repair, Check, Prune, one per sub-task that has a method in the craft sources (section 4.6) | Fewer buttons, or none, the constructor typing every request (`docs/out-of-scope/assistant-with-fewer-command-buttons.md`) |
 | 23 | A conversation has no length limit of its own. When the API refuses one for length, the turn fails with a message that says to start a new one | No other option was put to him. The first cut does not summarise or trim |
-| 36 | Replacing the document, by New grid, Open saved or an import, stops a running turn and starts a new conversation | The conversation and its candidate rows staying, so that a row could be added to another puzzle's set (`docs/out-of-scope/assistant-conversation-kept-across-a-replaced-document.md`) |
+| 36 | Replacing the document, by New grid, Open saved or an import, stops a running turn and starts a new conversation. Decision 61 amends the new conversation: the one before is put away with its document | The conversation and its candidate rows staying, so that a row could be added to another puzzle's set (`docs/out-of-scope/assistant-conversation-kept-across-a-replaced-document.md`) |
 | 37 | The system prompt tells the model to run the report tool on every entry it proposes, so that each proposal is a row with checked facts (section 4.6) | Proposals in plain text, checked only when the constructor asks (`docs/out-of-scope/assistant-proposals-shown-unchecked.md`) |
 | 38 | The model may ask for tools 12 times in a turn, and a thirteenth request ends the turn (section 4.5) | No other option was put to him |
 | 39 | A tool already running when a turn is stopped is left to finish, and its result is dropped (section 4.3) | No other option was put to him |
@@ -166,6 +166,7 @@ at 17:33 and "D1 - 2" at 19:47. Both answers, and the options they chose among, 
 | 58 | The assistant has its own entry in the tool rail, and a line at the top of its panel names the next step of the construction, with `Ask` to ask about it (sections 4.7 and 5). The assistant gives way to other tools and comes back as it was. This replaces the part of Decision 8 that made the chat a view of the theme panel, as Decisions 3 and 4 of the [assistant-while-building design](2026-12-21-assistant-while-building-design.md) say | "1a 2a 3a", 2026-12-22 21:03, `worker-session-1`'s tab, to the three questions of the [plan](../plans/2026-12-22-assistant-five-pieces.md): 1a, the assistant gives way to other tools and comes back as it was; 2a, the line stands at the top of the assistant's panel; 3a is not part of this decision. Claude's defaults and not his words: the order of the steps, 8 letters as a long theme word and what counts as the pattern being in (the plan's "Defaults (Claude's)"), and points 8 to 14 of the plan's section A, among them the place between `Theme` and `Review`, the panel covering the theme panel, the route, `next` in a turn and when the line is read | A second column beside the other tools (`docs/out-of-scope/assistant-in-a-second-column.md`); the line under the grid (`docs/out-of-scope/next-step-line-under-the-grid.md`); staying a view of the theme panel (`docs/out-of-scope/assistant-kept-in-the-theme-panel.md`) |
 | 59 | While an answer is being made, the page shows the model's own summary of its thinking as it arrives, under words that say it is not checked (sections 4.4, 4.5 and 5) | "1a 2a 3a", 2026-12-22 21:03, `worker-session-1`'s tab, of which "3a" answered the third question of the [plan](../plans/2026-12-22-assistant-five-pieces.md), what shows during the wait. Claude's defaults and not his words: how the summary folds, `What it considered` and the other particulars of the plan's section B | One short title at a time (`docs/out-of-scope/thinking-shown-as-titles.md`) |
 | 60 | Places for theme words that the assistant tried together are written with one button, `Place`, or `Place all` for several, which writes exactly what was tried as one Undo step (sections 4.6 and 5) | "go A, A", 2026-12-23 00:09, the session that built the cards, to the [plan](../plans/2026-12-22-assistant-five-pieces.md)'s question "Several places tried together: one button or one each?". Claude's defaults and not his words: the two tools, the command `theme try`, what a card and the line above the cards say, when a place is judged and the count beside a proposed entry (section C of the plan) | A button on each card (`docs/out-of-scope/assistant-a-button-on-each-place.md`) |
+| 61 | The conversation is kept through a reload until the tab closes. When another save is opened it is put away with its document, and comes back when that one is opened again in the tab. A `Save as text` button downloads it (sections 4.1 and 5). No conversation is shown on another document, as Decision 36 ruled for the reason it gave; its new conversation at each replacement is amended | "go with recommendations", 2026-12-26 14:27, `worker-session-2`'s tab, to a table whose rows 4 to 6 were these three matters. Claude's and not the owner's words: the rest, as the [plan](../plans/2026-12-26-assistant-conversation-kept.md) has it, among it what a new import and a new id do, which conversations are dropped when the tab's storage is full, how the cards of a conversation that came back behave, and what the text file holds | The other options of that table: kept after the browser is closed too, or lost at a reload as before; the old text left readable while the assistant forgets it, or ended at each replacement as before (Decision 36); no button. A conversation staying on another puzzle stays rejected (`docs/out-of-scope/assistant-conversation-kept-across-a-replaced-document.md`) |
 
 **[NOTE]**
 
@@ -436,9 +437,11 @@ crossword logic: every length, pairing and list fact reaches it through `CLIAdap
 4. The view holds the conversation and sends it with every turn. The backend keeps no conversation. It adds
    the turn to what it was sent and edits nothing that came before, so every block the model returned goes
    back to the model as it came. The view takes the new conversation only from a turn that ends with `end`.
-5. A conversation lives in the page. Reloading the page starts a new one; restarting the backend does not
-   lose it. Replacing the document starts a new one too (Decision 36). Nothing of it is saved in the grid
-   document or on disk.
+5. A conversation lives in the page and, as each turn ends, in the tab's storage (`sessionStorage`), one for
+   each document, under the document's id (Decision 61). A reload that reopens the document brings it back,
+   closing the tab forgets it, and restarting the backend does not lose it. Replacing the document puts it
+   away and shows the one kept for the new document, or none: a conversation is never shown on another
+   document (Decisions 36 and 61). Nothing of it is saved in the grid document or by the backend.
 6. A `theme_find` result is capped and says how many rows there were before the cap.
 7. Without the package or credentials the rest of the app works unchanged.
 8. Credentials stay on the backend. No route returns them and no log or error message holds them.
@@ -717,7 +720,8 @@ unless the status is `duplicate`, `too_short` or `too_long`, or its text has sin
 A status describes the set together with every candidate of the same call, so a candidate can be `paired`
 with another candidate: the row then says that its partner is not in the set. A candidate with `places_in_grid` also says
 `fits 4 places in the grid`, `fits 1 place in the grid` or `fits no place in the grid` after its status, while the grid,
-the ticked lists, `My verdicts`, the minimum score and the short-entry cut-off are those the turn was sent with. The system prompt tells the
+the ticked lists, `My verdicts`, the minimum score and the short-entry cut-off are those the turn was sent with. For a turn that
+came back from the tab's storage, section 5 says what a row still offers. The system prompt tells the
 model to run `theme_report` on every entry it proposes, so that each proposal becomes a row.
 The rows of an opened `theme_find` result offer no "Add to set": a
 find row has not been checked against the set.
@@ -802,9 +806,22 @@ the panel's heading, is one component that
 takes the size, the grid, the set, the selected lists, an "add to set", an "add squares" and a "place words" function, so it can be mounted
 elsewhere.
 Its calls live in `src/api/`. The conversation on screen, the typed message and a running turn are held above the panel,
-so closing it loses none of them. A reload loses them. So does a replacement
-of the document, by New grid, Open saved or an import: a running turn is stopped as Stop stops it, and the
-view starts a new conversation (Decision 36).
+so closing it loses none of them.
+
+**What is kept** (Decision 61). The conversation, what it sends back to the model and its cost are written to
+`sessionStorage` under the document's id as each turn ends, a failed or stopped turn as it looked. The model still does
+not remember that one. A reload that reopens the document brings the conversation back. The typed message is not kept
+over a reload. A replacement of the document, by New grid, Open saved or an import, stops a running turn as Stop stops
+it, and the view shows the conversation kept for the document now there, or none (Decisions 36 and 61), also when that
+is the document already open; the typed message stays. A turn still running at a replacement is not kept, neither
+its message nor its cost. At a reload the browser decides: Firefox fails the request before the page goes, so the turn is kept
+as one that was cut off, and Chrome does not, so it is lost. A save under a new name, or as a `(copy)`, is the same document under a new id: the
+conversation moves to it, the old id has none, and a running turn goes on. The save made as the page is left moves it too. `New conversation` also forgets what is kept
+for the document, and closing the tab forgets all of it. When the storage has no room, the conversations of other
+documents are dropped, the one longest unchanged first, until this one fits. If it does not fit alone, the others stay,
+nothing of it is kept, an older version included, and the view says
+`This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.` A browser that refuses storage gives the same sentence. A kept record that cannot
+be read counts as none.
 
 **The next-step line** stands above everything listed below (Decision 58): the `text` of `/api/assistant/next-step`
 (section 4.7), and a button `Ask`. The line shows above whatever the panel says, the reasons the assistant cannot run
@@ -903,17 +920,31 @@ Top to bottom, the Assistant view then shows:
    while a fill or `Apply All` runs. `Take back` and `Add` are off too when one of the
    squares they change has a theme lock, the mirror square of `Add` included.
 
+   A turn that came back from the storage may be out of date in a way the view cannot tell, a verdict having changed
+   perhaps, so every card of it counts as out of date (Decision 61). The fills and the ways out cannot be applied and draw
+   nothing, and their line reads `From before the page was reloaded or another grid was opened. Ask again to use one.`;
+   the lines on a rejected word and on a fill already in the grid stay and come first. The places tried behave as after a
+   change of the grid, with that line in place of theirs. The tried squares keep their button and their drawing, and in
+   place of what the check found a line reads `What the check found in this try is not shown: it is from before the page
+   was reloaded or another grid was opened.` A proposed entry does not say how many places the grid has for it, and keeps
+   `Add to set` while every entry of the set its turn was sent with is still in the set; once one is gone, the row has no
+   button. Turns sent after that are ordinary ones.
+
    Above the conversation, once the first `usage` event of the conversation has come, a line `This conversation so far: `
    and the sum of the `cost` of every `usage` event of the conversation, as `about $` and the sum with two decimals, or
-   `under $0.01` when the sum is under half a cent. It is hidden before the first `usage` event, and `New conversation` and a
-   replaced document reset it with the conversation. It is the app's own sum of the prices of section 4.5, an estimate of what Anthropic bills and
-   not Anthropic's figure.
+   `under $0.01` when the sum is under half a cent. It is hidden before the first `usage` event. It goes with the
+   conversation: `New conversation` resets it, and each document's conversation has its own (Decision 61). It is the
+   app's own sum of the prices of section 4.5, an estimate of what Anthropic bills and not Anthropic's figure.
 3. **The command buttons**, from `commands`, and above them the area: `Choose an area`, after which a drag on the
    grid marks a rectangle, then its rows and columns with `Choose another` and `Clear` (Decision 56). It is sent as `area`
    with each message until it is cleared.
 4. **The input**, with Send. While a turn runs Send is replaced by Stop, which ends the request, and the
    command buttons are disabled. "New conversation" clears the view and starts one; while a turn runs it
-   stops the turn first.
+   stops the turn first. Once the conversation has a turn, `Save as text` stands beside it, off while a turn runs
+   (Decision 61). It downloads `assistant-conversation.txt`: a heading, the cost as the view words it when one is known,
+   then for each turn the message with a command's name in brackets, its texts and the summary of each look-up in the
+   order they came, and why it was not finished. The thinking, the `Sent with it` line and the cards are left out, and
+   the file cannot be loaded back.
 
 Before the first message the view says, in one sentence, that the constructor's messages, theme set and grid, with every
 message, are sent to Anthropic: "Your messages, your theme set and your grid, with every message, are sent to Anthropic."
@@ -1044,7 +1075,8 @@ Left out of this document:
 - Letter checks per theme kind (hidden word, added or dropped letter, anagram). Added if the sample tasks
   show the need.
 - Sound-alike search. It needs pronunciation data the project does not hold.
-- Saved conversations, and summarising or trimming a long one.
+- Conversations that can be loaded back or are kept after the tab closes, and summarising or trimming a long one.
+  Decision 61 keeps them for the tab and saves one as text.
 - The same chat for the clue stage.
 - A second provider.
 - What the owner ruled out on 2026-12-13. Each has a note in `docs/out-of-scope/`, named in section 1.
@@ -1080,6 +1112,11 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-26, Claude: 0.1.29, Decision 61, which amends Decision 36. The conversation is kept in the tab's storage for
+  each document: back after a reload, put away with its document at a replacement, moved with a new id (sections 4.1 and
+  5). `Save as text`, and what the cards of a conversation that came back offer (sections 4.6 and 5); section 7's line on
+  saved conversations follows. His: the three matters, taken as recommended. Claude's and not the owner's words: the
+  rest, as the plan of 2026-12-26 has it.
 - 2026-12-26, Claude: 0.1.28. Section 4.6: the system prompt and the note `fill-dead-end` name the Grid tool's
   `Swap … with:`, with its conditions and its refusals, and say that no tool tries a swap, the one exception to trying
   a place first; the note `repair` points there. The assistant had sent the owner to clear the two words by hand. No

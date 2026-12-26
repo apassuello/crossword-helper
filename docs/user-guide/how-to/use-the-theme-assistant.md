@@ -110,7 +110,8 @@ In the app, click **Assistant** in the left rail, between `Theme` and `Review`. 
 The panel lies over the tool on the right. Any other tool in the rail closes it, and `×` shows what was there before. Your
 conversation, what you have typed in its box and an answer being written are all kept. Opened while the Theme panel is
 shown, it covers that panel and does not close it: what you typed there stays, a running `Apply All Best Placements` goes
-on, and `×` or `Theme` shows the panel again. Any other tool closes the Theme panel too, as it always does.
+on, and `×` or `Theme` shows the panel again. Any other tool closes the Theme panel too, as it always does. What a
+reload or another grid keeps is under [Keep a conversation](#keep-a-conversation).
 
 ![The Assistant panel: the line naming the next step at the top, the command buttons, and a message typed in the box](../images/assistant-ready.png)
 
@@ -136,7 +137,7 @@ theme words are on it, the black squares and words against the usual maximums, w
 of 50 or more` while the box under the grid is ticked), and the entry you had selected. The assistant reads the grid as it stood at each message, so after you change the grid, send a new
 message and it sees the change. If the app could not read the grid, the line says why instead, and the assistant answers
 without it. Above the conversation, `This conversation so far` gives what the answers have cost. It starts with the first
-answer, and `New conversation` or another grid sets it back.
+answer. Each grid's conversation has its own sum, and `New conversation` sets it back.
 
 ### See what comes next: the line at the top
 
@@ -423,8 +424,64 @@ now be filled.
 ### Ask in your own words
 
 Type a question and press `Enter` or `Send`. `Shift+Enter` starts a new line. The assistant remembers the
-conversation, so "why not row 3?" works. `New conversation` starts afresh, which also makes the next answers cheaper. The
-conversation is not saved with the grid: it is lost when you open another grid or start a new one, and when you reload the page.
+conversation, so "why not row 3?" works. `New conversation` starts afresh, which also makes the next answers cheaper.
+
+### Keep a conversation
+
+Each grid has its own conversation. The app keeps it in your browser, for this tab only. It is not saved with the grid
+and is not in an export.
+
+- **After a reload** that reopens the same grid, the conversation is there again: your messages, the answers, the small
+  lines, the cards and the cost. Your next message continues it.
+- **When you open another grid**, with `Open saved`, `New grid` or an import, the conversation is put away with its grid.
+  The other grid shows its own conversation, or none. Open the first grid again in the same tab and its conversation is
+  back.
+- **When you save under a new name**, or a save becomes a `(copy)`, the conversation stays with the grid on screen. The
+  old name has none.
+
+It is lost:
+
+- when you close the tab, with the conversations of all your grids;
+- when you click `New conversation`, which forgets this grid's conversation and leaves those of your other grids;
+- when its grid cannot be got back. A new or imported grid that you have not changed is not saved, so it is not there
+  after a reload, and neither is its conversation. Click `Save grid` to keep both, before or after you ask. An import is
+  always a new grid, even of a file you have imported before.
+
+A reload reopens your most recent save. If you were on an older one and had not changed it, you see the newer grid and
+its conversation. Open yours with `Open saved`, and its conversation comes with it.
+
+Let an answer finish before you open a grid or reload. When you open a grid, even the one already open, an answer still
+being written is lost, and your message with it; the sum leaves its cost out. At a reload it depends on the browser:
+Firefox keeps your message and what had come of the answer, marked as cut off, and Chrome loses both. The conversation
+before it is kept either way. An answer that was cut off, that failed or that you stopped is kept as it looked, with its
+cost, and the assistant still does not remember it. What you have typed in the box stays
+when you open another grid, but not over a reload.
+
+The browser gives a tab only so much room. When it runs short, the app drops the conversations of your other grids, the
+one unchanged the longest first, without saying so. If one conversation does not fit even alone, none of it is kept, and
+the panel says `This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.`
+You can go on with it on screen until then.
+
+#### Cards of a conversation that came back
+
+The app cannot tell whether a word verdict has changed in the meantime. So every card that came back counts as out of
+date, even when you have changed nothing. Ask again for fresh ones.
+
+| What came back | What you can still do |
+|---|---|
+| Fills and ways out | Nothing on them can be applied, and pointing draws nothing. A line reads `From before the page was reloaded or another grid was opened. Ask again to use one.` Under fills, a line about a rejected word, or about a fill already in your grid, is shown in its place |
+| Places tried | No line above the cards about dead ends, no `Place` or `Place all`, and pointing draws nothing. The same line shows, unless every card is already in your grid |
+| Proposed black squares | `Add these squares` or `Make these changes` stays, and pointing still draws the squares. In place of what the check found, a line reads `What the check found in this try is not shown: it is from before the page was reloaded or another grid was opened.` |
+| Proposed entries | `Add to set` stays while your set still has every entry it had when you sent that message, so adding one proposal leaves the others their button. Once you take out or change one of those entries, the button goes. `fits 4 places in the grid` is not shown |
+
+Answers to the messages you send from then on behave as usual.
+
+### Save the words: `Save as text`
+
+`Save as text`, above the conversation beside `New conversation`, downloads `assistant-conversation.txt`. It holds the
+cost, your messages (a button's name stands in brackets), the answers, one line for each thing the assistant looked up,
+and why an answer was not finished. The thinking, the `Sent with it:` lines and the cards are not in it. It is a text to
+read: the app cannot load it back. The button is off while an answer is being written.
 
 ## Its limits
 
@@ -438,8 +495,8 @@ conversation is not saved with the grid: it is lost when you open another grid o
 
 ## When no answer comes
 
-After each of these, what you typed is back in the box, so you can send it again. The assistant forgets the message that
-failed and keeps the conversation before it.
+After each of these but the last, what you typed is back in the box, so you can send it again. The assistant forgets the
+message that failed and keeps the conversation before it. The last one is not a missing answer.
 
 | Message | What to do |
 |---|---|
@@ -449,9 +506,10 @@ failed and keeps the conversation before it.
 | `Anthropic reports a problem with your account's billing.` | Look at the Billing page of the Claude Console |
 | `… too many requests, or that your spending limit is reached.` | Wait, or look at your limit in the Console |
 | `Anthropic could not answer (status …).` | The fault is at Anthropic's end. Try later |
-| `The conversation is too long for the assistant.` | Click `New conversation` |
+| `The conversation is too long for the assistant.` | Click `New conversation`. To keep the words, click `Save as text` first |
 | `The assistant stopped: it used its tools too many times …` | Ask for less at once |
 | `The backend could not be reached.` | The app itself has stopped. Start it again in Terminal, then send again, or press `Retry` if the panel shows it |
+| `This conversation is too long to be kept: a reload or opening a grid ends it. Save as text keeps its words.` | The conversation on screen goes on, but a reload or opening a grid loses it. Click `Save as text` to keep its words. A browser that refuses to store anything gives the same message. See [Keep a conversation](#keep-a-conversation) |
 
 ## Final Result
 
