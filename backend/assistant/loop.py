@@ -15,18 +15,33 @@ from backend.assistant.tools import TOOLS, InputError, Tools
 
 logger = logging.getLogger(__name__)
 
-MODEL = "claude-opus-5-5"
 # How long the cached conversation lives. An hour, Decision 53 (theme-assistant spec 0.1.17, section 1): a pause of more
 # than five minutes between messages would otherwise write the whole conversation again.
 CACHE_TTL = "1h"
-# Dollars per million tokens of MODEL (Anthropic's pricing page, read 2026-12-21). A cache write is priced for the
-# lifetime the requests ask for.
-PRICE_INPUT = 4.0
-PRICE_OUTPUT = 20.0
-PRICE_CACHE_WRITE = {"5m": 5.0, "1h": 8.0}[CACHE_TTL]
-PRICE_CACHE_READ = 0.20
-# How hard the model thinks: Decision 52 (theme-assistant spec 0.1.17, section 1), with SILENCE_SECONDS below.
-EFFORT = "high"
+# The models a turn may run on, in the page's order: Decision 62 (theme-assistant spec 0.1.31, section 1). Prices are
+# dollars per million tokens (Anthropic's pricing page, read 2026-12-26), a cache write's for CACHE_TTL.
+MODELS = {
+    "claude-opus-5-5": {
+        "label": "Opus 5.5",
+        "prices": {"input": 4.0, "output": 20.0, "cache_write": 8.0, "cache_read": 0.20},
+    },
+    "claude-opus-5-6": {
+        "label": "Opus 5.6",
+        "prices": {"input": 4.0, "output": 20.0, "cache_write": 8.0, "cache_read": 0.20},
+    },
+    "claude-sonnet-5-6": {
+        "label": "Sonnet 5.6",
+        "prices": {"input": 2.0, "output": 10.0, "cache_write": 4.0, "cache_read": 0.10},
+    },
+    "claude-fable-5-2": {
+        "label": "Fable 5.2",
+        "prices": {"input": 8.0, "output": 40.0, "cache_write": 16.0, "cache_read": 0.20},
+    },
+}
+DEFAULT_MODEL = "claude-opus-5-5"
+# How hard the model thinks. Each of MODELS takes these three; the default is Decision 52's, with SILENCE_SECONDS below.
+EFFORTS = ("low", "medium", "high")
+DEFAULT_EFFORT = "high"
 # Decision 59 (theme-assistant spec 0.1.24, section 1): "summarized" has the thinking come back in words, at the same
 # price; "adaptive" is what the model does unasked.
 THINKING = {"type": "adaptive", "display": "summarized"}
@@ -78,7 +93,10 @@ class Turn:
         any_score_up_to: Optional[int] = None,
         area: Optional[Dict[str, int]] = None,
         next_step: Optional[Dict[str, str]] = None,
+        model: str = DEFAULT_MODEL,
+        effort: str = DEFAULT_EFFORT,
     ):
+        self._model, self._effort = model, effort
         self._messages = list(conversation)
         self._said = (message, size, theme, command)
         self._next_step = next_step
@@ -145,7 +163,7 @@ class Turn:
                 reply = self._ask(client)
                 if reply is None:
                     return _failed()
-                self._events.put(_usage(reply))
+                self._events.put(_usage(reply, self._model, self._effort))
                 self._messages.append({"role": "assistant", "content": reply["content"]})
                 if reply["stop_reason"] == "end_turn":
                     return {"type": "done", "stop": "end", "conversation": self._messages}
@@ -167,10 +185,10 @@ class Turn:
         if self._stopped.is_set():
             return None
         with client.messages.stream(
-            model=MODEL,
+            model=self._model,
             max_tokens=MAX_TOKENS,
             thinking=THINKING,
-            output_config={"effort": EFFORT},
+            output_config={"effort": self._effort},
             cache_control={"type": "ephemeral", "ttl": CACHE_TTL},
             system=SYSTEM,
             tools=TOOLS,
@@ -221,7 +239,7 @@ class Turn:
         return results
 
 
-def _usage(reply: Dict[str, Any]) -> Dict[str, Any]:
+def _usage(reply: Dict[str, Any], model: str, effort: str) -> Dict[str, Any]:
     """What one finished request used, from the usage the API returned, and its cost in dollars (spec, section 4.4)."""
     used = reply.get("usage") or {}
     counts = {
@@ -230,13 +248,9 @@ def _usage(reply: Dict[str, Any]) -> Dict[str, Any]:
         "cache_write": used.get("cache_creation_input_tokens") or 0,
         "cache_read": used.get("cache_read_input_tokens") or 0,
     }
-    cost = (
-        counts["input"] * PRICE_INPUT
-        + counts["output"] * PRICE_OUTPUT
-        + counts["cache_write"] * PRICE_CACHE_WRITE
-        + counts["cache_read"] * PRICE_CACHE_READ
-    ) / 1_000_000
-    return {"type": "usage", **counts, "cost": cost}
+    prices = MODELS[model]["prices"]
+    cost = sum(count * prices[kind] for kind, count in counts.items()) / 1_000_000
+    return {"type": "usage", "model": model, "effort": effort, **counts, "cost": cost}
 
 
 def _failed(message: str = "The assistant could not finish its answer.") -> Dict[str, Any]:
@@ -262,7 +276,15 @@ def _what_failed(error: Exception) -> str:
         return "Anthropic reports a problem with your account's billing. Check it in the Claude Console."
     if error.type == "rate_limit_error" or status == 429:
         return "Anthropic answers that there were too many requests, or that your spending limit is reached. Try again later."
-    # A prompt that is too long has no code of its own, only this wording in the API's documentation.
-    if status == 413 or "prompt is too long" in (error.api_message or ""):
+    # These have no code of their own, only this wording in the API's documentation.
+    said = error.api_message or ""
+    if status == 413 or "prompt is too long" in said:
         return TOO_LONG
+    # The model's earlier thinking holds only with the prompt and the tools it was written under.
+    if "bound to a different conversation" in said:
+        return "The assistant was updated since this conversation began, and this model cannot go on with it. Start a new one."
+    if "data retention" in said:
+        return (
+            "This model needs an account that lets Anthropic keep data for 30 days, and yours does not. Choose another model."
+        )
     return f"Anthropic could not answer ({f'status {status}' if status >= 400 else error.type or 'no reason given'})."

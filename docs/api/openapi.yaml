@@ -3947,7 +3947,7 @@ components:
 
     AssistantStatus:
       type: object
-      required: [available, missing, commands]
+      required: [available, missing, commands, models, efforts, defaults]
       properties:
         available:
           type: boolean
@@ -3981,6 +3981,46 @@ components:
                   `message` that is not blank; `set`, a theme set with an
                   entry that is not set aside; `grid`, a grid with a letter
                   or a black square; `area`, a rectangle of the grid.
+        models:
+          type: array
+          description: The models a turn may run on, in the order the page lists them
+          items:
+            type: object
+            required: [id, label, prices]
+            properties:
+              id:
+                type: string
+                description: What a turn sends as `model`
+              label:
+                type: string
+              prices:
+                type: object
+                description: Dollars per million tokens
+                required: [input, output, cache_write, cache_read]
+                properties:
+                  input:
+                    type: number
+                  output:
+                    type: number
+                  cache_write:
+                    type: number
+                    description: At the lifetime a turn asks for, one hour
+                  cache_read:
+                    type: number
+        efforts:
+          type: array
+          description: What a turn may send as `effort`, from the least thinking to the most
+          items:
+            type: string
+        defaults:
+          type: object
+          description: The model and the effort of a turn that names none
+          required: [model, effort]
+          properties:
+            model:
+              type: string
+            effort:
+              type: string
 
     AssistantTurnRequest:
       type: object
@@ -4003,6 +4043,19 @@ components:
             The `id` of a preset command of `/assistant/status`. Its text is
             put before the message. A command sent without what it `needs`
             is refused with `INVALID_REQUEST`.
+        model:
+          type: string
+          enum: [claude-opus-5-5, claude-opus-5-6, claude-sonnet-5-6, claude-fable-5-2]
+          default: claude-opus-5-5
+          description: |
+            The `id` of a model of `/assistant/status`. It may differ from the
+            one the `conversation` was held with; the whole conversation is then
+            written to the new model's cache
+        effort:
+          type: string
+          enum: [low, medium, high]
+          default: high
+          description: How hard the model thinks
         next:
           type: object
           description: |
@@ -4111,6 +4164,12 @@ components:
         read:
           type: boolean
           description: For `state`, false when the grid could not be read; `summary` then says why
+        model:
+          type: string
+          description: For `usage`, the `id` of the model the request ran on
+        effort:
+          type: string
+          description: For `usage`, the effort the request ran at
         input:
           type: integer
           description: For `usage`, the tokens sent that were neither written to the cache nor read from it
@@ -4125,7 +4184,7 @@ components:
           description: For `usage`, the tokens read from the cache
         cost:
           type: number
-          description: For `usage`, the request's cost in dollars at the prices beside the model in `backend/assistant/loop.py`
+          description: For `usage`, the request's cost in dollars at the prices of the turn's model
         result:
           type: object
           description: |
