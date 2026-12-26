@@ -32,7 +32,7 @@ Turns sent after the conversation came back are ordinary ones.
 ## When there is no room
 
 The browser gives a tab limited storage. When a conversation does not fit, the ones of other puzzles are dropped, the
-one longest unchanged first, until it does. If it does not fit alone, nothing of it is kept, no older version either, and
+one longest unchanged first, until it does. If it does not fit alone, the others stay, nothing of it is kept, no older version either, and
 the panel says: `This conversation is too long to be kept over a reload. Save as text keeps its words.` The conversation on
 screen goes on. A browser that refuses storage altogether gives the same sentence. A kept record that cannot be read counts as none.
 
@@ -66,6 +66,7 @@ thinking is left out. The file cannot be loaded back.
 
 When the puzzle changes, one render has the new `docId` with the old turns. Writing in an effect at that moment files the old
 conversation under the new puzzle. The tests check what is stored for both puzzles after every kind of replacement.
+An answer can also end in the very render that brings the new puzzle: it is then kept for the puzzle it was asked on.
 
 ## Not in this piece
 

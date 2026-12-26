@@ -236,6 +236,19 @@ describe('when there is no room', () => {
     expect(keepAt('a', record('small again'))).toBe(true);
     expect(messageOf('a')).toBe('small again');
   });
+
+  it('leaves the other puzzles as they were when one does not fit even alone', () => {
+    keepAt('b', long('b'));
+    keepAt('c', long('c', 500));
+    keepAt('a', record('small'));
+    limitStorage(storedSize() + 1000);
+
+    expect(keepAt('a', long('too long', 20_000))).toBe(false);
+    expect(recalled('b')).toEqual(long('b'));
+    expect(recalled('c')).toEqual(long('c', 500));
+    expect(store.recall('a')).toBeNull();
+    foreignIsThere();
+  });
 });
 
 describe('a browser that refuses storage', () => {
