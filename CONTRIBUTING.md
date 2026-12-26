@@ -90,7 +90,7 @@ the same source doc, iterating until the tests all pass".
 | 1. Tests | a subagent, always | the spec, the plan and the requirements, nothing on how it will be built | writes the tests, runs them, reports each failure and why it is the right one |
 | 2. Implementation | another context: the session itself, or a second subagent | the same source documents, and the tests | writes the code and iterates until every test passes; does not edit the tests |
 | 3. Review | a third context | the diff and the same source documents | one review at the end; also breaks the code where it matters and sees a named test fail (the mutation recipe below) |
-| 4. Documentation | a fourth context | the merged behaviour, run, and the documents to change | guide, CLI reference, API file |
+| 4. Documentation | a fourth context | the merged behaviour, run, and the documents to change | guide, CLI reference, API file; searches the README's Known Limitations, the how-tos and `docs/diataxis/claims.md` for the old behaviour stated as fact |
 
 The table and the points below are how the sessions apply his words; they are not his wording.
 
@@ -338,17 +338,23 @@ mutation proof at the target assertion, per the block above.
   A silent gate pass needs a planted-violation control.
 - *The absence passes with nothing built.* A test that something is no longer shown is green on a
   component that never showed it. Assert that it was showing first (2026-12-20,
-  `ThemeWordsPanel.preview.test.jsx`).
+  `ThemeWordsPanel.preview.test.jsx`). A test that an action has no side effect passes as well while the
+  asynchronous work is still under way: assert first that it ended, for example that the loading state is gone.
 - *The reference shares the code's exemption.* A random test against a plain enumeration stayed green
   while a word both kept and left out came back in a fill: the enumeration let kept words past the
   left-out list exactly as the search did. For each exemption the code makes, ask whether the reference
   makes it too, and pin that case by hand (2026-12-22, `test_area_search.py`).
+- *The helper does the app's work.* A helper typed a word and then clicked back onto it, so no page test saw
+  where typing leaves the cursor. A test of a typing flow only types (2026-12-22, `App.markTypedEntry.test.jsx`).
 
-Two timing traps. Testing Library's `findBy*` already is `waitFor`, with a one-second
+Timing traps. Testing Library's `findBy*` already is `waitFor`, with a one-second
 `asyncUtilTimeout`: swapping one for the other changes nothing. Raise the bound on that path's waits,
 kept well under vitest's `testTimeout` so a mutant still fails at its own line, and prove it by
 delaying the mock past the old bound. And a wall-clock bound in a pytest unit test must hold under
-coverage: CI's `test (3.12)` job runs pytest with `--cov`, several times slower than a local run.
+coverage: CI's `test (3.12)` job runs pytest with `--cov`, several times slower than a local run. And a test
+that waits for one thing, then asserts another, passes on a fast machine and fails on a slow one: wait for the
+very thing asserted. Delaying the mocked answer shows the fault at once; loading the machine did not
+(2026-12-22, `App.partnerSlot.test.jsx`).
 
 A related trap: under a strict boolean-return contract, every bare `vi.fn()` host returns
 `undefined`, which the code reads as "dropped", so tests unrelated to the return value pass
