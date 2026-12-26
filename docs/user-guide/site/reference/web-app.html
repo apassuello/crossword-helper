@@ -1043,6 +1043,18 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 <td>Beside the next-step line: sends a ready-made question holding the line, with the assistant's note for that step unless the conversation holds it, and with what is typed in the box. In the conversation the line stands where a button's name does. Off while an answer is being written, while autofill runs and while the line is being read again. Not shown when the assistant cannot run, nor on the line about a theme</td>
 </tr>
 <tr>
+<td><code>Model</code></td>
+<td>Above the message box: which Claude answers. <code>Opus 5.5</code> (the default), <code>Opus 5.6</code>, <code>Sonnet 5.6</code> or <code>Fable 5.2</code>. Counts from the next message, for all grids, and is kept across a reload</td>
+</tr>
+<tr>
+<td><code>Effort</code></td>
+<td>Beside it: how hard Claude thinks, <code>low</code>, <code>medium</code> or <code>high</code> (the default). Counts and is kept in the same way</td>
+</tr>
+<tr>
+<td><code>Changed since the last answer. The next message can cost about $… more, once: …</code></td>
+<td>Under the two lists, when either differs from what the last remembered answer ran on: an estimate of what reading the conversation anew costs. Not shown while an answer is being written</td>
+</tr>
+<tr>
 <td>Message box, <code>Send</code></td>
 <td>Sends what you typed. <code>Enter</code> sends, <code>Shift+Enter</code> starts a new line</td>
 </tr>
@@ -1125,6 +1137,10 @@ is off. While autofill runs the line is not read. When the state cannot be read 
 <tr>
 <td><code>This conversation so far: about $…</code></td>
 <td>Above the conversation, from the first answer: what the answers have cost, as the app adds them up (<code>under $0.01</code> for less than half a cent). Each grid's conversation has its own sum. <code>New conversation</code> clears it</td>
+</tr>
+<tr>
+<td><code>Opus 5.5 · high · about $0.21</code></td>
+<td>Under each answer that has ended: the model and the effort it ran on, and its own cost. Not under an answer that failed before Anthropic had finished any step of it</td>
 </tr>
 <tr>
 <td><code>Stop</code>, <code>New conversation</code></td>

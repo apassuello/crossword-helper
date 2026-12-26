@@ -16,7 +16,8 @@ key. The chat is optional. Everything else in the app works without it.
   again with each message. Above the conversation the chat shows `This conversation so far: about $…`, the sum of
   its answers at the prices the app has in it. It is an estimate, not Anthropic's bill. [?] *Those tries were made
   before the assistant was set to think harder and to keep a conversation for an hour. Two were repeated with those
-  settings: `Black squares` cost 20 cents, and an `Expand` that made eleven searches 48.*
+  settings: `Black squares` cost 20 cents, and an `Expand` that made eleven searches 48.* All of these ran on Opus 5.5. You
+  can [choose another model](#choose-the-model-and-the-effort): it changes the price.
 - **What is sent.** Your messages, your theme set with its title, what the assistant finds in your word lists, and your
   grid with every message: a description of it in words (how many black squares and words it has, where each theme word
   stands, the entries with the fewest words left, its rows), the squares you have marked as theme words, the entry you
@@ -113,7 +114,7 @@ shown, it covers that panel and does not close it: what you typed there stays, a
 on, and `×` or `Theme` shows the panel again. Any other tool closes the Theme panel too, as it always does. What a
 reload or another grid keeps is under [Keep a conversation](#keep-a-conversation).
 
-![The Assistant panel: the line naming the next step at the top, the command buttons, and a message typed in the box](../images/assistant-ready.png)
+![The Assistant panel: the line naming the next step at the top, the command buttons, the Model and Effort lists, and a message typed in the box](../images/assistant-ready.png)
 
 *The chat before the first message, with no theme set and an empty grid. The line at the top reads `Next: a theme. Add its
 entries under Theme, or start on the black squares.`, and has no `Ask`. `Expand` is on because something is typed. The
@@ -426,6 +427,31 @@ now be filled.
 Type a question and press `Enter` or `Send`. `Shift+Enter` starts a new line. The assistant remembers the
 conversation, so "why not row 3?" works. `New conversation` starts afresh, which also makes the next answers cheaper.
 
+### Choose the model and the effort
+
+Two lists above the message box say which Claude answers, and how hard it thinks. The app starts on Opus 5.5 at `high`.
+Your choice counts from the next message, for all your grids, and stays in this browser.
+
+| `Model` | Price, against Opus 5.5 | Good to know |
+|---|---|---|
+| `Opus 5.5` | | The one the assistant was tried with |
+| `Opus 5.6` | The same | Its thinking shows only after each stretch of it has ended, so `Thinking…` stays longer. Needs an account that lets Anthropic keep your data for 30 days |
+| `Sonnet 5.6` | Half | Its thinking shows late in the same way |
+| `Fable 5.2` | Double, except for reading back what it has kept of the conversation, which costs the same | Needs an account that lets Anthropic keep your data for 30 days |
+
+These are prices for the same amount of text. Each model writes and thinks more or less than another, so an answer may
+not cost half or double. `Effort` is `low`, `medium` or `high`: with less effort Claude thinks less, which is quicker and
+cheaper, and may miss more.
+
+Under each answer a line says what it ran on and what it cost, such as `Opus 5.5 · high · about $0.21`. An answer you
+stopped shows what its finished steps cost.
+
+You can change either in the middle of a conversation. The new model reads the whole conversation from the start, once, and
+in a long conversation that can cost more than the answer. So before you send, a sentence under the lists gives an
+estimate: `Changed since the last answer. The next message can cost about $0.41 more, once: the whole conversation is read
+anew.` Put the lists back and it goes. After a change of `Effort` alone it may cost less than that. The new model does not
+always see what the other one thought, only what it said.
+
 ### Keep a conversation
 
 Each grid has its own conversation. The app keeps it in your browser, for this tab only. It is not saved with the grid
@@ -449,8 +475,9 @@ It is lost:
 
 **After an update of the app** a conversation begun before it may be refused. Anthropic ties a conversation to the
 instructions the app gave the assistant at the time, and an update can change them. Every further message then fails with
-`Anthropic could not answer (status 400).` The words stay on screen: click `Save as text` to keep them, then
-`New conversation`. If a conversation matters to you, finish it before you update.
+`The assistant was updated since this conversation began, and this model cannot go on with it. Start a new one.` The words
+stay on screen: click `Save as text` to keep them, then `New conversation`. If a conversation matters to you, finish it
+before you update.
 
 A reload reopens your most recent save. If you were on an older one and had not changed it, you see the newer grid and
 its conversation. Open yours with `Open saved`, and its conversation comes with it.
@@ -510,7 +537,9 @@ message that failed and keeps the conversation before it. The last one is not a 
 | `Anthropic rejected the API key.` | Start the app again with the right key |
 | `Anthropic reports a problem with your account's billing.` | Look at the Billing page of the Claude Console |
 | `… too many requests, or that your spending limit is reached.` | Wait, or look at your limit in the Console |
-| `Anthropic could not answer (status …).` | The fault is at Anthropic's end. Try later. With `status 400` on every message after an update of the app, see [Keep a conversation](#keep-a-conversation) |
+| `Anthropic could not answer (status …).` | The fault is at Anthropic's end. Try later |
+| `The assistant was updated since this conversation began, and this model cannot go on with it.` | Click `New conversation`. To keep the words, click `Save as text` first |
+| `This model needs an account that lets Anthropic keep data for 30 days, and yours does not.` | Choose `Opus 5.5` or `Sonnet 5.6` in `Model`, then send again |
 | `The conversation is too long for the assistant.` | Click `New conversation`. To keep the words, click `Save as text` first |
 | `The assistant stopped: it used its tools too many times …` | Ask for less at once |
 | `The backend could not be reached.` | The app itself has stopped. Start it again in Terminal, then send again, or press `Retry` if the panel shows it |
