@@ -677,11 +677,11 @@ describe('useNumbering lines of short entries', () => {
       await Promise.resolve();
     });
 
-  // Mounted and answered: the panel holds `lines`.
-  const start = async (rows = EMPTY, lines = [lineFor('')]) => {
+  // Mounted and answered: the panel holds `lines`. The Symmetry switch is on unless `more` says otherwise.
+  const start = async (rows = EMPTY, lines = [lineFor('')], more = {}) => {
     const numberGrid = vi.spyOn(api, 'numberGrid').mockResolvedValue({ numbering: {} });
     const validateGrid = vi.spyOn(api, 'validateGrid').mockResolvedValue(answer(...lines));
-    const base = { gridSize: 5, setGrid: vi.fn(), pushToast: vi.fn() };
+    const base = { gridSize: 5, setGrid: vi.fn(), pushToast: vi.fn(), symmetryEnabled: true, ...more };
     const hook = renderHook((props) => useNumbering(props), {
       initialProps: { ...base, grid: gridFromRows(rows) },
     });
@@ -691,7 +691,8 @@ describe('useNumbering lines of short entries', () => {
     return { ...hook, show, numberGrid, validateGrid, pushToast: base.pushToast };
   };
 
-  const asked = (rows) => ({ grid: toCliStrings(gridFromRows(rows)), gridSize: 5 });
+  const asked = (rows, symmetry = true) => ({ grid: toCliStrings(gridFromRows(rows)), gridSize: 5, symmetry });
+  const OFF = { symmetryEnabled: false };
 
   it('a letter typed asks for the lines again after the wait, and for nothing else', async () => {
     const { result, show, numberGrid, validateGrid } = await start();
@@ -921,5 +922,290 @@ describe('useNumbering lines of short entries', () => {
     show(EMPTY, { enabled: false });
     await wait(1000);
     expect(validateGrid).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([true, false])('every validation carries the Symmetry switch: %s', async (on) => {
+    const more = { symmetryEnabled: on };
+    const { show, validateGrid } = await start(EMPTY, [lineFor('')], more);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(EMPTY, on));
+
+    show(MORE_BLACK, more);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(MORE_BLACK, on));
+
+    show(MORE_BLACK_A, more);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(3);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(MORE_BLACK_A, on));
+  });
+
+  it('the switch turned asks for the lines again after the wait, and for no numbering', async () => {
+    const { result, show, numberGrid, validateGrid } = await start();
+    const again = d();
+    validateGrid.mockReturnValueOnce(again.p);
+
+    show(EMPTY, OFF);
+    expect(result.current.unverified).toBe(false);
+    expect(result.current.countsOutdated).toBe(false);
+    await wait(149);
+    expect(validateGrid).toHaveBeenCalledTimes(1);
+    await wait(1);
+
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(EMPTY, false));
+    expect(numberGrid).toHaveBeenCalledTimes(1);
+    expect(result.current.unverified).toBe(false);
+    expect(result.current.countsOutdated).toBe(false);
+
+    await settle(again, answer(lineFor(''), 'a second line'));
+    expect(result.current.violations).toEqual([lineFor(''), 'a second line']);
+    await wait(1000);
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+
+    // A letter after the turn still carries it, and turning back asks once more.
+    show(A, OFF);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(3);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(A, false));
+    show(A);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(4);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(A, true));
+    expect(numberGrid).toHaveBeenCalledTimes(1);
+  });
+
+  it('with no lines, the switch turned asks nothing', async () => {
+    const { show, numberGrid, validateGrid } = await start(EMPTY, []);
+
+    show(EMPTY, OFF);
+    await wait(1000);
+    show(EMPTY);
+    await wait(1000);
+
+    expect(validateGrid).toHaveBeenCalledTimes(1);
+    expect(numberGrid).toHaveBeenCalledTimes(1);
+  });
+
+  it('a switch turned with no lines is carried by the next black square, in one request', async () => {
+    const { result, show, validateGrid } = await start(EMPTY, []);
+    show(EMPTY, OFF);
+    await wait(1000);
+    validateGrid.mockResolvedValue(answer(lineFor('')));
+
+    show(MORE_BLACK, OFF);
+    await wait(1000);
+
+    expect(result.current.violations).toEqual([lineFor('')]);
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(MORE_BLACK, false));
+  });
+
+  it.each([
+    ['the switch first', [[EMPTY, OFF], [A, OFF]]],
+    ['the letter first', [[A, {}], [A, OFF]]],
+    ['both at once', [[A, OFF]]],
+  ])('the switch and a letter in one wait make one request: %s', async (_order, edits) => {
+    const { show, numberGrid, validateGrid } = await start();
+
+    for (const [rows, more] of edits) {
+      show(rows, more);
+      await wait(100);
+    }
+    await wait(1000);
+
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(A, false));
+    expect(numberGrid).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the switch first', [[EMPTY, OFF], [MORE_BLACK, OFF]]],
+    ['the black square first', [[MORE_BLACK, {}], [MORE_BLACK, OFF]]],
+    ['both at once', [[MORE_BLACK, OFF]]],
+  ])('the switch and a black square in one wait make one request: %s', async (_order, edits) => {
+    const { result, show, numberGrid, validateGrid } = await start();
+
+    for (const [rows, more] of edits) {
+      show(rows, more);
+      await wait(50);
+    }
+    await wait(1000);
+
+    expect(validateGrid).toHaveBeenCalledTimes(2);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(MORE_BLACK, false));
+    expect(numberGrid).toHaveBeenCalledTimes(2);
+    expect(result.current.unverified).toBe(false);
+    expect(result.current.countsOutdated).toBe(false);
+  });
+
+  it('muted, the switch asks nothing; heard again, the request carries it', async () => {
+    const { show, validateGrid } = await start();
+
+    // Turned, and muted before the wait is over; then turned again and again while muted.
+    show(EMPTY, OFF);
+    await wait(50);
+    show(EMPTY, { ...OFF, enabled: false });
+    await wait(1000);
+    show(EMPTY, { enabled: false });
+    await wait(1000);
+    show(EMPTY, { ...OFF, enabled: false });
+    await wait(1000);
+    expect(validateGrid).toHaveBeenCalledTimes(1);
+
+    show(EMPTY, OFF);
+    await wait(1000);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(EMPTY, false));
+  });
+
+  it('an older answer for one turn of the switch never replaces the answer for the next', async () => {
+    const { result, show, validateGrid } = await start();
+    const older = d();
+    const newer = d();
+    validateGrid.mockReturnValueOnce(older.p).mockReturnValueOnce(newer.p);
+
+    show(EMPTY, OFF);
+    await wait();
+    show(EMPTY);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(3);
+
+    await settle(newer, answer('the newer line'));
+    await settle(older, answer('the older line'));
+    expect(result.current.violations).toEqual(['the newer line']);
+  });
+
+  it('an older answer for a black square never replaces the answer for the switch turned after it', async () => {
+    const { result, show, validateGrid } = await start();
+    const forSquare = d();
+    const forSwitch = d();
+    validateGrid.mockReturnValueOnce(forSquare.p).mockReturnValueOnce(forSwitch.p);
+
+    show(MORE_BLACK);
+    await wait();
+    show(MORE_BLACK, OFF);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(3);
+
+    await settle(forSwitch, answer('the newer line'));
+    await settle(forSquare, answer('the older line'));
+    expect(result.current.violations).toEqual(['the newer line']);
+    expect(result.current.countsOutdated).toBe(false);
+  });
+
+  it('an older answer for the switch never replaces the answer for a letter typed after it', async () => {
+    const { result, show, validateGrid } = await start();
+    const forSwitch = d();
+    const forLetter = d();
+    validateGrid.mockReturnValueOnce(forSwitch.p).mockReturnValueOnce(forLetter.p);
+
+    show(EMPTY, OFF);
+    await wait();
+    show(A, OFF);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(3);
+
+    await settle(forLetter, answer(lineFor(' (A?)')));
+    await settle(forSwitch, answer(lineFor('')));
+    expect(result.current.violations).toEqual([lineFor(' (A?)')]);
+  });
+
+  it('a switch turned while the new numbers are on their way does not lose them', async () => {
+    const { result, show, numberGrid, validateGrid } = await start();
+    const numbers = d();
+    numberGrid.mockReturnValueOnce(numbers.p);
+
+    show(MORE_BLACK);
+    await wait();
+    show(MORE_BLACK, OFF);
+    await wait();
+    expect(validateGrid).toHaveBeenCalledTimes(3);
+    expect(numberGrid).toHaveBeenCalledTimes(2);
+
+    await settle(numbers, { numbering: { '(0,0)': 42 } });
+    expect(result.current.numbering).toEqual({ '0,0': 42 });
+    expect(result.current.unverified).toBe(false);
+  });
+
+  // The switch turned with no lines in the panel, while the answer that may bring some is still on its way.
+  const turnedInFlight = async (edit) => {
+    const onItsWay = d();
+    let hook;
+    if (edit === 'mount') {
+      const numberGrid = vi.spyOn(api, 'numberGrid').mockResolvedValue({ numbering: {} });
+      const validateGrid = vi.spyOn(api, 'validateGrid').mockResolvedValue(answer(lineFor('')));
+      validateGrid.mockReturnValueOnce(onItsWay.p);
+      const base = { gridSize: 5, setGrid: vi.fn(), pushToast: vi.fn(), symmetryEnabled: true };
+      const rendered = renderHook((props) => useNumbering(props), {
+        initialProps: { ...base, grid: gridFromRows(EMPTY) },
+      });
+      await wait();
+      const show = (rows, more = {}) => rendered.rerender({ ...base, ...more, grid: gridFromRows(rows) });
+      hook = { ...rendered, show, numberGrid, validateGrid, rows: EMPTY };
+    } else {
+      const started = await start(EMPTY, []);
+      started.validateGrid.mockResolvedValue(answer(lineFor('')));
+      started.validateGrid.mockReturnValueOnce(onItsWay.p);
+      started.show(MORE_BLACK);
+      await wait();
+      hook = { ...started, rows: MORE_BLACK };
+    }
+    const sent = hook.validateGrid.mock.calls.length;
+    const numbered = hook.numberGrid.mock.calls.length;
+
+    hook.show(hook.rows, OFF);
+    await wait(1000);
+    expect(hook.validateGrid).toHaveBeenCalledTimes(sent); // no lines: nothing at once
+    return { ...hook, onItsWay, sent, numbered };
+  };
+
+  it.each([
+    ['the first of all', 'mount'],
+    ['that of a black square', 'black'],
+  ])('lines that arrive for the old switch are asked once more: %s', async (_n, edit) => {
+    const { result, rows, validateGrid, numberGrid, onItsWay, sent, numbered } = await turnedInFlight(edit);
+    const again = d();
+    validateGrid.mockReturnValueOnce(again.p);
+
+    await settle(onItsWay, answer(lineFor('')));
+    await wait(149);
+    expect(validateGrid).toHaveBeenCalledTimes(sent);
+    await wait(1);
+
+    expect(validateGrid).toHaveBeenCalledTimes(sent + 1);
+    expect(validateGrid).toHaveBeenLastCalledWith(asked(rows, false));
+    expect(numberGrid).toHaveBeenCalledTimes(numbered);
+    expect(result.current.unverified).toBe(false);
+    expect(result.current.countsOutdated).toBe(false);
+
+    await settle(again, answer('the line for the switch off'));
+    await wait(1000);
+    expect(result.current.violations).toEqual(['the line for the switch off']);
+    expect(validateGrid).toHaveBeenCalledTimes(sent + 1);
+  });
+
+  it.each([
+    ['the first of all', 'mount'],
+    ['that of a black square', 'black'],
+  ])('an answer without lines for the old switch asks nothing more: %s', async (_n, edit) => {
+    const { validateGrid, numberGrid, onItsWay, sent, numbered } = await turnedInFlight(edit);
+
+    await settle(onItsWay, answer());
+    await wait(1000);
+
+    expect(validateGrid).toHaveBeenCalledTimes(sent);
+    expect(numberGrid).toHaveBeenCalledTimes(numbered);
+  });
+
+  it('the switch turned and turned back within one wait asks nothing', async () => {
+    const { show, numberGrid, validateGrid } = await start();
+
+    show(EMPTY, OFF);
+    await wait(100);
+    show(EMPTY);
+    await wait(1000);
+
+    expect(validateGrid).toHaveBeenCalledTimes(1);
+    expect(numberGrid).toHaveBeenCalledTimes(1);
   });
 });
