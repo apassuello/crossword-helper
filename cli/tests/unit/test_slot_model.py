@@ -19,7 +19,7 @@ import json
 
 import pytest
 from src.core.grid import Grid
-from src.domain.slot_model import Crossing, Slot, SlotModel, fixed_from_grid, pattern
+from src.domain.slot_model import Crossing, Slot, SlotModel, fixed_from_grid, pattern, whole_entries
 from src.fill.autofill import Autofill
 from src.fill.beam_search.utils.slot_utils import SlotIntersectionHelper
 from src.fill.word_list import WordList
@@ -461,6 +461,20 @@ class TestPatternMatchesGridByteForByte:
         fixed = fixed_from_grid(horse_grid)
         slot = model.slots[slot_id]
         assert pattern(model, slot_id, fixed) == horse_grid.get_pattern_for_slot(_slot_dict(slot))
+
+
+class TestWholeEntries:
+    """whole_entries(model, fixed): the entries with a letter in every cell, each under its letters."""
+
+    def test_of_two_entries_with_the_same_letters_the_first_in_slot_order_is_kept(self, model, fixture_grid):
+        """CAT across at (4, 2) is slot 4, CAT down at (0, 0) is slot 5: the first in slot order starts
+        later in reading order. The entries these two only cross keep empty cells and are no keys."""
+        g = fixture_grid.clone()
+        g.place_word("CAT", 4, 2, "across")
+        g.place_word("CAT", 0, 0, "down")
+        found = whole_entries(model, fixed_from_grid(g))
+        assert list(found) == ["CAT"]
+        assert _slot_dict(found["CAT"]) == {"row": 4, "col": 2, "length": 3, "direction": "across"}
 
 
 # ---------------------------------------------------------------------------
