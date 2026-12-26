@@ -5,6 +5,7 @@ import { numberLabel } from '../components/bench/FillCheckLine';
 import { hasWhatItNeeds } from '../lib/assistantNeeds';
 import { forget, keep, move, recall } from '../lib/assistantStore';
 import { slotAt } from './useGridGeometry';
+import { usePersistentState } from './usePersistentState';
 
 const EMPTY_SET = { entries: [] };
 
@@ -46,6 +47,14 @@ function withPiece(parts, { type, text }) {
     : [...parts, { type, text }];
 }
 
+/** What a turn ran on, a `usage` event added: its cost is that of all its requests, `tokens` the size of the last one. */
+const withUsage = (turn, { model, effort, cost, input, output, cache_write: written, cache_read: read }) => ({
+  model,
+  effort,
+  cost: (turn.cost ?? 0) + cost,
+  tokens: input + output + written + read,
+});
+
 /**
  * The theme assistant's chat, held by App so that closing the panel loses neither the conversation
  * nor a running turn (theme-assistant spec, section 5).
@@ -61,6 +70,10 @@ function withPiece(parts, { type, text }) {
  * and ends with the conversation. What goes back to the model is the conversation of the last turn that ended well,
  * untouched (section 4.1, rule 4).
  *
+ * `model` and `effort` are the constructor's choice for the next turn, null for the backend's default, kept in this
+ * browser for every document (Decision 62). A turn gets a `model`, `effort`, `cost` and `tokens` of its own from its
+ * `usage` events, and none of them without one.
+ *
  * `docId` is the open puzzle's id. The conversation is kept under it as each turn ends, so that a reload, or opening
  * the puzzle again in the same tab, brings it back, each of its turns then `restored`; `notKept` says that it did not
  * fit. Without `docId` nothing is kept. `conversationKey` changes when another conversation takes the screen.
@@ -71,6 +84,8 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
   const [draft, setDraft] = useState('');
   const [cost, setCost] = useState(null);
   const [notKept, setNotKept] = useState(false);
+  const [model, setModel] = usePersistentState('crossword_assistant_model', null);
+  const [effort, setEffort] = usePersistentState('crossword_assistant_effort', null);
   const [conversationKey, nextConversation] = useReducer((n) => n + 1, 0);
   const [endedTurns, noteTurnEnded] = useReducer((n) => n + 1, 0);
   const conversationRef = useRef(undefined);
@@ -116,6 +131,8 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
           wordlists,
           ...(minScore !== null ? { min_score: minScore } : {}),
           ...(anyScoreUpTo !== null ? { any_score_up_to: anyScoreUpTo } : {}),
+          ...(model !== null ? { model } : {}),
+          ...(effort !== null ? { effort } : {}),
         },
         (event) => {
           if (turn.signal.aborted) return;
@@ -123,8 +140,10 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
           else if (event.type === 'searching') changeLast(() => ({ searching: true }));
           else if (event.type === 'tool') changeLast(({ parts }) => ({ parts: [...parts, event], searching: false }));
           else if (event.type === 'state') changeLast(() => ({ state: { summary: event.summary, read: event.read } }));
-          else if (event.type === 'usage') setCost((sum) => (sum ?? 0) + event.cost);
-          else if (event.type === 'error') failure = notRemembered(event.message);
+          else if (event.type === 'usage') {
+            setCost((sum) => (sum ?? 0) + event.cost);
+            changeLast((last) => withUsage(last, event));
+          } else if (event.type === 'error') failure = notRemembered(event.message);
           else if (event.type === 'done' && event.stop === 'end') conversationRef.current = event.conversation;
           else if (event.type === 'done') failure = notRemembered(STOPS[event.stop] ?? 'The assistant did not finish.');
         },
@@ -145,7 +164,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
     changeLast(() => ({ failure, unavailable }));
     // A command sent with nothing typed has nothing to put back.
     setDraft((typed) => (!draft.trim() ? typed : typed.trim() ? `${draft}\n${typed}` : draft));
-  }, [draft, size, grid, themeSet, wordlists, minScore, anyScoreUpTo, verdictsEpoch, selectedCell, area]);
+  }, [draft, size, grid, themeSet, wordlists, minScore, anyScoreUpTo, verdictsEpoch, selectedCell, area, model, effort]);
 
   const send = useCallback(() => run(), [run]);
 
@@ -194,7 +213,7 @@ export function useAssistant({ size, grid, themeSet, wordlists, minScore = null,
     setCost(kept.cost);
   }, [docEpoch, docId, clear]);
 
-  return { turns, running, cost, notKept, conversationKey, draft, setDraft, send, sendCommand: run, stop, startOver, wordlists, minScore, anyScoreUpTo };
+  return { turns, running, cost, notKept, conversationKey, model, effort, setModel, setEffort, draft, setDraft, send, sendCommand: run, stop, startOver, wordlists, minScore, anyScoreUpTo };
 }
 
 export default useAssistant;
