@@ -15,6 +15,7 @@ from typing import Dict, List, Tuple
 
 from .grid import Grid
 from .profile import limit_lines, limits_for
+from .short_entry_lines import short_entry_lines
 
 
 class GridValidator:
@@ -155,22 +156,9 @@ class GridValidator:
         Check that all words are at least 3 letters.
 
         Returns:
-            List of error messages for short words
+            List of error messages for short words, each with what removes it (``short_entry_lines``)
         """
-        errors = []
-        # min_length=1 so runs of 1-2 cells are visible here
-        # (the default get_word_slots() filters them out for autofill use)
-        slots = grid.get_word_slots(min_length=1)
-
-        for slot in slots:
-            if slot["length"] < 3:
-                errors.append(
-                    f"{slot['direction'].capitalize()} word at "
-                    f"({slot['row']}, {slot['col']}) is only {slot['length']} "
-                    f"letter{'s' if slot['length'] != 1 else ''} (minimum is 3)"
-                )
-
-        return errors
+        return short_entry_lines(grid)
 
     @staticmethod
     def _get_black_square_percentage(grid: Grid) -> float:
