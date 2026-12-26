@@ -291,13 +291,21 @@ bodies are defined by `openapi.yaml`'s `/theme/find` entry.
 ## Theme Fit
 
 **[SPEC]**
-`POST /theme/fit` takes `{grid, size, theme, wordlists, min_score, any_score_up_to}` (all but `grid` optional; no `theme` lists nothing; the two scores read as for `POST /grid/check-fill`) and relays
+`POST /theme/fit` takes `{grid, size, theme, word, wordlists, min_score, any_score_up_to}` (all but `grid` optional; without `word`, no `theme` lists nothing; the two scores read as for `POST /grid/check-fill`) and relays
 `crossword theme fit` over the named lists: each entry of the set that is not on the grid, with every open entry of
 its length whose letters agree, the proof's verdict on the grid with the word written in, what each crossing entry
 would keep, and `edge_to_edge`, how many of those entries would still be open and run from edge to edge. The CLI judges the grid and the set; nothing is written. The editor asks when `List where they fit` is
 clicked, with the minimum score and the short-entry cut-off the checks are asked with, and a change of the grid, the set's entries,
 the lists or either score drops the answer. The reply status codes and bodies are
 defined by `openapi.yaml`'s `/theme/fit` entry.
+
+With `word` (a string; anything else is a 400 `INVALID_REQUEST`, `'word' must be a string`) the command gets
+`--word`: the reply is about that word alone, in the set or not, and `theme` is not read. It adds `pattern_in`,
+`corners` and `corners_timed_out`, and each place adds `corners`. A word the command refuses is a 400 `INVALID_WORD`
+with its message. A request with `word` ends the one with `word` before it, which answers 409 `SEARCH_REPLACED`,
+`A newer search for a word replaced this one`; a request without `word` ends none. The editor asks when `Find places`
+of the Search panel's `Where does a word fit?` is clicked, or `Enter` pressed in its box, with the same scores and
+lists, and without `theme`.
 
 ---
 
@@ -485,6 +493,8 @@ document for anything still true today.
 - `POST /grid/import` and `POST /grid/export` carry `theme_cells`, the squares with a theme mark.
 - A fill's result, from the `complete` event of `/fill/with-progress` and from `/fill/resume`, has `ended`: why the
   run is over.
+- `POST /theme/fit` takes `word`: the places of one word, with the corners searched for each. It can answer 409
+  `SEARCH_REPLACED`.
 - A place of `POST /theme/fit` has `edge_to_edge`. The stream of `POST /assistant/turns` has `tool` events of
   `theme_places` and `try_places`, and a `theme_report` result can give a candidate `places_in_grid`.
 - Added the three `/wordlists/verdicts` routes. Commands run with word lists get `My verdicts` first; `GET /wordlists`
