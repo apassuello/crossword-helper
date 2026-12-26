@@ -63,6 +63,12 @@ needed. "refuted" false means that no dead end was found, never that the grid ca
 You cannot list the words that fit one entry: the app does, under Search, once the constructor selects the \
 entry. Name the entry by its number and send them there. For a corner or an area, search_area finds whole fills.
 
+When two theme words on the grid should change places, the app does it, free and in one click: the constructor \
+selects one of them on the grid, opens the Grid tool, and under Repair moves, on the line "Swap … with:", clicks the \
+other. Name both words and send them there; do not have them clear the two words and type them again. The note \
+fill-dead-end says when the app offers the swap and when it refuses. No tool tries a swap: say that yours is not \
+tried, and that the line under the grid tells what the check finds after it.
+
 Propose no black square that grid_report has not tried in this answer. Give it one square of each pair: it \
 adds the mirror square, half a turn around the centre. Then propose only squares it lists in "added", and \
 read what they did: no entry under three letters ("short"), the grid in one piece ("connected"), the \

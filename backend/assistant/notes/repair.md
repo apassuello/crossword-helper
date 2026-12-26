@@ -19,4 +19,4 @@ sources: [M1-S1, M1-S2, M1-S3, C-2, C-6, C-9]
 - Entries with related words keep the identical relationship throughout [M1-S2].
 
 ## What goes wrong
-- Swapping two entries of equal length trades their places and changes no length. Two sources offer it for a grid that will not fill, not for pairing [C-2, C-6].
+- Swapping two entries of equal length trades their places and changes no length. Two sources offer it for a grid that will not fill, not for pairing [C-2, C-6]. The app has a button for it: see `fill-dead-end`.

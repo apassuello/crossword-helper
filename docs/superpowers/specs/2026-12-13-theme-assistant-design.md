@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.27** · Claude with Arthur Passuello · 2026-12-23 · status: proposed by Claude, except where the
+**Version 0.1.28** · Claude with Arthur Passuello · 2026-12-26 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat,
 which has its own place in the tool rail. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -738,7 +738,7 @@ copied from a source. The system prompt carries the index: each note's name and 
 | Freshness | Where to look for earlier puzzles | none | |
 | Fill order | Where to start the fill and what comes next; Berry's three rules; not corner after corner | none | |
 | Open corner | How big is too big; making it smaller first; filling a stack layer by layer | none | |
-| Fill dead end | What every author shares, where they differ, and the ways each gives; weak words with no dead end; the score | none | |
+| Fill dead end | What every author shares, where they differ, and the ways each gives; weak words with no dead end; the score; the app's own swap of two theme words, when it is offered and when it is refused | none | |
 | Full grid | The last once-over: theme entries, repeated words, the three worst entries | none | |
 | Fill an area | Searching an area and steering the search; what to look at in a fill; what to say when there is none | Fill this area | An area chosen on the grid |
 
@@ -1080,6 +1080,9 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-26, Claude: 0.1.28. Section 4.6: the system prompt and the note `fill-dead-end` name the Grid tool's
+  `Swap … with:`, with its conditions and its refusals, and say that no tool tries a swap. The
+  assistant had sent the owner to clear the two words by hand. No decision is changed.
 - 2026-12-23, Claude: 0.1.27, Decision 60. The tools `theme_places` and `try_places`, `places_in_grid` in the result of
   `theme_report`, and the command `theme try` behind a try (sections 4.5 and 4.6); the places tried as cards with one
   button, and the count beside a proposed entry (section 5). Section 4.1, rule 2: the two buttons that write places.
