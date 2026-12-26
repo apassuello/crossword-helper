@@ -899,6 +899,23 @@ class CLIAdapter:
         """
         return self._ask_about_grid("theme placed", document, (), [])
 
+    def theme_list_file(self, document: Dict[str, Any], out: Path) -> Dict[str, Any]:
+        """
+        Write the words of the theme set as a word list file, via ``crossword theme list-file``.
+
+        Args:
+            document: The JSON object to read; only its ``size`` and ``theme`` matter
+            out: The file to write, absolute: the command runs in the CLI's folder
+
+        Returns:
+            The CLI's parsed JSON: ``{"success": True, "words"}`` or ``{"success": False, "code", "error"}``
+
+        Raises:
+            FillCheckOutputError: If stdout is not one JSON object.
+            subprocess.TimeoutExpired: If command times out
+        """
+        return self._ask_about_grid("theme list-file", document, (), ["--out", str(out)])
+
     def theme_short_entries(self, document: Dict[str, Any], squares: List[List[int]]) -> Dict[str, Any]:
         """
         The empty entries of one or two squares beside ``squares``, via ``crossword theme short-entries``.

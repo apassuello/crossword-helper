@@ -1829,6 +1829,86 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /theme/list:
+    put:
+      tags:
+        - Theme Management
+      summary: Write the theme set as a custom word list
+      description: |
+        Relays `crossword theme list-file`, which writes the words of the set that can
+        go on the grid to a word list file of the `custom` category. The file is named
+        by `theme.list` when the set has it, else from the set's title, else from
+        `save_name`, else from the size and the date. When a file the app did not write
+        has that name, it is left as it is and `_2` to `_9` are tried.
+      operationId: writeThemeList
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [size, theme]
+              properties:
+                size:
+                  type: integer
+                  description: The grid's side
+                theme:
+                  type: object
+                  description: |
+                    The theme set, as in a grid file. Its `list`, when present, matches
+                    `^custom/theme_[a-z0-9_]{1,60}$`.
+                save_name:
+                  type: string
+                  nullable: true
+                  description: The name the grid is saved under, if it is saved
+      responses:
+        '200':
+          description: The file was written
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  list:
+                    type: string
+                    description: The name of the list written, to be kept as the set's `list`
+                    example: custom/theme_thirty_rock
+        '400':
+          description: |
+            Code `INVALID_REQUEST` for a missing or wrongly typed field, or a `theme.list`
+            that names no theme list file; `INVALID_GRID` or `INVALID_THEME` when the
+            command refuses, with its message; plus the content-type, JSON and empty-body
+            codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: |
+            Code `THEME_LIST_NAME_TAKEN`: the name and its numbers up to `_9` are all files
+            the app did not write.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: |
+            Timeout. Code `TIMEOUT`, message `Writing the theme list timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: |
+            Code `CANNOT_WRITE` when the file cannot be written, with the reason. Code
+            `INTERNAL_ERROR` with the message `Theme list file returned unreadable output`
+            when the CLI output is not one JSON object, otherwise
+            `Writing the theme list failed`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /theme/short-entries:
     post:
       tags:
