@@ -106,3 +106,32 @@ def test_without_a_word_none_is_passed_and_the_run_replaces_nothing(adapter, kwa
     _, seen = _call(adapter, **kwargs)
     assert "--word" not in seen["argv"]
     assert seen["run_options"].get("replaces_previous", False) is False
+
+
+@pytest.mark.parametrize(
+    "kwargs, timeout_name",
+    [
+        ({}, "THEME_FIT_TIMEOUT"),
+        ({"word": None}, "THEME_FIT_TIMEOUT"),
+        ({"word": "Tina Fey"}, "THEME_FIT_WORD_TIMEOUT"),
+        ({"word": ""}, "THEME_FIT_WORD_TIMEOUT"),
+    ],
+    ids=["left out", "None", "a word", "an empty string"],
+)
+def test_only_a_search_for_a_word_is_given_the_word_s_timeout(adapter, kwargs, timeout_name):
+    _, seen = _call(adapter, **kwargs)
+    assert seen["timeout"] == getattr(cli_adapter_mod, timeout_name)
+
+
+def test_the_list_of_the_whole_set_keeps_the_timeout_it_had():
+    # The value on a7deb790, before there was a search for a word: git show a7deb790:backend/core/cli_adapter.py
+    assert cli_adapter_mod.THEME_FIT_TIMEOUT == 60
+
+
+def test_a_search_for_a_word_is_waited_for_as_long_as_its_budgets_can_add_up_to():
+    from cli.src.core.area_search import CORNER_SECONDS
+    from cli.src.core.theme_fit import BUDGET_SECONDS, CORNERS_BUDGET_SECONDS
+
+    # Four corners for the grid as it stands, and four for the place that has begun when the seconds have passed.
+    one_grid = 4 * CORNER_SECONDS
+    assert cli_adapter_mod.THEME_FIT_WORD_TIMEOUT >= BUDGET_SECONDS + one_grid + CORNERS_BUDGET_SECONDS + one_grid

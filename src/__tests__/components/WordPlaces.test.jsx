@@ -721,3 +721,143 @@ describe('what the rows keep from the list of the theme words', () => {
     expect(onPreview).not.toHaveBeenCalled();
   });
 });
+
+// Item 8: the five lines stand above places, so a word with none of them has none of the lines. Each fixture is
+// one in which the line applies: `the lines above the places` shows the same ones over a word with a place.
+describe.each([
+  ['a word with no place', (more) => answerFor([], more), 'No open entry of the grid takes it as the grid stands.'],
+  [
+    'a word on the grid already',
+    (more) => ({ ...onGrid('SUNRISE', 2, 0, 'across'), ...more }),
+    'SUNRISE is on the grid, at 9 Across.',
+  ],
+])('the lines above the places, for %s', (_name, answer, sentence) => {
+  const corners = cornersOf('fill', 'fill', 'fill', 'no_fill');
+
+  it.each([
+    ['of the words counted', {}, { minScore: 50 }, 'Counted with words of 50 or more.'],
+    ['of a grid that is already a dead end', { refuted: true, refuted_any: true, dead_entry: RUN_OUT, corners: null }, {}, DEAD_GRID],
+    ['of places the time left out', { timed_out: true }, {}, NOT_EVERY],
+    ['of a corner with no fill', { corners }, {}, `The bottom right corner can't be filled as the grid stands.${RULED_OUT}`],
+    ['of black squares that are not in', { pattern_in: false, corners: null }, {}, NO_PATTERN],
+  ])('has no line %s', async (_line, more, props, line) => {
+    vi.spyOn(api, 'themeFit').mockResolvedValue(answer(more));
+    render(section(props));
+    await ask();
+    expect(await screen.findByText(sentence)).toBeInTheDocument();
+    expect(screen.queryByText(line)).toBeNull();
+  });
+});
+
+const gone = () => {
+  expect(rows()).toHaveLength(0);
+  expect(screen.queryByRole('heading', { name: HEADING })).toBeNull();
+};
+
+describe('a change of My verdicts', () => {
+  it('drops the list and asks nothing by itself; the word stays in the box', async () => {
+    const { rerender } = await shown(answerFor([holds(1)]), { verdictsEpoch: 0 });
+    rerender(section({ verdictsEpoch: 1 }));
+    await settle();
+    gone();
+    expect(box()).toHaveValue('sunrise');
+    expect(findButton()).toBeEnabled();
+    expect(api.themeFit).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not part of what is sent, before or after', async () => {
+    const { user, rerender } = await shown(answerFor([holds(1)]), { verdictsEpoch: 3 });
+    rerender(section({ verdictsEpoch: 4 }));
+    await user.click(findButton());
+    expect(api.themeFit).toHaveBeenCalledTimes(2);
+    for (const [sent] of api.themeFit.mock.calls) {
+      expect({ ...sent, grid: null }).toEqual({ grid: null, size: 7, word: 'sunrise', wordlists: ['one', 'two'] });
+    }
+  });
+
+  it('asks again only on Find places, and shows nothing of the old answer meanwhile', async () => {
+    const second = deferred();
+    vi.spyOn(api, 'themeFit').mockResolvedValueOnce(answerFor([holds(1)])).mockReturnValueOnce(second.promise);
+    const { rerender } = render(section({ verdictsEpoch: 0 }));
+    const user = await ask();
+    await screen.findByRole('heading', { name: HEADING });
+    rerender(section({ verdictsEpoch: 1 }));
+    await settle();
+    gone();
+    await user.click(findButton());
+    expect(api.themeFit).toHaveBeenCalledTimes(2);
+    expect(waitLine()).toBeInTheDocument();
+    gone();
+    await act(async () => second.resolve(answerFor([holds(2)])));
+    expect(rows()).toHaveLength(1);
+    expect(screen.getByText('9 Across')).toBeInTheDocument();
+    expect(screen.queryByText('8 Across')).toBeNull();
+  });
+
+  const otherGrid = async ({ rerender }, verdictsEpoch) => rerender(section({ grid: edited(), verdictsEpoch }));
+  const gridBack = async ({ rerender }, verdictsEpoch) => rerender(section({ verdictsEpoch }));
+  const otherWord = async ({ user }) => user.type(box(), 's');
+  const wordBack = async ({ user }) => user.type(box(), '{Backspace}');
+
+  it.each([
+    ['the grid, changed and changed back', otherGrid, gridBack],
+    ['the word, retyped', otherWord, wordBack],
+  ])('drops the list for good: it does not come back with %s', async (_name, away, back) => {
+    const view = await shown(answerFor([holds(1)]), { verdictsEpoch: 0 });
+    view.rerender(section({ verdictsEpoch: 1 }));
+    await away(view, 1);
+    await back(view, 1);
+    await settle();
+    gone();
+    expect(api.themeFit).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the grid was another', otherGrid, gridBack],
+    ['the word was another', otherWord, wordBack],
+  ])('drops an earlier list that is not on screen, the verdicts changing while %s', async (_name, away, back) => {
+    const view = await shown(answerFor([holds(1)]), { verdictsEpoch: 0 });
+    await away(view, 0);
+    gone();
+    // The box keeps what was typed: a rerender changes only the props.
+    view.rerender(section({ verdictsEpoch: 1, ...(away === otherGrid && { grid: edited() }) }));
+    await back(view, 1);
+    await settle();
+    gone();
+    expect(api.themeFit).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps out an answer that was asked before the change', async () => {
+    const answer = deferred();
+    vi.spyOn(api, 'themeFit').mockReturnValue(answer.promise);
+    const { rerender } = render(section({ verdictsEpoch: 0 }));
+    await ask();
+    rerender(section({ verdictsEpoch: 1 }));
+    await act(async () => answer.resolve(answerFor([holds(1)])));
+    gone();
+    expect(waitLine()).toBeNull();
+    expect(findButton()).toBeEnabled();
+  });
+});
+
+describe('a question that comes back, My verdicts unchanged', () => {
+  it('shows the earlier list again after the grid was changed and changed back, without asking', async () => {
+    const { rerender } = await shown(answerFor([holds(1)]), { verdictsEpoch: 2 });
+    rerender(section({ grid: edited(), verdictsEpoch: 2 }));
+    gone();
+    rerender(section({ verdictsEpoch: 2 }));
+    expect(rows()).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'SUNRISE (7 letters) · 1 place' })).toBeInTheDocument();
+    expect(api.themeFit).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the earlier list again when the same word is typed again, without asking', async () => {
+    const { user } = await shown(answerFor([holds(1)]), { verdictsEpoch: 2 });
+    await user.clear(box());
+    gone();
+    await user.type(box(), 'sunrise');
+    expect(rows()).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'SUNRISE (7 letters) · 1 place' })).toBeInTheDocument();
+    expect(api.themeFit).toHaveBeenCalledTimes(1);
+  });
+});
