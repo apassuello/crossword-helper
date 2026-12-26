@@ -1081,8 +1081,9 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 ## 8. Changelog
 
 - 2026-12-26, Claude: 0.1.28. Section 4.6: the system prompt and the note `fill-dead-end` name the Grid tool's
-  `Swap … with:`, with its conditions and its refusals, and say that no tool tries a swap. The
-  assistant had sent the owner to clear the two words by hand. No decision is changed.
+  `Swap … with:`, with its conditions and its refusals, and say that no tool tries a swap, the one exception to trying
+  a place first; the note `repair` points there. The assistant had sent the owner to clear the two words by hand. No
+  decision is changed.
 - 2026-12-23, Claude: 0.1.27, Decision 60. The tools `theme_places` and `try_places`, `places_in_grid` in the result of
   `theme_report`, and the command `theme try` behind a try (sections 4.5 and 4.6); the places tried as cards with one
   button, and the count beside a proposed entry (section 5). Section 4.1, rule 2: the two buttons that write places.
