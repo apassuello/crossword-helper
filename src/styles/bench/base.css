@@ -408,6 +408,13 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-partner-slot-line { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-family: var(--font-ui); font-size: 13px; color: var(--ink-2); }
 .xw-partner-slot-line .xw-ghost-btn { padding: 4px 10px; }
 
+/* The current step and the next one, above the fill check's line. Dimmed, not resized, while asked for again. */
+.xw-procedure { width: 100%; max-width: 560px; margin: 10px 0 0; font-family: var(--font-ui); font-size: 13px; line-height: 1.4; }
+.xw-procedure dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0; }
+.xw-procedure dt { color: var(--ink-3); }
+.xw-procedure dd { margin: 0; color: var(--ink-2); overflow-wrap: anywhere; }
+.xw-procedure[aria-busy="true"] { opacity: .5; }
+
 /* The live fill check's line under the grid (milestone 2 core plan). It keeps its height
    when empty, so the grid does not move as answers come and go. */
 .xw-fill-check {

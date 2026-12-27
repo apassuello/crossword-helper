@@ -173,6 +173,7 @@ function ThemeWordsPanel({
   onRemoveEntry,
   onSetEntryAside,
   onBringEntryBack,
+  onToggleMust,
   onToggleRevealer,
   onToggleCentre,
   onSetTitle,
@@ -675,7 +676,7 @@ function ThemeWordsPanel({
 
   // Decision 21 (milestone-1 spec, section 6): the text as typed, then the grid form, the length and
   // the status, shown only from a report for what is on screen, and whether the grid holds it; Decision 22: a set-aside row has no
-  // status and two controls; Decision 23: Revealer and Centre toggle a mark; Decision 24: Remove deletes
+  // status and two controls; Decision 23: Revealer and Centre toggle a mark, as Must go in does; Decision 24: Remove deletes
   // at once; Decision 33 and ruling L: every control of the set is disabled while editing is paused or
   // Apply All runs.
   const renderRow = (entry, index, aside) => {
@@ -698,6 +699,14 @@ function ThemeWordsPanel({
             </button>
           ) : (
             <>
+              <button
+                type="button"
+                aria-pressed={entry.must === true ? 'true' : 'false'}
+                disabled={setControlsDisabled}
+                onClick={() => onToggleMust(index)}
+              >
+                Must go in
+              </button>
               <button
                 type="button"
                 aria-pressed={entry.revealer === true ? 'true' : 'false'}
