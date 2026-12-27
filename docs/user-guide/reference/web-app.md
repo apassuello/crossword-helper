@@ -470,10 +470,11 @@ Lists (`Verify words` also reads the theme list, and not `My verdicts`), and wor
 | Control | What it does |
 |---|---|
 | The first line | How many entries are still open, or `Every entry is finished.`. After an edit, or a change of the ticked lists or the theme set: `The grid has changed since this review.`, and the lists below are greyed |
+| A line that counts the obscure words | Under the first line, such as `15 obscure words, 9 squares where two cross.`: how many entries are obscure, then on how many squares two of them cross. With no such square it ends after the words, as in `15 obscure words.` With no obscure entry there is no such line. It is greyed when the lists are |
 | `Review again` | Asks for the review of the grid as it is now. The panel also asks by itself when it opens and after a `never`; an edit never does |
 | `Repeated` | Each word that is in more than one entry, with a button for each of its entries. Shown only when there is one |
 | A line for each obscure crossing | Under `Repeated` and above `Worst first`, one for each square where two obscure entries cross, such as `ESNE (12 Across) and ANOA (5 Down) cross at row 3, column 5. A solver who knows neither cannot get that square.` Rows and columns count from 1. A click selects that square on the grid, in the Across direction, ready for typing. With no such square there is no line |
-| `Worst first` | Each finished entry of three letters or more: its place, the word, and its score, or `in no list`. Those in no list come first, then by score, lowest first; an entry of your theme set comes last and is marked `theme` |
+| `Worst first` | Each finished entry of three letters or more: its place, the word, and its score, or `in no list`. Those in no list come first, then by score, lowest first; an entry of your theme set comes last and is marked `theme`. An obscure entry is marked `obscure` after its score; on hover: `In none of your lists, or under 40 in a list's own scores` |
 | An entry or a place | Selects that entry on the grid, ready for typing |
 | `never` beside an entry | [Rejects its word for good](../how-to/reject-a-word.md) and asks for the review again. Not on a theme entry. Does nothing while autofill runs. `ARONI was not rejected: …` when it could not be saved; `No answer after 10 seconds: ARONI may still have been rejected. My verdicts in the Lists tool shows it.` when no answer came |
 | `rejected` beside an entry | The word's score is 0 or less, so it is never offered. It stays in the grid, listed where its score puts it |

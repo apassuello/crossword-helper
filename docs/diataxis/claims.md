@@ -673,6 +673,17 @@ The tests named are in `test_grid_report_swap.py`, `test_assistant_tools.py`, `t
 | V-121 | use-your-own-word-lists, file-formats | Removing the whole set leaves the file with its last words; the app deletes no theme list | `hasFile` useThemeListFile.js; `nextThemeSet` src/lib/gridEdits.js | verified (tests) | `removing the whole set writes nothing more`; no delete code (read) |
 | V-122 | file-formats | `theme.list` is carried by import and export; a value outside the pattern imports, and every write of the list is refused, so the two checks fail | `_LIST_NAME` backend/api/theme_routes.py | verified | `import-grid` and `export` on invented files, 2026-12-26; the refusal by `test_theme_list_file_routes.py`; the checks failing by `is not sent when the write fails` |
 
+### The review's count of obscure words (2026-12-27)
+
+`ReviewList.count.test.jsx` was run on 2026-12-27. The panel with the count and the mark has not been seen in a browser.
+
+| ID | Page | Claim | Proof | Status | Evidence |
+|---|---|---|---|---|---|
+| V-132 | check-and-clean-a-grid, web-app | Under its first line `Review` says how many entries are obscure and on how many squares two of them cross, `15 obscure words, 9 squares where two cross.` | `obscureLine`, `obscureWords` and `crossings` in `ReviewList`, ReviewList.jsx; `_obscure_crossings` cli/src/core/review.py | verified (code) | `ReviewList.count.test.jsx` |
+| V-133 | web-app | With no square where two obscure entries cross the line ends after the words; with no obscure entry there is no line | `obscureLine` and `obscureWords > 0` ReviewList.jsx | verified (code) | `ReviewList.count.test.jsx` |
+| V-134 | check-and-clean-a-grid, web-app | Each obscure entry, and no other, is marked `obscure` after its score, with the title `In none of your lists, or under 40 in a list's own scores` | `xw-review-obscure-mark` in `ReviewList`, ReviewList.jsx | verified (code) | `ReviewList.count.test.jsx` |
+| V-135 | web-app | The line that counts the obscure words is greyed when the lists are | `.xw-review-outdated .xw-review-obscure` ReviewList.scss | verified (code) | read from the stylesheet; `ReviewList.count.test.jsx` holds that the line stays, not that it is greyed |
+
 ## Rows of `tutorials/themed-crossword.md`
 
 | ID | Page | Claim | Proof | Status | Evidence |

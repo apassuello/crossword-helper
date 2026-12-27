@@ -72,6 +72,8 @@ grid, ready for typing.
 Beside an entry, `never` [rejects its word for good](reject-a-word.md), and the review is asked again. The entry stays
 in the grid, shows the score 0 and is marked `rejected`. An entry of your theme set has no such button.
 
+Under its first line the panel says how many entries are obscure, and on how many squares two of them cross, such as
+`15 obscure words, 9 squares where two cross.`; each obscure entry is also marked `obscure` after its score.
 Between `Repeated` and the entries, the panel has one line for each square where two obscure entries cross, such as
 `ESNE (12 Across) and ANOA (5 Down) cross at row 3, column 5. A solver who knows neither cannot get that square.` Rows
 and columns count from 1. Click the line to select that square. With no such square there is no line. An entry is
