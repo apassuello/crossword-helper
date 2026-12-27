@@ -24,7 +24,7 @@ close the prompt without saving).
 If the grid already had a name and you type a different one, the app saves a new grid under the new name and keeps
 the one under the old name as it was last saved: the grid you go on editing is the new one. To have your latest changes under
 both names, save under the old name first, then under the new one. The first name you give a grid that
-still has its suggested name only replaces that name.
+still has its suggested name only replaces that name, unless [a full grid is kept](#a-full-saved-grid-stays-full).
 
 If another saved grid already has that name, the app asks `Replace the saved grid named "<name>"?`. Click
 `Replace` to overwrite it, or `Cancel` and choose a different name.
@@ -34,13 +34,46 @@ After a save, the label beside the button reads `saved locally · just now`, the
 
 The app also saves your grid by itself, about 30 seconds after you start editing (the delay is `AUTOSAVE_MS`
 in `src/hooks/useSaveMachine.js`). While changes are waiting the label reads `unsaved changes`, then `saving…`,
-then `saved locally · just now`; if a save fails it reads `offline — will retry`. A named save is how you keep
-a version you want to find again.
+then `saved locally · just now`; if a save fails it reads `offline — will retry`. The app writes over the saved
+grid you have open, except when [it keeps a full one](#a-full-saved-grid-stays-full). To keep a version as it is
+now, save it, then save it again under a second name: your changes then go to the second one.
 
 Saved grids are stored in your browser's local storage. They are not files in the project folder. [?] *Browser
 storage is per browser, so they should not appear in another browser or on another computer, and clearing the
 site's data removes them; this is general browser behaviour and was not tested here.* To keep a copy outside
 the browser, [export the grid](import-and-export-grids.md).
+
+#### A full saved grid stays full
+
+A grid is full when every white square has a letter. A full saved grid is never saved over by a grid with an empty
+square. Your changes go to a new saved grid instead. This holds for `Save grid` and for the app's own saves, and
+however the squares came to be empty: with `Backspace`, `Clean grid`, `Undo`, or a black square turned white. A
+message says:
+
+`"First version" stays full. Your changes are now saved as "First version (2)".`
+
+`First version` is as it was, and you go on with `First version (2)`. `Undo` still works: what it brings back is
+saved in `First version (2)`.
+
+- The new grid takes the first free number. When the same happens to `First version (2)`, you get
+  `First version (3)`.
+- A full grid that still has its suggested name stays under it, and the new one gets a new suggested name. If another
+  grid already has that name, you get the old name with a number.
+- If you type a different name at `Save grid`, the new grid takes that name. You then get the message only if the
+  full grid still had its suggested name.
+
+What the rule does not do:
+
+- It keeps only a grid that was full when it was last saved. A grid with an empty square is still saved over in
+  place, whatever you erase from it.
+- A letter you turn into a black square, or replace with another letter, leaves the grid full, so it is saved in
+  place.
+- When you leave or reload the page, the full grid is kept too, but no message says so.
+- The app saves about 30 seconds after your first unsaved change. A word you erase and type again before then makes
+  no second grid.
+- It does not protect another saved grid that you choose to `Replace`, full or not.
+
+To be rid of the full grid, [delete it](#3-delete-a-saved-grid).
 
 ### 2. Reopen a saved grid
 
@@ -67,6 +100,9 @@ with `Replace`.
 
 Only one save is restored automatically: the newest one the app can read. If the newest is damaged, the next
 older one is restored instead. All your saves are still in `Open saved`.
+
+After the app has [kept a full grid](#a-full-saved-grid-stays-full), the newest save is the new grid, so that is
+the one reopened. The full one is in `Open saved`.
 
 ### 5. Step back from a mistake
 

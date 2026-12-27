@@ -67,19 +67,48 @@ close the prompt without saving).</p>
 <p>If the grid already had a name and you type a different one, the app saves a new grid under the new name and keeps
 the one under the old name as it was last saved: the grid you go on editing is the new one. To have your latest changes under
 both names, save under the old name first, then under the new one. The first name you give a grid that
-still has its suggested name only replaces that name.</p>
+still has its suggested name only replaces that name, unless <a href="#a-full-saved-grid-stays-full">a full grid is kept</a>.</p>
 <p>If another saved grid already has that name, the app asks <code>Replace the saved grid named "&lt;name&gt;"?</code>. Click
 <code>Replace</code> to overwrite it, or <code>Cancel</code> and choose a different name.</p>
 <p>After a save, the label beside the button reads <code>saved locally · just now</code>, then ages (for example
 <code>saved locally · 1m ago</code>).</p>
 <p>The app also saves your grid by itself, about 30 seconds after you start editing (the delay is <code>AUTOSAVE_MS</code>
 in <code>src/hooks/useSaveMachine.js</code>). While changes are waiting the label reads <code>unsaved changes</code>, then <code>saving…</code>,
-then <code>saved locally · just now</code>; if a save fails it reads <code>offline — will retry</code>. A named save is how you keep
-a version you want to find again.</p>
+then <code>saved locally · just now</code>; if a save fails it reads <code>offline — will retry</code>. The app writes over the saved
+grid you have open, except when <a href="#a-full-saved-grid-stays-full">it keeps a full one</a>. To keep a version as it is
+now, save it, then save it again under a second name: your changes then go to the second one.</p>
 <p>Saved grids are stored in your browser's local storage. They are not files in the project folder. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>Browser
 storage is per browser, so they should not appear in another browser or on another computer, and clearing the
 site's data removes them; this is general browser behaviour and was not tested here.</em> To keep a copy outside
 the browser, <a href="import-and-export-grids.html">export the grid</a>.</p>
+<h4 id="a-full-saved-grid-stays-full">A full saved grid stays full</h4>
+<p>A grid is full when every white square has a letter. A full saved grid is never saved over by a grid with an empty
+square. Your changes go to a new saved grid instead. This holds for <code>Save grid</code> and for the app's own saves, and
+however the squares came to be empty: with <code>Backspace</code>, <code>Clean grid</code>, <code>Undo</code>, or a black square turned white. A
+message says:</p>
+<p><code>"First version" stays full. Your changes are now saved as "First version (2)".</code></p>
+<p><code>First version</code> is as it was, and you go on with <code>First version (2)</code>. <code>Undo</code> still works: what it brings back is
+saved in <code>First version (2)</code>.</p>
+<ul>
+<li>The new grid takes the first free number. When the same happens to <code>First version (2)</code>, you get
+  <code>First version (3)</code>.</li>
+<li>A full grid that still has its suggested name stays under it, and the new one gets a new suggested name. If another
+  grid already has that name, you get the old name with a number.</li>
+<li>If you type a different name at <code>Save grid</code>, the new grid takes that name. You then get the message only if the
+  full grid still had its suggested name.</li>
+</ul>
+<p>What the rule does not do:</p>
+<ul>
+<li>It keeps only a grid that was full when it was last saved. A grid with an empty square is still saved over in
+  place, whatever you erase from it.</li>
+<li>A letter you turn into a black square, or replace with another letter, leaves the grid full, so it is saved in
+  place.</li>
+<li>When you leave or reload the page, the full grid is kept too, but no message says so.</li>
+<li>The app saves about 30 seconds after your first unsaved change. A word you erase and type again before then makes
+  no second grid.</li>
+<li>It does not protect another saved grid that you choose to <code>Replace</code>, full or not.</li>
+</ul>
+<p>To be rid of the full grid, <a href="#3-delete-a-saved-grid">delete it</a>.</p>
 <h3 id="2-reopen-a-saved-grid">2. Reopen a saved grid</h3>
 <p>In the <strong>Grid</strong> tool, under <strong>Saved grids</strong>, click <code>Open saved</code>. Each saved grid is listed with its size and
 save time, and <code>Open</code> and <code>Delete</code> buttons. Click <code>Open</code> on the one you want. If the current grid has
@@ -95,6 +124,8 @@ with <code>Replace</code>.</p>
 <figure class="g-figure"><a href="../../images/restore-banner.png"><img alt="The Restored banner above the grid after a reload" src="../../images/restore-banner.png" width="1440" height="900" loading="lazy"></a><figcaption>After a reload: the banner above the grid names the save it restored.</figcaption></figure>
 <p>Only one save is restored automatically: the newest one the app can read. If the newest is damaged, the next
 older one is restored instead. All your saves are still in <code>Open saved</code>.</p>
+<p>After the app has <a href="#a-full-saved-grid-stays-full">kept a full grid</a>, the newest save is the new grid, so that is
+the one reopened. The full one is in <code>Open saved</code>.</p>
 <h3 id="5-step-back-from-a-mistake">5. Step back from a mistake</h3>
 <p>Click <code>Undo</code> in the top bar, or press <code>Cmd+Z</code> (<code>Ctrl+Z</code> on Linux); <code>Redo</code> is <code>Cmd+Shift+Z</code>. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>The README
 describes undo as one step per letter, with a placed word, <code>Apply All Best Placements</code>, a clean or a finished

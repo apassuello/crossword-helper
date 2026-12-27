@@ -80,7 +80,7 @@
 </tr>
 <tr>
 <td><code>Save grid</code></td>
-<td>Opens the <code>Name this grid</code> prompt (<code>Save</code>, <code>Cancel</code>) and saves the grid in the browser</td>
+<td>Opens the <code>Name this grid</code> prompt (<code>Save</code>, <code>Cancel</code>) and saves the grid in the browser. Neither this button nor autosave saves a grid with an empty square over a full saved grid: the changes go to a new saved grid, and <code>"&lt;old name&gt;" stays full. Your changes are now saved as "&lt;new name&gt;".</code> says so (<a href="../how-to/save-open-and-recover.html#a-full-saved-grid-stays-full">when</a>)</td>
 </tr>
 <tr>
 <td>Saved label</td>
@@ -1034,8 +1034,9 @@ have chosen.</p>
 an answer being written are kept. Opened while the Theme panel is shown, it covers that panel without closing it: text
 typed there stays and a running <code>Apply All Best Placements</code> goes on.</p>
 <p>Each grid has its own conversation, kept in the browser for this tab until the tab is closed. It is back after a reload
-that reopens the grid, and when the grid is opened again in the tab. A grid saved under a new name, or as a <code>(copy)</code>,
-takes it along. An answer being written when a grid is opened is lost with its message, and its cost is not added; at a
+that reopens the grid, and when the grid is opened again in the tab. A grid saved under a new name, as a <code>(copy)</code>, or
+as a new grid so that <a href="../how-to/save-open-and-recover.html#a-full-saved-grid-stays-full">a full one stays full</a>, takes
+it along. An answer being written when a grid is opened is lost with its message, and its cost is not added; at a
 reload Firefox keeps it as cut off, and Chrome loses it. The typed message is not kept over a reload.
 <a href="../how-to/use-the-theme-assistant.html#keep-a-conversation">Keep a conversation</a> has the rest.</p>
 <h3 id="the-next-step-line">The next-step line</h3>

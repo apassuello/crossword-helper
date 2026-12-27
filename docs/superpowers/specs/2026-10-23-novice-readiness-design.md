@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.37** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.38** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -553,15 +553,31 @@ scope here.
 - `storage.js` gains `list()` (all entries, newest first), `remove(id)` and an upsert-by-id `save(doc)`;
   `load()` returns the newest entry. <!-- docs-check: allow (planned by this spec, not built yet) -->
 - **Autosave and named saves (G3):** `useSaveMachine.js`'s 30 s autosave (`AUTOSAVE_MS`) updates the one
-  entry for the current `doc.id`, creating it under the default name below if absent, and never prompts.
+  entry for the current `doc.id`, creating it under the default name below if absent, and never prompts. The one
+  exception is a full entry, below (0.2.38).
   Only the explicit Save button in `TopBar` (`src/components/bench/TopBar.jsx`, the `onSave` prop) opens
   the name prompt, which sits under that button, prefilled with the entry's current name.
 - A legacy save under `crossword_saved_grid` is migrated once into the array, named `Saved grid`, and the
   legacy key is removed.
 - Confirming a name other than the entry's own saves a new entry under a new id and leaves the old one as it was;
   the open grid goes on as the new entry, autosave included. The entry's own name updates it in place, and the first
-  name given to an entry that still has its default name renames it (0.2.34). A name already used by a *different*
-  entry asks to replace that entry. The default name is `<size>×<size> <YYYY-MM-DD HH:MM>`.
+  name given to an entry that still has its default name renames it (0.2.34), unless the next bullet applies. A name
+  already used by a *different* entry asks to replace that entry. The default name is
+  `<size>×<size> <YYYY-MM-DD HH:MM>`.
+- **A full grid is never saved over by an emptier one (0.2.38).** A grid is full when it has no white square without
+  a letter, and at least one letter. When the stored entry of `doc.id` is full and `doc` is not, the entry stays as
+  it is and `doc` is written under a new id; the open grid goes on as that new entry. The rule is in `writeEntry`
+  (`src/lib/storage.js`), so autosave, `Save grid` under the entry's own name and leaving the page all have it.
+  - The new entry's name: a name typed at `Save grid` that differs from the entry's own. Else the entry's own name
+    with the first free number (`First version (2)`; from that one, `First version (3)`). An entry with its default
+    name gets a new default name, or the number when that very name is taken.
+  - The message, an info toast on autosave and on `Save grid`:
+    `"<old name>" stays full. Your changes are now saved as "<new name>".` There is none on leaving the page, none
+    when the document was replaced before the save ended, and none for a new name typed over an entry that has a
+    name of its own, which confirming another name already keeps.
+  - The `savedAt` check of the two-tab bullet is read first, and gives `<name> (copy)`. A confirmed replacement of a
+    *different* entry still replaces it, full or not. A full grid over a full grid, and any grid over one that was
+    not full, save in place.
 - On load, the newest save is restored, with the banner `Restored "<name>" (saved <time>)` and a
   "New grid…" action (which opens New grid, §3.2; labelled "Start blank" before 0.2.27, #105).
 - **Saves during a run (S2).** While `autofill.state` is `submitting` or `running`, the Save button and
@@ -939,7 +955,7 @@ the old one:
 | Install | SETUP-1, SETUP-2, SETUP-3, SERVE-1 | Setup completes, the tree stays clean, debug off |
 | New: ZIP | SETUP-1 and the README `pattern`, `analyze` and `fill` examples on a GitHub "Download ZIP" extract (not a clone), following the README's `chmod +x setup.sh` | Setup completes; the examples run; Search for `C?T` returns CAT, COT and CUT; `chmod +x` alone is enough |
 | Grid | G1, G3, G8, G9 | New grid, discoverable black squares, no Heatmap toggle, save restored |
-| New: SAVE-NAMED | Autosave a grid, then Save under a name, Open saved, Delete; fill storage until a write fails | Autosave keeps one entry per grid; the name prompt appears only on Save; Open asks the confirm; the quota text shows on an explicit Save |
+| New: SAVE-NAMED | Autosave a grid, then Save under a name, Open saved, Delete; fill storage until a write fails | Autosave keeps one entry per grid, except over a full one (0.2.38); the name prompt appears only on Save; Open asks the confirm; the quota text shows on an explicit Save |
 | Grid guards | New: SR-PLACE (place a Search result across a black square and a theme-locked cell); new: CL-CLEAR (Verify flags cells, retype them, Clean) | Protected cells unchanged; no red cells after "Grid is clean" |
 | New: CL-CLEAN-GUARD | Theme-lock a word, type an invalid word elsewhere, press Clean; once with Cancel, once with the confirm accepted | The confirm shows `Clean will remove N letters` with `N` equal to the non-theme-locked letters in the slots Clean flags (Clean blanks every cell of a flagged slot, so a crossing letter counts too); Cancel changes nothing, including `isError`; accepting removes those letters and every theme-locked letter is unchanged |
 | New: PORT | Start with `PORT=<other>` while :5000 is held, and with the port in use; the Vite proxy with the same `PORT` | The app serves on `<other>`; the in-use case prints `Port <n> is in use. Start with PORT=<other> python3 run.py`, no traceback |
@@ -1000,7 +1016,7 @@ Owner approval of 0.2.2 on 2026-10-23 ruled every row's default as written; P17 
 | P9 | Every slot filled but `success: false` (§2.3) | Restore the snapshot and offer "Keep fill". The owner ruling covers failed and partial runs; this grid is complete but may hold invalid entries. |
 | P10 | A refutation only `assess`'s cascade finds, no dead slot (§2.1) | Proceed; case 3 reports. Its red set is ill-defined. |
 | P11 | Text of a failed **autosave** (§3.4) | Keep today's `Couldn’t save — will retry.` and the 30 s re-arm; only an explicit Save shows the quota text. Existing tests pin today's text, and a retry cannot fix a full quota. |
-| P12 | Autosave versus named saves (§3.4) | One entry per `doc.id`; autosave keeps the name; Save under a new name keeps the old entry and goes on as a new one (0.2.34; before, it renamed in place); a name used by another entry asks to replace it. The owner ruled "All 3", not these mechanics. |
+| P12 | Autosave versus named saves (§3.4) | One entry per `doc.id`; autosave keeps the name; Save under a new name keeps the old entry and goes on as a new one (0.2.34; before, it renamed in place); a name used by another entry asks to replace it. The owner ruled "All 3", not these mechanics. He did rule, in 0.2.38 ("1A", 2026-12-27), that a full grid is never saved over by an emptier one, which is an exception to the first two. |
 | P13 | Port (§5, I6) | `PORT` env var, default 5000, with a clear "port in use" message; the Vite proxy follows. Not measured whether AirPlay holds :5000 on a stock Mac. |
 | P14 | Node floor and pin (§5) | `engines` `>=18`, no `.nvmrc`. **[?]** Node 18 is past end of life (April 2025 per the Node.js release schedule, nodejs.org/en/about/previous-releases; from general knowledge, not checked here); raising the floor to 20 is the owner's call. |
 | P15 | Clean's toast when only theme-locked letters would go (§3.5) | `Nothing removed: theme-locked letters are kept.` (text by Claude). |
@@ -1338,3 +1354,9 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   words ceiling I saw somewhere" (2026-12-26) and "yes that's the whole point" (2026-12-27). It replaces the cap of
   0.2.17, whose reason was a plan search that recursed once per word; the search is a loop since `ea6907a5`. Beat: a
   maximum of 200 (`docs/out-of-scope/theme-entry-ceiling.md`); a faster search, which can follow if the wait is a nuisance.
+- 0.2.38 (2026-12-27): §3.4 and P12. A full saved grid is never saved over by a grid that is not full: the changes go
+  to a new saved grid, and a message says so. Owner 2026-12-27 20:51, "1A": a full grid is never saved over by an
+  emptier one, by any means of emptying it. Beat: a copy made by the coming clear command alone. Told to him:
+  correcting one word of a full grid leaves a second saved grid when it takes more than 30 seconds. Claude's and not
+  the owner's: what counts as full, the names, `Save grid` under the entry's own name following the rule, and the
+  message.

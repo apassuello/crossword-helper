@@ -486,8 +486,9 @@ and is not in an export.
 - **When you open another grid**, with `Open saved`, `New grid` or an import, the conversation is put away with its grid.
   The other grid shows its own conversation, or none. Open the first grid again in the same tab and its conversation is
   back.
-- **When you save under a new name**, or a save becomes a `(copy)`, the conversation stays with the grid on screen. The
-  old name has none.
+- **When you save under a new name**, a save becomes a `(copy)`, or the app
+  [keeps a full grid](save-open-and-recover.md#a-full-saved-grid-stays-full), the conversation stays with the grid on
+  screen. The old name has none.
 
 It is lost:
 
