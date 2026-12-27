@@ -187,6 +187,7 @@ export function PlacesHelp({ marks }) {
 /** One word, headed by its length and its number of places, with the first five of them until `showAll`. */
 export function FitWord({ entry, grid, patternIn, allShown, onShowAll, onPlace, onPoint, placeDisabled }) {
   const count = entry.places.length;
+  const gridIsFull = grid.every((row) => row.every((cell) => cell.isBlack || cell.letter));
   const shownPlaces = allShown ? entry.places : entry.places.slice(0, SHOWN_AT_FIRST);
 
   const renderPlace = (found, n) => {
@@ -235,7 +236,13 @@ export function FitWord({ entry, grid, patternIn, allShown, onShowAll, onPlace, 
       <h4>
         {entry.normalized} <small>({entry.length} letters) · {count === 0 ? 'no place' : `${count} place${count === 1 ? '' : 's'}`}</small>
       </h4>
-      {count === 0 && <p className="theme-fit-none">No open entry of the grid takes it as the grid stands.</p>}
+      {count === 0 && (
+        <p className="theme-fit-none">
+          {gridIsFull
+            ? 'The grid is full. Empty the fill to open places for it.'
+            : 'No open entry of the grid takes it as the grid stands.'}
+        </p>
+      )}
       {count > 0 && <ul>{shownPlaces.map(renderPlace)}</ul>}
       {count > shownPlaces.length && (
         <button type="button" className="theme-fit-more" onClick={onShowAll}>
