@@ -146,6 +146,7 @@ describe('save', () => {
       id: 'a',
       name: `15×15 ${formatStamp(new Date())}`,
       forked: false,
+      kept: null,
     });
     const entries = await list();
     expect(entries).toHaveLength(1);
@@ -630,5 +631,213 @@ describe('saveSync — the pagehide write, outside the lock (novice-readiness sp
       throw new Error('quota');
     });
     expect(() => storage.saveSync({ id: 'a', size: 5, grid: g })).toThrow('quota');
+  });
+});
+
+/** docs/superpowers/plans/2026-12-27-full-grid-kept.md, Decisions 1-6 and 8, and the `kept` field. */
+describe('a full grid is never saved over by an emptier one', () => {
+  const cellOf = (ch) => ({
+    letter: ch === '#' || ch === '.' ? '' : ch,
+    isBlack: ch === '#',
+    isThemeLocked: false,
+    number: null,
+    isError: false,
+    isAutofilled: false,
+  });
+  const gridOf = (...rows) => rows.map((row) => [...row].map(cellOf));
+  const FULL = gridOf('AB#', 'CDE', '#FG');
+  const OTHER_FULL = gridOf('AB#', 'CXE', '#FG');
+  const EMPTIER = gridOf('AB#', 'C.E', '#FG');
+  const BARE = gridOf('..#', '...', '#..');
+  const ALL_BLACK = gridOf('###', '###', '###');
+  const AUTO = '3×3 2026-10-01 10:00';
+
+  const entryOf = (id, name, grid = FULL) => ({ id, name, size: 3, grid, savedAt: T(1) });
+  const seed = (...entries) => store.set(SAVE_KEY, JSON.stringify(entries));
+  const docOf = (grid, id = 'a') => ({ id, size: 3, grid });
+  const byId = (id) => readArray().find((e) => e.id === id);
+  const names = () => readArray().map((e) => e.name);
+  // The options the autosave sends: the savedAt this tab knows, no name.
+  const autosave = (grid, id = 'a') => save(docOf(grid, id), { expectedSavedAt: byId(id).savedAt });
+
+  it('an autosave of an emptier grid writes a new entry, first in the list, and leaves the full one as it was', async () => {
+    seed(entryOf('z', 'Other', EMPTIER), entryOf('a', 'First version'));
+    const res = await autosave(EMPTIER);
+    expect(byId('a')).toEqual(entryOf('a', 'First version'));
+    expect(res).toEqual({
+      savedAt: new Date().toISOString(),
+      id: expect.any(String),
+      name: 'First version (2)',
+      forked: true,
+      kept: 'First version',
+    });
+    expect(res.id).not.toBe('a');
+    expect(readArray()).toHaveLength(3);
+    expect(readArray()[0]).toEqual({
+      ...docOf(EMPTIER),
+      id: res.id,
+      name: 'First version (2)',
+      savedAt: res.savedAt,
+    });
+  });
+
+  it.each([
+    ['emptied of every letter', BARE],
+    ['turned all black, so with no letter', ALL_BLACK],
+    ['with one letter fewer and one black square fewer', gridOf('AB.', 'CDE', '#FG')],
+  ])('holds for a grid %s', async (_what, grid) => {
+    seed(entryOf('a', 'First version'));
+    const res = await autosave(grid);
+    expect(byId('a')).toEqual(entryOf('a', 'First version'));
+    expect(res.kept).toBe('First version');
+    expect(byId(res.id).grid).toEqual(grid);
+  });
+
+  it('numbers on from "(2)" to "(3)", not "(2) (2)", once "(2)" is full again', async () => {
+    seed(entryOf('a', 'First version'));
+    const second = await autosave(EMPTIER);
+    expect(second.name).toBe('First version (2)');
+
+    const refilled = await autosave(OTHER_FULL, second.id);
+    expect(refilled).toMatchObject({ id: second.id, forked: false, kept: null });
+
+    const third = await autosave(EMPTIER, second.id);
+    expect(third).toMatchObject({ name: 'First version (3)', forked: true, kept: 'First version (2)' });
+    expect(names()).toEqual(['First version (3)', 'First version (2)', 'First version']);
+    expect(byId(second.id).grid).toEqual(OTHER_FULL);
+    expect(byId('a').grid).toEqual(FULL);
+  });
+
+  it.each([
+    ['"(2)" is taken', ['First version (2)'], 'First version (3)'],
+    ['"(2)" and "(3)" are taken', ['First version (2)', 'First version (3)'], 'First version (4)'],
+    ['only "(3)" is taken', ['First version (3)'], 'First version (2)'],
+  ])('takes the first free number when %s', async (_what, taken, expected) => {
+    seed(entryOf('a', 'First version'), ...taken.map((name, i) => entryOf(`t${i}`, name, EMPTIER)));
+    const res = await autosave(EMPTIER);
+    expect(res.name).toBe(expected);
+    expect(names()).toEqual([expected, 'First version', ...taken]);
+  });
+
+  it("Save grid under the entry's own name follows the rule", async () => {
+    seed(entryOf('a', 'First version'));
+    const res = await save(docOf(EMPTIER), { name: 'First version' });
+    expect(byId('a')).toEqual(entryOf('a', 'First version'));
+    expect(res).toMatchObject({ name: 'First version (2)', forked: true, kept: 'First version' });
+    expect(res.id).not.toBe('a');
+  });
+
+  it('a different chosen name is the new entry\'s name, and `kept` is null', async () => {
+    seed(entryOf('a', 'First version'));
+    const res = await save(docOf(EMPTIER), { name: 'Second' });
+    expect(byId('a')).toEqual(entryOf('a', 'First version'));
+    expect(res).toMatchObject({ name: 'Second', forked: true });
+    expect(res.id).not.toBe('a');
+    expect(res.kept).toBeNull();
+  });
+
+  it('an automatic name gets a fresh automatic name, which the first chosen name still renames', async () => {
+    seed(entryOf('a', AUTO));
+    const fresh = defaultName(3, new Date());
+    const res = await autosave(EMPTIER);
+    expect(byId('a')).toEqual(entryOf('a', AUTO));
+    expect(res).toMatchObject({ name: fresh, forked: true, kept: AUTO });
+
+    const named = await save(docOf(EMPTIER, res.id), { name: 'Mine' });
+    expect(named).toMatchObject({ id: res.id, name: 'Mine', forked: false, kept: null });
+    expect(names()).toEqual(['Mine', AUTO]);
+  });
+
+  it('an automatic name with a chosen name: the new entry takes it and `kept` is the automatic name', async () => {
+    seed(entryOf('a', AUTO));
+    const res = await save(docOf(EMPTIER), { name: 'Mine' });
+    expect(byId('a')).toEqual(entryOf('a', AUTO));
+    expect(res).toMatchObject({ name: 'Mine', forked: true, kept: AUTO });
+    expect(res.id).not.toBe('a');
+    expect(names()).toEqual(['Mine', AUTO]);
+  });
+
+  it('numbers the automatic name when the fresh one is the same, saved in the same minute', async () => {
+    const own = defaultName(3, new Date());
+    seed(entryOf('a', own));
+    const res = await autosave(EMPTIER);
+    expect(byId('a')).toEqual(entryOf('a', own));
+    expect(res).toMatchObject({ name: `${own} (2)`, forked: true, kept: own });
+  });
+
+  it("when another entry holds the fresh automatic name, numbers the entry's own name", async () => {
+    const fresh = defaultName(3, new Date());
+    seed(entryOf('a', AUTO), entryOf('z', fresh, EMPTIER));
+    const res = await autosave(EMPTIER);
+    expect(res).toMatchObject({ name: `${AUTO} (2)`, forked: true, kept: AUTO });
+    expect(byId('a')).toEqual(entryOf('a', AUTO));
+    expect(byId('z')).toEqual(entryOf('z', fresh, EMPTIER));
+  });
+
+  it('a replaced grid is removed, full or not, and the open full one is kept under its own name', async () => {
+    seed(entryOf('a', 'First version'), entryOf('B', 'Other', OTHER_FULL));
+    const res = await save(docOf(EMPTIER), { name: 'Other', replaceEntryId: 'B' });
+    expect(byId('a')).toEqual(entryOf('a', 'First version'));
+    expect(byId('B')).toBeUndefined();
+    expect(names()).toEqual(['Other', 'First version']);
+    expect(res.kept).toBeNull();
+  });
+
+  it('a replaced grid is removed and the open full one with an automatic name is kept too', async () => {
+    seed(entryOf('a', AUTO), entryOf('B', 'Other', OTHER_FULL));
+    const res = await save(docOf(EMPTIER), { name: 'Other', replaceEntryId: 'B' });
+    expect(byId('a')).toEqual(entryOf('a', AUTO));
+    expect(byId('B')).toBeUndefined();
+    expect(names()).toEqual(['Other', AUTO]);
+    expect(res).toMatchObject({ name: 'Other', forked: true, kept: AUTO });
+  });
+
+  it('a savedAt that does not match is read first: "(copy)", and `kept` is null', async () => {
+    seed(entryOf('a', 'First version'));
+    const res = await save(docOf(EMPTIER), { expectedSavedAt: T(0) });
+    expect(byId('a')).toEqual(entryOf('a', 'First version'));
+    expect(res).toMatchObject({ name: 'First version (copy)', forked: true });
+    expect(readArray()).toHaveLength(2);
+    expect(res.kept).toBeNull();
+  });
+
+  it.each([
+    ['a full grid over another full grid', FULL, OTHER_FULL],
+    ['a full grid over one that was not', EMPTIER, FULL],
+    ['a grid that was not full, emptied further', EMPTIER, BARE],
+    ['a grid over an all-black one, which is not full', ALL_BLACK, BARE],
+    ['a full grid with a letter turned into a black square', FULL, gridOf('AB#', 'C#E', '#FG')],
+  ])('saves in place: %s', async (_what, before, after) => {
+    seed(entryOf('a', 'First version', before));
+    const res = await autosave(after);
+    expect(readArray()).toEqual([{ ...entryOf('a', 'First version', after), savedAt: res.savedAt }]);
+    expect(res).toMatchObject({ id: 'a', name: 'First version', forked: false });
+    expect(res.kept).toBeNull();
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['null', null],
+    ['a string', 'AB'],
+    ['an object', {}],
+    ['without rows', []],
+    ['rows that are numbers', [1, 2]],
+    ['rows that are strings', ['AB']],
+    ['with a null row', [[cellOf('A')], null]],
+    ['with a null cell', [[cellOf('A'), null]]],
+  ])('a stored grid that is %s is not full: saved in place, nothing thrown', async (_what, grid) => {
+    seed({ id: 'a', name: 'First version', size: 3, grid, savedAt: T(1) });
+    const res = await save(docOf(EMPTIER), { expectedSavedAt: T(1) });
+    expect(res).toMatchObject({ id: 'a', forked: false });
+    expect(readArray()).toEqual([{ ...entryOf('a', 'First version', EMPTIER), savedAt: res.savedAt }]);
+    expect(res.kept).toBeNull();
+  });
+
+  it('saveSync, the write made as the page is left, follows the rule', () => {
+    seed(entryOf('a', 'First version'));
+    const res = storage.saveSync(docOf(EMPTIER), { expectedSavedAt: T(1) });
+    expect(byId('a')).toEqual(entryOf('a', 'First version'));
+    expect(res).toMatchObject({ name: 'First version (2)', forked: true, kept: 'First version' });
+    expect(byId(res.id).grid).toEqual(EMPTIER);
   });
 });

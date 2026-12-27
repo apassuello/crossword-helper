@@ -907,3 +907,113 @@ describe('useSaveMachine: a save resolution only acts on the document it wrote',
     expect(onForked).not.toHaveBeenCalled();
   });
 });
+
+/** docs/superpowers/plans/2026-12-27-full-grid-kept.md, Decision 7 and the `kept` field. */
+describe('useSaveMachine: the message when a full grid was kept', () => {
+  const messageFor = (kept, name) => `"${kept}" stays full. Your changes are now saved as "${name}".`;
+  const MESSAGE = messageFor('First version', 'First version (2)');
+  const AUTO = '15×15 2026-10-23 14:05';
+  const answer = (extra) => ({
+    savedAt: 'K1',
+    id: 'n',
+    name: 'First version (2)',
+    forked: true,
+    kept: 'First version',
+    ...extra,
+  });
+  const tick30 = () =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(30000);
+    });
+  const expectInfoToast = (message) => {
+    expect(screen.getByText(message).closest('[role="status"]')).not.toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  };
+  const expectNoMessage = () => expect(screen.queryByText(/stays full/)).toBeNull();
+
+  it('shows on an autosave, as an info toast', async () => {
+    saveImpl('resolve', true, answer());
+    renderMachine({ doc: { id: 'a' }, isDirty: true });
+    await tick30();
+    expectInfoToast(MESSAGE);
+  });
+
+  it('shows on Save grid', async () => {
+    saveImpl('resolve', true, answer());
+    const { result } = renderMachine({ doc: { id: 'a' }, isDirty: true });
+    await act(async () => {
+      await result.current.saveNamed('First version');
+    });
+    expectInfoToast(MESSAGE);
+  });
+
+  it('shows on Save grid under a chosen name when the full entry had its automatic name', async () => {
+    saveImpl('resolve', true, answer({ name: 'Mine', kept: AUTO }));
+    const { result } = renderMachine({ doc: { id: 'a' }, isDirty: true });
+    await act(async () => {
+      await result.current.saveNamed('Mine');
+    });
+    expectInfoToast(messageFor(AUTO, 'Mine'));
+  });
+
+  it('leaves onForked with exactly { id, name }', async () => {
+    const onForked = vi.fn();
+    saveImpl('resolve', true, answer());
+    renderMachine({ doc: { id: 'a' }, isDirty: true, onForked });
+    await tick30();
+    expect(onForked.mock.calls).toStrictEqual([[{ id: 'n', name: 'First version (2)' }]]);
+  });
+
+  it('does not show for a fork that kept nothing by this rule: the "(copy)" of an autosave', async () => {
+    const onForked = vi.fn();
+    saveImpl('resolve', true, answer({ name: 'First version (copy)', kept: null }));
+    renderMachine({ doc: { id: 'a' }, isDirty: true, onForked });
+    await tick30();
+    expect(onForked).toHaveBeenCalledTimes(1);
+    expectNoMessage();
+  });
+
+  it('does not show for a new name he chose over an entry with a name of its own', async () => {
+    const onForked = vi.fn();
+    saveImpl('resolve', true, answer({ name: 'Mine', kept: null }));
+    const { result } = renderMachine({ doc: { id: 'a' }, isDirty: true, onForked });
+    await act(async () => {
+      await result.current.saveNamed('Mine');
+    });
+    expect(onForked).toHaveBeenCalledTimes(1);
+    expectNoMessage();
+  });
+
+  it('does not show for the save made as the page is left', async () => {
+    const saveSync = vi.spyOn(storage, 'saveSync').mockImplementation(() => answer());
+    const onForked = vi.fn();
+    renderMachine({ doc: { id: 'a' }, isDirty: true, onForked });
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+      await Promise.resolve();
+    });
+    await flush();
+    expect(saveSync).toHaveBeenCalledTimes(1);
+    expect(onForked).toHaveBeenCalledTimes(1); // the save resolved and was acted on
+    expectNoMessage();
+  });
+
+  it('does not show when the document was replaced before the save ended', async () => {
+    let finish;
+    storage.save.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    const { result, rerender } = renderMachine({ doc: { id: 'a' }, isDirty: true });
+    await tick30();
+    rerender({ doc: { id: 'b' }, isDirty: false });
+    await act(async () => {
+      finish(answer());
+    });
+    await flush();
+    expect(result.current.status).toBe('pristine');
+    expectNoMessage();
+  });
+});
