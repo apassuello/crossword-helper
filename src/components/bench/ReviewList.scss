@@ -1,5 +1,6 @@
 // The review list (docs/specs/CLI_SPEC.md, `review`), styled as the ranked word list beside it.
-.xw-review-line { margin: 0 0 10px; color: var(--ink); font-family: var(--font-ui); font-size: 13px; }
+.xw-review-line,
+.xw-review-obscure { margin: 0 0 10px; color: var(--ink); font-family: var(--font-ui); font-size: 13px; }
 .xw-review h4 { margin: 12px 0 6px; font-family: var(--font-ui); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
 .xw-review-empty { margin: 0; font-family: var(--font-ui); font-size: 13px; }
 .xw-review-repeats,
@@ -18,7 +19,9 @@
 .xw-review-entry .xw-review-place { min-width: 72px; }
 .xw-review-word { flex: 1; letter-spacing: .04em; }
 .xw-review-score { font-variant-numeric: tabular-nums; }
+.xw-review-obscure-mark,
 .xw-review-theme { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.xw-review-outdated .xw-review-obscure,
 .xw-review-outdated .xw-review-repeats,
 .xw-review-outdated .xw-review-crossings,
 .xw-review-outdated .xw-review-entries { opacity: .55; }
