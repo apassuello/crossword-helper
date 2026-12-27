@@ -87,8 +87,12 @@ one JSON object.
 - While the set has an entry or a `list`, the page calls it about a second after the set or the open document changes.
   A change of `list` alone is not a change of the set here and asks for no write. An answer for another document, or for
   a set that has changed since, is dropped.
-- When the answer's `list` is not the set's, it is stored as `theme.list`. The document is then unsaved once, like any
-  change of the set.
+- When the answer's `list` is not the set's, whether the set had none or another, it is stored as `theme.list`. That
+  alone never makes the document unsaved (owner, 2026-12-27): whether there are unsaved changes is decided on the set
+  without its `list`. So an older save opened only to look still reads as saved, no autosave or leaving of the page
+  writes it, and the next start restores the save it would have restored before. The name goes into the next save made
+  for another reason: a change of the grid, a clue or the set, or the Save button. A document that was already unsaved
+  stays unsaved, and its save carries the name.
 - `Verify words` and `Clean grid` first wait for a write of the set as it is, then send the ticked lists (or the default
   one) followed by `list`, once even if it is also ticked. If the write fails the check is not sent, and the existing
   message says why: `Failed to verify words: …`, `Failed to clean grid: …`. A grid with no set sends what it sends today.
