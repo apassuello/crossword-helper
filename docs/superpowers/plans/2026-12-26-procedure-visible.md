@@ -76,7 +76,8 @@ choice M).
 **The line: `next` of `grid-report --state`**
 
 4. `partner`, `place` and `words` read the required theme words only. Their texts do not change. With no mark the answer is
-   the one of today, for every grid.
+   the one of today, for every grid. Whether a required word is an `orphan` is still read off the whole set, as
+   `theme report` gives it: one that has its partner in the pool needs none, so the pool never holds the line at `partner`.
 
 **The steps: `steps` of `grid-report --state`**
 
@@ -113,6 +114,18 @@ choice M).
     the route is called twice after a change, until slice 3 takes the line away.
 11. Measured 2026-12-26: one `grid-report --state` on a shipped 21x21 pattern with the 567,657-line Crossword Nexus list took
     about 0.4 s from the command line, as `check-fill` did. So the block may be asked for after every change.
+
+**The names the tests use**
+
+- `ProcedureBlock` (`src/components/bench/ProcedureBlock.jsx`), props `line` (the route's answer, or `null`) and `current` (false
+  while it is asked for again): `null` without a `line` or without its `steps`; else an element of role `group` named
+  `Where you are`, with `aria-busy="true"` while `current` is false. It is no live region. Each row is a term and its text
+  (`dt`, `dd`), so for case 7: `Current step` / `Fill the grid. 17 squares left. Pool: 0 of 5 on the grid.`; `Now` /
+  `Fill. The tightest entry is 56 Down, 1 word left.`; `Next step` / `Review the full grid`. Without a progress the
+  first row is the title and its full stop.
+- While editing is paused nothing is asked, as for the line of the Assistant panel, and a block that is there is dimmed.
+- `toggleThemeMust(themeSet, index)` beside `toggleThemeCentre`, and the prop `onToggleMust(index)` of `ThemeWordsPanel`. Any
+  number of entries may be marked. The button stands before `Revealer`.
 
 **Tests and documents**
 
