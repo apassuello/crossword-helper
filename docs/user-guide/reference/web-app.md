@@ -377,7 +377,7 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 |---|---|
 | `Title` | A field for the puzzle's title. Written as typed; emptied, it is removed |
 | `Add` box and `Add` | The box takes entries, one per line, typed or pasted (hint `one entry per line, typed or pasted`). `Add` appends each line that has something on it as an entry, as typed, and empties the box. Disabled while the box has no text, or only blanks and empty lines |
-| `From file` | Adds the lines of a text file the same way and says `Added N entries`. Says `No entries in the file` when there is none. A file over 1 MB gives `File too large (max 1MB)` |
+| `From file` | Adds the entries of a text file or word list, one per line without its comments and scores ([Theme word file](file-formats.md#theme-word-file)), or the theme entries of a crossword exported as `JSON (for reimport)`, with their marks. Says `Added N entries`, `No entries in the file`, `No theme entries in the file`, or why the file was refused |
 | Summary line | `N in the set · 2×5, 1×8 · M theme letters · K without a partner`: the entries in the set, how many of each length, the letters of the entries that can go on the grid, how many have no partner. `Checking…` until the entries have been checked |
 | `What the guides say for 15 wide` | Opens the figures published guides give for a theme's size in a grid of this width. No verdict. `No guide gives a theme size for 11 wide.` when there are none |
 | An entry's row | The text as typed, the grid form, the length and the status, then `Must go in`, `Revealer`, `Centre`, `Set aside` and `Remove`. It also reads `on the grid` when a whole entry of the grid, across or down, reads the grid form, marked as a theme word or not; rows under `Set aside (N)` read it too. It follows a change after about half a second |
@@ -385,6 +385,8 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 | `Revealer`, `Centre` | Put a mark on the entry and, pressed again, take it off. Any number of revealers, at most one centre: marking another moves it. `Find placements` offers the `Centre` entry the middle first; a change of the centre mark drops the suggestions shown |
 | `Set aside`, `Bring back` | `Set aside` lists the entry under `Set aside (N)`, off the set and without its marks. `Bring back` returns it to its place, without marks |
 | `Remove` | Deletes the entry at once, with no question. `Undo` does not bring it back |
+| `Remove all` | Asks `Remove all N entries, M of them set aside?`, then deletes them all and keeps the title. Shown while the set has an entry |
+| `Put them back` | Beside `Removed N entries`, after `Remove all`: brings the entries back with their marks. Offered until an entry is added or another grid opens |
 | `Find placements` | Asks for suggestions for the entries that read `pairs`, `no partner`, `centre, fits` or `centre, does not fit`. Disabled when there are none and until the entries have been checked. The suggestions are also found when the panel opens on a grid that has entries, if at least one of them is one that `Find placements` takes |
 | `Placement Suggestions` > `✓ Apply This Placement` | Places and locks one suggestion. Each suggestion shows `Row r, Col c (direction)` (from 1), a score out of 100 and a reason. A reason that starts with `Centre entry` is a centre place for the entry marked `Centre`; `Mirrors WORD`, on the first suggestion of an entry, says that it faces the first suggestion of `WORD`, an entry of the same length. Pointing at it, or reaching its button with the Tab key, shows the word and the black squares it would add on the grid, without writing them. Nothing is shown while autofill runs, nor for a moment after a change to the grid, until the suggestions have been found again |
 | `Apply All Best Placements` | Places every word's best non-conflicting suggestion and lists the words it skipped. Placing can add black squares |
@@ -400,7 +402,7 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 
 The title, the entries and their marks are saved with the grid. While autofill runs, every control above is disabled
 except `Find placements` and `×`. While `Apply All Best Placements` runs, it is disabled itself, and so are the title, the
-`Add` box and button, `From file` and the buttons of every row.
+`Add` box and button, `From file`, `Remove all` and the buttons of every row.
 
 ## Assistant
 

@@ -83,9 +83,17 @@ entries.</p>
 entry, after the entries already there. The blanks at the ends of the line are dropped and the rest is kept as
 you typed it, spaces included: <code>Tina Fey</code> stays <code>Tina Fey</code>. A repeat is added too; step 3 shows how it reads.
 <code>Add</code> empties the box, and it is greyed out while the box has no text, or only blanks and empty lines.</p>
-<p><code>From file</code> adds the lines of a text file in the same way. A message says <code>Added 4 entries</code> (<code>Added 1 entry</code> for
-one). A file with no line to add changes nothing and says <code>No entries in the file</code>. A file of more than 1 MB is
-refused with <code>File too large (max 1MB)</code>.</p>
+<p><code>From file</code> adds entries from a file. A message says <code>Added 4 entries</code> (<code>Added 1 entry</code> for one). It reads:</p>
+<ul>
+<li><strong>A text file or a word list</strong>, one entry per line. A line that starts with <code>#</code> and a blank is a comment and is left out,
+  and so is a score at the end of a line: <code>COMET;100</code> and <code>comet,50</code> add <code>COMET</code> and <code>comet</code>. <code>#1 Dad</code> is an entry. A file
+  with no line to add changes nothing and says <code>No entries in the file</code>.</li>
+<li><strong>A crossword exported by the app</strong> with <code>JSON (for reimport)</code>. Its theme entries are added with their marks. The grid you have open, its clues and
+  its title stay as they are. If your set has a <code>Centre</code> entry already, the file's loses that mark. A crossword with no
+  theme entry changes nothing and says <code>No theme entries in the file</code>.</li>
+</ul>
+<p>Any other JSON file is refused with a line that starts with <code>Not a crossword file:</code>. A file of more than 1 MB is refused
+with <code>File too large (max 1MB)</code>.</p>
 <h3 id="3-read-the-rows">3. Read the rows</h3>
 <p>Each entry is a row. It shows the text as you typed it, then the grid form, the length and a status, and the
 controls <code>Must go in</code>, <code>Revealer</code>, <code>Centre</code>, <code>Set aside</code> and <code>Remove</code>.</p>
@@ -172,6 +180,9 @@ summary line, each entry with its grid form, length and status, and the heading 
   back</code> returns it to its place in the list, without marks.</li>
 <li><strong>Remove.</strong> Deletes the entry at once, with no question. <code>Undo</code> and <code>Redo</code> do not change the set, so a removed
   entry stays removed. Use <code>Set aside</code> for an entry you may want again.</li>
+<li><strong>Remove all.</strong> Above the entries. It asks first, with the number of entries, and removes them all, those under <code>Set
+  aside (N)</code> too. The title stays. <code>Removed 84 entries</code> then shows with the button <code>Put them back</code>, which brings them back
+  with their marks. It is offered until you add an entry or open another grid. <code>Undo</code> does not bring them back.</li>
 </ul>
 <p>The marks are kept with the set. <code>Centre</code> changes where <code>Find placements</code> suggests an entry to go (step 6);
 <code>Must go in</code> and <code>Revealer</code> do not. While autofill runs, the title, the box, the buttons of the set and the apply

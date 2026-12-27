@@ -213,8 +213,8 @@ it may change any of them.</p>
 <h2 id="text-export">Text export</h2>
 <p>Written by <code>Export</code> with <code>Text (simple)</code> as <code>crossword.txt</code>: a plain-text grid with <code>■</code> for black squares.</p>
 <h2 id="theme-word-file">Theme word file</h2>
-<p>A plain text file read by <code>From file</code> in the Theme tool. Its lines are added to the set as if you had typed
-them in the <code>Add</code> box.</p>
+<p>A plain text file read by <code>From file</code> in the Theme tool, which reads a <a href="#word-list-file">word list file</a> in the same way. Its
+lines are added to the set. <code>From file</code> also takes the theme entries of a crossword exported as <code>JSON (for reimport)</code>.</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -226,6 +226,14 @@ them in the <code>Add</code> box.</p>
 <tr>
 <td>Entries</td>
 <td>One per line. A line with nothing on it is ignored. The blanks at the ends of a line are dropped</td>
+</tr>
+<tr>
+<td>Comments</td>
+<td>A line that is <code>#</code> alone, or starts with <code>#</code> and a blank, is left out. <code>#1 Dad</code> is an entry</td>
+</tr>
+<tr>
+<td>Scores</td>
+<td>Left out at the end of a line: <code>;</code> and a number (<code>COMET;100</code>), or <code>,</code> and a whole number with no blank between them and no digit before the comma (<code>comet,50</code>). <code>April 1, 2020</code> and <code>10,000</code> stay whole</td>
 </tr>
 <tr>
 <td>Case and spelling</td>

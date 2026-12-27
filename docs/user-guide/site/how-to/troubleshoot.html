@@ -142,7 +142,19 @@ an entry, or use a mark: the next change of the entries checks again.</p>
 </tr>
 <tr>
 <td><code>No entries in the file</code></td>
-<td>The file has no line with anything on it. Nothing was added</td>
+<td>The file has no line that is an entry: it is empty, or holds only comments. Nothing was added</td>
+</tr>
+<tr>
+<td><code>No theme entries in the file</code></td>
+<td>The file is a crossword, and it has no theme entry. Nothing was added</td>
+</tr>
+<tr>
+<td><code>Not a crossword file: …</code></td>
+<td>The file is JSON, and not a crossword the app can read. The rest of the line says what is wrong. Nothing was added. Choose a crossword exported as <code>JSON (for reimport)</code>, or a text file with one entry per line</td>
+</tr>
+<tr>
+<td><code>Could not read the file: …</code></td>
+<td>The app could not check the JSON file, for example because it is not running. Choose the file again</td>
 </tr>
 <tr>
 <td><code>Failed to read file</code></td>
@@ -150,7 +162,7 @@ an entry, or use a mark: the next change of the entries checks again.</p>
 </tr>
 <tr>
 <td><code>The theme list was not loaded because the grid changed while it loaded.</code></td>
-<td>The grid was replaced before the file was read, for example by a new grid, a saved grid you opened or an import. Nothing was added. Choose the file again</td>
+<td>The grid was replaced before the file was read and checked, for example by a new grid, a saved grid you opened or an import. Nothing was added. Choose the file again</td>
 </tr>
 </tbody>
 </table></div>

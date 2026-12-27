@@ -121,9 +121,12 @@ an entry, or use a mark: the next change of the entries checks again.
 | Message | Cause |
 |---|---|
 | `File too large (max 1MB)` | The file is more than 1 MB. Split it or cut it down, and choose it again |
-| `No entries in the file` | The file has no line with anything on it. Nothing was added |
+| `No entries in the file` | The file has no line that is an entry: it is empty, or holds only comments. Nothing was added |
+| `No theme entries in the file` | The file is a crossword, and it has no theme entry. Nothing was added |
+| `Not a crossword file: …` | The file is JSON, and not a crossword the app can read. The rest of the line says what is wrong. Nothing was added. Choose a crossword exported as `JSON (for reimport)`, or a text file with one entry per line |
+| `Could not read the file: …` | The app could not check the JSON file, for example because it is not running. Choose the file again |
 | `Failed to read file` | The browser could not read the file. Choose it again |
-| `The theme list was not loaded because the grid changed while it loaded.` | The grid was replaced before the file was read, for example by a new grid, a saved grid you opened or an import. Nothing was added. Choose the file again |
+| `The theme list was not loaded because the grid changed while it loaded.` | The grid was replaced before the file was read and checked, for example by a new grid, a saved grid you opened or an import. Nothing was added. Choose the file again |
 
 ### An import is rejected
 
