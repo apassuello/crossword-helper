@@ -1,6 +1,6 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.5.1** · Claude with Arthur Passuello · 2026-12-27 · status: proposed by Claude, except where the
+**Version 0.5.2** · Claude with Arthur Passuello · 2026-12-27 · status: proposed by Claude, except where the
 owner's words are quoted; the choices of sections 3 and 4, the numbers of section 5 with its two
 warning-only rules, and the choices A to M of section 6, are ruled by him.
 Covers slices 1 to 4. Each later slice is added here, and reviewed, before its tasks are written.
@@ -594,6 +594,19 @@ the placement block changes.
 **Decision 33: while a fill runs.** The add box, From file, the title, the marks, Set aside, Bring back and Remove
 are disabled while editing is paused, as "Apply This Placement" is today.
 
+**Decision 35: what "From file" reads** (owner, 2026-12-27, "yes"; it extends Decision 20's sentence on files). The content
+decides, not the name. A JSON file goes through the check that Import uses (`/api/grid/import`), and only its theme entries are
+taken, appended with their marks; the file's `centre` goes when the set has one. A JSON file that check refuses, or one with no
+theme entry, adds nothing and a message says why. In any other file a line that is `#` alone or starts with `#` and a blank is
+left out, and so is a score at a line's end (`COMET;100`, `comet,50`). `#1 Dad` stays an entry: a word list of ours has such
+ones. The add box is unchanged. It beats a new CLI command that reads the file: the CLI already checks a grid file, and what
+remains is which lines of a text are entries, which Decision 20 leaves to the interface.
+
+**Decision 36: "Remove all"** (owner, 2026-12-27, "yes" to choice A). It asks once, with the number of entries, removes them
+all, set-aside ones included, and keeps the title. A line in the panel then offers "Put them back", until an entry is added or
+another document opens. The undo history is not touched, so Decision 24 stands: "No: undo covers grid and clues only". It beats
+an undo of the theme set, which would have to cover every other change of the set as well.
+
 **[?]**
 
 Claude's defaults, added in draft 0.4 where Decisions 19 to 26 leave something a user sees open. Built as
@@ -793,6 +806,8 @@ shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sectio
 
 ## 7. Changelog
 
+- **0.5.2** (2026-12-27, Claude). Decisions 35 and 36, section 6.2: what "From file" reads, and "Remove all" with "Put them
+  back". The owner's "yes"; tasks in the [plan](../plans/2026-12-27-theme-from-file.md).
 - **0.5.1** (2026-12-27, Claude). The limit of 50 words at placement is gone, on the owner's word: "Remove the 50 words
   ceiling I saw somewhere" (2026-12-26), and on 2026-12-27, of removing it with nothing in its place, "yes that's the
   whole point". Section 6 still names it and its message `Too many theme words` as they were when written. It was there
