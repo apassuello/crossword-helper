@@ -148,12 +148,14 @@ Written by `Export` with `Text (simple)` as `crossword.txt`: a plain-text grid w
 
 ## Theme word file
 
-A plain text file read by `From file` in the Theme tool. Its lines are added to the set as if you had typed
-them in the `Add` box.
+A plain text file read by `From file` in the Theme tool, which reads a [word list file](#word-list-file) in the same way. Its
+lines are added to the set. `From file` also takes the theme entries of a crossword exported as `JSON (for reimport)`.
 
 | Rule | Detail |
 |---|---|
 | Entries | One per line. A line with nothing on it is ignored. The blanks at the ends of a line are dropped |
+| Comments | A line that is `#` alone, or starts with `#` and a blank, is left out. `#1 Dad` is an entry |
+| Scores | Left out at the end of a line: `;` and a number (`COMET;100`), or `,` and a whole number with no blank between them and no digit before the comma (`comet,50`). `April 1, 2020` and `10,000` stay whole |
 | Case and spelling | Kept as written. The Theme tool shows the grid form beside it: capitals and letters only, with spaces, punctuation and digits dropped, an accented letter made plain, and a letter with no plain form (`Æ`, `Ø`) kept |
 | Repeats | Added. The later one reads `already in the list`, unless the earlier one is set aside |
 | Length | Not checked when the file is read. An entry shorter than 3 letters or longer than the grid reads `shorter than 3` or `longer than the grid`, and is left out of placement |

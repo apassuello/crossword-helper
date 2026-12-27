@@ -41,9 +41,17 @@ entry, after the entries already there. The blanks at the ends of the line are d
 you typed it, spaces included: `Tina Fey` stays `Tina Fey`. A repeat is added too; step 3 shows how it reads.
 `Add` empties the box, and it is greyed out while the box has no text, or only blanks and empty lines.
 
-`From file` adds the lines of a text file in the same way. A message says `Added 4 entries` (`Added 1 entry` for
-one). A file with no line to add changes nothing and says `No entries in the file`. A file of more than 1 MB is
-refused with `File too large (max 1MB)`.
+`From file` adds entries from a file. A message says `Added 4 entries` (`Added 1 entry` for one). It reads:
+
+- **A text file or a word list**, one entry per line. A line that starts with `#` and a blank is a comment and is left out,
+  and so is a score at the end of a line: `COMET;100` and `comet,50` add `COMET` and `comet`. `#1 Dad` is an entry. A file
+  with no line to add changes nothing and says `No entries in the file`.
+- **A crossword exported by the app** with `JSON (for reimport)`. Its theme entries are added with their marks. The grid you have open, its clues and
+  its title stay as they are. If your set has a `Centre` entry already, the file's loses that mark. A crossword with no
+  theme entry changes nothing and says `No theme entries in the file`.
+
+Any other JSON file is refused with a line that starts with `Not a crossword file:`. A file of more than 1 MB is refused
+with `File too large (max 1MB)`.
 
 ### 3. Read the rows
 
@@ -114,6 +122,9 @@ summary line, each entry with its grid form, length and status, and the heading 
   back` returns it to its place in the list, without marks.
 - **Remove.** Deletes the entry at once, with no question. `Undo` and `Redo` do not change the set, so a removed
   entry stays removed. Use `Set aside` for an entry you may want again.
+- **Remove all.** Above the entries. It asks first, with the number of entries, and removes them all, those under `Set
+  aside (N)` too. The title stays. `Removed 84 entries` then shows with the button `Put them back`, which brings them back
+  with their marks. It is offered until you add an entry or open another grid. `Undo` does not bring them back.
 
 The marks are kept with the set. `Centre` changes where `Find placements` suggests an entry to go (step 6);
 `Must go in` and `Revealer` do not. While autofill runs, the title, the box, the buttons of the set and the apply

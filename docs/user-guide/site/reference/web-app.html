@@ -940,7 +940,7 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 </tr>
 <tr>
 <td><code>From file</code></td>
-<td>Adds the lines of a text file the same way and says <code>Added N entries</code>. Says <code>No entries in the file</code> when there is none. A file over 1 MB gives <code>File too large (max 1MB)</code></td>
+<td>Adds the entries of a text file or word list, one per line without its comments and scores (<a href="file-formats.html#theme-word-file">Theme word file</a>), or the theme entries of a crossword exported as <code>JSON (for reimport)</code>, with their marks. Says <code>Added N entries</code>, <code>No entries in the file</code>, <code>No theme entries in the file</code>, or why the file was refused</td>
 </tr>
 <tr>
 <td>Summary line</td>
@@ -969,6 +969,14 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 <tr>
 <td><code>Remove</code></td>
 <td>Deletes the entry at once, with no question. <code>Undo</code> does not bring it back</td>
+</tr>
+<tr>
+<td><code>Remove all</code></td>
+<td>Asks <code>Remove all N entries, M of them set aside?</code>, then deletes them all and keeps the title. Shown while the set has an entry</td>
+</tr>
+<tr>
+<td><code>Put them back</code></td>
+<td>Beside <code>Removed N entries</code>, after <code>Remove all</code>: brings the entries back with their marks. Offered until an entry is added or another grid opens</td>
 </tr>
 <tr>
 <td><code>Find placements</code></td>
@@ -1022,7 +1030,7 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 </table></div>
 <p>The title, the entries and their marks are saved with the grid. While autofill runs, every control above is disabled
 except <code>Find placements</code> and <code>×</code>. While <code>Apply All Best Placements</code> runs, it is disabled itself, and so are the title, the
-<code>Add</code> box and button, <code>From file</code> and the buttons of every row.</p>
+<code>Add</code> box and button, <code>From file</code>, <code>Remove all</code> and the buttons of every row.</p>
 <h2 id="assistant">Assistant</h2>
 <p><code>Assistant</code> in the left rail opens a panel headed <code>Assistant</code> over the tool on the right: a line that names the next step
 of the construction, and an optional chat. The chat needs a key and a package of its own; without them the panel says what
