@@ -4,8 +4,11 @@ import storage from '../lib/storage';
 
 const WRITE_DELAY_MS = 1000;
 
-/** The set compared by value without its `list`, so that storing the name the route answers asks for no write. */
-const setKeyOf = (themeSet) => {
+/**
+ * The set compared by value without its `list`, `'null'` for no set: storing the name the route answers asks for no
+ * write and makes no unsaved change.
+ */
+export const setKeyOf = (themeSet) => {
   if (!themeSet) return 'null';
   const { list: _list, ...words } = themeSet;
   return JSON.stringify(words);
