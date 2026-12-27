@@ -128,13 +128,13 @@ export function usePlacePreview(listShowing, editingPaused, onPreviewPlacement) 
 export const toastPlaced = (placement, grid) => toast.success(`Placed ${placement.word} at ${entryLabel(placement, grid)}`);
 
 /** Writes a word of the theme set, marked and locked, through `crossword theme apply-placement`. */
-export async function applyThemeWord(placement, { grid, docId, onApplyPlacement }) {
+export async function applyThemeWord(placement, { grid, docEpoch, onApplyPlacement }) {
   const sentGrid = grid;
   try {
     const data = await api.themeApplyPlacement({ grid: sentGrid, placement });
     const applied = onApplyPlacement?.(data.grid, placement, {
       sentGrid,
-      docId,
+      docEpoch,
       addedBlackSquares: data.added_black_squares || [],
     });
     if (!applied || applied.applied !== true) return;

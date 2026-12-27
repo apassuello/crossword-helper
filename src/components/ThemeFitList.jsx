@@ -21,7 +21,7 @@ export default function ThemeFitList({
   wordlists,
   minScore = null,
   anyScoreUpTo = null,
-  docId,
+  docEpoch,
   onApplyPlacement,
   onPreviewPlacement,
   editingPaused = false,
@@ -36,7 +36,7 @@ export default function ThemeFitList({
   const list = current && current.list ? current.list : null;
   const setPointed = usePlacePreview(!!list, editingPaused, onPreviewPlacement);
 
-  const place = (placement) => applyThemeWord(placement, { grid, docId, onApplyPlacement });
+  const place = (placement) => applyThemeWord(placement, { grid, docEpoch, onApplyPlacement });
 
   return (
     <div className="theme-fit">

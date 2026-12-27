@@ -54,7 +54,7 @@ export default function WordPlaces({
   wordlists,
   minScore = null,
   anyScoreUpTo = null,
-  docId,
+  docEpoch,
   onApplyPlacement,
   onWriteWord,
   onPreviewPlacement,
@@ -79,7 +79,7 @@ export default function WordPlaces({
 
   const place = (placement) => {
     if (ofTheSet(placement.word)) {
-      applyThemeWord(placement, { grid, docId, onApplyPlacement });
+      applyThemeWord(placement, { grid, docEpoch, onApplyPlacement });
       return;
     }
     const { word: written, row, col, direction } = placement;
