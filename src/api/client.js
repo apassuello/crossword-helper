@@ -480,8 +480,9 @@ export const api = {
     return get('/api/assistant/status');
   },
 
-  // The next step of the construction as `{ step, text, note }`, `note` null for the one step the assistant is not
-  // asked about. It comes from the CLI, so it needs no key and sends nothing to Anthropic.
+  // The next step of the construction as `{ step, text, note, steps }`, `note` null for the one step the assistant
+  // is not asked about, `steps` the current step, the one after it and the theme pool. It comes from the CLI, so it
+  // needs no key and sends nothing to Anthropic.
   nextStep({ grid, size, theme, wordlists, minScore, anyScoreUpTo }) {
     return post(
       '/api/assistant/next-step',

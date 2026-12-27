@@ -15,6 +15,7 @@ import { useToasts } from './components/bench/Toast';
 import { mirrorOf, slotAt } from './hooks/useGridGeometry';
 import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumbering';
 import { useFillCheck } from './hooks/useFillCheck';
+import { useNextStep } from './hooks/useNextStep';
 import { useSquareLetters } from './hooks/useSquareLetters';
 import { setKeyOf, useThemeListFile } from './hooks/useThemeListFile';
 import { useAreaFill } from './hooks/useAreaFill';
@@ -59,6 +60,7 @@ import {
   withMarkedThemeWord,
   toggleThemeRevealer,
   toggleThemeCentre,
+  toggleThemeMust,
   setThemeTitle,
 } from './lib/gridEdits';
 import { TopBar } from './components/bench/TopBar';
@@ -74,6 +76,7 @@ import WordPlaces from './components/WordPlaces';
 import ChosenArea from './components/ChosenArea';
 import GridHintLine from './components/bench/GridHintLine';
 import FillCheckLine from './components/bench/FillCheckLine';
+import ProcedureBlock from './components/bench/ProcedureBlock';
 import ThemeWordButton from './components/bench/ThemeWordButton';
 import PartnerSlotLine from './components/bench/PartnerSlotLine';
 import GridPanel from './components/bench/GridPanel';
@@ -301,6 +304,17 @@ function App() {
     anyScoreUpTo: checkAnyScoreUpTo,
     enabled: fillCheckEnabled && !editingPaused,
     docEpoch,
+    verdictsEpoch,
+  });
+  // The current step and the next one, shown under the grid whichever tool is open. The Assistant panel asks
+  // for its own line, only while it is shown.
+  const procedure = useNextStep({
+    grid,
+    themeSet,
+    wordlists: validationWordlists(autofillWordlists),
+    minScore: checkMinScore,
+    anyScoreUpTo: checkAnyScoreUpTo,
+    enabled: !editingPaused,
     verdictsEpoch,
   });
   const focusedCell = selectedCell && grid?.[selectedCell.row]?.[selectedCell.col];
@@ -1551,6 +1565,7 @@ function App() {
               onPreview={setPreviewedPlacement}
               onHide={partnerSlot.hide}
             />
+            <ProcedureBlock line={procedure.line} current={procedure.current} />
             <FillCheckLine
               check={fillCheck}
               grid={grid}
@@ -1759,6 +1774,7 @@ function App() {
           onRemoveEntry={(index) => setThemeSet((prev) => removeThemeEntry(prev, index))}
           onSetEntryAside={(index) => setThemeSet((prev) => setThemeEntryAside(prev, index))}
           onBringEntryBack={(index) => setThemeSet((prev) => bringThemeEntryBack(prev, index))}
+          onToggleMust={(index) => setThemeSet((prev) => toggleThemeMust(prev, index))}
           onToggleRevealer={(index) => setThemeSet((prev) => toggleThemeRevealer(prev, index))}
           onToggleCentre={(index) => setThemeSet((prev) => toggleThemeCentre(prev, index))}
           onSetTitle={(title) => setThemeSet((prev) => setThemeTitle(prev, title))}

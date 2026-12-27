@@ -74,7 +74,7 @@ export function documentHasContent(grid, clues, theme) {
 /**
  * Implements Decision 28 (milestone-1 spec, section 6), which replaces Decision 7: a `theme` is well
  * formed when it is an object, its `entries`, when present, is an array of objects that each hold a
- * string `text` and no `centre`, `revealer` or `aside` other than `true` or `false`, and its `title`,
+ * string `text` and no `centre`, `revealer`, `aside` or `must` other than `true` or `false`, and its `title`,
  * when present, is a string. A well-formed `theme` is a set when it has an entry or a title that is
  * non-empty once trimmed; the value itself is returned, so keys the interface does not know ride
  * along. Anything else is no set, and `themeSetOf` answers `null` for it.
@@ -105,7 +105,7 @@ export function themeSetOf(theme) {
 // stay; every key keeps its place, and a key that is added goes last (Decisions 27 and 30). An index
 // out of range is no change: the set comes back as it was.
 
-const THEME_MARKS = ['centre', 'revealer', 'aside'];
+const THEME_MARKS = ['centre', 'revealer', 'aside', 'must'];
 
 const hasEntryOrTitle = (theme) =>
   (Array.isArray(theme.entries) && theme.entries.length > 0) ||
@@ -154,13 +154,16 @@ export function removeThemeEntry(themeSet, index) {
   return nextThemeSet(themeSet, cleanedEntries(themeSet).filter((_, i) => i !== index));
 }
 
-/** Decision 22 (milestone-1 spec, section 6): the entry holds `"aside": true` and loses `centre` and `revealer`. */
+/**
+ * Decision 22 (milestone-1 spec, section 6): the entry holds `"aside": true` and loses `centre` and `revealer`,
+ * and `must` (docs/superpowers/plans/2026-12-26-procedure-visible.md).
+ */
 export function setThemeEntryAside(themeSet, index) {
   if (!validIndex(themeSet, index)) return themeSet;
   return nextThemeSet(
     themeSet,
     changedEntries(themeSet, index, (e) => {
-      const kept = withoutKeys(e, ['centre', 'revealer']);
+      const kept = withoutKeys(e, ['centre', 'revealer', 'must']);
       return kept.aside === true ? kept : { ...kept, aside: true };
     })
   );
@@ -206,6 +209,11 @@ function toggledMark(themeSet, index, mark) {
 /** Decision 23 (milestone-1 spec, section 6): the revealer mark on if off, off if on. */
 export function toggleThemeRevealer(themeSet, index) {
   return validIndex(themeSet, index) ? toggledMark(themeSet, index, 'revealer') : themeSet;
+}
+
+/** The `must` mark on if off, off if on (docs/superpowers/plans/2026-12-26-procedure-visible.md). */
+export function toggleThemeMust(themeSet, index) {
+  return validIndex(themeSet, index) ? toggledMark(themeSet, index, 'must') : themeSet;
 }
 
 /**
