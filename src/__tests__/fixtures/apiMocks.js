@@ -390,7 +390,7 @@ export const handlers = [
   ),
 
   // The entries the grid reads (theme_routes, `theme placed`): none, unless a test says otherwise
-  http.post(`${API_BASE}/theme/placed`, () => HttpResponse.json({ success: true, on_grid: [] })),
+  http.post(`${API_BASE}/theme/placed`, () => HttpResponse.json({ success: true, on_grid: [], places: [] })),
 
   // Short entries beside added black squares (theme_routes.short_entries): none.
   http.post(`${API_BASE}/theme/short-entries`, () => HttpResponse.json({ short_entries: [] })),

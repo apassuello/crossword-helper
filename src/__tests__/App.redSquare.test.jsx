@@ -95,7 +95,7 @@ describe('the red square in the App', () => {
       return r === 0 && c === 3 ? { ...cell, isBlack: true } : cell;
     }));
     act(() => {
-      probes.theme.onApplyPlacement(reply, { word: 'CAT' }, { sentGrid, docId: probes.theme.docId, addedBlackSquares: [[0, 3]] });
+      probes.theme.onApplyPlacement(reply, { word: 'CAT' }, { sentGrid, docEpoch: probes.theme.docEpoch, addedBlackSquares: [[0, 3]] });
     });
     await waitFor(() => expect(lastWritten()).toEqual([[0, 0, ''], [0, 1, ''], [0, 2, '']]), SLOW);
     await waitFor(() => expect(red(container)).toHaveLength(1), SLOW);

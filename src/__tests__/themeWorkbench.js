@@ -113,7 +113,7 @@ export function routeReport(respond = (body) => reportFor(body), log = null) {
  * Route `/api/theme/placed`. Each request's body is recorded, in order, as `{ body, at }`;
  * `respond(body, n)` answers like `routeReport`'s, by default that no entry is on the grid.
  */
-export function routePlaced(respond = () => ({ success: true, on_grid: [] })) {
+export function routePlaced(respond = () => ({ success: true, on_grid: [], places: [] })) {
   const calls = [];
   server.use(
     http.post('/api/theme/placed', async ({ request }) => {

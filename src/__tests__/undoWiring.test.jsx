@@ -215,9 +215,9 @@ describe('Apply This Placement and Apply All', () => {
 
   it('Apply This Placement is one step', async () => {
     const { user, container } = await openTheme();
-    const { grid, docId, onApplyPlacement } = captured.theme;
+    const { grid, docEpoch, onApplyPlacement } = captured.theme;
     await act(async () => {
-      onApplyPlacement(replyWith(grid, 'CAT', 0), { word: 'CAT' }, { sentGrid: grid, docId });
+      onApplyPlacement(replyWith(grid, 'CAT', 0), { word: 'CAT' }, { sentGrid: grid, docEpoch });
     });
     expect(letters(container)).toEqual(['C', 'A', 'T']);
     undo();
@@ -227,7 +227,7 @@ describe('Apply This Placement and Apply All', () => {
 
   it('Apply All of three words is one step', async () => {
     const { container } = await openTheme();
-    const { grid, docId } = captured.theme;
+    const { grid, docEpoch } = captured.theme;
     const words = ['CAT', 'DOG', 'EMU'];
     let token;
     await act(async () => {
@@ -237,7 +237,7 @@ describe('Apply This Placement and Apply All', () => {
     for (let i = 0; i < 3; i++) {
       const reply = replyWith(sent, words[i], i * 2);
       await act(async () => {
-        captured.theme.onApplyPlacement(reply, { word: words[i] }, { sentGrid: sent, docId });
+        captured.theme.onApplyPlacement(reply, { word: words[i] }, { sentGrid: sent, docEpoch });
       });
       sent = reply;
     }
@@ -254,13 +254,13 @@ describe('Apply This Placement and Apply All', () => {
 
   it('a batch that ends early (a dropped reply) still closes, and records what it did apply', async () => {
     const { container } = await openTheme();
-    const { grid, docId } = captured.theme;
+    const { grid, docEpoch } = captured.theme;
     let token;
     await act(async () => {
       token = captured.theme.onBatchBegin();
     });
     await act(async () => {
-      captured.theme.onApplyPlacement(replyWith(grid, 'CAT', 0), { word: 'CAT' }, { sentGrid: grid, docId });
+      captured.theme.onApplyPlacement(replyWith(grid, 'CAT', 0), { word: 'CAT' }, { sentGrid: grid, docEpoch });
     });
     await act(async () => captured.theme.onBatchEnd(token));
     expect(captured.h.canUndo).toBe(true);
@@ -270,13 +270,13 @@ describe('Apply This Placement and Apply All', () => {
 
   it('a batch whose every reply was dropped records no step', async () => {
     await openTheme();
-    const { grid } = captured.theme;
+    const { grid, docEpoch } = captured.theme;
     let token;
     await act(async () => {
       token = captured.theme.onBatchBegin();
     });
     await act(async () => {
-      captured.theme.onApplyPlacement(replyWith(grid, 'CAT', 0), { word: 'CAT' }, { sentGrid: grid, docId: 'another-doc' });
+      captured.theme.onApplyPlacement(replyWith(grid, 'CAT', 0), { word: 'CAT' }, { sentGrid: grid, docEpoch: docEpoch + 1 });
     });
     await act(async () => captured.theme.onBatchEnd(token));
     expect(captured.h.canUndo).toBe(false);
@@ -284,13 +284,13 @@ describe('Apply This Placement and Apply All', () => {
 
   it('during a batch a user edit is folded into it and Undo does nothing', async () => {
     const { user, container } = await openTheme();
-    const { grid, docId } = captured.theme;
+    const { grid, docEpoch } = captured.theme;
     let token;
     await act(async () => {
       token = captured.theme.onBatchBegin();
     });
     await act(async () => {
-      captured.theme.onApplyPlacement(replyWith(grid, 'CAT', 0), { word: 'CAT' }, { sentGrid: grid, docId });
+      captured.theme.onApplyPlacement(replyWith(grid, 'CAT', 0), { word: 'CAT' }, { sentGrid: grid, docEpoch });
     });
     await focusCell(user, container, 5 * 15);
     type(container, 'Q');
@@ -304,9 +304,9 @@ describe('Apply This Placement and Apply All', () => {
 
   it('PR #90 Greptile P2: the Undo and Redo buttons are disabled while a batch is open, enabled after', async () => {
     const { user, container } = await openTheme();
-    const { grid, docId } = captured.theme;
+    const { grid, docEpoch } = captured.theme;
     await act(async () => {
-      captured.theme.onApplyPlacement(replyWith(grid, 'CAT', 0), { word: 'CAT' }, { sentGrid: grid, docId });
+      captured.theme.onApplyPlacement(replyWith(grid, 'CAT', 0), { word: 'CAT' }, { sentGrid: grid, docEpoch });
     });
     const undoBtn = () => screen.getByText('Undo').closest('button');
     expect(undoBtn()).not.toBeDisabled();

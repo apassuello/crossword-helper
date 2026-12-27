@@ -20,7 +20,7 @@ DOCUMENT = {
     "grid": [["Z", "A", "F", "#", "."], *[["."] * 5 for _ in range(4)]],
     "theme": {"entries": [{"text": "MIRK"}, {"text": "ZAF"}]},
 }
-ANSWER = {"success": True, "on_grid": [1]}
+ANSWER = {"success": True, "on_grid": [1], "places": [{"index": 1, "row": 0, "col": 0, "direction": "across", "length": 3}]}
 
 
 @pytest.fixture

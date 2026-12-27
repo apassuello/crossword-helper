@@ -18,6 +18,8 @@ GRID = [["Z", "A", "F"], [".", "#", "."], [".", ".", "."]]
 BODY = {"size": 3, "grid": GRID, "theme": SET}
 ANSWER = {"success": True, "on_grid": [1]}
 
+PLACED = {"success": True, "on_grid": [1], "places": [{"index": 1, "row": 0, "col": 0, "direction": "across", "length": 3}]}
+
 BAD_SIZE = "'size' must be a whole number"
 BAD_GRID_OR_THEME = "'grid' must be a list of rows and 'theme' an object"
 
@@ -65,7 +67,7 @@ def test_hands_over_the_grid_the_size_and_the_set(client, adapter):
     assert {key: document[key] for key in ("size", "grid", "theme")} == BODY
 
 
-@pytest.mark.parametrize("answer", [ANSWER, {"success": True, "on_grid": []}, {"success": True, "on_grid": [0, 3]}])
+@pytest.mark.parametrize("answer", [ANSWER, {"success": True, "on_grid": []}, {"success": True, "on_grid": [0, 3]}, PLACED])
 def test_relays_the_commands_answer_unchanged(client, adapter, answer):
     adapter.answer = answer
     response = _ask(client, BODY)

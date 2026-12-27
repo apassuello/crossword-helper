@@ -107,6 +107,7 @@ const section = (props) => (
     themeSet={null}
     wordlists={['one', 'two']}
     docId="doc-1"
+    docEpoch={4}
     onApplyPlacement={onApply}
     onWriteWord={onWrite}
     onPreviewPlacement={onPreview}
@@ -266,6 +267,27 @@ describe('the result', () => {
     expect(screen.getByRole('heading', { name: 'SUNRISE (7 letters) · no place' })).toBeInTheDocument();
     expect(screen.getByText('No open entry of the grid takes it as the grid stands.')).toBeInTheDocument();
     expect(rows()).toHaveLength(0);
+  });
+
+  const FULL_HINT = 'The grid is full. Empty the fill to open places for it.';
+  const filled = () => {
+    const grid = numbered().map((row) => row.map((cell) => ({ ...cell, letter: 'A' })));
+    grid[6][6] = { ...grid[6][6], letter: '', isBlack: true };
+    return grid;
+  };
+
+  it('says on a full grid that emptying the fill opens places for a word with none', async () => {
+    await shown(answerFor([]), { grid: filled() });
+    expect(screen.getByRole('heading', { name: 'SUNRISE (7 letters) · no place' })).toBeInTheDocument();
+    expect(screen.getByText(FULL_HINT)).toBeInTheDocument();
+  });
+
+  it('keeps the old sentence while one square is empty', async () => {
+    const grid = filled();
+    grid[3][3] = { ...grid[3][3], letter: '' };
+    await shown(answerFor([]), { grid });
+    expect(screen.getByText('No open entry of the grid takes it as the grid stands.')).toBeInTheDocument();
+    expect(screen.queryByText(FULL_HINT)).toBeNull();
   });
 
   it('says where the word stands when it is on the grid already, and lists no place', async () => {
@@ -486,7 +508,7 @@ describe('Place', () => {
     expect(onApply).toHaveBeenCalledTimes(1);
     expect(onApply).toHaveBeenCalledWith(applied.grid, placement, {
       sentGrid: GRID,
-      docId: 'doc-1',
+      docEpoch: 4,
       addedBlackSquares: [[6, 6]],
     });
     expect(onWrite).not.toHaveBeenCalled();

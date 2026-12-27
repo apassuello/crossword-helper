@@ -1069,14 +1069,14 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     vi.restoreAllMocks();
   });
 
-  it('single Apply hands App the grid it sent and the docId the request was sent under', async () => {
+  it('single Apply hands App the grid it sent and the docEpoch the request was sent under', async () => {
     const words = ['ALPHA'];
     vi.spyOn(api, 'themeSuggestPlacements').mockResolvedValue({ suggestions: listFor(words) });
     vi.spyOn(api, 'themeApplyPlacement').mockResolvedValue({ grid: gridWith(1) });
     const onApply = vi.fn().mockReturnValue(APPLIED);
     const sent = createEmptyGrid(15);
     render(
-      <ThemeSetHost initialSet={setOf(...words)} grid={sent} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
+      <ThemeSetHost initialSet={setOf(...words)} grid={sent} gridSize={15} docId="doc-1" docEpoch={4} onApplyPlacement={onApply} onClose={vi.fn()} />
     );
     await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(1), LIST_WAIT);
     await act(async () => {
@@ -1084,7 +1084,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     });
     await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
     expect(onApply.mock.calls[0][2].sentGrid).toBe(sent);
-    expect(onApply.mock.calls[0][2].docId).toBe('doc-1');
+    expect(onApply.mock.calls[0][2].docEpoch).toBe(4);
   });
 
   it('Apply All: each word is sent the previous reply, and that reply is its sentGrid', async () => {
@@ -1098,7 +1098,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     const onApply = vi.fn().mockReturnValue(APPLIED);
     const sent = createEmptyGrid(15);
     render(
-      <ThemeSetHost initialSet={setOf(...words)} grid={sent} gridSize={15} docId="doc-1" onApplyPlacement={onApply} onClose={vi.fn()} />
+      <ThemeSetHost initialSet={setOf(...words)} grid={sent} gridSize={15} docId="doc-1" docEpoch={4} onApplyPlacement={onApply} onClose={vi.fn()} />
     );
     await waitFor(() => expect(document.querySelectorAll('.apply-btn').length).toBe(2), LIST_WAIT);
     await act(async () => {
@@ -1109,7 +1109,7 @@ describe('ThemeWordsPanel applies against the grid it sent (Task 6.16)', () => {
     expect(onApply.mock.calls[0][2].sentGrid).toBe(sent);
     expect(onApply.mock.calls[1][0]).toBe(r2);
     expect(onApply.mock.calls[1][2].sentGrid).toBe(r1);
-    expect(onApply.mock.calls[1][2].docId).toBe('doc-1');
+    expect(onApply.mock.calls[1][2].docEpoch).toBe(4);
   });
 
   // spec 0.2.24 §3.8 (#104): App counts what it wrote, so the panel passes the server's list on.
@@ -1417,8 +1417,12 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
       onBatchBegin,
       onBatchEnd,
       unmount,
-      switchDoc: (id) => rerender(ui(id)),
+      switchDoc: (id) => {
+        rerender(ui(id));
+        act(() => hostSeen.replaceDocument(hostSeen.set));
+      },
       editGrid: (g) => rerender(ui('doc-1', g)),
+      saveUnderNewId: (id) => rerender(ui(id)),
     };
   };
   const click = (name) =>
@@ -1556,6 +1560,19 @@ describe('ThemeWordsPanel Apply All is one history batch (U.2, spec 0.2.11 secti
     await answer({ short_entries: [[[7, 3]]] });
     expect(summary()).toHaveLength(0);
     expect(notice()).toHaveLength(0);
+  });
+
+  it('a save under a new id during the check keeps the warning in the summary', async () => {
+    const { events, saveUnderNewId } = await setup(() => APPLIED);
+    const { check, answer } = pendingCheck(events);
+    await click(/apply all best placements/i);
+    await waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+    saveUnderNewId('doc-2');
+    await answer({ short_entries: [[[7, 3]]] });
+    await waitFor(() => expect(notice()).toHaveLength(1));
+    expect(notice()[0][0]).toBe(
+      'Placed 3 of 3 theme words. Left 1 entry shorter than 3 letters at (8, 4): black it out before filling.'
+    );
   });
 
   it('a document switch during the check drops the warning from the summary', async () => {

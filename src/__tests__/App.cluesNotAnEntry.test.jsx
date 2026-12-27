@@ -64,7 +64,7 @@ const captureTheme = async (user) => {
 
 /** Fires the captured reply: CAT in row 0 and one black square at `black`. */
 const reply = async (captured, black) => {
-  const { grid, docId, onApplyPlacement } = captured;
+  const { grid, docEpoch, onApplyPlacement } = captured;
   const next = grid.map((r, ri) =>
     r.map((cell, ci) => {
       if (ri === 0 && ci < 3) return { ...cell, letter: 'CAT'[ci], isThemeLocked: true };
@@ -74,7 +74,7 @@ const reply = async (captured, black) => {
   );
   let res;
   await act(async () => {
-    res = onApplyPlacement(next, { word: 'CAT' }, { sentGrid: grid, docId, addedBlackSquares: [black] });
+    res = onApplyPlacement(next, { word: 'CAT' }, { sentGrid: grid, docEpoch, addedBlackSquares: [black] });
   });
   expect(res).toMatchObject({ applied: true, addedBlackSquares: 1 });
   expect(Array.isArray(res.grid)).toBe(true); // #111: the grid App kept
