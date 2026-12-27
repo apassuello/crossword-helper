@@ -68,6 +68,15 @@ Claude's defaults:
 5. Nothing else of the panel changes: the first line and its texts, `Repeated`, the lines of the crossings, the order
    of the entries, `never` and `rejected`.
 
+Settled after the tests were written (Claude's defaults, 2026-12-27), where rules 1 to 5 said nothing:
+
+- The line is shown whenever the lists below it are, and from the same answer: so also while the panel asks again
+  with an earlier answer still on the screen.
+- An answer with no `obscure_crossings` counts no square.
+- `never` and `rejected` stay where they are, outside the entry's button; the mark is inside it.
+- The tests hold that the line stays when the grid has changed; that it is greyed is seen in the browser walk, since
+  the page's tests tell an outdated panel by its first line only.
+
 **The names the tests use**
 
 - `ReviewList` (`src/components/bench/ReviewList.jsx`) with the props it has today. The line of rule 1 is a paragraph
