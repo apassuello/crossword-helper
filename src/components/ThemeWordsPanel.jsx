@@ -3,9 +3,10 @@ import { api } from '../api/client';
 import { toCliStrings } from '../api/gridCodec';
 import toast from 'react-hot-toast';
 import { conflictText } from '../lib/conflictText';
-import { themeForCommands } from '../lib/gridEdits';
+import { themeFileIsJson, themeFileLines, themeForCommands, themeSetOf } from '../lib/gridEdits';
 import { STATUS_TEXT } from '../lib/themeStatus';
 import { useThemePlaced } from '../hooks/useThemePlaced';
+import InlineConfirm from './bench/InlineConfirm';
 import ThemeFitList from './ThemeFitList';
 import './ThemeWordsPanel.scss';
 
@@ -114,9 +115,14 @@ const placeableOf = (report) =>
     .filter((e) => PLACEABLE_STATUSES.includes(e.status))
     .map((e) => ({ word: e.normalized, centre: e.status === 'centre' }));
 
-// Decision 20 (milestone-1 spec, section 6): a line that is not empty once the blanks at its ends are
-// removed is one entry. The set's own `addThemeLines` applies the same rule; this counts for the message.
-const countLines = (text) => String(text).split('\n').filter((line) => line.trim() !== '').length;
+const countOf = (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`;
+
+// Decision 36 (milestone-1 spec, section 6)
+function removeAllQuestion(entries) {
+  if (entries.length === 1) return 'Remove the only entry?';
+  const aside = entries.filter((e) => e.aside === true).length;
+  return `Remove all ${entries.length} entries${aside > 0 ? `, ${aside} of them set aside` : ''}?`;
+}
 
 // Decision 25 (milestone-1 spec, section 6): the summary line of a report that has answered, with the
 // ` · ` joins and the left-out parts of the 0.4 defaults (section 6.2). Decision 34 (section 4) adds the
@@ -152,12 +158,13 @@ function ThemeGuides({ size, guides }) {
 }
 
 /**
- * Decisions 19 to 26, 31 and 33 (milestone-1 spec, section 6): the theme workbench above the placement
+ * Decisions 19 to 26, 31, 33, 35 and 36 (milestone-1 spec, section 6): the theme workbench above the placement
  * block. App holds the document's set and passes it, with `docEpoch` and one function per operation
  * (Decision 32: all required; the panel has no list of its own). `docEpoch` changes exactly when App
  * replaces the document. `covered`: the assistant's panel lies over this one, which is hidden and not
  * unmounted, so that text typed here and a running Apply All go on.
  * `wordlists` is the ticked lists, for the list of the words not on the grid (`ThemeFitList`).
+ * `removedCount` is how many entries `onPutBack` would bring back, null for none.
  */
 function ThemeWordsPanel({
   grid,
@@ -170,7 +177,11 @@ function ThemeWordsPanel({
   anyScoreUpTo = null,
   docEpoch,
   onAddLines,
+  onAddEntries,
   onRemoveEntry,
+  onRemoveAll,
+  onPutBack,
+  removedCount,
   onSetEntryAside,
   onBringEntryBack,
   onToggleMust,
@@ -187,6 +198,9 @@ function ThemeWordsPanel({
 }) {
   const entries = (themeSet && themeSet.entries) || [];
   const [addText, setAddText] = useState('');
+  const [askingRemoveAll, setAskingRemoveAll] = useState(false);
+  const entriesKey = JSON.stringify(entries);
+  useEffect(() => setAskingRemoveAll(false), [entriesKey, docEpoch]);
 
   // Decision 25 (milestone-1 spec, section 6): what a report is for is the pair (the size, the entries).
   // The title is not part of it, so a title change neither asks nor makes a shown report stale
@@ -306,15 +320,26 @@ function ThemeWordsPanel({
     reader.readAsText(selectedFile);
   };
 
-  const handleFileContent = (content, chosenDocId) => {
-    const count = countLines(content);
-    if (count === 0) {
-      toast('No entries in the file');
+  // Decision 35 (milestone-1 spec, section 6). An add that answers `false` is App refusing what was read for a
+  // document that has been replaced: it said so itself.
+  const handleFileContent = async (content, chosenDocId) => {
+    if (!themeFileIsJson(content)) {
+      const lines = themeFileLines(content);
+      if (lines.length === 0) toast('No entries in the file');
+      else if (onAddLines(lines.join('\n'), chosenDocId) !== false) toast.success(`Added ${countOf(lines.length)}`);
       return;
     }
-    // `false` is App refusing lines read for a document that has been replaced: it said so itself.
-    if (onAddLines(content, chosenDocId) === false) return;
-    toast.success(`Added ${count} ${count === 1 ? 'entry' : 'entries'}`);
+    let answer;
+    try {
+      answer = await api.importGrid({ text: content });
+    } catch (error) {
+      const reason = error.status === 0 ? 'Could not reach the server' : error.message;
+      toast.error(`${error.code === 'INVALID_GRID' ? 'Not a crossword file' : 'Could not read the file'}: ${reason}`);
+      return;
+    }
+    const fileEntries = themeSetOf(answer.theme)?.entries ?? [];
+    if (fileEntries.length === 0) toast('No theme entries in the file');
+    else if (onAddEntries(fileEntries, chosenDocId) !== false) toast.success(`Added ${countOf(fileEntries.length)}`);
   };
 
   // Decision 20 (milestone-1 spec, section 6): Add takes the box's lines and empties the box.
@@ -665,7 +690,7 @@ function ThemeWordsPanel({
 
 
   const hasSuggestions = !!suggestions && suggestions.length > 0;
-  const hasAddable = countLines(addText) > 0;
+  const hasAddable = addText.trim() !== '';
   // Decision 33 and ruling L (milestone-1 spec, sections 6.2 and 6.6): the add box, From file, the title,
   // the marks, Set aside, Bring back and Remove are disabled while editing is paused and while Apply All
   // runs, because the run places the list it started with. Used by those controls and no other: Find
@@ -799,6 +824,37 @@ function ThemeWordsPanel({
             <div className="theme-summary">{report ? summaryOf(report) : 'Checking…'}</div>
           )}
           {entries.length > 0 && guides && <ThemeGuides size={gridSize} guides={guides} />}
+
+          {entries.length > 0 && !askingRemoveAll && (
+            <button
+              type="button"
+              className="theme-remove-all"
+              disabled={setControlsDisabled}
+              onClick={() => setAskingRemoveAll(true)}
+            >
+              Remove all
+            </button>
+          )}
+          {entries.length > 0 && askingRemoveAll && (
+            <InlineConfirm
+              message={removeAllQuestion(entries)}
+              confirmLabel="Remove all entries"
+              confirmDisabled={setControlsDisabled}
+              onConfirm={() => {
+                setAskingRemoveAll(false);
+                onRemoveAll();
+              }}
+              onCancel={() => setAskingRemoveAll(false)}
+            />
+          )}
+          {removedCount !== null && (
+            <div className="theme-removed">
+              <span>Removed {countOf(removedCount)}</span>
+              <button type="button" disabled={setControlsDisabled} onClick={onPutBack}>
+                Put them back
+              </button>
+            </div>
+          )}
 
           {inSetRows.length > 0 && <ul className="theme-set">{inSetRows}</ul>}
           {asideRows.length > 0 && (

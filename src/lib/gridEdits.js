@@ -148,6 +148,56 @@ export function addThemeLines(themeSet, text) {
   return nextThemeSet(themeSet, [...cleanedEntries(themeSet), ...lines.map((t) => ({ text: t }))]);
 }
 
+/** Decision 35 (milestone-1 spec, section 6): whether a file chosen for the set is JSON, by its content. `trim` drops a byte order mark too. */
+export const themeFileIsJson = (text) => /^[{[]/.test(String(text).trim());
+
+// `COMET;100`, or `comet,50` as some word lists write it; `April 1, 2020` and `10,000` hold no score.
+const LINE_SCORE = /\s*;\s*\d+(\.\d+)?$|(?<!\d),\d+$/;
+
+/**
+ * Decision 35 (milestone-1 spec, section 6): the entries of a text file. A comment is `#` alone or before a blank:
+ * `#9 Dream` is an entry of a word list we ship.
+ */
+export function themeFileLines(text) {
+  return String(text)
+    .trim()
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => !/^#(\s|$)/.test(line))
+    .map((line) => line.replace(LINE_SCORE, ''))
+    .filter((line) => line !== '');
+}
+
+/**
+ * Decision 35 (milestone-1 spec, section 6): append the entries of another set with their marks. One entry at
+ * most is the centre: the set's own, else the first the file marks.
+ */
+export function addThemeEntries(themeSet, entries) {
+  if (entries.length === 0) return themeSet;
+  const own = cleanedEntries(themeSet);
+  let hasCentre = own.some((e) => e.centre === true);
+  const added = entries.map(withoutFalseMarks).map((e) => {
+    if (e.centre !== true) return e;
+    if (hasCentre) return withoutKeys(e, ['centre']);
+    hasCentre = true;
+    return e;
+  });
+  return nextThemeSet(themeSet, [...own, ...added]);
+}
+
+/** Decision 36 (milestone-1 spec, section 6): the set without its entries, or `null` when it has no title. */
+export const removeAllThemeEntries = (themeSet) => nextThemeSet(themeSet, []);
+
+/**
+ * Decision 36 (milestone-1 spec, section 6): `removed`, the set as it was before `removeAllThemeEntries`, with the title
+ * of `themeSet`. Its keys keep their order, so that a set put back as it was saved reads as saved.
+ */
+export function putThemeEntriesBack(themeSet, removed) {
+  const now = themeSet || {};
+  if (now.entries && now.entries.length > 0) return themeSet;
+  return nextThemeSet({ ...removed, ...now }, removed.entries, now.title || '');
+}
+
 /** Decision 24 (milestone-1 spec, section 6): delete the entry at `index`, at once. */
 export function removeThemeEntry(themeSet, index) {
   if (!validIndex(themeSet, index)) return themeSet;
