@@ -192,19 +192,25 @@ class TestStepPlace:
         assert found["next"]["step"] == "partner"
         assert found["steps"] == steps("place", "0 of 1 on the grid", "squares", pool_of(0, 1))
 
-    def test_place_counts_every_required_word_long_or_short(self, tmp_path):
+    def test_place_gives_the_lines_own_figure_the_long_words(self, tmp_path):
         rows = blank_but(15, 0, "SECONDWIND#TED#")
         entries = theme("Second wind", "Silver moon", "Nightshade", "Ted", "Fog")
         found = state_of(tmp_path, rows=rows, words=NO_FILL, theme=entries)
         assert found["next"] == line("place", "Next: place the theme. 1 of 3 on the grid.")
-        assert found["steps"] == steps("place", "2 of 5 on the grid", "squares")
+        assert found["steps"] == steps("place", "1 of 3 on the grid", "squares")
 
-    def test_place_with_marks_counts_the_required_words_long_or_short(self, tmp_path):
+    def test_place_with_marks_gives_the_lines_own_figure_the_long_required_words(self, tmp_path):
         rows = blank_but(15, 0, "SECONDWIND#FOG#")
         entries = theme(must("Second wind"), must("Silver moon"), must("Fog"), "Nightshade")
         found = state_of(tmp_path, rows=rows, words=NO_FILL, theme=entries)
         assert found["next"] == line("place", "Next: place the theme. 1 of 2 on the grid.")
-        assert found["steps"] == steps("place", "2 of 3 on the grid", "squares", pool_of(0, 1))
+        assert found["steps"] == steps("place", "1 of 2 on the grid", "squares", pool_of(0, 1))
+
+    def test_partner_counts_the_long_words_as_place_does(self, tmp_path):
+        rows = blank_but(15, 0, "SILVERMOON#FOG#")
+        found = state_of(tmp_path, rows=rows, words=NO_FILL, theme=theme("Silver moon", "Snowstorm", "Rainfall", "Fog"))
+        assert found["next"]["step"] == "partner"
+        assert found["steps"] == steps("place", "1 of 3 on the grid", "squares")
 
     def test_words_is_the_place_step_and_is_followed_by_the_fill(self, tmp_path):
         found = state_of(tmp_path, rows=DONE, words=SIX, theme=theme("Cat", "Hail", "Fog"))

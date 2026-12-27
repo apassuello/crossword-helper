@@ -96,7 +96,8 @@ choice M).
 
 6. The fill has begun when a finished entry is not a theme entry. `following` is the step after the current one in the
    table's order, `null` after `review`, with one exception: when `next.step` is `words` it is `fill`, because the black
-   squares are already in. `place` counts every required theme word, long or short.
+   squares are already in. `place` counts what the line counts, so that the block never shows two figures
+   for one step: the long required words for `partner` and `place`, every required word for `words`.
 7. Invented case, the guide's weather grid in the middle of the fill, `Brainstorm`, `Under the weather` and `Second wind`
    marked and five more entries in the set: `current` is `fill` with `17 squares left`, `following` is `review`, `pool` is
    `{"on_grid": 0, "total": 5}`, and `next.text` is `Next: fill. The tightest entry is 56 Down, 1 word left.`

@@ -343,6 +343,11 @@ def _theme_words(document: Dict[str, Any], size: int) -> Tuple[List[Dict[str, An
     return words, [word for word in words if word["must"]] if marked else words, marked
 
 
+def _long_words(required: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The required words that go in before the black squares: the long ones, or all of them when none is long."""
+    return [word for word in required if word["length"] >= LONG_WORD_LETTERS] or required
+
+
 def _finished_letters(found: Dict[str, Any]) -> Set[str]:
     return {entry["pattern"] for entry in found["entries"] if "left" not in entry}
 
@@ -357,8 +362,7 @@ def _wants_partner(words: List[Dict[str, Any]], long_words: List[Dict[str, Any]]
     """
     The first of ``long_words`` that needs a partner, or ``None``.
 
-    ``words`` is every theme word of the set, ``long_words`` the long ones among the required (``_theme_words``),
-    or all the required when none is long.
+    ``words`` is every theme word of the set, ``long_words`` those of ``_long_words``.
     An ``orphan`` needs one, its status being read off the whole set, so that a required word with its partner in
     the pool needs none. One is excepted: the entry that can stand in the middle row, which is its own mirror
     image, the only ``orphan`` of odd length among ``long_words``, on a grid of odd side, beside other long words,
@@ -408,7 +412,7 @@ def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]
     Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses.
     """
     words, required, _ = _theme_words(document, found["size"])
-    long_words = [word for word in required if word["length"] >= LONG_WORD_LETTERS] or required
+    long_words = _long_words(required)
     finished = [entry for entry in found["entries"] if "left" not in entry]
     on_grid = _finished_letters(found)
 
@@ -484,6 +488,8 @@ def construction_steps(found: Dict[str, Any], document: Dict[str, Any], next_nam
     ``next_step`` gives for the same ``found`` and ``document``; ``current`` follows from it and is not judged a
     second time. ``dead_end`` is ``fill`` once a finished entry is not a theme entry, and ``squares`` before.
     ``following`` is ``None`` after ``review``; after ``words`` it is ``fill``, the black squares being in.
+    The ``progress`` of ``place`` counts the words the line counts: those of ``_long_words`` at ``partner`` and
+    ``place``, every required word at ``words``.
     ``pool`` counts the theme words that are not required, ``None`` when there is none.
     """
     words, required, marked = _theme_words(document, found["size"])
@@ -509,7 +515,8 @@ def construction_steps(found: Dict[str, Any], document: Dict[str, Any], next_nam
 
     progress = None
     if current == "place":
-        progress = f"{placed(required)} of {len(required)} on the grid"
+        counted = required if next_name == "words" else _long_words(required)
+        progress = f"{placed(counted)} of {len(counted)} on the grid"
     elif current == "squares":
         progress = _black_squares_in(found)
     elif current == "fill":
