@@ -2517,8 +2517,8 @@ paths:
                         type: object
                         nullable: true
                         description: |
-                          The theme words that need not go in, when entries of the
-                          set are marked `must`; null when there is none
+                          The theme words that need not go in, when a theme word is
+                          marked `must`; null when there is none
                         required: [on_grid, total]
                         properties:
                           on_grid:
