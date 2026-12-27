@@ -329,7 +329,7 @@ def _label(entry: Dict[str, Any]) -> str:
 
 def _theme_words(document: Dict[str, Any], size: int) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], bool]:
     """
-    Every theme word of ``document``'s set, those of them that are required, and whether an entry is marked ``must``.
+    Every theme word of ``document``'s set, those of them that are required, and whether one of them is marked ``must``.
 
     ``docs/superpowers/plans/2026-12-26-procedure-visible.md``, item 2: a theme word is an entry ``listed_entries``
     gives, and it is required when it is marked, or when no theme word is marked. The mark of any other entry, one
@@ -464,7 +464,7 @@ STEP_TITLES = {
     "fill": "Fill the grid",
     "review": "Review the full grid",
 }
-# The title of ``place`` when an entry of the set is marked ``must``.
+# The title of ``place`` when a theme word is marked ``must``.
 PLACE_MARKED_TITLE = "Place the theme entries that must go in"
 
 # Which of them each step of ``next_step`` belongs to; ``dead_end`` belongs to one of two (``construction_steps``).
