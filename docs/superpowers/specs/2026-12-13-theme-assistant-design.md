@@ -816,8 +816,8 @@ whole line. The [CLI reference](../../specs/CLI_SPEC.md), `grid-report`, says wh
 the CLI's `next`, the name of the step's note, `null` for `theme`, and the CLI's `steps`, passed on. It refuses and fails
 as `/api/grid/check-fill` does, calls no outside service, and works when the assistant cannot run.
 
-When entries of the set are marked `must`, the line's `partner`, `place` and `words` steps read those entries only; with
-no entry marked they read every theme word. The block under the grid asks this route too, whichever tool is open, and
+When theme words of the set are marked `must`, the line's `partner`, `place` and `words` steps read those only; with none
+marked they read every theme word. The block under the grid asks this route too, whichever tool is open, and
 shows `steps` and the line. It is built by the
 [plan of the current step and the next one](../plans/2026-12-26-procedure-visible.md), which says what it shows.
 
@@ -1175,7 +1175,7 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 ## 8. Changelog
 
 - 2026-12-27, Claude: 0.1.33. The answer of `/api/assistant/next-step` has `steps`; the line's theme steps read the
-  entries marked `must` when there are any; the block under the grid asks the same route (sections 4.7 and 5). The design
+  theme words marked `must` when there are any; the block under the grid asks the same route (sections 4.7 and 5). The design
   is the [plan](../plans/2026-12-26-procedure-visible.md), which the owner approved on 2026-12-27.
 - 2026-12-27, Claude: 0.1.32. Section 5: words between two pairs of asterisks in an answer show in bold. The system prompt still
   asks for no Markdown, which the model does not always follow, and `Save as text` keeps the asterisks. His, on 2026-12-26
