@@ -12,14 +12,27 @@ from .grid import Grid
 from .grid_report import set_entries
 
 
-def placed(document: Dict[str, Any], grid: Grid) -> List[int]:
+def places(document: Dict[str, Any], grid: Grid) -> List[Dict[str, Any]]:
     """
-    The indexes, in the set's order, of the entries of ``document``'s theme set that a whole entry of ``grid``
-    reads, locked or not. One set aside, repeated or marked as the centre is reported like any other.
+    Where the entries of ``document``'s theme set stand: ``{"index", "row", "col", "direction", "length"}`` for
+    each one that a whole entry of ``grid`` reads, locked or not, in the set's order. A word that stands twice is
+    given once, the first in slot order. One set aside, repeated or marked as the centre is reported like any other.
 
     Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses.
     """
     entries = set_entries(document)
     on_grid = whole_entries(SlotModel.from_grid(grid), fixed_from_grid(grid))
     helper = ConventionHelper()
-    return [index for index, entry in enumerate(entries) if helper.normalize(entry["text"])[0] in on_grid]
+    found = []
+    for index, entry in enumerate(entries):
+        slot = on_grid.get(helper.normalize(entry["text"])[0])
+        if slot is not None:
+            found.append(
+                {"index": index, "row": slot.row, "col": slot.col, "direction": slot.direction, "length": slot.length}
+            )
+    return found
+
+
+def placed(document: Dict[str, Any], grid: Grid) -> List[int]:
+    """The indexes of :func:`places`."""
+    return [place["index"] for place in places(document, grid)]

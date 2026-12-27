@@ -54,7 +54,7 @@ from .core.theme_partner import partner as partner_of_theme_word
 from .core.theme_place import PlacementConflict
 from .core.theme_place import place as place_theme_word
 from .core.theme_place import short_entries_left
-from .core.theme_placed import placed as theme_entries_placed
+from .core.theme_placed import places as theme_entry_places
 from .core.theme_report import ThemeReportError, build_report
 from .core.theme_suggest import suggest as suggest_theme_places
 from .core.theme_swap import read_swap, swap_words
@@ -2900,9 +2900,11 @@ def theme_placed(grid_file: str, json_output: bool):
 
     An entry is on the grid when a whole entry of the grid, three letters or more, reads its grid form, marked
     as a theme word or not. "on_grid" has the indexes of those entries in the set, and one that is set aside
-    is reported like any other.
+    is reported like any other. "places" says where each of them stands, in the order of "on_grid": "index",
+    "row" and "col" (counted from 0), "direction" and "length". A word that stands twice is given once, the
+    first in slot order.
 
-    One JSON object is printed: {"success": true, "on_grid"} with exit 0, or {"success": false, "code",
+    One JSON object is printed: {"success": true, "on_grid", "places"} with exit 0, or {"success": false, "code",
     "error"} with exit 1, the code being INVALID_GRID or INVALID_THEME.
 
     \b
@@ -2911,12 +2913,12 @@ def theme_placed(grid_file: str, json_output: bool):
     """
     try:
         document = read_document(grid_file)
-        found = theme_entries_placed(document, grid_of(document))
+        found = theme_entry_places(document, grid_of(document))
     except FillCheckError as e:
         click.echo(json.dumps({"success": False, "code": e.code, "error": str(e)}))
         sys.exit(1)
 
-    click.echo(json.dumps({"success": True, "on_grid": found}))
+    click.echo(json.dumps({"success": True, "on_grid": [place["index"] for place in found], "places": found}))
 
 
 @theme.command("list-file")
