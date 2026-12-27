@@ -1547,9 +1547,8 @@ paths:
         The entries are listed with the joint plan's members first, in plan
         order, then the rest, so applying each one's first suggestion from
         top to bottom applies the plan before any entry it leaves out.
-        A set of more than 50 such entries is refused with 400 and the code
-        `INVALID_THEME`; for 51 the message is
-        `Invalid theme words: Too many theme words: 51 (maximum 50)`.
+        There is no limit on the number of entries. The time grows with them and
+        with the size of the grid, and a search over 60 seconds is answered with 504.
       operationId: suggestThemePlacements
       requestBody:
         required: true
@@ -1568,6 +1567,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/InternalError'
+        '504':
+          description: Code `TIMEOUT`, message `Finding placements timed out`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /theme/apply-placement:
     post:

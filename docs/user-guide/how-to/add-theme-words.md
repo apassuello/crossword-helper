@@ -130,8 +130,9 @@ That alone does not mark the grid as having unsaved changes: the name is stored 
 
 `Find placements` asks for suggestions for the entries that read `pairs`, `no partner`, `centre, fits` or `centre,
 does not fit`. The others stay in the list and are left out. The button is greyed out when there are none, and
-until the app has checked the entries. At most 50 entries can go at once: with 51, the line `Invalid theme words: Too
-many theme words: 51 (maximum 50)` shows under the button. Set some aside or remove them.
+until the app has checked the entries. Any number of entries can go at once. The longer the list and the larger the
+grid, the longer the search takes; one that takes more than 60 seconds is stopped, and the line `Finding placements timed
+out` shows under the button. Set some entries aside or remove them, and click it again.
 
 When you open the Theme tool on a grid that has entries, the suggestions are found without a click, once each time
 you open it, provided at least one entry is one that `Find placements` takes. If every entry is set aside, too

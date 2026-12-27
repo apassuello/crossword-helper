@@ -1,6 +1,6 @@
 # Milestone 1, a theme set: specification
 
-**Version 0.5.0** · Claude with Arthur Passuello · 2026-12-22 · status: proposed by Claude, except where the
+**Version 0.5.1** · Claude with Arthur Passuello · 2026-12-27 · status: proposed by Claude, except where the
 owner's words are quoted; the choices of sections 3 and 4, the numbers of section 5 with its two
 warning-only rules, and the choices A to M of section 6, are ruled by him.
 Covers slices 1 to 4. Each later slice is added here, and reviewed, before its tasks are written.
@@ -719,7 +719,8 @@ everything Decisions 1 to 5 say of the CLI writers and the backend.
 - The Assistant view, the panel's two view buttons and its resizable width: the theme assistant. Its "Add to
   set" calls the function that Decision 20's Add calls, with one line.
 - Reordering entries, editing an entry's text in place, and undo for the theme set.
-- A limit on the number of entries. The placement route's own limit of 50 words stays where it is.
+- A limit on the number of entries. The placement route's own limit of 50 words stayed where it was, and went on
+  2026-12-27 (changelog 0.5.1).
 
 **[?]**
 
@@ -792,6 +793,11 @@ shown to him, nor were the defaults draft 0.4 adds in the `[?]` blocks of sectio
 
 ## 7. Changelog
 
+- **0.5.1** (2026-12-27, Claude). The limit of 50 words at placement is gone, on the owner's word: "Remove the 50 words
+  ceiling I saw somewhere" (2026-12-26), and on 2026-12-27, of removing it with nothing in its place, "yes that's the
+  whole point". Section 6 still names it and its message `Too many theme words` as they were when written. It was there
+  because the search of that time recursed once per word; the search is a loop since `ea6907a5`. A search over 60
+  seconds shows `Finding placements timed out` in the line of ruling E.
 - **0.5.0** (2026-12-22, Claude). Decision 34, section 4: the theme's size beside the guides' figures, in the report
   and in the Set view; pointers in Decisions 10 and 25. The owner's "yes" to the plan, with the figures folded.
 - **0.4.5** (2026-12-16, Claude). Section 6.6: the owner's rulings K, L and M on defaults of 0.4.1 and 0.4.4, and two

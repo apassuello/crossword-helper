@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.35** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.37** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -880,10 +880,9 @@ real reason (above) instead of a stale offer.
   fewer words than the best possible plan; the plan is always valid. The words are listed plan members first, in plan order, then the rest, so `Apply All Best
   Placements` applies the plan before any word it leaves out; such a word is then skipped with the
   server's reason (TH3). Out of scope: the rule for letters that abut a placed word side by side (#19
-  defect 3). A theme list of more than 50 words is refused with a message naming the maximum
-  (`Too many theme words: N (maximum 50)`), because the plan search uses one stack frame per word and a
-  list near Python's recursion limit of 1000 crashed the request, and because response time grows with
-  every word.
+  defect 3). A theme list can have any number of words. The plan search goes through them in a loop, so a
+  long list does not reach Python's recursion limit. Response time grows with every word: a request that
+  takes more than 60 seconds is answered with 504, and the panel shows `Finding placements timed out`.
 
 ---
 
@@ -1335,3 +1334,7 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   refused; `fill` keeps the marks. It replaces his ruling of 2026-10-25 (0.2.18). Beat: leaving the loss as documented;
   the key `"locked"`, which with only the marked squares in it would let a later `fill` change every other letter.
   Claude's and not the owner's: the key's name, the messages, and that a mark on an empty square is left out of the file.
+- 0.2.37 (2026-12-27): §4 item 4. The maximum of 50 theme words is gone, with nothing in its place. Owner: "Remove the 50
+  words ceiling I saw somewhere" (2026-12-26) and "yes that's the whole point" (2026-12-27). It replaces the cap of
+  0.2.17, whose reason was a plan search that recursed once per word; the search is a loop since `ea6907a5`. Beat: a
+  maximum of 200 (`docs/out-of-scope/theme-entry-ceiling.md`); a faster search, which can follow if the wait is a nuisance.
