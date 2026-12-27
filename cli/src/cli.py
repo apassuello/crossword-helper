@@ -2455,7 +2455,8 @@ def theme_report(grid_file: str, json_output: bool):
     for the grid's width. Changes no file.
 
     Implements Decisions 8 to 13 and 34 (milestone-1 spec, section 4) and Decision 29 (section 6): an
-    entry may hold "aside", and the status "aside" is reported. Reads the keys "size" and "theme"
+    entry may hold "aside", and the status "aside" is reported. An entry may also hold "must", true
+    for one that must go in (docs/superpowers/plans/2026-12-26-procedure-visible.md). Reads the keys "size" and "theme"
     and no other, so a saved or exported grid file is valid input, and so is a file that holds only
     those two. With or without --json-output the same single JSON object is printed (Decision 8), so
     the flag is accepted and unused: {"success": true, ...} with exit 0, or {"success": false,
@@ -3329,7 +3330,10 @@ def grid_report_command(
     and "aside", those set aside whether or not they are on the grid, both with "text" and "length". "off_list"
     is the finished entries that are in no list and are not a theme entry. "pattern_in" is true when no open entry
     runs from edge to edge, or the black squares are at the usual maximum or above it. "next" is the next step of the
-    construction, with "step", its name, and "text", the line to show for it. With --add or --remove it is the
+    construction, with "step", its name, and "text", the line to show for it. "steps" places it among the steps of
+    the construction: "current", with "step", "title" and "progress"; "following", with "step" and "title", null
+    after the last; and "pool", the theme words that need not go in, with "on_grid" and "total", null when there is
+    none (docs/superpowers/plans/2026-12-26-procedure-visible.md). With --add or --remove it is the
     state of the grid after the try, with "removed", "added" and "refused" as above; with --swap it has "swap" too.
     A "locked" list the grid cannot hold, one of the wrong shape or naming a square outside it, is refused as
     INVALID_GRID, with --state and with --swap; a lock on a square that holds no letter, empty or black, is ignored.
