@@ -57,7 +57,8 @@ def test_the_line_follows_the_theme_set(client, own_list):
         "note": "full-grid",
         "steps": {"current": review, "following": None, "pool": None},
     }
-    fill = {"step": "fill", "title": "Fill the grid"}
+    # No square is empty, so the words still to place are followed by the review.
+    following = {"step": "review", "title": "Review the full grid"}
     theme = {"entries": [{"text": "Cat"}, {"text": "Hail"}, {"text": "Fog"}]}
     assert _line(client, {**body, "theme": theme}) == {
         "step": "words",
@@ -65,7 +66,7 @@ def test_the_line_follows_the_theme_set(client, own_list):
         "note": "placing-theme",
         "steps": {
             "current": {"step": "place", "title": "Place the theme", "progress": "1 of 3 on the grid"},
-            "following": fill,
+            "following": following,
             "pool": None,
         },
     }
@@ -80,7 +81,7 @@ def test_the_line_follows_the_theme_set(client, own_list):
                 "title": "Place the theme entries that must go in",
                 "progress": "0 of 1 on the grid",
             },
-            "following": fill,
+            "following": following,
             "pool": {"on_grid": 1, "total": 2},
         },
     }

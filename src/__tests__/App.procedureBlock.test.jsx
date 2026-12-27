@@ -15,7 +15,8 @@ import { ToastProvider } from '../components/bench/Toast';
 import { api } from '../api/client';
 import { SAVE_KEY } from '../lib/storage';
 import { server } from './fixtures/apiMocks';
-import { saveGrid } from './appClues';
+import { entryOf, saveGrid } from './appClues';
+import { fileOf, importFile } from './appCluesImport';
 import { mockVerdictApi } from './verdictsApi';
 
 vi.mock('react-hot-toast', () => ({
@@ -172,6 +173,9 @@ const must = (text) => within(row(text)).getByRole('button', { name: 'Must go in
 const tickMinimum = async (user) =>
   user.click(await screen.findByRole('checkbox', { name: 'Count only words of 30 or more' }, UNDER_LOAD));
 
+const chooseShort = (user) =>
+  user.selectOptions(screen.getByRole('combobox', { name: /except in entries of up to/ }), '4');
+
 const underTheGrid = async (container) => {
   const line = await waitFor(() => {
     const found = container.querySelector('p.xw-fill-check');
@@ -230,8 +234,21 @@ describe('the block under the grid', () => {
       ({ user }) => addToSet(user, 'Moon River'),
       () => expect(lastAsked().theme.entries).toEqual([{ text: 'Moon River' }]),
     ],
-  ])('is asked for again after a change of %s', async (_what, change, sent) => {
+    [
+      'the short entries let in at any score',
+      ({ user }) => chooseShort(user),
+      () => expect(lastAsked()).toMatchObject({ min_score: 30, any_score_up_to: 4 }),
+      // The cut-off shows only under a minimum score; that change is asked for and done with first.
+      async ({ user }) => {
+        const before = asked.length;
+        await tickMinimum(user);
+        await askedAgain(before);
+        await settle();
+      },
+    ],
+  ])('is asked for again after a change of %s', async (_what, change, sent, first) => {
     const app = await started();
+    await first?.(app);
     answerWith(FILL);
     await change(app);
     await shows(FILL_ROWS);
@@ -336,6 +353,88 @@ describe('the block under the grid', () => {
     noError();
     answerWith(FILL);
     await type(1, 'A');
+    await shows(FILL_ROWS);
+  });
+});
+
+describe('the block and another document', () => {
+  const lettersOf = (container) =>
+    Array.from(container.querySelectorAll('.xw-cell-letter')).map((el) => el.textContent);
+  const newGrid = async (user, size) => user.click(screen.getByRole('button', { name: size }));
+  const replace = async (user) => user.click(screen.getByRole('button', { name: 'Replace' }));
+  const hasSquares = (container, count) =>
+    waitFor(() => expect(squares(container)).toHaveLength(count), UNDER_LOAD);
+  /** A letter in, so that the document to be replaced differs from the one that replaces it. */
+  const written = async () => {
+    const app = await started();
+    const before = asked.length;
+    await app.type(0, 'C');
+    await askedAgain(before);
+    await settle();
+    expect(rows()).toEqual(SQUARES_ROWS);
+    return app;
+  };
+
+  it.each([
+    [
+      'New at another size',
+      async ({ user, container }) => {
+        await newGrid(user, '11×11');
+        await replace(user);
+        await hasSquares(container, 121);
+      },
+    ],
+    [
+      'New at the same size',
+      async ({ user, container }) => {
+        await newGrid(user, '15×15');
+        await replace(user);
+        await waitFor(() => expect(lettersOf(container)).toEqual([]), UNDER_LOAD);
+      },
+    ],
+    [
+      'opening a saved grid',
+      async ({ user, container }) => {
+        const kept = JSON.parse(store.get(SAVE_KEY) ?? '[]');
+        store.set(SAVE_KEY, JSON.stringify([...kept, entryOf('Z', 'Zed', 15, { '2,2': { letter: 'Z' } })]));
+        await user.click(screen.getByRole('button', { name: 'Open saved' }));
+        const entry = (await screen.findByText('Zed', {}, UNDER_LOAD)).closest('li');
+        await user.click(within(entry).getByRole('button', { name: 'Open' }));
+        await replace(user);
+        await waitFor(() => expect(lettersOf(container)).toEqual(['Z']), UNDER_LOAD);
+      },
+    ],
+    [
+      'an import',
+      async ({ user, container }) => {
+        await importFile(user, fileOf(5, { cells: { '0,0': 'Q' } }), { ask: true });
+        await replace(user);
+        await hasSquares(container, 25);
+      },
+    ],
+  ])('takes the block of the previous one away at once after %s', async (_what, another) => {
+    const app = await written();
+    const next = holdBack(FILL);
+    const before = asked.length;
+    await another(app);
+    expect(block()).toBeNull();
+    await askedAgain(before);
+    await settle(300);
+    expect(block()).toBeNull();
+    await next.release();
+    await shows(FILL_ROWS);
+    expect(busy()).toBe(false);
+  });
+
+  it('does so after New over a blank grid too, and shows the block of the new one', async () => {
+    const { user } = await started();
+    const next = holdBack(FILL);
+    const before = asked.length;
+    await newGrid(user, '15×15');
+    expect(block()).toBeNull();
+    await askedAgain(before);
+    expect(block()).toBeNull();
+    await next.release();
     await shows(FILL_ROWS);
   });
 });
