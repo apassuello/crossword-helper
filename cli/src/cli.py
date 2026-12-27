@@ -2682,8 +2682,9 @@ def theme_suggest(grid_file: str, max_suggestions: int, json_output: bool):
     entry" or "Mirrors" and the partner.
 
     One JSON object is printed: {"success": true, "suggestions"} with exit 0, or {"success": false, "code",
-    "error"} with exit 1, the code being INVALID_GRID or INVALID_THEME, which a set of more than fifty entries
-    is too.
+    "error"} with exit 1, the code being INVALID_GRID or INVALID_THEME.
+
+    There is no limit on the number of entries. The time grows with them and with the size of the grid.
 
     \b
     Example:
