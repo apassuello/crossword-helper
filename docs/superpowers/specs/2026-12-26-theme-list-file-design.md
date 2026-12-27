@@ -68,6 +68,11 @@ that grid.
 in `data/wordlists/metadata.json`, so this piece writes none and its commits do not change that file. An update of an
 installed app leaves an uncommitted entry there as it is.
 
+**Decision 10: storing the list's name never makes a saved grid unsaved.** The app adds the name by itself, so whether
+there are unsaved changes is decided on the set without its `list`, and the name goes into the next save made for another
+reason. Before this, an older save opened only to look was written again by autosave and became the one the next start
+restored (owner, 2026-12-27: "agreed.", to the option recommended to him).
+
 ## Who reads the file after this piece
 
 | Reader | Reads the open grid's theme list |
