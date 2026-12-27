@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.31** · Claude with Arthur Passuello · 2026-12-26 · status: proposed by Claude, except where the
+**Version 0.1.32** · Claude with Arthur Passuello · 2026-12-27 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat,
 which has its own place in the tool rail. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -884,7 +884,9 @@ Top to bottom, the Assistant view then shows:
 2. **The conversation.** The constructor's messages, a command's name above what was typed with it; under each, the
    line `Sent with it: ` and the `summary` of its turn's `state` event (Decision 51), or, for a grid the turn could not
    read, only the sentence that went in its place; the
-   model's text as it arrives, which after a look-up is all at once (the chat plan, "Found by step 4");
+   model's text as it arrives, which after a look-up is all at once (the chat plan, "Found by step 4"), where words between two
+   pairs of asterisks on one line show in bold without them, a pair with a letter, a digit or an asterisk against its outer side
+   (`S**T`) stays as typed, and no other Markdown is read;
    while a turn runs, the present stretch of thinking under "Thinking, not checked:", when the turn's last part is one
    (Decision 59); it folds away when a tool row or text follows it, and a folded one is not shown until the turn ends.
    While the last part is neither text nor a stretch with words in it, a waiting line: "Thinking…" before the first tool
@@ -1166,6 +1168,10 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-27, Claude: 0.1.32. Section 5: words between two pairs of asterisks in an answer show in bold. The system prompt still
+  asks for no Markdown, which the model does not always follow, and `Save as text` keeps the asterisks. His, on 2026-12-26
+  at 18:08: the bold, and no more of Markdown than that. Claude's and not the owner's words: which asterisks count, and that the
+  saved text keeps them. No decision is changed.
 - 2026-12-26, Claude: 0.1.31, Decision 64. `grid_report` takes `swap`, run by `grid-report --swap` with the turn's marked
   squares; the system prompt and the note `fill-dead-end` say to try a swap before proposing it, and no longer that no
   tool tries one (section 4.6, and the row of the notes table). His: who tries, the assistant, and how the swap is made,

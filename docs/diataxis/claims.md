@@ -650,6 +650,12 @@ The tests named are in `test_grid_report_swap.py`, `test_assistant_tools.py`, `t
 | Q-64 | use-the-theme-assistant | Both words must be marked, complete and of one length; the app can also refuse for the entries that cross them, and the assistant is told to say why and to name those entries; no dead end found is no promise of a fill | `swap_words` cli/src/core/theme_swap.py; `SYSTEM` prompt.py | verified (tests); what the model says is not tried | tests `test_the_first_reason_that_applies_and_the_grid_as_it_stands`, `test_every_entry_in_the_way_once_in_reading_order`, `test_a_swap_is_tried_with_grid_report_before_it_is_proposed`; `refuted: false` is the check finding no dead end, not a fill |
 | Q-65 | use-the-theme-assistant, web-app | A try of a swap has no card and no button; the line opens to the rows of the grid as tried, or as it stands when refused, and its counts | `ToolResult` and `TriedSquares` AssistantView.jsx; `swap_words` leaves a refused grid unchanged | verified (code) | read from the code: a swap's result has no `added` or `removed`, and a try of a swap is no `try_places`; no page test holds a swap; not seen on screen |
 
+### The headings of an answer (2026-12-27)
+
+| ID | Page | Claim | Proof | Status | Evidence |
+|---|---|---|---|---|---|
+| Q-66 | use-the-theme-assistant, web-app | A heading of an answer shows in bold in the panel and stands between asterisks, as in `**Answer:**`, in the file of `Save as text` | `boldParts` src/lib/boldText.js, used by AssistantView.jsx for the text of an answer alone; `conversationText` conversationText.js writes the text as it came | verified | tests `shows the headings of a finished answer in bold, without their asterisks`, `keeps the asterisks of a heading as the model wrote them`; Firefox, 2026-12-27, stand-in answer: four headings bold, the saved text with their asterisks |
+
 ### The theme list file (2026-12-26)
 
 | ID | Page | Claim | Proof | Status | Evidence |

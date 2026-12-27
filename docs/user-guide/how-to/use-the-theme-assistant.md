@@ -531,7 +531,8 @@ Answers to the messages you send from then on behave as usual.
 
 `Save as text`, above the conversation beside `New conversation`, downloads `assistant-conversation.txt`. It holds the
 cost, your messages (a button's name stands in brackets), the answers, one line for each thing the assistant looked up,
-and why an answer was not finished. The thinking, the `Sent with it:` lines and the cards are not in it. It is a text to
+and why an answer was not finished. A heading that the panel shows in bold stands between asterisks in the file, as in
+`**Answer:**`. The thinking, the `Sent with it:` lines and the cards are not in it. It is a text to
 read: the app cannot load it back. The button is off while an answer is being written. It is there too when the panel says
 that the backend cannot be reached or that something is missing, while the conversation itself is hidden.
 
