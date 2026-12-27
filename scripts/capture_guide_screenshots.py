@@ -135,6 +135,11 @@ def button(page: Page, name: str, exact: bool = True) -> Locator:
     return page.get_by_role("button", name=name, exact=exact)
 
 
+def wait_block(page: Page) -> None:
+    """The block under the grid comes with an answer of its own, after the grid is drawn."""
+    page.get_by_role("group", name="Where you are").wait_for(timeout=20000)
+
+
 def tool(page: Page, name: str) -> None:
     page.locator(".xw-toolrail .xw-tool-btn", has_text=name).first.click()
     page.wait_for_timeout(300)
@@ -497,6 +502,7 @@ def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> N
 
     # --- The app at a glance -------------------------------------------------------------
     page.locator(".xw-toolrail-bottom", has_text="0/38").wait_for(timeout=10000)  # the limits arrive after the grid
+    wait_block(page)
     annotate_overview(page)
     s.full("app-overview")
     clear_annotations(page)
@@ -618,6 +624,7 @@ def _flow(page: Page, ctx: BrowserContext, s: Shooter, url: str, tmp: Path) -> N
     page.reload()
     banner = page.locator(".xw-restore-banner")
     banner.wait_for(timeout=10000)
+    wait_block(page)
     page.wait_for_timeout(300)
     s.full("restore-banner")
     banner.get_by_role("button", name="Dismiss").click()
