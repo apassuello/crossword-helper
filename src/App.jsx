@@ -16,7 +16,7 @@ import { mirrorOf, slotAt } from './hooks/useGridGeometry';
 import { useNumbering, localNumber, numberingMapFromGrid } from './hooks/useNumbering';
 import { useFillCheck } from './hooks/useFillCheck';
 import { useSquareLetters } from './hooks/useSquareLetters';
-import { useThemeListFile } from './hooks/useThemeListFile';
+import { setKeyOf, useThemeListFile } from './hooks/useThemeListFile';
 import { useAreaFill } from './hooks/useAreaFill';
 import { useAreaWords } from './hooks/useAreaWords';
 import { usePartnerSlot } from './hooks/usePartnerSlot';
@@ -167,9 +167,6 @@ export function isAdoptableEntry(entry) {
   );
 }
 
-// Decision 6 (milestone-1 spec, section 3): a theme set compared by value, `'null'` for no set.
-const themeSigOf = (themeSet) => JSON.stringify(themeSet ?? null);
-
 function App() {
   const [gridSize, setGridSize] = useState(15);
   const [grid, setGrid] = useState(null);
@@ -181,7 +178,7 @@ function App() {
   // document state beside `clues`: saved in `doc` (only when there is a set), replaced by a load in
   // the Theme panel, by Open saved, by New grid and by an import. `null` is no set. It is NOT in
   // `docSigOf` or the undo history (owner ruling): undo and redo leave it alone, and unsaved state
-  // for it is the second comparison `themeSig !== savedThemeSig` below.
+  // for it is the second comparison `themeSetKey !== savedThemeSig` below.
   const [themeSet, setThemeSet] = useState(null);
   const themeSetRef = useRef(themeSet);
   themeSetRef.current = themeSet;
@@ -226,8 +223,9 @@ function App() {
   const [docId, setDocId] = useState(mintDocId);
   const [savedSig, setSavedSig] = useState(null);
   // Decision 6 (milestone-1 spec, section 3): the theme set's own clean point, set wherever
-  // `savedSig` is set. A set is compared by its JSON, `'null'` for no set.
-  const [savedThemeSig, setSavedThemeSig] = useState(themeSigOf(null));
+  // `savedSig` is set. The set is compared without its list's name, which the app adds by itself: storing it
+  // must not make a grid opened only to look unsaved (owner, 2026-12-27).
+  const [savedThemeSig, setSavedThemeSig] = useState(setKeyOf(null));
   // UI dark mode (Task 6), persisted as 'dark'/'light'. usePersistentState owns
   // the lazy-init + persistence (see its mount-race note); the effect below only
   // applies the theme to the document.
@@ -506,9 +504,8 @@ function App() {
   // Decision 6 (milestone-1 spec, section 3): a change of the set marks the document unsaved. The
   // save machine re-arms after `forget()` on a change of the signature it is given, so it is given
   // the grid-and-clue signature joined to the set's: a theme-only change re-arms it too.
-  const themeSig = useMemo(() => themeSigOf(themeSet), [themeSet]);
-  const isDirty = grid != null && (contentSig !== savedSig || themeSig !== savedThemeSig);
-  const saveSig = `${contentSig}\n${themeSig}`;
+  const isDirty = grid != null && (contentSig !== savedSig || themeSetKey !== savedThemeSig);
+  const saveSig = `${contentSig}\n${themeSetKey}`;
   const doc = useMemo(
     () => ({
       id: docId,
@@ -545,7 +542,7 @@ function App() {
   // returns to `dirty` (see useSaveMachine).
   const onSaved = useCallback((written) => {
     setSavedSig(docSigOf(written.size, written.grid, written.clues));
-    setSavedThemeSig(themeSigOf(written.theme ?? null));
+    setSavedThemeSig(setKeyOf(written.theme ?? null));
   }, []);
   const commitClueDraftRef = useRef(null); // commits the clue being typed; filled by the Clues panel
   const { savedLabel, saveNamed, adoptSavedAt, forget } = useSaveMachine({
@@ -648,7 +645,7 @@ function App() {
       // adopted all the same (`isAdoptableEntry` does not read it).
       const restoredTheme = themeSetOf(entry.theme);
       setThemeSet(restoredTheme);
-      setSavedThemeSig(themeSigOf(restoredTheme));
+      setSavedThemeSig(setKeyOf(restoredTheme));
       replaceDocument();
       setDocId(entry.id);
       if (typeof entry.symmetryEnabled === 'boolean') setSymmetryEnabled(entry.symmetryEnabled);
@@ -699,7 +696,7 @@ function App() {
     setClues({}); // Decision 5, section 4.2: a new grid starts with no clues
     // Owner ruling (milestone-1 spec, section 3): a new grid starts with no theme set.
     setThemeSet(null);
-    setSavedThemeSig(themeSigOf(null));
+    setSavedThemeSig(setKeyOf(null));
     replaceDocument();
     const newGrid = Array(size).fill(null).map(() =>
       Array(size).fill(null).map(() => ({
@@ -1303,7 +1300,7 @@ function App() {
     // none when the file has none; Decision 28 (milestone-1 spec, section 6): a malformed `theme` is no set.
     const importedTheme = themeSetOf(importedData.theme);
     setThemeSet(importedTheme);
-    setSavedThemeSig(themeSigOf(importedTheme));
+    setSavedThemeSig(setKeyOf(importedTheme));
     replaceDocument();
     const { grid: importedGrid, size, symmetryEnabled: importedSymmetry } = importedData;
 
