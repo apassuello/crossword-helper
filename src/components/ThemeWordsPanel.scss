@@ -153,6 +153,18 @@
       margin-top: 8px;
     }
 
+    .theme-remove-all {
+      margin-bottom: 8px;
+    }
+
+    .theme-removed {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+
     .theme-report-error {
       margin-bottom: 8px;
       padding: 8px 12px;

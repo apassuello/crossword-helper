@@ -54,6 +54,9 @@ import {
   documentHasContent,
   themeSetOf,
   addThemeLines,
+  addThemeEntries,
+  removeAllThemeEntries,
+  putThemeEntriesBack,
   removeThemeEntry,
   setThemeEntryAside,
   bringThemeEntryBack,
@@ -1381,13 +1384,13 @@ function App() {
     selectedCell,
     area,
   });
-  // Decision 20 and Decision 31 (milestone-1 spec, section 6): the lines of typed text or of a file are added to
-  // the document's set. The panel passes the `docId` it captured when the file was chosen; a read that
+  // Decisions 20, 31 and 35 (milestone-1 spec, section 6): the lines of typed text or of a file, or the entries of a
+  // crossword file, are added to the document's set. The panel passes the `docId` it captured when the file was chosen; a read that
   // ends after the document was replaced (New grid, Open, import, a forking save) adds nothing, here and
   // not in the panel, which may be unmounted by then, and the return value `false` tells the panel so.
   // Typed text passes no id and is never checked.
-  const addThemeEntries = useCallback(
-    (text, fileDocId) => {
+  const addToThemeSet = useCallback(
+    (add, added, fileDocId) => {
       if (fileDocId !== undefined && fileDocId !== docIdRef.current) {
         pushToast({
           kind: 'info',
@@ -1395,11 +1398,20 @@ function App() {
         });
         return false;
       }
-      setThemeSet((prev) => addThemeLines(prev, text));
+      setThemeSet((prev) => add(prev, added));
       return true;
     },
     [pushToast]
   );
+  const addThemeText = useCallback((text, fileDocId) => addToThemeSet(addThemeLines, text, fileDocId), [addToThemeSet]);
+  // Decision 36 (milestone-1 spec, section 6): the set before `Remove all`, kept here so that the offer to put its
+  // entries back outlives the panel. It ends with the document and with the next entry.
+  const [removedTheme, setRemovedTheme] = useState(null);
+  const themeEntryCount = themeSet?.entries?.length ?? 0;
+  useEffect(() => {
+    if (themeEntryCount > 0) setRemovedTheme(null);
+  }, [themeEntryCount]);
+  const offeredBack = removedTheme && removedTheme.docEpoch === docEpoch && themeEntryCount === 0 ? removedTheme.set : null;
   const selectTool = (id) => {
     setShowAssistant(id === 'assistant');
     if (id === 'assistant') return;
@@ -1771,7 +1783,14 @@ function App() {
           minScore={checkMinScore}
           anyScoreUpTo={checkAnyScoreUpTo}
           docEpoch={docEpoch}
-          onAddLines={addThemeEntries}
+          onAddLines={addThemeText}
+          onAddEntries={(added, fileDocId) => addToThemeSet(addThemeEntries, added, fileDocId)}
+          onRemoveAll={() => {
+            setRemovedTheme({ set: themeSet, docEpoch });
+            setThemeSet(removeAllThemeEntries);
+          }}
+          onPutBack={() => setThemeSet((prev) => putThemeEntriesBack(prev, offeredBack))}
+          removedCount={offeredBack ? offeredBack.entries.length : null}
           onRemoveEntry={(index) => setThemeSet((prev) => removeThemeEntry(prev, index))}
           onSetEntryAside={(index) => setThemeSet((prev) => setThemeEntryAside(prev, index))}
           onBringEntryBack={(index) => setThemeSet((prev) => bringThemeEntryBack(prev, index))}
@@ -1799,7 +1818,7 @@ function App() {
             chat={assistant}
             grid={grid}
             themeSet={themeSet}
-            onAdd={addThemeEntries}
+            onAdd={addThemeText}
             onChangeSquares={changeTriedSquares}
             addDisabled={editingPaused || batchOpen}
             editingPaused={editingPaused}
