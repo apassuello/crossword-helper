@@ -262,3 +262,11 @@ describe('ReviewList, what the count and the mark leave as it was', () => {
     expect(marks(rowOf('ESNE'))).toHaveLength(1);
   });
 });
+
+describe('ReviewList, the status of an outdated answer', () => {
+  it('leaves the first line as the only status of the outdated panel', async () => {
+    const { outdate } = await show(ANSWER);
+    await outdate();
+    expect(screen.getAllByRole('status').map(textOf)).toEqual(['The grid has changed since this review.']);
+  });
+});
