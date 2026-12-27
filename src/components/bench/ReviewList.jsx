@@ -1,9 +1,9 @@
 // The `Review` tool's panel (`crossword review`, docs/specs/CLI_SPEC.md): the grid's finished entries,
 // worst first (in no list, then the lowest score; a theme entry last), the words it repeats and the squares
-// where two obscure entries cross. A click on an entry selects it on the grid, a click on a crossing's line
-// the square. It changes nothing on the grid; `never` beside an entry rejects its word for good. It is asked
-// for when it opens, on "Review again" and after a `never`, not by an edit: an edit leaves the list where it
-// is, marked as out of date (useReview).
+// where two obscure entries cross, with a count of the obscure words and of those squares. A click on an entry
+// selects it on the grid, a click on a crossing's line the square. It changes nothing on the grid; `never`
+// beside an entry rejects its word for good. It is asked for when it opens, on "Review again" and after a
+// `never`, not by an edit: an edit leaves the list where it is, marked as out of date (useReview).
 import React from 'react';
 import { useReview } from '../../hooks/useReview';
 import NeverButton, { useNever } from './Never';
@@ -27,6 +27,12 @@ function openLine(open) {
   return `${open} ${open === 1 ? 'entry' : 'entries'} still open`;
 }
 
+function obscureLine(words, squares) {
+  const counted = `${words} obscure ${words === 1 ? 'word' : 'words'}`;
+  if (squares === 0) return `${counted}.`;
+  return `${counted}, ${squares} ${squares === 1 ? 'square' : 'squares'} where two cross.`;
+}
+
 function statusLine({ status, answer, message }) {
   if (status === 'none' || status === 'waiting') return 'Reviewing the grid…';
   if (status === 'failed') return message ? `The review failed: ${message}` : 'The review failed.';
@@ -41,12 +47,14 @@ export default function ReviewList({ grid, gridSize, wordlists, theme, editingPa
   const { answer, status } = review;
   const select = ({ row, col, direction }) => onSelectEntry(row, col, direction);
   const crossings = answer?.obscure_crossings ?? [];
+  const obscureWords = answer?.entries.filter((e) => e.obscure).length ?? 0;
   return (
     <section className={`xw-insp-section xw-review${status === 'outdated' ? ' xw-review-outdated' : ''}`} aria-label="Review">
       <h3>Review</h3>
       <p className="xw-review-line" role="status" data-status={status}>
         {statusLine(review)}
       </p>
+      {obscureWords > 0 && <p className="xw-review-obscure">{obscureLine(obscureWords, crossings.length)}</p>}
       <button
         type="button"
         className="xw-ghost-btn"
@@ -99,6 +107,11 @@ export default function ReviewList({ grid, gridSize, wordlists, theme, editingPa
                     <span className="xw-review-score" title={scoreTitle(e)}>
                       {e.score === null ? 'in no list' : e.score}
                     </span>
+                    {e.obscure && (
+                      <span className="xw-review-obscure-mark" title="In none of your lists, or under 40 in a list's own scores">
+                        obscure
+                      </span>
+                    )}
                     {e.theme && <span className="xw-review-theme">theme</span>}
                   </button>
                   {(e.rejected || !e.theme) && (
