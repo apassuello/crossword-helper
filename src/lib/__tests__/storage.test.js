@@ -719,6 +719,18 @@ describe('a full grid is never saved over by an emptier one', () => {
     expect(names()).toEqual([expected, 'First version', ...taken]);
   });
 
+  // The numbers the rule adds are 2 to 99; any other number in brackets belongs to the name.
+  it.each(['Birthday (2027)', 'Puzzle (1)'])('keeps the bracketed number of "%s" as part of the name', async (own) => {
+    seed(entryOf('a', own));
+    const second = await autosave(EMPTIER);
+    expect(second.name).toBe(`${own} (2)`);
+
+    await autosave(OTHER_FULL, second.id);
+    const third = await autosave(EMPTIER, second.id);
+    expect(third).toMatchObject({ name: `${own} (3)`, kept: `${own} (2)` });
+    expect(names()).toEqual([`${own} (3)`, `${own} (2)`, own]);
+  });
+
   it("Save grid under the entry's own name follows the rule", async () => {
     seed(entryOf('a', 'First version'));
     const res = await save(docOf(EMPTIER), { name: 'First version' });
