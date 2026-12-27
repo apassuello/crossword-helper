@@ -104,7 +104,7 @@ export function getThemeEntries(grid) {
 // `onAcceptArea` writes the fill shown in grey into the grid. `area` is the rectangle dragged on the
 // grid, or null; `onChoosingArea(true)` asks the grid for a new one and `choosingArea` says it is
 // being drawn. The fills take this panel's minimum score, algorithm and lists. Without `areaFill`
-// nothing of it is drawn.
+// nothing of it is drawn. With `onEmptyArea` the block has `Empty the area` too.
 export function AutofillPanel({
   machine,
   grid,
@@ -118,6 +118,8 @@ export function AutofillPanel({
   choosingArea,
   onChoosingArea,
   onAcceptArea,
+  onEmptyArea,
+  emptyAreaDisabled,
 }) {
   const [ownOptions, setOptions] = useState(DEFAULT_OPTIONS);
   const controlled = wordlists !== undefined;
@@ -264,6 +266,8 @@ export function AutofillPanel({
           noWordlists={noWordlists}
           onFill={handleFillArea}
           onAccept={onAcceptArea}
+          onEmpty={onEmptyArea}
+          emptyDisabled={emptyAreaDisabled}
         />
       )}
 
@@ -535,7 +539,18 @@ export function AutofillPanel({
  * grey in the grid as soon as it is in, while the others are still looked for; Accept writes the one
  * shown, Discard drops them all, Cancel stops the search and keeps those found.
  */
-function AreaFillBlock({ areaFill, cells, hasArea, choosing, noWordlists, onChoosing, onFill, onAccept }) {
+function AreaFillBlock({
+  areaFill,
+  cells,
+  hasArea,
+  choosing,
+  noWordlists,
+  onChoosing,
+  onFill,
+  onAccept,
+  onEmpty,
+  emptyDisabled,
+}) {
   const { status, alternatives, shown, index, refuted, message } = areaFill;
   const found = alternatives.length;
   const looking = status === 'running';
@@ -608,6 +623,11 @@ function AreaFillBlock({ areaFill, cells, hasArea, choosing, noWordlists, onChoo
         {asking && !choosing && (
           <button className={hasArea ? 'xw-ghost-btn' : 'xw-primary-btn'} onClick={() => onChoosing(true)}>
             {hasArea ? 'Choose another' : 'Choose an area'}
+          </button>
+        )}
+        {hasArea && !choosing && onEmpty && (
+          <button className="xw-ghost-btn" onClick={onEmpty} disabled={emptyDisabled}>
+            Empty the area
           </button>
         )}
       </div>

@@ -1,7 +1,8 @@
 // novice-readiness spec 0.2.7 §3.2: the Grid panel hosts the grid-level controls.
 // It holds the "Black square" toggle (§3.3 (G7)), "New grid" (§3.2 (#55)) and "Open saved"
 // (§3.4), whose Delete asks first (PD-6-G20).
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { planEmpty } from '../../lib/emptyGrid';
 import { canToggleBlack, documentHasContent } from '../../lib/gridEdits';
 import storage from '../../lib/storage';
 import InlineConfirm from './InlineConfirm';
@@ -23,6 +24,7 @@ export default function GridPanel({
   onToggleBlack,
   onSwapThemeWords,
   onFlipGrid,
+  onEmpty,
   onNewGrid,
   onOpenBegin,
   onOpenSaved,
@@ -58,6 +60,12 @@ export default function GridPanel({
     hasSelection && canToggleBlack(grid, row, col, symmetryEnabled);
   const disabled = !allowed || editingPaused;
   const pressed = hasSelection ? Boolean(grid[row]?.[col]?.isBlack) : false;
+  // By the grid alone: which words of the theme set stand on it is asked at the click.
+  const canEmptyFill = useMemo(() => Boolean(grid && planEmpty(grid)), [grid]);
+  const canEmptyBlacks = useMemo(
+    () => Boolean(grid && planEmpty(grid, { blacks: true, symmetryEnabled })),
+    [grid, symmetryEnabled]
+  );
 
   return (
     <div className="xw-insp-section xw-grid-panel">
@@ -82,6 +90,25 @@ export default function GridPanel({
           onFlip={onFlipGrid}
         />
       )}
+      <h4 className="xw-grid-panel-sub">Empty</h4>
+      <div className="xw-grid-panel-actions">
+        <button
+          type="button"
+          className="xw-ghost-btn"
+          disabled={repairPaused || !canEmptyFill}
+          onClick={() => onEmpty({})}
+        >
+          Empty the fill
+        </button>
+        <button
+          type="button"
+          className="xw-ghost-btn"
+          disabled={repairPaused || !canEmptyBlacks}
+          onClick={() => onEmpty({ blacks: true })}
+        >
+          Empty the fill and black squares
+        </button>
+      </div>
       <h4 className="xw-grid-panel-sub">New grid</h4>
       <div className="xw-grid-panel-actions">
         {NEW_GRID_SIZES.map((size) => (

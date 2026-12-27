@@ -27,7 +27,7 @@ import { conflictText } from './lib/conflictText';
 import { mintDocId } from './lib/docId';
 import { move as moveConversation } from './lib/assistantStore';
 import storage from './lib/storage';
-import { toSavedGrid, normalizeSavedGrid } from './api/gridCodec';
+import { toSavedGrid, normalizeSavedGrid, toCliStrings } from './api/gridCodec';
 import {
   writeLetter,
   writeToggleBlack,
@@ -77,6 +77,7 @@ import InlineConfirm from './components/bench/InlineConfirm';
 import RankedWords from './components/bench/RankedWords';
 import WordPlaces from './components/WordPlaces';
 import ChosenArea from './components/ChosenArea';
+import { emptiedMessage, emptyQuestion, planEmpty, writeEmptied } from './lib/emptyGrid';
 import GridHintLine from './components/bench/GridHintLine';
 import FillCheckLine from './components/bench/FillCheckLine';
 import ProcedureBlock from './components/bench/ProcedureBlock';
@@ -515,6 +516,13 @@ function App() {
       setPendingClean(null);
     }
   }, [pendingClean, liveSig, editingPaused, listsKeyNow]);
+  // The confirm of the three `Empty` buttons, { plan, key, ofArea }. One confirm at a time, Clean's included.
+  const [pendingEmpty, setPendingEmpty] = useState(null);
+  const emptyRequestRef = useRef(0);
+  const symmetryRef = useRef(symmetryEnabled);
+  symmetryRef.current = symmetryEnabled;
+  const chosenAreaRef = useRef(chosenArea);
+  chosenAreaRef.current = chosenArea;
   const contentSig = useMemo(
     () => (savedGrid === grid ? liveDocSig : docSigOf(gridSize, savedGrid, clues)),
     [gridSize, savedGrid, grid, clues, liveDocSig]
@@ -1118,6 +1126,84 @@ function App() {
     editGrid((prev) => writeTakenBack(prev, squares));
   };
 
+  // What an answer about the theme words, and the confirm, are for. Not `docId`: a save that makes a new saved
+  // grid changes it, and the document is the same.
+  const emptyKey = useCallback(
+    (ofArea) =>
+      JSON.stringify([
+        docEpochRef.current,
+        squaresSigOf(gridRef.current),
+        setKeyOf(themeSetRef.current),
+        symmetryRef.current,
+        ofArea ? chosenAreaRef.current?.rect : null,
+      ]),
+    []
+  );
+  useEffect(() => {
+    if (pendingEmpty && (editingPaused || batchOpen || emptyKey(pendingEmpty.ofArea) !== pendingEmpty.key)) {
+      setPendingEmpty(null);
+    }
+  }, [pendingEmpty, editingPaused, batchOpen, grid, docEpoch, themeSet, symmetryEnabled, chosenArea, emptyKey]);
+
+  const askEmpty = useCallback(async ({ blacks = false, rect = null }) => {
+    if (editingPausedRef.current || batchOpenRef.current || !gridRef.current) return;
+    const request = ++emptyRequestRef.current;
+    const ofArea = rect !== null;
+    const key = emptyKey(ofArea);
+    const stale = () =>
+      request !== emptyRequestRef.current || editingPausedRef.current || batchOpenRef.current || key !== emptyKey(ofArea);
+    setPendingEmpty(null);
+    setPendingClean(null);
+
+    let kept = [];
+    const entries = (themeSetRef.current?.entries || [])
+      .filter((entry) => entry.aside !== true)
+      .map(({ text }) => ({ text }));
+    if (entries.length > 0) {
+      try {
+        const answer = await api.themePlaced({
+          grid: toCliStrings(gridRef.current),
+          size: gridSizeRef.current,
+          theme: { entries },
+        });
+        // Without `places` the unmarked theme words would be emptied.
+        if (!Array.isArray(answer?.places)) throw new Error('theme placed gave no places');
+        kept = answer.places;
+      } catch (error) {
+        if (stale()) return;
+        console.error('Theme placed failed:', error);
+        pushToast({ kind: 'error', message: 'Nothing was emptied: could not find the theme words on the grid.' });
+        return;
+      }
+      if (stale()) return;
+    }
+
+    const plan = planEmpty(gridRef.current, { kept, blacks, rect, symmetryEnabled: symmetryRef.current });
+    if (!plan) {
+      pushToast({ kind: 'info', message: 'Nothing to empty: every letter is part of a theme word.' });
+      return;
+    }
+    setPendingClean(null);
+    setPendingEmpty({ plan, key, ofArea });
+  }, [emptyKey, pushToast]);
+
+  const acceptEmpty = useCallback(() => {
+    if (editingPausedRef.current || batchOpenRef.current || !pendingEmpty) return;
+    const { plan, key, ofArea } = pendingEmpty;
+    setPendingEmpty(null);
+    if (key !== emptyKey(ofArea)) return;
+    editGrid((prev) => writeEmptied(prev, plan));
+    autofill.withdrawOffer();
+    pushToast({ kind: 'info', message: emptiedMessage(plan) });
+  }, [pendingEmpty, emptyKey, editGrid, autofill.withdrawOffer, pushToast]);
+
+  // Whether emptying the marked area would change a square, leaving the theme set aside: only the CLI reads it.
+  const areaCanEmpty = useMemo(() => Boolean(grid && area && planEmpty(grid, { rect: area })), [grid, area]);
+  const emptyAreaProps = {
+    onEmpty: () => askEmpty({ rect: area }),
+    emptyDisabled: editingPaused || batchOpen || !areaCanEmpty,
+  };
+
   const handleVerifyWords = useCallback(async () => {
     if (editingPausedRef.current) return;
     if (!grid) return;
@@ -1223,6 +1309,7 @@ function App() {
 
       if (blanks.length > 0) {
         // novice-readiness spec 0.2.7 §3.5 (G5 step 2, PD-6-G10): ask first; nothing is written yet.
+        setPendingEmpty(null);
         setPendingClean({ blanks, cleaned, sig: liveSigRef.current, listsKey: requestLists });
         return;
       }
@@ -1538,6 +1625,14 @@ function App() {
               onCancel={() => setPendingClean(null)}
             />
           )}
+          {pendingEmpty && (
+            <InlineConfirm
+              message={emptyQuestion(pendingEmpty.plan)}
+              confirmLabel="Empty"
+              onConfirm={acceptEmpty}
+              onCancel={() => setPendingEmpty(null)}
+            />
+          )}
           {grid ? (
             <>
             <CrosswordGrid
@@ -1613,6 +1708,7 @@ function App() {
                 onToggleBlack={toggleBlackSquare}
                 onSwapThemeWords={swapWords}
                 onFlipGrid={flipWholeGrid}
+                onEmpty={askEmpty}
                 onNewGrid={createNewGrid}
                 onOpenBegin={beginOpen}
                 onOpenSaved={openSavedEntry}
@@ -1631,6 +1727,7 @@ function App() {
                   onClear={() => setChosenArea(null)}
                   clearLabel="Clear the area"
                   buttonClass="xw-ghost-btn"
+                  {...emptyAreaProps}
                 />
               </section>
               <RankedWords
@@ -1687,6 +1784,8 @@ function App() {
                 choosingArea={choosingArea}
                 onChoosingArea={setChoosingArea}
                 onAcceptArea={handleAcceptArea}
+                onEmptyArea={emptyAreaProps.onEmpty}
+                emptyAreaDisabled={emptyAreaProps.emptyDisabled}
               />
             </div>
           )}
