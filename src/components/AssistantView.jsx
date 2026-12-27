@@ -4,6 +4,7 @@ import { toCliStrings } from '../api/gridCodec';
 import { lettersToWrite } from '../lib/areaFill';
 import { useNextStep } from '../hooks/useNextStep';
 import { hasWhatItNeeds } from '../lib/assistantNeeds';
+import { boldParts } from '../lib/boldText';
 import { conversationText, costOf } from '../lib/conversationText';
 import { downloadFile } from '../lib/downloadFile';
 import { holdsThemeLock, writeTriedSquares } from '../lib/gridEdits';
@@ -788,7 +789,7 @@ export default function AssistantView({
               {turn.parts.map((part, at) =>
                 part.type === 'thinking' ? null : part.type === 'text' ? (
                   <p key={at} className="assistant-reply">
-                    {part.text}
+                    {boldParts(part.text).map(({ text, bold }, n) => (bold ? <strong key={n}>{text}</strong> : text))}
                   </p>
                 ) : (
                   <React.Fragment key={at}>
