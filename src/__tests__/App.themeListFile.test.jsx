@@ -589,6 +589,163 @@ describe('the writes of one document go one after the other', () => {
   });
 });
 
+describe('two documents sharing one list file: it ends at the open grid’s set', () => {
+  const SAVED = { ...LISTLESS, list: LIST };
+  const OPENED = ['Tina Fey'];
+  const EDITED = ['Tina Fey', 'Kenneth'];
+
+  /**
+   * The route and its files: `file[list]` holds the words of the write answered last, which is the
+   * one that landed last. `hold(words)` leaves the next write of exactly those words unanswered
+   * until `release`, which stays unset while no such write has been sent.
+   */
+  const route = () => {
+    const file = {};
+    const holds = [];
+    writes.mockImplementation(({ theme }) => {
+      const words = theme.entries.map((e) => e.text);
+      const land = (list = theme.list) => {
+        file[list] = words;
+        return { list };
+      };
+      const at = holds.findIndex((h) => h.words === words.join());
+      if (at < 0) return Promise.resolve(land());
+      const [held] = holds.splice(at, 1);
+      return new Promise((resolve) => {
+        held.release = (list) => act(async () => resolve(land(list)));
+      });
+    });
+    const hold = (words) => {
+      const held = { words: words.join() };
+      holds.push(held);
+      return held;
+    };
+    return { file, hold };
+  };
+
+  const openAgain = async () => {
+    await openSaved('Thirty Rock');
+    expect(await shownSet()).toEqual(SAVED);
+    await writeDelay();
+  };
+
+  /** A save with a list: an edit's write is on its way when the save is opened again. */
+  const reopenedOverASlowWrite = async () => {
+    const { file, hold } = route();
+    seed({ name: 'Thirty Rock', theme: SAVED });
+    await boot(<App />);
+    await writeDelay();
+    const running = hold(EDITED);
+    await addEntry('Kenneth');
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(2);
+    await openAgain();
+    expect(writes).toHaveBeenCalledTimes(3);
+    expect(file[LIST]).toEqual(OPENED);
+    return { file, running };
+  };
+
+  it('a save opened again over a write on its way and one waiting its turn', async () => {
+    const QUEUED = [...EDITED, 'TV'];
+    const { file, hold } = route();
+    seed({ name: 'Thirty Rock', theme: SAVED });
+    await boot(<App />);
+    await writeDelay();
+    const running = hold(EDITED);
+    const waiting = hold(QUEUED);
+    await addEntry('Kenneth');
+    await writeDelay();
+    await addEntry('TV');
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(2);
+    await openAgain();
+    expect(writes).toHaveBeenCalledTimes(3);
+    expect(file[LIST]).toEqual(OPENED);
+    await running.release();
+    await advance(5000);
+    // Answered well after the first: what was written again for that one is already in the file.
+    await waiting.release?.();
+    await advance(5000);
+    expect(file[LIST]).toEqual(OPENED);
+  });
+
+  it('a save opened again over a write on its way, with nothing waiting', async () => {
+    const { file, running } = await reopenedOverASlowWrite();
+    await running.release();
+    await advance(5000);
+    expect(file[LIST]).toEqual(OPENED);
+  });
+
+  it('the second of two saves of one title, opened while the first’s write is on its way', async () => {
+    const { file, hold } = route();
+    seed(
+      { name: 'Save 1', theme: SAVED },
+      { name: 'Save 2', theme: { ...SAVED, entries: [{ text: 'Jenna' }] } }
+    );
+    const first = hold(OPENED);
+    await boot(<App />);
+    await writeDelay();
+    await openSaved('Save 2');
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(2);
+    expect(file[LIST]).toEqual(['Jenna']);
+    await first.release();
+    await advance(5000);
+    expect(file[LIST]).toEqual(['Jenna']);
+  });
+
+  it('a replaced document’s write answered with another list asks for no further write', async () => {
+    const { hold } = route();
+    seed(
+      { name: 'Save 1', theme: SAVED },
+      { name: 'Save 2', theme: { ...SAVED, entries: [{ text: 'Jenna' }] } }
+    );
+    const first = hold(OPENED);
+    await boot(<App />);
+    await writeDelay();
+    await openSaved('Save 2');
+    await writeDelay();
+    // Asked for under the open grid's list, written under the next free name.
+    await first.release(`${LIST}_2`);
+    await advance(10000);
+    expect(writes).toHaveBeenCalledTimes(2);
+    expect((await shownSet()).list).toBe(LIST);
+  });
+
+  it('the open grid’s set is written again once, not endlessly', async () => {
+    const { running } = await reopenedOverASlowWrite();
+    await running.release();
+    await advance(120000);
+    expect(writes).toHaveBeenCalledTimes(4);
+    expect(lastSent()).toEqual({ size: 15, theme: SAVED, saveName: 'Thirty Rock' });
+  });
+
+  it('a replaced write answered during an autofill run is made good after the run', async () => {
+    let run;
+    vi.spyOn(api, 'startFill').mockResolvedValue({ task_id: 't1', ceiling_seconds: 300 });
+    vi.spyOn(api, 'openProgress').mockImplementation((_id, handlers) => {
+      run = handlers;
+      return { close() {} };
+    });
+    const { file, running } = await reopenedOverASlowWrite();
+    await press(/^autofill$/i);
+    await press(/start autofill/i);
+    expect(run).toBeTruthy();
+    await running.release();
+    await advance(5000);
+    expect(writes).toHaveBeenCalledTimes(3);
+    const grid = Array.from({ length: 15 }, () => Array(15).fill('.'));
+    await act(async () =>
+      run.onEvent({
+        status: 'complete',
+        data: { success: true, grid, slots_filled: 1, total_slots: 1 },
+      })
+    );
+    await writeDelay();
+    expect(file[LIST]).toEqual(OPENED);
+  });
+});
+
 describe('while an autofill run holds the editing', () => {
   it('no write starts; the one a change asked for is made when the run is over', async () => {
     let run;
