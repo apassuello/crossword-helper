@@ -36,7 +36,7 @@ import {
   routePlacements,
   askedWords,
   suggestionsFor,
-  refusedPlacement,
+  timedOutPlacement,
 } from '../themeWorkbench';
 
 // Mock react-hot-toast
@@ -2080,36 +2080,36 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
     });
   });
 
-  describe('gets a refusal from the placement route', () => {
-    it('gets a refusal from the placement route: the asked fetch shows its message as a line and no toast', async () => {
+  describe('gets a timeout from the placement route', () => {
+    it('gets a timeout from the placement route: the asked fetch shows its message as a line and no toast', async () => {
       const user = userEvent.setup();
-      placements = routePlacements(() => refusedPlacement());
+      placements = routePlacements(() => timedOutPlacement());
       renderPanel();
       await addText(user, 'Tina Fey');
       await answered();
       await until(() => expect(findBtn()).toBeEnabled());
       await user.click(findBtn());
       await until(() => expect(placementError()).not.toBeNull());
-      expect(placementError().textContent).toBe('Invalid theme words: Too many theme words: 51 (maximum 50)');
+      expect(placementError().textContent).toBe('Finding placements timed out');
       expect(toast).not.toHaveBeenCalled();
       expect(toast.error).not.toHaveBeenCalled();
       expect(toast.success).not.toHaveBeenCalled();
     });
 
-    it('gets a refusal from the placement route: the unasked fetch (a set given at mount) shows its message as a line and no toast', async () => {
-      placements = routePlacements(() => refusedPlacement());
+    it('gets a timeout from the placement route: the unasked fetch (a set given at mount) shows its message as a line and no toast', async () => {
+      placements = routePlacements(() => timedOutPlacement());
       renderPanel({ initialSet: setOf('Tina Fey') });
       await until(() => expect(placementError()).not.toBeNull());
-      expect(placementError().textContent).toBe('Invalid theme words: Too many theme words: 51 (maximum 50)');
+      expect(placementError().textContent).toBe('Finding placements timed out');
       expect(placements).toHaveLength(1);
       expect(toast).not.toHaveBeenCalled();
       expect(toast.error).not.toHaveBeenCalled();
       expect(toast.success).not.toHaveBeenCalled();
     });
 
-    it('gets a refusal from the placement route: the refetch on a grid change shows its message as a line and no toast', async () => {
+    it('gets a timeout from the placement route: the refetch on a grid change shows its message as a line and no toast', async () => {
       placements = routePlacements((body, n) =>
-        n === 0 ? { suggestions: suggestionsFor(askedWords(body)) } : refusedPlacement()
+        n === 0 ? { suggestions: suggestionsFor(askedWords(body)) } : timedOutPlacement()
       );
       const { rerender } = renderPanel({ initialSet: setOf('Tina Fey') });
       await until(() => expect(suggestionWords()).toEqual(['TINAFEY']));
@@ -2118,7 +2118,7 @@ describe('ThemeWordsPanel workbench (Task 10)', () => {
       edited[0][0].letter = 'X';
       rerender(ui(edited));
       await until(() => expect(placementError()).not.toBeNull());
-      expect(placementError().textContent).toBe('Invalid theme words: Too many theme words: 51 (maximum 50)');
+      expect(placementError().textContent).toBe('Finding placements timed out');
       expect(placements).toHaveLength(2);
       expect(toast).not.toHaveBeenCalled();
       expect(toast.error).not.toHaveBeenCalled();
