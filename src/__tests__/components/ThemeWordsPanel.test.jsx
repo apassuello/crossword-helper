@@ -22,6 +22,9 @@ import {
   toggleThemeCentre,
   toggleThemeMust,
   setThemeTitle,
+  addThemeEntries,
+  removeAllThemeEntries,
+  putThemeEntriesBack,
 } from '../../lib/gridEdits';
 import { createEmptyGrid, emptyGrid15x15 } from '../fixtures/gridFixtures';
 import { http, HttpResponse } from 'msw';
@@ -37,6 +40,10 @@ import {
   askedWords,
   suggestionsFor,
   timedOutPlacement,
+  holdFileReads,
+  importAnswer,
+  refusedImport,
+  routeImport,
 } from '../themeWorkbench';
 
 // Mock react-hot-toast
@@ -57,7 +64,8 @@ const APPLIED = { applied: true, addedBlackSquares: 0 };
 const hostSeen = { set: null, replaceDocument: null };
 
 // What App is to the panel: it owns the set (Decision 32, milestone-1 spec, section 6) and hands the
-// panel the seven operations of Task 8, each applied to the state. Declared once at module scope, so a
+// panel the operations on the set, each applied to the state. As App does, it also holds what Remove
+// all took, so that Put them back can be offered until an entry is added or the document is replaced. Declared once at module scope, so a
 // `rerender` keeps its state: a host defined inside a helper would be a new type on every call and
 // React would remount it, resetting the set. `onAddLines` does not return `false`, which the panel
 // reads as App refusing a file's lines. `initialSet` is the set the document opens with (a set given
@@ -65,9 +73,11 @@ const hostSeen = { set: null, replaceDocument: null };
 function ThemeSetHost({ initialSet = null, docEpoch = 0, ...props }) {
   const [themeSet, setThemeSet] = useState(initialSet);
   const [epoch, setEpoch] = useState(docEpoch);
+  const [removed, setRemoved] = useState(null); // the set as it was before Remove all
   hostSeen.set = themeSet;
   hostSeen.replaceDocument = (set) => {
     setThemeSet(set);
+    setRemoved(null);
     setEpoch((e) => e + 1);
   };
   return (
@@ -77,7 +87,21 @@ function ThemeSetHost({ initialSet = null, docEpoch = 0, ...props }) {
       docEpoch={epoch}
       onAddLines={(text) => {
         setThemeSet((s) => addThemeLines(s, text));
+        setRemoved(null);
       }}
+      onAddEntries={(entries) => {
+        setThemeSet((s) => addThemeEntries(s, entries));
+        setRemoved(null);
+      }}
+      onRemoveAll={() => {
+        setRemoved(themeSet);
+        setThemeSet(removeAllThemeEntries(themeSet));
+      }}
+      onPutBack={() => {
+        setThemeSet((s) => putThemeEntriesBack(s, removed));
+        setRemoved(null);
+      }}
+      removedCount={removed ? removed.entries.length : null}
       onRemoveEntry={(i) => setThemeSet((s) => removeThemeEntry(s, i))}
       onSetEntryAside={(i) => setThemeSet((s) => setThemeEntryAside(s, i))}
       onBringEntryBack={(i) => setThemeSet((s) => bringThemeEntryBack(s, i))}
@@ -2667,5 +2691,520 @@ describe('ThemeWordsPanel Must go in', () => {
     expect(three()).toEqual([true, true, true]);
     gate.resolve();
     await waitFor(() => expect(three()).toEqual([false, false, false]), LIST_WAIT);
+  });
+});
+
+// ---- "From file" and "Remove all" (Decisions 35 and 36; plan 2026-12-27-theme-from-file) ----
+
+const textsShown = (selector) =>
+  Array.from(document.querySelectorAll(`${selector} .theme-entry .theme-entry-text`)).map((el) => el.textContent);
+const everyToast = () =>
+  [toast, toast.success, toast.error, toast.loading].flatMap((fn) => fn.mock.calls.map((c) => String(c[0])));
+const addedToasts = () => everyToast().filter((t) => /^Added/.test(t));
+const errorToasts = () => toast.error.mock.calls.map((c) => c[0]);
+const chooser = () => document.querySelector('input[type="file"]');
+const pause = (ms = 150) =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+  });
+// The panel with every prop App gives it as a spy, for what it calls and what it shows from a prop.
+const barePanel = (props = {}) => (
+  <ThemeWordsPanel
+    grid={emptyGrid15x15}
+    gridSize={15}
+    docId="doc-1"
+    docEpoch={0}
+    themeSet={null}
+    onAddLines={vi.fn()}
+    onAddEntries={vi.fn()}
+    onRemoveAll={vi.fn()}
+    onPutBack={vi.fn()}
+    removedCount={null}
+    onRemoveEntry={vi.fn()}
+    onSetEntryAside={vi.fn()}
+    onBringEntryBack={vi.fn()}
+    onToggleMust={vi.fn()}
+    onToggleRevealer={vi.fn()}
+    onToggleCentre={vi.fn()}
+    onSetTitle={vi.fn()}
+    onApplyPlacement={vi.fn()}
+    onClose={vi.fn()}
+    {...props}
+  />
+);
+const hostPanel = (props = {}) => (
+  <ThemeSetHost grid={emptyGrid15x15} gridSize={15} onApplyPlacement={vi.fn()} onClose={vi.fn()} {...props} />
+);
+
+const FILE_ENTRIES = [
+  { text: 'Fenza', revealer: true },
+  { text: 'Blorp', must: true, source: 'x' },
+  { text: 'Quib', aside: true, centre: false },
+];
+const jsonFile = (content = { size: 3, theme: { entries: FILE_ENTRIES } }, name = 'blorp.json') =>
+  new File([JSON.stringify(content, null, 2)], name, { type: 'application/json' });
+
+describe('ThemeWordsPanel From file with a JSON file', () => {
+  let imports;
+  const answer = (respond) => {
+    imports = routeImport(respond);
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    hostSeen.set = null;
+    routeReport();
+    routePlacements();
+    answer(() => importAnswer({ theme: { title: 'Theirs', entries: FILE_ENTRIES } }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sends the file\'s text to the import check and appends only the theme entries, with their marks', async () => {
+    const user = userEvent.setup();
+    render(hostPanel({ initialSet: setOf('Tina Fey') }));
+    const text = '{\n  "aside": true,\n  "size": 3\n}\n';
+    await user.upload(chooser(), new File([text], 'blorp.json'));
+    await waitFor(() => expect(addedToasts()).toEqual(['Added 3 entries']), LIST_WAIT);
+    expect(imports.map((c) => c.body)).toEqual([{ text }]);
+    expect(hostSeen.set).toStrictEqual({
+      entries: [
+        { text: 'Tina Fey' },
+        { text: 'Fenza', revealer: true },
+        { text: 'Blorp', must: true, source: 'x' },
+        { text: 'Quib', aside: true },
+      ],
+    });
+    expect(textsShown('.theme-set')).toEqual(['Tina Fey', 'Fenza', 'Blorp']);
+    expect(textsShown('.theme-aside')).toEqual(['Quib']);
+    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('');
+  });
+
+  it('says Added 1 entry for one', async () => {
+    const user = userEvent.setup();
+    answer(() => importAnswer({ theme: { entries: [{ text: 'Fenza' }] } }));
+    render(hostPanel());
+    await user.upload(chooser(), jsonFile());
+    await waitFor(() => expect(addedToasts()).toEqual(['Added 1 entry']), LIST_WAIT);
+    expect(textsShown('.theme-set')).toEqual(['Fenza']);
+  });
+
+  it('takes a file that starts with `{` for JSON whatever its name', async () => {
+    const user = userEvent.setup();
+    render(hostPanel());
+    await user.upload(chooser(), jsonFile(undefined, 'blorp.txt'));
+    await waitFor(() => expect(textsShown('.theme-set')).toEqual(['Fenza', 'Blorp']), LIST_WAIT);
+    expect(imports).toHaveLength(1);
+  });
+
+  it('takes a file for JSON after a byte order mark and blanks', async () => {
+    const user = userEvent.setup();
+    render(hostPanel());
+    const reads = holdFileReads();
+    await user.upload(chooser(), new File(['x'], 'blorp.json'));
+    await reads.finish(0, '\uFEFF\r\n  {"size": 3}');
+    await waitFor(() => expect(textsShown('.theme-set')).toEqual(['Fenza', 'Blorp']), LIST_WAIT);
+    expect(imports).toHaveLength(1);
+  });
+
+  it('takes a file named .json that does not start with `{` or `[` for text', async () => {
+    const user = userEvent.setup();
+    render(hostPanel());
+    await user.upload(chooser(), new File(['# note\nfenza;10'], 'blorp.json'));
+    await waitFor(() => expect(textsShown('.theme-set')).toEqual(['fenza']), LIST_WAIT);
+    expect(imports).toHaveLength(0);
+  });
+
+  it('adds through onAddEntries, with the file\'s entries and the document, and not through onAddLines', async () => {
+    const user = userEvent.setup();
+    const onAddEntries = vi.fn();
+    const onAddLines = vi.fn();
+    render(barePanel({ onAddEntries, onAddLines }));
+    await user.upload(chooser(), jsonFile());
+    await waitFor(() => expect(onAddEntries).toHaveBeenCalledTimes(1), LIST_WAIT);
+    expect(onAddEntries.mock.calls[0][0].map((e) => e.text)).toEqual(['Fenza', 'Blorp', 'Quib']);
+    expect(onAddEntries.mock.calls[0][1]).toBe('doc-1');
+    expect(onAddLines).not.toHaveBeenCalled();
+  });
+
+  it('gives onAddEntries the document the file was chosen on, and says nothing was added when App refuses', async () => {
+    const user = userEvent.setup();
+    const gate = deferred();
+    answer(async () => {
+      await gate.promise;
+      return importAnswer({ theme: { entries: FILE_ENTRIES } });
+    });
+    const onAddEntries = vi.fn(() => false);
+    const { rerender } = render(barePanel({ onAddEntries }));
+    await user.upload(chooser(), jsonFile());
+    await waitFor(() => expect(imports).toHaveLength(1), LIST_WAIT);
+    rerender(barePanel({ onAddEntries, docId: 'doc-2', docEpoch: 1 }));
+    gate.resolve();
+    await waitFor(() => expect(onAddEntries).toHaveBeenCalledTimes(1), LIST_WAIT);
+    expect(onAddEntries.mock.calls[0][1]).toBe('doc-1');
+    await pause();
+    expect(addedToasts()).toEqual([]);
+  });
+
+  it.each([
+    ['no theme', undefined],
+    ['a theme of null', null],
+    ['an empty object', {}],
+    ['a theme with no entry', { entries: [] }],
+    ['a theme with a title only', { title: 'Theirs' }],
+    ['an entry whose text is no string', { entries: [{ text: 'Fenza' }, { text: 3 }] }],
+    ['entries that are no array', { entries: 'fenza' }],
+    ['a mark that is no boolean', { entries: [{ text: 'Fenza', aside: 'yes' }] }],
+  ])('says No theme entries in the file for %s, and changes nothing', async (_label, theme) => {
+    const user = userEvent.setup();
+    answer(() => importAnswer(theme === undefined ? {} : { theme }));
+    render(hostPanel({ initialSet: setOf('Tina Fey') }));
+    const before = hostSeen.set;
+    await user.upload(chooser(), jsonFile());
+    await waitFor(() => expect(everyToast()).toContain('No theme entries in the file'), LIST_WAIT);
+    expect(hostSeen.set).toBe(before);
+    expect(addedToasts()).toEqual([]);
+  });
+
+  it.each([
+    ['an object', '{"words": ["fenza"]}', 'Invalid grid data: missing "size" or "grid" fields'],
+    ['an array', '["fenza",\n"blorp"]', 'A grid file must hold a JSON object, got list'],
+  ])('shows the check\'s refusal of %s as an error, and changes nothing', async (_label, text, message) => {
+    const user = userEvent.setup();
+    answer(() => refusedImport(message));
+    render(hostPanel({ initialSet: setOf('Tina Fey') }));
+    const before = hostSeen.set;
+    await user.upload(chooser(), new File([text], 'blorp.json'));
+    await waitFor(() => expect(errorToasts()).toEqual([`Not a crossword file: ${message}`]), LIST_WAIT);
+    expect(imports.map((c) => c.body)).toEqual([{ text }]);
+    expect(hostSeen.set).toBe(before);
+    expect(addedToasts()).toEqual([]);
+  });
+
+  it.each([
+    ['a server error', { code: 'INTERNAL_ERROR', status: 500 }, 'Grid import failed'],
+    ['a timeout', { code: 'TIMEOUT', status: 504 }, 'Grid import timed out'],
+    ['a 400 with another code', { code: 'INVALID_JSON', status: 400 }, 'Failed to parse JSON: Bad Request'],
+  ])('says Could not read the file for %s, and changes nothing', async (_label, how, message) => {
+    const user = userEvent.setup();
+    answer(() => refusedImport(message, how));
+    render(hostPanel({ initialSet: setOf('Tina Fey') }));
+    const before = hostSeen.set;
+    await user.upload(chooser(), jsonFile());
+    await waitFor(() => expect(errorToasts()).toEqual([`Could not read the file: ${message}`]), LIST_WAIT);
+    expect(hostSeen.set).toBe(before);
+    expect(addedToasts()).toEqual([]);
+  });
+
+  it('says Could not read the file when the server is down', async () => {
+    const user = userEvent.setup();
+    answer(() => HttpResponse.error());
+    render(hostPanel({ initialSet: setOf('Tina Fey') }));
+    await user.upload(chooser(), jsonFile());
+    await waitFor(
+      () => expect(errorToasts()).toEqual([expect.stringMatching(/^Could not read the file: .+/)]),
+      LIST_WAIT
+    );
+    expect(textsShown('.theme-set')).toEqual(['Tina Fey']);
+  });
+});
+
+describe('ThemeWordsPanel From file with a text file', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    hostSeen.set = null;
+    routeReport();
+    routePlacements();
+  });
+
+  const FILE = [
+    '# my theme',
+    '#',
+    '#1 Dad',
+    'COMET;100',
+    'comet,50',
+    ';100',
+    'April 1, 2020',
+    '10,000',
+    'Rock; Roll',
+    'COMET',
+    '',
+  ].join('\r\n');
+
+  it('adds the lines that are entries, without their scores, and counts those added', async () => {
+    const user = userEvent.setup();
+    render(hostPanel({ initialSet: setOf('Tina Fey') }));
+    await user.upload(chooser(), new File([FILE], 'words.txt'));
+    await waitFor(() => expect(addedToasts()).toEqual(['Added 7 entries']), LIST_WAIT);
+    expect(textsShown('.theme-set')).toEqual([
+      'Tina Fey',
+      '#1 Dad',
+      'COMET',
+      'comet',
+      'April 1, 2020',
+      '10,000',
+      'Rock; Roll',
+      'COMET',
+    ]);
+  });
+
+  it('adds through onAddLines, with the lines that are entries and the document, and not onAddEntries', async () => {
+    const user = userEvent.setup();
+    const onAddLines = vi.fn();
+    const onAddEntries = vi.fn();
+    render(barePanel({ onAddLines, onAddEntries }));
+    await user.upload(chooser(), new File(['# note\nfenza;40\nBlorp\n'], 'words.txt'));
+    await waitFor(() => expect(onAddLines).toHaveBeenCalledTimes(1), LIST_WAIT);
+    const [lines, fileDocId] = onAddLines.mock.calls[0];
+    expect(addThemeLines(null, lines).entries).toStrictEqual([{ text: 'fenza' }, { text: 'Blorp' }]);
+    expect(fileDocId).toBe('doc-1');
+    expect(onAddEntries).not.toHaveBeenCalled();
+  });
+
+  it('says Added 1 entry when one line is left', async () => {
+    const user = userEvent.setup();
+    render(hostPanel());
+    await user.upload(chooser(), new File(['# note\n#\nfenza;40\n;10\n'], 'words.txt'));
+    await waitFor(() => expect(addedToasts()).toEqual(['Added 1 entry']), LIST_WAIT);
+    expect(textsShown('.theme-set')).toEqual(['fenza']);
+  });
+
+  it('says No entries in the file for comments and bare scores only, and changes nothing', async () => {
+    const user = userEvent.setup();
+    render(hostPanel({ initialSet: setOf('Tina Fey') }));
+    const before = hostSeen.set;
+    await user.upload(chooser(), new File(['# note\n#\n ; 50\n,20\n'], 'words.txt'));
+    await waitFor(() => expect(everyToast()).toContain('No entries in the file'), LIST_WAIT);
+    expect(hostSeen.set).toBe(before);
+    expect(addedToasts()).toEqual([]);
+  });
+
+  // Unchanged behaviour (plan point 10): passes before the change too.
+  it('takes what is typed in the Add box as typed, `#` and `;` included', async () => {
+    const user = userEvent.setup();
+    render(hostPanel());
+    fireEvent.change(screen.getByRole('textbox', { name: 'Add entries' }), {
+      target: { value: '# note\nCOMET;100\ncomet,50' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    expect(textsShown('.theme-set')).toEqual(['# note', 'COMET;100', 'comet,50']);
+  });
+});
+
+describe('ThemeWordsPanel Remove all', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    hostSeen.set = null;
+    routeReport();
+    routePlacements();
+  });
+
+  const removeAll = () => screen.queryByRole('button', { name: 'Remove all' });
+  const confirmBtn = () => screen.queryByRole('button', { name: 'Remove all entries' });
+  const putBack = () => screen.queryByRole('button', { name: 'Put them back' });
+  const removedLine = () => screen.queryByText(/^Removed \d+ entr(y|ies)$/);
+  const question = (name) => screen.queryByRole('group', { name: name ?? /^Remove / });
+  // For pressing: `user.click(null)` does nothing without a word, so a press asks with `getByRole`.
+  const the = (name) => screen.getByRole('button', { name });
+  const confirmRemoval = async (user) => {
+    await user.click(the('Remove all'));
+    await user.click(the('Remove all entries'));
+  };
+  const THREE = () => ({
+    title: 'Mine',
+    entries: [{ text: 'Fenza', centre: true }, { text: 'Blorp', aside: true }, { text: 'Quib', must: true }],
+  });
+  const manyWithAside = (total, aside) => ({
+    entries: Array.from({ length: total }, (_, i) => ({ text: `Fenza ${i}`, ...(i < aside ? { aside: true } : {}) })),
+  });
+
+  it.each([
+    ['entries', setOf('Fenza', 'Blorp')],
+    ['set-aside entries only', { entries: [{ text: 'Fenza', aside: true }] }],
+  ])('shows for a set with %s', (_label, set) => {
+    render(hostPanel({ initialSet: set }));
+    expect(removeAll()).toBeInTheDocument();
+    expect(removeAll()).toBeEnabled();
+  });
+
+  it('goes with the last entry, and does not show for a title alone', async () => {
+    const user = userEvent.setup();
+    render(hostPanel({ initialSet: { title: 'Mine', entries: [{ text: 'Fenza' }] } }));
+    expect(removeAll()).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(removeAll()).toBeNull();
+  });
+
+  it.each([
+    ['84 entries, 19 set aside', manyWithAside(84, 19), 'Remove all 84 entries, 19 of them set aside?'],
+    ['three entries, none set aside', setOf('Fenza', 'Blorp', 'Quib'), 'Remove all 3 entries?'],
+    ['two entries, both set aside', manyWithAside(2, 2), 'Remove all 2 entries, 2 of them set aside?'],
+    ['one entry', setOf('Fenza'), 'Remove the only entry?'],
+    ['one entry, set aside', manyWithAside(1, 1), 'Remove the only entry?'],
+  ])('asks in the panel, for %s', async (_label, set, message) => {
+    const user = userEvent.setup();
+    render(hostPanel({ initialSet: set }));
+    const before = hostSeen.set;
+    await user.click(the('Remove all'));
+    const group = question(message);
+    expect(group).toBeInTheDocument();
+    expect(group).toHaveTextContent(message);
+    expect(within(group).getByRole('button', { name: 'Remove all entries' })).toBeEnabled();
+    expect(within(group).getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    expect(hostSeen.set).toBe(before);
+  });
+
+  it('Cancel closes the question and removes nothing', async () => {
+    const user = userEvent.setup();
+    const onRemoveAll = vi.fn();
+    render(barePanel({ themeSet: THREE(), onRemoveAll }));
+    await user.click(the('Remove all'));
+    expect(question()).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(question()).toBeNull();
+    expect(onRemoveAll).not.toHaveBeenCalled();
+    expect(removeAll()).toBeInTheDocument();
+  });
+
+  it('calls onRemoveAll once, on the confirming button only', async () => {
+    const user = userEvent.setup();
+    const onRemoveAll = vi.fn();
+    render(barePanel({ themeSet: THREE(), onRemoveAll }));
+    await user.click(the('Remove all'));
+    expect(onRemoveAll).not.toHaveBeenCalled();
+    await user.click(the('Remove all entries'));
+    expect(onRemoveAll).toHaveBeenCalledTimes(1);
+    expect(question()).toBeNull();
+  });
+
+  const press = (name, text) => async (user) => {
+    const row = screen.getByText(text).closest('.theme-entry');
+    await user.click(within(row).getByRole('button', { name }));
+  };
+
+  it.each([
+    [
+      'an entry is added',
+      async (user) => {
+        fireEvent.change(screen.getByRole('textbox', { name: 'Add entries' }), { target: { value: 'Zorble' } });
+        await user.click(screen.getByRole('button', { name: 'Add' }));
+      },
+    ],
+    ['an entry is removed', press('Remove', 'Fenza')],
+    ['an entry is set aside', press('Set aside', 'Fenza')],
+    ['an entry is brought back', press('Bring back', 'Blorp')],
+    ['an entry is marked', press('Revealer', 'Fenza')],
+    ['the document is replaced by one with the same entries', async () => act(() => hostSeen.replaceDocument(THREE()))],
+  ])('closes the question when %s', async (_label, change) => {
+    const user = userEvent.setup();
+    render(hostPanel({ initialSet: THREE() }));
+    await user.click(the('Remove all'));
+    expect(question()).toBeInTheDocument();
+    await change(user);
+    expect(question()).toBeNull();
+    expect(confirmBtn()).toBeNull();
+  });
+
+  it('removes every entry, keeps the title, and says how many with Put them back', async () => {
+    const user = userEvent.setup();
+    render(hostPanel({ initialSet: THREE() }));
+    await confirmRemoval(user);
+    expect(textsShown('.theme-set')).toEqual([]);
+    expect(textsShown('.theme-aside')).toEqual([]);
+    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Mine');
+    expect(hostSeen.set).toStrictEqual({ title: 'Mine', entries: [] });
+    expect(screen.getByText('Removed 3 entries')).toBeInTheDocument();
+    expect(putBack()).toBeEnabled();
+    expect(removeAll()).toBeNull();
+  });
+
+  it('leaves no set when there is no title, and says Removed 1 entry', async () => {
+    const user = userEvent.setup();
+    render(hostPanel({ initialSet: setOf('Fenza') }));
+    await confirmRemoval(user);
+    expect(hostSeen.set).toBeNull();
+    expect(screen.getByText('Removed 1 entry')).toBeInTheDocument();
+    expect(putBack()).toBeInTheDocument();
+  });
+
+  it('Put them back brings the entries back in their order with their marks, and the line goes', async () => {
+    const user = userEvent.setup();
+    render(hostPanel({ initialSet: THREE() }));
+    await confirmRemoval(user);
+    await user.click(the('Put them back'));
+    expect(hostSeen.set).toStrictEqual(THREE());
+    expect(textsShown('.theme-set')).toEqual(['Fenza', 'Quib']);
+    expect(textsShown('.theme-aside')).toEqual(['Blorp']);
+    expect(putBack()).toBeNull();
+    expect(removedLine()).toBeNull();
+  });
+
+  it.each([
+    [84, 'Removed 84 entries'],
+    [1, 'Removed 1 entry'],
+  ])('shows the line for removedCount %i, and Put them back calls onPutBack', async (removedCount, line) => {
+    const user = userEvent.setup();
+    const onPutBack = vi.fn();
+    render(barePanel({ removedCount, onPutBack }));
+    expect(screen.getByText(line)).toBeInTheDocument();
+    await user.click(the('Put them back'));
+    expect(onPutBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no line and no Put them back once removedCount is null', () => {
+    const { rerender } = render(barePanel({ removedCount: 2 }));
+    expect(putBack()).toBeInTheDocument();
+    rerender(barePanel({ removedCount: null }));
+    expect(putBack()).toBeNull();
+    expect(removedLine()).toBeNull();
+  });
+
+  it('is greyed out while editing is paused, as Remove is', () => {
+    const set = THREE();
+    const view = render(barePanel({ themeSet: set }));
+    expect(removeAll()).toBeEnabled();
+    view.rerender(barePanel({ themeSet: set, editingPaused: true }));
+    expect(screen.getAllByRole('button', { name: 'Remove' })[0]).toBeDisabled();
+    expect(removeAll()).toBeDisabled();
+  });
+
+  it('greys Put them back out while editing is paused', () => {
+    const view = render(barePanel({ removedCount: 3 }));
+    expect(putBack()).toBeEnabled();
+    view.rerender(barePanel({ removedCount: 3, editingPaused: true }));
+    expect(putBack()).toBeDisabled();
+  });
+
+  it('does not let an open question remove entries once editing is paused', async () => {
+    const user = userEvent.setup();
+    const set = THREE();
+    const view = render(barePanel({ themeSet: set }));
+    await user.click(the('Remove all'));
+    expect(confirmBtn()).toBeEnabled();
+    view.rerender(barePanel({ themeSet: set, editingPaused: true }));
+    // Closed or greyed out: either way nothing can be removed.
+    const confirm = confirmBtn();
+    if (confirm) expect(confirm).toBeDisabled();
+  });
+
+  it('is greyed out while Apply All runs, as Remove is', async () => {
+    const user = userEvent.setup();
+    const gate = deferred();
+    let applied = 0;
+    server.use(
+      http.post('/api/theme/apply-placement', async () => {
+        applied += 1;
+        if (applied === 1) await gate.promise; // the first apply reply is held
+        return HttpResponse.json({ grid: emptyGrid15x15 });
+      })
+    );
+    render(hostPanel({ initialSet: setOf('Tina Fey'), onApplyPlacement: vi.fn().mockReturnValue(APPLIED) }));
+    const applyAll = await screen.findByRole('button', { name: /apply all best placements/i }, LIST_WAIT);
+    expect(removeAll()).toBeEnabled();
+    await user.click(applyAll);
+    await waitFor(() => expect(applied).toBe(1), LIST_WAIT);
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
+    expect(removeAll()).toBeDisabled();
+    gate.resolve();
+    await waitFor(() => expect(removeAll()).toBeEnabled(), LIST_WAIT);
   });
 });

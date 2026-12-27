@@ -6,6 +6,8 @@
  *    the test writes by hand (the default msw handler answers `orphan` for every entry).
  *  - `routeReport` and `routePlacements` install msw routes that record every request body in order
  *    and answer through a function the test gives, which may hold the answer on a deferred.
+ *  - `routeImport` does the same for `/api/grid/import`, the check that reads a JSON file chosen under
+ *    the theme panel's From file; `importAnswer` and `refusedImport` build its answers.
  *  - `holdFileReads` replaces the global `FileReader` with one whose read ends only when the test
  *    says so, so a late read can be staged (Decision 31).
  */
@@ -161,6 +163,36 @@ export function routePlacements(
 /** What the placement route answers when `crossword theme suggest` runs out of time. */
 export const timedOutPlacement = () =>
   HttpResponse.json({ error: { code: 'TIMEOUT', message: 'Finding placements timed out' } }, { status: 504 });
+
+/**
+ * The CLI's answer to an import: `{size, grid}` (rows of single characters, '.' empty), and `theme`,
+ * `clues` and `theme_cells` when given.
+ */
+export const importAnswer = ({ size = 3, grid, ...rest } = {}) => ({
+  size,
+  grid: grid ?? Array.from({ length: size }, () => Array(size).fill('.')),
+  ...rest,
+});
+
+/** The route's answer when the import refuses a file (400 `INVALID_GRID`), or fails in another way. */
+export const refusedImport = (message, { code = 'INVALID_GRID', status = 400 } = {}) =>
+  HttpResponse.json({ error: { code, message } }, { status });
+
+/**
+ * Route `/api/grid/import`. Each request's body is recorded, in order, as `{ body, at }`;
+ * `respond(body, n)` answers like `routeReport`'s, by default with a file that holds no theme.
+ */
+export function routeImport(respond = () => importAnswer()) {
+  const calls = [];
+  server.use(
+    http.post('/api/grid/import', async ({ request }) => {
+      const body = await request.json();
+      const n = calls.push({ body, at: Date.now() }) - 1;
+      return asResponse(await respond(body, n));
+    })
+  );
+  return calls;
+}
 
 /**
  * Replace the global `FileReader` with one whose read never ends by itself. `finish(i, text)` ends

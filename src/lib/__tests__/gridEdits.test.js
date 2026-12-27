@@ -36,6 +36,11 @@ import {
   toggleThemeCentre,
   toggleThemeMust,
   setThemeTitle,
+  themeFileIsJson,
+  themeFileLines,
+  addThemeEntries,
+  removeAllThemeEntries,
+  putThemeEntriesBack,
 } from '../gridEdits';
 
 const cell = (over = {}) => ({ ...makeCell(), ...over });
@@ -1359,5 +1364,268 @@ describe('the squares of a try', () => {
       expect(rows(writeTriedSquares(before, [], squares))).toEqual(rows(writeBlackSquares(before, squares)));
       expect(rows(writeTriedSquares(before, [], squares))).toEqual(['A#.', '...', '.#.']);
     });
+  });
+});
+
+// ---- "From file" and "Remove all" (Decisions 35 and 36; plan 2026-12-27-theme-from-file) ----
+
+describe('themeFileIsJson (Decision 35: the content decides, not the name)', () => {
+  it.each([
+    ['an object', '{"size": 3}'],
+    ['an array', '[1, 2]'],
+    ['blanks and line ends before `{`', ' \t\n\n  {}'],
+    ['Windows line ends before `[`', '\r\n\r\n[]'],
+    ['a byte order mark before `{`', '\uFEFF{}'],
+    ['a byte order mark, then blanks, before `[`', '\uFEFF \r\n []'],
+    ['text that starts with `{` and is no JSON', '{ blorp'],
+  ])('is true for %s', (_label, text) => {
+    expect(themeFileIsJson(text)).toBe(true);
+  });
+
+  it.each([
+    ['an empty file', ''],
+    ['blanks only', ' \n\t\r\n'],
+    ['a byte order mark alone', '\uFEFF'],
+    ['a word', 'fenza'],
+    ['a word after a byte order mark', '\uFEFFfenza'],
+    ['a `{` that is not first', 'fenza {'],
+    ['a `#` line before the `{`', '# note\n{}'],
+    ['a quoted JSON string', '"fenza"'],
+    ['a number', '42'],
+  ])('is false for %s', (_label, text) => {
+    expect(themeFileIsJson(text)).toBe(false);
+  });
+});
+
+describe('themeFileLines (Decision 35: which lines of a text file are entries)', () => {
+  it.each([
+    ['`#` alone', '#'],
+    ['`#` with blanks after it', '#   '],
+    ['`#`, a blank and words', '# my theme'],
+    ['`#`, a tab and words', '#\tmy theme'],
+    ['`#` and a blank after leading blanks', '   # my theme'],
+    ['a comment that ends in a score', '# blorp;100'],
+  ])('leaves out %s', (_label, line) => {
+    expect(themeFileLines(`fenza\n${line}\nblorp`)).toEqual(['fenza', 'blorp']);
+  });
+
+  it.each(['#1 Dad', '#blorp', 'Dad # 1', 'Fenza #'])('keeps %s as an entry', (line) => {
+    expect(themeFileLines(line)).toEqual([line]);
+  });
+
+  it.each([
+    ['COMET;100', 'COMET'],
+    ['Comet ; 50', 'Comet'],
+    ['Comet; 50', 'Comet'],
+    ['Comet ;50', 'Comet'],
+    ['comet;87.5', 'comet'],
+    ['comet;100   ', 'comet'],
+    ['comet,50', 'comet'],
+    ['blue comet,50', 'blue comet'],
+  ])('leaves the score out of %j', (line, entry) => {
+    expect(themeFileLines(line)).toEqual([entry]);
+  });
+
+  it.each([
+    'April 1, 2020',
+    '10,000',
+    'Rock; Roll',
+    'comet, 50',
+    'comet,99.5',
+    'comet,fifty',
+    'comet;',
+    'comet;100 times',
+    'comet,50 times',
+    'Route 66',
+  ])('keeps %j whole', (line) => {
+    expect(themeFileLines(line)).toEqual([line]);
+  });
+
+  it.each([';100', '  ; 50  ', ',50'])('takes %j, empty without its score, for no entry', (line) => {
+    expect(themeFileLines(`fenza\n${line}\nblorp`)).toEqual(['fenza', 'blorp']);
+  });
+
+  it('trims each line, drops the blank ones, keeps the rest as written, in order, repeats included', () => {
+    expect(themeFileLines('  Tina Fey  \n\n \t \nbLoRp\nTina Fey')).toEqual(['Tina Fey', 'bLoRp', 'Tina Fey']);
+  });
+
+  it('reads a file with Windows line ends', () => {
+    expect(themeFileLines('# note\r\n#\r\nCOMET;100\r\n;50\r\ncomet,50\r\nfenza\r\n')).toEqual([
+      'COMET',
+      'comet',
+      'fenza',
+    ]);
+  });
+
+  it.each([
+    ['a comment', '\uFEFF# note\nfenza', ['fenza']],
+    ['an entry', '\uFEFFfenza', ['fenza']],
+    ['an entry with a score', '\uFEFFCOMET;100\r\n', ['COMET']],
+  ])('skips a byte order mark before %s', (_label, text, expected) => {
+    expect(themeFileLines(text)).toEqual(expected);
+  });
+
+  it.each(['', '\n \n', '# only\n#\n;10'])('gives no entry for %j', (text) => {
+    expect(themeFileLines(text)).toEqual([]);
+  });
+});
+
+describe('addThemeEntries (Decision 35: the entries of a JSON file are appended with their marks)', () => {
+  const add = (set, entries) => addThemeEntries(deepFreeze(set), deepFreeze(entries));
+
+  it('makes a set of them when there is none', () => {
+    expect(add(null, [{ text: 'Fenza' }, { text: 'Blorp', must: true }])).toStrictEqual({
+      entries: [{ text: 'Fenza' }, { text: 'Blorp', must: true }],
+    });
+  });
+
+  it('adds them to a set with a title only, which keeps its title', () => {
+    expect(add({ title: 'T' }, [{ text: 'Fenza' }])).toStrictEqual({ title: 'T', entries: [{ text: 'Fenza' }] });
+  });
+
+  it('appends them in their order, repeats included, and keeps the set\'s other keys', () => {
+    const out = add({ title: 'T', entries: [{ text: 'Fenza' }], list: 'custom/t', note: 1 }, [
+      { text: 'Zorble' },
+      { text: 'Fenza' },
+      { text: 'Blorp' },
+    ]);
+    expect(out).toStrictEqual({
+      title: 'T',
+      entries: [{ text: 'Fenza' }, { text: 'Zorble' }, { text: 'Fenza' }, { text: 'Blorp' }],
+      list: 'custom/t',
+      note: 1,
+    });
+  });
+
+  it.each(['centre', 'revealer', 'aside', 'must'])('keeps the %s mark', (mark) => {
+    expect(add(null, [{ text: 'Fenza', [mark]: true }]).entries).toStrictEqual([{ text: 'Fenza', [mark]: true }]);
+  });
+
+  it.each(['centre', 'revealer', 'aside', 'must'])('does not write a `false` %s mark', (mark) => {
+    expect(add(null, [{ text: 'Fenza', [mark]: false }]).entries).toStrictEqual([{ text: 'Fenza' }]);
+  });
+
+  it('keeps a key it does not know, a `false` one included', () => {
+    const entry = { text: 'Fenza', source: 'x', starred: false, extra: { a: 1 } };
+    expect(add(null, [entry]).entries).toStrictEqual([entry]);
+  });
+
+  it.each([
+    ['an entry in use', { text: 'Zorble', centre: true }],
+    ['a set-aside entry', { text: 'Zorble', centre: true, aside: true }],
+  ])('drops the file\'s centre when %s of the set is the centre; the other marks and keys stay', (_label, own) => {
+    const out = add({ entries: [own] }, [{ text: 'Fenza', centre: true, must: true, source: 'x' }]);
+    expect(out.entries).toStrictEqual([own, { text: 'Fenza', must: true, source: 'x' }]);
+  });
+
+  it('keeps the file\'s centre when the set has none', () => {
+    const out = add({ entries: [{ text: 'Zorble' }] }, [{ text: 'Fenza', centre: true }]);
+    expect(out.entries).toStrictEqual([{ text: 'Zorble' }, { text: 'Fenza', centre: true }]);
+  });
+
+  it.each([
+    ['no set', null, []],
+    ['a set with no centre', { entries: [{ text: 'Zorble' }] }, [{ text: 'Zorble' }]],
+  ])('keeps only the first of two centres in the file, into %s', (_label, set, before) => {
+    const out = add(set, [
+      { text: 'Fenza' },
+      { text: 'Blorp', centre: true },
+      { text: 'Quib', centre: true, revealer: true },
+    ]);
+    expect(out.entries).toStrictEqual([
+      ...before,
+      { text: 'Fenza' },
+      { text: 'Blorp', centre: true },
+      { text: 'Quib', revealer: true },
+    ]);
+  });
+
+  it('keeps neither of two centres in the file when the set has one', () => {
+    const out = add({ entries: [{ text: 'Zorble', centre: true }] }, [
+      { text: 'Blorp', centre: true },
+      { text: 'Quib', centre: true },
+    ]);
+    expect(out.entries).toStrictEqual([{ text: 'Zorble', centre: true }, { text: 'Blorp' }, { text: 'Quib' }]);
+  });
+
+  it('changes nothing with no entry to add', () => {
+    expect(add(null, [])).toBeNull();
+    expect(add({ entries: [{ text: 'Zorble' }] }, [])).toEqual({ entries: [{ text: 'Zorble' }] });
+  });
+});
+
+// A set with every mark, a key of its own on an entry and keys of its own on the set.
+const markedSet = (over = {}) =>
+  deepFreeze({
+    title: 'Old',
+    entries: [
+      { text: 'Fenza', centre: true, must: true },
+      { text: 'Blorp', aside: true, source: 'x' },
+      { text: 'Quib', revealer: true },
+    ],
+    list: 'custom/old',
+    note: 1,
+    ...over,
+  });
+const untitled = () => {
+  const { title: _title, ...rest } = markedSet();
+  return deepFreeze(rest);
+};
+
+describe('removeAllThemeEntries (Decision 36)', () => {
+  it('removes every entry, set-aside ones included, and keeps the title and the other keys', () => {
+    expect(removeAllThemeEntries(markedSet())).toStrictEqual({
+      title: 'Old',
+      entries: [],
+      list: 'custom/old',
+      note: 1,
+    });
+  });
+
+  it.each([
+    ['no title', untitled()],
+    ['a blank title', markedSet({ title: '   ' })],
+  ])('gives no set for a set with %s', (_label, set) => {
+    expect(removeAllThemeEntries(set)).toBeNull();
+  });
+
+  it('gives no set for no set', () => {
+    expect(removeAllThemeEntries(null)).toBeNull();
+  });
+});
+
+// `removed` is the set as it was before `Remove all`.
+describe('putThemeEntriesBack (Decision 36)', () => {
+  it('after a removal, gives back the set: the entries in their order with their marks and keys', () => {
+    const removed = markedSet();
+    const emptied = deepFreeze(removeAllThemeEntries(removed));
+    expect(putThemeEntriesBack(emptied, removed)).toStrictEqual(removed);
+  });
+
+  it('with no set now, brings back the entries and the set\'s other keys, `list` among them', () => {
+    const removed = untitled();
+    expect(putThemeEntriesBack(null, removed)).toStrictEqual(removed);
+  });
+
+  it('keeps a title changed meanwhile', () => {
+    const out = putThemeEntriesBack(deepFreeze({ title: 'New', entries: [] }), markedSet());
+    expect(out).toEqual({ ...markedSet(), title: 'New' });
+  });
+
+  it('keeps a title given meanwhile to a set that had none', () => {
+    const out = putThemeEntriesBack(deepFreeze({ title: 'New', entries: [] }), untitled());
+    expect(out).toEqual({ ...untitled(), title: 'New' });
+  });
+
+  it('does not bring back a title cleared meanwhile', () => {
+    // A set with a title only whose title is cleared is no set.
+    const out = putThemeEntriesBack(null, markedSet());
+    expect(out).toEqual(untitled());
+    expect(out).not.toHaveProperty('title');
+  });
+
+  it('gives back the very set it was given when that set has entries already', () => {
+    const now = deepFreeze({ title: 'New', entries: [{ text: 'Zorble', centre: false }] });
+    expect(putThemeEntriesBack(now, markedSet())).toBe(now);
   });
 });
