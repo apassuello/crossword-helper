@@ -23,12 +23,14 @@ import {
   writeDelay,
   cells,
   focusEl,
+  letters,
   press,
   boot,
   themeOp,
   addEntry,
   shownSet,
   seed,
+  CAT,
   stored,
   openSaved,
   saveGrid,
@@ -252,17 +254,135 @@ describe('the list name answered', () => {
     expect(writes).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves a clean document unsaved once, and saved again it stays so', async () => {
+  /** The list name the stubbed route answers for LISTLESS. */
+  const NAMED = 'custom/theme_thirty_rock';
+  /** Longer than the autosave's 30 s. */
+  const pastAutosave = () => advance(31000);
+  const leavePage = () =>
+    act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+  const typeFirstCell = async (container, key) => {
+    fireEvent.click(cells(container)[0]);
+    fireEvent.keyDown(focusEl(container), { key });
+    await advance();
+  };
+  /** An old save without a list name, restored at the start and since answered. */
+  const namedOnRestore = async () => {
     seed({ name: 'Thirty Rock', theme: LISTLESS });
-    await boot(<App />);
-    expect(screen.queryByText(DIRTY)).toBeNull();
+    const view = await boot(<App />);
     await writeDelay();
+    expect((await shownSet()).list).toBe(NAMED);
+    return view;
+  };
+
+  it('alone never makes the document unsaved: an old save restored is not autosaved over', async () => {
+    seed({ name: 'Thirty Rock', theme: LISTLESS });
+    const seeded = stored();
+    await boot(<App />);
+    await writeDelay();
+    expect((await shownSet()).list).toBe(NAMED);
+    expect.soft(screen.queryByText(DIRTY)).toBeNull();
+    await pastAutosave();
+    expect(stored()).toEqual(seeded);
+  });
+
+  it('does not make an older save opened only to look the one the next start restores', async () => {
+    seed(
+      { name: 'Newer', edits: CAT, savedAt: '2026-12-26T12:00:00.000Z' },
+      {
+        name: 'Older',
+        theme: LISTLESS,
+        edits: { '1,0': { letter: 'D' }, '1,1': { letter: 'O' }, '1,2': { letter: 'G' } },
+        savedAt: '2026-12-20T10:00:00.000Z',
+      }
+    );
+    const seeded = stored();
+    const view = await boot(<App />);
+    await openSaved('Older');
+    await writeDelay();
+    expect((await shownSet()).list).toBe(NAMED);
+    expect.soft(screen.queryByText(DIRTY)).toBeNull();
+    await pastAutosave();
+    view.unmount();
+    const nextStart = await boot(<App />);
+    expect.soft(letters(nextStart.container)).toEqual(['C', 'A', 'T']);
+    expect(stored()).toEqual(seeded);
+  });
+
+  it('is not written by leaving the page, and goes with the save a later change makes', async () => {
+    seed({ name: 'Thirty Rock', theme: LISTLESS });
+    const seeded = stored();
+    await boot(<App />);
+    await writeDelay();
+    expect((await shownSet()).list).toBe(NAMED);
+    await leavePage();
+    expect(stored()).toEqual(seeded);
+    await addEntry('Kenneth');
+    await leavePage();
+    expect(stored()[0].theme).toEqual({
+      ...LISTLESS,
+      entries: [{ text: 'Tina Fey' }, { text: 'Kenneth' }],
+      list: NAMED,
+    });
+  });
+
+  it('that the set lacked is saved with a later set change', async () => {
+    await namedOnRestore();
+    await addEntry('Kenneth');
     expect(screen.getByText(DIRTY)).toBeInTheDocument();
+    await pastAutosave();
+    expect(stored()[0].theme).toEqual({
+      ...LISTLESS,
+      entries: [{ text: 'Tina Fey' }, { text: 'Kenneth' }],
+      list: NAMED,
+    });
+  });
+
+  it('that the set lacked is saved with a later grid letter', async () => {
+    const { container } = await namedOnRestore();
+    await typeFirstCell(container, 'A');
+    expect(screen.getByText(DIRTY)).toBeInTheDocument();
+    await pastAutosave();
+    expect(stored()[0].grid[0][0].letter).toBe('A');
+    expect(stored()[0].theme).toEqual({ ...LISTLESS, list: NAMED });
+  });
+
+  it('that the set lacked is saved by the Save button with no change', async () => {
+    await namedOnRestore();
     await saveGrid();
     await advance(5000);
+    expect(stored()[0].theme).toEqual({ ...LISTLESS, list: NAMED });
     expect(screen.queryByText(DIRTY)).toBeNull();
-    expect(stored()[0].theme.list).toBe('custom/theme_thirty_rock');
     expect(writes).toHaveBeenCalledTimes(1);
+  });
+
+  it('arriving on a document already unsaved leaves it unsaved, and its save carries it', async () => {
+    const first = deferred();
+    writes.mockReturnValueOnce(first.promise);
+    seed({ name: 'Thirty Rock', theme: LISTLESS });
+    const { container } = await boot(<App />);
+    await writeDelay();
+    expect(writes).toHaveBeenCalledTimes(1);
+    await typeFirstCell(container, 'A');
+    expect(screen.getByText(DIRTY)).toBeInTheDocument();
+    await first.resolve({ list: NAMED });
+    await advance();
+    expect((await shownSet()).list).toBe(NAMED);
+    expect(screen.getByText(DIRTY)).toBeInTheDocument();
+    await pastAutosave();
+    expect(stored()[0].grid[0][0].letter).toBe('A');
+    expect(stored()[0].theme).toEqual({ ...LISTLESS, list: NAMED });
+  });
+
+  it('does not count when a set change is put back: the document reads as saved again', async () => {
+    await namedOnRestore();
+    await themeOp((p) => p.onSetEntryAside(0));
+    expect((await shownSet()).entries).toEqual([{ text: 'Tina Fey', aside: true }]);
+    expect(screen.getByText(DIRTY)).toBeInTheDocument();
+    await themeOp((p) => p.onBringEntryBack(0));
+    expect(await shownSet()).toEqual({ ...LISTLESS, list: NAMED });
+    expect(screen.queryByText(DIRTY)).toBeNull();
   });
 
   it('that the set already has leaves the document saved', async () => {
@@ -270,13 +390,13 @@ describe('the list name answered', () => {
     expect(screen.queryByText(DIRTY)).toBeNull();
   });
 
-  it('that differs from the set’s replaces it, with no further write', async () => {
+  it('that differs from the set’s replaces it, with no further write, and stays saved', async () => {
     writes.mockResolvedValue({ list: `${LIST}_2` });
     seed({ name: 'Thirty Rock', theme: THIRTY });
     await boot(<App />);
     await advance(10000);
     expect(await shownSet()).toEqual({ ...THIRTY, list: `${LIST}_2` });
-    expect(screen.getByText(DIRTY)).toBeInTheDocument();
+    expect(screen.queryByText(DIRTY)).toBeNull();
     expect(writes).toHaveBeenCalledTimes(1);
   });
 
