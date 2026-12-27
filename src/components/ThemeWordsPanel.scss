@@ -243,6 +243,10 @@
         flex-wrap: wrap;
         gap: 6px;
         margin-top: 4px;
+
+        button {
+          padding-inline: 10px;
+        }
       }
     }
 
