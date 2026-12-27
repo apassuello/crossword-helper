@@ -427,8 +427,8 @@ describe('App D1 gate: handlers called directly while a run is live', () => {
       return g;
     };
     await user.click(screen.getByRole('button', { name: /^theme$/i }));
-    // Task 6.16: the callback takes the sent grid and the docId the request was sent under.
-    const ctx = () => ({ sentGrid: captured.grid.grid, docId: captured.theme.docId });
+    // Task 6.16: the callback takes the sent grid and the docEpoch the request was sent under.
+    const ctx = () => ({ sentGrid: captured.grid.grid, docEpoch: captured.theme.docEpoch });
     let returned;
     await act(async () => {
       returned = captured.theme.onApplyPlacement(filled(), { word: 'QUX' }, ctx());

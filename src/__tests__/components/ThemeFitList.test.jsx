@@ -65,6 +65,7 @@ const list = (props) => (
     themeSet={THEME}
     wordlists={['one', 'two']}
     docId="doc-1"
+    docEpoch={4}
     onApplyPlacement={onApply}
     onPreviewPlacement={onPreview}
     {...props}
@@ -134,6 +135,28 @@ describe('asking for the list', () => {
     await userEvent.click(askButton());
     await waitFor(() => expect(screen.getByText('Unknown wordlist(s): two')).toBeTruthy());
     expect(askButton().disabled).toBe(false);
+  });
+});
+
+describe('a word with no place on a full grid', () => {
+  const FULL = 'The grid is full. Empty the fill to open places for it.';
+  const OLD = 'No open entry of the grid takes it as the grid stands.';
+  const filled = () => GRID.map((row) => row.map((cell) => ({ ...cell, letter: 'A' })));
+  const NONE = { ...ANSWER, entries: [ANSWER.entries[0]] };
+
+  it('says that emptying the fill opens places for it', async () => {
+    const grid = filled();
+    grid[4][4] = { ...grid[4][4], letter: '', isBlack: true };
+    await shown(NONE, { grid });
+    expect(screen.getByText(FULL)).toBeInTheDocument();
+  });
+
+  it('keeps the old sentence while one square is empty', async () => {
+    const grid = filled();
+    grid[2][2] = { ...grid[2][2], letter: '' };
+    await shown(NONE, { grid });
+    expect(screen.getByText(OLD)).toBeInTheDocument();
+    expect(screen.queryByText(FULL)).toBeNull();
   });
 });
 
@@ -339,7 +362,7 @@ describe('pointing at a place and placing the word', () => {
     const placement = { word: 'CLOUD', row: 1, col: 0, direction: 'across' };
     expect(api.themeApplyPlacement).toHaveBeenCalledWith({ grid: GRID, placement });
     await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
-    expect(onApply).toHaveBeenCalledWith(applied.grid, placement, { sentGrid: GRID, docId: 'doc-1', addedBlackSquares: [] });
+    expect(onApply).toHaveBeenCalledWith(applied.grid, placement, { sentGrid: GRID, docEpoch: 4, addedBlackSquares: [] });
   });
 
   it('a dead end can still be placed: nothing is hidden or refused', async () => {

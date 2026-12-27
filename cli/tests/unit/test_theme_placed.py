@@ -64,15 +64,52 @@ def on_grid(document):
     return placed(document, grid_of(document))
 
 
+def at(index, row, col, direction, length):
+    return {"index": index, "row": row, "col": col, "direction": direction, "length": length}
+
+
 def test_prints_the_indexes_in_the_order_of_the_set(grid_file):
     # ZAF comes first in the set and second on the grid.
     path = grid_file(document_of(two_words(), ["ZAF", "MIRK", "BLORP"]))
-    assert run("placed", path) == (0, {"success": True, "on_grid": [0, 2]})
+    places = [at(0, 2, 0, "across", 3), at(2, 0, 0, "across", 5)]
+    assert run("placed", path) == (0, {"success": True, "on_grid": [0, 2], "places": places})
+
+
+def test_places_say_where_each_entry_stands_across_or_down_in_the_order_of_on_grid(grid_file):
+    rows = draw(black=[(5, 6), (0, 5)], words=[("BLORP", 0, 0, "across"), ("FENZA", 0, 6, "down")])
+    path = grid_file(document_of(rows, ["FENZA", "MIRK", "BLORP"]))
+    places = [at(0, 0, 6, "down", 5), at(2, 0, 0, "across", 5)]
+    assert run("placed", path) == (0, {"success": True, "on_grid": [0, 2], "places": places})
+
+
+def test_an_entry_set_aside_has_its_place_like_any_other(grid_file):
+    path = grid_file(document_of(two_words(), [{"text": "ZAF", "aside": True}, "BLORP"]))
+    assert run("placed", path)[1]["places"] == [at(0, 2, 0, "across", 3), at(1, 0, 0, "across", 5)]
+
+
+def test_two_entries_of_the_same_word_each_have_the_place(grid_file):
+    path = grid_file(document_of(two_words(), ["ZAF", "zaf"]))
+    assert run("placed", path)[1]["places"] == [at(0, 2, 0, "across", 3), at(1, 2, 0, "across", 3)]
+
+
+def test_a_word_standing_twice_is_given_once_across_before_down(grid_file):
+    # The down one comes first in reading order.
+    rows = draw(black=[(3, 0), (5, 3)], words=[("ZAF", 0, 0, "down"), ("ZAF", 5, 0, "across")])
+    path = grid_file(document_of(rows, ["ZAF"]))
+    assert run("placed", path) == (0, {"success": True, "on_grid": [0], "places": [at(0, 5, 0, "across", 3)]})
+
+
+def test_a_word_standing_twice_down_is_given_by_the_first_column(grid_file):
+    # The one further right starts higher up.
+    rows = draw(black=[(2, 1), (6, 1), (3, 4)], words=[("ZAF", 3, 1, "down"), ("ZAF", 0, 4, "down")])
+    path = grid_file(document_of(rows, ["ZAF"]))
+    assert run("placed", path)[1]["places"] == [at(0, 3, 1, "down", 3)]
 
 
 def test_accepts_json_output(grid_file):
     path = grid_file(document_of(two_words(), ["BLORP"]))
-    assert run("placed", path, "--json-output") == (0, {"success": True, "on_grid": [0]})
+    answer = {"success": True, "on_grid": [0], "places": [at(0, 0, 0, "across", 5)]}
+    assert run("placed", path, "--json-output") == (0, answer)
 
 
 def test_the_function_returns_the_list_of_indexes():
@@ -145,7 +182,8 @@ def test_the_grid_form_of_an_entry_is_the_one_theme_report_makes(grid_file):
     path = grid_file(document_of(rows, ["blorp fen", " Za-f ", "Pl'im", "Dronk 7"]))
     forms = [entry["normalized"] for entry in run("report", path, "--json-output")[1]["entries"]]
     assert forms == ["BLORPFEN", "ZAF", "PLIM", "DRONK"]
-    assert run("placed", path) == (0, {"success": True, "on_grid": [0, 1, 2, 3]})
+    places = [at(0, 0, 0, "across", 8), at(1, 2, 0, "across", 3), at(2, 4, 0, "across", 4), at(3, 6, 0, "across", 5)]
+    assert run("placed", path) == (0, {"success": True, "on_grid": [0, 1, 2, 3], "places": places})
 
 
 @pytest.mark.parametrize("theme", [None, {}, {"entries": []}], ids=["no theme", "no entries key", "no entries"])
@@ -153,7 +191,7 @@ def test_without_a_theme_or_an_entry_the_list_is_empty(grid_file, theme):
     document = document_of(two_words())
     if theme is not None:
         document["theme"] = theme
-    assert run("placed", grid_file(document)) == (0, {"success": True, "on_grid": []})
+    assert run("placed", grid_file(document)) == (0, {"success": True, "on_grid": [], "places": []})
 
 
 def _partner(path):
@@ -210,7 +248,8 @@ def test_writes_no_file_and_reads_no_word_list(grid_file, tmp_path, monkeypatch)
         patched.setattr(io, "open", recording)
         answer = run("placed", path)
 
-    assert answer == (0, {"success": True, "on_grid": [0, 1]})
+    places = [at(0, 0, 0, "across", 5), at(1, 2, 0, "across", 3)]
+    assert answer == (0, {"success": True, "on_grid": [0, 1], "places": places})
     assert {name for name, _ in opened} == {os.path.realpath(path)}
     assert not [mode for _, mode in opened if set(mode) & set("wax+")]
     assert os.listdir(tmp_path) == ["puzzle.json"]

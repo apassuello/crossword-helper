@@ -505,7 +505,7 @@ describe('getThemeEntries (spec 0.2.7 section 2.3 Theme entries)', () => {
 
 describe('AutofillPanel Start gating and hints (spec 0.2.7 section 2.3 I5, P18)', () => {
   const NO_LISTS = 'Select at least one word list';
-  const NO_SLOTS = 'Clear some cells to run autofill again';
+  const NO_SLOTS = 'The grid is full. Empty the fill or an area to run autofill again.';
 
   it('Start with defaults sends minScore 30, and the slider shows 30', async () => {
     const machine = baseMachine();

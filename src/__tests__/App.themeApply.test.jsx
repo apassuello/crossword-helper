@@ -60,10 +60,10 @@ describe('App handleThemeWordApplied (Task 6.16)', () => {
   it('control: a reply for the current document is merged and toasted', async () => {
     const user = userEvent.setup();
     const { container } = await openThemePanel(user);
-    const { grid, docId, onApplyPlacement } = probe.props;
+    const { grid, docEpoch, onApplyPlacement } = probe.props;
     let result;
     await act(async () => {
-      result = onApplyPlacement(replyWith(grid, 'CAT'), { word: 'CAT' }, { sentGrid: grid, docId });
+      result = onApplyPlacement(replyWith(grid, 'CAT'), { word: 'CAT' }, { sentGrid: grid, docEpoch });
     });
     expect(result).toMatchObject({ applied: true, addedBlackSquares: 0 });
     expect(Array.isArray(result.grid)).toBe(true); // #111: the grid App kept
@@ -83,12 +83,12 @@ describe('App handleThemeWordApplied (Task 6.16)', () => {
   it('a reply that adds black squares says how many in the toast and returns the count', async () => {
     const user = userEvent.setup();
     const { container } = await openThemePanel(user);
-    const { grid, docId, onApplyPlacement } = probe.props;
+    const { grid, docEpoch, onApplyPlacement } = probe.props;
     let result;
     await act(async () => {
       result = onApplyPlacement(withBlacks(replyWith(grid, 'CAT'), ADDED), { word: 'CAT' }, {
         sentGrid: grid,
-        docId,
+        docEpoch,
         addedBlackSquares: ADDED,
       });
     });
@@ -103,14 +103,14 @@ describe('App handleThemeWordApplied (Task 6.16)', () => {
   it('a listed black square on a cell the user changed in flight is not written, so not counted', async () => {
     const user = userEvent.setup();
     const { container } = await openThemePanel(user);
-    const { grid, docId, onApplyPlacement } = probe.props; // sent grid: blank
+    const { grid, docEpoch, onApplyPlacement } = probe.props; // sent grid: blank
     await user.click(cells(container)[10 * 15 + 6]);
     fireEvent.keyDown(container.querySelector('.xw-grid-focus'), { key: 'Q' });
     let result;
     await act(async () => {
       result = onApplyPlacement(withBlacks(replyWith(grid, 'CAT'), ADDED), { word: 'CAT' }, {
         sentGrid: grid,
-        docId,
+        docEpoch,
         addedBlackSquares: ADDED,
       });
     });
@@ -125,11 +125,11 @@ describe('App handleThemeWordApplied (Task 6.16)', () => {
   it('keeps a letter typed after the request was sent (F4)', async () => {
     const user = userEvent.setup();
     const { container } = await openThemePanel(user);
-    const { grid, docId, onApplyPlacement } = probe.props; // sent grid: blank
+    const { grid, docEpoch, onApplyPlacement } = probe.props; // sent grid: blank
     await user.click(cells(container)[2 * 15 + 2]);
     fireEvent.keyDown(container.querySelector('.xw-grid-focus'), { key: 'Q' });
     await act(async () => {
-      onApplyPlacement(replyWith(grid, 'CAT'), { word: 'CAT' }, { sentGrid: grid, docId });
+      onApplyPlacement(replyWith(grid, 'CAT'), { word: 'CAT' }, { sentGrid: grid, docEpoch });
     });
     expect(letters(container).sort()).toEqual(['A', 'C', 'Q', 'T']);
   });
@@ -137,12 +137,12 @@ describe('App handleThemeWordApplied (Task 6.16)', () => {
   it('a reply sent before New grid (same size) is dropped: grid unchanged, no toast', async () => {
     const user = userEvent.setup();
     const { container } = await openThemePanel(user);
-    const { grid, docId, onApplyPlacement } = probe.props;
+    const { grid, docId, docEpoch, onApplyPlacement } = probe.props;
     await user.click(screen.getByRole('button', { name: '15×15' }));
     await waitFor(() => expect(probe.props.docId).not.toBe(docId));
     let result;
     await act(async () => {
-      result = onApplyPlacement(replyWith(grid, 'CAT'), { word: 'CAT' }, { sentGrid: grid, docId });
+      result = onApplyPlacement(replyWith(grid, 'CAT'), { word: 'CAT' }, { sentGrid: grid, docEpoch });
     });
     expect(result).toBe(false);
     expect(letters(container)).toEqual([]);
@@ -155,11 +155,11 @@ describe('App handleThemeWordApplied (Task 6.16)', () => {
     const { grid, onApplyPlacement } = probe.props;
     await user.click(screen.getByRole('button', { name: '21×21' }));
     await waitFor(() => expect(cells(container)).toHaveLength(441));
-    // even with a (wrongly) current docId the merge must not throw
-    const live = probe.props.docId;
+    // even with a (wrongly) current docEpoch the merge must not throw
+    const live = probe.props.docEpoch;
     expect(() =>
       act(() => {
-        onApplyPlacement(replyWith(grid, 'CAT'), { word: 'CAT' }, { sentGrid: grid, docId: live });
+        onApplyPlacement(replyWith(grid, 'CAT'), { word: 'CAT' }, { sentGrid: grid, docEpoch: live });
       })
     ).not.toThrow();
     expect(cells(container)).toHaveLength(441);

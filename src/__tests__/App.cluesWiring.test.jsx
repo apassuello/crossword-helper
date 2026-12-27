@@ -142,7 +142,7 @@ describe('I2: every recordStep site passes the live clues, so undo of a grid cha
 
     await user.click(screen.getByRole('button', { name: /^Theme$/ }));
     await waitFor(() => expect(probe.theme).not.toBeNull());
-    const { grid, docId, onApplyPlacement } = probe.theme;
+    const { grid, docEpoch, onApplyPlacement } = probe.theme;
     const reply = grid.map((r, ri) =>
       r.map((cell, ci) =>
         ri === 0 && ci < 3 ? { ...cell, letter: 'CAT'[ci], isThemeLocked: true } : cell
@@ -150,7 +150,7 @@ describe('I2: every recordStep site passes the live clues, so undo of a grid cha
     );
     let applied;
     await act(async () => {
-      applied = onApplyPlacement(reply, { word: 'CAT' }, { sentGrid: grid, docId });
+      applied = onApplyPlacement(reply, { word: 'CAT' }, { sentGrid: grid, docEpoch });
     });
     expect(applied).toMatchObject({ applied: true });
     expect(letters(container)).toEqual(['C', 'A', 'T']);
