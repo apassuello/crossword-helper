@@ -527,7 +527,7 @@ export function AutofillPanel({
             Start Autofill
           </button>
           {noWordlists && <div className="xw-insp-mini">Select at least one word list</div>}
-          {noEmptySlots && <div className="xw-insp-mini">Clear some cells to run autofill again</div>}
+          {noEmptySlots && <div className="xw-insp-mini">The grid is full. Empty the fill or an area to run autofill again.</div>}
         </div>
       )}
     </div>
