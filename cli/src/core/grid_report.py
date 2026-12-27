@@ -331,16 +331,16 @@ def _theme_words(document: Dict[str, Any], size: int) -> Tuple[List[Dict[str, An
     """
     Every theme word of ``document``'s set, those of them that are required, and whether an entry is marked ``must``.
 
-    ``docs/superpowers/plans/2026-12-26-procedure-visible.md``, item 2: a theme word is required when it is marked,
-    or when no entry of the set that is not set aside is marked. The mark of an entry that is no theme word, too
-    short or too long, still counts as a mark.
+    ``docs/superpowers/plans/2026-12-26-procedure-visible.md``, item 2: a theme word is an entry ``listed_entries``
+    gives, and it is required when it is marked, or when no theme word is marked. The mark of any other entry, one
+    set aside, repeated, too short or too long, does not count.
     """
     # Without a theme ``listed_entries`` would still refuse a size the grid reader takes.
     if "theme" not in document:
         return [], [], False
     words = listed_entries(document, size)
-    marked = any(entry.get("must") is True and entry.get("aside") is not True for entry in set_entries(document))
-    return words, [word for word in words if word["must"]] if marked else words, marked
+    musts = [word for word in words if word["must"]]
+    return words, musts or words, bool(musts)
 
 
 def _long_words(required: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -487,7 +487,8 @@ def construction_steps(found: Dict[str, Any], document: Dict[str, Any], next_nam
     ``docs/superpowers/plans/2026-12-26-procedure-visible.md``, items 5 and 6. ``next_name`` is the ``step`` that
     ``next_step`` gives for the same ``found`` and ``document``; ``current`` follows from it and is not judged a
     second time. ``dead_end`` is ``fill`` once a finished entry is not a theme entry, and ``squares`` before.
-    ``following`` is ``None`` after ``review``; after ``words`` it is ``fill``, the black squares being in.
+    ``following`` is ``None`` after ``review``; after ``words``, the black squares being in, it is ``fill``, or
+    ``review`` when no square is empty.
     The ``progress`` of ``place`` counts the words the line counts: those of ``_long_words`` at ``partner`` and
     ``place``, every required word at ``words``.
     ``pool`` counts the theme words that are not required, ``None`` when there is none.
@@ -508,8 +509,9 @@ def construction_steps(found: Dict[str, Any], document: Dict[str, Any], next_nam
         current = _STEP_OF[next_name]
 
     order = list(STEP_TITLES)
+    empty = "".join(found["rows"]).count(".")
     if next_name == "words":
-        following = "fill"
+        following = "fill" if empty else "review"
     else:
         following = None if current == order[-1] else order[order.index(current) + 1]
 
@@ -520,7 +522,7 @@ def construction_steps(found: Dict[str, Any], document: Dict[str, Any], next_nam
     elif current == "squares":
         progress = _black_squares_in(found)
     elif current == "fill":
-        progress = f"{_count(''.join(found['rows']).count('.'), 'square', 'squares')} left"
+        progress = f"{_count(empty, 'square', 'squares')} left"
 
     pool = [word for word in words if word not in required]
     return {

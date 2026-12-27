@@ -5,7 +5,8 @@
  *
  * It is asked for at once when the caller first has a grid, and again half a second after the last change of what
  * it depends on. A line stays until the one that replaces it is in, with `current` false meanwhile, so
- * that nobody is asked about a step that is past. A line that cannot be read is no line, and no error.
+ * that nobody is asked about a step that is past. A line of another document (`docEpoch`) does not stay: there is none
+ * until the new document's is in. A line that cannot be read is no line, and no error.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -16,13 +17,14 @@ export const NEXT_STEP_WAIT_MS = 500;
 
 /**
  * @param {{grid: object[][]|null, themeSet: object|null, wordlists: string[], minScore?: number|null,
- *   anyScoreUpTo?: number|null, enabled?: boolean, verdictsEpoch?: number}} params nothing is asked while
- *   `enabled` is false. `verdictsEpoch` counts changes of the verdicts, which the question does not carry:
+ *   anyScoreUpTo?: number|null, enabled?: boolean, docEpoch?: number, verdictsEpoch?: number}} params nothing is
+ *   asked while `enabled` is false. `docEpoch` counts document replacements, after each of which it is asked again,
+ *   the same question or not. `verdictsEpoch` counts changes of the verdicts, which the question does not carry:
  *   the backend reads the file itself.
  * @returns {{line: {step: string, text: string, note: string|null, steps: object}|null, current: boolean}}
  */
-export function useNextStep({ grid, themeSet, wordlists, minScore = null, anyScoreUpTo = null, enabled = true, verdictsEpoch = 0 }) {
-  const [answer, setAnswer] = useState(null); // { question, line } | null
+export function useNextStep({ grid, themeSet, wordlists, minScore = null, anyScoreUpTo = null, enabled = true, docEpoch = 0, verdictsEpoch = 0 }) {
+  const [answer, setAnswer] = useState(null); // { question, docEpoch, line } | null
   const askedRef = useRef(false);
 
   const question =
@@ -44,7 +46,7 @@ export function useNextStep({ grid, themeSet, wordlists, minScore = null, anySco
     if (question === null) return undefined;
     let outdated = false;
     const take = (line) => {
-      if (!outdated) setAnswer({ question, line });
+      if (!outdated) setAnswer({ question, docEpoch, line });
     };
     const wait = setTimeout(
       () => {
@@ -57,9 +59,13 @@ export function useNextStep({ grid, themeSet, wordlists, minScore = null, anySco
       outdated = true;
       clearTimeout(wait);
     };
-  }, [question]);
+  }, [question, docEpoch]);
 
-  return { line: answer?.line ?? null, current: question !== null && answer?.question === question };
+  const ofThisDocument = answer?.docEpoch === docEpoch;
+  return {
+    line: ofThisDocument ? answer.line : null,
+    current: ofThisDocument && question !== null && answer.question === question,
+  };
 }
 
 export default useNextStep;

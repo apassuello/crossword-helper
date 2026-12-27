@@ -315,6 +315,7 @@ function App() {
     minScore: checkMinScore,
     anyScoreUpTo: checkAnyScoreUpTo,
     enabled: !editingPaused,
+    docEpoch,
     verdictsEpoch,
   });
   const focusedCell = selectedCell && grid?.[selectedCell.row]?.[selectedCell.col];
