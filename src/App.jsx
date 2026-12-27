@@ -481,7 +481,7 @@ function App() {
   // the clean point. A clue-only change is not a grid change, so it leaves a Clean confirm open.
   const liveDocSig = useMemo(() => docSigOf(gridSize, grid, clues), [gridSize, grid, clues]);
   // novice-readiness spec 0.2.7 §2.3 (S1): Verify and Clean responses land after an await, so
-  // they read the grid, document id and live signature as they are NOW, through refs
+  // they read the grid, document epoch and live signature as they are NOW, through refs
   // refreshed every render (like `editingPausedRef`), never through the handler's closure.
   const gridRef = useRef(grid);
   gridRef.current = grid;
@@ -608,8 +608,18 @@ function App() {
     },
     [saveNamed, closeSavePrompt]
   );
-  // A different document (New grid, Open saved, a fork) makes an open prompt stale.
-  useEffect(() => closeSavePrompt(), [docId, closeSavePrompt]);
+  // A different document (New grid, Open saved, an import) makes an open prompt stale.
+  useEffect(() => closeSavePrompt(), [docEpoch, closeSavePrompt]);
+  // A save fork is the same document: the prompt stays, with the typed name. The fork added an entry.
+  useEffect(() => {
+    if (!savePrompt) return;
+    const request = promptRequestRef.current;
+    storage.list().then((entries) => {
+      if (request !== promptRequestRef.current) return;
+      setSavePrompt((open) => open && { ...open, entries, currentId: docId });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docId]);
 
   // Set when a grid import changes the grid size, so the size-change effect
   // below does not wipe the freshly imported grid with an empty one. Bench's
@@ -1207,7 +1217,7 @@ function App() {
   const handleVerifyWords = useCallback(async () => {
     if (editingPausedRef.current) return;
     if (!grid) return;
-    const requestDocId = docIdRef.current;
+    const requestEpoch = docEpochRef.current;
     const requestLists = listsKeyRef.current;
 
     try {
@@ -1215,7 +1225,7 @@ function App() {
       const themeList = writing && (await writing);
       // The guards below, for what changed while the theme list was being written.
       if (editingPausedRef.current) return;
-      if (docIdRef.current !== requestDocId || listsKeyRef.current !== requestLists) return;
+      if (docEpochRef.current !== requestEpoch || listsKeyRef.current !== requestLists) return;
 
       const { invalid_words, invalid_count, total_checked, wordlist_size } = await api.verifyWords({
         grid: grid.map(row => row.map(cell => ({
@@ -1229,7 +1239,7 @@ function App() {
       // D1: a response that lands after Start writes nothing (no grid, no toast).
       if (editingPausedRef.current) return;
       // novice-readiness spec 0.2.7 §2.3 (PD-6-G12): a response for another document writes nothing.
-      if (docIdRef.current !== requestDocId) return;
+      if (docEpochRef.current !== requestEpoch) return;
       // #102: a response checked against lists that are no longer the ticked ones, or a set since changed, writes nothing.
       if (listsKeyRef.current !== requestLists) return;
 
@@ -1268,7 +1278,7 @@ function App() {
   const handleCleanGrid = useCallback(async () => {
     if (editingPausedRef.current) return;
     if (!grid) return;
-    const requestDocId = docIdRef.current;
+    const requestEpoch = docEpochRef.current;
     const requestLists = listsKeyRef.current;
     const sent = grid.map(row => row.map(cell => ({
       letter: cell.letter || '',
@@ -1280,7 +1290,7 @@ function App() {
       const themeList = writing && (await writing);
       // The guards below, for what changed while the theme list was being written.
       if (editingPausedRef.current) return;
-      if (docIdRef.current !== requestDocId || listsKeyRef.current !== requestLists) return;
+      if (docEpochRef.current !== requestEpoch || listsKeyRef.current !== requestLists) return;
 
       const { grid: cleanedGrid, removed_count } = await api.cleanGrid({
         grid: sent,
@@ -1291,7 +1301,7 @@ function App() {
       // D1: a response that lands after Start writes nothing (no grid, no toast).
       if (editingPausedRef.current) return;
       // novice-readiness spec 0.2.7 §2.3 (PD-6-G12): a response for another document writes nothing.
-      if (docIdRef.current !== requestDocId) return;
+      if (docEpochRef.current !== requestEpoch) return;
       // #102: a response checked against lists that are no longer the ticked ones, or a set since changed, writes nothing.
       if (listsKeyRef.current !== requestLists) return;
 
@@ -1344,9 +1354,9 @@ function App() {
   // Returns { applied: true, addedBlackSquares, grid } when it wrote the grid, false when a gate
   // dropped the reply. addedBlackSquares (spec 0.2.24 §3.8, #104) counts the server's added
   // black squares this merge writes, so a listed cell the user changed in flight is left out.
-  const handleThemeWordApplied = useCallback((updatedGrid, placement, { sentGrid, docId: requestDocId, addedBlackSquares = [] }) => {
+  const handleThemeWordApplied = useCallback((updatedGrid, placement, { sentGrid, docEpoch: requestEpoch, addedBlackSquares = [] }) => {
     if (editingPausedRef.current) return false;
-    if (requestDocId !== docIdRef.current) return false;
+    if (requestEpoch !== docEpochRef.current) return false;
     const added = countAppliedThemeCells(gridRef.current, updatedGrid, sentGrid, addedBlackSquares);
     // Update grid with the applied theme word. Renumbering (if the placement
     // changed the structural layout) is handled by useNumbering.
@@ -1372,12 +1382,12 @@ function App() {
     placingPartnerRef.current = true;
     const placement = { word, row, col, direction };
     const sentGrid = gridRef.current;
-    const requestDocId = docIdRef.current;
+    const requestEpoch = docEpochRef.current;
     try {
       const data = await api.themeApplyPlacement({ grid: sentGrid, placement });
       handleThemeWordApplied(data.grid, placement, {
         sentGrid,
-        docId: requestDocId,
+        docEpoch: requestEpoch,
         addedBlackSquares: data.added_black_squares || [],
       });
       document.querySelector('.xw-grid-focus')?.focus();
@@ -1752,7 +1762,7 @@ function App() {
                 wordlists={validationWordlists(autofillWordlists)}
                 minScore={checkMinScore}
                 anyScoreUpTo={checkAnyScoreUpTo}
-                docId={docId}
+                docEpoch={docEpoch}
                 onApplyPlacement={handleThemeWordApplied}
                 onWriteWord={handleRankedSelect}
                 onPreviewPlacement={setPreviewedPlacement}

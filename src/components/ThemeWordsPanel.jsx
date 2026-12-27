@@ -267,15 +267,11 @@ function ThemeWordsPanel({
   const liveGridRef = useRef(grid);
   liveGridRef.current = grid;
   const listSigRef = useRef(null);
-  // #111: the document showing now, so a short-entries warning that lands after a switch to
-  // another document is dropped rather than shown with the old grid's coordinates.
-  const docIdRef = useRef(docId);
-  docIdRef.current = docId;
   // The warning names cells of the grid it was computed on. If the user switched documents or
   // edited the grid (Undo included) while the check was out, its advice may already be wrong:
   // blacking a named square the user already blacked would turn it white (Greptile, PR #137).
-  const warningStillFits = (checkedGrid, requestDocId) =>
-    docIdRef.current === requestDocId && gridSigOf(checkedGrid, gridSize) === gridSigRef.current;
+  const warningStillFits = (checkedGrid, requestEpoch) =>
+    docEpochRef.current === requestEpoch && gridSigOf(checkedGrid, gridSize) === gridSigRef.current;
   const requestTokenRef = useRef(0);
 
   // novice-readiness spec 0.2.8 §3.8 (F1), 0.2.19: Apply All stops sending once the panel
@@ -500,7 +496,7 @@ function ThemeWordsPanel({
 
     // novice-readiness spec 0.2.8 §3.8 (F1, F4): the grid and document this request is sent under.
     const sentGrid = grid;
-    const requestDocId = docId;
+    const requestEpoch = docEpoch;
     try {
       // Apply placement to grid
       const data = await api.themeApplyPlacement({
@@ -517,14 +513,14 @@ function ThemeWordsPanel({
       // panel's own toast stays as it is.
       const applied = onApplyPlacement?.(data.grid, suggestion, {
         sentGrid,
-        docId: requestDocId,
+        docEpoch: requestEpoch,
         addedBlackSquares: data.added_black_squares || [],
       });
       if (appliedBlackSquares(applied) === null) return;
 
       const checkedGrid = applied.grid || data.grid;
       const shortText = await shortEntriesFor(checkedGrid, data.added_black_squares);
-      const showShort = shortText && warningStillFits(checkedGrid, requestDocId);
+      const showShort = shortText && warningStillFits(checkedGrid, requestEpoch);
       toast.success(`Applied ${suggestion.word} to grid${showShort ? `.${shortText}` : ''}`);
 
     } catch (error) {
@@ -565,7 +561,7 @@ function ThemeWordsPanel({
       const skipped = []; // `WORD (reason)`, in suggestion order
       const alreadyOnGrid = [];
       let currentGrid = grid; // Track grid state through applications
-      const requestDocId = docId;
+      const requestEpoch = docEpoch;
 
       runningRef.current = true;
       toast.dismiss('apply-all-notice');
@@ -623,7 +619,7 @@ function ThemeWordsPanel({
             // describe is gone, so stop and say nothing (spec 0.2.8 §3.8, PD-6-G12).
             const result = onApplyPlacement?.(currentGrid, bestSuggestion, {
               sentGrid,
-              docId: requestDocId,
+              docEpoch: requestEpoch,
               addedBlackSquares: response.added_black_squares || [],
             });
             const added = appliedBlackSquares(result);
@@ -665,7 +661,7 @@ function ThemeWordsPanel({
       const checked = successCount > 0 ? await shortEntriesFor(keptGrid, batchBlacks) : '';
       if (!mountedRef.current) return; // the unmount dismissed the loading toast
       const shortText =
-        checked === null || (checked && !warningStillFits(keptGrid, requestDocId))
+        checked === null || (checked && !warningStillFits(keptGrid, requestEpoch))
           ? ' Entries shorter than 3 letters were not checked.'
           : checked;
       setApplyingAll(false);
@@ -962,7 +958,7 @@ function ThemeWordsPanel({
           wordlists={wordlists}
           minScore={minScore}
           anyScoreUpTo={anyScoreUpTo}
-          docId={docId}
+          docEpoch={docEpoch}
           onApplyPlacement={onApplyPlacement}
           onPreviewPlacement={onPreviewPlacement}
           editingPaused={editingPaused}
