@@ -66,7 +66,7 @@ the puzzle's title; it is not an entry. An absent key means `false`, or no title
 "theme": {"title": "Thirty Rock", "entries": [{"text": "TINAFEY"}, {"text": "Kenneth", "centre": true}]}
 ```
 
-A fifth key, `list`, a string on the `theme` object, names the grid's [theme list file](#theme-list-file), as
+A sixth key, `list`, a string on the `theme` object, names the grid's [theme list file](#theme-list-file), as
 `custom/theme_thirty_rock`. The app adds it and keeps it with the set; the CLI carries it without reading it. It is
 `custom/theme_` and 1 to 60 of `a`-`z`, `0`-`9` and `_`. With any other value the Import tool still takes the file, but
 no theme list is written, and `Verify words` and `Clean grid` fail with `"theme.list" must name a theme list file`.
