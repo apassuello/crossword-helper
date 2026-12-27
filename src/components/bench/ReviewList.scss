@@ -14,11 +14,12 @@
 .xw-review-entries li { display: flex; align-items: center; border-bottom: 1px solid var(--card-edge); }
 // A row with neither `never` nor `rejected` keeps their room, so the scores stay in one column; a mark after a score moves it left.
 .xw-review-entries li > .xw-review-entry:only-child { margin-right: 62px; }
-.xw-review-entry { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: 12px; padding: 6px 12px 6px 8px; background: transparent; border: 0; color: var(--ink); font-family: var(--font-ui); font-size: 13px; text-align: left; cursor: pointer; }
+// In a narrow pane a row that does not fit goes on to a second line, its score and mark at the right.
+.xw-review-entry { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; min-width: 0; align-items: baseline; gap: 2px 12px; padding: 6px 12px 6px 8px; background: transparent; border: 0; color: var(--ink); font-family: var(--font-ui); font-size: 13px; text-align: left; cursor: pointer; }
 .xw-review-entry:hover { background: var(--card); }
-.xw-review-entry .xw-review-place { min-width: 72px; }
+.xw-review-entry .xw-review-place { min-width: 72px; margin-right: auto; }
 .xw-review-word { flex: 1; letter-spacing: .04em; }
-.xw-review-score { font-variant-numeric: tabular-nums; }
+.xw-review-score { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .xw-review-obscure-mark,
 .xw-review-theme { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
 .xw-review-outdated .xw-review-obscure,

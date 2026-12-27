@@ -676,8 +676,9 @@ The tests named are in `test_grid_report_swap.py`, `test_assistant_tools.py`, `t
 ### The review's count of obscure words (2026-12-27)
 
 `ReviewList.count.test.jsx` was run on 2026-12-27, and the panel was walked in Firefox that day on an invented full 15x15 with the
-shipped list: the line, the marks and their title, and the greying after an edit. The short form of the line and the panel
-without it were not walked.
+shipped list: the line, the marks and their title, and the greying after an edit. The short form of the line, and marked rows
+in panes 320, 380 and 460 pixels wide, were walked there the same evening on another invented grid. The panel without the line was
+not walked.
 
 | ID | Page | Claim | Proof | Status | Evidence |
 |---|---|---|---|---|---|
