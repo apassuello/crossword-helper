@@ -675,14 +675,17 @@ The tests named are in `test_grid_report_swap.py`, `test_assistant_tools.py`, `t
 
 ### The review's count of obscure words (2026-12-27)
 
-`ReviewList.count.test.jsx` was run on 2026-12-27. The panel with the count and the mark has not been seen in a browser.
+`ReviewList.count.test.jsx` was run on 2026-12-27, and the panel was walked in Firefox that day on an invented full 15x15 with the
+shipped list: the line, the marks and their title, and the greying after an edit. The short form of the line and the panel
+without it were not walked.
 
 | ID | Page | Claim | Proof | Status | Evidence |
 |---|---|---|---|---|---|
-| V-132 | check-and-clean-a-grid, web-app | Under its first line `Review` says how many entries are obscure and on how many squares two of them cross, `15 obscure words, 9 squares where two cross.` | `obscureLine`, `obscureWords` and `crossings` in `ReviewList`, ReviewList.jsx; `_obscure_crossings` cli/src/core/review.py | verified (code) | `ReviewList.count.test.jsx` |
+| V-132 | check-and-clean-a-grid, web-app | Under its first line `Review` says how many entries are obscure and on how many squares two of them cross, `15 obscure words, 9 squares where two cross.` | `obscureLine`, `obscureWords` and `crossings` in `ReviewList`, ReviewList.jsx; `_obscure_crossings` cli/src/core/review.py | verified | `ReviewList.count.test.jsx`; walked in Firefox on 2026-12-27 |
 | V-133 | web-app | With no square where two obscure entries cross the line ends after the words; with no obscure entry there is no line | `obscureLine` and `obscureWords > 0` ReviewList.jsx | verified (code) | `ReviewList.count.test.jsx` |
-| V-134 | check-and-clean-a-grid, web-app | Each obscure entry, and no other, is marked `obscure` after its score, with the title `In none of your lists, or under 40 in a list's own scores` | `xw-review-obscure-mark` in `ReviewList`, ReviewList.jsx | verified (code) | `ReviewList.count.test.jsx` |
-| V-135 | web-app | The line that counts the obscure words is greyed when the lists are | `.xw-review-outdated .xw-review-obscure` ReviewList.scss | verified (code) | read from the stylesheet; `ReviewList.count.test.jsx` holds that the line stays, not that it is greyed |
+| V-134 | check-and-clean-a-grid, web-app | Each obscure entry, and no other, is marked `obscure` after its score, with the title `In none of your lists, or under 40 in a list's own scores` | `xw-review-obscure-mark` in `ReviewList`, ReviewList.jsx | verified | `ReviewList.count.test.jsx`; walked in Firefox on 2026-12-27 |
+| V-135 | web-app | The line that counts the obscure words is greyed when the lists are | `.xw-review-outdated .xw-review-obscure` ReviewList.scss | verified | walked in Firefox on 2026-12-27: the line and the lists at the same opacity after an edit, and at full after `Review again`; `ReviewList.count.test.jsx` holds that the line stays, not that it is greyed |
+| V-136 | first-crossword | In step 9, above `Worst first`, a line such as `6 obscure words.` counts the flagged words, each marked `obscure`; it adds the squares where two of them cross, if any; with nothing flagged there is no line | with this list, whose scores come from the letters, only a word in no list is obscure: `_obscure` cli/src/core/review.py; `obscureLine` ReviewList.jsx | verified (code) | the tutorial's grid filled three times with step 8's settings on 2026-12-27 and given to `crossword review`: 6, 4 and 6 obscure entries, each time those in no list, crossing on 0, 1 and 0 squares; `ReviewList.count.test.jsx` for the forms of the line; not seen in a browser on this fill |
 
 ## Rows of `tutorials/themed-crossword.md`
 
