@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.36.0**
+**Version 3.37.0**
 
 ---
 
@@ -641,23 +641,25 @@ Reports on the theme set of a grid file (see [Grid File Format](#grid-file-forma
 the file's `size` and `theme` and no other key, so a saved or exported grid file is valid input, and so is a file
 that holds only those two keys. With or without `--json-output` it prints the same single JSON object (one
 format; the flag is accepted for API compatibility). Rules: milestone-1 spec, section 4, Decisions 8 to 13, and
-section 6, Decision 29.
+section 6, Decision 29. The `must` mark: `docs/superpowers/plans/2026-12-26-procedure-visible.md`.
 
 | Outcome | Exit | Output |
 |---|---|---|
 | Report | `0` | `{"success": true, "size", "title", "entries", "lengths", "orphans", "centre", "theme_size"}`; `title` is `null` when the `theme` has none; `centre` is `null` when no entry is marked, else `{"index", "fits"}`; a file with no `theme`, or one with no entries, gives `[]` for `entries`, `lengths` and `orphans` |
 | Refused, no `code` | `1` | `{"success": false, "error": "<message>"}`: the file cannot be read, is not JSON, is not a JSON object, has no `size`, or has a `size` that is not an integer from 3 to 25 |
-| Refused, `INVALID_THEME` | `1` | `{"success": false, "code": "INVALID_THEME", "error": "<message>"}`: `theme` is not an object (`null` included), `title` is not a string, `entries` is not a list, an entry has no string `text` or a `centre`, `revealer` or `aside` that is not `true` or `false`, or more than one entry is marked `centre` |
+| Refused, `INVALID_THEME` | `1` | `{"success": false, "code": "INVALID_THEME", "error": "<message>"}`: `theme` is not an object (`null` included), `title` is not a string, `entries` is not a list, an entry has no string `text` or a `centre`, `revealer`, `aside` or `must` that is not `true` or `false` (for `must` the message is `Invalid theme: "must" must be true or false`), or more than one entry is marked `centre` |
 | The path does not exist | `2` | Click's own message, and no JSON |
 
 Each entry of `entries` holds `index`, `text` (as in the file), `normalized` (what the `normalize` command gives
-for `text`), `length` (of `normalized`), `centre`, `revealer` and `aside` (`false` when the key is absent) and
+for `text`), `length` (of `normalized`), `centre`, `revealer`, `aside` and `must` (`false` when the key is absent) and
 `status`: the first of `aside` (marked `"aside": true`: set aside, counted for no pair), `too_short` (fewer than 3
 letters), `too_long` (longer than `size`), `duplicate` (an earlier entry that is not set aside has the same
 `normalized`), `centre` (marked `centre`), `orphan` (no other counted entry has
 its `length`) and `paired`. Only `orphan` and `paired` entries are counted. `lengths` has one `{"length",
 "indexes"}` object per length among the counted entries, shortest first; `orphans` lists the indexes of the
-`orphan` entries. Pairs are by length and assume half-turn symmetry. `centre.fits` is `true` when the marked
+`orphan` entries. Pairs are by length and assume half-turn symmetry. `must` marks an entry that has to go in; any
+number of entries may hold it, and it changes no status, count or `theme_size`. `grid-report --state` reads it.
+`centre.fits` is `true` when the marked
 entry's status is `centre` and both `size` and its `length` are odd.
 
 `theme_size` is `{"entries", "letters", "guides"}` (section 4, Decision 34): how many entries can go on the grid
@@ -1561,7 +1563,7 @@ it and it holds a letter on a square that is not locked, or is itself a complete
 **`--state`.** Prints the compact state of the grid in place of the report: one object, small enough to send with every
 message of a conversation, and derived from the report, so the two cannot disagree. It has the keys of the report that
 say how the grid stands, with the same values (`success`, `size`, `rows`, `counts`, `usual_limits`, `over_limits`,
-`symmetric`, `connected`, `short`, `refuted`, `dead_entry`), not `entries`, and six of its own. With `--add` or `--remove` it
+`symmetric`, `connected`, `short`, `refuted`, `dead_entry`), not `entries`, and seven of its own. With `--add` or `--remove` it
 is the state of the grid after the try, and the answer has `removed`, `added` and `refused` as above. With `--swap` it is
 the state of the grid after the swap, or of the grid as it stands when the swap is refused, and the answer has `swap`.
 
@@ -1572,6 +1574,7 @@ the state of the grid after the swap, or of the grid as it stands when the swap 
 | `theme` | `on_grid`: a row for each finished entry whose letters are those of an entry of the theme set that is not set aside, with that entry's `text` as the set holds it, `number`, `direction`, `row`, `col`, `length` and `locked`. `off_grid`: the other entries of the set, each `text` and `length` (its letters). `aside`: the entries set aside, whether or not their letters are on the grid, each `text` and `length`. An entry of the set whose letters an earlier entry that is not set aside has is left out. All three are empty when the file has no theme |
 | `off_list` | The finished entries that are in no list and are not a theme entry (a word set aside is not one): `number`, `direction`, `row`, `col`, `length` |
 | `next` | The next step of the construction: `step`, its name, and `text`, the whole line to show for it. The steps are below |
+| `steps` | Where the grid is among the five steps of the construction: `current`, `following` and `pool`, described below |
 | `pattern_in` | `true` or `false`: whether the black squares are in, which they are when no open entry runs from edge to edge, or when they are at the usual maximum of the size or above it. It is the rule `next` goes by |
 
 An entry of the set is matched to the grid by its letters, as `theme report` forms them. `locked` is true when every
@@ -1588,26 +1591,52 @@ cost it. (`fill` still refuses such a list.)
 | `step` | When | `text`, by example |
 |---|---|---|
 | `theme` | There is no theme word, and the grid holds no letter and no black square | `Next: a theme. Add its entries under Theme, or start on the black squares.` |
-| `partner` | The pattern is not in, and a long theme word is an `orphan` and not the middle one | `Next: a partner for SECONDWIND, 10 letters.` |
-| `place` | The pattern is not in, and a long theme word is off the grid | `Next: place the theme. 1 of 3 on the grid.` |
+| `partner` | The pattern is not in, and a long required theme word is an `orphan` and not the middle one | `Next: a partner for SECONDWIND, 10 letters.` |
+| `place` | The pattern is not in, and a long required theme word is off the grid | `Next: place the theme. 1 of 3 on the grid.` |
 | `squares` | The pattern is not in | `Next: black squares. 12 in, 38 is the usual maximum.` For a size with no maximum: `Next: black squares. 12 in.` |
 | `mend` | There are entries under three letters, or else the grid is not in one piece | `Next: mend the pattern. 2 entries under three letters.` or `Next: mend the pattern. The grid is not in one piece.` |
 | `dead_end` | The grid is a dead end | `Next: a way out of the dead end at 17 Across.` |
-| `words` | A theme word is off the grid | `Next: 2 theme words still to place: HAIL, FOG.` Three are named at most: `HAIL, FOG, SNOW and 2 more.` |
+| `words` | A required theme word is off the grid | `Next: 2 theme words still to place: HAIL, FOG.` Three are named at most: `HAIL, FOG, SNOW and 2 more.` |
 | `fill` | An entry is open | `Next: fill. The tightest entry is 35 Down, 44 words left.` |
 | `review` | None of the above | `Next: review the full grid.` and, when there are any, ` 1 word is in none of your lists.` |
 
 - **Theme word:** an entry of the set that `theme report` calls `orphan`, `paired` or `centre`. One set aside, repeated,
   too short or too long is none, though `theme.off_grid` lists the last two.
-- **Long:** 8 letters or more. When the set has no such theme word, every theme word is long. `place` counts the long ones only.
+- **Required, and the pool:** a theme word is required when its entry is marked `must`, or when no entry of the set that
+  is not set aside is marked. The other theme words are the pool. A mark on an entry that is repeated, too short or too
+  long still counts, so a set can have a mark and no required word. `partner`, `place` and `words` read the required
+  theme words only. With no entry marked, every theme word is required.
+- **Status** is still read off the whole set. A required word whose partner is in the pool is `paired` and needs none.
+- **Long:** 8 letters or more. When no required theme word is that long, every required one is long. `place` counts the
+  long ones only.
 - **The middle one** is the long `orphan` of odd length, which can stand in the middle row and needs no partner: when it is the
-  only such `orphan`, the grid's side is odd, the set has another long theme word and none is marked `centre`.
+  only such `orphan` among the long required words, the grid's side is odd, there is another long required word and no
+  theme word of the set is marked `centre`.
 - **The pattern is in** when no open entry runs from edge to edge, or when the black squares are at the usual maximum of
   the size or above it.
 - **On the grid:** a finished entry has the word's letters, locked or not.
 - `partner` names the first such word in the set's order, and `words` names them in that order, all by their letters.
 - `dead_end` and `fill` count the words `left` counts. `review` counts the finished entries in no list whose letters are
   those of no entry of the set, set aside or not; so it can be fewer than `off_list` has.
+
+`steps` is `{"current": {"step", "title", "progress"}, "following": {"step", "title"}, "pool": {"on_grid", "total"}}`,
+where `following` and `pool` can be `null`. `current` follows from `next.step`:
+
+| `step` | Current when `next.step` is | `title` | `progress`, by example |
+|---|---|---|---|
+| `theme` | `theme` | `Enter the theme` | `null` |
+| `place` | `partner`, `place`, `words` | `Place the theme entries that must go in`; with no entry marked, `Place the theme` | `2 of 3 on the grid` |
+| `squares` | `squares`, `mend`; `dead_end` while the fill has not begun | `Place the black squares` | `2 in, 38 is the usual maximum`; for a size with no maximum, `2 in` |
+| `fill` | `fill`; `dead_end` once the fill has begun | `Fill the grid` | `17 squares left`, `1 square left` |
+| `review` | `review` | `Review the full grid` | `null` |
+
+- The fill has begun when a finished entry is not a theme entry (its `theme` in `entries` is `false`).
+- `following` is the step after the current one in the table's order, and `null` after `review`. One exception: when
+  `next.step` is `words` it is `fill`, because the black squares are already in.
+- `progress` of `place` counts every required theme word, long or short. `next.text` of `place` counts the long ones
+  only, so the two figures can differ. `progress` of `fill` counts the empty squares.
+- `pool` counts the theme words of the pool and how many of them are on the grid. It is `null` when the pool is empty,
+  as it is with no entry marked.
 
 | Outcome | Exit | Output |
 |---|---|---|
@@ -2299,8 +2328,10 @@ file's `theme` unchanged into its output and into any pause state and never insp
 
 **[SPEC]** Four optional keys join the `theme` object (milestone-1 spec, section 4, Decision 9, and section 6,
 Decision 29): `centre`, `revealer` and `aside` on an entry, each `true` or `false` (an absent key means `false`;
-at most one entry holds `centre: true`), and `title` on the `theme` object, a string that is not an entry.
-`crossword theme report` reads all four, `theme suggest` gives the `centre` entry a centre place first, and `export
+at most one entry holds `centre: true`), and `title` on the `theme` object, a string that is not an entry. A fifth,
+`must`, on an entry, `true` or `false` in the same way, marks an entry that has to go in
+(`docs/superpowers/plans/2026-12-26-procedure-visible.md`). `crossword theme report` reads all five, `theme suggest`
+gives the `centre` entry a centre place first, and `export
 --format html` reads `title` for the page's heading. `fill` and
 the pause states carry the whole `theme` object, and `import-grid` and `export` check only that `theme` is an object.
 The web app also keeps `list` there, the name of the grid's theme list; no command reads it, and
@@ -2503,6 +2534,9 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.37.0** — An entry of the theme set may hold `must`: `theme report` gives it and refuses one that is not `true` or
+  `false`. `grid-report --state` has `steps`, the current step of the construction, the one after it and the pool. Its
+  `partner`, `place` and `words` lines read the marked entries only. With no entry marked, `next` is as before.
 - **3.36.0** — Added `theme list-file`: the words of the theme set as a word list file. It never writes over a file it
   did not write.
 - **3.35.0** — `grid-report` takes `--swap`: two theme words tried in each other's place on a copy of the grid, by the

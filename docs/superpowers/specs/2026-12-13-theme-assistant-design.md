@@ -1,6 +1,6 @@
 # The theme assistant: specification
 
-**Version 0.1.32** · Claude with Arthur Passuello · 2026-12-27 · status: proposed by Claude, except where the
+**Version 0.1.33** · Claude with Arthur Passuello · 2026-12-27 · status: proposed by Claude, except where the
 owner's words are quoted. Read by agents at 0.1.0, at 0.1.1 for what could be cut, and whole at 0.1.2. The owner has
 ruled on summaries of it, the last on 2026-12-19, and has not read this text. Covers the `theme find` command and the chat,
 which has its own place in the tool rail. It is built after slices 3 and 4 of milestone 1 (Decision 6).
@@ -812,9 +812,14 @@ Decision 58. The next step of the construction is the `next` of `grid-report --s
 whole line. The [CLI reference](../../specs/CLI_SPEC.md), `grid-report`, says when each step applies and defines its words.
 
 `POST /api/assistant/next-step` takes `grid`, `size`, `wordlists`, `min_score` and `any_score_up_to` as
-`/api/grid/check-fill` does, and `theme`, the set, which may be absent. It answers `{"step", "text", "note"}`: the CLI's
-`next`, and the name of the step's note, `null` for `theme`. It refuses and fails as `/api/grid/check-fill` does, calls no
-outside service, and works when the assistant cannot run.
+`/api/grid/check-fill` does, and `theme`, the set, which may be absent. It answers `{"step", "text", "note", "steps"}`:
+the CLI's `next`, the name of the step's note, `null` for `theme`, and the CLI's `steps`, passed on. It refuses and fails
+as `/api/grid/check-fill` does, calls no outside service, and works when the assistant cannot run.
+
+When entries of the set are marked `must`, the line's `partner`, `place` and `words` steps read those entries only; with
+no entry marked they read every theme word. The block under the grid asks this route too, whichever tool is open, and
+shows `steps` and the line. It is built by the
+[plan of the current step and the next one](../plans/2026-12-26-procedure-visible.md), which says what it shows.
 
 A turn may carry `next`, `{"step", "text"}`, in place of `command`. The model is given `The app names this next step:
 "<text>". What should I do? Follow the note <note>.`, then the typed words when there are any, then the note unless the
@@ -873,7 +878,8 @@ conversation the line stands where a command's name does. `Ask` is off while an 
 when the panel opens, and again half a second after the last change of the letters, the black squares, the set, the ticked
 lists, the minimum score or the short-entry cut-off. Until the new line is in, the old one stays and `Ask` is off; only
 the answer to the newest question counts. While a fill runs nothing is asked, and with the panel closed nothing is asked
-either. When the state cannot be read there is no line and no error.
+either. When the state cannot be read there is no line and no error. The block under the grid (section 4.7) asks the
+route on its own, so with this panel open the route is called twice after a change.
 
 Top to bottom, the Assistant view then shows:
 
@@ -1168,6 +1174,9 @@ The 2 seconds between keep-alive comments (section 4.3) are Claude's default fro
 
 ## 8. Changelog
 
+- 2026-12-27, Claude: 0.1.33. The answer of `/api/assistant/next-step` has `steps`; the line's theme steps read the
+  entries marked `must` when there are any; the block under the grid asks the same route (sections 4.7 and 5). The design
+  is the [plan](../plans/2026-12-26-procedure-visible.md), which the owner approved on 2026-12-27.
 - 2026-12-27, Claude: 0.1.32. Section 5: words between two pairs of asterisks in an answer show in bold. The system prompt still
   asks for no Markdown, which the model does not always follow, and `Save as text` keeps the asterisks. His, on 2026-12-26
   at 18:08: the bold, and no more of Markdown than that. Claude's and not the owner's words: which asterisks count, and that the

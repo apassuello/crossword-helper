@@ -160,7 +160,11 @@ shown:
 | `Next: fill. The tightest entry is 35 Down, 44 words left.` | Fill. The entry it names is the open one with the fewest words left |
 | `Next: review the full grid.` | Read it through. `1 word is in none of your lists.` may follow; the `Review` tool lists it |
 
-A theme word is long from 8 letters; when your set has none that long, all of them count as long. The black squares are
+With `Must go in` pressed on some entries in the Theme tool, the lines about your theme count those entries only. The same
+step is also under the grid whichever tool is open, with the step after it: see
+[Where you are](../reference/web-app.md#where-you-are).
+
+A theme word is long from 8 letters; when none that counts is that long, all of them count as long. The black squares are
 done once no open entry runs from one edge of the grid to the other, or once you are at the usual maximum of black squares.
 So a long entry you mean to leave open from edge to edge keeps the line at the black squares until you fill it or reach
 that maximum.

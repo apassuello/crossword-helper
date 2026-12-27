@@ -212,7 +212,8 @@ from it is flagged. The message has the list.
 
 **You should see:** a line like "Next: review the full grid. 7 words are in none of your lists."
 
-The app works this line out itself, at every stage of a puzzle, so look at it whenever you wonder what comes next. The rest of the
+The app works this line out itself, at every stage of a puzzle, so look at it whenever you wonder what comes next. The
+block under the grid shows the same, with your current step and the next one, while the panel is closed too. The rest of the
 panel is a chat with an AI model. It is optional, it costs money, and this tutorial does not use it: until it is set up, the panel
 only says what is missing.
 

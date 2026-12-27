@@ -294,6 +294,72 @@ of the grid puts the word. When none fits, or the word faces itself, nothing is 
 </table></div>
 <p>Any change of the grid's letters, black squares or locks, of the set's entries or their marks, or another grid puts them
 out too, as does the start of autofill or of <code>Apply All Best Placements</code>. <code>Undo</code> does not bring them back.</p>
+<h2 id="where-you-are">Where you are</h2>
+<p>A block of three rows under the grid says where you are in building the puzzle. It is there whichever tool is open,
+above the line of the <a href="#fill-check">Fill check</a>, and it stays when VIEW &gt; <code>Fill check</code> is off. The app works it out on
+your computer: it needs no key and sends nothing to Anthropic.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Current step</code></td>
+<td>The step you are at, how far it is, and the pool when there is one</td>
+</tr>
+<tr>
+<td><code>Now</code></td>
+<td>The <a href="#the-next-step-line">next-step line</a> without its <code>Next:</code>, as in <code>Fill. The tightest entry is 35 Down, 44 words left.</code></td>
+</tr>
+<tr>
+<td><code>Next step</code></td>
+<td>The step after the current one. The row is left out at <code>Review the full grid.</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th><code>Current step</code></th>
+<th>How far it is, by example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Enter the theme.</code></td>
+<td>Nothing is added</td>
+</tr>
+<tr>
+<td><code>Place the theme entries that must go in.</code>, or <code>Place the theme.</code> while no entry has <code>Must go in</code> pressed</td>
+<td><code>2 of 3 on the grid.</code></td>
+</tr>
+<tr>
+<td><code>Place the black squares.</code></td>
+<td><code>12 in, 38 is the usual maximum.</code> A size with no usual maximum reads <code>12 in.</code></td>
+</tr>
+<tr>
+<td><code>Fill the grid.</code></td>
+<td><code>17 squares left.</code> (<code>1 square left.</code> for the last)</td>
+</tr>
+<tr>
+<td><code>Review the full grid.</code></td>
+<td>Nothing is added</td>
+</tr>
+</tbody>
+</table></div>
+<p>The rows of the table are in the order of the steps, with one exception. When theme words are still to be placed and the
+black squares are already in, the step is placing the theme and <code>Next step</code> is <code>Fill the grid</code>. A dead end belongs to
+<code>Fill the grid</code> once a finished entry that is no theme entry is on the grid, and to <code>Place the black squares</code> before that.</p>
+<p><code>Pool: 0 of 5 on the grid.</code> says how many of the theme words you have not marked are on the grid. It is there while some
+entry has <code>Must go in</code> pressed and some theme word has not. The figure of the step of placing the theme counts every word that has to go in. The <code>Now</code> row counts the long ones only,
+so the two figures can differ.</p>
+<p>The block is asked for again half a second after the last change of the letters, the black squares, the set, the ticked
+lists, the minimum score, the short entries or <a href="#my-verdicts"><code>My verdicts</code></a>. It is dimmed until the new answer is in.
+While autofill runs it is not asked for: a block already there stays, dimmed. When the grid cannot be read there is no
+block. It never says that the grid can be filled.</p>
 <h2 id="fill-check">Fill check</h2>
 <p>About half a second after you stop editing (a letter or a black square), the app checks whether the grid, as it
 stands, can still be filled from the word lists ticked in Autofill's Word Lists (the shipped
@@ -304,8 +370,8 @@ for the size), an answer with no dead end is followed by a search of each corner
 corner at most. A corner is seven rows by seven columns (five by five in an 11×11), and its entries are filled to their
 ends.
 The check is off while autofill runs and while VIEW &gt; <code>Fill check</code> is off. The box below the line stays then: the
-Search tool, its <code>Where does a word fit?</code>, the Theme panel's <code>List where they fit</code> and the theme assistant go by it all
-the same.</p>
+Search tool, its <code>Where does a word fit?</code>, the Theme panel's <code>List where they fit</code>, the theme assistant and the block
+<a href="#where-you-are">Where you are</a> go by it all the same.</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -364,7 +430,7 @@ the same.</p>
 </tr>
 <tr>
 <td><code>Count only words of 30 or more</code>, below the line</td>
-<td>Off at first. Ticked, the check, the search of the corners, the numbers on the grid, the Search tool's list, its <code>Where does a word fit?</code>, the Theme panel's <code>List where they fit</code> and the theme assistant (what is sent with each message, and its looks at the grid) count only the words of the Autofill tool's <code>Min Score</code> or more, and the line names it: <code>No dead end found, with words of 50 or more.</code>, <code>This grid can't be filled with words of 50 or more: …</code>. What is said of the corners follows as above. A word already in the grid counts whatever its score. The box and the figure are kept across a reload</td>
+<td>Off at first. Ticked, the check, the search of the corners, the numbers on the grid, the Search tool's list, its <code>Where does a word fit?</code>, the Theme panel's <code>List where they fit</code>, the block <a href="#where-you-are">Where you are</a> and the theme assistant (what is sent with each message, and its looks at the grid) count only the words of the Autofill tool's <code>Min Score</code> or more, and the line names it: <code>No dead end found, with words of 50 or more.</code>, <code>This grid can't be filled with words of 50 or more: …</code>. What is said of the corners follows as above. A word already in the grid counts whatever its score. The box and the figure are kept across a reload</td>
 </tr>
 <tr>
 <td><code>except in entries of up to</code> <code>—</code>, <code>3 letters</code>, <code>4 letters</code></td>
@@ -884,7 +950,11 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 </tr>
 <tr>
 <td>An entry's row</td>
-<td>The text as typed, the grid form, the length and the status, then <code>Revealer</code>, <code>Centre</code>, <code>Set aside</code> and <code>Remove</code>. It also reads <code>on the grid</code> when a whole entry of the grid, across or down, reads the grid form, marked as a theme word or not; rows under <code>Set aside (N)</code> read it too. It follows a change after about half a second</td>
+<td>The text as typed, the grid form, the length and the status, then <code>Must go in</code>, <code>Revealer</code>, <code>Centre</code>, <code>Set aside</code> and <code>Remove</code>. It also reads <code>on the grid</code> when a whole entry of the grid, across or down, reads the grid form, marked as a theme word or not; rows under <code>Set aside (N)</code> read it too. It follows a change after about half a second</td>
+</tr>
+<tr>
+<td><code>Must go in</code></td>
+<td>Puts a mark on the entry and, pressed again, takes it off. Any number of entries can have it. While one does, only the marked entries have to be placed, and the others are a pool that never holds you up. With none marked, every entry that can go on the grid has to. The <a href="#the-next-step-line">next-step line</a> and <a href="#where-you-are">Where you are</a> go by it. The statuses, the summary line, <code>Find placements</code> and <code>List where they fit</code> take no notice of it</td>
 </tr>
 <tr>
 <td><code>Revealer</code>, <code>Centre</code></td>
@@ -1015,16 +1085,19 @@ shows the first of these that applies.</p>
 </tr>
 </tbody>
 </table></div>
-<p>A theme word is an entry of the set that is not set aside, repeated, shorter than 3 or longer than the grid. A long one has
-8 letters or more; when the set has none, every theme word is long. The middle one needs no partner: it is the only long
-entry of odd length that reads <code>no partner</code>, on a grid of odd width, when the set has another long theme word and none is
-marked <code>Centre</code>. It is on the grid when a whole entry reads it, marked
+<p>A theme word is an entry of the set that is not set aside, repeated, shorter than 3 or longer than the grid. When an entry
+of the set has <code>Must go in</code> pressed, the lines about a partner, placing the theme and words still to place count the marked
+theme words only; with none marked they count every theme word. Of the words counted, a long one has 8 letters or more;
+when there is none, every one counted is long. The middle one needs no partner: it is the only long word counted of odd
+length that reads <code>no partner</code>, on a grid of odd width, when there is another long word counted and no theme word is marked
+<code>Centre</code>. A theme word is on the grid when a whole entry reads it, marked
 or not. The pattern is in when no open entry runs from edge to edge, or when the black squares are at the usual maximum of
 the size or above it. The words are those of the ticked lists. The dead end and the figure of words left go by the box
 below the line under the grid, its minimum score and its short entries.</p>
 <p>The line is read when the panel opens, and again half a second after the last change of the letters, the black squares,
 the set, the ticked lists, the minimum score or the short entries. Until the new line is in, the old one stays and <code>Ask</code>
-is off. While autofill runs the line is not read. When the state cannot be read there is no line.</p>
+is off. While autofill runs the line is not read. When the state cannot be read there is no line. The block under the
+grid, <a href="#where-you-are">Where you are</a>, asks for itself, whether this panel is open or not.</p>
 <h3 id="the-chat">The chat</h3>
 <div class="g-table"><table>
 <thead>
@@ -1411,7 +1484,7 @@ every ticked list, so their scores win, and a score of 0 means never. How to use
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#pane-widths">Pane widths</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a><ul><li><a href="#marked-area">Marked area</a></li><li><a href="#words-and-patterns">Words and patterns</a></li><li><a href="#where-a-word-fits">Where a word fits</a></li></ul></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#assistant">Assistant</a><ul><li><a href="#the-next-step-line">The next-step line</a></li><li><a href="#the-chat">The chat</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a><ul><li><a href="#my-verdicts">My verdicts</a></li></ul></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
+    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#pane-widths">Pane widths</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#where-you-are">Where you are</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a><ul><li><a href="#marked-area">Marked area</a></li><li><a href="#words-and-patterns">Words and patterns</a></li><li><a href="#where-a-word-fits">Where a word fits</a></li></ul></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#assistant">Assistant</a><ul><li><a href="#the-next-step-line">The next-step line</a></li><li><a href="#the-chat">The chat</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a><ul><li><a href="#my-verdicts">My verdicts</a></li></ul></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>
