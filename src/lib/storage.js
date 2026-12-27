@@ -53,6 +53,22 @@ export function defaultName(size, date) {
 // Nothing stored marks a name as automatic: it is recognised by the shape `defaultName` gives it.
 const AUTOMATIC_NAME = /^\S+×\S+ \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
 
+/** No white square without a letter, and at least one letter. Anything but rows of cells is not full. */
+function isFull(grid) {
+  if (!Array.isArray(grid) || !grid.every(Array.isArray)) return false;
+  const cells = grid.flat();
+  return cells.every((cell) => cell?.isBlack || cell?.letter) && cells.some((cell) => cell.letter);
+}
+
+/** `First version` and `First version (2)` both go on as the first free `First version (N)`. */
+function numberedName(name, entries) {
+  const base = name.replace(/ \(\d+\)$/, '');
+  const taken = new Set(entries.map((e) => e.name));
+  let n = 2;
+  while (taken.has(`${base} (${n})`)) n += 1;
+  return `${base} (${n})`;
+}
+
 /** A usable stored entry: a non-null object with a string `id`. The one home for this rule. */
 function isEntry(e) {
   return e !== null && typeof e === 'object' && typeof e.id === 'string';
@@ -237,7 +253,9 @@ export function load(pred) {
  * `opts.expectedSavedAt` is a string and the stored entry's `savedAt` differs,
  * a new entry `<name> (copy)` (the chosen name) is written under a fresh id
  * instead (S4, P16) and `opts.replaceEntryId` is NOT applied, so the other entry
- * survives (novice-readiness spec 0.2.8 §3.4, M2). A save whose entry no longer
+ * survives (novice-readiness spec 0.2.8 §3.4, M2). A stored entry whose grid is full is never
+ * written over by a grid that is not (novice-readiness spec 0.2.36 §3.4, P12): `doc` goes under a
+ * fresh id, and `kept` is the name of the entry left as it was. A save whose entry no longer
  * exists writes it under its own id; it does not fork (Q1). The whole
  * read-and-write runs inside the cross-tab lock when available.
  *
@@ -248,7 +266,7 @@ export function load(pred) {
  * @param {object|(() => object)} doc  serializable grid document carrying a stable `id`
  * @param {{name?: string, expectedSavedAt?: string|null, replaceEntryId?: string}
  *   |(() => object)} [opts]
- * @returns {Promise<{savedAt: string, id: string, name: string, forked: boolean}>}
+ * @returns {Promise<{savedAt: string, id: string, name: string, forked: boolean, kept: string|null}>}
  *   rejects if a write throws
  */
 export function save(doc, opts = {}) {
@@ -265,7 +283,7 @@ export function save(doc, opts = {}) {
  * grant needs a round trip a closing page may not survive; the two-tab race on this one
  * path is accepted). novice-readiness spec 0.2.9 §3.4 (Leaving the page). Throws if a
  * write throws.
- * @returns {{savedAt: string, id: string, name: string, forked: boolean}}
+ * @returns {{savedAt: string, id: string, name: string, forked: boolean, kept: string|null}}
  */
 export function saveSync(doc, opts = {}) {
   return writeEntry(doc, opts);
@@ -282,14 +300,24 @@ function writeEntry(doc, opts) {
   let finalName = name;
   let conflict = false;
   let copy = false;
+  let kept = null;
+  const newName = stored !== undefined && opts.name !== undefined && opts.name !== stored.name;
   if (typeof opts.expectedSavedAt === 'string' && stored && stored.savedAt !== opts.expectedSavedAt) {
     conflict = true;
     id = mintDocId();
     finalName = `${name} (copy)`;
-  } else if (opts.name !== undefined && stored && opts.name !== stored.name && !AUTOMATIC_NAME.test(stored.name)) {
+  } else if (newName && !AUTOMATIC_NAME.test(stored.name)) {
     // A new name keeps the version it was saved from; the open grid goes on as the new entry.
     copy = true;
     id = mintDocId();
+  } else if (stored && isFull(stored.grid) && !isFull(doc.grid)) {
+    kept = stored.name;
+    id = mintDocId();
+    if (!newName) {
+      const fresh = defaultName(doc.size, now);
+      const freshIsFree = !entries.some((e) => e.name === fresh);
+      finalName = AUTOMATIC_NAME.test(kept) && freshIsFree ? fresh : numberedName(kept, entries);
+    }
   }
 
   const rest = entries.filter((e) => e.id !== id && (conflict || e.id !== opts.replaceEntryId));
@@ -298,7 +326,7 @@ function writeEntry(doc, opts) {
   // key is then left in place.
   localStorage.setItem(SAVE_KEY, JSON.stringify([{ ...doc, id, name: finalName, savedAt }, ...rest]));
   if (pending) dropLegacyKey();
-  return { savedAt, id, name: finalName, forked: conflict || copy };
+  return { savedAt, id, name: finalName, forked: conflict || copy || kept !== null, kept };
 }
 
 /**

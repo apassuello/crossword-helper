@@ -206,6 +206,12 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved, be
           } catch {
             /* guarded: see above */
           }
+          if (res.kept && !silent) {
+            pushToast({
+              kind: 'info',
+              message: `"${res.kept}" stays full. Your changes are now saved as "${res.name}".`,
+            });
+          }
         }
         try {
           onSavedRef.current?.(written);
