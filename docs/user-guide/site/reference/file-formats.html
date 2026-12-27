@@ -213,8 +213,8 @@ it may change any of them.</p>
 <h2 id="text-export">Text export</h2>
 <p>Written by <code>Export</code> with <code>Text (simple)</code> as <code>crossword.txt</code>: a plain-text grid with <code>■</code> for black squares.</p>
 <h2 id="theme-word-file">Theme word file</h2>
-<p>A plain text file read by <code>From file</code> in the Theme tool, which reads a <a href="#word-list-file">word list file</a> in the same way. Its
-lines are added to the set. <code>From file</code> also takes the theme entries of a crossword exported as <code>JSON (for reimport)</code>.</p>
+<p>A plain text file read by <code>From file</code> in the Theme tool. Its lines are added to the set. A <a href="#word-list-file">word list file</a>
+can be chosen too, and is read by the rules below, which are not those of the Lists tool. <code>From file</code> also takes the theme entries of a crossword exported as <code>JSON (for reimport)</code>.</p>
 <div class="g-table"><table>
 <thead>
 <tr>
@@ -233,7 +233,7 @@ lines are added to the set. <code>From file</code> also takes the theme entries 
 </tr>
 <tr>
 <td>Scores</td>
-<td>Left out at the end of a line: <code>;</code> and a number (<code>COMET;100</code>), or <code>,</code> and a whole number with no blank between them and no digit before the comma (<code>comet,50</code>). <code>April 1, 2020</code> and <code>10,000</code> stay whole</td>
+<td>Left out at the end of a line: <code>;</code> and a number in digits (<code>COMET;100</code>, <code>COMET;87.5</code>), or <code>,</code> and a whole number with no blank between them and no digit before the comma (<code>comet,50</code>). <code>April 1, 2020</code> and <code>10,000</code> stay whole</td>
 </tr>
 <tr>
 <td>Case and spelling</td>
