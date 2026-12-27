@@ -1,7 +1,7 @@
 # The theme list file: `Verify words` and `Clean grid` know the theme set
 
 2026-12-26. Approved by the owner at 18:56 ("1 M", "2 approved", `worker-session-1`'s tab). The rulings are Decisions 1
-to 9 of the [theme list file design](../specs/2026-12-26-theme-list-file-design.md); this page is what the tests are
+to 10 of the [theme list file design](../specs/2026-12-26-theme-list-file-design.md); this page is what the tests are
 written from. All data here is invented.
 
 Revised the same day at 20:20, after a review for parts nobody needs: the CLI no longer reports the entries left out,
