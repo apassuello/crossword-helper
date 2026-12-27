@@ -162,10 +162,10 @@ export const seed = (...saves) =>
   store.set(
     SAVE_KEY,
     JSON.stringify(
-      saves.map(({ name, size = 15, theme, edits = {} }) => ({
+      saves.map(({ name, size = 15, theme, edits = {}, savedAt = '2026-12-26T10:00:00.000Z' }) => ({
         id: `id-${name}`,
         name,
-        savedAt: '2026-12-26T10:00:00.000Z',
+        savedAt,
         size,
         grid: blankCells(size, edits),
         numbering: {},
