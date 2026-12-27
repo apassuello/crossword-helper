@@ -390,10 +390,12 @@ opens and on `Review again`, never on an edit. The reply status codes and bodies
 
 **[SPEC]**
 `POST /assistant/next-step` takes `{grid, size, theme, wordlists, min_score, any_score_up_to}` (all but `grid`
-optional, `size` needed with `theme`; the two scores read as for `POST /grid/check-fill`) and relays the `next` of `crossword grid-report --state` over the
-named lists. It replies `{step, text, note}`: the step's name, the whole line to show, and the note the assistant follows
-for it, `null` for the step `theme`. It refuses and fails as `/grid/check-fill` does. It sends nothing to Anthropic, so it
-answers whether or not the assistant can run. The editor asks while the assistant's panel is open.
+optional, `size` needed with `theme`; the two scores read as for `POST /grid/check-fill`) and relays the `next` and
+`steps` of `crossword grid-report --state` over the named lists. It replies `{step, text, note, steps}`: the step's name,
+the whole line to show, the note the assistant follows for it, `null` for the step `theme`, and `steps`, the current step
+of the construction, the one after it and the theme pool. It refuses and fails as `/grid/check-fill` does. It sends
+nothing to Anthropic, so it answers whether or not the assistant can run. The editor asks for the block under the grid
+whichever tool is open, and for the line of the assistant's panel while that panel is open.
 
 **[SPEC]**
 `POST /assistant/turns` may carry `next`, `{step, text}`, in place of `command`, to ask about that step. `message` is then
@@ -501,6 +503,8 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- `POST /assistant/next-step` answers with `steps` too. A theme entry may hold `must`, which `POST /theme/report` gives
+  back.
 - Added `PUT /theme/list`, which relays `crossword theme list-file`.
 - Added `POST /theme/placed`, which relays `crossword theme placed`.
 - `POST /grid/import` and `POST /grid/export` carry `theme_cells`, the squares with a theme mark.

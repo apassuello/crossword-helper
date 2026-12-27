@@ -114,6 +114,39 @@ of the grid puts the word. When none fits, or the word faces itself, nothing is 
 Any change of the grid's letters, black squares or locks, of the set's entries or their marks, or another grid puts them
 out too, as does the start of autofill or of `Apply All Best Placements`. `Undo` does not bring them back.
 
+## Where you are
+
+A block of three rows under the grid says where you are in building the puzzle. It is there whichever tool is open,
+above the line of the [Fill check](#fill-check), and it stays when VIEW > `Fill check` is off. The app works it out on
+your computer: it needs no key and sends nothing to Anthropic.
+
+| Row | What it shows |
+|---|---|
+| `Current step` | The step you are at, how far it is, and the pool when there is one |
+| `Now` | The [next-step line](#the-next-step-line) without its `Next:`, as in `Fill. The tightest entry is 35 Down, 44 words left.` |
+| `Next step` | The step after the current one. The row is left out at `Review the full grid.` |
+
+| `Current step` | How far it is, by example |
+|---|---|
+| `Enter the theme.` | Nothing is added |
+| `Place the theme entries that must go in.`, or `Place the theme.` while no entry has `Must go in` pressed | `2 of 3 on the grid.` |
+| `Place the black squares.` | `12 in, 38 is the usual maximum.` A size with no usual maximum reads `12 in.` |
+| `Fill the grid.` | `17 squares left.` (`1 square left.` for the last) |
+| `Review the full grid.` | Nothing is added |
+
+The rows of the table are in the order of the steps, with one exception. When theme words are still to be placed and the
+black squares are already in, the step is placing the theme and `Next step` is `Fill the grid`. A dead end belongs to
+`Fill the grid` once a finished entry that is no theme entry is on the grid, and to `Place the black squares` before that.
+
+`Pool: 0 of 5 on the grid.` says how many of the theme words you have not marked are on the grid. It is there while some
+entry has `Must go in` pressed and some theme word has not. The figure of the step of placing the theme counts every word that has to go in. The `Now` row counts the long ones only,
+so the two figures can differ.
+
+The block is asked for again half a second after the last change of the letters, the black squares, the set, the ticked
+lists, the minimum score, the short entries or [`My verdicts`](#my-verdicts). It is dimmed until the new answer is in.
+While autofill runs it is not asked for: a block already there stays, dimmed. When the grid cannot be read there is no
+block. It never says that the grid can be filled.
+
 ## Fill check
 
 About half a second after you stop editing (a letter or a black square), the app checks whether the grid, as it
@@ -125,8 +158,8 @@ for the size), an answer with no dead end is followed by a search of each corner
 corner at most. A corner is seven rows by seven columns (five by five in an 11×11), and its entries are filled to their
 ends.
 The check is off while autofill runs and while VIEW > `Fill check` is off. The box below the line stays then: the
-Search tool, its `Where does a word fit?`, the Theme panel's `List where they fit` and the theme assistant go by it all
-the same.
+Search tool, its `Where does a word fit?`, the Theme panel's `List where they fit`, the theme assistant and the block
+[Where you are](#where-you-are) go by it all the same.
 
 | On screen | Meaning |
 |---|---|
@@ -142,7 +175,7 @@ the same.
 | `This square can hold: A E I O`, a second line | For the selected square, when it is empty and no dead end was found: the letters that make no dead end there. Each was tried. At the last empty square of an entry, only letters that finish a word of the lists are given. `This square can hold at least: …` when the search stopped after about four seconds |
 | `No letter fits here.` | Each letter that the words of the lists allow in the selected square makes a dead end: the grid cannot be filled from the lists, though the check did not find it |
 | `Letters are not shown while a dead end stands.` | The selected square is empty and an entry is amber |
-| `Count only words of 30 or more`, below the line | Off at first. Ticked, the check, the search of the corners, the numbers on the grid, the Search tool's list, its `Where does a word fit?`, the Theme panel's `List where they fit` and the theme assistant (what is sent with each message, and its looks at the grid) count only the words of the Autofill tool's `Min Score` or more, and the line names it: `No dead end found, with words of 50 or more.`, `This grid can't be filled with words of 50 or more: …`. What is said of the corners follows as above. A word already in the grid counts whatever its score. The box and the figure are kept across a reload |
+| `Count only words of 30 or more`, below the line | Off at first. Ticked, the check, the search of the corners, the numbers on the grid, the Search tool's list, its `Where does a word fit?`, the Theme panel's `List where they fit`, the block [Where you are](#where-you-are) and the theme assistant (what is sent with each message, and its looks at the grid) count only the words of the Autofill tool's `Min Score` or more, and the line names it: `No dead end found, with words of 50 or more.`, `This grid can't be filled with words of 50 or more: …`. What is said of the corners follows as above. A word already in the grid counts whatever its score. The box and the figure are kept across a reload |
 | `except in entries of up to` `—`, `3 letters`, `4 letters` | Beside the box, used while it is ticked: the entries of that length or shorter count every word, whatever the minimum. The line then adds `(any score in entries of up to 4 letters)`. Kept across a reload |
 | A small number in the first square of an entry, as in `12▸` (Across, bottom right) or `▾7` (Down, bottom left) | The words still possible for that entry, once the letters around it and every crossing entry are taken into account. Only entries with an empty square and fewer than 100 words left show one; `1` is in the accent colour. A word already in the grid is not counted. The number is not a promise: an entry with words left can still have none that leads to a full grid, and the Search tool's list for that entry then says so |
 | `Not checked.` | The check failed or took more than five seconds. The first check with a large list is slower, because the list is prepared and saved for the next ones |
@@ -345,7 +378,8 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 | `From file` | Adds the lines of a text file the same way and says `Added N entries`. Says `No entries in the file` when there is none. A file over 1 MB gives `File too large (max 1MB)` |
 | Summary line | `N in the set · 2×5, 1×8 · M theme letters · K without a partner`: the entries in the set, how many of each length, the letters of the entries that can go on the grid, how many have no partner. `Checking…` until the entries have been checked |
 | `What the guides say for 15 wide` | Opens the figures published guides give for a theme's size in a grid of this width. No verdict. `No guide gives a theme size for 11 wide.` when there are none |
-| An entry's row | The text as typed, the grid form, the length and the status, then `Revealer`, `Centre`, `Set aside` and `Remove`. It also reads `on the grid` when a whole entry of the grid, across or down, reads the grid form, marked as a theme word or not; rows under `Set aside (N)` read it too. It follows a change after about half a second |
+| An entry's row | The text as typed, the grid form, the length and the status, then `Must go in`, `Revealer`, `Centre`, `Set aside` and `Remove`. It also reads `on the grid` when a whole entry of the grid, across or down, reads the grid form, marked as a theme word or not; rows under `Set aside (N)` read it too. It follows a change after about half a second |
+| `Must go in` | Puts a mark on the entry and, pressed again, takes it off. Any number of entries can have it. While one does, only the marked entries have to be placed, and the others are a pool that never holds you up. With none marked, every entry that can go on the grid has to. The [next-step line](#the-next-step-line) and [Where you are](#where-you-are) go by it. The statuses, the summary line, `Find placements` and `List where they fit` take no notice of it |
 | `Revealer`, `Centre` | Put a mark on the entry and, pressed again, take it off. Any number of revealers, at most one centre: marking another moves it. `Find placements` offers the `Centre` entry the middle first; a change of the centre mark drops the suggestions shown |
 | `Set aside`, `Bring back` | `Set aside` lists the entry under `Set aside (N)`, off the set and without its marks. `Bring back` returns it to its place, without marks |
 | `Remove` | Deletes the entry at once, with no question. `Undo` does not bring it back |
@@ -402,17 +436,20 @@ shows the first of these that applies.
 | `Next: fill. The tightest entry is 35 Down, 44 words left.` | An entry is open |
 | `Next: review the full grid.` | None of the above. ` 1 word is in none of your lists.` follows when there is one; theme words are not counted |
 
-A theme word is an entry of the set that is not set aside, repeated, shorter than 3 or longer than the grid. A long one has
-8 letters or more; when the set has none, every theme word is long. The middle one needs no partner: it is the only long
-entry of odd length that reads `no partner`, on a grid of odd width, when the set has another long theme word and none is
-marked `Centre`. It is on the grid when a whole entry reads it, marked
+A theme word is an entry of the set that is not set aside, repeated, shorter than 3 or longer than the grid. When an entry
+of the set has `Must go in` pressed, the lines about a partner, placing the theme and words still to place count the marked
+theme words only; with none marked they count every theme word. Of the words counted, a long one has 8 letters or more;
+when there is none, every one counted is long. The middle one needs no partner: it is the only long word counted of odd
+length that reads `no partner`, on a grid of odd width, when there is another long word counted and no theme word is marked
+`Centre`. A theme word is on the grid when a whole entry reads it, marked
 or not. The pattern is in when no open entry runs from edge to edge, or when the black squares are at the usual maximum of
 the size or above it. The words are those of the ticked lists. The dead end and the figure of words left go by the box
 below the line under the grid, its minimum score and its short entries.
 
 The line is read when the panel opens, and again half a second after the last change of the letters, the black squares,
 the set, the ticked lists, the minimum score or the short entries. Until the new line is in, the old one stays and `Ask`
-is off. While autofill runs the line is not read. When the state cannot be read there is no line.
+is off. While autofill runs the line is not read. When the state cannot be read there is no line. The block under the
+grid, [Where you are](#where-you-are), asks for itself, whether this panel is open or not.
 
 ### The chat
 

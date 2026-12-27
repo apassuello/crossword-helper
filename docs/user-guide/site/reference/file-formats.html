@@ -120,10 +120,11 @@ breaks these rules, or whose key lies outside the grid, stops the import. See <a
 and <code>entries</code> is the list of them.</p>
 <pre><code class="language-json">&quot;theme&quot;: {&quot;entries&quot;: [{&quot;text&quot;: &quot;TINAFEY&quot;}, {&quot;text&quot;: &quot;AMYPOEHLER&quot;}]}
 </code></pre>
-<p>Four more keys may be present. The CLI's <code>theme report</code> reads them, and the printable pages take their heading from
-<code>title</code>. On an entry, <code>centre</code>, <code>revealer</code> and
-<code>aside</code> are each <code>true</code> or <code>false</code>: <code>centre</code> marks the entry meant for the centre of the grid, where it needs no
-partner (at most one entry may hold <code>true</code>), <code>revealer</code> marks a revealer (any number may), and <code>aside</code> sets the
+<p>Five more keys may be present. The CLI's <code>theme report</code> reads them, and the printable pages take their heading from
+<code>title</code>. On an entry, <code>centre</code>, <code>revealer</code>,
+<code>aside</code> and <code>must</code> are each <code>true</code> or <code>false</code>: <code>centre</code> marks the entry meant for the centre of the grid, where it needs no
+partner (at most one entry may hold <code>true</code>), <code>revealer</code> marks a revealer (any number may), <code>must</code> marks an entry that
+has to go in (any number may; <code>Must go in</code> in the Theme tool), and <code>aside</code> sets the
 entry aside: the report gives it the status <code>aside</code>, counts it for no pair, and does not take it as the earlier
 entry of a <code>duplicate</code>. On the <code>theme</code> object, <code>title</code> is a string,
 the puzzle's title; it is not an entry. An absent key means <code>false</code>, or no title.</p>
@@ -137,7 +138,7 @@ no theme list is written, and <code>Verify words</code> and <code>Clean grid</co
 adds, until you change it. So a set
 read with a title and no <code>entries</code> is exported without <code>entries</code>, and a mark read as <code>false</code> stays, until the first
 change. From the first change on, the app writes <code>entries</code> always, in the order the entries were added; <code>title</code> only
-when it is not empty; in an entry, <code>text</code> and, only when the mark is on, <code>centre</code>, <code>revealer</code> and <code>aside</code>. A mark
+when it is not empty; in an entry, <code>text</code> and, only when the mark is on, <code>centre</code>, <code>revealer</code>, <code>aside</code> and <code>must</code>. A mark
 that is off is not written, and one read as <code>false</code> is dropped. Any other key of the <code>theme</code> object or of an entry
 that the app read stays as it was. With no entry and no title the app writes no <code>theme</code> key at all, and any other
 key it read in <code>theme</code> goes with it.</p>
@@ -155,7 +156,7 @@ none. The app's Import tool runs <code>import-grid</code>, so it refuses such a 
 <p>The app keeps the set with the grid. <code>Export</code> writes <code>theme</code> after <code>clues</code>, only when the grid has a set,
 in the shape above. Importing a file replaces the grid's set with the file's, or with none when the file has no
 <code>theme</code>. The app takes a <code>theme</code> as a set when all of this holds: it is an object; its <code>entries</code>, if present, is a
-list of objects that each hold a string <code>text</code> and have no <code>centre</code>, <code>revealer</code> or <code>aside</code> other than <code>true</code> or
+list of objects that each hold a string <code>text</code> and have no <code>centre</code>, <code>revealer</code>, <code>aside</code> or <code>must</code> other than <code>true</code> or
 <code>false</code>; its <code>title</code>, if present, is a string; and it has at least one entry or a title that is not empty once
 the blanks are removed. Any other <code>theme</code> (<code>{}</code>, <code>{"entries": []}</code>, an entry without a <code>text</code>, a mark that is
 neither <code>true</code> nor <code>false</code>) is read as no set, and the grid is opened all the same. Saved grids (<code>Save grid</code>) keep

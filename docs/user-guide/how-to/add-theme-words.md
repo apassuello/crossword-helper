@@ -48,7 +48,7 @@ refused with `File too large (max 1MB)`.
 ### 3. Read the rows
 
 Each entry is a row. It shows the text as you typed it, then the grid form, the length and a status, and the
-controls `Revealer`, `Centre`, `Set aside` and `Remove`.
+controls `Must go in`, `Revealer`, `Centre`, `Set aside` and `Remove`.
 
 The grid form is what would go into the grid: capitals and letters only. An accented letter becomes its plain
 letter, so `Café Noir` is `CAFENOIR`. A letter that has no plain form, such as `Æ` or `Ø`, stays as it is: `Æon Flux`
@@ -99,6 +99,11 @@ summary line, each entry with its grid form, length and status, and the heading 
 ### 4. Shape the set
 
 - **Title.** Type the puzzle's title in `Title`. It is saved as you typed it. Empty it and the title is gone.
+- **Must go in.** Press it on the entries your puzzle cannot do without. Any number of entries can have it. Then only
+  those have to be placed, and the others are a pool that never holds you up. While no entry has it, every entry that can
+  go on the grid has to. Under the grid, `Current step`, `Now` and `Next step` say what to do next, with the pool as
+  `Pool: 0 of 5 on the grid.` ([Where you are](../reference/web-app.md#where-you-are)). Click it again to take the mark
+  off.
 - **Revealer.** Marks the entry as a revealer. Any number of entries can be revealers. Click it again to take the
   mark off.
 - **Centre.** Marks the entry meant for the middle of the grid, where it needs no partner. One entry can be the
@@ -110,8 +115,8 @@ summary line, each entry with its grid form, length and status, and the heading 
   entry stays removed. Use `Set aside` for an entry you may want again.
 
 The marks are kept with the set. `Centre` changes where `Find placements` suggests an entry to go (step 6);
-`Revealer` does not. While autofill runs, the title, the box, the buttons of the set and the apply buttons are greyed out;
-`Find placements` is not.
+`Must go in` and `Revealer` do not. While autofill runs, the title, the box, the buttons of the set and the apply
+buttons are greyed out; `Find placements` is not.
 
 The set is saved with the grid. A change to it marks the grid as having unsaved changes, and the next save keeps
 it, title and marks included. When you open the saved grid, the Theme tool shows the set again. A new grid starts
@@ -135,8 +140,8 @@ that had none need `Find placements`.
 After a change to the entries, the suggestions are hidden for a moment while the app checks them again. They come
 back if the entries that placement takes, and the centre mark among them, are the same as before. If you added,
 removed, set aside or brought back one that placement takes, or changed which of them is marked `Centre`, they are
-dropped and `Find placements` shows again. A `Revealer` mark does not drop them. A change to the title alone leaves
-them as they are.
+dropped and `Find placements` shows again. A `Must go in` or `Revealer` mark does not drop them. A change to the
+title alone leaves them as they are.
 
 ### 6. Place the words
 

@@ -140,7 +140,8 @@ filled.
     out led on each time.
   - Open: one theme and one full fill, at 15x15 only; 21x21 is not tried. The app looks for no move by itself. The line on
     a grid in two pieces is held by tests only, and the real model has not yet looked up the places of the theme words not
-    on the grid. Without the assistant the app gives, of this, only the line that names the next step.
+    on the grid. Without the assistant the app gives, of this, only the line that names the next step and, under the grid,
+    the current step and the next one ([plan](superpowers/plans/2026-12-26-procedure-visible.md)).
   - The [design for the assistant while building the grid](superpowers/specs/2026-12-21-assistant-while-building-design.md)
     sets out the slices (its section 5); the six that belong here are delivered. Not ruled (its section 4): the model, and
     whether "all the word lists" meant the lists that are not ticked.
@@ -304,7 +305,8 @@ Beyond the goal, or not decided to be inside it:
   backend part remains.
 - Symmetry kinds other than 180-degree rotation.
 - Named snapshots of a puzzle, notes kept per puzzle or per section, and a view of where you are in the
-  workflow.
+  workflow. The current step and the next one are shown under the grid; the later slices of their
+  [plan](superpowers/plans/2026-12-26-procedure-visible.md) are open.
 - Themeless puzzles ("deferred").
 - The review list saying when two entries share a word part (ALLPROS and ALLRISE in one grid). Moved here from
   milestone 3 on 2026-12-22: it matters for a puzzle sent to an editor

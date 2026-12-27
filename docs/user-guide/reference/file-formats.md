@@ -53,10 +53,11 @@ and `entries` is the list of them.
 "theme": {"entries": [{"text": "TINAFEY"}, {"text": "AMYPOEHLER"}]}
 ```
 
-Four more keys may be present. The CLI's `theme report` reads them, and the printable pages take their heading from
-`title`. On an entry, `centre`, `revealer` and
-`aside` are each `true` or `false`: `centre` marks the entry meant for the centre of the grid, where it needs no
-partner (at most one entry may hold `true`), `revealer` marks a revealer (any number may), and `aside` sets the
+Five more keys may be present. The CLI's `theme report` reads them, and the printable pages take their heading from
+`title`. On an entry, `centre`, `revealer`,
+`aside` and `must` are each `true` or `false`: `centre` marks the entry meant for the centre of the grid, where it needs no
+partner (at most one entry may hold `true`), `revealer` marks a revealer (any number may), `must` marks an entry that
+has to go in (any number may; `Must go in` in the Theme tool), and `aside` sets the
 entry aside: the report gives it the status `aside`, counts it for no pair, and does not take it as the earlier
 entry of a `duplicate`. On the `theme` object, `title` is a string,
 the puzzle's title; it is not an entry. An absent key means `false`, or no title.
@@ -74,7 +75,7 @@ A set that the app read from a file or a saved grid is written back as it was re
 adds, until you change it. So a set
 read with a title and no `entries` is exported without `entries`, and a mark read as `false` stays, until the first
 change. From the first change on, the app writes `entries` always, in the order the entries were added; `title` only
-when it is not empty; in an entry, `text` and, only when the mark is on, `centre`, `revealer` and `aside`. A mark
+when it is not empty; in an entry, `text` and, only when the mark is on, `centre`, `revealer`, `aside` and `must`. A mark
 that is off is not written, and one read as `false` is dropped. Any other key of the `theme` object or of an entry
 that the app read stays as it was. With no entry and no title the app writes no `theme` key at all, and any other
 key it read in `theme` goes with it.
@@ -95,7 +96,7 @@ none. The app's Import tool runs `import-grid`, so it refuses such a file too.
 The app keeps the set with the grid. `Export` writes `theme` after `clues`, only when the grid has a set,
 in the shape above. Importing a file replaces the grid's set with the file's, or with none when the file has no
 `theme`. The app takes a `theme` as a set when all of this holds: it is an object; its `entries`, if present, is a
-list of objects that each hold a string `text` and have no `centre`, `revealer` or `aside` other than `true` or
+list of objects that each hold a string `text` and have no `centre`, `revealer`, `aside` or `must` other than `true` or
 `false`; its `title`, if present, is a string; and it has at least one entry or a title that is not empty once
 the blanks are removed. Any other `theme` (`{}`, `{"entries": []}`, an entry without a `text`, a mark that is
 neither `true` nor `false`) is read as no set, and the grid is opened all the same. Saved grids (`Save grid`) keep

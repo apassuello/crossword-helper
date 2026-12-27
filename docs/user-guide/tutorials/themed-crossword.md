@@ -45,7 +45,8 @@ From then on the app saves your changes by itself, about half a minute after you
 browser only; step 9 makes a copy you can keep elsewhere.
 
 Not sure what comes next, now or later? Click **Assistant**. The line at the top of its panel starts with `Next:` and names the
-next step. The app works it out from your grid: it needs no key and costs nothing. `×` closes the panel.
+next step. The app works it out from your grid: it needs no key and costs nothing. `×` closes the panel. Without opening
+anything, `Current step`, `Now` and `Next step` under the grid tell you the same.
 
 **You should see:** `Next: a theme. Add its entries under Theme, or start on the black squares.`
 

@@ -2412,10 +2412,11 @@ paths:
         - Theme Assistant
       summary: The next step of the construction
       description: |
-        The line at the top of the assistant's panel: `next` of
+        The next step of the construction, for the line at the top of the
+        assistant's panel and for the block under the grid: `next` of
         `crossword grid-report --state`, with the note the assistant follows for
-        that step. Nothing is sent to Anthropic, so it answers whether or not
-        the assistant can run.
+        that step, and the command's `steps`. Nothing is sent to Anthropic, so it
+        answers whether or not the assistant can run.
       operationId: assistantNextStep
       requestBody:
         required: true
@@ -2462,7 +2463,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [step, text, note]
+                required: [step, text, note, steps]
                 properties:
                   step:
                     type: string
@@ -2477,6 +2478,53 @@ paths:
                     nullable: true
                     description: The assistant's note for the step; null for `theme`, which it is not asked about
                     example: black-squares
+                  steps:
+                    type: object
+                    description: |
+                      Where the grid is among the steps of the construction, as
+                      `grid-report --state` gives it (CLI reference,
+                      `grid-report`)
+                    required: [current, following, pool]
+                    properties:
+                      current:
+                        type: object
+                        required: [step, title, progress]
+                        properties:
+                          step:
+                            type: string
+                            enum: [theme, place, squares, fill, review]
+                          title:
+                            type: string
+                            example: Place the black squares
+                          progress:
+                            type: string
+                            nullable: true
+                            description: How far the step is; null for `theme` and `review`
+                            example: 12 in, 38 is the usual maximum
+                      following:
+                        type: object
+                        nullable: true
+                        description: The step after the current one; null after `review`
+                        required: [step, title]
+                        properties:
+                          step:
+                            type: string
+                            enum: [place, squares, fill, review]
+                          title:
+                            type: string
+                            example: Fill the grid
+                      pool:
+                        type: object
+                        nullable: true
+                        description: |
+                          The theme words that need not go in, when entries of the
+                          set are marked `must`; null when there is none
+                        required: [on_grid, total]
+                        properties:
+                          on_grid:
+                            type: integer
+                          total:
+                            type: integer
         '400':
           description: |
             Bad request. From the CLI, with its message: `INVALID_GRID`,
@@ -3814,8 +3862,8 @@ components:
           additionalProperties: true
           description: |
             `title` (string) and `entries` (a list of objects that each hold a
-            string `text`, and may hold `centre`, `revealer` and `aside` as booleans);
-            validated by the CLI.
+            string `text`, and may hold `centre`, `revealer`, `aside` and `must` as
+            booleans); validated by the CLI.
 
     GridExportRequest:
       type: object
@@ -3985,6 +4033,9 @@ components:
                 type: boolean
               aside:
                 type: boolean
+              must:
+                type: boolean
+                description: The entry is marked as one that has to go in
               status:
                 type: string
                 enum: [aside, orphan, paired, centre, duplicate, too_short, too_long]

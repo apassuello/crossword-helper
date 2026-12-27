@@ -88,7 +88,7 @@ one). A file with no line to add changes nothing and says <code>No entries in th
 refused with <code>File too large (max 1MB)</code>.</p>
 <h3 id="3-read-the-rows">3. Read the rows</h3>
 <p>Each entry is a row. It shows the text as you typed it, then the grid form, the length and a status, and the
-controls <code>Revealer</code>, <code>Centre</code>, <code>Set aside</code> and <code>Remove</code>.</p>
+controls <code>Must go in</code>, <code>Revealer</code>, <code>Centre</code>, <code>Set aside</code> and <code>Remove</code>.</p>
 <p>The grid form is what would go into the grid: capitals and letters only. An accented letter becomes its plain
 letter, so <code>Café Noir</code> is <code>CAFENOIR</code>. A letter that has no plain form, such as <code>Æ</code> or <code>Ø</code>, stays as it is: <code>Æon Flux</code>
 is <code>ÆONFLUX</code>. Spaces, punctuation and digits are dropped too: <code>The 39 Steps</code> is <code>THESTEPS</code> and <code>ROUTE 66</code> is
@@ -157,6 +157,11 @@ summary line, each entry with its grid form, length and status, and the heading 
 <h3 id="4-shape-the-set">4. Shape the set</h3>
 <ul>
 <li><strong>Title.</strong> Type the puzzle's title in <code>Title</code>. It is saved as you typed it. Empty it and the title is gone.</li>
+<li><strong>Must go in.</strong> Press it on the entries your puzzle cannot do without. Any number of entries can have it. Then only
+  those have to be placed, and the others are a pool that never holds you up. While no entry has it, every entry that can
+  go on the grid has to. Under the grid, <code>Current step</code>, <code>Now</code> and <code>Next step</code> say what to do next, with the pool as
+  <code>Pool: 0 of 5 on the grid.</code> (<a href="../reference/web-app.html#where-you-are">Where you are</a>). Click it again to take the mark
+  off.</li>
 <li><strong>Revealer.</strong> Marks the entry as a revealer. Any number of entries can be revealers. Click it again to take the
   mark off.</li>
 <li><strong>Centre.</strong> Marks the entry meant for the middle of the grid, where it needs no partner. One entry can be the
@@ -168,8 +173,8 @@ summary line, each entry with its grid form, length and status, and the heading 
   entry stays removed. Use <code>Set aside</code> for an entry you may want again.</li>
 </ul>
 <p>The marks are kept with the set. <code>Centre</code> changes where <code>Find placements</code> suggests an entry to go (step 6);
-<code>Revealer</code> does not. While autofill runs, the title, the box, the buttons of the set and the apply buttons are greyed out;
-<code>Find placements</code> is not.</p>
+<code>Must go in</code> and <code>Revealer</code> do not. While autofill runs, the title, the box, the buttons of the set and the apply
+buttons are greyed out; <code>Find placements</code> is not.</p>
 <p>The set is saved with the grid. A change to it marks the grid as having unsaved changes, and the next save keeps
 it, title and marks included. When you open the saved grid, the Theme tool shows the set again. A new grid starts
 with none. (<a href="save-open-and-recover.html">Save, reopen and recover your work</a>.)</p>
@@ -187,8 +192,8 @@ that had none need <code>Find placements</code>.</p>
 <p>After a change to the entries, the suggestions are hidden for a moment while the app checks them again. They come
 back if the entries that placement takes, and the centre mark among them, are the same as before. If you added,
 removed, set aside or brought back one that placement takes, or changed which of them is marked <code>Centre</code>, they are
-dropped and <code>Find placements</code> shows again. A <code>Revealer</code> mark does not drop them. A change to the title alone leaves
-them as they are.</p>
+dropped and <code>Find placements</code> shows again. A <code>Must go in</code> or <code>Revealer</code> mark does not drop them. A change to the
+title alone leaves them as they are.</p>
 <h3 id="6-place-the-words">6. Place the words</h3>
 <p>The <code>Placement Suggestions</code> section lists each word with its candidate positions. Each suggestion shows
 <code>Row r, Col c (direction)</code> (counted from 1, like the labels on the grid), a score out of 100 and a short reason.
