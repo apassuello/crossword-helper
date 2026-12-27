@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import ReviewList from '../ReviewList';
 import { api } from '../../../api/client';
 import { gridFromRows } from '../../../hooks/__tests__/gridFixtures';
@@ -175,6 +175,22 @@ describe('ReviewList, the line that counts the obscure words', () => {
     await screen.findByText('The review failed: no list');
     expect(countLines(container)).toHaveLength(0);
     expect(screen.queryByText(/obscure word/)).toBeNull();
+  });
+
+  it('counts no square for an answer without obscure_crossings', async () => {
+    const { obscure_crossings: _absent, ...answer } = answerOf([ESNE, ANOA, SEA]);
+    const { container } = await show(answer);
+    expect(countLines(container).map(textOf)).toEqual(['2 obscure words.']);
+  });
+
+  it('stays, with the lists, while the panel asks again', async () => {
+    const { container, ask } = await show(ANSWER);
+    ask.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(screen.getByRole('button', { name: 'Review again' }));
+    await screen.findByText('Reviewing the grid…');
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(countLines(container).map(textOf)).toEqual([LINE]);
+    expect(rows()).toHaveLength(7);
   });
 
   it('stays, with the lists, when the grid has changed since the review', async () => {
