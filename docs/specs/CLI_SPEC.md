@@ -1633,8 +1633,8 @@ where `following` and `pool` can be `null`. `current` follows from `next.step`:
 - The fill has begun when a finished entry is not a theme entry (its `theme` in `entries` is `false`).
 - `following` is the step after the current one in the table's order, and `null` after `review`. One exception: when
   `next.step` is `words` it is `fill`, because the black squares are already in.
-- `progress` of `place` counts every required theme word, long or short. `next.text` of `place` counts the long ones
-  only, so the two figures can differ. `progress` of `fill` counts the empty squares.
+- `progress` of `place` counts the long required theme words when `next.step` is `partner` or `place`, as `next.text`
+  does, and every required one when it is `words`. `progress` of `fill` counts the empty squares.
 - `pool` counts the theme words of the pool and how many of them are on the grid. It is `null` when the pool is empty,
   as it is with no entry marked.
 

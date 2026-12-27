@@ -139,8 +139,8 @@ black squares are already in, the step is placing the theme and `Next step` is `
 `Fill the grid` once a finished entry that is no theme entry is on the grid, and to `Place the black squares` before that.
 
 `Pool: 0 of 5 on the grid.` says how many of the theme words you have not marked are on the grid. It is there while some
-entry has `Must go in` pressed and some theme word has not. The figure of the step of placing the theme counts every word that has to go in. The `Now` row counts the long ones only,
-so the two figures can differ.
+entry has `Must go in` pressed and some theme word has not. Until the black squares are in, the figure of the step of
+placing the theme counts the long words that have to go in; after that it counts all of them.
 
 The block is asked for again half a second after the last change of the letters, the black squares, the set, the ticked
 lists, the minimum score, the short entries or [`My verdicts`](#my-verdicts). It is dimmed until the new answer is in.
