@@ -2,7 +2,8 @@
 
 2026-12-26 · the owner approved the design that day ("Design approved", 20:16, this session's tab) on the vision page
 `https://claude.ai/artifact/5sfPzduz2XKt5ECrLn6BK4`, version `1798311859-e192`. Written before the tests and the code,
-which come from separate contexts. One choice is still his: the last section.
+which come from separate contexts. He approved this page, with the corrections of that day, on 2026-12-27 ("Oh yes,
+approved", 16:23, the same lane's tab). One choice is still his and holds slice 4 only: the last section.
 
 **Why.** On his first full 21x21 the owner "was a bit lost and did not understand whether i was making progress or not", and
 asked "Is there a "procedure" that we could have followed" (25 and 26 December, relayed). The only guide that names a step is
@@ -30,7 +31,7 @@ His words first; what beat what; then Claude's defaults, which he has not ruled 
 - **Areas of the fill.** "1. a, but on what ground ?" (20:00): the app proposes the area and he can pick another. The ground
   he approved (decision 6) did not hold when measured: see the last section.
 - **Not in this plan.** "Remove the 50 words ceiling I saw somewhere" (19:00). Claude's reading, which he has not confirmed:
-  `MAX_THEME_WORDS` in `cli/src/core/theme_suggest.py`, not the 50 words a pattern search returns. No session owns it.
+  `MAX_THEME_WORDS` in `cli/src/core/theme_suggest.py`, not the 50 words a pattern search returns. It is another lane's piece.
 
 Claude's defaults:
 
@@ -68,8 +69,9 @@ choice M).
    `Invalid theme: "must" must be true or false` and gives each entry `must`, `true` or `false`.
 2. A theme word is **required** when it is marked, or when no entry of the set that is not set aside is marked. The other
    theme words are the **pool**. An entry set aside is no theme word, marked or not, as today.
-3. The mark is inside `theme`, which `CARRIED_KEYS` carries whole. Before the code: see that `fill`, `import-grid` and
-   `export` keep it (`cli/src/core/grid_file.py`; the precedent is the export of the theme marks).
+3. The mark is inside `theme`, which `CARRIED_KEYS` carries whole. `fill`, `import-grid` and `export` keep it: read in the
+   code on 2026-12-27 (`check_theme` in `cli/src/core/grid_file.py` looks only at the type of `theme`), not run. A test
+   holds it.
 
 **The line: `next` of `grid-report --state`**
 
@@ -90,7 +92,8 @@ choice M).
    | `review` | `review` | `Review the full grid` | `null` |
 
 6. The fill has begun when a finished entry is not a theme entry. `following` is the step after the current one in the
-   table's order, `null` after `review`. `place` counts every required theme word, long or short.
+   table's order, `null` after `review`, with one exception: when `next.step` is `words` it is `fill`, because the black
+   squares are already in. `place` counts every required theme word, long or short.
 7. Invented case, the guide's weather grid in the middle of the fill, `Brainstorm`, `Under the weather` and `Second wind`
    marked and five more entries in the set: `current` is `fill` with `17 squares left`, `following` is `review`, `pool` is
    `{"on_grid": 0, "total": 5}`, and `next.text` is `Next: fill. The tightest entry is 56 Down, 1 word left.`
@@ -106,6 +109,8 @@ choice M).
     `Now` with `next.text` less its `Next: `, the first letter in capitals;
     `Next step` with the title of `following`, the row left out when there is none.
     A block that is being asked for again is dimmed; one that cannot be read is no block and no error.
+    The block asks for itself: the line of the Assistant panel asks only while that panel is open. So with the panel open
+    the route is called twice after a change, until slice 3 takes the line away.
 11. Measured 2026-12-26: one `grid-report --state` on a shipped 21x21 pattern with the 567,657-line Crossword Nexus list took
     about 0.4 s from the command line, as `check-fill` did. So the block may be asked for after every change.
 
