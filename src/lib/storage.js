@@ -60,9 +60,12 @@ function isFull(grid) {
   return cells.every((cell) => cell?.isBlack || cell?.letter) && cells.some((cell) => cell.letter);
 }
 
-/** `First version` and `First version (2)` both go on as the first free `First version (N)`. */
+/**
+ * `First version` and `First version (2)` both go on as the first free `First version (N)`. Only 2 to 99 is
+ * read as such a number, so the year of `Birthday (2027)` stays.
+ */
 function numberedName(name, entries) {
-  const base = name.replace(/ \(\d+\)$/, '');
+  const base = name.replace(/ \(([2-9]|[1-9]\d)\)$/, '');
   const taken = new Set(entries.map((e) => e.name));
   let n = 2;
   while (taken.has(`${base} (${n})`)) n += 1;
