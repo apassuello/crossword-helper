@@ -117,8 +117,8 @@ The set is saved with the grid. A change to it marks the grid as having unsaved 
 it, title and marks included. When you open the saved grid, the Theme tool shows the set again. A new grid starts
 with none. ([Save, reopen and recover your work](save-open-and-recover.md).)
 
-The word list's name is saved with the set. A saved grid that has entries but no list name gets one when you open it,
-and reads `unsaved changes` once.
+The word list's name is saved with the set. A saved grid that has entries but no list name gets one when you open it.
+That alone does not mark the grid as having unsaved changes: the name is stored the next time the grid is saved.
 
 ### 5. Find placements
 
