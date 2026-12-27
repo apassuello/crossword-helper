@@ -54,6 +54,22 @@ def test_theme_report_refuses_a_must_that_is_not_true_or_false(tmp_path, mode, v
     assert_refused(tmp_path, doc, mode, theme_refusal(MUST_BAD))
 
 
+@pytest.mark.parametrize("mode", MODES, ids=MODE_IDS)
+def test_an_entry_too_long_and_a_repeat_report_their_marks_too(tmp_path, mode):
+    entries = [{"text": "Cat"}, {"text": "Silver moon", "must": True}, {"text": "C.A.T.", "must": True}]
+    expected = report(
+        size=7,
+        entries=[
+            ent(0, "Cat", "orphan"),
+            ent(1, "Silver moon", "too_long", must=True),
+            ent(2, "C.A.T.", "duplicate", must=True),
+        ],
+        lengths=lengths_of((3, 0)),
+        orphans=[0],
+    )
+    assert_report(tmp_path, theme_doc(entries, size=7), mode, expected)
+
+
 def test_grid_report_refuses_the_same_set(tmp_path):
     found = state_of(tmp_path, theme={"entries": [{"text": "Cat", "must": "yes"}]}, exit_code=1)
     assert found == {"success": False, "code": "INVALID_THEME", "error": MUST_BAD}

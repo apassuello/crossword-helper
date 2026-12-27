@@ -151,6 +151,12 @@ const tickMinimum = async (user) =>
 const chooseShort = (user) =>
   user.selectOptions(screen.getByRole('combobox', { name: /except in entries of up to/ }), '4');
 
+// One request from the line of the panel and one from the block under the grid, both with the value.
+const bothCarry = (values) => (sent) => {
+  expect(sent).toHaveLength(2);
+  sent.forEach((body) => expect(body).toMatchObject(values));
+};
+
 describe('the next-step line', () => {
   it('is read once when the panel opens, and not before', async () => {
     const { open } = await start();
@@ -230,22 +236,25 @@ describe('the next-step line', () => {
   it.each([
     ['a letter', {}, ({ type }) => type(0, 'C'), () => expect(lastAsked().grid[0][0]).toBe('C')],
     ['a black square', {}, ({ blacken }) => blacken(), () => expect(lastAsked().grid[7][7]).toBe('#')],
-    ['the minimum score', {}, ({ user }) => tickMinimum(user), () => expect(lastAsked().min_score).toBe(30)],
+    ['the minimum score', {}, ({ user }) => tickMinimum(user), bothCarry({ min_score: 30 })],
     [
       'the short entries',
       { before: tickMinimum },
       ({ user }) => chooseShort(user),
-      () => expect(lastAsked().any_score_up_to).toBe(4),
+      bothCarry({ min_score: 30, any_score_up_to: 4 }),
     ],
   ])('follows an edit of %s', async (_what, { before }, edit, sent) => {
     const app = await start();
     await before?.(app.user);
     await app.open();
     await shows(SQUARES);
+    await settle();
+    const count = asked.length;
     answerWith(MEND);
     await edit(app);
     await shows(MEND);
-    sent();
+    await settle();
+    sent(asked.slice(count));
     expect(turns).toHaveLength(0);
   });
 

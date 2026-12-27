@@ -37,6 +37,12 @@ DONE = framed(7, *FINISHED)
 ONE_OPEN = framed(5, "CAT", "ORE", "WE.")
 NINE = "Snowstorm"
 FIFTEEN = "Once in a blue moon"
+# A marked entry that cannot go on a 15x15 beside "Second wind" and "Silver moon", and what the report calls it.
+CANNOT_GO_IN = {
+    "too long": ("It's a Wonderful Life", "too_long"),
+    "too short": ("Hi", "too_short"),
+    "a repeat": ("SECONDWIND", "duplicate"),
+}
 
 
 def must(text):
@@ -124,28 +130,33 @@ class TestWhichWordsAreRequired:
         entries = theme({"text": "Silver moon", "aside": True, "must": True}, "Hail", "Fog")
         found = state_of(tmp_path, rows=DONE, words=SIX, theme=entries)
         assert found["next"] == line("words", "Next: 2 theme words still to place: HAIL, FOG.")
-        assert found["steps"] == steps("place", "0 of 2 on the grid", "fill")
+        assert found["steps"] == steps("place", "0 of 2 on the grid", "review")
 
     def test_a_mark_that_is_false_is_no_mark(self, tmp_path):
         found = state_of(tmp_path, rows=DONE, words=SIX, theme=theme(not_must("Hail"), not_must("Fog")))
         assert found["next"] == line("words", "Next: 2 theme words still to place: HAIL, FOG.")
-        assert found["steps"] == steps("place", "0 of 2 on the grid", "fill")
+        assert found["steps"] == steps("place", "0 of 2 on the grid", "review")
 
     def test_beside_a_marked_word_an_entry_marked_false_is_in_the_pool(self, tmp_path):
         found = state_of(tmp_path, rows=DONE, words=SIX, theme=theme(must("Hail"), not_must("Fog")))
         assert found["next"] == line("words", "Next: 1 theme word still to place: HAIL.")
-        assert found["steps"] == steps("place", "0 of 1 on the grid", "fill", pool_of(0, 1))
+        assert found["steps"] == steps("place", "0 of 1 on the grid", "review", pool_of(0, 1))
 
-    @pytest.mark.parametrize(
-        "text, status",
-        [("It's a Wonderful Life", "too_long"), ("Hi", "too_short")],
-        ids=["too long", "too short"],
-    )
-    def test_a_marked_entry_that_is_not_set_aside_is_a_mark_though_no_theme_word(self, tmp_path, text, status):
-        found = state_of(tmp_path, rows=DONE, words=SIX, theme=theme(must(text), "Hail"))
-        assert statuses(tmp_path) == [status, "orphan"]
-        assert found["next"] == line("review", "Next: review the full grid.")
-        assert found["steps"] == steps("review", None, None, pool_of(0, 1))
+    @pytest.mark.parametrize("mark, status", CANNOT_GO_IN.values(), ids=CANNOT_GO_IN.keys())
+    def test_a_mark_on_an_entry_that_cannot_go_in_is_no_mark(self, tmp_path, mark, status):
+        entries = theme("Second wind", "Silver moon", must(mark))
+        found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=entries)
+        assert statuses(tmp_path) == ["paired", "paired", status]
+        assert found["next"] == line("place", "Next: place the theme. 0 of 2 on the grid.")
+        assert found["steps"] == steps("place", "0 of 2 on the grid", "squares")
+
+    @pytest.mark.parametrize("mark, status", CANNOT_GO_IN.values(), ids=CANNOT_GO_IN.keys())
+    def test_beside_it_a_mark_on_a_theme_word_counts(self, tmp_path, mark, status):
+        entries = theme(must("Second wind"), "Silver moon", must(mark))
+        found = state_of(tmp_path, rows=BLANK_15, words=NO_FILL, theme=entries)
+        assert statuses(tmp_path) == ["paired", "paired", status]
+        assert found["next"] == line("place", "Next: place the theme. 0 of 1 on the grid.")
+        assert found["steps"] == steps("place", "0 of 1 on the grid", "squares", pool_of(0, 1))
 
 
 class TestThePool:
@@ -168,7 +179,7 @@ class TestThePool:
                 "title": "Place the theme entries that must go in",
                 "progress": "1 of 2 on the grid",
             },
-            "following": {"step": "fill", "title": "Fill the grid"},
+            "following": {"step": "review", "title": "Review the full grid"},
             "pool": None,
         }
 
@@ -212,16 +223,30 @@ class TestStepPlace:
         assert found["next"]["step"] == "partner"
         assert found["steps"] == steps("place", "1 of 3 on the grid", "squares")
 
-    def test_words_is_the_place_step_and_is_followed_by_the_fill(self, tmp_path):
+    def test_words_on_a_full_grid_is_the_place_step_and_is_followed_by_the_review(self, tmp_path):
         found = state_of(tmp_path, rows=DONE, words=SIX, theme=theme("Cat", "Hail", "Fog"))
         assert found["next"]["step"] == "words"
-        assert found["steps"] == steps("place", "1 of 3 on the grid", "fill")
+        assert found["steps"] == steps("place", "1 of 3 on the grid", "review")
 
-    def test_words_with_marks_counts_the_required_words_and_is_followed_by_the_fill(self, tmp_path):
+    @pytest.mark.parametrize(
+        "rows, words, left",
+        [(OPEN, SCORED, 2), (ONE_OPEN, [("WED", 60), ("TED", 60)], 1)],
+        ids=["two squares empty", "one square empty"],
+    )
+    @pytest.mark.parametrize("marked", [False, True], ids=["no mark", "marked"])
+    def test_words_with_a_square_empty_is_followed_by_the_fill(self, tmp_path, rows, words, left, marked):
+        entries = theme(must("Hail"), "Fog") if marked else theme("Hail")
+        found = state_of(tmp_path, rows=rows, words=words, theme=entries)
+        assert found["next"] == line("words", "Next: 1 theme word still to place: HAIL.")
+        assert sum(row.count(".") for row in found["rows"]) == left
+        pool = pool_of(0, 1) if marked else None
+        assert found["steps"] == steps("place", "0 of 1 on the grid", "fill", pool)
+
+    def test_words_with_marks_counts_the_required_words(self, tmp_path):
         entries = theme(must("Cat"), must("Hail"), "Cow", "Fog")
         found = state_of(tmp_path, rows=DONE, words=SIX, theme=entries)
         assert found["next"] == line("words", "Next: 1 theme word still to place: HAIL.")
-        assert found["steps"] == steps("place", "1 of 2 on the grid", "fill", pool_of(1, 2))
+        assert found["steps"] == steps("place", "1 of 2 on the grid", "review", pool_of(1, 2))
 
 
 class TestStepSquares:
