@@ -71,6 +71,15 @@ old squares back. An entry that was short before stays short. With `Symmetry` on
   fails, kind `error`: `Nothing was emptied: could not find the theme words on the grid.`
 - **The buttons** carry the names of the table. `Empty the area` shows only while an area is marked and none is being chosen.
 
+## Settled after the tests were written
+
+- The buttons go by the grid alone, so they can be enabled though only words of the set are left: hence the `Nothing to empty` toast.
+- An answer about the theme words is dropped, with no message, when the squares, the set, `Symmetry` or the document changed since it
+  was asked, or a run or `Apply All` has started. The confirm goes away for the same reasons. An automatic save that makes a new
+  saved grid is none of them. A set without entries in use is not asked about.
+- On a full grid the new sentence under `no place` takes the place of the old one.
+- `ThemeFitList` and `WordPlaces` take a `docEpoch` prop. The saved grids are read again on a new `docId` only while the prompt is open.
+
 ## Two gaps of the last piece, closed here
 
 Both come from an automatic save that makes a new saved grid, which changes `docId` though the document is the same.
@@ -79,6 +88,10 @@ Both come from an automatic save that makes a new saved grid, which changes `doc
   `docId` it stays open with the typed name, and reads the saved grids again.
 - **An answer of `Verify words`, `Clean grid` or a theme word placement is dropped.** `handleVerifyWords`, `handleCleanGrid` and
   `handleThemeWordApplied` will compare `docEpoch`. `From file` says when it drops a file, and stays as it is.
+  `Apply All Best Placements` stops at such a save, without its summary and with words left out (Greptile on #260, comment
+  5069039843). So the third argument of `onApplyPlacement` carries `docEpoch` in place of `docId`, from every caller: the Theme panel's
+  two buttons, the `Place` buttons (`applyThemeWord`) and `placePartner`. The panel's own check of short entries (`warningStillFits`)
+  compares `docEpoch` too.
 
 ## Order of work
 
