@@ -68,8 +68,10 @@ choice M).
 
 1. An entry of `theme.entries` may hold `"must": true`. `theme report` refuses another type with
    `Invalid theme: "must" must be true or false` and gives each entry `must`, `true` or `false`.
-2. A theme word is **required** when it is marked, or when no entry of the set that is not set aside is marked. The other
-   theme words are the **pool**. An entry set aside is no theme word, marked or not, as today.
+2. A theme word is **required** when it is marked, or when no theme word is marked. The other theme words are the **pool**.
+   An entry that is set aside, repeated, too short or too long for the grid is no theme word, as today, and its mark does not
+   count: its row in the Theme tool already says why it cannot go in ("Go with a", 2026-12-27 20:02, against a line in the
+   block that names the entry). `theme report` still gives the mark as it stands.
 3. The mark is inside `theme`, which `CARRIED_KEYS` carries whole. `fill`, `import-grid` and `export` keep it: read in the
    code on 2026-12-27 (`check_theme` in `cli/src/core/grid_file.py` looks only at the type of `theme`), not run. A test
    holds it.
@@ -96,7 +98,7 @@ choice M).
 
 6. The fill has begun when a finished entry is not a theme entry. `following` is the step after the current one in the
    table's order, `null` after `review`, with one exception: when `next.step` is `words` it is `fill`, because the black
-   squares are already in. `place` counts what the line counts, so that the block never shows two figures
+   squares are already in, or `review` when no square is empty. `place` counts what the line counts, so that the block never shows two figures
    for one step: the long required words for `partner` and `place`, every required word for `words`.
 7. Invented case, the guide's weather grid in the middle of the fill, `Brainstorm`, `Under the weather` and `Second wind`
    marked and five more entries in the set: `current` is `fill` with `17 squares left`, `following` is `review`, `pool` is
@@ -115,6 +117,7 @@ choice M).
     A block that is being asked for again is dimmed; one that cannot be read is no block and no error.
     The block asks for itself: the line of the Assistant panel asks only while that panel is open. So with the panel open
     the route is called twice after a change, until slice 3 takes the line away.
+    After New, Open or an import there is no block until the answer on the new document is in.
     A change of `My verdicts` counts as a change, as it does for the fill check below: the words left depend on it.
 11. Measured 2026-12-26: one `grid-report --state` on a shipped 21x21 pattern with the 567,657-line Crossword Nexus list took
     about 0.4 s from the command line, as `check-fill` did. So the block may be asked for after every change.
