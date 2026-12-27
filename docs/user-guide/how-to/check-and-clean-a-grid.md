@@ -70,10 +70,11 @@ them, under `Repeated`, is each word the grid uses more than once, with its entr
 grid, ready for typing.
 
 Beside an entry, `never` [rejects its word for good](reject-a-word.md), and the review is asked again. The entry stays
-in the grid, shows the score 0 and is marked `rejected`. An entry of your theme set has no such button.
+in the grid, shows the score 0 and is marked `obscure` and `rejected`. An entry of your theme set has no such button.
 
-Under its first line the panel says how many entries are obscure, and on how many squares two of them cross, such as
-`15 obscure words, 9 squares where two cross.`; each obscure entry is also marked `obscure` after its score.
+Under its first line the panel says how many entries are obscure and, if two of them cross, on how many squares, such as
+`15 obscure words, 9 squares where two cross.` With no obscure entry there is no such line. Each obscure entry is also marked
+`obscure` after its score.
 Between `Repeated` and the entries, the panel has one line for each square where two obscure entries cross, such as
 `ESNE (12 Across) and ANOA (5 Down) cross at row 3, column 5. A solver who knows neither cannot get that square.` Rows
 and columns count from 1. Click the line to select that square. With no such square there is no line. An entry is
@@ -85,8 +86,8 @@ changed on the screen.
 Every finished entry is listed, whatever minimum score the fill used: a low score is shown, not left out.
 
 The panel asks for the review when it opens, when you click `Review again` and after a `never`. An edit, or a change of the ticked lists
-or of the theme set, does not ask again: the first line reads `The grid has changed since this review.` and the list
-is greyed until you click `Review again`.
+or of the theme set, does not ask again: the first line reads `The grid has changed since this review.` and the
+line that counts the obscure words is greyed with the lists until you click `Review again`.
 
 ## Final Result
 

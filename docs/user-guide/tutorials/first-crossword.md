@@ -219,7 +219,7 @@ only says what is missing.
 3. Click **Review** in the tool rail.
 
 **You should see:** a list headed `Worst first`: the flagged words, marked `in no list`, then your other entries by their score, lowest
-first. Above it, a line such as `6 obscure words.` counts the flagged words, and each carries the mark `obscure`: a solver may not
+first. Above it, a line such as `7 obscure words.` counts the flagged words, and each carries the mark `obscure`: a solver may not
 know a word that is in no list. Where two of them cross, the line also says on how many squares. If nothing was flagged, there is
 no such line.
 
