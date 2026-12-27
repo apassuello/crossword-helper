@@ -102,6 +102,10 @@ one JSON object.
 - The writes of one document go one after the other, so an older set never lands over a newer one. Another document's
   do not wait for them. A write with no answer after 65 seconds is given up, so that it holds back neither the next
   write nor a check, which then says so.
+- Two documents can share a file: one save opened again, or two saves of one title. So when a write asked for by a
+  document that has since been replaced is answered with the `list` of the open grid's set, the open grid's set is
+  written again about a second later, or after the run that holds the editing: the file ends at the open grid's set.
+  This holds for a write that was on its way when the other was opened, and for one that was still waiting its turn.
 
 ## Traps
 
