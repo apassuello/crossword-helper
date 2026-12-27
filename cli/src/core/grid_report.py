@@ -7,7 +7,8 @@ it is a dead end, so the report lists every entry whatever the check says. It ju
 counts, the limits, the symmetry and the dead end are those ``validate`` and ``check-fill`` give.
 
 ``state`` is the same report in a compact form, for a reader that is given the grid with every message: it
-is derived from the report, so the two cannot disagree. It also names the next step (``next_step``).
+is derived from the report, so the two cannot disagree. It also names the next step (``next_step``), and the
+step of the construction that one belongs to, with the one after it (``construction_steps``).
 """
 
 import json
@@ -326,12 +327,42 @@ def _label(entry: Dict[str, Any]) -> str:
     return f"{entry['number']} {entry['direction'].capitalize()}"
 
 
+def _theme_words(document: Dict[str, Any], size: int) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], bool]:
+    """
+    Every theme word of ``document``'s set, those of them that are required, and whether an entry is marked ``must``.
+
+    ``docs/superpowers/plans/2026-12-26-procedure-visible.md``, item 2: a theme word is required when it is marked,
+    or when no entry of the set that is not set aside is marked. The mark of an entry that is no theme word, too
+    short or too long, still counts as a mark.
+    """
+    # Without a theme ``listed_entries`` would still refuse a size the grid reader takes.
+    if "theme" not in document:
+        return [], [], False
+    words = listed_entries(document, size)
+    marked = any(entry.get("must") is True and entry.get("aside") is not True for entry in set_entries(document))
+    return words, [word for word in words if word["must"]] if marked else words, marked
+
+
+def _finished_letters(found: Dict[str, Any]) -> Set[str]:
+    return {entry["pattern"] for entry in found["entries"] if "left" not in entry}
+
+
+def _black_squares_in(found: Dict[str, Any]) -> str:
+    maximum = (usual_maximums(found["size"]) or {}).get("black_squares")
+    usual = "" if maximum is None else f", {maximum} is the usual maximum"
+    return f"{found['counts']['black_squares']} in{usual}"
+
+
 def _wants_partner(words: List[Dict[str, Any]], long_words: List[Dict[str, Any]], size: int) -> Optional[Dict[str, Any]]:
     """
-    The first of ``long_words`` that needs a partner, or ``None``. ``words`` is every theme word of the set.
+    The first of ``long_words`` that needs a partner, or ``None``.
 
-    An ``orphan`` needs one, except the entry that can stand in the middle row, which is its own mirror image: the
-    only ``orphan`` of odd length, on a grid of odd side, beside other long words, when no word is marked as the centre.
+    ``words`` is every theme word of the set, ``long_words`` the long ones among the required (``_theme_words``),
+    or all the required when none is long.
+    An ``orphan`` needs one, its status being read off the whole set, so that a required word with its partner in
+    the pool needs none. One is excepted: the entry that can stand in the middle row, which is its own mirror
+    image, the only ``orphan`` of odd length among ``long_words``, on a grid of odd side, beside other long words,
+    when no word of the whole set is marked as the centre.
     """
     orphans = [word for word in long_words if word["status"] == "orphan"]
     odd = [word for word in orphans if word["length"] % 2 == 1]
@@ -371,18 +402,15 @@ def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]
     Decision 58 (theme-assistant spec, section 4.7).
     ``step`` names it and ``text`` is the whole line the app shows. The steps are tried in the order of the table
     under ``grid-report`` in ``docs/specs/CLI_SPEC.md``, which also defines its words, and the first that applies is
-    the answer.
+    the answer. ``partner``, ``place`` and ``words`` read the required theme words only
+    (``docs/superpowers/plans/2026-12-26-procedure-visible.md``, item 4; ``_theme_words``).
 
     Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses.
     """
-    # Without a theme ``listed_entries`` would still refuse a size the grid reader takes.
-    words = listed_entries(document, found["size"]) if "theme" in document else []
-    long_words = [word for word in words if word["length"] >= LONG_WORD_LETTERS] or words
+    words, required, _ = _theme_words(document, found["size"])
+    long_words = [word for word in required if word["length"] >= LONG_WORD_LETTERS] or required
     finished = [entry for entry in found["entries"] if "left" not in entry]
-    on_grid = {entry["pattern"] for entry in finished}
-
-    black = found["counts"]["black_squares"]
-    maximum = (usual_maximums(found["size"]) or {}).get("black_squares")
+    on_grid = _finished_letters(found)
 
     def step(name: str, text: str) -> Dict[str, str]:
         return {"step": name, "text": f"Next: {text}"}
@@ -397,8 +425,7 @@ def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]
         placed = sum(word["normalized"] in on_grid for word in long_words)
         if placed < len(long_words):
             return step("place", f"place the theme. {placed} of {len(long_words)} on the grid.")
-        usual = "" if maximum is None else f", {maximum} is the usual maximum"
-        return step("squares", f"black squares. {black} in{usual}.")
+        return step("squares", f"black squares. {_black_squares_in(found)}.")
 
     if found["short"]:
         return step("mend", f"mend the pattern. {_count(len(found['short']), 'entry', 'entries')} under three letters.")
@@ -407,7 +434,7 @@ def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]
     if found["refuted"]:
         return step("dead_end", f"a way out of the dead end at {_label(found['dead_entry'])}.")
 
-    missing = [word["normalized"] for word in words if word["normalized"] not in on_grid]
+    missing = [word["normalized"] for word in required if word["normalized"] not in on_grid]
     if missing:
         more = f" and {len(missing) - NAMED_WORDS} more" if len(missing) > NAMED_WORDS else ""
         named = ", ".join(missing[:NAMED_WORDS])
@@ -423,6 +450,77 @@ def next_step(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, str]
     stray = sum(not entry["in_lists"] and entry["pattern"] not in in_set for entry in finished)
     listed = f" {_count(stray, 'word is', 'words are')} in none of your lists." if stray else ""
     return step("review", f"review the full grid.{listed}")
+
+
+# The steps of the construction, in their order, with their titles.
+STEP_TITLES = {
+    "theme": "Enter the theme",
+    "place": "Place the theme",
+    "squares": "Place the black squares",
+    "fill": "Fill the grid",
+    "review": "Review the full grid",
+}
+# The title of ``place`` when an entry of the set is marked ``must``.
+PLACE_MARKED_TITLE = "Place the theme entries that must go in"
+
+# Which of them each step of ``next_step`` belongs to; ``dead_end`` belongs to one of two (``construction_steps``).
+_STEP_OF = {
+    "theme": "theme",
+    "partner": "place",
+    "place": "place",
+    "words": "place",
+    "squares": "squares",
+    "mend": "squares",
+    "fill": "fill",
+    "review": "review",
+}
+
+
+def construction_steps(found: Dict[str, Any], document: Dict[str, Any], next_name: str) -> Dict[str, Any]:
+    """
+    The step of the construction the grid is at, the one after it, and how much of the pool is on the grid.
+
+    ``docs/superpowers/plans/2026-12-26-procedure-visible.md``, items 5 and 6. ``next_name`` is the ``step`` that
+    ``next_step`` gives for the same ``found`` and ``document``; ``current`` follows from it and is not judged a
+    second time. ``dead_end`` is ``fill`` once a finished entry is not a theme entry, and ``squares`` before.
+    ``following`` is ``None`` after ``review``; after ``words`` it is ``fill``, the black squares being in.
+    ``pool`` counts the theme words that are not required, ``None`` when there is none.
+    """
+    words, required, marked = _theme_words(document, found["size"])
+    on_grid = _finished_letters(found)
+
+    def placed(some: List[Dict[str, Any]]) -> int:
+        return sum(word["normalized"] in on_grid for word in some)
+
+    def titled(name: str) -> Dict[str, str]:
+        return {"step": name, "title": PLACE_MARKED_TITLE if name == "place" and marked else STEP_TITLES[name]}
+
+    if next_name == "dead_end":
+        begun = any("left" not in entry and not entry["theme"] for entry in found["entries"])
+        current = "fill" if begun else "squares"
+    else:
+        current = _STEP_OF[next_name]
+
+    order = list(STEP_TITLES)
+    if next_name == "words":
+        following = "fill"
+    else:
+        following = None if current == order[-1] else order[order.index(current) + 1]
+
+    progress = None
+    if current == "place":
+        progress = f"{placed(required)} of {len(required)} on the grid"
+    elif current == "squares":
+        progress = _black_squares_in(found)
+    elif current == "fill":
+        progress = f"{_count(''.join(found['rows']).count('.'), 'square', 'squares')} left"
+
+    pool = [word for word in words if word not in required]
+    return {
+        "current": {**titled(current), "progress": progress},
+        "following": None if following is None else titled(following),
+        "pool": {"on_grid": placed(pool), "total": len(pool)} if pool else None,
+    }
 
 
 def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
@@ -446,6 +544,8 @@ def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
     - ``off_list``: the finished entries that are in no list and are not a theme word (a word set aside is not
       one), each with ``number``, ``direction``, ``row``, ``col`` and ``length``.
     - ``next``: the next step of the construction (``next_step``).
+    - ``steps``: the step of the construction that ``next`` belongs to, the one after it and the pool
+      (``construction_steps``).
     - ``pattern_in``: whether the black squares are in (``pattern_in``).
 
     Raises ``FillCheckError`` as ``locked_cells`` and ``theme_forms`` do.
@@ -492,12 +592,15 @@ def state(found: Dict[str, Any], document: Dict[str, Any]) -> Dict[str, Any]:
                     {"text": element["text"], **place(entry), "locked": all(square in locked for square in squares(entry))}
                 )
 
+    line = next_step(found, document)
+
     return {
         **{key: found[key] for key in SHARED_KEYS},
         "limits": usual_maximums(found["size"]),
         "tightest": [{**place(entry), "left": entry["left"]} for entry in tightest],
         "theme": {"on_grid": on_grid, "off_grid": off_grid, "aside": aside},
         "off_list": [place(entry) for entry in finished if not entry["in_lists"] and not entry["theme"]],
-        "next": next_step(found, document),
+        "next": line,
+        "steps": construction_steps(found, document, line["step"]),
         "pattern_in": pattern_in(found),
     }

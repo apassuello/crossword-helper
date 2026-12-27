@@ -46,7 +46,8 @@ def next_step():
 
     Reads ``grid``, ``size``, ``wordlists``, ``min_score`` and ``any_score_up_to`` as ``/api/grid/check-fill`` does, and
     ``theme``, the theme set (absent: none). 200 carries ``step`` and ``text``, the ``next`` of ``grid-report --state``,
-    and ``note``, the note the assistant follows for that step, null for the one step it is not asked about. It
+    ``note``, the note the assistant follows for that step, null for the one step it is not asked about, and
+    ``steps``, the command's own, passed on (``docs/superpowers/plans/2026-12-26-procedure-visible.md``, item 8). It
     sends nothing to Anthropic, so it answers whether or not the assistant can run.
     """
     try:
@@ -69,7 +70,8 @@ def next_step():
         if answer.get("success") is not True:
             return _reply(answer, names, paths)
         found = answer["next"]
-        return jsonify({"step": found["step"], "text": found["text"], "note": NEXT_NOTES.get(found["step"])}), 200
+        line = {"step": found["step"], "text": found["text"], "note": NEXT_NOTES.get(found["step"])}
+        return jsonify({**line, "steps": answer["steps"]}), 200
 
     except FillCheckOutputError:
         return handle_error("INTERNAL_ERROR", "The look for the next step returned unreadable output", 500)

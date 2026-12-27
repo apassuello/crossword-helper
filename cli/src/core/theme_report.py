@@ -2,7 +2,8 @@
 
 Implements Decisions 8 to 13 (milestone-1 spec, section 4) and Decision 29 (milestone-1 spec, section 6),
 which adds the ``aside`` mark, status and entry field, and Decision 34 (milestone-1 spec, section 4), the theme's
-size beside the guides' figures. The report reads two keys of a parsed
+size beside the guides' figures, and the ``must`` mark of
+``docs/superpowers/plans/2026-12-26-procedure-visible.md``. The report reads two keys of a parsed
 grid file, ``size`` and ``theme``, and no other (Decision 8), so a file that holds only those two is
 valid input. There is no Click here: ``cli.py``'s ``theme report`` reads the file and prints what
 this module returns or raises.
@@ -73,6 +74,8 @@ def check_document(data: Any) -> Dict[str, Any]:
     Decision 29 (milestone-1 spec, section 6) adds a fourth check to row 10, after ``revealer``: an
     entry's ``aside``, when present, is ``true`` or ``false``. It does not change row 11: an entry
     that is set aside and marked ``centre`` still counts toward the one allowed ``centre``.
+    ``docs/superpowers/plans/2026-12-26-procedure-visible.md`` adds a fifth, after ``aside``: an entry's
+    ``must``, when present, is ``true`` or ``false``, on any number of entries.
 
     Returns ``{"size", "title", "entries"}``: the checked ``size``, the ``theme``'s ``title`` (None
     when absent) and its ``entries`` (``[]`` when ``theme`` or ``entries`` is absent). The checks run
@@ -119,6 +122,8 @@ def check_document(data: Any) -> Dict[str, Any]:
                     raise _invalid_theme('Invalid theme: "revealer" must be true or false')
                 if "aside" in element and not isinstance(element["aside"], bool):
                     raise _invalid_theme('Invalid theme: "aside" must be true or false')
+                if "must" in element and not isinstance(element["must"], bool):
+                    raise _invalid_theme('Invalid theme: "must" must be true or false')
             entries = raw
             if sum(1 for element in entries if element.get("centre") is True) > 1:
                 raise _invalid_theme('Invalid theme: more than one entry is marked "centre"')
@@ -172,7 +177,8 @@ def build_report(data: Any) -> Dict[str, Any]:
     """
     Decisions 10 to 12 (milestone-1 spec, section 4): the report on a parsed grid file. Decision 29
     (milestone-1 spec, section 6): each entry also holds ``aside``, ``True`` only when the element
-    holds ``"aside": true``.
+    holds ``"aside": true``, and ``must``, likewise ``True`` only for ``"must": true``
+    (``docs/superpowers/plans/2026-12-26-procedure-visible.md``); it changes no status.
 
     Returns the object ``theme report`` prints on success, ``success`` included. Decision 11: pairs are
     by length and the report assumes half-turn symmetry. Decision 12: ``centre`` is None when no entry
@@ -200,6 +206,7 @@ def build_report(data: Any) -> Dict[str, Any]:
             "centre": marked,
             "revealer": element.get("revealer") is True,
             "aside": aside,
+            "must": element.get("must") is True,
             "status": status,
         }
         for index, (element, form, marked, aside, status) in enumerate(
