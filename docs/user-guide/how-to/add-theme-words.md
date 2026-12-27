@@ -100,10 +100,11 @@ summary line, each entry with its grid form, length and status, and the heading 
 
 - **Title.** Type the puzzle's title in `Title`. It is saved as you typed it. Empty it and the title is gone.
 - **Must go in.** Press it on the entries your puzzle cannot do without. Any number of entries can have it. Then only
-  those have to be placed, and the others are a pool that never holds you up. While no entry has it, every entry that can
-  go on the grid has to. Under the grid, `Current step`, `Now` and `Next step` say what to do next, with the pool as
-  `Pool: 0 of 5 on the grid.` ([Where you are](../reference/web-app.md#where-you-are)). Click it again to take the mark
-  off.
+  those have to be placed, and the others are a pool that never holds you up. The mark counts only on an entry that can
+  go on the grid: on one that reads `already in the list`, `shorter than 3` or `longer than the grid` it does not, and
+  that status says why. While no entry that can go on the grid has it, every one of them has to be placed. Under the
+  grid, `Current step`, `Now` and `Next step` say what to do next, with the pool as `Pool: 0 of 5 on the grid.`
+  ([Where you are](../reference/web-app.md#where-you-are)). Click it again to take the mark off.
 - **Revealer.** Marks the entry as a revealer. Any number of entries can be revealers. Click it again to take the
   mark off.
 - **Centre.** Marks the entry meant for the middle of the grid, where it needs no partner. One entry can be the

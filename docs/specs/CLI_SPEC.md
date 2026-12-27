@@ -1602,10 +1602,10 @@ cost it. (`fill` still refuses such a list.)
 
 - **Theme word:** an entry of the set that `theme report` calls `orphan`, `paired` or `centre`. One set aside, repeated,
   too short or too long is none, though `theme.off_grid` lists the last two.
-- **Required, and the pool:** a theme word is required when its entry is marked `must`, or when no entry of the set that
-  is not set aside is marked. The other theme words are the pool. A mark on an entry that is repeated, too short or too
-  long still counts, so a set can have a mark and no required word. `partner`, `place` and `words` read the required
-  theme words only. With no entry marked, every theme word is required.
+- **Required, and the pool:** a theme word is required when its entry is marked `must`, or when no theme word is marked.
+  The other theme words are the pool. The mark of any other entry, one set aside, repeated, too short or too long, does
+  not count. `partner`, `place` and `words` read the required theme words only. With no theme word marked, every theme
+  word is required.
 - **Status** is still read off the whole set. A required word whose partner is in the pool is `paired` and needs none.
 - **Long:** 8 letters or more. When no required theme word is that long, every required one is long. `place` counts the
   long ones only.
@@ -1625,18 +1625,18 @@ where `following` and `pool` can be `null`. `current` follows from `next.step`:
 | `step` | Current when `next.step` is | `title` | `progress`, by example |
 |---|---|---|---|
 | `theme` | `theme` | `Enter the theme` | `null` |
-| `place` | `partner`, `place`, `words` | `Place the theme entries that must go in`; with no entry marked, `Place the theme` | `2 of 3 on the grid` |
+| `place` | `partner`, `place`, `words` | `Place the theme entries that must go in`; with no theme word marked, `Place the theme` | `2 of 3 on the grid` |
 | `squares` | `squares`, `mend`; `dead_end` while the fill has not begun | `Place the black squares` | `2 in, 38 is the usual maximum`; for a size with no maximum, `2 in` |
 | `fill` | `fill`; `dead_end` once the fill has begun | `Fill the grid` | `17 squares left`, `1 square left` |
 | `review` | `review` | `Review the full grid` | `null` |
 
 - The fill has begun when a finished entry is not a theme entry (its `theme` in `entries` is `false`).
 - `following` is the step after the current one in the table's order, and `null` after `review`. One exception: when
-  `next.step` is `words` it is `fill`, because the black squares are already in.
+  `next.step` is `words` it is `fill`, the black squares being in, or `review` when no square is empty.
 - `progress` of `place` counts the long required theme words when `next.step` is `partner` or `place`, as `next.text`
   does, and every required one when it is `words`. `progress` of `fill` counts the empty squares.
 - `pool` counts the theme words of the pool and how many of them are on the grid. It is `null` when the pool is empty,
-  as it is with no entry marked.
+  as it is with no theme word marked.
 
 | Outcome | Exit | Output |
 |---|---|---|
@@ -2536,7 +2536,7 @@ invocation) was not re-verified for this rewrite — see
 
 - **3.37.0** — An entry of the theme set may hold `must`: `theme report` gives it and refuses one that is not `true` or
   `false`. `grid-report --state` has `steps`, the current step of the construction, the one after it and the pool. Its
-  `partner`, `place` and `words` lines read the marked entries only. With no entry marked, `next` is as before.
+  `partner`, `place` and `words` lines read the marked theme words only. With no theme word marked, `next` is as before.
 - **3.36.0** — Added `theme list-file`: the words of the theme set as a word list file. It never writes over a file it
   did not write.
 - **3.35.0** — `grid-report` takes `--swap`: two theme words tried in each other's place on a copy of the grid, by the

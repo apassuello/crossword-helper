@@ -333,7 +333,7 @@ your computer: it needs no key and sends nothing to Anthropic.</p>
 <td>Nothing is added</td>
 </tr>
 <tr>
-<td><code>Place the theme entries that must go in.</code>, or <code>Place the theme.</code> while no entry has <code>Must go in</code> pressed</td>
+<td><code>Place the theme entries that must go in.</code>, or <code>Place the theme.</code> while no theme word has <code>Must go in</code> pressed</td>
 <td><code>2 of 3 on the grid.</code></td>
 </tr>
 <tr>
@@ -351,15 +351,17 @@ your computer: it needs no key and sends nothing to Anthropic.</p>
 </tbody>
 </table></div>
 <p>The rows of the table are in the order of the steps, with one exception. When theme words are still to be placed and the
-black squares are already in, the step is placing the theme and <code>Next step</code> is <code>Fill the grid</code>. A dead end belongs to
-<code>Fill the grid</code> once a finished entry that is no theme entry is on the grid, and to <code>Place the black squares</code> before that.</p>
+black squares are already in, the step is placing the theme and <code>Next step</code> is <code>Fill the grid</code>, or <code>Review the full grid</code>
+when no square is empty. A dead end belongs to <code>Fill the grid</code> once a finished entry that is no theme entry is on the
+grid, and to <code>Place the black squares</code> before that.</p>
 <p><code>Pool: 0 of 5 on the grid.</code> says how many of the theme words you have not marked are on the grid. It is there while some
-entry has <code>Must go in</code> pressed and some theme word has not. Until the black squares are in, the figure of the step of
-placing the theme counts the long words that have to go in; after that it counts all of them.</p>
+theme word has <code>Must go in</code> pressed and some theme word has not. Until the black squares are in, the figure of the step
+of placing the theme counts the long words that have to go in; after that it counts all of them.</p>
 <p>The block is asked for again half a second after the last change of the letters, the black squares, the set, the ticked
 lists, the minimum score, the short entries or <a href="#my-verdicts"><code>My verdicts</code></a>. It is dimmed until the new answer is in.
-While autofill runs it is not asked for: a block already there stays, dimmed. When the grid cannot be read there is no
-block. It never says that the grid can be filled.</p>
+After <code>New grid</code>, <code>Open</code> or an import there is no block until the answer on the new grid is in. While autofill runs it
+is not asked for: a block already there stays, dimmed. When the grid cannot be read there is no block. It never says
+that the grid can be filled.</p>
 <h2 id="fill-check">Fill check</h2>
 <p>About half a second after you stop editing (a letter or a black square), the app checks whether the grid, as it
 stands, can still be filled from the word lists ticked in Autofill's Word Lists (the shipped
@@ -954,7 +956,7 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 </tr>
 <tr>
 <td><code>Must go in</code></td>
-<td>Puts a mark on the entry and, pressed again, takes it off. Any number of entries can have it. While one does, only the marked entries have to be placed, and the others are a pool that never holds you up. With none marked, every entry that can go on the grid has to. The <a href="#the-next-step-line">next-step line</a> and <a href="#where-you-are">Where you are</a> go by it. The statuses, the summary line, <code>Find placements</code> and <code>List where they fit</code> take no notice of it</td>
+<td>Puts a mark on the entry and, pressed again, takes it off. Any number of entries can have it. While a theme word has it, only the marked ones have to be placed, and the others are a pool that never holds you up. With no theme word marked, every entry that can go on the grid has to. The mark counts only on a theme word: on an entry that is repeated, too short or too long for the grid it does not, and the row's status says why the entry cannot go in. The <a href="#the-next-step-line">next-step line</a> and <a href="#where-you-are">Where you are</a> go by it. The statuses, the summary line, <code>Find placements</code> and <code>List where they fit</code> take no notice of it</td>
 </tr>
 <tr>
 <td><code>Revealer</code>, <code>Centre</code></td>
@@ -1085,8 +1087,8 @@ shows the first of these that applies.</p>
 </tr>
 </tbody>
 </table></div>
-<p>A theme word is an entry of the set that is not set aside, repeated, shorter than 3 or longer than the grid. When an entry
-of the set has <code>Must go in</code> pressed, the lines about a partner, placing the theme and words still to place count the marked
+<p>A theme word is an entry of the set that is not set aside, repeated, shorter than 3 or longer than the grid. When a theme
+word has <code>Must go in</code> pressed, the lines about a partner, placing the theme and words still to place count the marked
 theme words only; with none marked they count every theme word. Of the words counted, a long one has 8 letters or more;
 when there is none, every one counted is long. The middle one needs no partner: it is the only long word counted of odd
 length that reads <code>no partner</code>, on a grid of odd width, when there is another long word counted and no theme word is marked

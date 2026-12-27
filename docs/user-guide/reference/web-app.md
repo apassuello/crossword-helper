@@ -129,23 +129,25 @@ your computer: it needs no key and sends nothing to Anthropic.
 | `Current step` | How far it is, by example |
 |---|---|
 | `Enter the theme.` | Nothing is added |
-| `Place the theme entries that must go in.`, or `Place the theme.` while no entry has `Must go in` pressed | `2 of 3 on the grid.` |
+| `Place the theme entries that must go in.`, or `Place the theme.` while no theme word has `Must go in` pressed | `2 of 3 on the grid.` |
 | `Place the black squares.` | `12 in, 38 is the usual maximum.` A size with no usual maximum reads `12 in.` |
 | `Fill the grid.` | `17 squares left.` (`1 square left.` for the last) |
 | `Review the full grid.` | Nothing is added |
 
 The rows of the table are in the order of the steps, with one exception. When theme words are still to be placed and the
-black squares are already in, the step is placing the theme and `Next step` is `Fill the grid`. A dead end belongs to
-`Fill the grid` once a finished entry that is no theme entry is on the grid, and to `Place the black squares` before that.
+black squares are already in, the step is placing the theme and `Next step` is `Fill the grid`, or `Review the full grid`
+when no square is empty. A dead end belongs to `Fill the grid` once a finished entry that is no theme entry is on the
+grid, and to `Place the black squares` before that.
 
 `Pool: 0 of 5 on the grid.` says how many of the theme words you have not marked are on the grid. It is there while some
-entry has `Must go in` pressed and some theme word has not. Until the black squares are in, the figure of the step of
-placing the theme counts the long words that have to go in; after that it counts all of them.
+theme word has `Must go in` pressed and some theme word has not. Until the black squares are in, the figure of the step
+of placing the theme counts the long words that have to go in; after that it counts all of them.
 
 The block is asked for again half a second after the last change of the letters, the black squares, the set, the ticked
 lists, the minimum score, the short entries or [`My verdicts`](#my-verdicts). It is dimmed until the new answer is in.
-While autofill runs it is not asked for: a block already there stays, dimmed. When the grid cannot be read there is no
-block. It never says that the grid can be filled.
+After `New grid`, `Open` or an import there is no block until the answer on the new grid is in. While autofill runs it
+is not asked for: a block already there stays, dimmed. When the grid cannot be read there is no block. It never says
+that the grid can be filled.
 
 ## Fill check
 
@@ -379,7 +381,7 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 | Summary line | `N in the set · 2×5, 1×8 · M theme letters · K without a partner`: the entries in the set, how many of each length, the letters of the entries that can go on the grid, how many have no partner. `Checking…` until the entries have been checked |
 | `What the guides say for 15 wide` | Opens the figures published guides give for a theme's size in a grid of this width. No verdict. `No guide gives a theme size for 11 wide.` when there are none |
 | An entry's row | The text as typed, the grid form, the length and the status, then `Must go in`, `Revealer`, `Centre`, `Set aside` and `Remove`. It also reads `on the grid` when a whole entry of the grid, across or down, reads the grid form, marked as a theme word or not; rows under `Set aside (N)` read it too. It follows a change after about half a second |
-| `Must go in` | Puts a mark on the entry and, pressed again, takes it off. Any number of entries can have it. While one does, only the marked entries have to be placed, and the others are a pool that never holds you up. With none marked, every entry that can go on the grid has to. The [next-step line](#the-next-step-line) and [Where you are](#where-you-are) go by it. The statuses, the summary line, `Find placements` and `List where they fit` take no notice of it |
+| `Must go in` | Puts a mark on the entry and, pressed again, takes it off. Any number of entries can have it. While a theme word has it, only the marked ones have to be placed, and the others are a pool that never holds you up. With no theme word marked, every entry that can go on the grid has to. The mark counts only on a theme word: on an entry that is repeated, too short or too long for the grid it does not, and the row's status says why the entry cannot go in. The [next-step line](#the-next-step-line) and [Where you are](#where-you-are) go by it. The statuses, the summary line, `Find placements` and `List where they fit` take no notice of it |
 | `Revealer`, `Centre` | Put a mark on the entry and, pressed again, take it off. Any number of revealers, at most one centre: marking another moves it. `Find placements` offers the `Centre` entry the middle first; a change of the centre mark drops the suggestions shown |
 | `Set aside`, `Bring back` | `Set aside` lists the entry under `Set aside (N)`, off the set and without its marks. `Bring back` returns it to its place, without marks |
 | `Remove` | Deletes the entry at once, with no question. `Undo` does not bring it back |
@@ -436,8 +438,8 @@ shows the first of these that applies.
 | `Next: fill. The tightest entry is 35 Down, 44 words left.` | An entry is open |
 | `Next: review the full grid.` | None of the above. ` 1 word is in none of your lists.` follows when there is one; theme words are not counted |
 
-A theme word is an entry of the set that is not set aside, repeated, shorter than 3 or longer than the grid. When an entry
-of the set has `Must go in` pressed, the lines about a partner, placing the theme and words still to place count the marked
+A theme word is an entry of the set that is not set aside, repeated, shorter than 3 or longer than the grid. When a theme
+word has `Must go in` pressed, the lines about a partner, placing the theme and words still to place count the marked
 theme words only; with none marked they count every theme word. Of the words counted, a long one has 8 letters or more;
 when there is none, every one counted is long. The middle one needs no partner: it is the only long word counted of odd
 length that reads `no partner`, on a grid of odd width, when there is another long word counted and no theme word is marked
