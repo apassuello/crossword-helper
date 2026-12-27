@@ -158,12 +158,9 @@ export function routePlacements(
   return calls;
 }
 
-/** What the placement route answers for a set of more than 50 entries (`crossword theme suggest`). */
-export const refusedPlacement = () =>
-  HttpResponse.json(
-    { error: { code: 'INVALID_THEME', message: 'Invalid theme words: Too many theme words: 51 (maximum 50)' } },
-    { status: 400 }
-  );
+/** What the placement route answers when `crossword theme suggest` runs out of time. */
+export const timedOutPlacement = () =>
+  HttpResponse.json({ error: { code: 'TIMEOUT', message: 'Finding placements timed out' } }, { status: 504 });
 
 /**
  * Replace the global `FileReader` with one whose read never ends by itself. `finish(i, text)` ends

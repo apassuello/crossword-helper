@@ -3,6 +3,7 @@ Tests for ``crossword theme suggest``: which entries of the theme set get places
 prints and refuses. How places are ranked is test_theme_suggest.py's subject.
 """
 
+import itertools
 import json
 import string
 
@@ -93,25 +94,26 @@ def test_a_centre_mark_on_an_entry_set_aside_says_nothing(suggest):
     assert suggest(["ENTERTAINMENT", "CONSIDERATION", {"text": "Rainbow", "centre": True, "aside": True}], size=15) == plain
 
 
-FIFTY = [a + b + "X" for a in string.ascii_uppercase for b in "AB"][:50]
+def three_letter_entries(count):
+    """``count`` different entries, in alphabetical order."""
+    return ["".join(letters) for letters in itertools.islice(itertools.product(string.ascii_uppercase, repeat=3), count)]
 
 
-def test_fifty_entries_are_taken_and_fifty_one_refused(suggest):
-    code, answer = suggest(FIFTY, "--max-suggestions", "1", size=7)
-    assert (code, len(answer["suggestions"])) == (0, 50)
-    assert suggest([*FIFTY, "ZZZ"], size=7) == (
-        1,
-        {
-            "success": False,
-            "code": "INVALID_THEME",
-            "error": "Invalid theme words: Too many theme words: 51 (maximum 50)",
-        },
-    )
+def test_a_set_of_more_than_fifty_entries_lists_every_one(suggest):
+    entries = three_letter_entries(51)
+    code, answer = suggest(entries, "--max-suggestions", "1", size=7)
+    assert (code, answer["success"]) == (0, True)
+    assert sorted(words(answer)) == entries
 
 
-def test_only_the_entries_that_can_go_in_count_towards_the_fifty(suggest):
-    code, _ = suggest([*FIFTY, "OK", {"text": "ZZZ", "aside": True}], "--max-suggestions", "1", size=7)
-    assert code == 0
+def test_a_set_longer_than_pythons_recursion_limit_lists_every_one(suggest):
+    # The default limit is 1000, and a search that recursed once per word failed on such a set.
+    entries = three_letter_entries(1001)
+    # One place for a three-letter entry, which keeps a set this long quick.
+    rows = ["#####", "#####", "...##", "#####", "#####"]
+    code, answer = suggest(entries, "--max-suggestions", "1", rows=rows)
+    assert (code, answer["success"]) == (0, True)
+    assert sorted(words(answer)) == entries
 
 
 def test_a_malformed_set_and_a_malformed_grid_are_refused_with_their_code(suggest):

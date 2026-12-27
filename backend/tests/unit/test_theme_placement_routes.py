@@ -135,6 +135,13 @@ def test_a_failure_has_its_status_and_none_of_its_text(client, adapter, ask, fai
     assert "SECRET-PATH" not in resp.get_data(as_text=True)
 
 
+def test_suggest_says_that_finding_the_places_timed_out(client, adapter):
+    adapter.answer = subprocess.TimeoutExpired("crossword", 60)
+    resp = _suggest(client)
+    assert resp.status_code == 504
+    assert resp.get_json() == {"error": {"code": "TIMEOUT", "message": "Finding placements timed out"}}
+
+
 def test_short_entries_relays_the_commands_list(client, adapter):
     adapter.answer = {"success": True, "short_entries": [[[3, 0], [3, 1]]]}
     resp = _short(client, squares=[[2, 2], [1, 1]])
