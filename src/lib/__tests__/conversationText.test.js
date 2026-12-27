@@ -87,4 +87,8 @@ describe('conversationText', () => {
     const written = write([turn('Go', [text('First paragraph.\n\nSecond paragraph.')])]);
     expect(written).toMatch(/Assistant: First paragraph\.[\s\S]*Second paragraph\.\n$/);
   });
+
+  it('keeps the asterisks of a heading as the model wrote them', () => {
+    expect(write([turn('Go', [text('**Answer:** yes')])])).toBe(under('You: Go', 'Assistant: **Answer:** yes'));
+  });
 });
