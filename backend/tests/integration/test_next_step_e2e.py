@@ -50,12 +50,39 @@ def test_the_line_follows_the_theme_set(client, own_list):
     name = own_list(*((word, 50) for word in ("CAT", "ORE", "WED", "COW", "ARE", "TED")))
     body = {"size": 5, "grid": _framed("CAT", "ORE", "WED"), "wordlists": [name]}
 
-    assert _line(client, body) == {"step": "review", "text": "Next: review the full grid.", "note": "full-grid"}
+    review = {"step": "review", "title": "Review the full grid", "progress": None}
+    assert _line(client, body) == {
+        "step": "review",
+        "text": "Next: review the full grid.",
+        "note": "full-grid",
+        "steps": {"current": review, "following": None, "pool": None},
+    }
+    fill = {"step": "fill", "title": "Fill the grid"}
     theme = {"entries": [{"text": "Cat"}, {"text": "Hail"}, {"text": "Fog"}]}
     assert _line(client, {**body, "theme": theme}) == {
         "step": "words",
         "text": "Next: 2 theme words still to place: HAIL, FOG.",
         "note": "placing-theme",
+        "steps": {
+            "current": {"step": "place", "title": "Place the theme", "progress": "1 of 3 on the grid"},
+            "following": fill,
+            "pool": None,
+        },
+    }
+    marked = {"entries": [{"text": "Cat"}, {"text": "Hail", "must": True}, {"text": "Fog"}]}
+    assert _line(client, {**body, "theme": marked}) == {
+        "step": "words",
+        "text": "Next: 1 theme word still to place: HAIL.",
+        "note": "placing-theme",
+        "steps": {
+            "current": {
+                "step": "place",
+                "title": "Place the theme entries that must go in",
+                "progress": "0 of 1 on the grid",
+            },
+            "following": fill,
+            "pool": {"on_grid": 1, "total": 2},
+        },
     }
 
 
@@ -66,11 +93,22 @@ def test_the_line_counts_the_words_of_the_minimum_score_and_the_short_entries(cl
     name = own_list(*high, *low)
     body = {"size": 5, "grid": _framed(".AT", "ORE", "WE."), "wordlists": [name]}
 
-    any_score = {"step": "fill", "text": "Next: fill. The tightest entry is 3 Down, 2 words left.", "note": "fill-order"}
+    steps = {
+        "current": {"step": "fill", "title": "Fill the grid", "progress": "2 squares left"},
+        "following": {"step": "review", "title": "Review the full grid"},
+        "pool": None,
+    }
+    any_score = {
+        "step": "fill",
+        "text": "Next: fill. The tightest entry is 3 Down, 2 words left.",
+        "note": "fill-order",
+        "steps": steps,
+    }
     assert _line(client, body) == any_score
     assert _line(client, {**body, "min_score": 50}) == {
         "step": "fill",
         "text": "Next: fill. The tightest entry is 1 Across, 1 word left.",
         "note": "fill-order",
+        "steps": steps,
     }
     assert _line(client, {**body, "min_score": 50, "any_score_up_to": 3}) == any_score

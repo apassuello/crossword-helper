@@ -40,6 +40,13 @@ STEPS = [
     ("review", "Next: review the full grid. 1 word is in none of your lists.", "full-grid"),
 ]
 
+# What the stubbed command says under ``steps``. It matches no row above: the route passes it on and derives nothing.
+SENT_STEPS = {
+    "current": {"step": "fill", "title": "Fill the grid", "progress": "17 squares left"},
+    "following": {"step": "review", "title": "Review the full grid"},
+    "pool": {"on_grid": 0, "total": 5},
+}
+
 
 @pytest.fixture
 def client():
@@ -48,7 +55,7 @@ def client():
 
 
 def _state(step="squares", text="Next: black squares. 12 in, 38 is the usual maximum."):
-    """A whole answer of ``grid-report --state``, of which the route gives back ``next`` alone."""
+    """A whole answer of ``grid-report --state``, of which the route gives back ``next`` and ``steps`` alone."""
     return {
         "success": True,
         "size": 3,
@@ -59,6 +66,7 @@ def _state(step="squares", text="Next: black squares. 12 in, 38 is the usual max
         "theme": {"on_grid": [], "off_grid": [], "aside": []},
         "off_list": [],
         "next": {"step": step, "text": text},
+        "steps": copy.deepcopy(SENT_STEPS),
     }
 
 
@@ -99,8 +107,20 @@ def _error(resp):
 def test_the_answer_is_the_commands_next_step_with_the_tables_note(client, step, text, note):
     resp, asked = _post(client, BODY, _state(step, text))
     assert resp.status_code == 200
-    assert resp.get_json() == {"step": step, "text": text, "note": note}
+    assert resp.get_json() == {"step": step, "text": text, "note": note, "steps": SENT_STEPS}
     assert len(asked) == 1
+
+
+def test_the_commands_steps_are_passed_on_with_their_nulls(client):
+    sent = {"current": {"step": "review", "title": "Review the full grid", "progress": None}, "following": None, "pool": None}
+    resp, _ = _post(client, BODY, {**_state(), "steps": sent})
+    assert resp.status_code == 200
+    assert resp.get_json() == {
+        "step": "squares",
+        "text": "Next: black squares. 12 in, 38 is the usual maximum.",
+        "note": "black-squares",
+        "steps": sent,
+    }
 
 
 def test_the_command_reads_the_size_grid_and_set_sent_and_nothing_else(client):

@@ -53,7 +53,8 @@ Claude's defaults:
    one sentence and one word (`better`, `tighter`, `dead end`, `same`). Values when it is next.
 3. **Go on or go back.** The block takes in the dead-end sentence and names the ways back that exist (Undo, `Swap … with:`,
    a black square, the area tools). `Ask` moves into the block and the line leaves the Assistant panel, which amends
-   Decision 58 of the [theme-assistant spec](../specs/2026-12-13-theme-assistant-design.md). The letters line and the
+   Decision 58 of the [theme-assistant spec](../specs/2026-12-13-theme-assistant-design.md). The assistant is then told which
+   entries must go in: today the state it is given counts every theme word (`read_state`, `backend/assistant/state.py`). The letters line and the
    minimum-score box stay where they are.
 4. **Areas in the fill step,** after his choice below.
 
@@ -82,7 +83,8 @@ choice M).
 **The steps: `steps` of `grid-report --state`**
 
 5. `steps` is `{"current": {"step", "title", "progress"}, "following": {"step", "title"} or null, "pool": {"on_grid",
-   "total"} or null}`. `pool` is `null` when no entry is marked.
+   "total"} or null}`. `pool` is `null` when no entry is marked, and when every theme word is
+   required, so that the block never says `Pool: 0 of 0`.
 
    | `step` | Current when `next.step` is | `title` | `progress`, by example |
    |---|---|---|---|
@@ -112,6 +114,7 @@ choice M).
     A block that is being asked for again is dimmed; one that cannot be read is no block and no error.
     The block asks for itself: the line of the Assistant panel asks only while that panel is open. So with the panel open
     the route is called twice after a change, until slice 3 takes the line away.
+    A change of `My verdicts` counts as a change, as it does for the fill check below: the words left depend on it.
 11. Measured 2026-12-26: one `grid-report --state` on a shipped 21x21 pattern with the 567,657-line Crossword Nexus list took
     about 0.4 s from the command line, as `check-fill` did. So the block may be asked for after every change.
 
@@ -125,7 +128,8 @@ choice M).
   first row is the title and its full stop.
 - While editing is paused nothing is asked, as for the line of the Assistant panel, and a block that is there is dimmed.
 - `toggleThemeMust(themeSet, index)` beside `toggleThemeCentre`, and the prop `onToggleMust(index)` of `ThemeWordsPanel`. Any
-  number of entries may be marked. The button stands before `Revealer`.
+  number of entries may be marked. The button stands before `Revealer`. Setting an entry aside takes the mark off,
+  as it takes off `centre` and `revealer`, and it comes back without it.
 
 **Tests and documents**
 

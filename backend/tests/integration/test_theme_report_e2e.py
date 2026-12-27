@@ -61,6 +61,7 @@ EXPECTED = {
             "centre": False,
             "revealer": False,
             "aside": False,
+            "must": False,
             "status": "orphan",
         },
         {
@@ -71,6 +72,7 @@ EXPECTED = {
             "centre": False,
             "revealer": False,
             "aside": False,
+            "must": False,
             "status": "paired",
         },
         {
@@ -81,6 +83,7 @@ EXPECTED = {
             "centre": False,
             "revealer": False,
             "aside": False,
+            "must": False,
             "status": "paired",
         },
         {
@@ -91,6 +94,7 @@ EXPECTED = {
             "centre": True,
             "revealer": False,
             "aside": False,
+            "must": False,
             "status": "centre",
         },
         {
@@ -101,6 +105,7 @@ EXPECTED = {
             "centre": False,
             "revealer": False,
             "aside": False,
+            "must": False,
             "status": "duplicate",
         },
         {
@@ -111,6 +116,7 @@ EXPECTED = {
             "centre": False,
             "revealer": False,
             "aside": False,
+            "must": False,
             "status": "too_short",
         },
         {
@@ -121,6 +127,7 @@ EXPECTED = {
             "centre": False,
             "revealer": True,
             "aside": False,
+            "must": False,
             "status": "too_long",
         },
     ],
@@ -155,6 +162,7 @@ ASIDE_EXPECTED = {
             "centre": False,
             "revealer": False,
             "aside": False,
+            "must": False,
             "status": "orphan",
         },
         {
@@ -165,6 +173,7 @@ ASIDE_EXPECTED = {
             "centre": False,
             "revealer": False,
             "aside": False,
+            "must": False,
             "status": "paired",
         },
         {
@@ -175,6 +184,7 @@ ASIDE_EXPECTED = {
             "centre": False,
             "revealer": False,
             "aside": True,
+            "must": False,
             "status": "aside",
         },
         {
@@ -185,6 +195,7 @@ ASIDE_EXPECTED = {
             "centre": False,
             "revealer": False,
             "aside": True,
+            "must": False,
             "status": "aside",
         },
         {
@@ -195,6 +206,7 @@ ASIDE_EXPECTED = {
             "centre": False,
             "revealer": False,
             "aside": False,
+            "must": False,
             "status": "duplicate",
         },
         {
@@ -205,6 +217,7 @@ ASIDE_EXPECTED = {
             "centre": False,
             "revealer": False,
             "aside": False,
+            "must": False,
             "status": "paired",
         },
     ],

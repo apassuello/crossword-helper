@@ -96,6 +96,11 @@ class TestItIsTheReportsOwnAnswer:
             },
             "off_list": [],
             "next": {"step": "partner", "text": "Next: a partner for SEA, 3 letters."},
+            "steps": {
+                "current": {"step": "place", "title": "Place the theme", "progress": "0 of 1 on the grid"},
+                "following": {"step": "squares", "title": "Place the black squares"},
+                "pool": None,
+            },
             "pattern_in": False,
         }
 
