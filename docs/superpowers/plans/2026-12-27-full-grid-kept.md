@@ -37,7 +37,8 @@ Claude's defaults:
    or not.
 6. **Two tabs.** A `savedAt` that does not match is still the older rule's: `<name> (copy)`. It is read first.
 7. **The message** is a toast of kind `info`, on the autosave and on `Save grid`, not on leaving the page, and not when the document
-   was replaced before the save ended. A new name he chose himself gives no message: he knows.
+   was replaced before the save ended. A new name he chose himself over an entry with a name
+   of its own gives no message: he knows.
 8. A full grid saved over by another full grid, and a grid that was not full, are saved in place, as today.
 
 ## The names the tests use

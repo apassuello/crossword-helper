@@ -188,7 +188,9 @@ you where to look first, and which words could go there instead.
 
 **Keep the first fill.** Click `Save grid`, then `Save`: the fill is now stored under its name. Click `Save grid` again, type a second
 name, such as `Weather report 2`, and click `Save`. From here on you change the second grid, and the first stays as it is. To go
-back to it, click **Grid**, then `Open saved`.
+back to it, click **Grid**, then `Open saved`. The second grid is full too, so when you empty a corner below, the app
+[keeps it full](../how-to/save-open-and-recover.md#a-full-saved-grid-stays-full): a message names a third grid, and you go on in
+that one.
 
 **Find the weak words.** Click **Review**. It lists every entry, worst first. Above the list it names any word the grid uses twice, and
 any square where two obscure words cross; the example has neither. Click an entry to select it on the grid.

@@ -15,7 +15,7 @@ What each control in the web app is called, what it does, and its default. For i
 | `Undo`, `Redo` | Step back and forward through your edits. Disabled when there is nothing to undo or redo, while autofill runs, or while `Apply All Best Placements` runs |
 | `Verify words` | Checks every slot against the ticked word lists (the shipped `Comprehensive Dictionary` when none is ticked) and the open grid's [theme list](../how-to/use-your-own-word-lists.md#6-the-theme-list), ticked or not, and flags entries that are in none of them. It does not read [`My verdicts`](#my-verdicts), and neither does `Clean grid`. Disabled when `offline` or while autofill runs |
 | `Clean grid` | Clears the squares `Verify words` marks red, except theme-locked ones, after asking `Clean will remove N letters`. Disabled when `offline` or while autofill runs |
-| `Save grid` | Opens the `Name this grid` prompt (`Save`, `Cancel`) and saves the grid in the browser |
+| `Save grid` | Opens the `Name this grid` prompt (`Save`, `Cancel`) and saves the grid in the browser. Neither this button nor autosave saves a grid with an empty square over a full saved grid: the changes go to a new saved grid, and `"<old name>" stays full. Your changes are now saved as "<new name>".` says so ([when](../how-to/save-open-and-recover.md#a-full-saved-grid-stays-full)) |
 | Saved label | `unsaved changes`, `saving…`, then `saved locally · just now` and later `saved locally · Nm ago`; `offline — will retry` if a save fails. Autosave runs about 30 seconds after you start editing |
 | Theme button (`◐` / `◑`) | Switches between light and dark appearance; the choice is remembered |
 
@@ -416,8 +416,9 @@ an answer being written are kept. Opened while the Theme panel is shown, it cove
 typed there stays and a running `Apply All Best Placements` goes on.
 
 Each grid has its own conversation, kept in the browser for this tab until the tab is closed. It is back after a reload
-that reopens the grid, and when the grid is opened again in the tab. A grid saved under a new name, or as a `(copy)`,
-takes it along. An answer being written when a grid is opened is lost with its message, and its cost is not added; at a
+that reopens the grid, and when the grid is opened again in the tab. A grid saved under a new name, as a `(copy)`, or
+as a new grid so that [a full one stays full](../how-to/save-open-and-recover.md#a-full-saved-grid-stays-full), takes
+it along. An answer being written when a grid is opened is lost with its message, and its cost is not added; at a
 reload Firefox keeps it as cut off, and Chrome loses it. The typed message is not kept over a reload.
 [Keep a conversation](../how-to/use-the-theme-assistant.md#keep-a-conversation) has the rest.
 

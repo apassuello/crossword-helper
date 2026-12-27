@@ -254,7 +254,7 @@ export function load(pred) {
  * a new entry `<name> (copy)` (the chosen name) is written under a fresh id
  * instead (S4, P16) and `opts.replaceEntryId` is NOT applied, so the other entry
  * survives (novice-readiness spec 0.2.8 §3.4, M2). A stored entry whose grid is full is never
- * written over by a grid that is not (novice-readiness spec 0.2.36 §3.4, P12): `doc` goes under a
+ * written over by a grid that is not (novice-readiness spec 0.2.38 §3.4, P12): `doc` goes under a
  * fresh id, and `kept` is the name of the entry left as it was. A save whose entry no longer
  * exists writes it under its own id; it does not fork (Q1). The whole
  * read-and-write runs inside the cross-tab lock when available.

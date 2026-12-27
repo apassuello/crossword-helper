@@ -44,6 +44,9 @@ Click `Clean grid`. It clears exactly the squares Verify marks red, except theme
 never blanks. Before it removes any letters, the app asks `Clean will remove N letters`. Click `Clean` to
 go ahead or `Cancel` to leave the grid as it is. `Undo` reverses a clean in one step.
 
+If the saved grid was full, the save after a clean goes to a new saved grid, and
+[the full one stays as it was](save-open-and-recover.md#a-full-saved-grid-stays-full).
+
 ![The confirmation Clean will remove N letters, with Clean and Cancel](../images/clean-confirm.png)
 
 *The confirm appears in the tool panel and names how many letters will go.*
