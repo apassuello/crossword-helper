@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.37.0**
+**Version 3.38.0**
 
 ---
 
@@ -891,7 +891,7 @@ commas, among them:
 |---|---|---|
 | The set was read | `0` | `{"success": true, "suggestions"}`; a file with no `theme` gives `[]` |
 | The file cannot be read, is not a JSON object or holds no usable grid | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
-| The set is one `theme report` refuses, or has more than 50 entries that would be listed | `1` | The same, with the code `INVALID_THEME`; for 51 the message is `Invalid theme words: Too many theme words: 51 (maximum 50)` |
+| The set is one `theme report` refuses | `1` | The same, with the code `INVALID_THEME` |
 | There is no `GRID_FILE` argument, `--max-suggestions` is under 1, or an option is unknown | `2` | Click's own message, and no JSON |
 
 With `puzzle.json` holding an empty 9×9 grid and `"theme": {"entries": [{"text": "Comet", "centre": true},
@@ -2534,6 +2534,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.38.0** — `theme suggest` takes a set of any size: it no longer refuses more than 50 entries. The command has no time
+  limit of its own, and its time grows with the number of entries and the size of the grid.
 - **3.37.0** — An entry of the theme set may hold `must`: `theme report` gives it and refuses one that is not `true` or
   `false`. `grid-report --state` has `steps`, the current step of the construction, the one after it and the pool. Its
   `partner`, `place` and `words` lines read the marked theme words only. With no theme word marked, `next` is as before.
