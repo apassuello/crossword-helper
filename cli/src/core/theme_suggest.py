@@ -6,7 +6,6 @@ Each word's places are ranked on the grid as it is, and one place per word is ch
 
 from typing import Any, Dict, List, Optional, Tuple
 
-from .fill_check import FillCheckError
 from .grid import Grid, mirror_square
 from .theme_fit import listed_entries
 from .theme_place import (
@@ -16,19 +15,13 @@ from .theme_place import (
     is_placeable,
     short_entries_left,
 )
-from .theme_report import INVALID_THEME_CODE
 
 # Joint plan (spec 0.2.16 section 4 item 4): each word contributes its best K
 # candidates, and after each word only the best _PLAN_WIDTH partial plans are
-# kept, so the cost is bounded whatever the grid and word count. K leaves room
+# kept, so the cost of one word is bounded whatever the grid. K leaves room
 # to spread parallel entries: a word's best few places are neighbouring rows.
 PLAN_CANDIDATES_PER_WORD = 60
 _PLAN_WIDTH = 100
-
-# Largest theme list the suggester accepts (spec 0.2.17 section 4 item 4).
-# The plan search and the ranking both grow with every word: a list of this many
-# long words on a 21x21 grid already takes seconds.
-MAX_THEME_WORDS = 50
 
 
 def suggest(document: Dict[str, Any], grid: Grid, max_suggestions: int = 3) -> List[Dict[str, Any]]:
@@ -40,14 +33,12 @@ def suggest(document: Dict[str, Any], grid: Grid, max_suggestions: int = 3) -> L
     outside A to Z is in the list with no place. The set's centre entry gets the centre place first where the grid
     leaves it open and no entry is given up for it.
 
-    Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses, and for more than
-    ``MAX_THEME_WORDS`` entries.
+    There is no limit on their number; the time grows with it and with the size of the grid.
+
+    Raises ``FillCheckError("INVALID_THEME")`` for a set ``theme report`` refuses.
     """
     entries = listed_entries(document, grid.size)
     words = [entry["normalized"] for entry in entries]
-    if len(words) > MAX_THEME_WORDS:
-        message = f"Invalid theme words: Too many theme words: {len(words)} (maximum {MAX_THEME_WORDS})"
-        raise FillCheckError(INVALID_THEME_CODE, message)
     centre = next((entry["normalized"] for entry in entries if entry["status"] == "centre"), None)
     return ThemePlacer(grid.size).suggest_placements(words, grid.to_dict()["grid"], max_suggestions, centre=centre)
 
