@@ -28,7 +28,8 @@ Claude's defaults:
 2. **The rule**, in `writeEntry` (`src/lib/storage.js`), so that the autosave, `Save grid` and leaving the page all have it: the
    stored entry of `doc.id` is full and `doc` is not. Then the entry stays as it is and `doc` is written under a fresh id.
 3. **The name** of the new entry. A name chosen in the prompt that differs from the entry's own: that name. Else the entry's own
-   name with the first free number: `First version (2)`; from `First version (2)`, `First version (3)`, not `(2) (2)`. When the
+   name with the first free number: `First version (2)`; from `First version (2)`, `First version (3)`, not `(2) (2)`. Only 2 to 99 is
+   read as such a number: `Birthday (2027)` goes on as `Birthday (2027) (2)`. When the
    entry still has its automatic name: a fresh automatic name, so that the first name he gives still renames it; when that very
    name is taken, the number as above, on the entry's name.
 4. **`Save grid` under the entry's own name** follows the rule too: a click on the prefilled name is not a decision to lose
