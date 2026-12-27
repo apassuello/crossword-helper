@@ -130,7 +130,7 @@ entry of a <code>duplicate</code>. On the <code>theme</code> object, <code>title
 the puzzle's title; it is not an entry. An absent key means <code>false</code>, or no title.</p>
 <pre><code class="language-json">&quot;theme&quot;: {&quot;title&quot;: &quot;Thirty Rock&quot;, &quot;entries&quot;: [{&quot;text&quot;: &quot;TINAFEY&quot;}, {&quot;text&quot;: &quot;Kenneth&quot;, &quot;centre&quot;: true}]}
 </code></pre>
-<p>A fifth key, <code>list</code>, a string on the <code>theme</code> object, names the grid's <a href="#theme-list-file">theme list file</a>, as
+<p>A sixth key, <code>list</code>, a string on the <code>theme</code> object, names the grid's <a href="#theme-list-file">theme list file</a>, as
 <code>custom/theme_thirty_rock</code>. The app adds it and keeps it with the set; the CLI carries it without reading it. It is
 <code>custom/theme_</code> and 1 to 60 of <code>a</code>-<code>z</code>, <code>0</code>-<code>9</code> and <code>_</code>. With any other value the Import tool still takes the file, but
 no theme list is written, and <code>Verify words</code> and <code>Clean grid</code> fail with <code>"theme.list" must name a theme list file</code>.</p>
