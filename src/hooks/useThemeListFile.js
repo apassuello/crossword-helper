@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { api } from '../api/client';
 import storage from '../lib/storage';
 
@@ -18,7 +18,8 @@ const hasFile = (themeSet) => Boolean(themeSet && (themeSet.entries?.length > 0 
 
 /**
  * Keeps the theme list file at the open grid's set (Decisions 1, 2 and 6, theme list file design): it is written
- * about a second after the set or the document changes, and the name the route answers is kept as the set's `list`.
+ * about a second after the set or the document changes, or after a replaced document's write landed in the same file,
+ * and the name the route answers is kept as the set's `list`.
  *
  * `held` is a run that holds the editing: the write waits for its end. `docEpoch` tells one document from the
  * next, and not `docId`, which a save under a new name changes too.
@@ -32,6 +33,7 @@ export function useThemeListFile({ size, themeSet, setThemeSet, docId, docEpoch,
   const nowRef = useRef(null);
   nowRef.current = { size, themeSet, docId, docEpoch, setKey };
   const lastWriteRef = useRef({ docEpoch: null, settled: null });
+  const [overwrites, noteOverwritten] = useReducer((n) => n + 1, 0);
 
   const writeNow = useCallback(() => {
     const asked = nowRef.current;
@@ -44,7 +46,10 @@ export function useThemeListFile({ size, themeSet, setThemeSet, docId, docEpoch,
         saveName: own ? own.name : null,
       });
       const now = nowRef.current;
-      if (now.docEpoch === asked.docEpoch && now.setKey === asked.setKey) {
+      if (now.docEpoch !== asked.docEpoch) {
+        // A replaced document's write landed in the open grid's file (the same save opened again, or one title).
+        if (now.themeSet?.list === list) noteOverwritten();
+      } else if (now.setKey === asked.setKey) {
         setThemeSet((prev) => (prev && prev.list !== list ? { ...prev, list } : prev));
       }
       return list;
@@ -62,7 +67,7 @@ export function useThemeListFile({ size, themeSet, setThemeSet, docId, docEpoch,
       writeNow()?.catch((error) => console.error('Writing the theme list failed:', error));
     }, WRITE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [held, wanted, setKey, docEpoch, writeNow]);
+  }, [held, wanted, setKey, docEpoch, overwrites, writeNow]);
 
   return { setKey, writeNow };
 }
