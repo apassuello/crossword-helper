@@ -20,6 +20,7 @@ import {
   bringThemeEntryBack,
   toggleThemeRevealer,
   toggleThemeCentre,
+  toggleThemeMust,
   setThemeTitle,
 } from '../../lib/gridEdits';
 import { createEmptyGrid, emptyGrid15x15 } from '../fixtures/gridFixtures';
@@ -82,6 +83,7 @@ function ThemeSetHost({ initialSet = null, docEpoch = 0, ...props }) {
       onBringEntryBack={(i) => setThemeSet((s) => bringThemeEntryBack(s, i))}
       onToggleRevealer={(i) => setThemeSet((s) => toggleThemeRevealer(s, i))}
       onToggleCentre={(i) => setThemeSet((s) => toggleThemeCentre(s, i))}
+      onToggleMust={(i) => setThemeSet((s) => toggleThemeMust(s, i))}
       onSetTitle={(t) => setThemeSet((s) => setThemeTitle(s, t))}
     />
   );
@@ -2556,5 +2558,114 @@ describe('shortEntriesText', () => {
     expect(shortEntriesText([[[7, 3]], [[0, 13], [0, 14]]])).toBe(
       ' Left 2 entries shorter than 3 letters at (8, 4), (1, 14)-(1, 15): black them out before filling.'
     );
+  });
+});
+
+// docs/superpowers/plans/2026-12-26-procedure-visible.md, item 9 and "The names the tests use".
+describe('ThemeWordsPanel Must go in', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    hostSeen.set = null;
+    routeReport();
+    routePlacements();
+  });
+
+  const ui = (props = {}) => (
+    <ThemeSetHost grid={emptyGrid15x15} gridSize={15} onApplyPlacement={vi.fn()} onClose={vi.fn()} {...props} />
+  );
+  const row = (text) =>
+    Array.from(document.querySelectorAll('.theme-entry')).find(
+      (r) => r.querySelector('.theme-entry-text').textContent === text
+    );
+  const button = (text, name) => within(row(text)).getByRole('button', { name });
+  const must = (text) => button(text, 'Must go in');
+  const pressed = (text) => must(text).getAttribute('aria-pressed');
+  const TWO = () => setOf('Tina Fey', 'Amy Poehler');
+
+  it('stands before Revealer in each row of the set', () => {
+    render(ui({ initialSet: TWO() }));
+    for (const text of ['Tina Fey', 'Amy Poehler']) {
+      expect(
+        must(text).compareDocumentPosition(button(text, 'Revealer')) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+  });
+
+  it('shows with aria-pressed which entries are marked', () => {
+    render(ui({ initialSet: { entries: [{ text: 'Tina Fey', must: true }, { text: 'Amy Poehler' }] } }));
+    expect(pressed('Tina Fey')).toBe('true');
+    expect(pressed('Amy Poehler')).toBe('false');
+  });
+
+  it('calls onToggleMust with the index of the entry in the set', async () => {
+    const user = userEvent.setup();
+    const onToggleMust = vi.fn();
+    render(
+      <ThemeWordsPanel
+        grid={emptyGrid15x15}
+        gridSize={15}
+        onApplyPlacement={vi.fn()}
+        onClose={vi.fn()}
+        themeSet={{ entries: [{ text: 'Liz Lemon', aside: true }, { text: 'Tina Fey' }, { text: 'Amy Poehler' }] }}
+        docEpoch={0}
+        onToggleMust={onToggleMust}
+      />
+    );
+    await user.click(must('Amy Poehler'));
+    expect(onToggleMust).toHaveBeenCalledTimes(1);
+    expect(onToggleMust).toHaveBeenCalledWith(2);
+  });
+
+  it('marks any number of entries, and takes the key out when pressed again', async () => {
+    const user = userEvent.setup();
+    render(ui({ initialSet: TWO() }));
+    await user.click(must('Tina Fey'));
+    await user.click(must('Amy Poehler'));
+    expect([pressed('Tina Fey'), pressed('Amy Poehler')]).toEqual(['true', 'true']);
+    await user.click(must('Tina Fey'));
+    expect([pressed('Tina Fey'), pressed('Amy Poehler')]).toEqual(['false', 'true']);
+    expect(hostSeen.set.entries).toStrictEqual([{ text: 'Tina Fey' }, { text: 'Amy Poehler', must: true }]);
+  });
+
+  it('is absent on a set-aside row, marked or not', () => {
+    render(
+      ui({
+        initialSet: {
+          entries: [{ text: 'Tina Fey' }, { text: 'Amy Poehler', aside: true, must: true }],
+        },
+      })
+    );
+    expect(must('Tina Fey')).toBeInTheDocument();
+    expect(within(row('Amy Poehler')).queryByRole('button', { name: 'Must go in' })).toBeNull();
+  });
+
+  it('is off while editing is paused, as Revealer and Centre are', () => {
+    const view = render(ui({ initialSet: TWO() }));
+    const three = () => ['Must go in', 'Revealer', 'Centre'].map((name) => button('Tina Fey', name).disabled);
+    expect(three()).toEqual([false, false, false]);
+    view.rerender(ui({ initialSet: TWO(), editingPaused: true }));
+    expect(three()).toEqual([true, true, true]);
+  });
+
+  it('is off while Apply All runs, as Revealer and Centre are', async () => {
+    const user = userEvent.setup();
+    const gate = deferred();
+    let applied = 0;
+    server.use(
+      http.post('/api/theme/apply-placement', async () => {
+        applied += 1;
+        if (applied === 1) await gate.promise; // the first apply reply is held
+        return HttpResponse.json({ grid: emptyGrid15x15 });
+      })
+    );
+    render(ui({ initialSet: TWO(), onApplyPlacement: vi.fn().mockReturnValue(APPLIED) }));
+    const three = () => ['Must go in', 'Revealer', 'Centre'].map((name) => button('Tina Fey', name).disabled);
+    const applyAll = await screen.findByRole('button', { name: /apply all best placements/i }, LIST_WAIT);
+    expect(three()).toEqual([false, false, false]);
+    await user.click(applyAll);
+    await waitFor(() => expect(applied).toBe(1), LIST_WAIT);
+    expect(three()).toEqual([true, true, true]);
+    gate.resolve();
+    await waitFor(() => expect(three()).toEqual([false, false, false]), LIST_WAIT);
   });
 });

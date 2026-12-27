@@ -34,6 +34,7 @@ import {
   withMarkedThemeWord,
   toggleThemeRevealer,
   toggleThemeCentre,
+  toggleThemeMust,
   setThemeTitle,
 } from '../gridEdits';
 
@@ -1025,6 +1026,50 @@ describe('toggleThemeRevealer (Decision 23)', () => {
   });
 });
 
+// docs/superpowers/plans/2026-12-26-procedure-visible.md, items 9 and "The names the tests use".
+describe('toggleThemeMust', () => {
+  it('puts `must: true` on the entry and, pressed again, takes the key out', () => {
+    const on = toggleThemeMust(abc(), 1);
+    expect(on.entries[1]).toStrictEqual({ text: 'B', must: true });
+    const off = toggleThemeMust(deepFreeze(on), 1);
+    expect(off.entries[1]).toStrictEqual({ text: 'B' });
+    expect('must' in off.entries[1]).toBe(false);
+  });
+
+  it('any number of entries may be marked at once', () => {
+    const two = toggleThemeMust(abc({ 0: { must: true } }), 1);
+    const three = toggleThemeMust(deepFreeze(two), 2);
+    expect(three.entries.map((e) => e.must)).toEqual([true, true, true]);
+  });
+
+  it('setting an entry aside takes the mark off, and it comes back without it', () => {
+    const aside = setThemeEntryAside(abc({ 1: { must: true } }), 1);
+    expect(aside.entries[1]).toStrictEqual({ text: 'B', aside: true });
+    expect(bringThemeEntryBack(deepFreeze(aside), 1).entries[1]).toStrictEqual({ text: 'B' });
+  });
+
+  it('keeps the other marks, the other keys and the other entries', () => {
+    const start = deepFreeze({
+      title: 'T',
+      entries: [
+        { text: 'A', must: true, revealer: true },
+        { text: 'B', revealer: true, centre: true, source: 'x' },
+        { text: 'C', aside: true },
+      ],
+      note: 1,
+    });
+    expect(toggleThemeMust(start, 1)).toStrictEqual({
+      title: 'T',
+      entries: [
+        { text: 'A', must: true, revealer: true },
+        { text: 'B', revealer: true, centre: true, source: 'x', must: true },
+        { text: 'C', aside: true },
+      ],
+      note: 1,
+    });
+  });
+});
+
 describe('setThemeTitle (Decisions 23 and 27)', () => {
   it('a title empty once trimmed removes the key and leaves the entries', () => {
     const start = deepFreeze({ title: 'T', entries: [{ text: 'A' }] });
@@ -1093,6 +1138,7 @@ describe('a `false` mark is dropped by the first change (Decision 27)', () => {
     ['bring an entry back', (s) => bringThemeEntryBack(s, 2)],
     ['toggle the revealer of another entry', (s) => toggleThemeRevealer(s, 1)],
     ['toggle the centre of another entry', (s) => toggleThemeCentre(s, 1)],
+    ['toggle the must of another entry', (s) => toggleThemeMust(s, 1)],
     ['set the title', (s) => setThemeTitle(s, 'T')],
   ])('after %s the untouched entry has no false mark', (_name, op) => {
     const first = op(fixture()).entries[0];
@@ -1115,6 +1161,7 @@ describe('an operation that changes nothing answers the very set it was given', 
     ['bringThemeEntryBack', bringThemeEntryBack],
     ['toggleThemeRevealer', toggleThemeRevealer],
     ['toggleThemeCentre', toggleThemeCentre],
+    ['toggleThemeMust', toggleThemeMust],
   ];
 
   describe.each([
@@ -1195,6 +1242,7 @@ describe('the operations never mutate their input', () => {
     ['bringThemeEntryBack', (s) => bringThemeEntryBack(s, 1)],
     ['toggleThemeRevealer', (s) => toggleThemeRevealer(s, 2)],
     ['toggleThemeCentre', (s) => toggleThemeCentre(s, 0)],
+    ['toggleThemeMust', (s) => toggleThemeMust(s, 0)],
     ['setThemeTitle', (s) => setThemeTitle(s, 'X')],
   ])('%s leaves a deep-frozen input as it was', (_name, op) => {
     const input = fixture();

@@ -1,7 +1,8 @@
 /**
  * The next-step line at the top of the assistant's panel, and its `Ask` button
  * (docs/superpowers/plans/2026-12-22-assistant-five-pieces.md, section A, points 6, 7 and 10 to 14). Real App,
- * real hooks; the backend is msw's, its lines written by hand.
+ * real hooks; the backend is msw's, its lines written by hand. The block under the grid asks the same route
+ * (2026-12-26-procedure-visible.md, item 10), so requests are counted from just before an action.
  */
 import { transferableAbortController } from 'node:util';
 import React from 'react';
@@ -154,11 +155,12 @@ describe('the next-step line', () => {
   it('is read once when the panel opens, and not before', async () => {
     const { open } = await start();
     await settle();
-    expect(asked).toHaveLength(0);
+    expect(lines()).toEqual([]);
+    const before = asked.length;
     await open();
     await shows(SQUARES);
     await settle();
-    expect(asked).toHaveLength(1);
+    expect(asked).toHaveLength(before + 1);
   });
 
   it('stands at the top of the panel, with Ask', async () => {
@@ -190,7 +192,7 @@ describe('the next-step line', () => {
     grid[0][0] = 'C';
     grid[7][7] = '#';
     // Whether `theme` goes along when there is no set is not decided.
-    const { theme: _theme, ...body } = asked[0];
+    const { theme: _theme, ...body } = lastAsked();
     expect(body).toEqual({ grid, size: 15, wordlists: ['comprehensive'], ...more });
   });
 
@@ -199,7 +201,7 @@ describe('the next-step line', () => {
     await addToSet(user, 'Moon River');
     await open();
     await shows(SQUARES);
-    expect(asked[0].theme.entries).toEqual([{ text: 'Moon River' }]);
+    expect(lastAsked().theme.entries).toEqual([{ text: 'Moon River' }]);
   });
 
   it.each([
@@ -274,22 +276,29 @@ describe('the next-step line', () => {
 
   it('is asked for once after several quick edits', async () => {
     const { type } = await opened();
+    await settle();
+    const before = asked.length;
     answerWith(MEND);
     await type(0, 'CAT');
     await shows(MEND);
     await settle();
-    expect(asked).toHaveLength(2);
-    expect(asked[1].grid[0].slice(0, 3)).toEqual(['C', 'A', 'T']);
+    const sent = asked.slice(before);
+    // One from the line, and one from the block under the grid; none for part of the word.
+    expect(sent.length).toBeGreaterThanOrEqual(1);
+    expect(sent.length).toBeLessThanOrEqual(2);
+    sent.forEach((body) => expect(body.grid[0].slice(0, 3)).toEqual(['C', 'A', 'T']));
   });
 
   it('stays, with Ask off, from an edit until the new line is in, and Ask then sends the new one', async () => {
     const { user, type } = await opened();
+    await settle();
+    const before = asked.length;
     const second = holdBack(MEND);
     await type(0, 'C');
     expect(lines()).toEqual([SQUARES.text]);
     expect(ask()).toBeDisabled();
 
-    await waitFor(() => expect(asked).toHaveLength(2), UNDER_LOAD);
+    await waitFor(() => expect(asked.length).toBeGreaterThan(before), UNDER_LOAD);
     expect(lines()).toEqual([SQUARES.text]);
     expect(ask()).toBeDisabled();
 
@@ -304,12 +313,18 @@ describe('the next-step line', () => {
   /** Two edits, the answer to each held back. */
   async function twoQuestions() {
     const { type } = await opened();
+    await settle();
+    // Long enough for the line and the block both to have asked, before the next answer is set.
+    const edit = async (at, letter) => {
+      const before = asked.length;
+      await type(at, letter);
+      await settle();
+      expect(asked.length).toBeGreaterThan(before);
+    };
     const older = holdBack(MEND);
-    await type(0, 'C');
-    await waitFor(() => expect(asked).toHaveLength(2), UNDER_LOAD);
+    await edit(0, 'C');
     const newer = holdBack(FILL);
-    await type(1, 'A');
-    await waitFor(() => expect(asked).toHaveLength(3), UNDER_LOAD);
+    await edit(1, 'A');
     return { older, newer };
   }
 
@@ -348,8 +363,10 @@ describe('the next-step line', () => {
   it.each(FAILURES)('is not there, and no error either, after %s when the panel opens', async (_what, failing) => {
     reply = failing;
     const { open } = await start();
+    await settle();
+    const before = asked.length;
     await open();
-    await waitFor(() => expect(asked).toHaveLength(1), UNDER_LOAD);
+    await waitFor(() => expect(asked.length).toBeGreaterThan(before), UNDER_LOAD);
     await settle(300);
     expect(messageBox()).toBeInTheDocument();
     expect(lines()).toEqual([]);
@@ -359,9 +376,11 @@ describe('the next-step line', () => {
 
   it.each(FAILURES)('goes after %s on an edit, and is back after the next good answer', async (_what, failing) => {
     const { type } = await opened();
+    await settle();
+    const before = asked.length;
     reply = failing;
     await type(0, 'C');
-    await waitFor(() => expect(asked).toHaveLength(2), UNDER_LOAD);
+    await waitFor(() => expect(asked.length).toBeGreaterThan(before), UNDER_LOAD);
     await waitFor(() => expect(lines()).toEqual([]), UNDER_LOAD);
     expect(ask()).toBeNull();
     noError();
@@ -375,10 +394,14 @@ describe('the next-step line', () => {
   it('is not asked for while the panel is closed', async () => {
     const { user, type, blacken } = await opened();
     await user.click(rail('Grid'));
-    await type(0, 'C');
-    blacken();
     await settle();
-    expect(asked).toHaveLength(1);
+    // At most the one request of the block under the grid after each change.
+    for (const edit of [() => type(0, 'C'), blacken]) {
+      const before = asked.length;
+      await edit();
+      await settle();
+      expect(asked.length - before).toBeLessThanOrEqual(1);
+    }
   });
 
   it.each([
@@ -440,13 +463,15 @@ describe('the line and a fill', () => {
 
   it('is not asked for while the fill runs, whatever it writes', async () => {
     const { user, container, open } = await start();
+    await settle();
+    const before = asked.length;
     await startFill(user);
     await open();
     await settle();
     writes('B');
     expect(container.querySelector('.xw-cell-letter')).toHaveTextContent('B');
     await settle();
-    expect(asked).toHaveLength(0);
+    expect(asked).toHaveLength(before);
   });
 
   it('gives no Ask to press while the fill runs', async () => {

@@ -54,7 +54,7 @@ def norm(text):
     return json.loads(result.stdout)["normalized"]
 
 
-def ent(index, text, status, *, centre=False, revealer=False, aside=False):
+def ent(index, text, status, *, centre=False, revealer=False, aside=False, must=False):
     """The expected report object of one entry; ``normalized`` and ``length`` come from the normaliser."""
     grid_form = norm(text)
     return {
@@ -65,6 +65,7 @@ def ent(index, text, status, *, centre=False, revealer=False, aside=False):
         "centre": centre,
         "revealer": revealer,
         "aside": aside,
+        "must": must,
         "status": status,
     }
 
@@ -204,6 +205,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "centre": False,
                 "revealer": False,
                 "aside": False,
+                "must": False,
                 "status": "orphan",
             },
             {
@@ -214,6 +216,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "centre": False,
                 "revealer": False,
                 "aside": False,
+                "must": False,
                 "status": "paired",
             },
             {
@@ -224,6 +227,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "centre": False,
                 "revealer": False,
                 "aside": False,
+                "must": False,
                 "status": "paired",
             },
             {
@@ -234,6 +238,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "centre": True,
                 "revealer": False,
                 "aside": False,
+                "must": False,
                 "status": "centre",
             },
             {
@@ -244,6 +249,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "centre": False,
                 "revealer": False,
                 "aside": False,
+                "must": False,
                 "status": "duplicate",
             },
             {
@@ -254,6 +260,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "centre": False,
                 "revealer": False,
                 "aside": False,
+                "must": False,
                 "status": "too_short",
             },
             {
@@ -264,6 +271,7 @@ def test_worked_example_of_the_plan(tmp_path, mode):
                 "centre": False,
                 "revealer": True,
                 "aside": False,
+                "must": False,
                 "status": "too_long",
             },
         ],
@@ -302,6 +310,7 @@ def test_aside_worked_example_of_task_7(tmp_path, mode):
                 "centre": False,
                 "revealer": False,
                 "aside": False,
+                "must": False,
                 "status": "orphan",
             },
             {
@@ -312,6 +321,7 @@ def test_aside_worked_example_of_task_7(tmp_path, mode):
                 "centre": False,
                 "revealer": False,
                 "aside": False,
+                "must": False,
                 "status": "paired",
             },
             {
@@ -322,6 +332,7 @@ def test_aside_worked_example_of_task_7(tmp_path, mode):
                 "centre": False,
                 "revealer": False,
                 "aside": True,
+                "must": False,
                 "status": "aside",
             },
             {
@@ -332,6 +343,7 @@ def test_aside_worked_example_of_task_7(tmp_path, mode):
                 "centre": False,
                 "revealer": False,
                 "aside": True,
+                "must": False,
                 "status": "aside",
             },
             {
@@ -342,6 +354,7 @@ def test_aside_worked_example_of_task_7(tmp_path, mode):
                 "centre": False,
                 "revealer": False,
                 "aside": False,
+                "must": False,
                 "status": "duplicate",
             },
             {
@@ -352,6 +365,7 @@ def test_aside_worked_example_of_task_7(tmp_path, mode):
                 "centre": False,
                 "revealer": False,
                 "aside": False,
+                "must": False,
                 "status": "paired",
             },
         ],
