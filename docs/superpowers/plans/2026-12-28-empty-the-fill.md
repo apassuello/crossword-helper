@@ -79,6 +79,10 @@ old squares back. An entry that was short before stays short. With `Symmetry` on
   saved grid is none of them. A set without entries in use is not asked about.
 - On a full grid the new sentence under `no place` takes the place of the old one.
 - `ThemeFitList` and `WordPlaces` take a `docEpoch` prop. The saved grids are read again on a new `docId` only while the prompt is open.
+- **Red marks of `Verify words`** (seen in the browser: they stayed, on empty squares too). `writeEmptied` clears `isError` as `Clean grid`
+  does (spec 0.2.27, #79): on every square of each run, across and down, that holds a square it wrote. The runs are those of the grid
+  after it. Such a square is a new object only when it was red. So a flagged theme word loses its red where emptied entries cross it, until
+  the next `Verify words`, as after `Clean grid`.
 
 ## Two gaps of the last piece, closed here
 
@@ -86,6 +90,8 @@ Both come from an automatic save that makes a new saved grid, which changes `doc
 
 - **The `Save grid` prompt closes while he types a name.** It will close on `docEpoch`, which only a replaced document changes. On a new
   `docId` it stays open with the typed name, and reads the saved grids again.
+  A box in which nothing was typed takes the new grid's name (branch review: it kept the old one, and `Save` then offered to replace
+  the full grid).
 - **An answer of `Verify words`, `Clean grid` or a theme word placement is dropped.** `handleVerifyWords`, `handleCleanGrid` and
   `handleThemeWordApplied` will compare `docEpoch`. `From file` says when it drops a file, and stays as it is.
   `Apply All Best Placements` stops at such a save, without its summary and with words left out (Greptile on #260, comment
