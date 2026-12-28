@@ -249,6 +249,71 @@ describe('writeEmptied', () => {
   });
 });
 
+describe('writeEmptied and the red marks of Verify words', () => {
+  // (4,2) is opened; `sun` is a marked theme word whose own row has no square to write.
+  const ROWS = ['XYz.#Q.', '##.####', '...#...', '#######', 'Ab#.m#.', 'E#F#...', 'sun#...'];
+  const PLAN = {
+    emptied: [[0, 0], [0, 1], [5, 0], [5, 2]], opened: [[4, 2]], keptBlacks: 0, words: 1, unmarked: [],
+  };
+  const RED = ['0,0', '0,2', '0,5', '4,4', '6,0', '6,1', '6,2'];
+
+  const flagged = () =>
+    draw(ROWS).map((row, r) => row.map((cell, c) => ({ ...cell, isError: RED.includes(`${r},${c}`) })));
+  const run = () => {
+    const grid = flagged();
+    const own = grid.map((row) => [...row]);
+    return { grid, own, next: writeEmptied(grid, PLAN) };
+  };
+  const redOf = (grid) => grid.flatMap((row, r) => row.flatMap((cell, c) => (cell.isError ? [`${r},${c}`] : [])));
+
+  it('leaves red only where no run across or down holds a written square', () => {
+    expect(redOf(run().next)).toEqual(['0,5', '6,1']);
+  });
+
+  it('clears the red of an emptied square', () => {
+    expect(run().next[0][0]).toMatchObject({ letter: '', isError: false });
+  });
+
+  it('clears the red of a locked letter that an emptied entry crosses, and keeps the letter and its lock', () => {
+    const { own, next } = run();
+    expect(next[0][2]).not.toBe(own[0][2]);
+    expect(next[0][2]).toEqual({ ...own[0][2], isError: false });
+  });
+
+  it('clears the red of a letter in the run an opened black square joins', () => {
+    const { own, next } = run();
+    expect(next[4][4]).toEqual({ ...own[4][4], isError: false });
+  });
+
+  it('keeps a letter red, and its cell, in a run with no written square', () => {
+    const { own, next } = run();
+    expect(next[0][5]).toBe(own[0][5]);
+    expect(next[0][5].isError).toBe(true);
+  });
+
+  it('takes the red of a flagged theme word where written runs cross it, and nowhere else', () => {
+    const { own, next } = run();
+    expect([0, 1, 2].map((c) => next[6][c].isError)).toEqual([false, true, false]);
+    expect(next[6][1]).toBe(own[6][1]);
+    expect([0, 1, 2].map((c) => next[6][c].letter)).toEqual(['S', 'U', 'N']);
+  });
+
+  it('gives a new object only to a square it wrote or one that was red, and changes no input', () => {
+    const before = flagged();
+    const { grid, own, next } = run();
+    const written = [...PLAN.emptied, ...PLAN.opened].map(([r, c]) => `${r},${c}`);
+    const cleared = RED.filter((key) => key !== '0,5' && key !== '6,1');
+    next.forEach((row, r) =>
+      row.forEach((cell, c) => {
+        const key = `${r},${c}`;
+        if (written.includes(key) || cleared.includes(key)) expect(cell, `square ${key}`).not.toBe(own[r][c]);
+        else expect(cell, `square ${key}`).toBe(own[r][c]);
+      })
+    );
+    expect(grid).toEqual(before);
+  });
+});
+
 describe('emptyQuestion', () => {
   const squares = (n) => Array.from({ length: n }, (_, i) => [0, i]);
   const answer = (emptied, opened, words = 0, keptBlacks = 0, unmarked = []) => ({
