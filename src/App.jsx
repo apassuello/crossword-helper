@@ -481,8 +481,8 @@ function App() {
   // the clean point. A clue-only change is not a grid change, so it leaves a Clean confirm open.
   const liveDocSig = useMemo(() => docSigOf(gridSize, grid, clues), [gridSize, grid, clues]);
   // novice-readiness spec 0.2.7 §2.3 (S1): Verify and Clean responses land after an await, so
-  // they read the grid, document epoch and live signature as they are NOW, through refs
-  // refreshed every render (like `editingPausedRef`), never through the handler's closure.
+  // they read the grid, document epoch and live signature as they are NOW, through refs,
+  // never through the handler's closure.
   const gridRef = useRef(grid);
   gridRef.current = grid;
   // Advanced by every clue write as `editGrid` advances `gridRef` (spec section 4.3), so a clue
@@ -587,9 +587,10 @@ function App() {
   const promptRequestRef = useRef(0);
   const openSavePrompt = useCallback(() => {
     const request = ++promptRequestRef.current;
-    const currentId = docId;
     storage.list().then((entries) => {
       if (request !== promptRequestRef.current) return;
+      // Read here: a save fork during the read no longer drops the request.
+      const currentId = docIdRef.current;
       const own = entries.find((e) => e.id === currentId);
       setSavePrompt({
         initialName: own ? own.name : storage.defaultName(gridSize, new Date()),
@@ -597,7 +598,7 @@ function App() {
         currentId,
       });
     });
-  }, [docId, gridSize]);
+  }, [gridSize]);
   const closeSavePrompt = useCallback(() => {
     promptRequestRef.current += 1; // drops a list() still pending
     setSavePrompt(null);
@@ -1483,7 +1484,7 @@ function App() {
   });
   // Decisions 20, 31 and 35 (milestone-1 spec, section 6): the lines of typed text or of a file, or the entries of a
   // crossword file, are added to the document's set. The panel passes the `docId` it captured when the file was chosen; a read that
-  // ends after the document was replaced (New grid, Open, import, a forking save) adds nothing, here and
+  // ends after `docId` changed (New grid, Open, import, a forking save) adds nothing, here and
   // not in the panel, which may be unmounted by then, and the return value `false` tells the panel so.
   // Typed text passes no id and is never checked.
   const addToThemeSet = useCallback(
