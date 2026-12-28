@@ -8,9 +8,10 @@ import InlineConfirm from './InlineConfirm';
 // cannot be confirmed (PD-6-G7). Presentational: the parent owns the write and
 // decides when the prompt closes.
 export default function SaveNamePrompt({ initialName, entries, currentId, onConfirm, onCancel }) {
-  const [name, setName] = useState(initialName);
+  const [typed, setTyped] = useState(null); // until something is typed the box follows `initialName`
   const [collision, setCollision] = useState(null); // the other entry about to be replaced
 
+  const name = typed ?? initialName;
   const trimmed = name.trim();
 
   function submit(e) {
@@ -54,7 +55,7 @@ export default function SaveNamePrompt({ initialName, entries, currentId, onConf
         type="text"
         value={name}
         autoFocus
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => setTyped(e.target.value)}
       />
       <div className="xw-save-prompt-actions">
         <button type="submit" className="xw-primary-btn xw-primary-btn-sm" disabled={!trimmed}>

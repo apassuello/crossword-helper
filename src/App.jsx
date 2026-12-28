@@ -611,13 +611,17 @@ function App() {
   );
   // A different document (New grid, Open saved, an import) makes an open prompt stale.
   useEffect(() => closeSavePrompt(), [docEpoch, closeSavePrompt]);
-  // A save fork is the same document: the prompt stays, with the typed name. The fork added an entry.
+  // A save fork is the same document: the prompt stays, with the typed name. The fork added an entry, whose name an
+  // untouched box takes: the old one is now another grid's, which Save would offer to replace.
   useEffect(() => {
     if (!savePrompt) return;
     const request = promptRequestRef.current;
     storage.list().then((entries) => {
       if (request !== promptRequestRef.current) return;
-      setSavePrompt((open) => open && { ...open, entries, currentId: docId });
+      const own = entries.find((e) => e.id === docId);
+      setSavePrompt(
+        (open) => open && { initialName: own ? own.name : open.initialName, entries, currentId: docId }
+      );
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docId]);
