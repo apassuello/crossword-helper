@@ -1,5 +1,5 @@
 // novice-readiness spec 0.2.7 §3.2 (#55): an in-panel confirm, never a browser dialog.
-// Shared by New grid, Open saved, the save-name collision and Clean.
+// Shared by New grid, Open saved, the save-name collision, Clean and Empty.
 export default function InlineConfirm({
   message,
   confirmLabel,

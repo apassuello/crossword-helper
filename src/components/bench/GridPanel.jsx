@@ -1,6 +1,6 @@
 // novice-readiness spec 0.2.7 §3.2: the Grid panel hosts the grid-level controls.
 // It holds the "Black square" toggle (§3.3 (G7)), "New grid" (§3.2 (#55)) and "Open saved"
-// (§3.4), whose Delete asks first (PD-6-G20).
+// (§3.4), whose Delete asks first (PD-6-G20), and the two `Empty` buttons, whose confirm App shows.
 import { useMemo, useState } from 'react';
 import { planEmpty } from '../../lib/emptyGrid';
 import { canToggleBlack, documentHasContent } from '../../lib/gridEdits';
