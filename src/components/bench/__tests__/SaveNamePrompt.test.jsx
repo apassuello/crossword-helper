@@ -96,3 +96,37 @@ describe('SaveNamePrompt (§3.4 G3)', () => {
     expect(props.onConfirm).toHaveBeenCalledWith('other');
   });
 });
+
+// An automatic save that makes a new saved grid renames the open one under the prompt.
+describe('SaveNamePrompt when the open grid gets another name', () => {
+  const AFTER = {
+    initialName: 'Mine (2)',
+    entries: [{ id: 'fork', name: 'Mine (2)' }, ...ENTRIES],
+    currentId: 'fork',
+    onCancel: vi.fn(),
+  };
+  const renamed = (typing) => {
+    const onConfirm = vi.fn();
+    const before = { initialName: 'Mine', entries: ENTRIES, currentId: 'own', onConfirm, onCancel: vi.fn() };
+    const { rerender } = render(<SaveNamePrompt {...before} />);
+    typing.forEach(type);
+    rerender(<SaveNamePrompt {...AFTER} onConfirm={onConfirm} />);
+    return onConfirm;
+  };
+
+  it('takes the new name while nothing was typed, and confirms it without asking', () => {
+    const onConfirm = renamed([]);
+    expect(input()).toHaveValue('Mine (2)');
+    fireEvent.click(saveBtn());
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(onConfirm).toHaveBeenCalledWith('Mine (2)');
+  });
+
+  it.each([
+    ['a typed name', ['Kept'], 'Kept'],
+    ['a name changed and put back by hand', ['Mine!', 'Mine'], 'Mine'],
+  ])('keeps %s', (_name, typing, shown) => {
+    renamed(typing);
+    expect(input()).toHaveValue(shown);
+  });
+});

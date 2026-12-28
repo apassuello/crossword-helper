@@ -403,6 +403,16 @@ describe('the confirm', () => {
     await gone();
   });
 
+  it('goes away when Open saved replaces the document with the same squares and theme set', async () => {
+    const { user } = await opened();
+    storage.list.mockResolvedValue([await storage.load.mock.results[0].value]);
+    await user.click(button('Open saved'));
+    await user.click(await screen.findByRole('button', { name: 'Open' }));
+    await user.click(button('Replace'));
+    await gone();
+    expect(await rowsNow(user)).toEqual(SEED);
+  });
+
   it('gives way to the other button’s', async () => {
     const { user } = await opened();
     await user.click(button(BLACKS));
