@@ -446,7 +446,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--paper-
 .xw-ranked-room { min-width: 84px; text-align: right; color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* Grid panel (novice-readiness spec 0.2.7 §3.2) */
-.xw-grid-panel-actions { display: flex; gap: 8px; padding: 10px 0 0; }
+.xw-grid-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 0; }
 .xw-grid-panel-actions .xw-ghost-btn[aria-pressed="true"] { background: var(--card); color: var(--ink); border-color: var(--ink-3); }
 .xw-grid-panel-actions .xw-ghost-btn:disabled { opacity: .5; cursor: not-allowed; }
 .xw-repair-line { margin: 10px 0 0; font-family: var(--font-ui); font-size: 13px; line-height: 1.4; color: var(--ink-2); }
