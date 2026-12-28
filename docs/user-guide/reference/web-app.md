@@ -67,6 +67,8 @@ be reached.
 | `Repair moves` > `Flip top to bottom`, `Flip left to right` | Turns the whole grid over: top to bottom, or mirrored from left to right. Letters, black squares and theme marks move, and clues go with their entries. Says `Flipped top to bottom.` or `Flipped left to right.` Refused when a full entry of three letters or more would read differently backwards: `Not flipped: START (1 Across) and COMET (9 Across) would read backwards. Left to right keeps Down words only.` (or `Top to bottom keeps Across words only.`); at most three entries are named, then `and N more` |
 | `Repair moves` > the line about the swap | `To swap two theme words, select a marked one on the grid.` until the selected word, in the selected direction, is marked and complete. Then `Swap START (1 Across) with:` and a button for each other marked, complete word with as many letters, across or down, or `No other marked theme word has 5 letters.` A click makes the two change places, both still marked, with their clues, and says `Swapped START and COMET.` |
 | A refused swap | `Not swapped: it would change a letter in 1 Down. Clear that word's other letters first (unmark it if it is a theme word).` More than one: `Not swapped: it would change a letter in 1 Down and 3 Down. Clear those words' other letters first (unmark them if they are theme words).` At most three are named, then `and N more`. For two words that cross each other: `Not swapped: START (1 Across) and TRUST (4 Down) cross, and the square they share would need two different letters.` |
+| `Empty` > `Empty the fill` | Asks above the grid, then removes every letter that is not part of a theme word. See [Emptying](#emptying) |
+| `Empty` > `Empty the fill and black squares` | The same, and turns white the black squares the theme words can do without |
 | `New grid`: `11×11`, `15×15`, `21×21` | Starts an empty grid of that size. Asks `Replace the current grid? Unsaved changes are lost.` (`Replace`) if the grid has letters, black squares, clues or a theme set (entries, or a title) |
 | `Saved grids` > `Open saved` | Lists your saved grids, each with size, save time, `Open` and `Delete` (`Delete "<name>"?` asks first) |
 
@@ -75,6 +77,40 @@ The app opens with an empty 15×15 grid.
 A flip or a swap is one `Undo` step, grid and clues together, and its buttons are disabled while autofill or
 `Apply All Best Placements` runs. A move that was done withdraws the `Keep fill` or `Keep partial fill` offer of an
 autofill that ended or is paused, and `Undo` does not bring the offer back, so keep the fill first.
+
+### Emptying
+
+`Empty the fill`, `Empty the fill and black squares` and `Empty the area` (in the [Search](#marked-area) and
+[Autofill](#fill-an-area) tools). How to use them:
+[Start a second fill](../how-to/set-up-the-grid.md#start-a-second-fill-from-your-theme-words).
+
+| What stays | |
+|---|---|
+| Letters | Every theme-locked square's, and every word of the theme set that reads as a whole entry of the grid, marked or not, unless set aside. An unmarked one stays unmarked; if it stands twice unmarked, one is kept, an across one before a down one |
+| Black squares | All stay with `Empty the fill` and `Empty the area`. With `Empty the fill and black squares`, those at the ends of the theme words and those without which an entry of one or two squares would be left, with their mirror squares when `Symmetry` is on |
+| Clues | All. A clue whose entry is gone is listed under `Orphaned` |
+
+The question stands above the grid, with `Empty` and `Cancel`. Each part shows only when it has something to say:
+
+| Part | Example |
+|---|---|
+| What goes | `Empty 150 squares?`, `Open 24 black squares?`, `Empty 150 squares and open 24 black squares?` |
+| Theme words that stay (in the rectangle, for an area) | `4 theme words stay.`, or `4 theme words stay, and 10 black squares.` |
+| Words of the set kept unmarked | `Kept though not marked: HAIL.` |
+
+The question goes away, and nothing is emptied, after a change of the letters, black squares, theme locks, theme set or
+`Symmetry`, of the marked area (for `Empty the area`), when autofill or `Apply All Best Placements` starts, or when the
+grid is replaced. One question shows at a time, that of `Clean grid` included.
+
+| Message | Meaning |
+|---|---|
+| `Emptied 150 squares.`, `Opened 24 black squares.`, `Emptied 150 squares and opened 24 black squares.` | Done, as one `Undo` step |
+| `Nothing to empty: every letter is part of a theme word.` | Nothing would change |
+| `Nothing was emptied: could not find the theme words on the grid.` | The request failed |
+
+The buttons are greyed out when the grid has nothing they could take, and while autofill or
+`Apply All Best Placements` runs. Emptying withdraws the `Keep fill` or `Keep partial fill` offer of an autofill, and
+clears the red marks of `Verify words` in every entry that holds an emptied or opened square.
 
 ## Theme word button
 
@@ -209,7 +245,8 @@ area. It needs no key and no assistant. The rectangle is the same one the [Autof
 |---|---|
 | `Choose an area` | Lets you drag a rectangle on the grid. Meanwhile the panel reads `Drag a rectangle on the grid.` and `Cancel` gives that up |
 | `Area: rows 1 to 5, columns 1 to 5.` | The rectangle in force, counted from 1, its edges included |
-| `Choose another`, `Clear the area` | Draw another rectangle; remove this one |
+| `Choose another`, `Clear the area` | Draw another rectangle; remove this one. `Clear the area` changes no letter |
+| `Empty the area` | [Empties](#emptying) the rectangle of every letter that is not part of a theme word; the rectangle stays. Shown while there is a rectangle and none is being drawn |
 
 The rectangle stays when you write a word, and when you leave the tool and come back. It is removed by
 `Clear the area`, by a new or an opened grid, by `Accept` of an area fill and by the assistant's `Apply` of a fill.
@@ -296,6 +333,7 @@ or of the minimum, with its cut-off, while the box below the line under the grid
 | `The corners are searched once the black squares are in.` | No corner was searched |
 | `SUNRISE is on the grid, at 23 Across.` | An entry reads the word already |
 | `No open entry of the grid takes it as the grid stands.` | No entry of the word's length agrees with it |
+| `The grid is full. Empty the fill to open places for it.` | In place of the line above when the grid has no empty square |
 | `The word needs three letters or more`, `The word is longer than the grid is wide`, `The word can only have the letters A to Z` | The app cannot use the word |
 | `A newer search for a word replaced this one` | Another search for a word, from another window, ended this one |
 
@@ -340,6 +378,7 @@ tool's `Algorithm`, `Min Score` and Word Lists. How to use it: [Fill an area](..
 |---|---|
 | `Choose an area`, `Choose another` | Lets you drag a rectangle on the grid; `Cancel` gives that up. It is the same rectangle as the [Search tool's](#marked-area). It is outlined while this block, the Search tool or the assistant shows, until a fill is accepted, it is cleared or the grid is replaced |
 | `Fill this area` | Looks for up to three fills of the empty squares inside the rectangle. Disabled when there is none, or with no list ticked |
+| `Empty the area` | [Empties](#emptying) the rectangle of every letter that is not part of a theme word; the rectangle stays. Shown while there is a rectangle and none is being drawn |
 | `Previous`, `Next` | Step through the fills found so far; the one you are on shows in grey in the grid |
 | `Accept` | Writes that fill into the grid, as one `Undo` step, and ends the search |
 | `Discard` | Drops every fill and ends the search |
@@ -395,6 +434,7 @@ How to use it: [Add theme words](../how-to/add-theme-words.md). The statuses an 
 | `Counted with words of 50 or more.` | Shown while the box beside the line under the grid is ticked: the places were judged and counted at that minimum, and with the cut-off `(any score in entries of up to 3 letters)` |
 | A place | `No dead end found. Tightest crossing: N words.`, `Would finish 31 Down as letters that are in none of the lists.`, `Would finish 31 Down as a word under the minimum score.` (with the box beside the line under the grid ticked) or `Dead end: the grid can't be filled with the word here.` (listed last), and below it the words each crossing entry would still have (`46 Across 283 · 53 Across 162`), with the words the line under the grid counts: at any score, or with the box beside it ticked at the minimum, the figure at any score beside it where it differs (`46 Across 12 (283 at any score)`). Pointing at it, or reaching its `Place` with the Tab key, shows the word on the grid; `Place` writes it and marks it as a theme word, one `Undo` step. Five places a word, then `Show all N`. The corners are not searched here: [`Where does a word fit?`](#where-a-word-fits) does that for one word |
 | `No open entry of the grid takes it as the grid stands.` | No place for that entry |
+| `The grid is full. Empty the fill to open places for it.` | In place of the line above when the grid has no empty square |
 | `The grid can't be filled as it stands: the words run out at 23 Across. …` | The grid is a dead end before any word is written: nearly every place is flagged for that reason |
 | `Not every place was checked.` | The trials ran out of time; a place not tried reads `Not checked.` and has no figures |
 | `Every theme word is on the grid.`, `The set has no word that can go on the grid.` | Nothing to list |

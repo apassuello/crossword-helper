@@ -1,6 +1,6 @@
 # CLI Reference
 
-**Version 3.38.0**
+**Version 3.39.0**
 
 ---
 
@@ -85,7 +85,7 @@ Run `pip install -r requirements.txt` from the repo root.
 | `theme place` | Say what writing one word into the grid changes: its letters and black squares |
 | `theme try` | Try several words at places of the grid, all together, and say what they leave; write nothing |
 | `theme partner` | Say which place faces a word of the grid, and which entries of the theme set fit there |
-| `theme placed` | Say which entries of the theme set are on the grid |
+| `theme placed` | Say which entries of the theme set are on the grid, and where |
 | `theme list-file` | Write the theme set's words as a word list file |
 | `theme short-entries` | List the empty entries of one or two squares beside given black squares |
 | `normalize` | Normalize a clue entry (spaces, punctuation) |
@@ -1120,7 +1120,7 @@ python -m cli.src.cli theme partner puzzle.json --row 2 --col 0 --direction acro
 crossword theme placed GRID_FILE [--json-output]
 ```
 
-Says which entries of the theme set are on the grid. It reads the file's `size`, `grid` and `theme`, reads no word
+Says which entries of the theme set are on the grid, and where each stands. It reads the file's `size`, `grid` and `theme`, reads no word
 list and changes no file. With or without `--json-output` it prints the same single JSON object.
 
 | Argument | Meaning |
@@ -1132,9 +1132,13 @@ makes it, a whole entry of the grid of three letters or more reads, across or do
 locked. An entry of the set that is set aside, repeated or marked `centre` is reported like any other. Letters that are
 part of a longer entry, and an entry with an empty square, are not a match.
 
+`places` has one object for each index of `on_grid`, in the same order: `{"index", "row", "col", "direction",
+"length"}`. `row` and `col` are the first square, counted from 0, `direction` is `across` or `down`, and `length`
+counts squares. A word that stands twice on the grid is given once, the first in slot order.
+
 | Outcome | Exit | Output |
 |---|---|---|
-| The grid and the set are read | `0` | `{"success": true, "on_grid"}`; a file with no `theme` gives `"on_grid": []` |
+| The grid and the set are read | `0` | `{"success": true, "on_grid", "places"}`; a file with no `theme` gives both as `[]` |
 | The file cannot be read, is not a JSON object or holds no usable grid | `1` | `{"success": false, "code": "INVALID_GRID", "error": "<message>"}` |
 | The set is one `theme report` refuses | `1` | The same, with the code `INVALID_THEME` |
 | The `GRID_FILE` argument is not given | `2` | Click's own message, and no JSON |
@@ -1146,7 +1150,7 @@ the squares `[2, 5]` and `[6, 3]` are black, and the set is
 python -m cli.src.cli theme placed puzzle.json
 ```
 ```json
-{"success": true, "on_grid": [0, 2]}
+{"success": true, "on_grid": [0, 2], "places": [{"index": 0, "row": 2, "col": 0, "direction": "across", "length": 5}, {"index": 2, "row": 6, "col": 4, "direction": "across", "length": 5}]}
 ```
 
 ---
@@ -2534,6 +2538,8 @@ invocation) was not re-verified for this rewrite — see
 
 ## Changelog
 
+- **3.39.0** — `theme placed` answers `places` beside `on_grid`: the row, column, direction and length of each entry of
+  the set that is on the grid. `on_grid` is unchanged.
 - **3.38.0** — `theme suggest` takes a set of any size: it no longer refuses more than 50 entries. The command has no time
   limit of its own, and its time grows with the number of entries and the size of the grid.
 - **3.37.0** — An entry of the theme set may hold `must`: `theme report` gives it and refuses one that is not `true` or

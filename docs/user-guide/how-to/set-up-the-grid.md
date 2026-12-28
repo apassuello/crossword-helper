@@ -75,6 +75,53 @@ so neither works on a full grid. The message names them, three at most and then 
 clear every such entry (unmark a theme word first), flip, and write them again. A clue on an unfinished entry that was
 turned round reads `Written for` ([Handle stale clues](write-clues.md#handle-stale-clues)).
 
+## Start a second fill from your theme words
+
+When a grid is filled and you want another one around the same theme, empty it instead of starting a new grid: a new
+grid has no theme words and no theme set.
+
+1. To keep the fill you have, click `Save grid` first. A saved grid that is full
+   [stays as it is](save-open-and-recover.md#a-full-saved-grid-stays-full) when you then empty the open one; a fill made
+   in the last half minute may not be saved yet, and without that save only `Undo` brings it back. If some white squares
+   are still empty, that rule does not apply: save under a name of your own, then `Save grid` again under a second name.
+2. Open the **Grid** tool. Under **Empty**, pick one:
+   - `Empty the fill` takes every letter that is not part of a theme word. The black squares stay.
+   - `Empty the fill and black squares` takes the same letters and turns white the black squares the theme words can do
+     without.
+3. Read the question above the grid, such as `Empty 150 squares and open 24 black squares? 4 theme words stay, and 10
+   black squares.` Click `Empty`, or `Cancel` to change nothing.
+
+A message such as `Emptied 150 squares and opened 24 black squares.` follows. One `Undo` brings everything back.
+
+**What stays:**
+
+- Every theme-locked square that has a letter.
+- Every word of your theme set that reads as a whole entry of the grid, across or down, whether you marked it or not,
+  unless you have set it aside. The question names the unmarked ones, such as `Kept though not marked: HAIL.`; they stay
+  unmarked.
+- With `Empty the fill and black squares`, the black squares at the ends of the theme words, and those without which an
+  entry of one or two squares would be left. With `Symmetry` on, their mirror squares stay too. A short entry that the
+  grid already had stays.
+- The clues. A clue whose entry is gone moves under `Orphaned` in the [Clues tool](write-clues.md).
+
+**What to watch for:**
+
+- A theme word you have typed only in part, or that stands inside a longer entry, is emptied unless it is marked. A word
+  of your set that stands twice unmarked is kept only once, an across one before a down one.
+- If your saved grid was full, the emptied grid is [saved as a new one](save-open-and-recover.md#a-full-saved-grid-stays-full),
+  and the full one stays as it was.
+- Emptying withdraws the `Keep fill` or `Keep partial fill` offer of an autofill that ended or is paused, and `Undo` does
+  not bring it back.
+- With no theme word on the grid, `Empty the fill and black squares` turns every black square white.
+- The red marks of `Verify words` go from every entry that held an emptied square or an opened black square, so a theme
+  word can lose its red where it crosses one. Run `Verify words` again to check what is left.
+- The buttons are greyed out while autofill or `Apply All Best Placements` runs, and when the grid has nothing they could
+  take. If only words of your theme set are left, a button can still be clickable and says
+  `Nothing to empty: every letter is part of a theme word.`
+- If the app cannot find your theme words, it says `Nothing was emptied: could not find the theme words on the grid.`
+
+To empty only one part of the grid, [mark an area](fill-an-area.md#empty-the-area-first) and click `Empty the area`.
+
 ## Final Result
 
 The **GRID** block reports your black-square count, and the numbers appear in the squares.
