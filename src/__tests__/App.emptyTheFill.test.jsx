@@ -13,7 +13,7 @@ import { http, HttpResponse } from 'msw';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
 import { api, ApiError } from '../api/client';
-import storage from '../lib/storage';
+import storage, { SAVE_KEY } from '../lib/storage';
 import { server } from './fixtures/apiMocks';
 import {
   cells, entryOf, focusEl, openClues, saveGrid, savedDoc, spyApp, undoBtn, waitForBlank15,
@@ -494,6 +494,65 @@ describe('disabled', () => {
     act(() => probe.props.onBatchEnd(token));
     expect(button(FILL)).toBeEnabled();
     expect(button(BLACKS)).toBeEnabled();
+  });
+});
+
+describe('the red marks of Verify words', () => {
+  const underlines = (container) => container.querySelectorAll('line[stroke="var(--danger)"]');
+  const WORDS = [
+    { word: 'DOG', status: 'invalid', cells: [[0, 4], [0, 5], [0, 6]] },
+    { word: 'AXE', status: 'invalid', cells: [[1, 0], [1, 1], [1, 2]] },
+    { word: 'HAIL', status: 'invalid', cells: [[2, 0], [2, 1], [2, 2], [2, 3]] },
+  ];
+
+  it('go with the letters Empty the fill takes, and Undo brings the letters back', async () => {
+    vi.spyOn(api, 'verifyWords').mockResolvedValue({ invalid_words: WORDS, invalid_count: 3, total_checked: 9 });
+    const { user, container } = await open({ words: null });
+    await user.click(button(/verify words/i));
+    await waitFor(() => expect(underlines(container)).toHaveLength(10));
+
+    await user.click(button(FILL));
+    await yes(user, 'Empty 10 squares? 1 theme word stays.');
+    expect(underlines(container)).toHaveLength(0);
+
+    await user.click(undoBtn());
+    expect(await rowsNow(user)).toEqual(SEED);
+  });
+});
+
+describe('the confirm and an automatic save that makes a new saved grid', () => {
+  const FULL_ROWS = ['cat#AAA', ...Array(6).fill('AAAAAAA')];
+  const ASKS = 'Empty 44 squares? 1 theme word stays.';
+  let store;
+  const stored = () => JSON.parse(store.get(SAVE_KEY) ?? '[]');
+
+  // The real storage: it is what keeps a full grid and writes the emptier one as another.
+  beforeEach(() => {
+    for (const name of ['load', 'list', 'save', 'saveSync', 'remove']) storage[name].mockRestore();
+    store = new Map([[SAVE_KEY, JSON.stringify([entryOf('G', 'First version', 7, editsOf(FULL_ROWS))])]]);
+    global.localStorage.getItem.mockImplementation((k) => (store.has(k) ? store.get(k) : null));
+    global.localStorage.setItem.mockImplementation((k, v) => { store.set(k, String(v)); });
+    global.localStorage.removeItem.mockImplementation((k) => { store.delete(k); });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('stays, and Empty still empties', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    const { container } = render(<App />, { wrapper: ToastProvider });
+    const letters = () => container.querySelectorAll('.xw-cell-letter');
+    await waitFor(() => expect(letters()).toHaveLength(48));
+    await typeAt(user, container, 1, 1, 'Backspace');
+    await user.click(button(FILL));
+    await question(ASKS);
+    expect(stored(), 'no save yet').toHaveLength(1);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(30000); });
+    expect(stored().map((e) => e.name)).toEqual(['First version (2)', 'First version']);
+
+    await yes(user, ASKS);
+    await toastOf('Emptied 44 squares.');
+    expect(letters()).toHaveLength(3);
   });
 });
 
