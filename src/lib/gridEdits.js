@@ -610,6 +610,28 @@ export function planClean(prev, sentLetters, cleanedLetters) {
 }
 
 /**
+ * The squares, as "row,col", of every across and down run of `grid` that holds one of `squares` ([row, col]
+ * pairs): where a write takes Verify's red away (novice-readiness spec 0.2.27 §3.5, #79).
+ */
+export function runsThrough(grid, squares) {
+  const size = grid.length;
+  const found = new Set();
+  const walk = (r, c, dr, dc) => {
+    for (let rr = r, cc = c; rr >= 0 && cc >= 0 && rr < size && cc < size; rr += dr, cc += dc) {
+      if (grid[rr][cc].isBlack) break;
+      found.add(`${rr},${cc}`);
+    }
+  };
+  for (const [r, c] of squares) {
+    walk(r, c, 0, 1);
+    walk(r, c, 0, -1);
+    walk(r, c, 1, 0);
+    walk(r, c, -1, 0);
+  }
+  return found;
+}
+
+/**
  * novice-readiness spec 0.2.27 §3.5 (G5 step 2, #79): apply Clean's response. The
  * cells in `blanks` (from `planClean`) are written, each as a new object with the
  * server's letter (always '' for a blank), `isError`, `isAutofilled` and
@@ -620,21 +642,8 @@ export function planClean(prev, sentLetters, cleanedLetters) {
  */
 export function writeCleanedGrid(prevGrid, cleanedGrid, blanks) {
   if (!blanks.length) return prevGrid;
-  const size = prevGrid.length;
   const blanked = new Set(blanks.map(([r, c]) => `${r},${c}`));
-  const unflag = new Set();
-  const walk = (r, c, dr, dc) => {
-    for (let rr = r, cc = c; rr >= 0 && cc >= 0 && rr < size && cc < size; rr += dr, cc += dc) {
-      if (prevGrid[rr][cc].isBlack) break;
-      unflag.add(`${rr},${cc}`);
-    }
-  };
-  for (const [r, c] of blanks) {
-    walk(r, c, 0, 1);
-    walk(r, c, 0, -1);
-    walk(r, c, 1, 0);
-    walk(r, c, -1, 0);
-  }
+  const unflag = runsThrough(prevGrid, blanks);
   const updates = [];
   for (const key of unflag) {
     const [r, c] = key.split(',').map(Number);
