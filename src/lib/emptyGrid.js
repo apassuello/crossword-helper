@@ -4,7 +4,7 @@
  * of `kept`, the places `crossword theme placed` gave for the words of the set.
  */
 import { allSlots, mirrorOf } from '../hooks/useGridGeometry';
-import { endsMarkedThemeWord, themeWordAt, withCells, writeOpenSquares, written } from './gridEdits';
+import { endsMarkedThemeWord, runsThrough, themeWordAt, withCells, writeOpenSquares, written } from './gridEdits';
 
 const keyOf = (r, c) => `${r},${c}`;
 const nameOf = ({ row, col, direction }) => `${row},${col},${direction}`;
@@ -104,10 +104,18 @@ export function planEmpty(grid, { kept = [], blacks = false, rect = null, symmet
   };
 }
 
-/** `plan` written, under the common rule of `gridEdits`. */
+/**
+ * `plan` written, under the common rule of `gridEdits`. Verify's red goes too, as after Clean, from every run of the
+ * new grid that holds a written square; a square only unflagged is not the user's, so it keeps its autofill mark.
+ */
 export function writeEmptied(grid, { emptied, opened }) {
   const erased = emptied.map(([r, c]) => [r, c, written(grid[r][c], { letter: '' })]);
-  return writeOpenSquares(erased.length ? withCells(grid, erased) : grid, opened);
+  const after = writeOpenSquares(erased.length ? withCells(grid, erased) : grid, opened);
+  const unflagged = [...runsThrough(after, [...emptied, ...opened])]
+    .map((key) => key.split(',').map(Number))
+    .filter(([r, c]) => after[r][c].isError)
+    .map(([r, c]) => [r, c, { ...after[r][c], isError: false }]);
+  return unflagged.length ? withCells(after, unflagged) : after;
 }
 
 const squares = (count, kind = '') => `${count} ${kind}square${count === 1 ? '' : 's'}`;
