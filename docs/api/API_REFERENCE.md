@@ -271,9 +271,10 @@ the CLI's report. The reply status codes and bodies are defined by `openapi.yaml
 
 **[SPEC]**
 `POST /theme/placed` takes `{grid, size, theme}`, all three required, and relays `crossword theme placed`. The reply is
-the CLI's object, `{success, on_grid}`: the indexes of the entries of the set that a whole entry of the grid reads. The
-editor asks it for the `on the grid` of the Theme list's rows. The reply status codes and bodies are defined by
-`openapi.yaml`'s `/theme/placed` entry.
+the CLI's object, `{success, on_grid, places}`: the indexes of the entries of the set that a whole entry of the grid
+reads, and for each the `{index, row, col, direction, length}` of where it stands, counted from 0. The editor asks it for
+the `on the grid` of the Theme list's rows, and `places` before it empties squares, so that a theme word that is not
+marked keeps its letters. The reply status codes and bodies are defined by `openapi.yaml`'s `/theme/placed` entry.
 
 ---
 
@@ -503,6 +504,7 @@ document for anything still true today.
 ## Changelog
 
 **[NOTE]**
+- `POST /theme/placed` answers `places` beside `on_grid`: where each entry that is on the grid stands.
 - `POST /assistant/next-step` answers with `steps` too. A theme entry may hold `must`, which `POST /theme/report` gives
   back.
 - Added `PUT /theme/list`, which relays `crossword theme list-file`.

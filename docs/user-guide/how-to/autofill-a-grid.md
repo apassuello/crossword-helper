@@ -48,8 +48,9 @@ the scale a run on an open grid fills almost nothing.
 ### 2. Start the run
 
 Click `Start Autofill`. The button is greyed out, with a hint under it, when no word list is ticked
-(`Select at least one word list`) or when there is nothing left to fill (`Clear some cells to run autofill
-again`). It is only shown while no result is open: after any outcome, click `Reset` before you start another
+(`Select at least one word list`) or when there is nothing left to fill (`The grid is full. Empty the fill or an
+area to run autofill again.`; see [Start a second fill](set-up-the-grid.md#start-a-second-fill-from-your-theme-words)
+and [Empty the area](fill-an-area.md#empty-the-area-first)). It is only shown while no result is open: after any outcome, click `Reset` before you start another
 run.
 
 While it runs, the grid shows `Editing is paused while autofill runs.`, and the panel shows a progress bar
@@ -130,7 +131,7 @@ Click `Verify words` in the top bar. Entries that are not in the word list are f
 message; see [Check and clean a grid](check-and-clean-a-grid.md). `Verify words` and `Clean grid` use the
 lists ticked in Word Lists (the `Comprehensive Dictionary` by default, and when none is ticked) and the grid's
 [theme list](use-your-own-word-lists.md#6-the-theme-list). Words that come only from another list you left unticked are flagged, and
-`Clean grid` would blank them. To run again, click `Reset`, clear some squares if the grid is full, and click
+`Clean grid` would blank them. To run again, click `Reset`, empty some squares if the grid is full, and click
 `Start Autofill`; results differ from run to run.
 
 ## Final Result

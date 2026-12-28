@@ -198,6 +198,14 @@ be reached.</p>
 <td><code>Not swapped: it would change a letter in 1 Down. Clear that word's other letters first (unmark it if it is a theme word).</code> More than one: <code>Not swapped: it would change a letter in 1 Down and 3 Down. Clear those words' other letters first (unmark them if they are theme words).</code> At most three are named, then <code>and N more</code>. For two words that cross each other: <code>Not swapped: START (1 Across) and TRUST (4 Down) cross, and the square they share would need two different letters.</code></td>
 </tr>
 <tr>
+<td><code>Empty</code> &gt; <code>Empty the fill</code></td>
+<td>Asks above the grid, then removes every letter that is not part of a theme word. See <a href="#emptying">Emptying</a></td>
+</tr>
+<tr>
+<td><code>Empty</code> &gt; <code>Empty the fill and black squares</code></td>
+<td>The same, and turns white the black squares the theme words can do without</td>
+</tr>
+<tr>
 <td><code>New grid</code>: <code>11×11</code>, <code>15×15</code>, <code>21×21</code></td>
 <td>Starts an empty grid of that size. Asks <code>Replace the current grid? Unsaved changes are lost.</code> (<code>Replace</code>) if the grid has letters, black squares, clues or a theme set (entries, or a title)</td>
 </tr>
@@ -211,6 +219,83 @@ be reached.</p>
 <p>A flip or a swap is one <code>Undo</code> step, grid and clues together, and its buttons are disabled while autofill or
 <code>Apply All Best Placements</code> runs. A move that was done withdraws the <code>Keep fill</code> or <code>Keep partial fill</code> offer of an
 autofill that ended or is paused, and <code>Undo</code> does not bring the offer back, so keep the fill first.</p>
+<h3 id="emptying">Emptying</h3>
+<p><code>Empty the fill</code>, <code>Empty the fill and black squares</code> and <code>Empty the area</code> (in the <a href="#marked-area">Search</a> and
+<a href="#fill-an-area">Autofill</a> tools). How to use them:
+<a href="../how-to/set-up-the-grid.html#start-a-second-fill-from-your-theme-words">Start a second fill</a>.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>What stays</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Letters</td>
+<td>Every theme-locked square's, and every word of the theme set that reads as a whole entry of the grid, marked or not, unless set aside. An unmarked one stays unmarked; if it stands twice unmarked, one is kept, an across one before a down one</td>
+</tr>
+<tr>
+<td>Black squares</td>
+<td>All stay with <code>Empty the fill</code> and <code>Empty the area</code>. With <code>Empty the fill and black squares</code>, those at the ends of the theme words and those without which an entry of one or two squares would be left, with their mirror squares when <code>Symmetry</code> is on</td>
+</tr>
+<tr>
+<td>Clues</td>
+<td>All. A clue whose entry is gone is listed under <code>Orphaned</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The question stands above the grid, with <code>Empty</code> and <code>Cancel</code>. Each part shows only when it has something to say:</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What goes</td>
+<td><code>Empty 150 squares?</code>, <code>Open 24 black squares?</code>, <code>Empty 150 squares and open 24 black squares?</code></td>
+</tr>
+<tr>
+<td>Theme words that stay (in the rectangle, for an area)</td>
+<td><code>4 theme words stay.</code>, or <code>4 theme words stay, and 10 black squares.</code></td>
+</tr>
+<tr>
+<td>Words of the set kept unmarked</td>
+<td><code>Kept though not marked: HAIL.</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The question goes away, and nothing is emptied, after a change of the letters, black squares, theme locks, theme set or
+<code>Symmetry</code>, of the marked area (for <code>Empty the area</code>), when autofill or <code>Apply All Best Placements</code> starts, or when the
+grid is replaced. One question shows at a time, that of <code>Clean grid</code> included.</p>
+<div class="g-table"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Emptied 150 squares.</code>, <code>Opened 24 black squares.</code>, <code>Emptied 150 squares and opened 24 black squares.</code></td>
+<td>Done, as one <code>Undo</code> step</td>
+</tr>
+<tr>
+<td><code>Nothing to empty: every letter is part of a theme word.</code></td>
+<td>Nothing would change</td>
+</tr>
+<tr>
+<td><code>Nothing was emptied: could not find the theme words on the grid.</code></td>
+<td>The request failed</td>
+</tr>
+</tbody>
+</table></div>
+<p>The buttons are greyed out when the grid has nothing they could take, and while autofill or
+<code>Apply All Best Placements</code> runs. Emptying withdraws the <code>Keep fill</code> or <code>Keep partial fill</code> offer of an autofill, and
+clears the red marks of <code>Verify words</code> in every entry that holds an emptied or opened square.</p>
 <h2 id="theme-word-button">Theme word button</h2>
 <p>The button under the grid acts on the selected word, in the selected direction.</p>
 <div class="g-table"><table>
@@ -487,7 +572,11 @@ area. It needs no key and no assistant. The rectangle is the same one the <a hre
 </tr>
 <tr>
 <td><code>Choose another</code>, <code>Clear the area</code></td>
-<td>Draw another rectangle; remove this one</td>
+<td>Draw another rectangle; remove this one. <code>Clear the area</code> changes no letter</td>
+</tr>
+<tr>
+<td><code>Empty the area</code></td>
+<td><a href="#emptying">Empties</a> the rectangle of every letter that is not part of a theme word; the rectangle stays. Shown while there is a rectangle and none is being drawn</td>
 </tr>
 </tbody>
 </table></div>
@@ -740,6 +829,10 @@ or of the minimum, with its cut-off, while the box below the line under the grid
 <td>No entry of the word's length agrees with it</td>
 </tr>
 <tr>
+<td><code>The grid is full. Empty the fill to open places for it.</code></td>
+<td>In place of the line above when the grid has no empty square</td>
+</tr>
+<tr>
 <td><code>The word needs three letters or more</code>, <code>The word is longer than the grid is wide</code>, <code>The word can only have the letters A to Z</code></td>
 <td>The app cannot use the word</td>
 </tr>
@@ -830,6 +923,10 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 <tr>
 <td><code>Fill this area</code></td>
 <td>Looks for up to three fills of the empty squares inside the rectangle. Disabled when there is none, or with no list ticked</td>
+</tr>
+<tr>
+<td><code>Empty the area</code></td>
+<td><a href="#emptying">Empties</a> the rectangle of every letter that is not part of a theme word; the rectangle stays. Shown while there is a rectangle and none is being drawn</td>
 </tr>
 <tr>
 <td><code>Previous</code>, <code>Next</code></td>
@@ -1009,6 +1106,10 @@ tool's <code>Algorithm</code>, <code>Min Score</code> and Word Lists. How to use
 <tr>
 <td><code>No open entry of the grid takes it as the grid stands.</code></td>
 <td>No place for that entry</td>
+</tr>
+<tr>
+<td><code>The grid is full. Empty the fill to open places for it.</code></td>
+<td>In place of the line above when the grid has no empty square</td>
 </tr>
 <tr>
 <td><code>The grid can't be filled as it stands: the words run out at 23 Across. …</code></td>
@@ -1495,7 +1596,7 @@ every ticked list, so their scores win, and a score of 0 means never. How to use
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#pane-widths">Pane widths</a></li><li><a href="#grid-tool">Grid tool</a></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#where-you-are">Where you are</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a><ul><li><a href="#marked-area">Marked area</a></li><li><a href="#words-and-patterns">Words and patterns</a></li><li><a href="#where-a-word-fits">Where a word fits</a></li></ul></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#assistant">Assistant</a><ul><li><a href="#the-next-step-line">The next-step line</a></li><li><a href="#the-chat">The chat</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a><ul><li><a href="#my-verdicts">My verdicts</a></li></ul></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
+    <ul><li><a href="#top-bar">Top bar</a></li><li><a href="#left-rail">Left rail</a></li><li><a href="#pane-widths">Pane widths</a></li><li><a href="#grid-tool">Grid tool</a><ul><li><a href="#emptying">Emptying</a></li></ul></li><li><a href="#theme-word-button">Theme word button</a></li><li><a href="#partner-slot">Partner slot</a></li><li><a href="#where-you-are">Where you are</a></li><li><a href="#fill-check">Fill check</a></li><li><a href="#search-tool">Search tool</a><ul><li><a href="#marked-area">Marked area</a></li><li><a href="#words-and-patterns">Words and patterns</a></li><li><a href="#where-a-word-fits">Where a word fits</a></li></ul></li><li><a href="#autofill-tool">Autofill tool</a><ul><li><a href="#fill-an-area">Fill an area</a></li></ul></li><li><a href="#clues-tool">Clues tool</a></li><li><a href="#theme-tool">Theme tool</a></li><li><a href="#assistant">Assistant</a><ul><li><a href="#the-next-step-line">The next-step line</a></li><li><a href="#the-chat">The chat</a></li></ul></li><li><a href="#review-tool">Review tool</a></li><li><a href="#lists-tool">Lists tool</a><ul><li><a href="#my-verdicts">My verdicts</a></li></ul></li><li><a href="#import-tool">Import tool</a></li><li><a href="#export-tool">Export tool</a></li><li><a href="#keyboard-and-mouse">Keyboard and mouse</a></li><li><a href="#not-in-the-app">Not in the app</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.38** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.39** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -422,7 +422,8 @@ were never at risk from a late reconcile.
   write, same letter included; a user write never leaves a cell marked autofilled (Undo and Redo restore
   the flag with the content, §3.9).
 - **Full grid (P18).** Start stays disabled when there are no empty cells (`AutofillPanel.jsx` gates it
-  on `emptySlots === 0` today) and the hint reads `Clear some cells to run autofill again`. Re-running
+  on `emptySlots === 0` today) and the hint reads
+  `The grid is full. Empty the fill or an area to run autofill again.` (0.2.39; the buttons are §3.5's). Re-running
   autofill on a full grid is not supported in this spec.
 - Tests: `getThemeEntries` sends an entry only for a theme-locked run that fills a whole slot; the
   merge's black-square branch leaves `letter: ''`; a late merge for a different document id is dropped
@@ -557,6 +558,11 @@ scope here.
   exception is a full entry, below (0.2.38).
   Only the explicit Save button in `TopBar` (`src/components/bench/TopBar.jsx`, the `onSave` prop) opens
   the name prompt, which sits under that button, prefilled with the entry's current name.
+- **When the prompt closes (0.2.39).** A replaced document (New grid, Open saved, import) closes it. A save that
+  makes a new saved grid for the same document (a full grid kept, or a `(copy)`) leaves it open, and the saved
+  grids are read again, so the question about a name already in use goes by the new entry. A field in which
+  nothing was typed takes the new entry's name, so Save asks nothing. A typed name stays, one typed back to the
+  old name included, and Save then asks before it replaces the entry of that name.
 - A legacy save under `crossword_saved_grid` is migrated once into the array, named `Saved grid`, and the
   legacy key is removed.
 - Confirming a name other than the entry's own saves a new entry under a new id and leaves the old one as it was;
@@ -633,6 +639,10 @@ scope here.
   the current grid (§2.3): Verify changes only `isError`; Clean blanks only cells whose current letter
   equals the letter it sent, and still restores theme-locked cells (step 1 below). Start, and any grid
   change, dismiss an open Clean confirm.
+- **Which answers are dropped (0.2.39).** An answer of Verify, Clean or a theme word placement writes nothing when
+  the document was replaced after the request (New grid, Open saved, import): each compares the document epoch,
+  which only a replacement changes. A save that makes a new saved grid changes the document id and is not a
+  replacement, so the answer is applied.
 - **#62:** placing a Search result (`handlePatternSelect`) writes a letter only into a white cell that is
   not theme-locked, exactly the rule the key handler applies to typed letters, and stops at the first
   black square in the slot's direction. Cells it skips keep their content.
@@ -658,10 +668,51 @@ scope here.
      every cell. The toast is `Grid is clean — all words are valid!` only when `removed_count === 0`;
      when the server wanted to remove only theme-locked letters it reads
      `Nothing removed: theme-locked letters are kept.`
+- **Emptying the fill, the black squares or an area (0.2.39).** Three commands empty squares
+  (`src/lib/emptyGrid.js`: `planEmpty`, `writeEmptied`):
+
+  | Button | Where | What goes |
+  |---|---|---|
+  | `Empty the fill` | Grid tool, heading `Empty` | Every letter that is no theme word's |
+  | `Empty the fill and black squares` | Grid tool, heading `Empty` | The same letters, and the black squares the theme words can do without |
+  | `Empty the area` | Search and Autofill tools, beside the marked area; only while an area is marked and none is being chosen. Not in the Assistant | The same letters, inside the rectangle only. Black squares stay |
+
+  - **What stays:** every theme-locked letter, and every word of the theme set that a whole entry of the grid reads,
+    marked or not, except one set aside. An unmarked word stays unmarked. Where it stands comes from
+    `crossword theme placed` (`places`), asked at the click when the set has an entry that is not set aside; of a word
+    that stands twice unmarked, the first in slot order is kept. Clues stay; those whose entry is gone show under
+    `Orphaned`.
+  - **Which black squares stay (rule A):** those that end a theme word, marked or kept, and those without which an entry
+    of one or two squares would be left, repeated until none is. With Symmetry on, a black mirror square of a kept one
+    stays too. An entry that was short before stays short. Set aside: keeping only the squares that end a theme word
+    ([why not](../../out-of-scope/empty-keeping-only-the-theme-word-ends.md)).
+  - **The confirm**, above the grid, buttons `Empty` and `Cancel`: `Empty 1 square?`, `Open 24 black squares?` or
+    `Empty 150 squares and open 24 black squares?`; then, when a theme word stays, `4 theme words stay.`
+    (`1 theme word stays.`), with `, and 10 black squares` before the full stop when black squares are asked for and
+    some stay; then `Kept though not marked: HAIL, SNOW.` when there are such words. A theme word here is a marked
+    word or a kept unmarked one; a locked run that is no whole word is kept and not counted. For an area, only the
+    words with a square in it are counted and named. One confirm at a time, Clean's included.
+  - **The confirm goes away**, nothing written, when a letter, black square or theme lock changes, the theme set or
+    Symmetry changes, the marked area changes (for `Empty the area`), a run or Apply All starts, or the document is
+    replaced. An answer about the theme words that arrives after one of these is dropped without a message. A save
+    that makes a new saved grid is none of them.
+  - **After `Empty`:** an info toast (`Emptied 150 squares.`, `Opened 24 black squares.`,
+    `Emptied 150 squares and opened 24 black squares.`); one undo step (§3.9); a `Keep fill` or `Keep partial fill`
+    offer is withdrawn; an area stays marked. The next save of a full saved grid goes to a new one (§3.4).
+  - **Red marks:** as after an accepted Clean, `isError` is cleared on every square of each across and down run, of the
+    grid after the write, that holds a square that was emptied or opened. So a flagged theme word loses its red where
+    emptied entries cross it, until the next Verify.
+  - **Disabled** when no square would change by the grid alone, and during a run and Apply All. Because the theme set
+    is read only at the click, a button can be enabled with nothing to take; it then says
+    `Nothing to empty: every letter is part of a theme word.` When the question about the theme words fails:
+    `Nothing was emptied: could not find the theme words on the grid.`
+  - **On a full grid**, a theme word with no place reads `The grid is full. Empty the fill to open places for it.` in
+    place of `No open entry of the grid takes it as the grid stands.`
 
 Tests: step 3 (`N === 0`, both toasts); G6: `handlePatternSelect` does not mutate the previous grid's
 cells; S1: typing during a Verify or Clean request survives its response, and Start or a grid change
-dismisses the open confirm.
+dismisses the open confirm. Emptying (0.2.39): `emptyGrid.test.js` and `App.emptyTheFill.test.jsx`; the places of
+the theme words, `test_theme_placed.py`.
 
 **[NOTE]** The stale write is live on `main` today: both handlers end in `setGrid(newGrid)` built from
 the closure's `grid`, so letters typed while a Verify or Clean request is in flight are reverted. Filed as #73.
@@ -781,7 +832,8 @@ real reason (above) instead of a stale offer.
   placing a Search result; `Apply This Placement`; one whole `Apply All Best Placements`, whatever number
   of words it applies (its requests are sequential and async, so the step opens before the first request
   and closes when the loop ends by any path, including an early return; an edit the user makes while it
-  runs belongs to its step, and Undo and Redo do nothing until it ends); an accepted Clean; and a
+  runs belongs to its step, and Undo and Redo do nothing until it ends); an accepted Clean; an accepted emptying of
+  the fill, the black squares or an area (§3.5, 0.2.39), letters and black squares together; and a
   finished autofill run that changed the grid, including "Keep partial fill"; committing a changed clue, Keep, and deleting an orphaned clue (one committed clue is one step; beat: a step per keystroke). A run whose outcome
   restores the Start snapshot (§2.3) changed nothing and adds no step. An action counts as a change only
   when the content signature (below) differs before and after: retyping the same letter over a typed
@@ -995,7 +1047,7 @@ the old one:
 | New: SAVE-SIZE | Save a 21x21 grid, switch to 11x11, reload or Open saved | The saved grid restores at its own size, with its letters (S3) |
 | New: SAVE-TABS | Open one saved grid in two tabs, edit and save in both | The second save forks `<name> (copy)`; neither tab's work is lost (S4) |
 | New: PROV-SAME | Autofill a letter, retype the same letter, Start again | The letter is in the lock list (S5) |
-| New: FULL-GRID | Fill every cell, open the Autofill panel | Start is disabled; the hint says to clear cells (P18) |
+| New: FULL-GRID | Fill every cell, open the Autofill panel | Start is disabled; the hint says to empty the fill or an area (P18, 0.2.39) |
 
 ---
 
@@ -1022,7 +1074,7 @@ Owner approval of 0.2.2 on 2026-10-23 ruled every row's default as written; P17 
 | P15 | Clean's toast when only theme-locked letters would go (§3.5) | `Nothing removed: theme-locked letters are kept.` (text by Claude). |
 | P16 | Two tabs on one saved grid (§3.4) | Fork on conflict: save as a new entry named `<name> (copy)`. Why: last-writer-wins silently loses a tab's work. |
 | P17 | Promote #19/#20 (TH2b, TH3) to must-have? | **Ruled 2026-10-23** (§1): #20 and #19's panel half are must-haves (§3.8); #19's backend half stays stretch. |
-| P18 | Re-run autofill on a grid with no empty cells (§2.3) | Not supported in this spec: Start stays disabled and the hint says to clear cells to re-run. Why: the CLI returns early when there are no empty slots. |
+| P18 | Re-run autofill on a grid with no empty cells (§2.3) | Not supported in this spec: Start stays disabled and the hint says to clear cells to re-run (0.2.39: to empty the fill or an area). Why: the CLI returns early when there are no empty slots. |
 
 ---
 
@@ -1067,7 +1119,7 @@ invent them silently. Ids are the plan's (`PD-<phase>-…`).
 | PD-6-G9 | §3.4 | What "Start blank" ("New grid…" since 0.2.27) does | Opens the Grid tool, where New grid is; the §3.2 confirm then applies. |
 | ★ PD-6-G10 | §3.5 | Where Clean's confirm renders (Clean is in the top bar; any tool may be open) | Above the grid, whatever tool is open. |
 | PD-6-G11 | §3.5 | What "any grid change" means for dismissing Clean's confirm | A change to letters, black squares, theme locks or provenance (`contentSigOf`); not `isError`, so Verify landing does not dismiss it. |
-| ★ PD-6-G12 | §2.3, §3.5, §3.8 | A Verify, Clean or theme-apply (0.2.8) response landing after the document was replaced (New grid, Open saved) | Dropped: it writes nothing when `docId` changed since its request. |
+| ★ PD-6-G12 | §2.3, §3.5, §3.8 | A Verify, Clean or theme-apply (0.2.8) response landing after the document was replaced (New grid, Open saved) | Dropped: it writes nothing when the document was replaced since its request (0.2.39; before, when `docId` changed, which a save that makes a new saved grid does too). |
 | PD-6-G13 | §3.8 | Refetch debounce | 400 ms. |
 | PD-6-G14 | §3.8 | Channel for `Suggestions updated for the changed grid.` | The panel's existing toast. |
 | PD-6-G15 | §3.8 | Refetch during Apply All's own grid changes | Suspended while Apply All runs; one refetch afterwards. |
@@ -1360,3 +1412,11 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   correcting one word of a full grid leaves a second saved grid when it takes more than 30 seconds. Claude's and not
   the owner's: what counts as full, the names, `Save grid` under the entry's own name following the rule, and the
   message.
+- 0.2.39 (2026-12-28): §3.5, §3.4, §3.9, §2.3 P18 and PD-6-G12. `Empty the fill`, `Empty the fill and black squares` and
+  `Empty the area` empty squares and keep the theme words; the Autofill hint and the `no place` sentence of a full grid
+  name them; a save that makes a new saved grid no longer closes the Save prompt, whose untouched field takes the new
+  name, or drops the answer of Verify, Clean or a theme word placement. Owner 2026-12-28, "yes", to
+  [the plan](../plans/2026-12-28-empty-the-fill.md) with its rule A for the black squares; the choice of the piece is his
+  of 2026-12-27 ("1A 2C"). Rule A beat keeping only the black squares that end a theme word. The defaults and the texts
+  are the plan's, Claude's and not the owner's; so is the clearing of the red marks, added after the marks were seen to
+  stay in a browser.

@@ -29,6 +29,11 @@ still has its suggested name only replaces that name, unless [a full grid is kep
 If another saved grid already has that name, the app asks `Replace the saved grid named "<name>"?`. Click
 `Replace` to overwrite it, or `Cancel` and choose a different name.
 
+The prompt stays open if the app saves by itself in the meantime, even when that save makes a new grid to
+[keep a full one](#a-full-saved-grid-stays-full). If you have typed nothing, the box then shows the new grid's name, such
+as `First version (2)`, and `Save` asks nothing. A name you typed stays in the box, even if you typed it back to what it
+was; if it is the full grid's name, `Save` asks to replace the full grid, and `Cancel` keeps it.
+
 After a save, the label beside the button reads `saved locally · just now`, then ages (for example
 `saved locally · 1m ago`).
 
@@ -47,7 +52,8 @@ the browser, [export the grid](import-and-export-grids.md).
 
 A grid is full when every white square has a letter. A full saved grid is never saved over by a grid with an empty
 square. Your changes go to a new saved grid instead. This holds for `Save grid` and for the app's own saves, and
-however the squares came to be empty: with `Backspace`, `Clean grid`, `Undo`, or a black square turned white. A
+however the squares came to be empty: with `Backspace`, `Clean grid`, [emptying the fill or an
+area](set-up-the-grid.md#start-a-second-fill-from-your-theme-words), `Undo`, or a black square turned white. A
 message says:
 
 `"First version" stays full. Your changes are now saved as "First version (2)".`

@@ -104,6 +104,50 @@ A flip is refused, and nothing changes, when a full entry of three letters or mo
 so neither works on a full grid. The message names them, three at most and then how many more. To flip all the same,
 clear every such entry (unmark a theme word first), flip, and write them again. A clue on an unfinished entry that was
 turned round reads <code>Written for</code> (<a href="write-clues.html#handle-stale-clues">Handle stale clues</a>).</p>
+<h2 id="start-a-second-fill-from-your-theme-words">Start a second fill from your theme words</h2>
+<p>When a grid is filled and you want another one around the same theme, empty it instead of starting a new grid: a new
+grid has no theme words and no theme set.</p>
+<ol>
+<li>To keep the fill you have, click <code>Save grid</code> first. A saved grid that is full
+   <a href="save-open-and-recover.html#a-full-saved-grid-stays-full">stays as it is</a> when you then empty the open one; a fill made
+   in the last half minute may not be saved yet, and without that save only <code>Undo</code> brings it back. If some white squares
+   are still empty, that rule does not apply: save under a name of your own, then <code>Save grid</code> again under a second name.</li>
+<li>Open the <strong>Grid</strong> tool. Under <strong>Empty</strong>, pick one:
+   - <code>Empty the fill</code> takes every letter that is not part of a theme word. The black squares stay.
+   - <code>Empty the fill and black squares</code> takes the same letters and turns white the black squares the theme words can do
+     without.</li>
+<li>Read the question above the grid, such as <code>Empty 150 squares and open 24 black squares? 4 theme words stay, and 10
+   black squares.</code> Click <code>Empty</code>, or <code>Cancel</code> to change nothing.</li>
+</ol>
+<p>A message such as <code>Emptied 150 squares and opened 24 black squares.</code> follows. One <code>Undo</code> brings everything back.</p>
+<p><strong>What stays:</strong></p>
+<ul>
+<li>Every theme-locked square that has a letter.</li>
+<li>Every word of your theme set that reads as a whole entry of the grid, across or down, whether you marked it or not,
+  unless you have set it aside. The question names the unmarked ones, such as <code>Kept though not marked: HAIL.</code>; they stay
+  unmarked.</li>
+<li>With <code>Empty the fill and black squares</code>, the black squares at the ends of the theme words, and those without which an
+  entry of one or two squares would be left. With <code>Symmetry</code> on, their mirror squares stay too. A short entry that the
+  grid already had stays.</li>
+<li>The clues. A clue whose entry is gone moves under <code>Orphaned</code> in the <a href="write-clues.html">Clues tool</a>.</li>
+</ul>
+<p><strong>What to watch for:</strong></p>
+<ul>
+<li>A theme word you have typed only in part, or that stands inside a longer entry, is emptied unless it is marked. A word
+  of your set that stands twice unmarked is kept only once, an across one before a down one.</li>
+<li>If your saved grid was full, the emptied grid is <a href="save-open-and-recover.html#a-full-saved-grid-stays-full">saved as a new one</a>,
+  and the full one stays as it was.</li>
+<li>Emptying withdraws the <code>Keep fill</code> or <code>Keep partial fill</code> offer of an autofill that ended or is paused, and <code>Undo</code> does
+  not bring it back.</li>
+<li>With no theme word on the grid, <code>Empty the fill and black squares</code> turns every black square white.</li>
+<li>The red marks of <code>Verify words</code> go from every entry that held an emptied square or an opened black square, so a theme
+  word can lose its red where it crosses one. Run <code>Verify words</code> again to check what is left.</li>
+<li>The buttons are greyed out while autofill or <code>Apply All Best Placements</code> runs, and when the grid has nothing they could
+  take. If only words of your theme set are left, a button can still be clickable and says
+  <code>Nothing to empty: every letter is part of a theme word.</code></li>
+<li>If the app cannot find your theme words, it says <code>Nothing was emptied: could not find the theme words on the grid.</code></li>
+</ul>
+<p>To empty only one part of the grid, <a href="fill-an-area.html#empty-the-area-first">mark an area</a> and click <code>Empty the area</code>.</p>
 <h2 id="final-result">Final Result</h2>
 <p>The <strong>GRID</strong> block reports your black-square count, and the numbers appear in the squares.</p>
 <h2 id="next-steps">Next Steps</h2>
@@ -119,7 +163,7 @@ turned round reads <code>Written for</code> (<a href="write-clues.html#handle-st
   </main>
   <aside class="g-toc" aria-label="On this page">
     <h2>On this page</h2>
-    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-start-a-new-grid">1. Start a new grid</a></li><li><a href="#2-turn-squares-black">2. Turn squares black</a></li><li><a href="#3-keep-the-pattern-symmetric">3. Keep the pattern symmetric</a></li><li><a href="#4-read-the-numbers-stats-and-advice">4. Read the numbers, stats and advice</a></li><li><a href="#5-move-around-with-the-keyboard">5. Move around with the keyboard</a></li><li><a href="#6-flip-the-grid">6. Flip the grid</a></li></ul></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
+    <ul><li><a href="#goal">Goal</a></li><li><a href="#prerequisites">Prerequisites</a></li><li><a href="#steps">Steps</a><ul><li><a href="#1-start-a-new-grid">1. Start a new grid</a></li><li><a href="#2-turn-squares-black">2. Turn squares black</a></li><li><a href="#3-keep-the-pattern-symmetric">3. Keep the pattern symmetric</a></li><li><a href="#4-read-the-numbers-stats-and-advice">4. Read the numbers, stats and advice</a></li><li><a href="#5-move-around-with-the-keyboard">5. Move around with the keyboard</a></li><li><a href="#6-flip-the-grid">6. Flip the grid</a></li></ul></li><li><a href="#start-a-second-fill-from-your-theme-words">Start a second fill from your theme words</a></li><li><a href="#final-result">Final Result</a></li><li><a href="#next-steps">Next Steps</a></li></ul>
   </aside>
 </div>
 <script src="../assets/guide.js"></script>

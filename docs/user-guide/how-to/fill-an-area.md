@@ -22,6 +22,17 @@ it are the area; black squares and letters inside it stay as they are. `Choose a
 It is the same rectangle as the Search tool's: there it can also show
 [which words of one entry have a fill of the area](pick-a-word-for-an-entry.md#in-a-corner-mark-the-area).
 
+#### Empty the area first
+
+`Fill this area` keeps every letter inside the rectangle. To fill a corner anew, click `Empty the area`. The app asks,
+for example, `Empty 12 squares? 2 theme words stay.`; click `Empty`. It removes the letters inside the rectangle that are
+not part of a theme word. The black squares stay, the area stays marked, and one `Undo` brings the letters back.
+[What counts as a theme word](set-up-the-grid.md#start-a-second-fill-from-your-theme-words) is the same as for the
+whole grid.
+
+The Search tool has `Empty the area` too, next to `Clear the area`. The two are not alike: `Clear the area` only removes
+the rectangle and leaves every letter; `Empty the area` removes letters and leaves the rectangle.
+
 ### 2. Check the options
 
 `Algorithm`, `Min Score` and the Word Lists of the Autofill tool apply here too. The other options do not.

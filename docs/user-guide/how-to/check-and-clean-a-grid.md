@@ -104,5 +104,7 @@ are listed under "Known Limitations" in the [README](../../../README.md).
 
 ## Next Steps
 
+- Remove the whole fill and keep the theme words, not only the flagged entries:
+  [Start a second fill](set-up-the-grid.md#start-a-second-fill-from-your-theme-words).
 - Fill the cleared squares again: [Autofill a grid](autofill-a-grid.md).
 - Where the buttons are: [Web app reference](../reference/web-app.md).

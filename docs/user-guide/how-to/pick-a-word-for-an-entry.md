@@ -101,6 +101,9 @@ of the list. You need no key and no assistant for this.
 
 At the top of the Search panel click `Choose an area`, then drag a rectangle on the grid. The panel reads, for
 example, `Area: rows 1 to 5, columns 1 to 5.` `Choose another` lets you draw it again and `Clear the area` removes it.
+`Clear the area` only removes the rectangle: your letters stay. The button beside it, `Empty the area`, does remove
+letters: every one inside the rectangle that is not part of a theme word
+([Empty the area](fill-an-area.md#empty-the-area-first)).
 
 Mark a corner, not a third of the grid. On a large area the search can run out of its ten seconds before it finds a
 word.
@@ -231,6 +234,7 @@ these:
 |---|---|
 | `SUNRISE is on the grid, at 23 Across.` | An entry reads the word already |
 | `No open entry of the grid takes it as the grid stands.` | No entry has the word's length and agrees with its letters |
+| `The grid is full. Empty the fill to open places for it.` | Shown instead when the grid has no empty square. See [Start a second fill](set-up-the-grid.md#start-a-second-fill-from-your-theme-words) |
 
 ### 3. Put it in
 

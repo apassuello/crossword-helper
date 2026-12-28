@@ -1763,12 +1763,12 @@ paths:
     post:
       tags:
         - Theme Management
-      summary: The theme entries that are on the grid
+      summary: The theme entries that are on the grid, and where
       description: |
         Relays `crossword theme placed`. An entry of the set is on the grid when a
         whole entry of the grid of three letters or more reads its grid form. The CLI
         reference (`docs/specs/CLI_SPEC.md`, `theme placed`) says which entries are
-        reported. Nothing is written.
+        reported, and `places` says where each of them stands. Nothing is written.
       operationId: themePlaced
       requestBody:
         required: true
@@ -1806,6 +1806,30 @@ paths:
                     description: Indexes of the set's entries, counted from 0, in the set's order
                     items:
                       type: integer
+                  places:
+                    type: array
+                    description: |
+                      Where each entry of `on_grid` stands, in the same order. A word
+                      that stands twice is given once, the first in slot order.
+                    items:
+                      type: object
+                      required: [index, row, col, direction, length]
+                      properties:
+                        index:
+                          type: integer
+                          description: The entry's index in the set, counted from 0
+                        row:
+                          type: integer
+                          description: Row of the first square, counted from 0
+                        col:
+                          type: integer
+                          description: Column of the first square, counted from 0
+                        direction:
+                          type: string
+                          enum: [across, down]
+                        length:
+                          type: integer
+                          description: Number of squares
         '400':
           description: |
             Code `INVALID_REQUEST` for a missing or wrongly typed field, with the
