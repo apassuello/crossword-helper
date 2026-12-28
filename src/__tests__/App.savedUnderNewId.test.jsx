@@ -153,6 +153,32 @@ describe('the Save grid prompt', () => {
     expect(screen.getByRole('group', { name: 'Replace the saved grid named "First version"?' })).toBeInTheDocument();
   });
 
+  it('with nothing typed takes the new grid’s name, and Save leaves the full grid as it was', async () => {
+    const { user } = await erasedOneLetter();
+    await user.click(button(/save grid/i));
+    await waitFor(() => expect(box()).toHaveValue('First version'));
+    await savedUnderANewId();
+
+    await waitFor(() => expect(box()).toHaveValue('First version (2)'));
+    await user.click(button('Save'));
+    expect(screen.queryByRole('group', { name: /^Replace the saved grid/ })).toBeNull();
+    await waitFor(() => expect(screen.queryByLabelText('Name this grid')).toBeNull());
+    expect(stored().map((e) => e.name)).toEqual(['First version (2)', 'First version', 'Other grid']);
+    expect(stored().find((e) => e.id === 'G')).toEqual(seed());
+  });
+
+  it('counts a name changed and put back by hand as typed: it stays, and Save asks before replacing', async () => {
+    const { user } = await erasedOneLetter();
+    await user.click(button(/save grid/i));
+    await waitFor(() => expect(box()).toHaveValue('First version'));
+    await user.type(box(), 'x{Backspace}');
+    await savedUnderANewId();
+
+    expect(box()).toHaveValue('First version');
+    await user.click(button('Save'));
+    expect(screen.getByRole('group', { name: 'Replace the saved grid named "First version"?' })).toBeInTheDocument();
+  });
+
   it('closes on New grid', async () => {
     const { user } = await erasedOneLetter();
     await typedName(user, 'Kept name');

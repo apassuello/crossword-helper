@@ -121,6 +121,18 @@ describe('planEmpty: the black squares, rule A', () => {
     });
   });
 
+  it('gives back a square whose row is short only once a column has its own back', () => {
+    // The same pattern turned over its diagonal: (0,2) comes back down its column, then (0,0) along row 0.
+    const rows = ['#.#....', '..#....', '..c....', '..a....', '..t....', '..#..#.', '.......'];
+    expect(plan(rows, { blacks: true, symmetryEnabled: false })).toEqual({
+      emptied: [],
+      opened: [[5, 5]],
+      keptBlacks: 4,
+      words: 1,
+      unmarked: [],
+    });
+  });
+
   it('with Symmetry on keeps the mirrors of the squares given back, not only of the end squares', () => {
     const rows = ['#......', '.......', '##cat#.', '.......', '......#', '.....#.', '......#'];
     expect(plan(rows, { blacks: true })).toMatchObject({ opened: [[5, 5]], keptBlacks: 6 });
