@@ -26,7 +26,10 @@
  * It is driven by two controlled props:
  *   - `doc`     : the serializable grid document, carrying a stable `id`.
  *   - `isDirty` : parent-owned "there are unsaved changes" flag.
- * plus `contentSig`, the signature of the document as the parent defines it (App passes the grid-and-clues
+ * plus `hasContent`, whether `doc` holds something: a document that does and that no saved grid holds (an import, or
+ * one whose save was deleted) reads `unsaved changes` and is saved when the page is left, edited or not
+ * (novice-readiness spec 0.2.40 §3.4, Leaving the page),
+ * and `contentSig`, the signature of the document as the parent defines it (App passes the grid-and-clues
  * signature joined with the theme set's): after `forget()` only a change of it (an edit, to the grid, to a
  * clue or to the theme set) re-arms the autosave. Locked saves hand `storage.save` functions for their
  * document and opts, which the Web Lock resolves when it grants the save (see `runSave`).
@@ -64,7 +67,7 @@ const QUOTA_MESSAGE =
   'Could not save: browser storage is full. Delete a saved grid or export this one.';
 
 /**
- * @param {{doc: {id: string}, isDirty: boolean, contentSig?: string, onForked?: (info: {id: string, name: string}) => void,
+ * @param {{doc: {id: string}, isDirty: boolean, hasContent?: boolean, contentSig?: string, onForked?: (info: {id: string, name: string}) => void,
  *   onSaved?: (written: object) => void, beforeLeave?: () => void}} params
  *   `beforeLeave` puts what is still being typed into the document; it runs when the page is left, before
  *   that moment's save looks at the document.
@@ -73,7 +76,7 @@ const QUOTA_MESSAGE =
  *   saveNamed: (name: string, opts?: {replaceEntryId?: string}) => Promise<boolean>,
  *   adoptSavedAt: (savedAt: string|null) => void, forget: () => void}}
  */
-export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved, beforeLeave }) {
+export function useSaveMachine({ doc, isDirty, hasContent = false, contentSig, onForked, onSaved, beforeLeave }) {
   const { pushToast } = useToasts();
 
   const [status, setStatus] = useState('pristine');
@@ -108,12 +111,15 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved, be
   // keeps the `saved` status the save set instead of re-deriving `pristine` (audit S5-3).
   const forkedToRef = useRef(null);
   const isDirtyRef = useRef(isDirty); // latest dirtiness, read by the pagehide handler
-  // The clean status (`pristine` or `saved`) the document had when it last turned dirty, shown
-  // again when it returns to its saved content (novice-readiness spec 0.2.18 §3.9, "What a step holds").
+  const hasContentRef = useRef(hasContent);
+  // The status the document had when it last turned dirty, shown again when it returns to that content
+  // (novice-readiness spec 0.2.18 §3.9, "What a step holds"): `pristine`, `saved`, or `dirty` for a document
+  // that no saved grid holds.
   const preDirtyStatusRef = useRef('pristine');
 
   docRef.current = doc;
   isDirtyRef.current = isDirty;
+  hasContentRef.current = hasContent;
   onForkedRef.current = onForked;
   onSavedRef.current = onSaved;
   beforeLeaveRef.current = beforeLeave;
@@ -282,15 +288,16 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved, be
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // novice-readiness spec 0.2.8 §3.4 (Q3): leaving the page saves a dirty document at once
-  // through the same path as the autosave timer (so a live run writes the Start snapshot,
-  // S2). A clean document writes nothing; a failure shows no toast.
+  // novice-readiness spec 0.2.40 §3.4 (Q3): leaving the page saves a dirty document, and one that no saved
+  // grid holds, at once through the same path as the autosave timer (so a live run writes the Start snapshot,
+  // S2). A failure shows no toast.
   useEffect(() => {
     const onPageHide = () => {
       // Called from here, not from a listener of its own: Chrome runs pagehide listeners in the order
       // they were added, even with `capture`. `flushSync` renders, so the refs below are up to date.
       if (beforeLeaveRef.current) flushSync(beforeLeaveRef.current);
-      if (!isDirtyRef.current) return;
+      const heldByNoSave = hasContentRef.current && !storage.holds(docRef.current.id);
+      if (!isDirtyRef.current && !heldByNoSave) return;
       clearAutosave();
       runSaveRef.current({}, false, true);
     };
@@ -321,7 +328,8 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved, be
         setStatus('dirty');
         armAutosave();
       } else {
-        setStatus('pristine');
+        // An import adopts no `savedAt`, so no saved grid holds it: `dirty` with no timer, as after forget().
+        setStatus(hasContent && knownSavedAtRef.current === null ? 'dirty' : 'pristine');
       }
       return;
     }
@@ -329,7 +337,7 @@ export function useSaveMachine({ doc, isDirty, contentSig, onForked, onSaved, be
     // Same document: a clean→dirty edge enters `dirty` and arms ONE timer.
     if (!prevDirty && isDirty) {
       forgottenRef.current = false;
-      preDirtyStatusRef.current = status === 'saved' ? 'saved' : 'pristine';
+      preDirtyStatusRef.current = status === 'saved' || status === 'dirty' ? status : 'pristine';
       setStatus('dirty');
       armAutosave();
     }
