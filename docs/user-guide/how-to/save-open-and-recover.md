@@ -38,8 +38,10 @@ After a save, the label beside the button reads `saved locally · just now`, the
 `saved locally · 1m ago`).
 
 The app also saves your grid by itself, about 30 seconds after you start editing (the delay is `AUTOSAVE_MS`
-in `src/hooks/useSaveMachine.js`). While changes are waiting the label reads `unsaved changes`, then `saving…`,
-then `saved locally · just now`; if a save fails it reads `offline — will retry`. The app writes over the saved
+in `src/hooks/useSaveMachine.js`), and [when you leave the page](#what-is-saved-when-you-leave-the-page). While
+changes are waiting the label reads `unsaved changes`, then `saving…`, then `saved locally · just now`; if a save fails
+it reads `offline — will retry`. It also reads `unsaved changes` for a grid that is in no saved grid: one you have just
+imported, or one whose save you deleted. The app writes over the saved
 grid you have open, except when [it keeps a full one](#a-full-saved-grid-stays-full). To keep a version as it is
 now, save it, then save it again under a second name: your changes then go to the second one.
 
@@ -81,6 +83,17 @@ What the rule does not do:
 
 To be rid of the full grid, [delete it](#3-delete-a-saved-grid).
 
+#### What is saved when you leave the page
+
+When you leave, close or reload the page, the app saves the grid on screen if you have changed it since the last save.
+It also saves a grid that is in no saved grid, even if you changed nothing: one you imported, or one whose save you
+deleted. If you gave it no name, it gets a suggested one.
+
+- A new or imported grid with nothing in it is not saved: no letter, black square, clue or theme words.
+- A saved grid that you opened only to look at stays as it was.
+- If the browser's storage is full, nothing can be saved at that moment, and no message says so. While the label reads
+  `unsaved changes`, click `Save grid` first if you want to be sure.
+
 ### 2. Reopen a saved grid
 
 In the **Grid** tool, under **Saved grids**, click `Open saved`. Each saved grid is listed with its size and
@@ -92,6 +105,10 @@ content, the app asks `Replace the current grid? Unsaved changes are lost.` firs
 ### 3. Delete a saved grid
 
 In the same list, click `Delete`. The app asks `Delete "<name>"?`; click `Delete` to confirm.
+
+If it is the save of the grid you have open, the grid stays on screen, and the label reads `unsaved changes`. The app
+saves it again, as a new saved grid with a suggested name, about 30 seconds after your next edit or when you leave the
+page. To be rid of both, open another grid or start a new one.
 
 ### 4. Recover after a reload
 
@@ -106,6 +123,9 @@ with `Replace`.
 
 Only one save is restored automatically: the newest one the app can read. If the newest is damaged, the next
 older one is restored instead. All your saves are still in `Open saved`.
+
+A grid you imported and did not change is the newest save after a reload, because [leaving the page saved
+it](#what-is-saved-when-you-leave-the-page).
 
 After the app has [kept a full grid](#a-full-saved-grid-stays-full), the newest save is the new grid, so that is
 the one reopened. The full one is in `Open saved`.

@@ -204,9 +204,6 @@ data/wordlists/    Word lists (comprehensive.txt + specialty lists)
 - **Saves with the app open in two tabs:** if the other tab changes the same save while `Verify words`,
   `Clean grid` or a theme apply is running, the result is dropped without a message; run it again
   ([#81](https://github.com/apassuello/crossword-helper/issues/81)).
-- **Deleting the open grid's save, then closing the tab:** with unsaved edits the save comes back; without
-  them the grid is gone after a reload. Export or save under a new name before closing
-  ([#82](https://github.com/apassuello/crossword-helper/issues/82)).
 - **Save toasts:** `Couldn’t save — will retry.` can appear for a grid you have already left; nothing
   retries it ([#83](https://github.com/apassuello/crossword-helper/issues/83)).
 

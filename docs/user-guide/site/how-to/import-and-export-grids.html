@@ -86,6 +86,10 @@ square, on an empty square or outside the grid is reported there too, for exampl
 the app first asks <code>Replace the current grid? Unsaved changes are lost.</code>; click <code>Replace</code> to continue. <code>Clear</code>
 throws the preview away instead. An import starts a new document: <code>Undo</code> cannot step back across it, so save the
 grid you were working on first (<a href="save-open-and-recover.html">Save, reopen and recover your work</a>).</p>
+<p>The imported grid is not a saved grid yet, so the label by <code>Save grid</code> reads <code>unsaved changes</code>. Click <code>Save grid</code> to
+save it under a name. Otherwise the app saves it under a suggested name, about 30 seconds after your first edit or
+<a href="save-open-and-recover.html#what-is-saved-when-you-leave-the-page">when you leave the page</a>, edited or not. If you
+replace it before that, with a new grid, a saved one or another import, it is not saved.</p>
 <p>If the file has a <code>clues</code> entry, the app checks the clues before it imports anything. A clue that breaks the
 rules stops the import and the message appears in the panel, for example <code>Invalid clue "0,0,across": text must
 be 1 to 200 characters.</code>; nothing is imported. The imported clues are shown in the Clues tool

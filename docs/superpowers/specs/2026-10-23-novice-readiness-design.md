@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.39** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.40** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -519,6 +519,8 @@ that none of the hidden labels renders.
   the same confirm, `Replace the current grid? Unsaved changes are lost.`, before anything is replaced.
   An imported grid is born numbered, as New grid is, whatever its black-square layout, and import clears
   a finished run's result and "Keep partial fill" offer as New grid and Open saved do.
+  No saved grid holds an imported grid, so the top bar reads `unsaved changes` at once, unless the file holds
+  nothing; it is saved as §3.4, Leaving the page, says (0.2.40).
 
 ### 3.3 Black squares (#50)
 
@@ -614,13 +616,23 @@ scope here.
   `offline — will retry` status label, and the unbounded 30 s re-arm. **[?]** Whether autosave should
   also show the quota text is open (§7 P11).
 - **Banner.** It closes on its × or on any edit, to the grid or to a clue.
-- **Deleting the open grid's own entry (0.2.8, review Q1).** When Delete removes the entry whose id is
-  the current document's, the document becomes unsaved: the label shows the unsaved state, and the
-  delete itself arms no autosave. The next edit, to the grid or to a clue, autosaves it as a new entry under the default name,
-  keeping its document id. A save whose entry no longer exists writes that entry; it does not fork.
-- **Leaving the page (0.2.8, review Q3).** On `pagehide`, a document with unsaved changes is saved at
-  once through the autosave path, so during a run it writes the Start snapshot (S2). A failure there
-  shows nothing, since the page is going away. That write is synchronous and outside the Web Lock that
+- **Deleting the open grid's own entry (0.2.8, review Q1; 0.2.40).** Delete removes the entry, not the grid on
+  screen. When the entry's id is the current document's, the document becomes unsaved: the label shows the unsaved
+  state, and the delete itself arms no autosave. The next edit, to the grid or to a clue, autosaves it as a new entry
+  under the default name, keeping its document id, and so does leaving the page (next bullet). To be rid of both, the
+  user opens another grid or starts a new one. A save whose entry no longer exists writes that entry; it does not fork.
+- **Leaving the page (0.2.8, review Q3; 0.2.40).** On `pagehide`, a document is saved at once, through the autosave
+  path, in two cases: it has unsaved changes; or it holds something and no saved grid holds it, whether or not it was
+  edited. During a run it is the Start snapshot that is looked at and written (S2).
+  - *Holds something* is what the confirm of §3.2 goes by: a letter, a black square, a clue or a theme set. A new blank
+    grid, or an import with none of these, is not saved.
+  - *No saved grid holds it* is read from the stored entries at that moment, by document id. So it covers an import
+    and a delete, and a delete made in another tab. A stored entry under the document's id counts as holding it, so
+    a save opened only to look is not rewritten.
+  - Until then the label of such a document reads `unsaved changes`, from the import or the delete on, and again after
+    an undo back to it. It arms no autosave: that still takes an edit.
+
+  A failure on leaving shows nothing, since the page is going away. That write is synchronous and outside the Web Lock that
   serialises other saves (§3.4 M1/M2 storage, PR #77): a lock grant needs a round trip that a closing page
   may not survive, so on this one path the two-tab race is accepted (0.2.9).
 - **Storage never throws on read (0.2.8, review M1).** `list()` never rejects either. When the browser
@@ -842,7 +854,8 @@ real reason (above) instead of a stale offer.
   in-progress merges, and selection.
 - **What a step holds.** A snapshot of the grid's content before the action: exactly the fields the document signature reads: size, each cell's `letter`, `isBlack`, `isThemeLocked` and `isAutofilled`, and the clue map (clue-authoring spec §4.1). Undoing
   back to the saved content therefore makes the document clean again: `isDirty` is false, the top bar
-  shows the saved state rather than `unsaved changes`, and a pending autosave is cancelled, since there
+  shows the saved state rather than `unsaved changes` (unless no saved grid holds the document: §3.4, Leaving the
+  page), and a pending autosave is cancelled, since there
   is nothing new to write. This holds for any return to the saved content, not only by undo, and `isAutofilled` provenance (§3.7)
   comes back with the letters. For a successful autofill run, the "before" snapshot is the machine's Start
   snapshot (§2.3); no second copy is taken. For "Keep partial fill", which merges against the grid as it
@@ -1046,6 +1059,7 @@ the old one:
 | New: AF-SAVE-RUN | Start a run, wait for autosave, reload mid-run | The restored grid is the Start grid (S2) |
 | New: SAVE-SIZE | Save a 21x21 grid, switch to 11x11, reload or Open saved | The saved grid restores at its own size, with its letters (S3) |
 | New: SAVE-TABS | Open one saved grid in two tabs, edit and save in both | The second save forks `<name> (copy)`; neither tab's work is lost (S4) |
+| New: SAVE-LEAVE | Import a grid and reload without an edit; then delete the open grid's save, close the tab and open the app again | The grid is there both times, as a new save; the label read `unsaved changes` before (0.2.40) |
 | New: PROV-SAME | Autofill a letter, retype the same letter, Start again | The letter is in the lock list (S5) |
 | New: FULL-GRID | Fill every cell, open the Autofill panel | Start is disabled; the hint says to empty the fill or an area (P18, 0.2.39) |
 
@@ -1420,3 +1434,11 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   of 2026-12-27 ("1A 2C"). Rule A beat keeping only the black squares that end a theme word. The defaults and the texts
   are the plan's, Claude's and not the owner's; so is the clearing of the red marks, added after the marks were seen to
   stay in a browser.
+- 0.2.40 (2026-12-29): §3.4 (Deleting the open grid's own entry; Leaving the page), §3.2 Import, §3.9 and §6. A grid
+  that holds something and that no saved grid holds is saved when the page is left, edited or not, and reads
+  `unsaved changes` until then. Before, an import that was not edited was lost at a reload with nothing on screen to
+  say so, and a deleted save's grid came back only if it had been edited (#82). Owner 2026-12-29, "Yes to its rule", to
+  one rule for both. Beat: saving only edited documents, the default #82 had if unruled. Left as they are, and in the
+  rule he said yes to: no save by itself 30 seconds after an import, and no new question before an import is replaced.
+  Claude's and not the owner's: a delete made in another tab counts too; an import that holds nothing reads no
+  `unsaved changes`; and the label after an undo.
