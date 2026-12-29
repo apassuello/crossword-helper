@@ -574,6 +574,7 @@ function App() {
   const { savedLabel, saveNamed, adoptSavedAt, forget } = useSaveMachine({
     doc,
     isDirty,
+    hasContent: documentHasContent(savedGrid, clues, themeSet),
     contentSig: saveSig,
     onForked,
     onSaved,
@@ -1449,7 +1450,8 @@ function App() {
       setSymmetryEnabled(importedSymmetry);
     }
 
-    // A freshly imported grid is a new document (F10) and is born clean.
+    // A freshly imported grid is a new document (F10) and is born clean, so nothing saves it by itself; the save
+    // machine reads it as unsaved all the same, since no saved grid holds it (novice-readiness spec 0.2.40 §3.4).
     setDocId(mintDocId());
     setSavedSig(docSigOf(size, normalisedGrid, importedClues));
     // The new docId commits a render later (this runs from ImportPanel's timer); marking the

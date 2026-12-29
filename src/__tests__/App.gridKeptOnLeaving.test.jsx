@@ -341,6 +341,21 @@ describe('an imported grid that no saved grid holds', () => {
 
     expect(storedRows()).toEqual([IMPORTED]);
   });
+
+  it('l: a new blank grid left during a run stores nothing: at Start it held nothing', async () => {
+    const page = await start();
+    expect(letters(page.container)).toEqual([]);
+    await page.user.click(button(/^autofill$/i));
+    await page.user.click(await screen.findByRole('button', { name: /start autofill/i }));
+    await waitFor(() => expect(fill).toBeTruthy());
+    const merged = sheet(15, 'CAT').map((row) => [...row]);
+    act(() => fill.onEvent({ status: 'running', progress: 10, data: { grid: merged } }));
+    expect(letters(page.container)).toEqual(['C', 'A', 'T']);
+    leave();
+    await advance(0);
+
+    expect(stored()).toEqual([]);
+  });
 });
 
 describe('what leaving the page does not save or rewrite', () => {

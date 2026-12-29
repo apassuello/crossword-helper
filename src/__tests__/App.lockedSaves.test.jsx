@@ -122,7 +122,7 @@ describe('N1: reopening the open document\'s own entry while its autosave waits 
 });
 
 describe('N2: an import while a save of the old document waits for the lock', () => {
-  it('a grant between the import\'s setters and its render leaves the imported grid clean', async () => {
+  it('a grant between the import\'s setters and its render leaves nothing of the old save on the imported grid', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
     const { container } = renderApp();
@@ -145,8 +145,13 @@ describe('N2: an import while a save of the old document waits for the lock', ()
     });
 
     expect(cells(container)).toHaveLength(25);
-    expect(screen.queryByText('unsaved changes')).toBeNull();
+    // No saved grid holds the import, so it reads unsaved. The old save's savedAt on it would end that reading,
+    // and the old save's clean point would arm an autosave of the import.
+    expect(screen.getByText('unsaved changes')).toBeInTheDocument();
     expect(screen.queryByText(/saved locally/)).toBeNull();
+    await advance(30000);
+    expect(pending).toHaveLength(0);
+    expect(stored().map((e) => e.size)).toEqual([15]);
   });
 });
 

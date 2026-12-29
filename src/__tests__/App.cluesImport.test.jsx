@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
@@ -44,6 +44,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   stub.restore();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -87,14 +88,17 @@ describe('a valid import applies the file\'s clues (spec 3.5; 6.2 Import "a vali
     expect(savedDoc().clues).toStrictEqual(MAP5);
   });
 
-  it('the imported document is born clean with an empty history (spec 4.1: the clean point after import reads the document)', async () => {
+  it('the imported document reads unsaved, is not saved by itself and has an empty history (spec 4.1: the clean point after import reads the document; novice-readiness spec 0.2.40 §3.4)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const { user, container } = await boot();
     await importFile(user, fileOf(5, { clues: MAP5 }), { ask: false });
     await waitFor(() => expect(cells(container)).toHaveLength(25), { timeout: 3000 });
     await openClues(user);
     expect(clueInputs()[0]).toHaveValue('Alpha');
-    expect(screen.queryByText(DIRTY)).toBeNull();
+    expect(screen.getByText(DIRTY)).toBeInTheDocument(); // no saved grid holds it
     expect(undoBtn()).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(30000));
+    expect(storage.save).not.toHaveBeenCalled();
   });
 });
 

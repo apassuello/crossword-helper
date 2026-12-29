@@ -10,7 +10,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { ToastProvider } from '../components/bench/Toast';
@@ -45,6 +45,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   stub.restore();
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -111,6 +112,7 @@ describe('an import that waits is dropped when the document is replaced after it
 
 describe('what does not cancel a waiting import (novice-readiness spec 3.4; clue-authoring spec 3.5)', () => {
   it('a grid edit made while the check runs is replaced when the import applies', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const { user, container } = await boot();
     await startFirstImport(user);
     await user.click(cells(container)[3]);
@@ -123,7 +125,10 @@ describe('what does not cancel a waiting import (novice-readiness spec 3.4; clue
     expect(letters(container)).toEqual(['Q']);
     await openClues(user);
     expect(clueInputs()[0]).toHaveValue('Alpha');
-    expect(screen.queryByText(DIRTY)).toBeNull();
+    // No saved grid holds the import, so it reads unsaved; the replaced edit leaves no autosave behind.
+    expect(screen.getByText(DIRTY)).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(30000));
+    expect(storage.save).not.toHaveBeenCalled();
   });
 
   it('switching tool away from Import while the check runs does not cancel it', async () => {

@@ -292,6 +292,19 @@ export function saveSync(doc, opts = {}) {
   return writeEntry(doc, opts);
 }
 
+/**
+ * Whether a saved grid holds the document `id`: read at once and outside the lock, as `saveSync` writes, since a page
+ * being left cannot wait (novice-readiness spec 0.2.40 §3.4, Leaving the page). A storage that cannot be read holds none.
+ * @returns {boolean}
+ */
+export function holds(id) {
+  try {
+    return readState().entries.some((e) => e.id === id);
+  } catch {
+    return false;
+  }
+}
+
 function writeEntry(doc, opts) {
   const now = new Date();
   const savedAt = now.toISOString();
@@ -347,4 +360,4 @@ export function remove(id) {
   });
 }
 
-export default { list, load, save, saveSync, remove, defaultName, formatStamp, SAVE_KEY, LEGACY_SAVE_KEY };
+export default { list, load, save, saveSync, holds, remove, defaultName, formatStamp, SAVE_KEY, LEGACY_SAVE_KEY };

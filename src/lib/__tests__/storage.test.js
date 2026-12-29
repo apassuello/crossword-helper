@@ -15,6 +15,7 @@ import storage, {
   load,
   list,
   remove,
+  holds,
   defaultName,
   formatStamp,
   SAVE_KEY,
@@ -52,7 +53,9 @@ describe('storage keys', () => {
 
   it('the default export carries the whole API', () => {
     expect(Object.keys(storage).sort()).toEqual(
-      ['LEGACY_SAVE_KEY', 'SAVE_KEY', 'defaultName', 'formatStamp', 'list', 'load', 'remove', 'save', 'saveSync'].sort()
+      [
+        'LEGACY_SAVE_KEY', 'SAVE_KEY', 'defaultName', 'formatStamp', 'holds', 'list', 'load', 'remove', 'save', 'saveSync',
+      ].sort()
     );
   });
 });
@@ -851,5 +854,35 @@ describe('a full grid is never saved over by an emptier one', () => {
     expect(byId('a')).toEqual(entryOf('a', 'First version'));
     expect(res).toMatchObject({ name: 'First version (2)', forked: true, kept: 'First version' });
     expect(byId(res.id).grid).toEqual(EMPTIER);
+  });
+});
+
+// novice-readiness spec 0.2.40 §3.4: read at once, as the page is left, and without writing.
+describe('holds(id): whether a saved grid holds the document', () => {
+  const stored = () => store.set(SAVE_KEY, JSON.stringify([{ id: 'a', name: 'A', savedAt: T(1), size: 1, grid: g }]));
+  const legacy = () => store.set(LEGACY_SAVE_KEY, legacyBlob({ savedAt: T(1) }));
+
+  it.each([
+    ['an id that is stored', stored, 'a', true],
+    ['an id that is not stored', stored, 'b', false],
+    ['nothing stored', () => {}, 'a', false],
+    ['a value that is not JSON', () => store.set(SAVE_KEY, '{ not json'), 'a', false],
+    ['a legacy save not yet migrated', legacy, `legacy-${T(1)}`, true],
+  ])('%s', (_name, arrange, id, expected) => {
+    arrange();
+    const before = [...store];
+    expect(holds(id)).toBe(expected);
+    expect(localStorage.setItem).not.toHaveBeenCalled();
+    expect(localStorage.removeItem).not.toHaveBeenCalled();
+    expect([...store]).toEqual(before);
+  });
+
+  it('a getItem that throws: false, and no throw', () => {
+    localStorage.getItem.mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+    expect(holds('a')).toBe(false);
+    expect(localStorage.setItem).not.toHaveBeenCalled();
+    expect(localStorage.removeItem).not.toHaveBeenCalled();
   });
 });
