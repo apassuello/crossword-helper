@@ -77,8 +77,10 @@ was; if it is the full grid's name, <code>Save</code> asks to replace the full g
 <p>After a save, the label beside the button reads <code>saved locally · just now</code>, then ages (for example
 <code>saved locally · 1m ago</code>).</p>
 <p>The app also saves your grid by itself, about 30 seconds after you start editing (the delay is <code>AUTOSAVE_MS</code>
-in <code>src/hooks/useSaveMachine.js</code>). While changes are waiting the label reads <code>unsaved changes</code>, then <code>saving…</code>,
-then <code>saved locally · just now</code>; if a save fails it reads <code>offline — will retry</code>. The app writes over the saved
+in <code>src/hooks/useSaveMachine.js</code>), and <a href="#what-is-saved-when-you-leave-the-page">when you leave the page</a>. While
+changes are waiting the label reads <code>unsaved changes</code>, then <code>saving…</code>, then <code>saved locally · just now</code>; if a save fails
+it reads <code>offline — will retry</code>. It also reads <code>unsaved changes</code> for a grid that is in no saved grid: one you have just
+imported, or one whose save you deleted. The app writes over the saved
 grid you have open, except when <a href="#a-full-saved-grid-stays-full">it keeps a full one</a>. To keep a version as it is
 now, save it, then save it again under a second name: your changes then go to the second one.</p>
 <p>Saved grids are stored in your browser's local storage. They are not files in the project folder. <span class="g-unverified" title="Not checked against the running app for this page">unverified</span> <em>Browser
@@ -114,6 +116,16 @@ saved in <code>First version (2)</code>.</p>
 <li>It does not protect another saved grid that you choose to <code>Replace</code>, full or not.</li>
 </ul>
 <p>To be rid of the full grid, <a href="#3-delete-a-saved-grid">delete it</a>.</p>
+<h4 id="what-is-saved-when-you-leave-the-page">What is saved when you leave the page</h4>
+<p>When you leave, close or reload the page, the app saves the grid on screen if you have changed it since the last save.
+It also saves a grid that is in no saved grid, even if you changed nothing: one you imported, or one whose save you
+deleted. If you gave it no name, it gets a suggested one.</p>
+<ul>
+<li>A new or imported grid with nothing in it is not saved: no letter, black square, clue or theme words.</li>
+<li>A saved grid that you opened only to look at stays as it was.</li>
+<li>If the browser's storage is full, nothing can be saved at that moment, and no message says so. While the label reads
+  <code>unsaved changes</code>, click <code>Save grid</code> first if you want to be sure.</li>
+</ul>
 <h3 id="2-reopen-a-saved-grid">2. Reopen a saved grid</h3>
 <p>In the <strong>Grid</strong> tool, under <strong>Saved grids</strong>, click <code>Open saved</code>. Each saved grid is listed with its size and
 save time, and <code>Open</code> and <code>Delete</code> buttons. Click <code>Open</code> on the one you want. If the current grid has
@@ -121,6 +133,9 @@ content, the app asks <code>Replace the current grid? Unsaved changes are lost.<
 <figure class="g-figure is-narrow"><a href="../../images/saved-grids.png"><img alt="The Grid panel with the saved grids listed under Open saved" src="../../images/saved-grids.png" width="471" height="544" loading="lazy"></a></figure>
 <h3 id="3-delete-a-saved-grid">3. Delete a saved grid</h3>
 <p>In the same list, click <code>Delete</code>. The app asks <code>Delete "&lt;name&gt;"?</code>; click <code>Delete</code> to confirm.</p>
+<p>If it is the save of the grid you have open, the grid stays on screen, and the label reads <code>unsaved changes</code>. The app
+saves it again, as a new saved grid with a suggested name, about 30 seconds after your next edit or when you leave the
+page. To be rid of both, open another grid or start a new one.</p>
 <h3 id="4-recover-after-a-reload">4. Recover after a reload</h3>
 <p>When you reload the page, the app reopens your most recent save and shows a banner: <code>Restored "&lt;name&gt;" (saved
 &lt;time&gt;)</code>, with <code>New grid…</code> and a dismiss <code>×</code>. <code>New grid…</code> dismisses the banner and opens the Grid tool;
@@ -129,6 +144,8 @@ with <code>Replace</code>.</p>
 <figure class="g-figure"><a href="../../images/restore-banner.png"><img alt="The Restored banner above the grid after a reload" src="../../images/restore-banner.png" width="1440" height="900" loading="lazy"></a><figcaption>After a reload: the banner above the grid names the save it restored.</figcaption></figure>
 <p>Only one save is restored automatically: the newest one the app can read. If the newest is damaged, the next
 older one is restored instead. All your saves are still in <code>Open saved</code>.</p>
+<p>A grid you imported and did not change is the newest save after a reload, because <a href="#what-is-saved-when-you-leave-the-page">leaving the page saved
+it</a>.</p>
 <p>After the app has <a href="#a-full-saved-grid-stays-full">kept a full grid</a>, the newest save is the new grid, so that is
 the one reopened. The full one is in <code>Open saved</code>.</p>
 <h3 id="5-step-back-from-a-mistake">5. Step back from a mistake</h3>

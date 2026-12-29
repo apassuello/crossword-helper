@@ -50,6 +50,11 @@ the app first asks `Replace the current grid? Unsaved changes are lost.`; click 
 throws the preview away instead. An import starts a new document: `Undo` cannot step back across it, so save the
 grid you were working on first ([Save, reopen and recover your work](save-open-and-recover.md)).
 
+The imported grid is not a saved grid yet, so the label by `Save grid` reads `unsaved changes`. Click `Save grid` to
+save it under a name. Otherwise the app saves it under a suggested name, about 30 seconds after your first edit or
+[when you leave the page](save-open-and-recover.md#what-is-saved-when-you-leave-the-page), edited or not. If you
+replace it before that, with a new grid, a saved one or another import, it is not saved.
+
 If the file has a `clues` entry, the app checks the clues before it imports anything. A clue that breaks the
 rules stops the import and the message appears in the panel, for example `Invalid clue "0,0,across": text must
 be 1 to 200 characters.`; nothing is imported. The imported clues are shown in the Clues tool

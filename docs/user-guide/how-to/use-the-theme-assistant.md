@@ -494,9 +494,9 @@ It is lost:
 
 - when you close the tab, with the conversations of all your grids;
 - when you click `New conversation`, which forgets this grid's conversation and leaves those of your other grids;
-- when its grid cannot be got back. A new or imported grid that you have not changed is not saved, so it is not there
-  after a reload, and neither is its conversation. Click `Save grid` to keep both, before or after you ask. An import is
-  always a new grid, even of a file you have imported before.
+- when its grid cannot be got back. A new grid that is still empty is not saved, so it is not there after a reload, and
+  neither is its conversation. Click `Save grid` to keep both, before or after you ask. The same goes for an imported grid
+  that you replace before it was saved: an import is always a new grid, even of a file you have imported before.
 
 **After an update of the app** you can go on with a conversation begun before it. Anthropic ties Claude's thinking to the
 instructions the app gave the assistant at the time, and an update can change them. The assistant then goes on with all
