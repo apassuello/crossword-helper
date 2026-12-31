@@ -110,8 +110,9 @@ export function useSaveMachine({ doc, isDirty, hasContent = false, contentSig, o
   // but that is the same document under a new id, not a replacement, so the transition driver
   // keeps the `saved` status the save set instead of re-deriving `pristine` (audit S5-3).
   const forkedToRef = useRef(null);
-  const isDirtyRef = useRef(isDirty); // latest dirtiness, read by the pagehide handler
+  const isDirtyRef = useRef(isDirty); // latest dirtiness, read when the page is left
   const hasContentRef = useRef(hasContent);
+  const leftWithRef = useRef(null); // { doc, id }: what the last save on leaving wrote, and the entry it went to
   // The status the document had when it last turned dirty, shown again when it returns to that content
   // (novice-readiness spec 0.2.18 §3.9, "What a step holds"): `pristine`, `saved`, or `dirty` for a document
   // that no saved grid holds.
@@ -168,7 +169,7 @@ export function useSaveMachine({ doc, isDirty, hasContent = false, contentSig, o
       return written;
     };
     // `expectedSavedAt` is read at execution time too, so a write that landed first (an
-    // earlier save, or a pagehide saveSync) is never mistaken for a second tab's.
+    // earlier save, or a saveSync on leaving) is never mistaken for a second tab's.
     // If the document was replaced meanwhile, `knownSavedAtRef` now belongs to the new one,
     // so the replaced document's save keeps the value it was requested with.
     const requestedKnown = knownSavedAtRef.current;
@@ -184,10 +185,14 @@ export function useSaveMachine({ doc, isDirty, hasContent = false, contentSig, o
     };
     let write;
     if (silent) {
-      // The pagehide path writes through the synchronous entry point, outside the Web Lock
+      // Leaving the page writes through the synchronous entry point, outside the Web Lock
       // and cannot wait on a queued save: the Promise executor runs it before runSave returns,
       // and a throw becomes the rejection (novice-readiness spec 0.2.9 §3.4 (Q3), Leaving the page).
-      write = new Promise((resolve) => resolve(storage.saveSync(buildDoc(), buildOpts())));
+      write = new Promise((resolve) => {
+        const res = storage.saveSync(buildDoc(), buildOpts());
+        leftWithRef.current = { doc: written, id: res.id };
+        resolve(res);
+      });
     } else {
       // The Web Lock grants requests in order, and a grant follows the previous callback's
       // settlement by at least a task, so the earlier save's `.then` below (which updates
@@ -235,7 +240,7 @@ export function useSaveMachine({ doc, isDirty, hasContent = false, contentSig, o
         // `offline` label and no retry timer for it (the toast below still reports the loss).
         const current = isCurrent();
         if (current) setStatus('error');
-        // novice-readiness spec 0.2.8 §3.4 (Q3): a pagehide save fails without a toast.
+        // novice-readiness spec 0.2.8 §3.4 (Q3): a save on leaving fails without a toast.
         if (!silent) {
           pushToast({
             kind: 'error',
@@ -290,19 +295,28 @@ export function useSaveMachine({ doc, isDirty, hasContent = false, contentSig, o
 
   // novice-readiness spec 0.2.40 §3.4 (Q3): leaving the page saves a dirty document, and one that no saved
   // grid holds, at once through the same path as the autosave timer (so a live run writes the Start snapshot,
-  // S2). A failure shows no toast.
+  // S2). A failure shows no toast. Two events (0.2.41): Firefox ends the script during `pagehide` when the site's last
+  // tab closes, before the write, and `beforeunload` comes earlier; `pagehide` is for a page left without it.
   useEffect(() => {
-    const onPageHide = () => {
+    const onLeave = () => {
       // Called from here, not from a listener of its own: Chrome runs pagehide listeners in the order
       // they were added, even with `capture`. `flushSync` renders, so the refs below are up to date.
       if (beforeLeaveRef.current) flushSync(beforeLeaveRef.current);
+      // The second event may come before the first one's save is rendered: the refs would still say `dirty`, under
+      // the old id, and a full grid would be set aside twice.
+      const left = leftWithRef.current;
+      if (left !== null && left.doc === docRef.current && storage.holds(left.id)) return;
       const heldByNoSave = hasContentRef.current && !storage.holds(docRef.current.id);
       if (!isDirtyRef.current && !heldByNoSave) return;
       clearAutosave();
       runSaveRef.current({}, false, true);
     };
-    window.addEventListener('pagehide', onPageHide);
-    return () => window.removeEventListener('pagehide', onPageHide);
+    window.addEventListener('beforeunload', onLeave);
+    window.addEventListener('pagehide', onLeave);
+    return () => {
+      window.removeEventListener('beforeunload', onLeave);
+      window.removeEventListener('pagehide', onLeave);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
