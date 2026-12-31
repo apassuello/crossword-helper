@@ -1,5 +1,5 @@
 # Novice Fresh-Install Readiness — Design
-**Version 0.2.40** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
+**Version 0.2.41** · Claude with Arthur Passuello · 2026-10-23 · status: 0.2.3 approved by owner 2026-10-23;
 rulings in §1 given by owner 2026-10-23, including the five review rulings; §7's defaults are ruled as written;
 §8 (planning defaults, added in 0.2.4) awaits owner review, and its defaults apply if unruled by 2026-10-30;
 PD-L7 ruled as written by owner 2026-10-25; undo/redo (§3.9) and the fundamentals acceptance rows (§6)
@@ -621,9 +621,13 @@ scope here.
   state, and the delete itself arms no autosave. The next edit, to the grid or to a clue, autosaves it as a new entry
   under the default name, keeping its document id, and so does leaving the page (next bullet). To be rid of both, the
   user opens another grid or starts a new one. A save whose entry no longer exists writes that entry; it does not fork.
-- **Leaving the page (0.2.8, review Q3; 0.2.40).** On `pagehide`, a document is saved at once, through the autosave
-  path, in two cases: it has unsaved changes; or it holds something and no saved grid holds it, whether or not it was
-  edited. During a run it is the Start snapshot that is looked at and written (S2).
+- **Leaving the page (0.2.8, review Q3; 0.2.40; 0.2.41).** On `beforeunload` and on `pagehide`, a document is saved at
+  once, through the autosave path, in two cases: it has unsaved changes; or it holds something and no saved grid holds it,
+  whether or not it was edited. During a run it is the Start snapshot that is looked at and written (S2).
+  - *Two events (0.2.41).* When the last tab of the site closes, Firefox ends the script during `pagehide`, before the
+    write; `beforeunload` comes before that. `pagehide` stays for a page that is left without the first. When both come,
+    the second writes nothing, unless the document has changed since or its entry is gone. Neither asks a question:
+    `beforeunload` never cancels the leaving.
   - *Holds something* is what the confirm of §3.2 goes by: a letter, a black square, a clue or a theme set. A new blank
     grid, or an import with none of these, is not saved.
   - *No saved grid holds it* is read from the stored entries at that moment, by document id. So it covers an import
@@ -1442,3 +1446,9 @@ Finding ids cited in this spec (`D1`–`D3`, `B1`–`B4`, `C1`–`C13`, `G1`–`
   rule he said yes to: no save by itself 30 seconds after an import, and no new question before an import is replaced.
   Claude's and not the owner's: a delete made in another tab counts too; an import that holds nothing reads no
   `unsaved changes`; and the label after an undo.
+- 0.2.41 (2026-12-31): §3.4, Leaving the page: the save is made on `beforeunload` as well as on `pagehide`. In Firefox,
+  closing the tab or the window, or quitting, lost the edits made since the last save, and the whole of an import that
+  was not edited; a reload kept both, and so did Chrome. The rule is unchanged: this makes it hold there. Beat:
+  saving when the page is hidden, which also kept them, because that comes at every change of tab too: it would commit a
+  clue that is still being typed, and set a full grid aside with no message. Claude's and not the owner's: the choice of
+  the event, and that the second event writes nothing.
