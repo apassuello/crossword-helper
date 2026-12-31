@@ -281,7 +281,7 @@ export function save(doc, opts = {}) {
 }
 
 /**
- * The synchronous variant for the `pagehide` handler ONLY: the same read, S4 fork rule and
+ * The synchronous variant for leaving the page ONLY (`beforeunload` and `pagehide`): the same read, S4 fork rule and
  * write as `save`, but outside `navigator.locks` and completed before it returns (a lock
  * grant needs a round trip a closing page may not survive; the two-tab race on this one
  * path is accepted). novice-readiness spec 0.2.9 §3.4 (Leaving the page). Throws if a
